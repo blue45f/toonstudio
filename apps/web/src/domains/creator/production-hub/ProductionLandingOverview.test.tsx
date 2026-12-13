@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ProductionPersonalInboxItem, ProductionProjectSummary } from "./production-dashboard-api";
 import { ProductionLandingOverview } from "./ProductionLandingOverview";
@@ -72,7 +72,10 @@ const INBOX: readonly ProductionPersonalInboxItem[] = [{
 }];
 
 describe("ProductionLandingOverview", () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it("종합 점수가 높아도 막힘·기한 초과·경고가 있는 작품은 확인 필요로 한 번만 센다", () => {
     const all = [...PROJECTS,
@@ -92,6 +95,8 @@ describe("ProductionLandingOverview", () => {
   });
 
   it("진행 현황을 단계별 합산과 가장 가까운 다음 공개로 보여 준다", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-09-19T11:59:59Z"));
     render(<MemoryRouter><ProductionLandingOverview projects={PROJECTS} inboxItems={INBOX} /></MemoryRouter>);
     expect(screen.getByText("오늘의 제작 현황")).toBeTruthy();
     expect(screen.getByText("작품 2개")).toBeTruthy();
@@ -100,6 +105,11 @@ describe("ProductionLandingOverview", () => {
     expect(screen.getByText(/게시 준비 1회/u)).toBeTruthy();
     expect(screen.getByRole("link", { name: /다음 공개 작품 A/u }).getAttribute("href"))
       .toBe("/production/projects/project-a/schedule");
+    expect(screen.getByText("21:00 KST")).toBeTruthy();
+    act(() => { vi.advanceTimersByTime(1100); });
+    expect(screen.getByRole("link", { name: /다음 공개 작품 B/u }).getAttribute("href"))
+      .toBe("/production/projects/project-b/schedule");
+    expect(screen.queryByRole("link", { name: /다음 공개 작품 A/u })).toBeNull();
   });
 
   it("다음 행동은 작업함의 첫 항목 하나만 골라 그 작업으로 연결한다", () => {

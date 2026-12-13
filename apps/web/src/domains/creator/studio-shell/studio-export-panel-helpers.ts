@@ -28,7 +28,6 @@ export function computeManuscriptBasis(
   selectionExpression: string,
 ): StudioRecommendedManuscriptBasis | null {
   if (!manuscript || manuscript.pages.length === 0) return null;
-  const sourceWidth = manuscript.pages[0]!.width;
   let selectedIndices = manuscript.pages.map((_, index) => index);
   if (selectionMode === "custom") {
     const resolved = resolveStudioExportPageSelection(manuscript.pages.length, selectionExpression);
@@ -36,6 +35,8 @@ export function computeManuscriptBasis(
       selectedIndices = resolved.indices;
     }
   }
+  // 원고 순서에서 처음 선택된 페이지를 출력 배율의 기준으로 맞춘다.
+  const sourceWidth = manuscript.pages[selectedIndices[0] ?? 0]?.width ?? 0;
   const sourceHeight = selectedIndices.reduce(
     (sum, index) => sum + (manuscript.pages[index]?.height ?? 0),
     0,

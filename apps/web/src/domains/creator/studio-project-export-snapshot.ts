@@ -465,7 +465,7 @@ export function summarizeStudioExportPreExportScope(input: {
           height: input.draft.height,
         }));
 
-  const sourceCanvasWidth = pages[0]?.width ?? null;
+  const sourceCanvasWidth = pages.length > 0 ? selectedPages[0]?.width ?? pages[0]?.width ?? null : null;
   const sourceFirstPageHeight = selectedPages[0]?.height ?? pages[0]?.height ?? null;
   const sourceSelectedTotalHeight =
     pages.length > 0

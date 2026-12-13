@@ -242,3 +242,33 @@
   .series-filters__choices button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -4px; }
   .series-filters__choices button:focus-visible { outline: 2px dashed ButtonText; outline-offset: 2px; }
 }
+
+/* 날짜와 제목을 한 링크로 묶고 시간까지 지정된 공개 일정만 KST 시각을 붙인다. */
+.series-release {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .625rem;
+  margin-block-start: .875rem;
+  min-block-size: 3rem;
+  color: var(--folio-ink);
+  font-size: .8125rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.series-release time {
+  display: grid;
+  justify-items: center;
+  gap: .12rem;
+  padding: .45rem .55rem;
+  border-radius: .35rem;
+  border-block-start: .25rem solid var(--folio-signal);
+  background: color-mix(in oklch, var(--folio-signal) 12%, var(--folio-paper));
+  font-size: .9375rem;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+}
+.series-release small { font-size: .72rem; font-weight: 600; }
+.series-release strong { display: block; font-size: .9375rem; color: var(--folio-action); }
+.series-release:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: .2em; }
+.series-release:focus-visible { outline: 2px solid var(--folio-action); outline-offset: 3px; }

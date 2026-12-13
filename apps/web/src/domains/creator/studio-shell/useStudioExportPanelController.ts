@@ -197,7 +197,7 @@ export function useStudioExportPanelController(projectId: string, locale: "ko" |
         urlState.format && targetProfile.allowedFormats.includes(urlState.format)
           ? urlState.format
           : current.draft.format;
-      const nextWidth = urlState.width ?? current.draft.width;
+      const nextWidth = urlState.width ?? (!current.userEditedWidth && basis ? basis.sourceWidth : current.draft.width);
       const scale = basis ? clampStudioExportScale(nextWidth / basis.sourceWidth) : 1;
       const nextHeight = basis
         ? Math.max(1, Math.round(basis.sourceHeight * scale))
@@ -404,7 +404,7 @@ export function useStudioExportPanelController(projectId: string, locale: "ko" |
       const current =
         prev[target] ??
         createTargetDraftState(projectId, target, manuscript, nextMode, nextExpression);
-      const scale = clampStudioExportScale(current.draft.width / nextBasis.sourceWidth);
+      const scale = current.userEditedWidth ? clampStudioExportScale(current.draft.width / nextBasis.sourceWidth) : 1;
       const nextWidth = Math.max(1, Math.round(nextBasis.sourceWidth * scale));
       const nextHeight = Math.max(1, Math.round(nextBasis.sourceHeight * scale));
       return {

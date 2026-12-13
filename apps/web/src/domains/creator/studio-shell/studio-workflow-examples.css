@@ -378,3 +378,52 @@
 @media (prefers-reduced-motion: no-preference) {
   .studio-cut-layout summary svg { transition: rotate 150ms var(--folio-ease); }
 }
+
+/* 전체 원고의 선택 범위와 휴대폰 한 화면을 같은 위치에서 움직인다. */
+.studio-export-page-map figcaption { flex: 1 1 auto; container-type: inline-size; }
+.studio-export-page-map .studio-export-map-strip { max-inline-size: 54%; flex-shrink: 0; }
+.studio-reading-window {
+  margin-block-start: .875rem;
+  padding: .75rem;
+  display: grid;
+  align-items: center;
+  gap: clamp(.6rem, 3cqi, 1.25rem);
+  grid-template-columns: minmax(5rem, 9.25rem) minmax(0, 1fr);
+  max-inline-size: 32rem;
+  background: color-mix(in oklch, var(--folio-action) 6%, var(--folio-paper));
+  border-radius: .5rem;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.studio-reading-window > svg { inline-size: 100%; color: var(--folio-action); }
+.studio-reading-window strong { font-size: .9rem; line-height: 1.45; }
+.studio-reading-window label {
+  display: grid;
+  margin-block-start: .375rem;
+  color: var(--folio-ink);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.studio-reading-window input {
+  margin: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  accent-color: var(--folio-action);
+  cursor: ew-resize;
+}
+.studio-reading-window input:focus-visible { outline: 2px solid var(--folio-action); outline-offset: 2px; }
+@container (max-width: 22rem) {
+  .studio-reading-window {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .35rem;
+    text-align: center;
+  }
+  .studio-reading-window > svg { margin-inline: auto; max-inline-size: 9rem; }
+}
+@media (max-width: 48rem) {
+  .studio-export-page-map .studio-export-map-strip { max-inline-size: 100%; }
+}
+@media (forced-colors: active) {
+  .studio-reading-window { border: 1px solid CanvasText; }
+}
