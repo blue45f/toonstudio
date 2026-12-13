@@ -587,7 +587,8 @@ describe("StudioMannequinPoserPanel", () => {
       params, pose: normalizeStudioMannequinPose({ joints: {} }),
       partner: { params, pose, offset: [0.76, 0, 0], yawRad: -0.4, handPresetId: "hand-peace" },
     });
-    renderPanel();
+    // 복원 전 첫 프레임을 주연의 기준으로 잡지 않도록 저장소 응답과 장면 효과까지 마친다.
+    await act(async () => { renderPanel(); });
     await waitForPersistenceReady();
     const stage = document.querySelector<HTMLElement>('[data-studio-mannequin-stage="true"]');
     if (!stage) throw new Error("인형 선택 영역이 없습니다.");

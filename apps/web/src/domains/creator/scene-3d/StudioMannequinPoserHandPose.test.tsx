@@ -541,8 +541,9 @@ describe("StudioMannequinPoseSection · StudioMannequinPoserPanel — 손 포즈
     };
     const hands = () => sceneMocks.setEcorcheState.mock.lastCall?.[0];
     const first = await open();
+    // 닫기 버튼은 저장소 응답 시 열리지만, 손의 GPU 반영은 그 다음 효과에서 일어난다.
+    await waitFor(() => expect(hands()?.fingerPose?.left?.ring).toEqual([100, 100, 100]));
     const peace = hands();
-    expect(peace?.fingerPose?.left?.ring).toEqual([100, 100, 100]);
     expect(peace?.rightSplayDeg?.index).toBeTruthy();
     fireEvent.click(screen.getByTitle("모든 관절 초기화"));
     const reset = hands();
@@ -565,7 +566,7 @@ describe("StudioMannequinPoseSection · StudioMannequinPoserPanel — 손 포즈
     storage.load.mockResolvedValueOnce(restored);
     sceneMocks.setEcorcheState.mockClear();
     await open();
-    expect(hands()).toEqual(reset);
+    await waitFor(() => expect(hands()).toEqual(reset));
   });
 
   it("라이브러리 손 프리셋을 한 번에 취소·재실행해 양손 굽힘·벌림·손목과 접촉을 복원한다", async () => {
