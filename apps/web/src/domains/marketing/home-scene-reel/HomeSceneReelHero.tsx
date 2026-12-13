@@ -1,11 +1,12 @@
 import { ArrowRight, CalendarDays, MessageSquareText, PanelsTopLeft, Pause, PenLine, Play } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 
 import { useStudioQuickStartLink } from "@/domains/creator/public/studio-quick-start";
 import { useAtelierMotion } from "@/shared/components/site-experience/use-atelier-motion";
 import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
+import { takePublicOpening } from "@/shared/lib/public-opening";
 import { PRODUCT_IDENTITY } from "@/shared/lib/product-identity";
 import Link from "@/shared/navigation/router-link";
 
@@ -53,6 +54,7 @@ function rememberFirstStroke() {
  * 그 뒤 장면이 이어지는 것은 방문자가 재생을 누를 때뿐이다.
  */
 export function HomeSceneReelHero() {
+  useLayoutEffect(() => takePublicOpening("home"), []);
   const bi = useBilingualLocalizer("domains.marketing.ReferenceCreatorDashboard");
   // 주 행동은 탭 한 번에 새 웹툰 원고를 만들어 캔버스로 간다(마법사를 거치지 않는다).
   const quickDraw = useStudioQuickStartLink("webtoon");

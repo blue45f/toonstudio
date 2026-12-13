@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
+import { checkPublicOpening } from "./public-opening-browser-contract.mjs";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
 /** 합성 방문자와 로컬 빌드에서만 실행한다. 외부 링크와 생성 도구는 작동시키지 않는다. */
@@ -140,7 +141,7 @@ async function firstPageResources(page, output, label, home) {
         clearTimeout(timeout);
         resolve({
           element: last.element?.localName,
-          cover: last.element?.matches(".comic-plate__art") ?? false,
+          cover: last.element?.matches(".comic-plate__art, .opening-art") ?? false,
           ms: Math.round(last.startTime),
           loaded: Math.round(last.loadTime),
           rendered: Math.round(last.renderTime),
@@ -202,6 +203,7 @@ async function firstPageResources(page, output, label, home) {
 
 /** 편집기 계정이나 외부 자료가 없어도 보고 움직일 수 있어야 하는 화면들이다. */
 export async function assertFolioJourney({ browser, origin, output, check, width, height }) {
+  await checkPublicOpening({ browser, origin, output, check, width, height });
   const context = await browser.newContext({
     viewport: { width, height }, deviceScaleFactor: width < 480 ? 3 : 1, locale: "ko-KR", reducedMotion: "reduce", serviceWorkers: "block",
   });

@@ -26,9 +26,13 @@ export function publicRenderCost(report) {
     total + (row.group === group ? amount(row.duration) : 0), 0));
   return {
     page,
+    observedFcpMs: time(metrics?.observedFirstContentfulPaint),
+    simulatedFcpMs: time(audits["first-contentful-paint"]?.numericValue),
     observedLcpMs: time(metrics?.observedLargestContentfulPaint),
     simulatedLcpMs: time(audits["largest-contentful-paint"]?.numericValue),
     blockingMs: time(audits["total-blocking-time"]?.numericValue),
+    layoutShift: Number.isFinite(audits["cumulative-layout-shift"]?.numericValue)
+      ? Number(audits["cumulative-layout-shift"].numericValue.toFixed(4)) : null,
     evaluateMs: durations("scriptEvaluation"),
     compileMs: durations("scriptParseCompile"),
     renderMs: durations("styleLayout"),

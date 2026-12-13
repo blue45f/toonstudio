@@ -185,6 +185,23 @@ jobs:
         run: |
           pnpm exec vitest run \
             apps/web/src/domains/legal/WebtoonWorkflowPage.export.test.tsx \
+            apps/web/src/shared/components/site-header-density.test.tsx \
+            apps/web/src/app/site-header-single-current.test.tsx \
+            apps/web/src/app/styles/site-shell-chrome.contract.test.ts \
+            apps/web/src/shared/components/site-header-mobile-nav.test.tsx \
+            apps/web/src/shared/components/site-navigation.test.ts \
+            apps/web/src/shared/components/mobile-route-density-contract.test.ts \
+            apps/web/src/shared/components/site-shell-mobile-accessibility.test.tsx \
+            apps/web/src/shared/components/workspace/WorkspaceNavigation.test.tsx \
+            apps/web/src/shared/components/workspace/WorkspaceMenuNavigation.test.tsx \
+            apps/web/src/shared/components/workspace/workspace-navigation-model.test.ts \
+            apps/web/src/shared/components/site-mobile-purpose.test.ts \
+            scripts/lib/public-navigation-browser-contract.test.ts \
+            apps/web/src/shared/components/site-navigation-renderer-equivalence.test.ts \
+            apps/web/src/shared/components/workspace/WorkspaceChrome.menu-boundary.test.tsx \
+            apps/web/src/shared/lib/__tests__/header-width-budget.test.ts \
+            apps/web/src/shared/navigation/site-navigation-continuity.test.tsx \
+            apps/web/src/domains/marketing/technical-document-downloads.test.ts \
             apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx \
             apps/web/src/app/routes/route-titles.test.ts \
             apps/web/src/domains/marketing/features-overview-data.test.ts \
