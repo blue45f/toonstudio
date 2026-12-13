@@ -92,6 +92,18 @@ describe("poser hand command integration", () => {
     expect(fixture.read()).toEqual(createStudioVrmHandPose("right", "relaxed"));
   });
 
+  it("연속된 프리셋과 수동 굽힘은 최신 손가락 벌림과 잠근 마디를 덮지 않는다", () => {
+    const fixture = hostFixture({ locked: ["leftIndexDistal"], initial: { leftIndexDistal: [0, 0, -0.12] } });
+    fixture.host.applyHandPosePreset("left", "peace");
+    const spread = fixture.read().leftIndexProximal?.[1];
+    expect(Math.abs(spread ?? 0)).toBeGreaterThan(0);
+    fixture.host.updateFingerCurl("left", 30, "index");
+    expect(fixture.read().leftIndexProximal?.[1]).toBe(spread);
+    expect(fixture.read().leftIndexDistal).toEqual([0, 0, -0.12]);
+    fixture.host.applyHandPosePreset("left", "fist");
+    expect(fixture.read().leftIndexProximal?.[1]).toBeCloseTo(0);
+  });
+
   it("leaves other fingers untouched during a single-finger curl and ignores non-finite input", () => {
     const initial = createStudioVrmHandPose("left", "peace");
     const fixture = hostFixture({ initial });

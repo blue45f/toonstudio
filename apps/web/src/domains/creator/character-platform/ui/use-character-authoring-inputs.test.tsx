@@ -1,11 +1,13 @@
 /** @vitest-environment jsdom */
 
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { Quaternion } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n-core";
 
+import { CharacterFingerSpreadControl } from "../../character-shaper/CharacterFingerSpreadControl";
+import { readStudioVrmFingerSpreadDegrees } from "../../vrm/studio-vrm-hand-poses";
 import { createEmptyCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
 import { readStudioVrmFingerCurlDegrees } from "../../vrm/studio-vrm-finger-curl";
 import { VrmBoneSmoother } from "../../vrm/studio-vrm-bone-smoother";
@@ -184,6 +186,79 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     expect(JSON.stringify(restored.result.current.authoring.snapshot.document.pose)).toBe(JSON.stringify(edited));
     expect(readStudioVrmFingerCurlDegrees(restored.result.current.input.fingerEdits, "left", "index")).toBe(35);
   });
+  it("벌림 슬라이더를 연속 드래그하고 놓으면 한 번만 반영하고 취소와 다시 실행으로 같은 각도로 돌아온다", async () => {
+    const f = fixture(); await ready(f);
+    const current = () => f.hook.result.current;
+    act(() => { current().input.updateFingerCurl("left", 31, "index"); });
+    const before = current().authoring.snapshot;
+    const update = vi.fn((side: string, degrees: number, finger: string) => current().input.updateFingerSpread(side, degrees, finger));
+    const view = () => <CharacterFingerSpreadControl h={{ ...current().input, updateFingerSpread: update }}
+      sides={["left", "right"]} disabled={false} />;
+    const panel = render(view());
+    fireEvent.click(screen.getByText("손가락 벌림"));
+    const slider = screen.getByRole("slider", { name: "왼손 검지 벌림" });
+    fireEvent.change(slider, { target: { value: "4" } });
+    fireEvent.change(slider, { target: { value: "9" } });
+    expect(update).not.toHaveBeenCalled();
+    fireEvent.pointerUp(slider);
+    fireEvent.blur(slider);
+    expect(update).toHaveBeenCalledExactlyOnceWith("left", 9, "index");
+    const after = current().authoring.snapshot;
+    expect(after.historyLength).toBe(before.historyLength + 1);
+    expect(after.document.pose.bones.rightIndexProximal).toEqual(before.document.pose.bones.rightIndexProximal);
+    expect(after.document.pose.bones.leftIndexIntermediate).toEqual(before.document.pose.bones.leftIndexIntermediate);
+    expect(readStudioVrmFingerCurlDegrees(current().input.fingerEdits, "left", "index")).toBe(31);
+    expect(readStudioVrmFingerSpreadDegrees(current().input.fingerEdits, "left", "index")).toBe(9);
+    act(() => { current().authoring.undo(); });
+    expect(current().authoring.snapshot.document.pose).toEqual(before.document.pose);
+    act(() => { current().authoring.redo(); });
+    expect(current().authoring.snapshot.document.pose).toEqual(after.document.pose);
+    panel.rerender(view());
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    fireEvent.keyUp(slider, { key: "ArrowRight" });
+    expect(update).toHaveBeenLastCalledWith("left", 10, "index");
+    expect(readStudioVrmFingerSpreadDegrees(current().input.fingerEdits, "left", "index")).toBe(10);
+    panel.rerender(view());
+    fireEvent.change(slider, { target: { value: "6" } });
+    fireEvent.pointerCancel(slider);
+    fireEvent.blur(slider);
+    expect(update).toHaveBeenCalledTimes(2);
+    fireEvent.change(screen.getByRole("combobox", { name: "벌림을 조절할 손가락" }), { target: { value: "little" } });
+    expect(screen.getByRole("slider", { name: "왼손 새끼 벌림" })).toHaveProperty("disabled", true);
+  });
+
+  it("한 프레임에 벌림과 굽힘을 바꿔도 최신 값을 유지하고 잠금·고정 마디에는 쓰지 않는다", async () => {
+    const f = fixture(); await ready(f);
+    const current = () => f.hook.result.current;
+    act(() => {
+      current().input.updateFingerSpread("left", 12, "index");
+      current().input.updateFingerCurl("left", 42, "index");
+    });
+    expect(readStudioVrmFingerCurlDegrees(current().input.fingerEdits, "left", "index")).toBe(42);
+    expect(readStudioVrmFingerSpreadDegrees(current().input.fingerEdits, "left", "index")).toBe(12);
+    expect(current().authoring.snapshot.historyLength).toBe(2);
+    const before = current().authoring.snapshot.document;
+    f.hook.rerender({ h: { ...f.host, lockedPoseBones: ["leftIndexProximal"] } });
+    expect(current().input.canUpdateFingerSpread("left", "index")).toBe(false);
+    act(() => {
+      current().input.updateFingerSpread("left", 0, "index");
+      current().input.updateFingerSpread("right", NaN, "index");
+    });
+    expect(current().authoring.snapshot.document).toBe(before);
+    act(() => { current().input.updateFingerCurl("left", 55, "index"); });
+    const partial = current().authoring.snapshot.document;
+    expect(partial.pose.bones.leftIndexProximal).toEqual(before.pose.bones.leftIndexProximal);
+    expect(partial.pose.bones.leftIndexIntermediate).not.toEqual(before.pose.bones.leftIndexIntermediate);
+    act(() => { current().input.updateFingerCurl("left", 55, "index"); });
+    expect(current().authoring.snapshot.document).toBe(partial);
+    const fixedControllers = [{ id: "pin:index", bone: "leftIndexProximal", lockPosition: false, lockRotation: true }];
+    f.hook.rerender({ h: f.host, document: { ...f.initial, documentId: "character:pin", pose: { ...f.initial.pose, fixedControllers } } });
+    await ready(f);
+    expect(current().input.canUpdateFingerSpread("left", "index")).toBe(false);
+    act(() => { current().input.updateFingerSpread("left", 11, "index"); });
+    expect(current().authoring.snapshot.historyLength).toBe(0);
+  });
+
   it("같은 값과 잠긴 손가락은 이력을 만들지 않고 새 편집은 redo를 지운다", async () => {
     const f = fixture(); await ready(f);
     act(() => { f.hook.result.current.input.updateFingerCurl("left", 0, "index"); });

@@ -6,7 +6,10 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getStudioHumanoidBoneDescriptor, isStudioHumanoidBoneName } from "../../studio-humanoid-bones";
 import { assertCharacterPoseConstraintAdmission } from "../runtime/character-pose-constraint-admission";
 import { clampStudioVrmJointDegrees } from "../../vrm/studio-vrm-pose-editing";
-import { createStudioVrmFingerCurlPose } from "../../vrm/studio-vrm-hand-poses";
+import {
+  createStudioVrmFingerCurlPose, createStudioVrmFingerSpreadPose,
+  mergeStudioVrmFingerCurl, studioVrmFingerSpreadControl, type StudioVrmHandRotations,
+} from "../../vrm/studio-vrm-hand-poses";
 import { captureCharacterPoseRuntimeV3 } from "../pose-v3/character-pose-runtime-adapter";
 import { validateCharacterDocumentV3 } from "../document/character-document-v3";
 import { planCharacterPoseAuthoringInput } from "../runtime/character-pose-authoring-input";
@@ -109,17 +112,47 @@ export function useCharacterAuthoringInputs(
       return false;
     }
   };
-  const curl = (side: "left" | "right", degrees: number, finger?: StudioVrmFingerName): void => {
+  // 슬라이더도 같은 원본을 읽어야 undo·redo가 실제 뼈대와 표시값을 함께 복원한다.
+  const pose = (authoring.snapshot.previewDocument ?? authoring.snapshot.document).pose;
+  const source = h.vrm;
+  const fallback = originalCutFingers ?? baseline;
+  const tracking = Boolean(h.webcamActive);
+  const projection = useMemo(() => {
+    try {
+      return { fingers: enabled && !tracking && authoring.hydrated && source instanceof VRM
+        ? projectCharacterFingerAuthoringEdits(source, pose, fallback ?? {}) : null, error: null };
+    } catch (error) {
+      return { fingers: null, error: error instanceof Error ? error.message : bt("손가락 굽힘을 적용하지 못했어요.", "Could not apply finger curl.") };
+    }
+  }, [enabled, tracking, authoring.hydrated, source, pose, fallback, bt]);
+  const { fingers } = projection;
+  const editFingers = (
+    kind: "curl" | "spread", side: "left" | "right", degrees: number, finger?: StudioVrmFingerName,
+  ): void => {
+    if (!Number.isFinite(degrees)) return;
     try {
       const current = context();
-      const fingers = createStudioVrmFingerCurlPose(side, degrees, finger);
+      if (current.host.vrmCreativeReadOnly) return;
+      // 같은 프레임에 두 번 조절해도 직전 명령의 확정 문서를 기준으로 삼는다.
+      const previous = current.document === authoring.snapshot.document && fingers
+        ? fingers : projectCharacterFingerAuthoringEdits(current.source, current.document.pose, fallback ?? {});
+      const requested: StudioVrmHandRotations = kind === "spread"
+        ? (finger ? createStudioVrmFingerSpreadPose(previous, side, finger, degrees) : {})
+        : createStudioVrmFingerCurlPose(side, degrees, finger);
+      const locked = new Set<string>([...(current.host.lockedPoseBones ?? []),
+        ...current.document.pose.fixedControllers.filter(pin => pin.lockRotation).map(pin => pin.bone)]);
+      // 잠긴 첫 마디를 보정량의 기준으로 쓰면 같은 값을 반복할수록 끝마디가 더 굽혀진다.
+      for (const name of locked) delete requested[name];
+      const patch = kind === "spread" ? requested : mergeStudioVrmFingerCurl(previous, requested);
+      if (!Object.keys(patch).length) return;
       const pose = planCharacterPoseAuthoringInput({ source: current.source, previous: current.document.pose,
-        kind: "manual", bones: {}, fingers,
+        kind: "manual", bones: {}, fingers: patch, fingerSpreadBase: kind === "spread" ? previous : undefined,
         lockedBones: current.host.lockedPoseBones,
         clampRotation: current.host.jointLimitsEnabled ? (bone, axis, radians) =>
-          clampStudioVrmJointDegrees(bone, axis, radians * 180 / Math.PI) * Math.PI / 180 : undefined,
+          previous[bone]?.[axis] === radians ? radians
+            : clampStudioVrmJointDegrees(bone, axis, radians * 180 / Math.PI) * Math.PI / 180 : undefined,
       });
-      const changed = Object.keys(fingers).some((name) => {
+      const changed = Object.keys(patch).some((name) => {
         if (!isStudioHumanoidBoneName(name)) return false;
         const next = pose.bones[name];
         const before = current.document.pose.bones[name];
@@ -127,9 +160,10 @@ export function useCharacterAuthoringInputs(
         return next && rotation && rotation.angleTo(new Quaternion(...next)) > 1e-6;
       });
       if (!changed) return;
-      commit(current.owner, withCustomHands(current.document, pose, side), bt("손가락 굽힘", "Finger curl"));
+      commit(current.owner, withCustomHands(current.document, pose, side),
+        kind === "spread" ? bt("손가락 벌림", "Finger spread") : bt("손가락 굽힘", "Finger curl"));
     } catch (error) {
-      notice(error instanceof Error ? error.message : bt("손가락 굽힘을 적용하지 못했어요.", "Could not apply finger curl."));
+      notice(error instanceof Error ? error.message : bt("손 모양을 적용하지 못했어요.", "Could not apply the hand pose."));
     }
   };
   const capture = (): boolean => {
@@ -170,20 +204,6 @@ export function useCharacterAuthoringInputs(
       return false;
     }
   };
-  // 슬라이더도 같은 원본을 읽어야 undo·redo가 실제 뼈대와 표시값을 함께 복원한다.
-  const pose = (authoring.snapshot.previewDocument ?? authoring.snapshot.document).pose;
-  const source = h.vrm;
-  const fallback = originalCutFingers ?? baseline;
-  const tracking = Boolean(h.webcamActive);
-  const projection = useMemo(() => {
-    try {
-      return { fingers: enabled && !tracking && authoring.hydrated && source instanceof VRM
-        ? projectCharacterFingerAuthoringEdits(source, pose, fallback ?? {}) : null, error: null };
-    } catch (error) {
-      return { fingers: null, error: error instanceof Error ? error.message : bt("손가락 굽힘을 적용하지 못했어요.", "Could not apply finger curl.") };
-    }
-  }, [enabled, tracking, authoring.hydrated, source, pose, fallback, bt]);
-  const { fingers } = projection;
   const setFingerEdits: unknown = h.setFingerEdits;
   const setJointHandleStatus: unknown = h.setJointHandleStatus;
   useEffect(() => {
@@ -191,6 +211,15 @@ export function useCharacterAuthoringInputs(
     if (!fingers || typeof setFingerEdits !== "function" || JSON.stringify(h.fingerEdits ?? {}) === JSON.stringify(fingers)) return;
     setFingerEdits(fingers);
   }, [fingers, projection.error, setFingerEdits, setJointHandleStatus, h.fingerEdits]);
-  return enabled ? { ...h, fingerEdits: fingers ?? h.fingerEdits, updateFingerCurl: curl,
-    handlePhotoPoseApply: photo, handleCapturePose: capture } : h;
+  const canUpdateFingerSpread = (side: "left" | "right", finger: StudioVrmFingerName) => {
+    const { bone } = studioVrmFingerSpreadControl(side, finger);
+    return isStudioHumanoidBoneName(bone) && source instanceof VRM && !!source.humanoid.getNormalizedBoneNode(bone)
+      && !h.lockedPoseBones?.includes(bone) && !pose.fixedControllers.some(pin => pin.lockRotation && pin.bone === bone);
+  };
+  return enabled ? {
+    ...h, fingerEdits: fingers ?? h.fingerEdits, fingerEditOwner: authoring.authority,
+    updateFingerCurl: (side: "left" | "right", degrees: number, finger?: StudioVrmFingerName) => editFingers("curl", side, degrees, finger),
+    updateFingerSpread: (side: "left" | "right", degrees: number, finger: StudioVrmFingerName) => editFingers("spread", side, degrees, finger),
+    canUpdateFingerSpread, handlePhotoPoseApply: photo, handleCapturePose: capture,
+  } : h;
 }

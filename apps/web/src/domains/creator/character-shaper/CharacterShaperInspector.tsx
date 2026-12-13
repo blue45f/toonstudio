@@ -49,6 +49,7 @@ import { CharacterChipGroup, CharacterColorControl, CharacterRangeControl } from
 import { CharacterShaperGarmentSection } from "./CharacterShaperGarmentSection";
 import { CharacterShaperHairInspector } from "./CharacterShaperHairInspector";
 import { InspectorNote as Note, InspectorSection as Section } from "./CharacterShaperInspectorParts";
+import { CharacterFingerSpreadControl } from "./CharacterFingerSpreadControl";
 import { CharacterShaperPoseSection } from "./CharacterShaperPoseSection";
 import { CharacterShaperSkinSection } from "./CharacterShaperSkinSection";
 import { CharacterShaperStcSection } from "./CharacterShaperStcSection";
@@ -561,6 +562,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
               unit="°"
               defaultValue={0}
               disabled={locked}
+              editOwner={h.fingerEditOwner}
               onCommit={(value) => h.updateFingerCurl(side, value)}
             />
           ))}
@@ -586,11 +588,13 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
                 unit="°"
                 defaultValue={0}
                 disabled={locked}
+                editOwner={h.fingerEditOwner}
                 onCommit={(value) => h.updateFingerCurl(side, value, finger)}
               />
             ))}
           </Section>
         ))}
+        <CharacterFingerSpreadControl h={h} sides={sides} disabled={locked || binding.compareActive || !!binding.previewEntryId} />
       </>
     );
   };
