@@ -214,6 +214,10 @@ jobs:
             apps/web/src/shared/components/mobile-route-density-contract.test.ts \
             apps/web/src/shared/components/site-shell-mobile-accessibility.test.tsx \
             apps/web/src/shared/components/workspace/WorkspaceNavigation.test.tsx \
+            apps/web/src/shared/components/SiteMenuDestinations.test.tsx \
+            apps/web/src/shared/components/workspace/PageRoleAndJourneyNavigator.test.tsx \
+            apps/web/src/shared/components/workspace/WorkspaceTaskFrame.test.tsx \
+            apps/web/src/shared/components/workspace/workspace-task-route.test.ts \
             apps/web/src/shared/components/workspace/WorkspaceMenuNavigation.test.tsx \
             apps/web/src/shared/components/workspace/workspace-navigation-model.test.ts \
             apps/web/src/shared/components/site-mobile-purpose.test.ts \
@@ -253,6 +257,19 @@ jobs:
             apps/web/src/domains/creator/production-hub/ProductionLandingOverview.test.tsx \
             apps/web/src/domains/creator/production-hub/production-format.test.ts \
             apps/web/src/domains/creator/production-hub/ProductionHubPage.test.tsx \
+            apps/web/src/domains/creator/production-hub/next-todo-guide-model.test.ts \
+            apps/web/src/domains/creator/production-hub/episode-pipeline-rail-model.test.ts \
+            apps/web/src/domains/creator/studio-shell/guided-flow/StudioGuidedContinueAndPlanUsability.test.tsx \
+            apps/web/src/domains/creator/production-hub/team-join-welcome-model.test.ts \
+            apps/web/src/domains/creator/production-hub/ProductionProjectStatusStrip.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionProjectNav.test.tsx \
+            apps/web/src/shared/ui/vibrant-identity/vibrant-page-audit.test.tsx \
+            apps/web/src/shared/components/site-experience/SiteArtSurfaceSpotlight.test.tsx \
+            apps/web/src/shared/components/site-experience/site-art-ui-pack.test.ts \
+            apps/web/src/shared/components/production-surface-guide.test.ts \
+            apps/web/src/domains/creator/studio-production/StudioProductionHubPage.export.test.tsx \
+            apps/web/src/domains/creator/studio-production/StudioProductionHubPage.scope.test.tsx \
+            apps/web/src/domains/creator/studio-production/StudioProductionHubPage.behavior.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionCreateProjectDialog.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionEpisodeRoomPage.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionSampleJourneyGuide.test.tsx \

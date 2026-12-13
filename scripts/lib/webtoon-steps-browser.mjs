@@ -117,11 +117,20 @@ export async function checkSeriesReturn({ page, open, measure, output, width }) 
     await issue.press("Enter");
     await expect(issue).toHaveAttribute("aria-pressed", "true");
     await expect(selected).toContainText(`${n}화 열기`);
+    const scene = `/brand/ink-tide/night-mail-${n}.jpg`;
+    const preview = home.locator(".series-week__art img");
+    await expect(preview).toHaveAttribute("src", scene);
+    await preview.scrollIntoViewIfNeeded();
+    await expect(preview).toHaveJSProperty("naturalWidth", 946);
     const destination = `/production/projects/sample-project/episodes/episode-${n}`;
     await expect(selected).toHaveAttribute("href", destination);
     await selected.press("Enter");
     const story = page.locator(`[data-sample-episode="episode-${n}"]`);
     await expect(story).toBeVisible({ timeout: 30000 });
+    const still = story.getByRole("img", { name: n === 11 ? /우편함/u : /푸른 잉크/u });
+    await expect(still).toHaveAttribute("src", scene);
+    await still.scrollIntoViewIfNeeded();
+    await expect(still).toHaveJSProperty("naturalHeight", 440);
     await expect(page.locator("#production-sample-journey-title")).toHaveText(`밤의 우편배달부 · ${n}화`);
     await expect(page.getByText("예시 원고·코멘트", { exact: true })).toHaveCount(0);
     await expect(story.getByRole("link", { name: "12화 검수하기" }))
