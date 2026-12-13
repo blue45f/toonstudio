@@ -69,7 +69,7 @@ describe("SerialCenterOverview", () => {
     expect(screen.getByRole("heading", { name: "내 작품은 지금 어디까지 왔나" })).toBeTruthy();
     expect(screen.getByText(/로그인하면 내 작품의 다음 발행 예정/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "로그인하기" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "제작 프로젝트 만들러 가기" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "연재 관리 열기" })).toBeNull();
     expect(screen.getByRole("link", { name: "연재 캘린더" }).getAttribute("href")).toBe("/calendar");
     expect(api.listProductionProjects).not.toHaveBeenCalled();
   });
@@ -124,11 +124,11 @@ describe("SerialCenterOverview", () => {
     api.listProductionProjects.mockResolvedValue({ projects: [] });
     renderOverview();
 
-    expect(await screen.findByText(/아직 제작 프로젝트가 없어요/)).toBeTruthy();
-    const create = screen.getByRole("link", { name: /제작 프로젝트 만들러 가기/ });
-    expect(create.getAttribute("href")).toBe("/production/projects");
-    expect(screen.getByText(/아직 제작 프로젝트가 없어요/).compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText(/브라우저에 보관한 원고와 제작 프로젝트는 별도로 관리돼요/)).toBeTruthy();
+    expect(await screen.findByText(/아직 연결한 작품이 없어요/)).toBeTruthy();
+    const create = screen.getByRole("link", { name: /연재 관리 열기/ });
+    expect(create.getAttribute("href")).toBe("/production");
+    expect(screen.getByText(/아직 연결한 작품이 없어요/).compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(/이 브라우저에만 저장한 원고는 여기에 표시되지 않아요/)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -137,12 +137,12 @@ describe("SerialCenterOverview", () => {
     api.listProductionProjects.mockResolvedValue({ projects: [] });
     const onSelectProject = vi.fn();
     render(<MemoryRouter><SerialCenterOverview ko selectionMode onSelectProject={onSelectProject} /></MemoryRouter>);
-    const create = await screen.findByRole("link", { name: "제작 프로젝트 만들러 가기" });
-    const explanation = screen.getByText(/아직 제작 프로젝트가 없어요/);
-    expect(create.getAttribute("href")).toBe("/production/projects");
-    expect(screen.getAllByRole("link", { name: "제작 프로젝트 만들러 가기" })).toHaveLength(1);
+    const create = await screen.findByRole("link", { name: "연재 관리 열기" });
+    const explanation = screen.getByText(/아직 연결한 작품이 없어요/);
+    expect(create.getAttribute("href")).toBe("/production");
+    expect(screen.getAllByRole("link", { name: "연재 관리 열기" })).toHaveLength(1);
     expect(create.compareDocumentPosition(explanation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(explanation.textContent).toContain("브라우저에 보관한 원고와 제작 프로젝트는 별도로 관리돼요");
+    expect(explanation.textContent).toContain("이 브라우저에만 저장한 원고는 여기에 표시되지 않아요");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(onSelectProject).not.toHaveBeenCalled();
   });

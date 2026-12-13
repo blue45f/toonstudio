@@ -94,7 +94,7 @@ describe("FeaturesOverviewPage", () => {
     expect(badgeTexts("2D→3D 리프트")).toEqual(["실험", "데스크톱 권장"]);
     expect(badgeTexts("세계관 랩")).toEqual(["베타"]);
     expect(badgeTexts("API 키 허브")).toEqual(["로그인 필요"]);
-    expect(badgeTexts("연재 센터")).toEqual(["로그인 필요"]);
+    expect(badgeTexts("게시 정보 파일")).toEqual(["로그인 필요"]);
     // 안정 공개 기능에는 배지를 붙이지 않는다.
     expect(badgeTexts("드로잉 캔버스")).toEqual([]);
     expect(badgeTexts("PDF 워크벤치")).toEqual([]);

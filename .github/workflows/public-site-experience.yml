@@ -190,6 +190,9 @@ jobs:
             apps/web/src/domains/marketing/features-overview-data.test.ts \
             apps/web/src/domains/marketing/FeaturesOverviewPage.test.tsx \
             apps/web/src/domains/marketing/FeaturesOverviewPage.export.test.tsx \
+            apps/web/src/domains/integrations/PublishCenterPage.test.tsx \
+            apps/web/src/domains/integrations/PublishCenterPage.readiness.test.tsx \
+            apps/web/src/domains/integrations/SerialCenterOverview.test.tsx \
             apps/web/src/domains/marketing/ReferenceCreatorDashboard.test.tsx \
             apps/web/src/domains/marketing/HomeNowCard.test.tsx \
             apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.test.tsx \

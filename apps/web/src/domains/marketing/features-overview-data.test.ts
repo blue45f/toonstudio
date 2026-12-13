@@ -94,6 +94,15 @@ describe("features overview catalog", () => {
     }
   });
 
+  it("원고 파일과 게시 정보, 연재 일정이 다른 목적지를 가리킨다", () => {
+    const names = new Map(FEATURE_OVERVIEW_CATEGORIES.flatMap((category) =>
+      category.items.map((item) => [item.href, item.name.ko] as const),
+    ));
+    expect(names.get("/studio/publish")).toBe("검수·내보내기");
+    expect(names.get("/publish")).toBe("게시 정보 파일");
+    expect(names.get("/production")).toBe("연재 관리");
+  });
+
   it("항목 링크가 전체에서 유일하다", () => {
     const hrefs = FEATURE_OVERVIEW_CATEGORIES.flatMap((category) =>
       category.items.map((item) => item.href),

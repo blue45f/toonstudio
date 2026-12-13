@@ -1,5 +1,5 @@
 import { ClipboardCheck, FileOutput, Globe2, HardDrive, Layers, PenLine, Play } from "lucide-react";
-import { type CSSProperties, useRef } from "react";
+import { type CSSProperties, type KeyboardEvent, useRef } from "react";
 
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -30,6 +30,18 @@ const PRODUCT_STEPS = [
 export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boolean }) {
   const bi = useBilingualLocalizer("domains.marketing.HomeBands");
   const showDemo = useRef<OpenHomeDemo>(null);
+  const clips = useRef<(HTMLButtonElement | null)[]>([]);
+
+  function chooseClip(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
+    const last = PRODUCT_STEPS.length - 1;
+    const target = event.key === "ArrowRight" ? Math.min(last, index + 1)
+      : event.key === "ArrowLeft" ? Math.max(0, index - 1)
+      : event.key === "Home" ? 0 : event.key === "End" ? last : -1;
+    if (target < 0) return;
+    event.preventDefault();
+    clips.current[target]?.focus();
+  }
   const { ref, state } = useHomeBandReveal<HTMLElement>(motionAllowed);
 
   return (
@@ -48,9 +60,8 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
         data-home-product-steps
         aria-labelledby="home-proof-title"
         aria-describedby="home-proof-caption"
-        tabIndex={0}
       >
-        {PRODUCT_STEPS.map(({ id, image, width, height, icon: Icon, ko, en }) => {
+        {PRODUCT_STEPS.map(({ id, image, width, height, icon: Icon, ko, en }, index) => {
           const clip = HOME_DEMOS[id];
           const seconds = clip.end - clip.start;
           return (
@@ -58,6 +69,8 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
               <button
                 type="button"
                 className="hb-product-demo"
+                ref={(button) => { clips.current[index] = button; }}
+                onKeyDown={(event) => chooseClip(event, index)}
                 aria-haspopup="dialog"
                 aria-label={bi(`${ko} 시연 ${seconds}초`, `${en} demo, ${seconds} seconds`)}
                 onClick={(event) => showDemo.current?.(clip, event.currentTarget)}

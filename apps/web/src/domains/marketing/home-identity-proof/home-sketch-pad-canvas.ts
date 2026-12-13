@@ -56,7 +56,7 @@ export function renderStrokesToCanvas(
   activePigment: SketchPigmentId = "vermilion",
 ): void {
   if (!canvas) return;
-  let context: CanvasRenderingContext2D | null = null;
+  let context: CanvasRenderingContext2D | null;
   try {
     context = canvas.getContext("2d");
   } catch {
