@@ -85,9 +85,21 @@
 .workspace-search-trigger,.workspace-focused-search{border:1px solid var(--color-line)!important;background:var(--color-card)!important;border-radius:var(--ts-radius-inner)!important;box-shadow:none!important;transition:background-color 150ms cubic-bezier(.22,1,.36,1),border-color 150ms cubic-bezier(.22,1,.36,1),color 150ms cubic-bezier(.22,1,.36,1),transform 150ms cubic-bezier(.22,1,.36,1)}
 .workspace-search-trigger:hover,.workspace-focused-search:hover{border-color:var(--color-line-strong)!important;background:var(--color-raised)!important}
 
-/* 좌측 LNB 레일 — 5대 창작 축별 OKLCH 시맨틱 스펙트럼 매핑 */
-.workspace-sidebar{padding:12px 8px 14px;border-color:var(--color-line);background:var(--color-panel);box-shadow:none}
-.workspace-nav-rail{position:relative;display:flex;flex-direction:column;min-width:0}
+/* 공통 탐색 레일. 모바일의 같은 링크는 하단 네 칸으로 바뀐다. */
+.workspace-sidebar{padding:12px 8px 14px;border-color:var(--folio-rule);background:var(--folio-paper);box-shadow:none}
+.workspace-nav-rail{
+  --color-accent:var(--folio-action);
+  --color-fg:var(--folio-ink);
+  --color-fg-2:var(--folio-muted);
+  --color-fg-3:var(--folio-muted);
+  --color-line:var(--folio-rule);
+  --ts-radius-inner:0px;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  font-family:var(--folio-face);
+}
 .workspace-sidebar .workspace-nav{gap:4px}
 /* 레일의 현재 위치는 사이트 강조색 한 가지로 말한다(항목마다 분홍·파랑·청록·노랑·초록을 바꾸지 않는다). */
 .workspace-sidebar .workspace-nav :is(a,button),
@@ -100,15 +112,32 @@
 .workspace-nav-visual{position:relative;display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:6px;overflow:visible;color:var(--color-fg-3);background:transparent;box-shadow:none;transition:background-color 150ms cubic-bezier(.22,1,.36,1),border-color 150ms cubic-bezier(.22,1,.36,1),color 150ms cubic-bezier(.22,1,.36,1),transform 150ms cubic-bezier(.22,1,.36,1)}
 .workspace-nav-visual-art,.workspace-nav-visual::after{display:none}
 .workspace-nav-visual>.workspace-nav-line-icon{display:block;width:17px;height:17px;padding:0;border:0;background:transparent;filter:none;color:inherit}
-.workspace-sidebar .workspace-nav :is(a,button):hover{border-color:color-mix(in oklch,var(--ts-nav-tone) 32%,var(--color-line));background:color-mix(in oklch,var(--ts-nav-tone) 10%,var(--color-raised));color:var(--color-fg)}
-.workspace-sidebar .workspace-nav :is(a,button):hover .workspace-nav-visual{color:var(--ts-nav-tone)}
-.workspace-sidebar .workspace-nav :is(a,button):not(:disabled):active{transform:scale(.96)}
-:root[data-design-theme] .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"],
-:root .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"]{border-color:color-mix(in oklch,var(--ts-nav-tone) 42%,var(--color-line));background:color-mix(in oklch,var(--ts-nav-tone) 14%,var(--color-raised));color:var(--color-fg);font-weight:600;box-shadow:inset 3px 0 0 var(--ts-nav-tone)}
-:root[data-design-theme] .workspace-sidebar .workspace-nav-rail[data-ink-ready="true"] .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"],
-:root .workspace-sidebar .workspace-nav-rail[data-ink-ready="true"] .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"]{box-shadow:none}
-:root[data-design-theme] .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"] .workspace-nav-visual,
-:root .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"] .workspace-nav-visual{color:var(--ts-nav-tone);background:color-mix(in oklch,var(--ts-nav-tone) 16%,transparent);border-radius:6px;box-shadow:none;transform:none}
+.workspace-sidebar .workspace-nav :is(a,button):hover{border-color:transparent;background:transparent;color:var(--folio-action)}
+.workspace-sidebar .workspace-nav :is(a,button):hover .workspace-nav-visual{color:var(--folio-action)}
+.workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"]{
+  border-color:transparent;
+  background:transparent;
+  color:var(--folio-action);
+  font-weight:700;
+  box-shadow:inset 3px 0 0 var(--folio-action);
+}
+.workspace-sidebar .workspace-nav-rail[data-ink-ready="true"] .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"]{box-shadow:none}
+.workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"] .workspace-nav-visual{
+  color:currentColor;
+  background:transparent;
+  box-shadow:none;
+  transform:none;
+}
+.workspace-nav-rail :is(a,button,summary):focus-visible { outline:2px solid var(--folio-action); outline-offset:-2px; }
+.workspace-nav-rail [data-workspace-journey-hub] { border-color:var(--folio-rule); }
+.workspace-nav-rail [data-workspace-journey-hub] a {
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:var(--folio-muted);
+  box-shadow:none;
+}
+.workspace-nav-rail [data-workspace-journey-hub] a:is([data-current-stage="true"],:hover,:focus-visible) { color:var(--folio-action); font-weight:700; }
 
 /* 좌측 레일 현재 위치 막대(강조색 한 가지) — 측정 완료 후 transform으로만 미끄러진다. */
 .workspace-nav-ink{display:none}
@@ -219,16 +248,12 @@
   .workspace-sidebar .workspace-nav :is(a,button){min-height:48px;min-width:44px;gap:2px;padding:4px 2px;border-radius:var(--ts-radius-inner);font-size:0.75rem;font-weight:500;color:var(--color-fg-2)}
   .workspace-nav-visual{width:34px;height:34px;border-radius:var(--ts-radius-inner)}
   .workspace-nav-visual>.workspace-nav-line-icon{width:18px;height:18px}
-  :root[data-design-theme] .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"],
-  :root .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"]{border-color:transparent;border-radius:0 0 10px 10px;background:color-mix(in oklch,var(--ts-nav-tone,var(--color-accent)) 14%,transparent);color:var(--color-fg);box-shadow:inset 0 2.5px 0 var(--ts-nav-tone,var(--color-accent))}
-  /* 폰 탭 '더보기'는 시트를 여는 단추라 링크 규칙에 걸리지 않는다. 더보기로만 닿는 화면에서 켜질 때 링크 탭과 같은 강조색 표시를 쓴다. */
-  :root .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"][data-workspace-mobile-tabs] > button[aria-current="page"]{color:var(--color-accent);font-weight:650}
-  :root .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"][data-workspace-mobile-tabs] > button[aria-current="page"] .workspace-nav-visual{background:var(--color-accent-soft,color-mix(in oklch,var(--color-accent) 14%,transparent));color:var(--color-accent)}
+  /* 현재 표시와 탭 간격은 mobile-first-shell.css가 두 셸에 함께 적용한다. */
   .workspace-shell [data-role-journey-bar] :is([data-role-journey-steps],[data-role-journey-next],ol,ul){overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
   .campus-toolbar{margin-bottom:12px;padding:8px;border-radius:var(--ts-radius-mid)}.workspace-task-content:has(.ai-settings-page) .campus-toolbar{display:none}.campus-workbench{gap:16px}.campus-room{border-radius:14px}.campus-room-media{min-height:240px}.campus-room-heading{left:16px;right:16px;bottom:44px}.campus-room-heading h2{font-size:24px}.campus-room-heading>p:last-child{font-size:12px}.campus-room-emblem{top:14px;left:14px;width:40px;height:40px;border-radius:10px}.campus-room-signals{left:14px;right:14px;bottom:12px}.campus-room-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;padding:8px}.campus-room-destinations a{min-height:56px;white-space:normal}.campus-destination-copy strong{font-size:0.75rem}.campus-destination-copy small{display:none}.campus-destination-icon{width:30px;height:30px;border-radius:8px}
 }
 
-/* ── 넓은 화면 좌측 메뉴 행 (1280px 이상 · 36px 고밀도 행 · 정돈된 선 아이콘 열 + 수직 스펙트럼 잉크 막대) ── */
+/* 넓은 화면의 좌측 레일은 44px 이상의 한 행으로 읽힌다. */
 .workspace-nav-row-icon{flex:none}
 .workspace-nav-shortcuts{display:none}
 .workspace-shortcut-group{display:none}
@@ -250,16 +275,11 @@
   .workspace-shortcut-group>summary:hover{background:var(--color-raised);color:var(--color-fg)}
   .workspace-nav-shortcuts{display:flex;flex-direction:column;gap:3px;margin-top:4px;padding-top:0;border-top:0;transition:opacity 160ms cubic-bezier(.22,1,.36,1),transform 160ms cubic-bezier(.22,1,.36,1)}
   .workspace-nav-shortcuts a{position:relative;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px 0 12px;border:1px solid transparent;border-radius:var(--ts-radius-inner);color:var(--color-fg-2);font-size:13px;font-weight:500;text-decoration:none;transition:background-color 150ms ease,border-color 150ms ease,color 150ms ease,transform 150ms ease}
-  .workspace-nav-shortcuts a:hover{border-color:color-mix(in oklch,var(--ts-nav-tone) 32%,var(--color-line));background:color-mix(in oklch,var(--ts-nav-tone) 10%,var(--color-raised));color:var(--color-fg)}
-  .workspace-nav-shortcuts a:hover .workspace-nav-visual{color:var(--ts-nav-tone)}
-  .workspace-nav-shortcuts a[aria-current="page"]{border-color:color-mix(in oklch,var(--ts-nav-tone) 42%,var(--color-line));background:color-mix(in oklch,var(--ts-nav-tone) 14%,var(--color-raised));color:var(--color-fg);font-weight:600;box-shadow:inset 3px 0 0 var(--ts-nav-tone)}
+  .workspace-nav-shortcuts a:hover{background:transparent;color:var(--folio-action)}
+  .workspace-nav-shortcuts a:hover .workspace-nav-visual{color:var(--folio-action)}
+  .workspace-nav-shortcuts a[aria-current="page"]{border-color:transparent;background:transparent;color:var(--folio-action);font-weight:700;box-shadow:inset 3px 0 0 var(--folio-action)}
   .workspace-nav-rail[data-ink-ready="true"] .workspace-nav-shortcuts a[aria-current="page"]{box-shadow:none}
-  .workspace-nav-shortcuts a[aria-current="page"] .workspace-nav-visual{color:var(--ts-nav-tone);background:color-mix(in oklch,var(--ts-nav-tone) 16%,transparent)}
-  /* 넓은 화면에서 제작 바로가기가 활성일 때는 주 메뉴의 넓은 중복 표면 강조를 물린다(aria-current 속성은 그대로 유지). */
-  :root[data-design-theme] .workspace-sidebar .workspace-nav-rail:has(.workspace-nav-shortcuts a[aria-current="page"]) .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"],
-  :root .workspace-sidebar .workspace-nav-rail:has(.workspace-nav-shortcuts a[aria-current="page"]) .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"]{border-color:transparent;background:transparent;color:var(--color-fg-2);font-weight:500;box-shadow:none}
-  :root[data-design-theme] .workspace-sidebar .workspace-nav-rail:has(.workspace-nav-shortcuts a[aria-current="page"]) .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"] .workspace-nav-visual,
-  :root .workspace-sidebar .workspace-nav-rail:has(.workspace-nav-shortcuts a[aria-current="page"]) .workspace-nav[data-slot="workspace-nav"] a[aria-current="page"] .workspace-nav-visual{color:var(--color-fg-3);background:transparent}
+  .workspace-nav-shortcuts a[aria-current="page"] .workspace-nav-visual{color:var(--folio-action);background:transparent}
   .workspace-support-nav{margin-top:auto;padding-top:10px;gap:3px}
   .workspace-support-nav a{flex-direction:row;justify-content:flex-start;min-height:44px;gap:10px;padding:0 10px 0 12px;border-radius:var(--ts-radius-inner);font-size:13px;font-weight:500}
   .workspace-support-nav a svg{width:17px;height:17px;margin-inline:1.5px;flex:none}

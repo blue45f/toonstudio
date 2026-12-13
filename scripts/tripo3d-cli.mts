@@ -257,15 +257,6 @@ export async function executeTripo3dCli(
     deps.sleepMs ??
     ((ms: number) => new Promise<void>((resolveSleep) => setTimeout(resolveSleep, ms)));
 
-  const config = loadTripo3dConfig({
-    explicitRegion: parsed.options.get("region"),
-    explicitApiBase: parsed.options.get("api-base"),
-    env: deps.env,
-    cwd: deps.cwd,
-    repoRoot: deps.repoRoot,
-    homeDir: deps.homeDir,
-  });
-
   if (parsed.flags.has("help") || parsed.command === "help") {
     return {
       exitCode: 0,
@@ -283,6 +274,27 @@ export async function executeTripo3dCli(
       },
     };
   }
+
+  // 제작 계획은 계정 설정이나 개인 키 파일을 열지 않고 계산한다.
+  if (parsed.command === "plan") {
+    const planCard = buildPlanFromParsedArgs(parsed);
+    return {
+      exitCode: planCard.readyToExecute ? 0 : 2,
+      output: {
+        dryRunPlanCard: true,
+        ...planCard,
+      },
+    };
+  }
+
+  const config = loadTripo3dConfig({
+    explicitRegion: parsed.options.get("region"),
+    explicitApiBase: parsed.options.get("api-base"),
+    env: deps.env,
+    cwd: deps.cwd,
+    repoRoot: deps.repoRoot,
+    homeDir: deps.homeDir,
+  });
 
   if (parsed.command === "doctor" || parsed.command === "where") {
     return {
@@ -503,17 +515,6 @@ export async function executeTripo3dCli(
       resolution: (parsed.options.get("resolution") as "Basic" | "High" | undefined) ?? "High",
     });
     return { exitCode: 0, output: { ...report } };
-  }
-
-  if (parsed.command === "plan") {
-    const planCard = buildPlanFromParsedArgs(parsed);
-    return {
-      exitCode: planCard.readyToExecute ? 0 : 2,
-      output: {
-        dryRunPlanCard: true,
-        ...planCard,
-      },
-    };
   }
 
   if (parsed.command === "make" || parsed.command === "generate") {

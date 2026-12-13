@@ -4,7 +4,8 @@ import type { ArchitectureGuideSection } from "./engineering-architecture-guide-
 
 /**
  * 아키텍처 해설 · 만들고 지키는 구조 1/3 — 코드 구성(8번)과 커밋에서 운영까지의 길(9번).
- * 사실은 2026-10-08 기준 코드·설정·시험으로 확인했다. 운영 대시보드(Cloudflare·Render·GitHub)의 실제 값은 열람하지 않았다.
+ * 앱·패키지·경계 규칙 수는 2026-12-12에 확인했다. 별도 날짜가 없는 나머지 설명의 확인일은 2026-10-08이다.
+ * 운영 대시보드의 실제 값은 열람하지 않았다.
  * 구간에 쓴 숫자는 engineering-architecture-guide-delivery.test.ts 가 코드와 대조한다.
  */
 
@@ -15,8 +16,8 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
   title: t("코드는 어떻게 나뉘어 있나", "How the code is divided"),
   question: t("앱, 패키지, 도메인은 어떤 규칙으로 나뉘나?", "By what rules are apps, packages and domains divided?"),
   oneLine: t(
-    "앱끼리는 서로의 코드를 가져다 쓰지 않고, 함께 쓰는 약속만 좁은 패키지에 둡니다.",
-    "Apps never import each other's code; only shared promises live in narrow packages.",
+    "웹과 서버는 각자 기능을 구현하고, 같은 원고를 읽는 데 필요한 형식은 한곳에서 관리합니다.",
+    "The web app and server implement their own features and share a single definition of the manuscript format.",
   ),
   easy: t(
     "한 건물(저장소) 안에 가게(앱)가 여럿 입주해 있지만 서로의 벽에는 구멍을 내지 않습니다. 같이 써야 하는 물건만 공용 창고(패키지)에 두고, 경비(래칫)가 벽의 구멍 수를 숫자로 셉니다.",
@@ -27,12 +28,12 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
     kind: "layers",
     title: t("한 저장소를 나누는 여섯 층", "Six layers that divide one repository"),
     caption: t(
-      "앱은 서로 모르고, 앱 안은 한 방향으로만 의존하며, 어긴 개수는 숫자로 잠깁니다.",
-      "Apps do not know each other, each app depends in one direction, and violations are locked by count.",
+      "위쪽 네 층은 코드의 위치를, 아래 두 층은 앱 사이의 연결을 검사하는 방법을 보여 줍니다.",
+      "The first four layers show where the code lives. The last two show how we check connections between apps.",
     ),
     alt: t(
-      "맨 위의 앱 7개(제품 6, 실험 1)는 서로의 소스를 가져다 쓰지 않습니다. 웹 앱 안은 app, domains, platform, shared 네 영역으로 나뉘어 위에서 아래로만 의존하고, 기능은 도메인 폴더에 모입니다. 공유 패키지 14개는 둘 이상의 앱이 쓸 때 올리는 것이 원칙이고(스튜디오 엔진·명령 등 6개는 지금 웹 전용), 앱·패키지 소스 안에서는 다른 앱을 건드리는 시험을 막고(교차 시험은 tests/integration), 맨 아래 래칫이 나쁜 import 개수를 JSON 상한에 못 박습니다.",
-      "The 7 apps at the top (6 product, 1 lab) never import each other's source. Inside the web app there are four areas, app, domains, platform and shared, which depend only downward, and features gather in domain folders. The 14 shared packages follow the rule of promoting code when two or more apps use it (6 studio engine and command packages are web-only today), tests that touch another app are barred from app and package source (cross-app tests live in tests/integration), and the ratchet at the bottom nails the count of bad imports to a JSON ceiling.",
+      "앱 7개가 맨 위에 있습니다. 웹의 코드는 app, domains, platform, shared 네 영역으로 나뉩니다. 각 기능은 domains 아래 모이고, 앱이 함께 읽는 형식과 제작 도구는 공유 패키지 16개에 담습니다. 여러 앱을 함께 시험하는 코드는 tests/integration에 둡니다. 맨 아래 검사에서는 허용하지 않은 참조가 늘어나는지 확인합니다.",
+      "Seven apps sit at the top. The web app is organized into app, domains, platform and shared. Features live in domains. The 16 shared packages contain common data formats and production tools. Tests that span several apps live in tests/integration. The last layer checks for new dependency violations.",
     ),
     layers: [
       {
@@ -57,10 +58,10 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
       },
       {
         id: "packages",
-        label: t("공유 패키지 14개", "14 shared packages"),
-        sub: t("원칙: 둘 이상의 앱이 쓸 때 올림 (스튜디오 6개는 지금 웹 전용)", "rule: promote when two or more apps use it (6 studio packages are web-only today)"),
+        label: t("공유 패키지 16개", "16 shared packages"),
+        sub: t("원고 형식과 제작 도구, 제품 시연 영상과 명령줄 도구", "Document formats, production tools, the product tour and the command line"),
         tone: "neutral",
-        chips: ["contracts", "core", "studio-*"],
+        chips: ["contracts", "core", "studio-*", "product-tour-film", "toonstudio-cli"],
       },
       {
         id: "tests",
@@ -83,12 +84,12 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
   },
   steps: [
     t(
-      "저장소 한 곳에 앱 7개(apps)와 공유 패키지 14개(packages)를 두고 pnpm 작업공간으로 묶습니다.",
-      "One repository holds 7 apps and 14 shared packages, tied together as a pnpm workspace.",
+      "저장소 한 곳에 앱 7개(apps)와 공유 패키지 16개(packages)를 두고 pnpm 작업공간으로 묶습니다.",
+      "One repository holds 7 apps and 16 shared packages, tied together as a pnpm workspace.",
     ),
     t(
-      "앱끼리는 서로의 소스를 가져다 쓰지 않습니다. 함께 쓸 약속만 packages로 나눕니다.",
-      "Apps do not import each other's source; only shared promises are split out into packages.",
+      "웹과 서버는 상대 앱의 소스를 직접 가져오지 않고 packages/contracts에서 같은 형식을 읽습니다.",
+      "The web app and server share their data definitions through packages/contracts. Each app owns its implementation.",
     ),
     t(
       "웹 앱 안은 app → domains → platform → shared 방향으로만 의존하고, 기능은 도메인 폴더에 둡니다.",
@@ -109,8 +110,8 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
       "As a service grows, who imports whose code gets tangled. Fixing one screen breaks the admin screen, changing the server stops the web app from building, and apps can no longer be shipped separately. So ToonStudio set a few rules for dividing code into apps, packages and domains, and lets check scripts, not human memory, keep them.",
     ),
     t(
-      "한 저장소(모노레포)의 pnpm 작업공간이 apps/*, packages/*, tests/integration/* 를 묶습니다. 앱은 따로 빌드·검사하는 단위(제품 앱 6개, 실험 앱 1개)이고, 웹, 관리자, API 사이의 직접 소스 참조 6방향은 모두 0건으로 고정돼 있습니다. 웹 앱 안은 app, domains, platform, shared 네 영역이며 기능은 domains 아래 기능별 폴더에 모입니다. packages로 올리는 기준은 둘 이상의 앱이 실제로 같은 구현을 쓰는 것이며(스튜디오 엔진·명령 등 6개는 지금 웹 한 앱만 씁니다), 대표인 packages/contracts는 React, NestJS, DB, Node 전용 import를 금지해 브라우저와 서버가 함께 읽습니다.",
-      "A pnpm workspace in one repository (a monorepo) ties together apps/*, packages/* and tests/integration/*. An app is a unit built and checked on its own (6 product apps, 1 lab app), and direct source imports in all six directions among web, admin and API are frozen at zero. Inside the web app there are four areas, app, domains, platform and shared, and features gather in per-capability folders under domains. The rule for promoting code into packages is that two or more apps really use the same implementation (6 studio engine and command packages are used by the web app alone today), and the main one, packages/contracts, bans imports of React, NestJS, database and Node-only modules so browser and server can both read it.",
+      "각 앱은 독립적으로 빌드하고 검사합니다. 웹, 관리자 화면, API가 서로의 소스를 직접 가져오는 여섯 방향의 참조는 모두 0건으로 유지합니다. 여러 앱이 같은 구현을 쓸 때는 공유 패키지로 옮깁니다. 예를 들어 packages/contracts에는 브라우저와 서버가 함께 읽는 데이터 형식을 둡니다. React, NestJS, 데이터베이스나 Node 전용 모듈에 의존하지 않아 양쪽에서 쓸 수 있습니다.",
+      "Each app builds and runs its checks independently. Direct source imports between the web app, the admin app and the API stay at zero in all six directions. Implementations used by several apps belong in shared packages. For example, packages/contracts defines data that the browser and server both read. It avoids dependencies on React, NestJS, databases and Node-only modules.",
     ),
     t(
       "기능 구현을 packages/domains로 올리는 방식도 있지만, 재사용 가능성만으로 올리면 앱 사이의 결합을 감추게 되어 택하지 않았습니다. 정리가 끝난 상태도 아닙니다. 2026-10-08 기준 웹의 shared가 domains를 거꾸로 부르는 25건과 도메인 간 깊은 import(상한 58)가 남아 있고, 관리자 화면 일부는 아직 웹에 남아 있고, creator 도메인 폴더 바로 아래에도 파일 3,484개가 평평하게 놓여 하위 폴더로 나누는 중입니다.",
@@ -211,7 +212,7 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
   ),
   facts: [
     { value: "7", label: t("apps 폴더의 앱 수(제품 6 · 실험 1)", "Apps in the apps folder (6 product, 1 lab)"), source: "apps" },
-    { value: "14", label: t("packages 폴더의 공유 패키지 수(Rust 크레이트 폴더 1개 포함)", "Shared packages in the packages folder (including one Rust crate folder)"), source: "packages" },
+    { value: "16", label: t("packages 아래의 공유 패키지 수", "Shared packages under packages"), source: "packages" },
     {
       value: "17",
       label: t("경계 래칫 규칙 수(앱 사이 직접 import 6방향 포함)", "Boundary ratchet rules (including the 6 directions between apps)"),

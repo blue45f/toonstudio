@@ -25,6 +25,7 @@ const OFFLINE_AUTH_SESSION_BODY = JSON.stringify({
 });
 
 const OFFLINE_APP_CONFIG_BODY = JSON.stringify({
+  offlineFallback: true,
   monetizationEnabled: false,
   showCovers: true,
   showPricing: true,

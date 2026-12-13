@@ -17,8 +17,8 @@
     "minimal-ui"
   ],
   "orientation": "any",
-  "theme_color": "#100d0b",
-  "background_color": "#100d0b",
+  "theme_color": "#0c1016",
+  "background_color": "#0c1016",
   "icons": [
     {
       "src": "/brand/jewel-atelier-v1/favicon.svg",

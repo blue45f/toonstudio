@@ -44,6 +44,14 @@ export interface StudioExportPageElementIssueFact {
   readonly fontSizePx?: number;
 }
 
+/** 원고 안에 보이는 컷의 사각 범위다. 그림·대사·저장 경로는 가져오지 않는다. */
+export interface StudioExportCutBounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface StudioExportPageFact {
   readonly pageNumber: number;
   readonly id: string;
@@ -51,6 +59,7 @@ export interface StudioExportPageFact {
   readonly width: number;
   readonly height: number;
   readonly issues?: readonly StudioExportPageElementIssueFact[];
+  readonly cutBounds?: readonly StudioExportCutBounds[];
 }
 
 export interface StudioManuscriptExportFacts {

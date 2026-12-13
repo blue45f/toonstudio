@@ -11,9 +11,11 @@ import { AUTH_SERVICE_UNAVAILABLE_MESSAGE } from "@/shared/lib/auth-service-avai
 import { useI18n } from "@/shared/lib/i18n";
 
 const SCOPE = "domains.auth.components.auth.modal";
-const FORM_SOURCE = readFileSync(resolve(__dirname, "auth-form.tsx"), "utf8");
+const FORM_SOURCE = ["auth-form.tsx", "auth-mode-tabs.tsx"]
+  .map((file) => readFileSync(resolve(__dirname, file), "utf8"))
+  .join("\n");
 
-/** auth-form.tsx 안의 authFormCopy(scope, "ko", "원문") 원문을 모두 모은다. */
+/** 폼과 전환 탭의 authFormCopy(scope, "ko", "원문") 원문을 모두 모은다. */
 function formSources(): string[] {
   return [...FORM_SOURCE.matchAll(/authFormCopy\(\s*"[^"]+",\s*"ko",\s*"((?:[^"\\]|\\.)*)"/gu)].map((match) => match[1] ?? "");
 }

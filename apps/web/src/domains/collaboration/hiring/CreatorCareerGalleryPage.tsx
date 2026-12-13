@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, ExternalLink, FileSpreadsheet, RotateCcw, Search } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { CareerGalleryHero } from "./CareerGalleryHero";
 import { CareerCoverArt } from "./career-cover-art";
@@ -50,17 +50,20 @@ function parseRoleFilter(raw: string | null): RoleFilter {
 export function CreatorCareerGalleryPage() {
   const t = useT();
   const bt = useBilingual(SCOPE);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [items, setItems] = useState<CreatorCareerPublic[] | null>(null);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>(() => parseRoleFilter(searchParams.get("role")));
-  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "");
+  const roleFilter = parseRoleFilter(searchParams.get("role"));
+  const searchQuery = searchParams.get("q") ?? "";
+  const ongoing = searchParams.get("ongoing") === "1";
   const [proofMode, setProofMode] = useState<CareerGalleryProofModeId>("episode-cut-credit-hash");
   const [verifyDepth, setVerifyDepth] = useState<CareerGalleryVerifyDepthId>("peer-confirmed");
   const confirmations = useCareerPublicConfirmations(items);
 
-  const syncGalleryFilterParams = (patch: { role?: RoleFilter; q?: string }) => {
+  const syncGalleryFilterParams = (patch: { role?: RoleFilter; q?: string; ongoing?: boolean }) => {
     const next = new URLSearchParams(searchParams);
     const nextRole = patch.role ?? roleFilter;
     const nextQ = patch.q ?? searchQuery;
@@ -68,7 +71,14 @@ export function CreatorCareerGalleryPage() {
     else next.set("role", nextRole);
     if (!nextQ.trim()) next.delete("q");
     else next.set("q", nextQ);
-    setSearchParams(next, { replace: true });
+    if (patch.ongoing !== undefined) {
+      if (patch.ongoing) next.set("ongoing", "1");
+      else next.delete("ongoing");
+    }
+    navigate(
+      { pathname: location.pathname, search: next.toString(), hash: location.hash },
+      { replace: true, preventScrollReset: true, state: location.state },
+    );
   };
 
   const proofModeOptions: readonly {
@@ -170,20 +180,21 @@ export function CreatorCareerGalleryPage() {
   }, [items]);
 
   const visibleItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const terms = searchQuery.normalize("NFKC").toLowerCase().trim().split(/\s+/u);
     return (items ?? []).filter((item) => {
       if (roleFilter !== "all" && item.role !== roleFilter) return false;
-      if (!q) return true;
-      return `${item.title} ${item.displayName} ${item.scope} ${item.contribution}`.toLowerCase().includes(q);
+      if (ongoing && item.endMonth !== null) return false;
+      const text = [item.title, item.displayName, item.scope, item.contribution, CREATOR_HIRING_ROLES[item.role], item.role]
+        .join(" ").normalize("NFKC").toLowerCase();
+      return terms.every((term) => text.includes(term));
     });
-  }, [items, roleFilter, searchQuery]);
+  }, [items, ongoing, roleFilter, searchQuery]);
 
   const handleExportCsv = () => {
-    const source = visibleItems.length > 0 ? visibleItems : (items ?? []);
-    if (source.length === 0) return;
+    if (!visibleItems.length) return;
     const confirmedSet = new Set(Object.keys(confirmations));
     const nowIso = new Date().toISOString();
-    const csv = buildCareerGalleryCsv(source, confirmedSet);
+    const csv = buildCareerGalleryCsv(visibleItems, confirmedSet);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -196,123 +207,9 @@ export function CreatorCareerGalleryPage() {
   };
 
   return (
-    <Container size="wide" className="space-y-6 py-8">
+    <Container size="wide" className="career-exhibit space-y-5 py-6">
       <Link className={`${collabButton} min-h-11`} href="/collaborate">구인·의뢰로 돌아가기</Link>
-      <CareerGalleryHero items={items} failed={error !== ""} />
-      <section
-        data-testid="career-gallery-proof-bar"
-        aria-label={bt(
-          "창작자 포트폴리오 크레딧 및 레이어 계보 검증 인스펙터",
-          "Creator Portfolio Credit & Layer Provenance Inspector",
-        )}
-        className="rounded-2xl border border-line bg-panel p-4 sm:p-5 [word-break:keep-all]"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-bold tracking-wider text-accent uppercase">
-              {bt(
-                "포트폴리오 크레딧 · 레이어 이력 검증",
-                "PORTFOLIO CREDIT & LAYER PROVENANCE INSPECTOR",
-              )}
-            </p>
-            <h2 className="mt-1 text-sm font-bold text-fg sm:text-base">
-              {bt(
-                "포트폴리오 기여 증빙 모드 & 검증 깊이 시뮬레이터",
-                "Portfolio Credit Proof Mode & Verification Depth Simulator",
-              )}
-            </h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-line bg-card px-3 py-1 text-[11px] font-semibold text-fg-2">
-              {bt("컷 기여도 · C2PA · 레이어 해시 · 표준계약", "Cut Credit · C2PA · Layer Hash · Contract")}
-            </span>
-            {items && items.length > 0 ? (
-              <button
-                type="button"
-                data-testid="career-gallery-export-csv"
-                onClick={handleExportCsv}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
-              >
-                <FileSpreadsheet size={14} aria-hidden="true" />
-                {bt("커리어 명세 CSV", "Export career CSV")}
-              </button>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          <div>
-            <p className="mb-1.5 text-xs font-semibold text-fg-2">
-              {bt("포트폴리오 기여 증빙 모드", "Portfolio Credit Proof Mode")}
-            </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("포트폴리오 기여 증빙 모드", "Portfolio Credit Proof Mode")}>
-              {proofModeOptions.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-testid={`career-gallery-proof-mode-${item.id}`}
-                  aria-pressed={proofMode === item.id}
-                  onClick={() => setProofMode(item.id)}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
-                    proofMode === item.id
-                      ? "border-accent bg-accent/15 text-accent"
-                      : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <p className="mb-1.5 text-xs font-semibold text-fg-2">
-              {bt("검증 깊이 수준", "Verification Depth Level")}
-            </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("검증 깊이 수준", "Verification Depth Level")}>
-              {verifyDepthOptions.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-testid={`career-gallery-proof-depth-${item.id}`}
-                  aria-pressed={verifyDepth === item.id}
-                  onClick={() => setVerifyDepth(item.id)}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
-                    verifyDepth === item.id
-                      ? "border-accent bg-accent/15 text-accent"
-                      : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div
-          data-testid="career-gallery-proof-status"
-          className="mt-3 rounded-xl border border-line bg-card px-3.5 py-2.5 text-xs leading-relaxed text-fg-2"
-        >
-          <span className="font-bold text-fg">{activeProofMode.label}</span>
-          {" · "}
-          <span>{activeProofMode.summary}</span>
-          {" | "}
-          <span className="font-semibold text-accent">{activeVerifyDepth.label}</span>
-          {" — "}
-          <span>{activeVerifyDepth.detail}</span>
-          {" ("}
-          <span>
-            {bt(
-              "검증 기준: 회차 크레딧 · C2PA 작화 서명 · 레이어 해시 · 표준계약",
-              "Standards: Episode Credit, C2PA Provenance, Layer Hash, Standard Contract",
-            )}
-          </span>
-          {")"}
-        </div>
-      </section>
+      <CareerGalleryHero items={items ? visibleItems : null} failed={error !== ""} />
       <details className="rounded-xl border border-line bg-panel px-4 py-2.5">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2 marker:text-accent">
           {translateCurrentStaticSourceText("domains.collaboration.hiring.CreatorCareerPanel", "ko", "면책 안내")}
@@ -359,15 +256,12 @@ export function CreatorCareerGalleryPage() {
 
       {items && items.length > 0 && (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="career-exhibit-filters">
             <div className="flex flex-wrap gap-2" role="group" aria-label="역할로 거르기">
               <button
                 type="button"
                 aria-pressed={roleFilter === "all"}
-                onClick={() => {
-                  setRoleFilter("all");
-                  syncGalleryFilterParams({ role: "all" });
-                }}
+                onClick={() => syncGalleryFilterParams({ role: "all" })}
                 className={cn(
                   "fx-press min-h-11 rounded-full border px-3.5 text-xs font-bold transition-colors",
                   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
@@ -383,10 +277,7 @@ export function CreatorCareerGalleryPage() {
                   key={role}
                   type="button"
                   aria-pressed={roleFilter === role}
-                  onClick={() => {
-                    setRoleFilter(role);
-                    syncGalleryFilterParams({ role });
-                  }}
+                  onClick={() => syncGalleryFilterParams({ role })}
                   className={cn(
                     "fx-press min-h-11 rounded-full border px-3.5 text-xs font-bold transition-colors",
                     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
@@ -406,15 +297,32 @@ export function CreatorCareerGalleryPage() {
                 data-testid="career-gallery-search"
                 aria-label="작품명·작가·담당 범위 검색"
                 value={searchQuery}
-                onChange={(event) => {
-                  const next = event.target.value;
-                  setSearchQuery(next);
-                  syncGalleryFilterParams({ q: next });
-                }}
+                onChange={(event) => syncGalleryFilterParams({ q: event.currentTarget.value })}
                 placeholder="작품명·작가·담당 범위 검색"
                 className="min-h-11 w-full rounded-xl border border-line bg-panel pl-8 pr-3 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none"
               />
             </div>
+          </div>
+          <div className="career-result-tools">
+            <label>
+              <input
+                type="checkbox"
+                checked={ongoing}
+                onChange={(event) => syncGalleryFilterParams({ ongoing: event.currentTarget.checked })}
+              />
+              {bt("진행 중인 작업만", "Ongoing projects only")}
+            </label>
+            <p role="status">{bt(`공개 작업 ${visibleItems.length}개`, `${visibleItems.length} public projects`)}</p>
+            <button
+              type="button"
+              data-testid="career-gallery-export-csv"
+              onClick={handleExportCsv}
+              disabled={!visibleItems.length}
+              className="min-h-11"
+            >
+              <FileSpreadsheet size={16} aria-hidden="true" />
+              {bt("커리어 명세 CSV", "Export career CSV")}
+            </button>
           </div>
 
           {visibleItems.length === 0 ? (
@@ -425,11 +333,7 @@ export function CreatorCareerGalleryPage() {
                 type="button"
                 data-testid="career-gallery-filter-reset"
                 className={`${collabButton} mt-4 min-h-11`}
-                onClick={() => {
-                  setRoleFilter("all");
-                  setSearchQuery("");
-                  syncGalleryFilterParams({ role: "all", q: "" });
-                }}
+                onClick={() => syncGalleryFilterParams({ role: "all", q: "", ongoing: false })}
               >
                 전체 전시 보기
               </button>
@@ -466,7 +370,7 @@ export function CreatorCareerGalleryPage() {
                         {item.episodeFrom !== null ? ` · ${item.episodeFrom}~${item.episodeTo}화` : ""}
                       </p>
                       <p className="whitespace-pre-wrap text-sm">{item.scope}</p>
-                      <p className="line-clamp-4 whitespace-pre-wrap text-sm text-fg-2">{item.contribution}</p>
+                      <p className="whitespace-pre-wrap text-sm text-fg-2">{item.contribution}</p>
                       <CareerPublicConfirmation summary={summary} />
                       <div className="mt-auto pt-1">
                         <a className={`${collabButton} min-h-11`} href={item.portfolioUrl} target="_blank" rel="noopener noreferrer nofollow">
@@ -483,6 +387,113 @@ export function CreatorCareerGalleryPage() {
           )}
         </>
       )}
+      <details className="career-proof-details">
+        <summary>{bt("작업 기여도 확인 방법 살펴보기", "Explore ways to check credits")}</summary>
+        <p>{bt("아래 선택은 확인 방법을 설명하는 예시예요. 실제 기록은 각 작품의 상대방 확인 표시를 참고하세요.", "These options illustrate review methods. Check each work for a confirmation from a collaborator.")}</p>
+        <section
+          data-testid="career-gallery-proof-bar"
+          aria-label={bt(
+            "창작자 포트폴리오 크레딧 및 레이어 계보 검증 인스펙터",
+            "Creator Portfolio Credit & Layer Provenance Inspector",
+          )}
+          className="rounded-2xl border border-line bg-panel p-4 sm:p-5 [word-break:keep-all]"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-bold tracking-wider text-accent uppercase">
+                {bt(
+                  "포트폴리오 크레딧 · 레이어 이력 검증",
+                  "PORTFOLIO CREDIT & LAYER PROVENANCE INSPECTOR",
+                )}
+              </p>
+              <h2 className="mt-1 text-sm font-bold text-fg sm:text-base">
+                {bt(
+                  "포트폴리오 기여 증빙 모드 & 검증 깊이 시뮬레이터",
+                  "Portfolio Credit Proof Mode & Verification Depth Simulator",
+                )}
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-line bg-card px-3 py-1 text-[11px] font-semibold text-fg-2">
+                {bt("컷 기여도 · C2PA · 레이어 해시 · 표준계약", "Cut Credit · C2PA · Layer Hash · Contract")}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <div>
+              <p className="mb-1.5 text-xs font-semibold text-fg-2">
+                {bt("포트폴리오 기여 증빙 모드", "Portfolio Credit Proof Mode")}
+              </p>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("포트폴리오 기여 증빙 모드", "Portfolio Credit Proof Mode")}>
+                {proofModeOptions.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`career-gallery-proof-mode-${item.id}`}
+                    aria-pressed={proofMode === item.id}
+                    onClick={() => setProofMode(item.id)}
+                    className={cn(
+                      "inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+                      proofMode === item.id
+                        ? "border-accent bg-accent/15 text-accent"
+                        : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-xs font-semibold text-fg-2">
+                {bt("검증 깊이 수준", "Verification Depth Level")}
+              </p>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("검증 깊이 수준", "Verification Depth Level")}>
+                {verifyDepthOptions.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`career-gallery-proof-depth-${item.id}`}
+                    aria-pressed={verifyDepth === item.id}
+                    onClick={() => setVerifyDepth(item.id)}
+                    className={cn(
+                      "inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+                      verifyDepth === item.id
+                        ? "border-accent bg-accent/15 text-accent"
+                        : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div
+            data-testid="career-gallery-proof-status"
+            className="mt-3 rounded-xl border border-line bg-card px-3.5 py-2.5 text-xs leading-relaxed text-fg-2"
+          >
+            <span className="font-bold text-fg">{activeProofMode.label}</span>
+            {" · "}
+            <span>{activeProofMode.summary}</span>
+            {" | "}
+            <span className="font-semibold text-accent">{activeVerifyDepth.label}</span>
+            {" — "}
+            <span>{activeVerifyDepth.detail}</span>
+            {" ("}
+            <span>
+              {bt(
+                "검증 기준: 회차 크레딧 · C2PA 작화 서명 · 레이어 해시 · 표준계약",
+                "Standards: Episode Credit, C2PA Provenance, Layer Hash, Standard Contract",
+              )}
+            </span>
+            {")"}
+          </div>
+        </section>
+      </details>
     </Container>
   );
 }

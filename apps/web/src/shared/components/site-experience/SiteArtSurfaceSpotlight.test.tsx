@@ -7,6 +7,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SiteArtSurfaceSpotlight } from "./SiteArtSurfaceSpotlight";
 import { SiteNextLinks } from "./SiteNextLinks";
 
+// 링크만 표시하는 페이지에서 상세 원화와 장면별 설명을 받지 않는지 검사한다.
+vi.mock("./site-art-cards-data", () => { throw new Error("다음 작업 줄에는 상세 카드 데이터가 필요하지 않습니다."); });
+
 let mockedLang = "ko";
 vi.mock("@/shared/lib/i18n", () => ({
   useI18n: (selector: (state: { lang: string }) => unknown) =>

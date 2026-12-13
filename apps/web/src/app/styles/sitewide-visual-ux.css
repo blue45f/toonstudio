@@ -297,7 +297,7 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
 }
 
 [data-auth-modal="true"] :is(button, input, [role="tab"]) {
-  min-block-size: 2.5rem;
+  min-block-size: max(2.75rem, 44px);
 }
 
 @media (max-width: 767px), (pointer: coarse) {

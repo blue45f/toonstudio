@@ -80,7 +80,8 @@ describe("ProductionLandingOverview", () => {
     expect(screen.getByText(/만드는 중 5개/u)).toBeTruthy();
     expect(screen.getByText(/검수 대기 3건/u)).toBeTruthy();
     expect(screen.getByText(/게시 준비 1회/u)).toBeTruthy();
-    expect(screen.getByText(/다음 공개 작품 A/u)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /다음 공개 작품 A/u }).getAttribute("href"))
+      .toBe("/production/projects/project-a/schedule");
   });
 
   it("다음 행동은 작업함의 첫 항목 하나만 골라 그 작업으로 연결한다", () => {
@@ -97,6 +98,15 @@ describe("ProductionLandingOverview", () => {
     expect(screen.getByText(/작품 B에 가장 많아요/u)).toBeTruthy();
     expect(screen.getByRole("link", { name: /막힌 작업 보기/u }).getAttribute("href"))
       .toBe("/production/projects/project-b/production?boardFocus=blocked");
+  });
+
+  it("기한 초과와 막힘을 구분하고 잘못된 공개일은 일정 링크에서 제외한다", () => {
+    const late = project({ projectId: "late/id", title: "지난 마감", overdueTaskCount: 3, nextReleaseAt: "unknown" });
+    render(<MemoryRouter><ProductionLandingOverview projects={[late]} inboxItems={[]} /></MemoryRouter>);
+    expect(screen.queryByRole("link", { name: /막힌 작업 보기/u })).toBeNull();
+    expect(screen.getByRole("link", { name: /지난 마감 기한 지난 작업 보기/u }).getAttribute("href"))
+      .toBe("/production/projects/late%2Fid/production?boardFocus=overdue");
+    expect(screen.getByText("다음 공개 일정이 없어요")).toBeTruthy();
   });
 
   it("작업함이 비면 다음 행동 자리에 급한 일이 없다는 상태를 보여 준다", () => {

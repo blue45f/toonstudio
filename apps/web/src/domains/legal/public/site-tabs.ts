@@ -103,8 +103,12 @@ export function useSiteTabAnchors<T extends string>(
   useEffect(() => {
     if (hash === handledHashRef.current) return;
     handledHashRef.current = hash;
-    if (anchors[hash]) openAnchor(hash);
-  }, [anchors, hash, openAnchor]);
+    const destination = anchors[hash];
+    if (!destination) return;
+    // 이미 열린 탭을 다시 선택하면 검색 조건 갱신이 공유 주소의 앵커를 지운다.
+    if (destination === activeTab) revealAnchor(hash);
+    else openAnchor(hash);
+  }, [activeTab, anchors, hash, openAnchor, revealAnchor]);
 
   useEffect(() => {
     if (!pendingAnchor || anchors[pendingAnchor] !== activeTab) return;

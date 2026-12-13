@@ -1,0 +1,305 @@
+/* 배우기 셸과 실습 본문에서만 작품·예제·진행 상황을 같은 판면에 맞춘다. */
+.learn-section-layout .learn-page {
+  --learn-fg: var(--folio-ink, var(--color-fg));
+  --learn-muted: var(--folio-muted, var(--color-fg-2));
+  --learn-bg: var(--folio-paper, var(--color-panel));
+  --learn-line: var(--folio-rule, var(--color-line));
+  --learn-accent: var(--folio-action, var(--color-accent));
+
+  font-family: var(--folio-face);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.learn-section-layout .learn-section-menu > summary {
+  border: 0;
+  border-bottom: 1px solid var(--folio-rule);
+  background: transparent;
+  border-radius: 0;
+  color: var(--folio-ink);
+  min-block-size: 2.75rem;
+  padding-inline: 0;
+}
+
+.learn-section-layout .learn-section-menu[open] > summary {
+  color: var(--folio-action);
+}
+
+.learn-section-layout .learn-page :is(.learn-primary, .learn-secondary, .learn-back) {
+  min-block-size: 2.75rem;
+  border-radius: .25rem;
+  align-items: center;
+  white-space: normal;
+}
+
+.learn-section-layout .learn-page .learn-primary {
+  background: var(--learn-accent);
+  color: var(--folio-on-action);
+  border-color: var(--learn-accent);
+}
+
+.learn-section-layout .learn-page .learn-primary:hover {
+  background: var(--learn-fg);
+  color: var(--learn-bg);
+  border-color: var(--learn-fg);
+}
+
+.learn-section-layout .learn-home-page .learn-classroom-heading {
+  margin-block-end: 1rem;
+}
+
+.learn-section-layout .learn-home-page .learn-classroom-heading h1 {
+  letter-spacing: -.05em;
+  font-size: clamp(1.7rem, 3vw, 2.75rem);
+  font-weight: 780;
+}
+
+.learn-section-layout .learn-classroom-session {
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.learn-home-page .learn-classroom-session .learn-classroom-feature {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.12fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  border-bottom: 1px solid var(--folio-ink);
+  padding-block: .75rem 1.5rem;
+}
+
+.learn-home-page .learn-classroom-feature-copy h2 {
+  font-size: clamp(1.625rem, 2.9vw, 2.9rem);
+  letter-spacing: -.05em;
+  line-height: 1.18;
+  font-weight: 780;
+}
+
+.learn-home-page .learn-classroom-feature-copy .learn-card-outcome {
+  border: 0;
+  padding-inline-start: 0;
+}
+
+.learn-home-page .learn-classroom-feature-copy .learn-card-outcome strong {
+  color: var(--learn-accent);
+}
+
+.learn-feature-study {
+  margin: 0;
+  min-inline-size: 0;
+  align-self: center;
+}
+
+.learn-feature-study > .learn-diagram,
+.learn-pacing-strip {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-block: 2px solid var(--folio-ink);
+  border-radius: 0;
+}
+
+.learn-pacing-strip {
+  position: relative;
+  aspect-ratio: 5 / 3;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--folio-paper);
+}
+
+.learn-pacing-strip > img {
+  position: absolute;
+  inset: 0 auto 0 5%;
+  width: 90%;
+  height: 100%;
+  user-select: none;
+}
+
+.learn-feature-study figcaption {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(5rem, 1fr) 2rem 2.75rem;
+  gap: .75rem;
+  align-items: center;
+  padding-block-start: .5rem;
+  color: var(--learn-fg);
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.learn-feature-study figcaption input {
+  min-height: 2.75rem;
+  width: 100%;
+  min-width: 0;
+  cursor: ew-resize;
+  accent-color: var(--learn-accent);
+}
+
+.learn-feature-study figcaption span {
+  font-family: var(--folio-mono);
+  color: var(--learn-accent);
+  text-align: end;
+}
+
+.learn-page .learn-feature-study figcaption button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: .25rem;
+  min-width: 2.75rem;
+}
+
+.learn-page .learn-feature-study figcaption button:hover {
+  color: var(--learn-accent);
+  border-color: currentColor;
+}
+
+.learn-section-layout .learn-page .learn-library-card {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--learn-fg);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.learn-section-layout .learn-library-card .learn-library-card-body {
+  padding-inline: 0;
+}
+
+.learn-section-layout .learn-page .learn-library-card .learn-library-art {
+  border-radius: 0;
+}
+
+.learn-section-layout .learn-page .learn-path-course-list li[aria-current="step"] {
+  border-inline-start: .25rem solid var(--learn-accent);
+  background-color: color-mix(in srgb, var(--learn-accent) 5%, var(--learn-bg));
+}
+
+.learn-page .learn-stepped-lesson {
+  max-inline-size: 73rem;
+}
+
+.learn-page .learn-stepped-lesson .learn-guided-lesson-header {
+  border-block-end: 1px solid var(--learn-fg);
+  padding-block-end: 1rem;
+  margin-block-end: 1rem;
+}
+
+.learn-guided-lesson-header .learn-back {
+  display: inline-flex;
+  font-size: .875rem;
+}
+
+.learn-page .learn-guided-lesson-header h1 {
+  font-size: clamp(1.65rem, 3vw, 2.75rem);
+  font-weight: 750;
+  letter-spacing: -.045em;
+  margin-bottom: .5rem;
+}
+
+.learn-stepped-lesson .learn-step-content:has(.learn-goal-layout:not([hidden])) {
+  max-width: none;
+}
+
+.learn-step-content > section:not(:has(.learn-goal-layout)) {
+  max-inline-size: 50rem;
+  margin-inline: auto;
+}
+
+.learn-goal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1rem, 3vw, 3rem);
+}
+
+.learn-goal-layout .learn-goal-diagram,
+.learn-goal-layout .learn-step-outcome,
+.learn-page .learn-step-task-card {
+  margin-top: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.learn-goal-layout .learn-step-outcome {
+  border-block-end: 1px solid var(--learn-line);
+  padding-block-end: 1.25rem;
+}
+
+.learn-page .learn-goal-diagram .learn-goal-lab {
+  background: transparent;
+  border-color: var(--learn-line);
+  border-radius: .25rem;
+  margin-top: .75rem;
+  color: var(--learn-accent);
+  font-weight: 670;
+  font-size: .875rem;
+}
+
+.learn-page .learn-goal-diagram .learn-goal-lab:hover {
+  border-color: var(--learn-accent);
+}
+
+.learn-page .learn-stepped-lesson .learn-lesson-disclosure {
+  border: 0;
+  border-block-start: 1px solid var(--learn-line);
+  border-radius: 0;
+  padding-inline: 0;
+  background: transparent;
+}
+
+.learn-stepped-lesson .learn-anchor-target {
+  scroll-margin-block-start: 6rem;
+}
+
+.learn-section-layout .learn-page :is(button, a, summary, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--learn-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 47.99rem) {
+  .learn-home-page .learn-classroom-session .learn-classroom-feature,
+  .learn-goal-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .learn-home-page .learn-classroom-feature-copy h2 {
+    font-size: 1.6rem;
+  }
+
+  .learn-home-page .learn-classroom-feature-copy {
+    display: block;
+  }
+
+  .learn-home-page .learn-classroom-feature-copy .learn-classroom-actions {
+    margin-block-start: .875rem;
+  }
+
+  .learn-feature-study figcaption {
+    gap: .375rem;
+    font-size: .8125rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .learn-step-content > section:not([hidden]),
+  .learn-classroom-session .learn-feature-study {
+    animation: learn-page-enter 160ms var(--folio-ease, ease-out);
+  }
+
+  .learn-page .learn-feature-study figcaption button {
+    transition: color 130ms ease, border-color 130ms ease;
+  }
+}
+
+@keyframes learn-page-enter {
+  from { opacity: .75; transform: translateY(.25rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (forced-colors: active) {
+  .learn-page .learn-path-course-list li[aria-current="step"] {
+    border-inline-start-color: Highlight;
+  }
+}

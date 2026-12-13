@@ -63,6 +63,7 @@ describe("site route authority", () => {
         "/studio/new",
         "/studio/assets",
         "/studio/publish",
+        "/publish",
       ]);
   });
 

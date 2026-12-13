@@ -71,6 +71,42 @@ describe("AuthModal focus return", () => {
     });
   });
 
+  it("터치로 열면 선택한 탭에서 시작해 입력 키보드가 먼저 올라오지 않는다", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(pointer: coarse)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(<InitiallyOpenAuthModal />);
+    const login = screen.getByRole("tab", { name: "로그인" });
+    await waitFor(() => expect(document.activeElement).toBe(login));
+  });
+
+  it("화살표와 Home·End로 로그인 방식을 바꾸고 선택한 탭과 입력 영역을 연결한다", () => {
+    render(<InitiallyOpenAuthModal />);
+    const login = screen.getByRole("tab", { name: "로그인" });
+    const signup = screen.getByRole("tab", { name: "회원가입" });
+    const panel = screen.getByRole("tabpanel", { name: "로그인" });
+    expect(login.getAttribute("aria-controls")).toBe(panel.id);
+    expect(login.tabIndex).toBe(0);
+    expect(signup.tabIndex).toBe(-1);
+    fireEvent.click(screen.getByRole("button", { name: "비밀번호 표시" }));
+    login.focus();
+    fireEvent.keyDown(login, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(signup);
+    expect(signup.tabIndex).toBe(0);
+    expect(login.tabIndex).toBe(-1);
+    expect(panel.getAttribute("aria-labelledby")).toBe(signup.id);
+    expect(panel.querySelector<HTMLInputElement>('input[name="password"]')?.type).toBe("password");
+    fireEvent.keyDown(signup, { key: "Home" });
+    expect(document.activeElement).toBe(login);
+    fireEvent.keyDown(login, { key: "End" });
+    expect(document.activeElement).toBe(signup);
+    fireEvent.keyDown(signup, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(login);
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
   it("keeps the close control at the 44px touch-target size", () => {
     render(<InitiallyOpenAuthModal />);
 

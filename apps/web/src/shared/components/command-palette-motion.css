@@ -31,6 +31,7 @@
 }
 
 .command-palette-scrim {
+  background: color-mix(in srgb, var(--folio-ink) 28%, transparent);
   animation: command-palette-scrim-enter var(--motion-fast, 150ms) ease-out both;
 }
 
@@ -40,20 +41,13 @@
   animation-duration: 0s;
 }
 
-.command-palette-alias-hit {
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in oklch, var(--color-accent) 9%, transparent),
-    color-mix(in oklch, var(--color-cool) 7%, transparent) 55%,
-    transparent
-  );
-}
+.command-palette-alias-hit { border-inline-start: 2px solid var(--folio-action); }
 
-/* 커맨드 팔레트 검색 입력 초점 링: 모달 외곽선과 겹치지 않는 동심원 안쪽 링 */
+/* 검색어·현재 선택·미리보기를 같은 기준선에 맞춘다. */
 :root[data-design-theme] [data-dialog-layout="command"] [data-slot="input"][data-variant="command"]:focus-visible,
 [data-dialog-layout="command"] [data-slot="input"][data-variant="command"]:focus-visible {
-  border-radius: 8px;
-  outline: 2px solid var(--color-focus-ring, var(--color-accent));
+  border-radius: 0;
+  outline: 2px solid var(--folio-action);
   outline-offset: -2px;
 }
 
@@ -65,12 +59,50 @@
 }
 
 /* 검색어와 결과가 먼저 읽히도록 폭과 스크롤의 소유자를 고정한다. */
-.command-palette-surface {
+.command-palette-positioner .command-palette-surface {
+  --color-panel: var(--folio-paper);
+  --color-card: var(--folio-paper);
+  --color-fg: var(--folio-ink);
+  --color-fg-2: var(--folio-muted);
+  --color-fg-3: var(--folio-muted);
+  --color-accent: var(--folio-action);
+  --color-on-accent: var(--folio-on-action);
+  --color-line: var(--folio-rule);
+  --color-raised: color-mix(in srgb, var(--folio-ink) 6%, var(--folio-paper));
+  --color-accent-soft: color-mix(in srgb, var(--folio-action) 9%, var(--folio-paper));
   isolation: isolate;
+  border: 1px solid var(--folio-ink);
+  border-block-start-width: 3px;
+  border-radius: 0;
+  background: var(--folio-paper);
+  color: var(--folio-ink);
+  font-family: var(--folio-face);
+  box-shadow: none;
 }
-
-.command-palette-tabs {
-  scrollbar-width: thin;
+.command-palette-surface :is(kbd, input, button, [cmdk-item], .command-palette-notice) {
+  border-radius: 0;
+  box-shadow: none;
+}
+.command-palette-surface kbd { font-family: var(--folio-mono); }
+.command-palette-search-row { border-color: var(--folio-ink); }
+.command-palette-search-row input { font-size: clamp(1rem, 2vw, 1.25rem); }
+.command-palette-tabs { scrollbar-width: thin; }
+.command-palette-tabs [role="tab"] {
+  border-block-end: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--folio-muted);
+  font-size: 0.875rem;
+}
+.command-palette-tabs [role="tab"][aria-selected="true"] {
+  border-color: currentColor;
+  background: transparent;
+  color: var(--folio-action);
+  font-weight: 750;
+}
+.command-palette-surface .command-palette-preview {
+  background: var(--folio-paper);
+  border-inline-start: 1px solid var(--folio-rule);
 }
 
 .command-palette-preview > div {
@@ -84,11 +116,19 @@
   top: -0.5rem;
   z-index: 1;
   padding-block: 0.35rem;
-  background: var(--color-panel);
+  border-block-end: 1px solid var(--folio-rule);
+  background: var(--folio-paper);
+  color: var(--folio-muted);
+  font-weight: 650;
 }
 
 .command-palette-results [cmdk-item] {
+  min-height: 44px;
   scroll-margin-block: 3rem;
+}
+.command-palette-results [cmdk-item][data-selected="true"] {
+  background: var(--color-accent-soft);
+  box-shadow: inset 3px 0 var(--folio-action);
 }
 
 .command-palette-notice,

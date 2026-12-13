@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import { readdir, readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { applySearchObservationEvidence, createProductionSearchBudget, createSearchRequestTracker, isCreatorResourceSearch, isProductionObservation } from './public-site-observation-policy.mjs';
+import { applySearchObservationEvidence, createProductionSearchBudget, createSearchRequestTracker, isCreatorResourceSearch, isProductionObservation, publicReviewSignals } from './public-site-observation-policy.mjs';
 
 // Read-only observation: no sign-in, payment, upload, deletion or form submission.
 // A successful process means evidence was captured, NOT that all features passed.
@@ -113,7 +113,7 @@ try {
         page.on('response', (response) => {
           const url = new URL(response.url());
           if (searchBudget && isCreatorResourceSearch(url, base) && response.status() === 429) searchBudget.observeRateLimit(response.headers()['retry-after']);
-          if (response.status() >= 400 && url.origin === base.origin && apiFailures.length < 20) apiFailures.push({ path: url.pathname, status: response.status() });
+          if (response.status() >= 400 && url.origin === base.origin && apiFailures.length < 20) apiFailures.push({ path: url.pathname, status: response.status(), type: response.request().resourceType() });
         });
         try {
           const response = await page.goto(new URL(route, base).href, { waitUntil: 'domcontentloaded', timeout: 25000 });
@@ -150,11 +150,12 @@ try {
           controller.abort();
           await page.close();
           applySearchObservationEvidence(result, tracker.queuedCancellations);
+          if (result.observation === 'needs-review') result.signals = publicReviewSignals(result);
           results.push(result);
           const progress = `${JSON.stringify(result)}\n`;
           progressWrites = progressWrites.then(() => writeFile(progressPath, progress, { flag: 'a' }));
           await progressWrites;
-          console.log(JSON.stringify({ route, viewport: viewport.width, observation: result.observation, title: result.title, overflow: result.view?.overflow, failure: result.failure }));
+          console.log(JSON.stringify({ route, viewport: viewport.width, observation: result.observation, title: result.title, overflow: result.view?.overflow, failure: result.failure, signals: result.signals }));
         }
       }
     }));
@@ -165,7 +166,13 @@ try {
   const report = { date: new Date().toISOString(), base: base.origin, mode: 'read-only unauthenticated observation, not full feature verification', loadPolicy: searchBudget?.snapshot() ?? null, routes, deferred, excluded, results };
   await writeFile(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
   const count = (status) => results.filter((result) => result.observation === status).length;
-  const summary = `# Public site browser observation\n\nOrigin: ${base.origin}\n\n${results.length} observations across ${routes.length} concrete routes, desktop and mobile.\n\nRendered: ${count('rendered')}; needs review: ${count('needs-review')}; redirects: ${count('redirected-needs-review')}; blocked: ${count('blocked-or-failed')}.\n\nThis is not a claim of authenticated, mutation, payment, or full feature coverage. Studio paths and known legacy editor aliases were excluded. ${deferred.length} parameterized/nested definitions require separate fixtures.\n`;
+  const reasons = new Map();
+  for (const result of results) {
+    for (const signal of result.signals ?? []) reasons.set(signal, (reasons.get(signal) ?? 0) + 1);
+  }
+  const breakdown = [...reasons.keys()].sort().map((signal) => '- ' + signal + ' · ' + reasons.get(signal)).join('\n');
+  const summary = `# Public site browser observation\n\nOrigin: ${base.origin}\n\n${results.length} observations across ${routes.length} concrete routes, desktop and mobile.\n\nRendered: ${count('rendered')}; needs review: ${count('needs-review')}; redirects: ${count('redirected-needs-review')}; blocked: ${count('blocked-or-failed')}.\n\nThis is not a claim of authenticated, mutation, payment, or full feature coverage. Studio paths and known legacy editor aliases were excluded. ${deferred.length} parameterized/nested definitions require separate fixtures.\n` +
+    (breakdown ? `\n## 확인이 필요한 화면의 사유별 건수\n\n한 화면에 여러 사유가 포함될 수 있다.\n\n${breakdown}\n` : '');
   await writeFile(path.join(output, 'SUMMARY.md'), summary);
   if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, summary, { flag: 'a' });
 }

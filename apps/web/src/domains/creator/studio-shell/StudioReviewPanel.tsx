@@ -13,7 +13,7 @@ import {
   Send,
   ShieldCheck,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import {
   planIdempotentStudioThreadSubmission,
@@ -65,6 +65,7 @@ import {
   ReviewStat,
   ReviewThreadCard,
 } from "./StudioReviewThreadCard";
+import { StudioReviewPlacementExample } from "./StudioWorkflowExamples";
 import { useStudioProjectWorkspace } from "./useStudioProjectWorkspace";
 
 const CURRENT_REVIEWER_ID = "project-owner";
@@ -100,6 +101,7 @@ export function StudioReviewPanel({
   readonly locale: "ko" | "en";
 }) {
   const bt = useBilingual("StudioReviewPanel");
+  const messageFieldId = useId();
   const workspace = useStudioProjectWorkspace(projectId, locale);
   const session = workspace.state?.reviewSession ?? null;
   const [activeRole, setActiveRole] = useState<StudioReviewCollaboratorRole>("editor");
@@ -532,8 +534,20 @@ export function StudioReviewPanel({
             {bt("새 초안에서 수정", "Edit in a new draft")}
           </button>
         ) : null}
+        {!immutable && permissions.canComment ? (
+          <button
+            type="button"
+            className={buttonClass({ variant: "outline", className: "gap-1.5" })}
+            aria-controls={messageFieldId}
+            onClick={() => document.getElementById(messageFieldId)?.focus()}
+          >
+            <MessageSquarePlus size={15} aria-hidden="true" />
+            {bt("검토 의견 쓰기", "Write feedback")}
+          </button>
+        ) : null}
       </div>
 
+      <StudioReviewPlacementExample />
       <StudioReviewThirtySecBriefCard
         session={session} activeRole={activeRole} locale={locale}
         onSelectCut={(nextCutId) => { setSelectedCutId(nextCutId); const nextPin = { cutId: nextCutId, xPercent: pinCoordinate.xPercent, yPercent: pinCoordinate.yPercent }; setPinCoordinate(nextPin); setTargetId(formatCutPinTargetId(nextPin)); }}
@@ -608,6 +622,7 @@ export function StudioReviewPanel({
             {bt("검토 내용 추가", "Add review item")}
           </h3>
           <select
+            aria-label={bt("검토 항목 종류", "Review item type")}
             value={kind}
             disabled={immutable || !permissions.canComment}
             onChange={(event) => setKind(event.target.value as StudioReviewThreadKind)}
@@ -626,6 +641,7 @@ export function StudioReviewPanel({
             placeholder={bt("예: 컷 34, 대사 12", "Example: panel 34, dialogue 12")}
           />
           <textarea
+            id={messageFieldId}
             value={body}
             disabled={immutable || !permissions.canComment}
             onChange={(event) => setBody(event.target.value)}

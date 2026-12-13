@@ -122,6 +122,25 @@ describe("LanguagePicker", () => {
     expect(klingon.textContent).toContain("0%");
   });
 
+  it("언어별 진행 막대와 함께 표시한 번역률이 일치한다", () => {
+    render(<LanguagePicker value="ko" onChange={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "한국어 / Korean · 언어 선택" }));
+    const choices = within(screen.getByRole("dialog", { name: "언어 선택" }));
+    const search = choices.getByRole("searchbox", { name: "언어 검색" });
+    const progress = (query: string, code: string) => {
+      fireEvent.change(search, { target: { value: query } });
+      const option = choices.getByText(code, { exact: true }).closest('[role="option"]');
+      if (!option) throw new Error(`${code} 언어 선택지가 없습니다.`);
+      return option.querySelector("progress");
+    };
+    const ratio = APP_I18N_LOCALE_TRANSLATED_RATIO.af;
+    expect(progress("Afrikaans", "af")?.value).toBe(
+      ratio < APP_I18N_COMPLETENESS_IN_PROGRESS_THRESHOLD ? Math.round(ratio * 100) : undefined,
+    );
+    expect(progress("한국어", "ko")).toBeNull();
+    expect(progress("tlh", "tlh")?.value).toBe(0);
+  });
+
   it("caps broad results and restores the trigger after Escape", () => {
     render(<LanguagePicker value="ko" onChange={() => undefined} />);
     const trigger = screen.getByRole("button", { name: "한국어 / Korean · 언어 선택" });

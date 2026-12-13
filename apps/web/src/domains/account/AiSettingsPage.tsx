@@ -1,4 +1,4 @@
-import { Check, FileSpreadsheet, Link2 } from "lucide-react";
+import { ArrowUpRight, Check, FileSpreadsheet, Link2 } from "lucide-react";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
@@ -9,10 +9,40 @@ import { LoadingState } from "@/shared/components/LoadingState";
 import { Container } from "@/shared/components/section";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import "./ai-settings-page.css";
+import "./account-workspace.css";
 import { type AiSettingsSectionId, buildAiSettingsChecklistCsv } from "./ai-settings-checklist-csv";
 
 function parseAiSection(raw: string | null): AiSettingsSectionId {
   return raw === "assist" ? "assist" : "unified";
+}
+
+function focusAiSection(section: AiSettingsSectionId) {
+  const target = document.getElementById(`ai-${section}-section`);
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView?.({ block: "start" });
+}
+
+// Run after the controls actually mount, including direct links opened during Suspense.
+function AiSettingsSections({ section }: { section: AiSettingsSectionId }) {
+  const t = useBilingual("AiSettingsPage");
+  const previous = useRef<AiSettingsSectionId>("unified");
+  useEffect(() => {
+    if (section !== previous.current) focusAiSection(section);
+    previous.current = section;
+  }, [section]);
+
+  return (
+    <>
+      <section id="ai-unified-section" className="scroll-mt-20" tabIndex={-1}
+        aria-label={t("모델과 API 키 관리", "Manage models and API keys")}>
+        <UnifiedAiSettings />
+      </section>
+      <section id="ai-assist-section" className="scroll-mt-20" tabIndex={-1}
+        aria-label={t("어시스턴트 연결 관리", "Manage assistant connection")}>
+        <AssistConnectionCard />
+      </section>
+    </>
+  );
 }
 
 export function AiSettingsPage() {
@@ -22,7 +52,8 @@ export function AiSettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const source = searchParams.get("source");
   const activeSection = parseAiSection(searchParams.get("section"));
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const copiedLink = copyState === "copied";
   const copyTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
@@ -43,27 +74,23 @@ export function AiSettingsPage() {
       const next = new URLSearchParams(searchParams);
       if (section === "unified") next.delete("section");
       else next.set("section", section);
-      setSearchParams(next, { replace: true });
-      const targetId = section === "assist" ? "ai-assist-section" : "ai-unified-section";
-      document.getElementById(targetId)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      if (section === activeSection) focusAiSection(section);
+      setSearchParams(next, { replace: true, preventScrollReset: true });
     },
-    [searchParams, setSearchParams],
+    [activeSection, searchParams, setSearchParams],
   );
 
   const handleCopyLink = useCallback(async () => {
     const shareUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
-    const writeText = navigator.clipboard?.writeText;
-    if (typeof writeText !== "function") {
-      setCopiedLink(false);
-      return;
-    }
     try {
-      await writeText.call(navigator.clipboard, shareUrl);
-      setCopiedLink(true);
-      window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+      if (typeof navigator.clipboard?.writeText !== "function") throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(shareUrl);
+      setCopyState("copied");
     } catch {
-      setCopiedLink(false);
+      setCopyState("failed");
+    } finally {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopyState("idle"), 4500);
     }
   }, [location.hash, location.pathname, location.search]);
 
@@ -90,7 +117,7 @@ export function AiSettingsPage() {
     <Container size="wide" className="ai-settings-page py-2 sm:py-3">
       <div
         data-own-control-size=""
-        className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line pb-2.5"
+        className="account-ai-heading mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line pb-2.5"
       >
         <div className="flex flex-wrap items-center gap-2">
           <Link
@@ -103,10 +130,12 @@ export function AiSettingsPage() {
             {t("AI 설정", "AI settings")}
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="account-ai-tools flex flex-wrap items-center gap-1.5" role="group"
+          aria-label={t("AI 설정 바로가기", "AI settings shortcuts")}>
           <button
             type="button"
             data-testid="ai-settings-jump-unified"
+            aria-controls="ai-unified-section"
             aria-pressed={activeSection === "unified"}
             onClick={() => jumpToSection("unified")}
             className={`inline-flex min-h-11 items-center rounded-lg border px-3 text-xs font-semibold transition-colors [word-break:keep-all] ${
@@ -120,6 +149,7 @@ export function AiSettingsPage() {
           <button
             type="button"
             data-testid="ai-settings-jump-assist"
+            aria-controls="ai-assist-section"
             aria-pressed={activeSection === "assist"}
             onClick={() => jumpToSection("assist")}
             className={`inline-flex min-h-11 items-center rounded-lg border px-3 text-xs font-semibold transition-colors [word-break:keep-all] ${
@@ -133,6 +163,7 @@ export function AiSettingsPage() {
           <button
             type="button"
             data-testid="ai-settings-copy-link"
+            aria-live="polite"
             onClick={handleCopyLink}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg [word-break:keep-all]"
           >
@@ -148,14 +179,28 @@ export function AiSettingsPage() {
             <FileSpreadsheet size={14} aria-hidden="true" />
             {t("연결 점검표 CSV", "Checklist CSV")}
           </button>
+          {copyState === "failed" && (
+            <p role="status" className="account-copy-error">
+              {t("주소를 복사할 수 없어요. 브라우저 주소창에서 복사해 주세요.", "Copy failed. Copy the link from your address bar.")}
+            </p>
+          )}
         </div>
       </div>
-      <p className="mb-3 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-        {t(
-          "자동 무료 AI와 내 API 키, 기능별 사용 순서를 한곳에서 연결하고 관리해요.",
-          "Connect and manage automatic free AI, your API keys, and per-feature usage order in one place.",
-        )}
-      </p>
+      <div className="account-ai-intro">
+        <p>
+          {t(
+            "자동 무료 AI와 내 API 키, 기능별 사용 순서를 한곳에서 연결하고 관리해요.",
+            "Connect and manage automatic free AI, your API keys, and per-feature usage order in one place.",
+          )}
+        </p>
+        <div>
+          <Link to="/settings/integrations?view=guide">
+            {t("웹 구독과 API 요금 안내", "Web subscriptions and API pricing")}
+            <ArrowUpRight size={16} aria-hidden />
+          </Link>
+          <p>{t("웹 구독과 API 사용료는 별도로 청구될 수 있어요.", "API usage may be billed separately from a web subscription.")}</p>
+        </div>
+      </div>
       <Suspense
         fallback={
           <LoadingState
@@ -165,12 +210,7 @@ export function AiSettingsPage() {
           />
         }
       >
-        <div id="ai-unified-section" className="scroll-mt-20">
-          <UnifiedAiSettings />
-        </div>
-        <div id="ai-assist-section" className="scroll-mt-20">
-          <AssistConnectionCard />
-        </div>
+        <AiSettingsSections section={activeSection} />
       </Suspense>
     </Container>
   );

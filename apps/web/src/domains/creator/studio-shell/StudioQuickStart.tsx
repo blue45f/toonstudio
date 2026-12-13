@@ -6,7 +6,7 @@ import { ArrowRight, PanelsTopLeft, PencilLine, Plus, Zap } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
+import { CreateChoiceArt } from "./CreateChoiceArt";
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useStudioHistoryEntrySessionKey } from "./studio-mode-project-create-session";
@@ -84,9 +84,7 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
           aria-busy={busyId !== null}
           aria-describedby={error ? errorId : undefined}
         >
-          <span className="create-start-choice-media" aria-hidden="true">
-            <WorkflowIllustration kind="comic-preview" decorative priority className="create-start-choice-art" />
-          </span>
+          <CreateChoiceArt kind="draw" />
           <span className="create-start-choice-label">
             {busyId ? copy("여는 중…", "Opening…") : copy("그리기", "Draw")}
             <ArrowRight size={18} strokeWidth={1.8} aria-hidden="true" />

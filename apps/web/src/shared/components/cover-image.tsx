@@ -93,11 +93,13 @@ export function CoverImage({
   const current = state.forSrc === src ? state : initialCoverLoadState(src);
   // 표지 킬스위치(관리자) — 저작권 리스크 시 즉시 자체 타이포 커버로 대체. 로드 실패도 동일 폴백.
   // (환경변수 COVER_IMAGE_POLICY=off 는 빌드·프록시 단의 하드 킬로 병행 존재한다.)
-  const { showCovers } = useAppConfig();
+  const config = useAppConfig();
 
   const renderable = isRenderableCoverUrl(src);
   const baseProxiedSrc = renderable ? proxiedCoverSrc(src) : "";
   const canTransientRetry = isProxiedCoverUrl(baseProxiedSrc);
+  // 백엔드가 없는 화면은 이름과 장르로 그린 표지를 유지한다. 로컬 원화에는 이 제한을 적용하지 않는다.
+  const showCovers = config.showCovers && !(canTransientRetry && (config.loading || config.offlineFallback));
   const supportsIntersectionObserver = typeof IntersectionObserver !== "undefined";
   const timerArmed = Boolean(priority) || !supportsIntersectionObserver || inViewForSrc === src;
 

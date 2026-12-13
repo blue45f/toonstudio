@@ -9,6 +9,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 
 import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
 import { STUDIO_START_GATEWAY_HREF } from "../studio-start-entry";
+import { STUDIO_PROJECT_VIEW_LABELS, studioProjectSectionHref } from "../studio-project-views";
 import { STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS, studioLibraryRecentWork } from "./studio-library-recent-work";
 import {
   StudioProjectLibraryRecoveryRow, StudioProjectRenameForm, StudioProjectSelectionCheckbox,
@@ -41,6 +42,65 @@ const LazyStudioPersonalStyleQuickHub = lazyRetry(
   () => import("../ai/StudioPersonalStyleQuickHub").then((module) => ({ default: module.StudioPersonalStyleQuickHub })),
   "StudioPersonalStyleQuickHub",
 );
+
+/** 첫 작품의 예시와 작가 본인의 저장 원고를 구분한다. */
+function SampleStrip() {
+  const [unavailable, setUnavailable] = useState(false);
+  return (
+    <figure className="studio-library-first-preview">
+      {unavailable ? (
+        <WorkflowIllustration kind="comic-preview" decorative priority className="studio-library-first-art" />
+      ) : (
+        <img
+          src="/brand/ink-tide/chase.jpg"
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+          onError={() => setUnavailable(true)}
+        />
+      )}
+      <figcaption>{bi("예시 결과", "Example result")}</figcaption>
+    </figure>
+  );
+}
+
+const QUICK_VIEWS = [
+  ["story", "script"],
+  ["production", "documents"],
+  ["review", "inbox"],
+  ["export", "preflight"],
+] as const;
+
+function recentProjectLinks(projectId: string) {
+  try {
+    return QUICK_VIEWS.flatMap(([section, view]) => {
+      const label = STUDIO_PROJECT_VIEW_LABELS[section][view];
+      return label ? [{ href: studioProjectSectionHref(projectId, section, view), label }] : [];
+    });
+  } catch {
+    // 주소를 만들 수 없는 오래된 항목도 기존 복구·관리 동작은 그대로 제공한다.
+    return [];
+  }
+}
+
+// 서버 원고의 workId는 기기 프로젝트 ID와 다르므로 기기 원고에만 이 메뉴를 붙인다.
+function RecentProjectShortcuts({ project }: { readonly project: StudioProjectLibraryEntry }) {
+  const targets = recentProjectLinks(project.id);
+  if (!targets.length) return null;
+  return (
+    <nav
+      className="studio-library-shortcuts"
+      aria-label={`${project.title} · ${bi("작품 단계", "Project stages")}`}
+    >
+      {targets.map(({ href, label }) => (
+        <Link key={href} href={href}>
+          <span>{bi(label.ko, label.en)}</span>
+          <ArrowRight size={17} strokeWidth={1.65} aria-hidden="true" />
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 export function StudioProjectLibraryManagementContent({
   controller,
@@ -171,10 +231,7 @@ export function StudioProjectLibraryManagementContent({
   const listToolsVisible = viewCounts.active >= STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS;
   const firstWork = !hasPersonalResume && !recentOwnerWork ? (
     <section aria-labelledby="studio-library-first-work-title" data-studio-first-work="true" className="studio-vivid-first-work studio-library-first-canvas">
-      <figure className="studio-library-first-preview">
-        <WorkflowIllustration kind="comic-preview" decorative priority className="studio-library-first-art" />
-        <figcaption>{bi("예시 결과", "Example result")}</figcaption>
-      </figure>
+      <SampleStrip />
       <div className="studio-library-first-copy">
         <h2 id="studio-library-first-work-title">{bi("첫 원고를 펼쳐요", "Your first manuscript")}</h2>
         <p>{bi("이 기기에 저장되는 세로 웹툰", "A vertical webtoon saved on this device")}</p>
@@ -282,7 +339,7 @@ export function StudioProjectLibraryManagementContent({
       {firstWork}
       {hasPersonalResume || recentOwnerWork ? <div data-studio-bento-resume="true" className="flex min-w-0 flex-col">
         {showServerResume ? (
-          <section aria-label={bi("최근 작업 빠른 이어하기", "Quick resume recent work")} data-recent-primary="true" className="studio-vivid-server-resume">
+          <section aria-label={bi("최근 작업 빠른 이어하기", "Quick resume recent work")} data-recent-primary="true" className="studio-vivid-server-resume relative">
             <h2 className="text-base font-semibold text-fg">{bi("최근 서버 원고", "Recent server manuscript")}</h2>
             <p className="text-sm text-fg-2">{bi("마지막 열기", "Last opened")} {studioProjectLibraryDateLabel(new Date(recentOwnerWork.openedAt).toISOString(), locale)}</p>
             <Link href={studioCanvasHref({ workId: recentOwnerWork.workId })} data-studio-recent-owner-work="true" data-studio-library-primary-action="resume" className="studio-library-resume-open">
@@ -315,6 +372,7 @@ export function StudioProjectLibraryManagementContent({
             />}
           />
         ) : null}
+        {recentProps && !selectionVisible ? <RecentProjectShortcuts project={recentProps.project} /> : null}
         {recentOwnerWork && !showServerResume ? (
           <Link href={studioCanvasHref({ workId: recentOwnerWork.workId })} data-studio-recent-owner-work="true" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline underline-offset-4">
             {bi("최근 서버 원고 열기", "Open recent server manuscript")}

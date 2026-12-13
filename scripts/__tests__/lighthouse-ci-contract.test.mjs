@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { publicRenderCost } from "../lib/public-page-render-cost.mjs";
+
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 const config = JSON.parse(readFileSync(path.join(repoRoot, "lighthouserc.json"), "utf8"));
 const workflow = readFileSync(
@@ -51,6 +53,38 @@ describe("lighthouse CI telemetry contract", () => {
       outputDir: ".lighthouseci",
       target: "filesystem",
     });
+  });
+
+  it("숨김 폴더에서도 공개 브라우저 보고서와 목록만 보존한다", () => {
+    expect(workflow).toContain("include-hidden-files: true");
+    expect(workflow.trim().split("\n").map((line) => line.trim()).filter((line) => line.startsWith(".lighthouseci"))).toEqual([
+      ".lighthouseci/*.report.html", ".lighthouseci/*.report.json", ".lighthouseci/manifest.json",
+    ]);
+    expect(workflow).toContain("printPublicRenderCosts");
+  });
+
+  it("원본 주소나 화면 내용을 남기지 않고 관찰값과 느린 기기 추정치를 따로 집계한다", () => {
+    const example = {
+      requestedUrl: config.ci.collect.url[1],
+      audits: {
+        metrics: { details: { items: [{ observedLargestContentfulPaint: 623.3 }] } },
+        "largest-contentful-paint": { numericValue: 4097.9 },
+        "network-requests": { details: { items: [
+          { resourceType: "Font", transferSize: 1024, url: "/private" },
+          { resourceType: "Script", transferSize: 1024 },
+          { resourceType: "Script", transferSize: 2048 },
+        ] } },
+        "mainthread-work-breakdown": { details: { items: [{ group: "scriptEvaluation", duration: 269.7 }] } },
+      },
+    };
+    const summary = publicRenderCost(example);
+    expect(summary).toMatchObject({
+      page: "discover", observedLcpMs: 623, simulatedLcpMs: 4098, blockingMs: null, evaluateMs: 270,
+      resources: { Font: { count: 1, kib: 1 }, Script: { count: 2, kib: 3 } },
+    });
+    expect(JSON.stringify(summary)).not.toMatch(/private|127\.0\.0\.1/u);
+    expect(publicRenderCost({ requestedUrl: config.ci.collect.url[0] })).toMatchObject({ page: "home", observedLcpMs: null });
+    expect(publicRenderCost({ ...example, requestedUrl: example.requestedUrl + "?q=private" })).toBeNull();
   });
 
   it("installs @lhci/cli as a dev-only dependency and exposes one autorun script", () => {

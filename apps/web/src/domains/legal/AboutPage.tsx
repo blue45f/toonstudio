@@ -48,7 +48,7 @@ import {
   IntroSectionHeading,
   ServiceFlowNext,
 } from "@/domains/marketing/public/intro-primitives";
-import { StudioWindowMock } from "@/domains/marketing/public/intro-studio-window";
+import { SeriesWeekPreview } from "@/domains/creator/public/series-week-preview";
 import { INTRO_PAGE, INTRO_SECTION } from "@/domains/marketing/public/intro-tokens";
 
 import "./about-overview.css";
@@ -65,9 +65,9 @@ const PAGE_JUMPS = [
 
 /** 첫 화면의 한 줄 가치 세 가지(예전 '왜 ToonStudio' 섹션). 자세한 기준은 제품 원칙 페이지가 소유한다. */
 const VALUE_CHIPS = [
-  { icon: Layers, ko: "기획부터 연재까지 한 프로젝트", en: "One project from plan to release" },
-  { icon: Save, ko: "게시보다 저장·내보내기 먼저", en: "Save and export before publishing" },
-  { icon: UsersRound, ko: "1인 작가도 팀도 같은 흐름", en: "Same flow for solo and teams" },
+  { icon: Layers, ko: "설치 없이 브라우저에서", en: "No installation" },
+  { icon: Save, ko: "원고 저장과 내보내기", en: "Save and export your work" },
+  { icon: UsersRound, ko: "팀과 함께 검수", en: "Team review" },
 ] as const;
 
 /** 발표·소개의 핵심 기능 다섯 가지. 모두 실제 작업공간으로 연결한다. */
@@ -91,8 +91,8 @@ const ABOUT_CORE_FEATURES = [
     id: "collaboration",
     href: "/production",
     secondary: "/production/projects/sample-project/overview",
-    ko: { tab: "협업", title: "협업·제작 관리", body: "회차와 담당자, 마감, 수정 요청, 승인을 결과물 파일이 아니라 실제 원고에 바로 연결합니다. 만드는 과정이 곧 협업 기록이 됩니다.", points: ["공정 보드에서 카드로 진행 관리", "담당자와 마감, 검토 상태를 함께 보기", "수정 요청과 승인 기록"], cta: "제작 관리 열기", secondaryCta: "샘플 프로젝트 체험" },
-    en: { tab: "Team", title: "Collaboration and production", body: "Episodes, owners, deadlines, revision requests and approvals attach to the manuscript itself, not to output files — the act of making becomes the collaboration record.", points: ["Track progress as cards on a production board", "Owners, deadlines and review state at a glance", "Revision requests and approvals on record"], cta: "Open production", secondaryCta: "Try a sample project" },
+    ko: { tab: "협업", title: "연재 관리", body: "이번 화는 누가 어디까지 그렸을까요? 회차별로 마감과 담당자를 보고, 수정할 곳은 원고에 바로 표시해요.", points: ["작업별 담당자와 마감", "컷에 남긴 수정 요청", "검수와 승인 기록"], cta: "연재 관리 열기", secondaryCta: "샘플 프로젝트 체험" },
+    en: { tab: "Team", title: "Manage your series", body: "See who’s working on an episode and when it’s due. Mark changes right on the page.", points: ["Track progress as cards on a production board", "Owners, deadlines and review state at a glance", "Revision requests and approvals on record"], cta: "Open production", secondaryCta: "Try a sample project" },
   },
   {
     id: "virtual-studio",
@@ -115,16 +115,16 @@ const ABOUT_CORE_FEATURES = [
 /** 한 작품이 지나는 네 단계와 각 단계에서 남는 결과물. 자세한 일곱 단계는 /about/workflow가 소유한다. */
 const HOW_IT_WORKS = [
   { id: "plan", icon: BookOpen, href: "/story-lab", ko: { title: "기획", output: "인물표·시놉시스" }, en: { title: "Plan", output: "Cast sheet · synopsis" } },
-  { id: "create", icon: PanelsTopLeft, href: "/studio/new", ko: { title: "제작", output: "컷, 말풍선, 3D 구도" }, en: { title: "Create", output: "Panels · balloons · 3D framing" } },
-  { id: "review", icon: UsersRound, href: "/production", ko: { title: "협업·검토", output: "수정 요청·승인본" }, en: { title: "Review together", output: "Revisions · approved version" } },
-  { id: "publish", icon: FileOutput, href: "/studio/publish", ko: { title: "저장·발행", output: "내보내기 파일·게시본" }, en: { title: "Save and publish", output: "Export files · release" } },
+  { id: "create", icon: PanelsTopLeft, href: "/create", ko: { title: "제작", output: "컷, 말풍선, 3D 구도" }, en: { title: "Create", output: "Panels · balloons · 3D framing" } },
+  { id: "review", icon: UsersRound, href: "/production", ko: { title: "연재 관리", output: "회차별 마감과 수정 요청" }, en: { title: "Manage series", output: "Deadlines and revisions" } },
+  { id: "publish", icon: FileOutput, href: "/studio/publish", ko: { title: "검수·내보내기", output: "연재처 규격에 맞춘 원고" }, en: { title: "Review and export", output: "Platform-ready pages" } },
 ] as const;
 
 /** 역할별 시작점. 처음 온 사람이 자기 역할에서 바로 출발한다. */
 const AUDIENCES = [
   { href: "/story-lab", icon: Sparkles, ko: { title: "스토리 작가", cta: "스토리 기획하기" }, en: { title: "Story writers", cta: "Plan the story" } },
-  { href: "/studio/new", icon: Layers, ko: { title: "1인 작가", cta: "새 작품 시작하기" }, en: { title: "Solo creators", cta: "Start a new work" } },
-  { href: "/production", icon: UsersRound, ko: { title: "제작팀", cta: "제작 관리 둘러보기" }, en: { title: "Production teams", cta: "Explore production" } },
+  { href: "/create", icon: Layers, ko: { title: "1인 작가", cta: "새 작품 시작하기" }, en: { title: "Solo creators", cta: "Start a new work" } },
+  { href: "/production", icon: UsersRound, ko: { title: "제작팀", cta: "연재 관리 둘러보기" }, en: { title: "Production teams", cta: "Explore production" } },
   { href: "/learn", icon: BookOpen, ko: { title: "처음 배우는 입문자", cta: "제작 배우기" }, en: { title: "Beginners", cta: "Learn creation" } },
 ] as const;
 
@@ -161,7 +161,8 @@ export function AboutPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [resourceQuery, setResourceQuery] = useState(() => parseAboutQueryParam(searchParams.get("q")));
   const [copiedLink, setCopiedLink] = useState(false);
-  const activeRoleHref = parseAboutRoleParam(searchParams.get("role"), AUDIENCE_HREFS);
+  const role = searchParams.get("role");
+  const activeRoleHref = parseAboutRoleParam(role?.trim() === "/studio/new" ? "/create" : role, AUDIENCE_HREFS);
 
   useDocumentTitle(bi("ToonStudio 서비스 소개 · 웹툰 제작을 잇는 작업실", "About ToonStudio · A connected webtoon production studio"));
 
@@ -233,17 +234,17 @@ export function AboutPage() {
     <DocumentToneSurface kind="explanation">
       <Container size="wide" className={`about-overview ${INTRO_PAGE}`}>
         <HeroBlock
-          title={bi("웹툰을 기획하고 그리고 내보내는 브라우저 작업실.", "A browser studio for planning, drawing and publishing webtoons.")}
-          lede={bi("기획, 드로잉, 3D, 협업, 발행을 한 작품 안에서 이어서 해요.", "Plan, draw, add 3D, review with your team and publish, all within one work.")}
+          title={bi("한 화를 그리고, 다음 화를 준비하는 곳.", "Draw this episode. Plan the next.")}
+          lede={bi("툰스튜디오에서 콘티를 짜고 웹툰을 그려 보세요. 원고에 바로 의견을 남기고 회차별 마감도 챙길 수 있어요.", "Plan your story and draw your webtoon in ToonStudio. Leave notes on the page and keep track of every episode deadline.")}
           actions={(
             <IntroActions
-              primary={{ href: "/studio/new", label: bi("새 작품 시작하기", "Start a new work") }}
+              primary={{ href: "/create", label: bi("새 작품 시작하기", "Start a new work") }}
               secondary={{ href: "/product-tour", label: bi("9분 18초 제품 투어 보기", "Watch the 9-minute 18-second tour"), icon: CirclePlay }}
             />
           )}
           media={(
             <div className="grid gap-3">
-              <StudioWindowMock caption={false} />
+              <SeriesWeekPreview />
               <ul className="about-overview__values" aria-label={bi("ToonStudio의 약속", "What ToonStudio stands for")}>
                 {VALUE_CHIPS.map((chip) => {
                   const Icon = chip.icon;
@@ -259,41 +260,6 @@ export function AboutPage() {
         />
 
         <AboutSectionNav variant="compact" className="mt-4" />
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
-          <label className="relative flex min-w-[220px] flex-1 items-center">
-            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
-            <input
-              type="search"
-              data-testid="about-resource-search"
-              value={resourceQuery}
-              onChange={(event) => updateResourceQuery(event.target.value)}
-              placeholder={bi("기능·기술 자료 검색", "Filter features & resources")}
-              aria-label={bi("더 알아보기 자료 검색", "Filter explore resources")}
-              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
-            />
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="about-copy-link"
-              onClick={() => void handleCopyAboutLink()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-            >
-              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-              {copiedLink ? bi("소개 주소 복사됨", "Link copied") : bi("소개 주소 복사", "Copy about link")}
-            </button>
-            <button
-              type="button"
-              data-testid="about-export-csv"
-              onClick={handleExportCsv}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-            >
-              <Download size={14} aria-hidden="true" />
-              {bi("서비스 구성 CSV", "Export overview CSV")}
-            </button>
-          </div>
-        </div>
 
         <nav className="about-overview__jump-nav" aria-label={bi("이 페이지 바로가기", "On this page")}>
           <p className="text-sm font-bold text-fg">{bi("궁금한 내용으로 바로 가기", "Explore what matters to you")}</p>
@@ -312,7 +278,7 @@ export function AboutPage() {
         <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="about-features-title">
           <IntroSectionHeading
             id="about-features-title"
-            title={bi("다섯 가지 핵심 기능, 눌러서 바로 보기.", "Five core features. Tap to see each one.")}
+            title={bi("원고를 만드는 도구", "Tools for your webtoon")}
           />
           <div className="mt-5">
             <AboutFeatureShowcase features={ABOUT_CORE_FEATURES} label={bi("핵심 기능", "Core features")} />
@@ -322,7 +288,7 @@ export function AboutPage() {
         <section className={INTRO_SECTION} aria-labelledby="about-how-title">
           <IntroSectionHeading
             id="about-how-title"
-            title={bi("하나의 작품이 네 단계로 이어집니다.", "One work moves through four connected stages.")}
+            title={bi("한 편이 완성되기까지", "How an episode takes shape")}
             action={(
               <Link href="/about/workflow" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-fg-2 hover:text-fg hover:underline">
                 {bi("일곱 단계 자세히 보기", "See all seven stages")}<ArrowRight size={15} aria-hidden="true" />
@@ -349,7 +315,7 @@ export function AboutPage() {
         <section className={INTRO_SECTION} aria-labelledby="about-audience-title">
           <IntroSectionHeading
             id="about-audience-title"
-            title={bi("내 역할에 맞는 곳에서 바로 시작할 수 있습니다.", "Start from your role.")}
+            title={bi("어떤 일을 맡고 있나요?", "What’s your role?")}
           />
           <ul className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label={bi("역할별 시작점", "Starting points by role")}>
             {AUDIENCES.map((audience) => {
@@ -374,7 +340,7 @@ export function AboutPage() {
         <section className={INTRO_SECTION} aria-labelledby="about-explore-title">
           <IntroSectionHeading
             id="about-explore-title"
-            title={bi("읽기보다 보고 싶다면, 영상으로.", "Prefer watching? Start with a film.")}
+            title={bi("영상으로 보는 작업실", "Watch the studio in action")}
           />
           <ul className="about-overview__films mt-5" aria-label={bi("소개 영상", "Introduction films")}>
             {EXPLORE_FILMS.map((film) => {
@@ -401,8 +367,45 @@ export function AboutPage() {
               );
             })}
           </ul>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
+            <label className="relative flex min-w-[min(100%,13.75rem)] flex-1 items-center">
+              <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+              <input
+                type="search"
+                data-testid="about-resource-search"
+                value={resourceQuery}
+                onChange={(event) => updateResourceQuery(event.target.value)}
+                placeholder={bi("기능·기술 자료 검색", "Filter features & resources")}
+                aria-label={bi("더 알아보기 자료 검색", "Filter explore resources")}
+                className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="about-copy-link"
+                onClick={() => void handleCopyAboutLink()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+              >
+                {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                {copiedLink ? bi("소개 주소 복사됨", "Link copied") : bi("소개 주소 복사", "Copy about link")}
+              </button>
+              <button
+                type="button"
+                data-testid="about-export-csv"
+                onClick={handleExportCsv}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+              >
+                <Download size={14} aria-hidden="true" />
+                {bi("서비스 구성 CSV", "Export overview CSV")}
+              </button>
+            </div>
+          </div>
           <details className="about-overview__resources mt-5" open={trimmedQuery ? true : undefined}>
             <summary>{bi("더 알아보기 · 기능과 기술 자료", "Explore more · features and technical resources")}</summary>
+            {visibleMoreLinks.length === 0 ? <p className="my-3 text-sm text-fg-2" role="status">
+              {bi("찾는 자료가 없어요. 검색어를 줄여 보세요.", "No matching resources. Try a shorter search.")}
+            </p> : null}
             <ul className="about-overview__resource-links" aria-label={bi("더 알아보기", "Learn more")}>
               {visibleMoreLinks.map((link) => {
                 const Icon = link.icon;

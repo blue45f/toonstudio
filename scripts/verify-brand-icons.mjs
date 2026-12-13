@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const publicRoot = resolve(root, "apps/web/public");
 const legacyBrandRoot = "brand/spectrum-ribbon-v2";
 const brandRoot = "brand/jewel-atelier-v1";
-const defaultInstallColor = "#100d0b";
+const defaultInstallColor = "#0c1016";
 const pngSizes = new Map([
   ["favicon-32.png", 32], ["favicon-96.png", 96],
   ["apple-touch-icon.png", 180], ["icon-192.png", 192],
@@ -215,6 +215,7 @@ brandIconChecks.push(["Jewel ICO: 승인된 16/32/48 RGBA 프레임을 독립 �
 }]);
 brandIconChecks.push(["HTML: cache-rotated static icon paths and SVG after fallbacks", () => {
   const html = readFileSync(resolve(root, "apps/web/index.html"), "utf8");
+  assert.ok(html.includes(`<meta name="theme-color" content="${defaultInstallColor}"`), "첫 화면과 설치 화면의 바탕색이 다릅니다.");
   const links = [...html.matchAll(/<link\b[^>]*>/gu)].map(([tag]) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/gu)].map(([, key, value]) => [key, value])));
   const icons = links.filter((link) => ["icon", "mask-icon", "apple-touch-icon"].includes(link.rel));
   assert.equal(icons.length, 6);

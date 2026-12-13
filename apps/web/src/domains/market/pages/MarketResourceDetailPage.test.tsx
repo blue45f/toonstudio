@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -29,7 +29,9 @@ vi.mock("../components/MarketProductionFitWorkbench", () => ({
 }));
 
 vi.mock("../components/MarketResourceDetailArticle", () => ({
-  MarketResourceDetailArticle: () => <article>상세 본문</article>,
+  MarketResourceDetailArticle: ({ headingId }: { headingId?: string }) => (
+    <article aria-labelledby={headingId}>상세 본문<h2 id="market-trust-guarantee-heading" tabIndex={-1}>사용권</h2></article>
+  ),
 }));
 
 vi.mock("../components/MarketSceneCompletionJourney", () => ({
@@ -93,6 +95,21 @@ describe("MarketResourceDetailPage", () => {
     expect(container.querySelector("[aria-hidden='true'] .skeleton")).toBeTruthy();
   });
 
+  it.each([
+    ["/market/browse?q=ink&kind=brush&layout=list&token=private", "/market/browse?q=ink&kind=brush&layout=list"],
+    ["/market?preset=brush-2d&rights=no-ai&other=x", "/market?preset=brush-2d&rights=no-ai"],
+    ["//example.invalid/market/browse?kind=brush", "/market/browse"],
+    ["/market/checkout/another", "/market/browse"],
+  ])("상세에서 %s의 공개 목록 조건만 복원한다", (marketReturnTo, target) => {
+    useDetail.mockReturnValue({ record: null, loading: false, notFound: true, error: null, staleSavedAt: null, reload: vi.fn() });
+    useResources.mockReturnValue(emptyResources);
+    render(<MemoryRouter initialEntries={[{ pathname: "/market/resource/missing", state: { marketReturnTo } }]}>
+      <Routes><Route path="/market/resource/:id" element={<MarketResourceDetailPage />} /></Routes>
+    </MemoryRouter>);
+    expect(screen.getByRole("link", { name: /돌아가기/u }).getAttribute("href")).toBe(target);
+    expect(screen.getByRole("link", { name: "다른 리소스 찾아보기" }).getAttribute("href")).toBe(target);
+  });
+
   it("shows a dedicated not-found state for a missing resource id (F-B09-3)", () => {
     useDetail.mockReturnValue({
       record: null,
@@ -140,6 +157,27 @@ describe("MarketResourceDetailPage", () => {
     expect(screen.getByText("지금은 리소스 정보를 불러올 수 없어요")).toBeTruthy();
     expect(screen.getByRole("button", { name: "재시도" })).toBeTruthy();
     expect(screen.queryByText("리소스를 찾을 수 없어요")).toBeNull();
+  });
+
+  it("다른 섹션에서도 이용 조건을 열고 공개 가격과 이전 탐색 조건을 유지한다", () => {
+    const record = {
+      id: "nib", kind: "brush", name: "펜촉", catalog: { priceKrw: 2500 }, publisher: { id: "studio" },
+    } as unknown as CreatorMarketplaceResourceRecord;
+    useDetail.mockReturnValue({ record, loading: false, notFound: false, error: null, staleSavedAt: null, reload: vi.fn() });
+    useResources.mockReturnValue(emptyResources);
+    render(<MemoryRouter initialEntries={[{
+      pathname: "/market/resource/nib", search: "?focus=fit", state: { marketReturnTo: "/market/browse?q=nib&layout=list" },
+    }]}>
+      <Routes><Route path="/market/resource/:id" element={<MarketResourceDetailPage />} /></Routes>
+    </MemoryRouter>);
+    expect(screen.queryByRole("article", { name: "펜촉" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "펜촉" })).toBeTruthy();
+    expect(screen.getByText("2,500원")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "이용 조건 확인" }));
+    expect(screen.getByRole("article", { name: "펜촉" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "사용권" }));
+    expect(screen.getByRole("link", { name: "탐색 결과로 돌아가기" }).getAttribute("href"))
+      .toBe("/market/browse?q=nib&layout=list");
   });
 
   it.each(["ko", "en"] as const)("%s에서 쉬운 이용 조건 진입과 기존 원고 도구 링크를 제공한다", (locale) => {

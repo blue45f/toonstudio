@@ -27,6 +27,7 @@ export function MarketHomeSearch({
   const query = queryValue ?? localQuery;
   const setQuery = onQueryChange ?? setLocalQuery;
   const composing = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [invalid, setInvalid] = useState(false);
   const errorId = useId();
   const bt = useBilingual("MarketHomeSearch");
@@ -73,6 +74,7 @@ export function MarketHomeSearch({
             aria-hidden="true"
           />
           <input
+            ref={inputRef}
             type="search"
             aria-label={bt("찾고 싶은 소재", "Find materials")}
             value={query}
@@ -93,8 +95,17 @@ export function MarketHomeSearch({
             onKeyDown={(event) => {
               if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault();
             }}
-            className="h-11 w-full rounded-[9px] border border-line bg-card pl-10 pr-3 text-base text-fg placeholder:text-fg-3 outline-none transition-colors duration-150 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/60 sm:h-12 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-[9px] border border-line bg-card pl-10 pr-12 text-base text-fg placeholder:text-fg-3 outline-none transition-colors duration-150 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/60 sm:h-12 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
           />
+          {query && <button type="button" aria-label={bt("검색어 지우기", "Clear search")}
+            className="absolute inset-y-0 right-0 grid min-h-11 min-w-11 place-items-center"
+            onClick={() => {
+              setQuery("");
+              setInvalid(false);
+              inputRef.current?.focus({ preventScroll: true });
+            }}>
+            <X size={17} aria-hidden="true" />
+          </button>}
         </div>
         <button
           type="submit"
@@ -150,7 +161,7 @@ export function MarketHomeSearch({
                 type="button"
                 aria-label={bt(`최근 검색어 ${term} 삭제`, `Remove recent search ${term}`)}
                 onClick={() => removeRecentSearch(term)}
-                className="ml-1 rounded p-1 text-fg-3 hover:text-fg"
+                className="ml-1 grid min-h-11 min-w-11 place-items-center text-fg-3 hover:text-fg"
               >
                 <X className="size-3" aria-hidden="true" />
               </button>

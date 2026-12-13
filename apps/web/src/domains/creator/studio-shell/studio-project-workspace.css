@@ -1,0 +1,337 @@
+/* 프로젝트의 작품명과 단계 아래, 현재 고른 작업부터 배치한다. */
+[data-studio-project-shell="simple"] {
+  --desk-rule: var(--folio-rule);
+  --desk-ink: var(--folio-ink);
+  --desk-muted: var(--folio-muted);
+  --desk-accent: var(--folio-action);
+
+  min-inline-size: 0;
+  color: var(--desk-ink);
+  font-family: var(--folio-face);
+}
+
+.studio-project-masthead {
+  border-block-start: 3px solid var(--desk-ink);
+}
+
+.studio-project-masthead > div:first-child nav {
+  margin-inline-start: -.5rem;
+  color: var(--desk-muted);
+}
+
+.studio-project-identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(.75rem, 2vw, 1.5rem);
+  padding-block: .25rem 1rem;
+}
+
+.studio-project-miniature {
+  flex: 0 0 clamp(3rem, 6vw, 4rem);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid var(--desk-rule);
+  background: var(--folio-paper);
+}
+
+.studio-project-title {
+  max-inline-size: 100%;
+  font-weight: 850;
+  font-size: clamp(1.6rem, 1rem + 1.8vw, 2.85rem);
+  line-height: 1.17;
+  letter-spacing: -.055em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.studio-project-identity [data-studio-project-status-chip] {
+  border-radius: 0;
+}
+
+.studio-project-identity [data-studio-project-header-metrics] {
+  color: var(--desk-muted);
+  line-height: 1.65;
+}
+
+.studio-project-utilities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+
+.studio-project-utilities :is(a, summary),
+.studio-project-more :is(a, summary) {
+  border-radius: .25rem;
+  box-shadow: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.studio-project-utilities [data-studio-project-header-continue] {
+  background: var(--desk-accent);
+  color: var(--folio-on-action);
+}
+
+.studio-project-utilities [data-studio-project-header-continue]:hover {
+  background: var(--desk-ink);
+  color: var(--folio-paper);
+}
+
+.studio-project-menu {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+  border-block: 1px solid var(--desk-ink);
+}
+
+.studio-project-stages {
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.studio-project-stages > div {
+  display: flex;
+  justify-content: space-between;
+  gap: clamp(.25rem, 1.7vw, 2rem);
+}
+
+.studio-project-stages .studio-project-stage {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 3.25rem;
+  min-inline-size: 2.75rem;
+  background: none;
+  border-radius: 0;
+  color: var(--desk-muted);
+  font-size: clamp(.875rem, .75rem + .4vw, 1.1rem);
+  font-weight: 720;
+  letter-spacing: -.035em;
+}
+
+.studio-project-stage::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 3px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.studio-project-stages .studio-project-stage:is(:hover, [aria-current="page"]) {
+  color: var(--desk-accent);
+}
+
+.studio-project-stage:is(:hover, [aria-current="page"])::after {
+  transform: scaleX(1);
+}
+
+.studio-project-more {
+  display: flex;
+  align-items: start;
+  justify-content: end;
+  max-inline-size: 55%;
+}
+
+.studio-project-more > details {
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+}
+
+.studio-project-more > details[open] > summary {
+  color: var(--desk-accent);
+  background: color-mix(in srgb, var(--desk-accent) 8%, transparent);
+}
+
+.studio-project-more > details > :is(nav, div) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-studio-project-shell="simple"] > :is([data-studio-project-view], [data-studio-episode-switcher-bar]) {
+  margin: 0;
+  padding: .5rem 0;
+  border: 0;
+  border-block-end: 1px solid var(--desk-rule);
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-studio-episode-switcher-bar] :is(div, label, select) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+[data-studio-episode-switcher-bar] :is(label, button, a) {
+  border-radius: .25rem;
+}
+
+.studio-project-task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-block: clamp(1.25rem, 2.5vw, 2.5rem) 2rem;
+}
+
+.studio-project-task :is(
+  [aria-labelledby="project-documents-title"],
+  [aria-labelledby="project-export-title"],
+  [aria-labelledby="review-workspace-title"]
+) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.studio-project-task :is(#project-documents-title, #project-export-title, #review-workspace-title) {
+  font-weight: 790;
+  font-size: clamp(1.35rem, 1rem + .9vw, 1.9rem);
+  letter-spacing: -.045em;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+.studio-project-task :is([aria-labelledby="project-documents-title"], [aria-labelledby="review-workspace-title"]) > div:first-child > div:first-child > p:first-child {
+  display: none;
+}
+
+.studio-project-task :is([aria-labelledby="project-documents-title"], [aria-labelledby="review-workspace-title"], [aria-labelledby="project-export-title"]) :is(button, a, select, input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
+  min-block-size: 2.75rem;
+  border-radius: .25rem;
+}
+
+.studio-project-task [aria-labelledby="project-documents-title"] article {
+  padding: 1rem 0;
+  border: none;
+  border-block-start: 1px solid var(--desk-rule);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.studio-project-task [aria-labelledby="project-documents-title"] article:focus-within {
+  border-color: var(--desk-accent);
+}
+
+[data-studio-project-shell="simple"] :is([data-studio-project-primary-action], [data-studio-project-more-actions]) {
+  border-radius: .25rem;
+  box-shadow: none;
+  border-color: var(--desk-rule);
+}
+
+[data-studio-project-shell="simple"] [data-studio-project-primary-action] {
+  border-inline-start: .25rem solid var(--desk-accent);
+}
+
+.studio-project-secondary {
+  padding-block-start: 1rem;
+  font-family: var(--folio-face);
+}
+
+:is(.studio-project-masthead, .studio-project-menu, .studio-project-task, [data-studio-episode-switcher-bar]) :is(a, summary, select, button):focus-visible {
+  outline: 2px solid var(--desk-accent);
+  outline-offset: -2px;
+}
+
+.studio-project-utilities [data-studio-project-header-continue]:focus-visible {
+  outline-color: var(--folio-on-action);
+  outline-offset: -4px;
+}
+
+@media (max-width: 63.99rem) {
+  .studio-project-identity {
+    flex-wrap: wrap;
+  }
+
+  .studio-project-utilities {
+    flex-basis: 100%;
+    justify-content: start;
+  }
+
+  .studio-project-utilities [data-studio-project-switcher] > div {
+    inset-inline: 0 auto;
+    max-inline-size: calc(100vw - 3rem);
+  }
+
+  .studio-project-utilities [data-studio-project-header-continue] {
+    margin-inline-start: auto;
+  }
+
+  .studio-project-menu {
+    display: block;
+  }
+
+  .studio-project-more {
+    justify-content: space-between;
+    max-inline-size: none;
+    border-block-start: 1px solid var(--desk-rule);
+  }
+
+  .studio-project-more > details > nav {
+    grid-template-columns: 1fr;
+  }
+
+  .studio-project-more > details summary {
+    gap: .375rem;
+    padding-inline: .375rem;
+  }
+}
+
+@media (max-width: 32rem) {
+  .studio-project-more > details + details summary > span {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+
+  .studio-project-utilities > a,
+  .studio-project-utilities summary {
+    padding-inline: .5rem;
+    font-size: .8rem;
+  }
+
+  .studio-project-stages > div {
+    gap: .25rem;
+  }
+
+  .studio-project-stages .studio-project-stage {
+    min-block-size: 2.875rem;
+    padding-inline: .25rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-project-stage::after {
+    transition: transform 145ms ease-out;
+  }
+
+  .studio-project-task {
+    animation: studio-project-task-entry 165ms ease-out;
+  }
+}
+
+@keyframes studio-project-task-entry {
+  from { opacity: .8; transform: translateY(.25rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (forced-colors: active) {
+  .studio-project-stage[aria-current="page"] {
+    text-decoration: underline;
+    text-underline-offset: .35em;
+  }
+
+  .studio-project-utilities [data-studio-project-header-continue] {
+    border: 1px solid ButtonText;
+  }
+}
