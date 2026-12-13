@@ -840,15 +840,15 @@ export function VrmActor({
     event.stopPropagation();
     cancelTexturePaintRef.current(event.pointerId);
   };
-
+  // 페인트 도구를 닫으면 인물 전체를 포인터 교차 검사 대상에서도 뺀다.
   return (
     <primitive
       object={vrm.scene}
-      onPointerDown={beginTexturePaint}
-      onPointerMove={moveTexturePaint}
-      onPointerUp={finishTexturePaint}
-      onPointerCancel={cancelTexturePaint}
-      onLostPointerCapture={cancelTexturePaint}
+      onPointerDown={texturePaintEnabled ? beginTexturePaint : undefined}
+      onPointerMove={texturePaintEnabled ? moveTexturePaint : undefined}
+      onPointerUp={texturePaintEnabled ? finishTexturePaint : undefined}
+      onPointerCancel={texturePaintEnabled ? cancelTexturePaint : undefined}
+      onLostPointerCapture={texturePaintEnabled ? cancelTexturePaint : undefined}
     />
   );
 }

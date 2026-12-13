@@ -48,9 +48,9 @@ describe("VRM V12 surface-paint product boundary", () => {
     expect(begin).toContain('studioVrmSurfacePaintPointerSample(');
     expect(begin).toContain("texturePaintSurfacePointerIdRef.current = event.pointerId");
     expect(begin).toContain("captureTarget.setPointerCapture(event.pointerId)");
-    expect(poserSource).toContain("onPointerDown={beginTexturePaint}");
-    expect(poserSource).toContain("onPointerMove={moveTexturePaint}");
-    expect(poserSource).toContain("onPointerUp={finishTexturePaint}");
+    expect(poserSource).toContain("onPointerDown={texturePaintEnabled ? beginTexturePaint : undefined}");
+    expect(poserSource).toContain("onPointerMove={texturePaintEnabled ? moveTexturePaint : undefined}");
+    expect(poserSource).toContain("onPointerUp={texturePaintEnabled ? finishTexturePaint : undefined}");
     expect(panelSource).toContain('onSettingsChange({ tool: "surface-brush" })');
     expect(panelSource).not.toContain('onSettingsChange({ tool: "brush" })');
     expect(pageSource).not.toContain("studio-vrm-surface-paint-tool");
@@ -71,7 +71,7 @@ describe("VRM V12 surface-paint product boundary", () => {
     }
     expect(poserSource).toContain('addEventListener("webglcontextlost"');
     expect(poserSource).toContain('gl.domElement.addEventListener("pointerleave", cancelPointerLeave)');
-    const actor = between(poserSource, "function VrmActor({", "onLostPointerCapture={cancelTexturePaint}");
+    const actor = between(poserSource, "function VrmActor({", "onLostPointerCapture={texturePaintEnabled ? cancelTexturePaint : undefined}");
     expect(actor).not.toContain("onPointerLeave=");
     expect(toolSource.match(/await this\.executeStroke\(\{/gu)).toHaveLength(1);
     expect(toolSource).toContain("maxOperations: this.maxOperations");
