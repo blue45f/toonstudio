@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { isStudioVrmCustomPart, STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY } from "./studio-vrm-authored-attachment";
 import { classifyMeshName } from "./studio-vrm-costume";
+import { HAIR_CLIP_ANCHORS } from "./studio-vrm-prop-anchors";
 import { resolvePropAttachment, type VrmPropRigMetrics } from "./studio-vrm-prop-rig";
 import type { PropDef, PropInstance } from "./studio-vrm-props";
 
@@ -270,14 +271,25 @@ export function measureStudioVrmTempleContact(
   return fit;
 }
 
+// 별과 초승달의 두께가 다르다. 오른쪽에서만 접촉을 맞춘 뒤 바깥으로 뜨는 끝을 안쪽으로 돌린다.
+const RIGHT_LUNAR_CLIP_TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(-8));
+
+interface TempleReference {
+  readonly position: THREE.Vector3;
+  readonly rotation: THREE.Quaternion;
+  readonly ornamentTurn?: THREE.Quaternion;
+}
+
 /** 수동 델타를 제외한 원래 안착점. 사용자가 움직이거나 돌린 양은 최종 변환에 그대로 남긴다. */
-export function studioVrmTempleReference(definition: PropDef, instance: PropInstance, metrics: VrmPropRigMetrics) {
+export function studioVrmTempleReference(definition: PropDef, instance: PropInstance, metrics: VrmPropRigMetrics): TempleReference | null {
   const rig = instance.rig;
   if (!rig || rig.mode !== "auto" || !metrics.faceSocket.surfaceMeasured) return null;
   const neutral = resolvePropAttachment(definition, { ...instance, rig: { ...rig, deltaPosition: [0, 0, 0], deltaRotationDeg: [0, 0, 0] } }, metrics);
   const [x, y, z] = neutral.rotationDeg;
   return {
     position: new THREE.Vector3(...neutral.socketPosition),
+    ...(definition.id === "lunarHairClip" && rig.anchorId === HAIR_CLIP_ANCHORS.right
+      ? { ornamentTurn: RIGHT_LUNAR_CLIP_TURN } : {}),
     rotation: new THREE.Quaternion().setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(x), THREE.MathUtils.degToRad(y), THREE.MathUtils.degToRad(z))),
   };
 }
@@ -291,7 +303,7 @@ export function createStudioVrmTempleContact(scene: THREE.Object3D, head: THREE.
   let previousHair: THREE.Object3D | undefined;
   let previousScale = Number.NaN;
   let fit: TempleContactFit | undefined;
-  return (socket: THREE.Vector3, rotation: THREE.Quaternion, scale: number, neutral: { position: THREE.Vector3; rotation: THREE.Quaternion }) => {
+  return (socket: THREE.Vector3, rotation: THREE.Quaternion, scale: number, neutral: TempleReference) => {
     const hair = head.children.find((child) => child.userData.toonSpectrumAvatarForge === true)?.children[0];
     head.getWorldQuaternion(basis).multiply(neutral.rotation);
     if (!fit || previousScale !== scale || previousHair !== hair || !lastPosition.equals(neutral.position) || !lastRotation.equals(neutral.rotation)) {
@@ -302,5 +314,6 @@ export function createStudioVrmTempleContact(scene: THREE.Object3D, head: THREE.
     }
     socket.addScaledVector(normal.set(0, 0, 1).applyQuaternion(basis), fit.distance);
     rotation.premultiply(correction.copy(basis).multiply(fit.tilt).multiply(basis.invert()));
+    if (neutral.ornamentTurn) rotation.multiply(neutral.ornamentTurn);
   };
 }

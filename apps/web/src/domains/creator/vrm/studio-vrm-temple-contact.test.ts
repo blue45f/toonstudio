@@ -130,6 +130,12 @@ describe("머리핀 뒷면과 현재 헤어의 접촉", () => {
     const neutral = { position: origin, rotation: identity };
     apply(first, identity.clone(), 1, neutral);
     const initialReads = read.mock.calls.length;
+    const manual = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.03, 0, -0.2));
+    const ornamentTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(-8));
+    const edited = manual.clone(), fitted = manual.clone();
+    apply(new THREE.Vector3(), edited, 1, neutral);
+    apply(new THREE.Vector3(), fitted, 1, { ...neutral, ornamentTurn });
+    expect(fitted.angleTo(edited.multiply(ornamentTurn))).toBeLessThan(1e-6);
     expect(initialReads).toBeGreaterThan(0);
     // 꽃잎 네 귀퉁이 모두 삼각형에 닿는다.
     expect(first.z).toBeCloseTo(0.0014, 6);

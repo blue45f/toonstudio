@@ -1,4 +1,3 @@
-import { STUDIO_VRM_HAIR_CLIPS } from "./studio-vrm-hair-clips";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -10,6 +9,8 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_VRM_HAIR_CLIPS } from "./studio-vrm-hair-clips";
+import { studioVrmTempleReference } from "./studio-vrm-temple-contact";
 import { measureStudioVrmHeadSurface, studioVrmHeadwearSurfaceSocket } from "./studio-vrm-head-surface";
 import { CAMERA_PRESETS } from "./studio-vrm-poser-catalogs";
 import { measureVrmPropRigMetrics, resolvePropAttachment, sanitizeVrmPropRigMetrics, scaleVrmPropRigMetrics } from "./studio-vrm-prop-rig";
@@ -362,7 +363,13 @@ describe("머리핀의 관자놀이 접촉", () => {
         const other = createPropInstance(clip.id);
         const def = propDefById(clip.id);
         if (!other?.rig || !def) throw new Error(`${clip.label} 착용 정보 누락`);
-        const attached = resolvePropAttachment(def, { ...other, rig: { ...other.rig, anchorId } }, metrics);
+        const worn = { ...other, rig: { ...other.rig, anchorId } };
+        const attached = resolvePropAttachment(def, worn, metrics);
+        const reference = studioVrmTempleReference(def, worn, metrics);
+        expect(reference?.position.toArray()).toEqual(attached.socketPosition);
+        const turn = clip.id === "lunarHairClip" && sign < 0 ? -8 : 0;
+        const local = reference?.ornamentTurn ?? new Quaternion();
+        expect(local.angleTo(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), MathUtils.degToRad(turn)))).toBeLessThan(1e-6);
         expect(attached.socketPosition).toEqual(attachment.socketPosition);
         expect(attached.rotationDeg).toEqual(attachment.rotationDeg);
         expect(attached.scale).toEqual(attachment.scale);
