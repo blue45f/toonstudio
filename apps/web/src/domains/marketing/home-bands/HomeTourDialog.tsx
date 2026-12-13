@@ -1,33 +1,35 @@
 import { CirclePlay, Play, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { type Ref, useCallback, useId, useImperativeHandle, useRef, useState } from "react";
 
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
 import { PRODUCT_TOUR_ASSET } from "../product-tour-asset.generated";
+import { TAKES, type OpenHomeDemo, type TourScene } from "./home-tour-scenes";
 import "./home-tour-dialog.css";
 
-// 한국어와 영어 자막의 같은 문장이 끝난 뒤 멈춘다. 원본을 하나만 열어 재탐색에서도 버퍼를 공유한다.
-const TAKES = [
-  { start: 59, end: 69, ko: "인물과 세계관", en: "Story & cast" },
-  { start: 119, end: 130, ko: "펜과 레이어", en: "Pens & layers" },
-  { start: 190, end: 199, ko: "컷과 말풍선", en: "Panels & dialogue" },
-  { start: 247, end: 257, ko: "3D 구도", en: "3D camera" },
-  { start: 449, end: 458, ko: "수정 요청", en: "Review notes" },
-  { start: 535, end: 545, ko: "내보내기", en: "Export" },
-] as const;
-
-export function HomeTourDialog() {
+export function HomeTourDialog({ openerRef }: { readonly openerRef?: Ref<OpenHomeDemo> }) {
   const bi = useBilingualLocalizer("domains.marketing.HomeBands");
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const returnTo = useRef<HTMLButtonElement | null>(null);
+  const pending = useRef<TourScene | null>(null);
   const player = useRef<HTMLVideoElement>(null);
   const [visible, setVisible] = useState(false);
-  const [take, setTake] = useState<(typeof TAKES)[number] | null>(null);
+  const [take, setTake] = useState<TourScene | null>(null);
   const [missing, setMissing] = useState(false);
   const [needsPlay, setNeedsPlay] = useState(false);
-  const play = (clip: (typeof TAKES)[number]) => {
+  const open = useCallback((clip: TourScene | null, source: HTMLButtonElement) => {
+    if (!dialog.current || dialog.current.open) return;
+    returnTo.current = source;
+    pending.current = clip;
+    setTake(clip);
+    setVisible(true);
+    dialog.current.showModal();
+  }, []);
+  useImperativeHandle(openerRef, () => open, [open]);
+  const play = (clip: TourScene) => {
+    pending.current = null;
     const video = player.current;
     if (!video) return;
     setTake(clip);
@@ -42,14 +44,10 @@ export function HomeTourDialog() {
   return (
     <>
       <button
-        ref={trigger}
         className="hb-tour-trigger"
         type="button"
         aria-haspopup="dialog"
-        onClick={() => {
-          setVisible(true);
-          dialog.current?.showModal();
-        }}
+        onClick={(event) => open(null, event.currentTarget)}
       >
         <CirclePlay size={21} aria-hidden="true" />
         {bi("시연 영상 보기", "Watch demo")}
@@ -63,7 +61,9 @@ export function HomeTourDialog() {
           setTake(null);
           setMissing(false);
           setNeedsPlay(false);
-          trigger.current?.focus({ preventScroll: true });
+          pending.current = null;
+          returnTo.current?.focus({ preventScroll: true });
+          returnTo.current = null;
         }}
       >
         <header>
@@ -84,7 +84,14 @@ export function HomeTourDialog() {
               poster="/brand/toonstudio-product-tour-poster.jpg"
               src={PRODUCT_TOUR_ASSET.src}
               aria-label={bi("툰스튜디오 제작 과정", "ToonStudio product tour")}
-              onError={(event) => { if (event.target === event.currentTarget) setMissing(true); }}
+              onLoadedMetadata={(event) => {
+                if (pending.current && event.currentTarget === player.current && dialog.current?.open) play(pending.current);
+              }}
+              onError={(event) => {
+                if (event.target !== event.currentTarget) return;
+                pending.current = null;
+                setMissing(true);
+              }}
               onPlay={() => setNeedsPlay(false)}
               onSeeking={(event) => {
                 const time = event.currentTarget.currentTime;

@@ -80,17 +80,21 @@
 [data-manuscript-shelf] .workspace-hero-progress-label span:last-child { margin-inline-start: auto; }
 .workspace-shell [data-manuscript-shelf] .workspace-current-actions { margin-block-start: .2rem; gap: .6rem; }
 .workspace-shell [data-manuscript-shelf] .workspace-current-actions a {
-  min-block-size: 2.85rem;
+  min-block-size: max(44px, 2.85rem);
+  min-inline-size: 0;
   max-width: 100%;
+  overflow-wrap: anywhere;
   white-space: normal;
   justify-content: center;
   line-height: 1.35;
   text-align: center;
 }
-.workspace-shell [data-manuscript-shelf] .workspace-hero-cta { flex: 1 1 auto; }
+/* 가로 공간이 좁으면 두 번째 동작을 아래로 보낸다. 도구 막대나 확대 때문에 좁아진 카드에도 적용한다. */
+@container (max-width: 25rem) {
+  [data-manuscript-shelf] .workspace-current-actions { grid-template-columns: minmax(0, 1fr); }
+}
 @container (max-width: 19rem) {
   .workspace-folio-lead { grid-template-columns: minmax(0, 1fr) 29%; }
-  [data-manuscript-shelf] .workspace-current-actions a { flex: 1 1 100%; }
 }
 .workspace-shell[data-workspace-surface="home"] .workspace-recent {
   max-width: 1180px;

@@ -1,9 +1,9 @@
 import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardList, Kanban, MousePointerClick } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { ProductionPersonalInboxItem, ProductionProjectSummary } from "./production-dashboard-api";
-import { formatProductionDay, productionReleaseSlot } from "./production-format";
+import { formatProductionDay } from "./production-format";
+import { useNextProductionRelease } from "./use-next-production-release";
 import { productionSurfacePath } from "./production-project-surfaces";
 import { ProductionPill, type ProductionTone } from "./production-ui";
 import { reviewInboxItemHref } from "./review-request-model";
@@ -53,23 +53,7 @@ export function ProductionLandingOverview({
   const lowestScore = projects.filter((project) => project.healthScore < 64)
     .sort((left, right) => left.healthScore - right.healthScore)[0];
 
-  const [now, setNow] = useState(() => Date.now());
-  const nextRelease = projects.flatMap((project) => {
-    const slot = productionReleaseSlot(project.nextReleaseAt, locale);
-    return slot && slot.through >= now ? [{ project, slot }] : [];
-  }).sort((left, right) => left.slot.through - right.slot.through)[0];
-  const through = nextRelease?.slot.through;
-  useEffect(() => {
-    if (through === undefined) return;
-    const refresh = () => setNow(Date.now());
-    const delay = Math.max(10, Math.min(86_400_000, through + 1 - Math.max(now, Date.now())));
-    const timer = window.setTimeout(refresh, delay);
-    window.addEventListener("focus", refresh);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [through, now]);
+  const nextRelease = useNextProductionRelease(projects, locale);
   const nextAction = inboxItems[0];
   const nextBucket = nextAction ? BUCKET_COPY[nextAction.bucket] : null;
   const worstBlocked = projects.filter((project) => project.blockedTaskCount > 0)

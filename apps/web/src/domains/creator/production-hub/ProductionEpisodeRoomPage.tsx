@@ -15,6 +15,7 @@ import { ProductionClarificationAnswer } from "./ProductionClarificationAnswer";
 import { ProductionCollabInboxSection } from "./ProductionCollabInboxSection";
 import { ProductionEpisodeFileBoxDrawer } from "./ProductionEpisodeFileBoxDrawer";
 import { ProductionEpisodeQcChecklist } from "./ProductionEpisodeQcChecklist";
+import { EpisodeCorrectionExample } from "./EpisodeCorrectionExample";
 import { ProductionEpisodeReviewRoom } from "./ProductionEpisodeReviewRoom";
 import { ProductionProjectHeader } from "./ProductionProjectHeader";
 import { ProductionSampleJourneyGuide } from "./ProductionSampleJourneyGuide";
@@ -78,7 +79,7 @@ import { FlowProgress } from "@/shared/components/layout/FlowProgress";
 import { LAYOUT_TOKENS } from "@/shared/components/layout/layout-tokens";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
-import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import { ProductionProjectSignIn } from "./ProductionProjectSignIn";
@@ -88,30 +89,6 @@ const LazyTeamVotePanel = lazyRetry(
   () => import("./TeamVotePanel").then((m) => ({ default: m.TeamVotePanel })),
   "TeamVotePanel",
 );
-
-const REDLINE_LAYER_OPTIONS: ReadonlyArray<{
-  readonly id: RedlineLayerId;
-  readonly ko: string;
-  readonly en: string;
-  readonly slaKo: string;
-  readonly slaEn: string;
-}> = [
-  { id: "anatomical-pose-fix", ko: "인체·동세 레드라인", en: "Anatomical Pose Redline", slaKo: "작화 리드 4h 이내 반영", slaEn: "Art lead turnaround <= 4h" },
-  { id: "balloon-tail-lead", ko: "말풍선 꼬리·시선 유도", en: "Balloon Tail & Eye-Lead", slaKo: "식자·콘티 공동 2h 검증", slaEn: "Lettering + storyboard 2h check" },
-  { id: "lighting-continuity", ko: "조명·색온도 연속성", en: "Lighting & Color Continuity", slaKo: "채색·후보정 LUT 동기화 3h", slaEn: "Color + post LUT sync <= 3h" },
-];
-
-const HANDOFF_GATE_OPTIONS: ReadonlyArray<{
-  readonly id: HandoffGateId;
-  readonly ko: string;
-  readonly en: string;
-  readonly slaKo: string;
-  readonly slaEn: string;
-}> = [
-  { id: "zero-blocking-threads", ko: "블로커가 남으면 잠금", en: "Zero Blocking Threads Lock", slaKo: "블로커가 모두 풀릴 때까지 다음 공정으로 넘기지 않음", slaEn: "Hold downstream handoff until all blockers resolve" },
-  { id: "pd-art-dual-signoff", ko: "PD·작화 이중 승인", en: "PD & Art Dual Sign-Off", slaKo: "PD와 작화 감독이 모두 승인하면 게시 대기열로 이동", slaEn: "Require PD + Art Director dual sign-off before publish queue" },
-  { id: "emergency-hotfix-lane", ko: "긴급 핫픽스 패스트트랙", en: "Emergency Hotfix Fast-Track", slaKo: "마감 직전이면 30분 안에 조건부로 먼저 반영하고 나중에 감사", slaEn: "30m conditional fast-track with post-handoff audit log" },
-];
 
 function RoomState({ children, kind }: { readonly children: ReactNode; readonly kind: "pending" | "error" | "blocked" }) {
   return (
@@ -147,10 +124,6 @@ export function ProductionEpisodeRoomPage() {
     parseHandoffGateParam(searchParams.get("gate")),
   );
   const bt = useBilingual("ProductionEpisodeRoomPage");
-  const isKo = getCurrentUiLocale().startsWith("ko");
-  const pickLang = (ko: string, en: string) => (isKo ? ko : en);
-  const activeLayerOption = REDLINE_LAYER_OPTIONS.find((item) => item.id === redlineLayer) ?? REDLINE_LAYER_OPTIONS[0];
-  const activeGateOption = HANDOFF_GATE_OPTIONS.find((item) => item.id === handoffGate) ?? HANDOFF_GATE_OPTIONS[0];
 
   const selectRedlineLayer = (nextLayer: RedlineLayerId) => {
     setRedlineLayer(nextLayer);
@@ -307,9 +280,10 @@ export function ProductionEpisodeRoomPage() {
   const plan = [...aggregate.episodePlans]
     .filter((entry) => entry.episodeId === episode.episodeId)
     .sort((left, right) => right.revision - left.revision)[0] ?? null;
+  const episodeNumber = /^episode-([1-9]\d{0,4})$/u.exec(episode.episodeId)?.[1];
   const episodeTitle = plan
     ? bt(`${plan.episodeNumber}화 · ${plan.title}`, `Ep. ${plan.episodeNumber} · ${plan.title}`)
-    : episode.episodeId;
+    : episodeNumber ? bt(`${episodeNumber}화`, `Ep. ${episodeNumber}`) : episode.episodeId;
   const handoff = aggregate.handoffs.find((entry) => entry.episodeId === episode.episodeId && !["superseded", "cancelled"].includes(entry.status));
   const clarifications = handoff ? aggregate.clarifications.filter((entry) => entry.handoffId === handoff.id) : [];
   const readiness = handoff ? evaluateHandoffReadiness({ package: handoff, clarifications }) : null;
@@ -460,80 +434,6 @@ export function ProductionEpisodeRoomPage() {
           </div>
         ) : null}
 
-        <section
-          data-testid="episode-room-rea-redline-bar"
-          aria-label={pickLang("레드라인과 인계 기준 미리보기", "Redline and handoff criteria preview")}
-          className="mt-4 rounded-2xl border border-line bg-card p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold text-accent">
-                SyncSketch · Frame.io · ShotGrid Review · Kitsu
-              </p>
-              <h2 className="mt-1 text-sm font-bold text-fg">
-                {pickLang("레드라인과 인계 기준 미리보기", "Redline and handoff criteria preview")}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-fg-2">
-                {pickLang(
-                  "아래 선택은 예시만 바꿔요. 실제 원고나 검수·인계 승인 기준은 바뀌지 않아요.",
-                  "These choices change the example only. They do not change the manuscript, review rules, or handoff approval criteria.",
-                )}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {REDLINE_LAYER_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  data-testid={`episode-room-rea-layer-${opt.id}`}
-                  aria-pressed={redlineLayer === opt.id}
-                  onClick={() => selectRedlineLayer(opt.id)}
-                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all] ${
-                    redlineLayer === opt.id
-                      ? "border-accent bg-accent/10 text-accent"
-                      : "border-line bg-panel text-fg-2"
-                  }`}
-                >
-                  {pickLang(opt.ko, opt.en)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-fg-2">
-              {pickLang("인계 기준 예시", "Example handoff criteria")}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              {HANDOFF_GATE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  data-testid={`episode-room-rea-gate-${opt.id}`}
-                  aria-pressed={handoffGate === opt.id}
-                  onClick={() => selectHandoffGate(opt.id)}
-                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all] ${
-                    handoffGate === opt.id
-                      ? "border-accent bg-accent/10 text-accent"
-                      : "border-line bg-panel text-fg-2"
-                  }`}
-                >
-                  {pickLang(opt.ko, opt.en)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <p
-            data-testid="episode-room-rea-status"
-            aria-live="polite"
-            className="mt-2 rounded-xl border border-line bg-panel p-2.5 font-mono text-xs text-fg-2"
-          >
-            {pickLang(
-              `레이어 예시: ${activeLayerOption.ko} (${activeLayerOption.slaKo}) · 인계 기준 예시: ${activeGateOption.ko} · 예상 영향: ${activeGateOption.slaKo}`,
-              `Example layer: ${activeLayerOption.en} (${activeLayerOption.slaEn}) · Example handoff criteria: ${activeGateOption.en} · Expected effect: ${activeGateOption.slaEn}`,
-            )}
-          </p>
-        </section>
-
         <ProductionEpisodeReviewRoom
           aggregate={aggregate}
           episodeId={episode.episodeId}
@@ -549,6 +449,15 @@ export function ProductionEpisodeRoomPage() {
         />
 
         <ProductionEpisodeQcChecklist aggregate={aggregate} episodeId={episode.episodeId} />
+
+        <EpisodeCorrectionExample
+          key={episode.episodeId}
+          layer={redlineLayer}
+          gate={handoffGate}
+          onLayer={selectRedlineLayer}
+          onGate={selectHandoffGate}
+          initiallyOpen={searchParams.has("redline") || searchParams.has("gate")}
+        />
 
         <section className="rounded-2xl border border-line bg-card p-4" aria-label={bt("이 회차의 협업 알림", "Collaboration alerts for this episode")}>
           <ProductionCollabInboxSection aggregate={aggregate} actorId={actorId} episodeId={episode.episodeId} />

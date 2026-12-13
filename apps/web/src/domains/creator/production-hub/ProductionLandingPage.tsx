@@ -143,7 +143,7 @@ function FlowCards() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="production-flow-title" className="text-xl font-semibold tracking-tight text-fg [word-break:keep-all]">{bt("어떤 작업을 해 볼까요?", "What would you like to try?")}</h2>
-          <p className="mt-1 text-sm text-fg-2">{bt("샘플에서 필요한 작업을 바로 열어 보세요.", "Open the task you need in the sample.")}</p>
+          <p className="mt-1 text-sm text-fg-2">{bt("《밤의 우편배달부》 팀에서 마감과 원고 수정을 연습해 보세요.", "Try setting a deadline or marking a revision with the Night Mail Carrier team.")}</p>
         </div>
         <ProductionSampleBadge label={bt("예시 데이터", "Example data")} />
       </div>
@@ -227,6 +227,7 @@ function ModuleGrid() {
 }
 
 function PortfolioSection({
+  actorId,
   projects,
   selection,
   inboxItems,
@@ -238,6 +239,7 @@ function PortfolioSection({
   onOpenCollabItem,
   onMarkAllCollabRead,
 }: {
+  readonly actorId: string;
   readonly projects: readonly ProductionProjectSummary[];
   readonly selection: ReturnType<typeof selectSeries>;
   readonly inboxItems: readonly ProductionPersonalInboxItem[];
@@ -286,6 +288,21 @@ function PortfolioSection({
     downloadProductionPortfolioCsv("toonstudio-production-portfolio.csv", csv);
   };
 
+  if (!loading && !error && projects.length === 0) {
+    return (
+      <ActionableEmptyState
+        icon={LayoutDashboard}
+        art="team"
+        className="mt-6"
+        title={bt("어떤 작품의 연재를 준비할까요?", "Which work are you preparing to release?")}
+        description={bt("계정에 저장한 작품을 연결하면 회차별 마감과 담당자를 정하고, 원고에 수정 요청을 남길 수 있어요.", "Connect a saved work to set episode deadlines, assign tasks and leave notes on the page.")}
+        primary={<ProductionCreateProjectEntry actorId={actorId} first />}
+        secondary={{ href: "/create", label: bt("새 작품 시작하기", "Start a new work") }}
+        sample={{ href: `${SAMPLE_BASE}/overview`, label: bt("예시로 먼저 보기", "Explore the sample") }}
+      />
+    );
+  }
+
   return (
     <section className="creator-workflow-panel mt-8 rounded-2xl border border-line bg-card p-4 sm:p-5" aria-labelledby="production-portfolio-title">
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -317,7 +334,7 @@ function PortfolioSection({
           </button>
           <Link className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })} to={`${SAMPLE_BASE}/overview`}>{bt("그동안 샘플 보기", "Open the sample meanwhile")}</Link>
         </div>
-      ) : projects.length > 0 ? (
+      ) : (
         <div className="space-y-5">
           <ProductionPortfolioVisualBar
             totalCount={projects.length}
@@ -395,15 +412,6 @@ function PortfolioSection({
             <p className="mt-3 text-xs leading-5 text-fg-3">{bt("읽음 표시는 이 기기에 저장돼요.", "Read marks are stored on this device.")}</p>
           </div>
         </div>
-      ) : (
-        <ActionableEmptyState
-          icon={LayoutDashboard}
-          title={bt("첫 제작 프로젝트를 연결하세요", "Connect your first production project")}
-          description={bt("작품을 팀에 연결하면 회차마다 담당자와 마감일을 정하고 원고를 함께 검수할 수 있어요.", "Create a work, then connect it to run episodes, owners, deadlines and reviews in one flow.")}
-          primary={{ href: "/create", label: bt("작품 시작하기", "Start a work") }}
-          secondary={{ href: "/studio", label: bt("기존 작품 열기", "Open existing works") }}
-          sample={{ href: `${SAMPLE_BASE}/overview`, label: bt("샘플로 먼저 보기", "See the sample first") }}
-        />
       )}
     </section>
   );
@@ -554,7 +562,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           </IntroHeading>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">
             {bt(
-              "이번 화는 누가 어디까지 그렸을까요? 마감을 정하고, 고칠 컷을 짚고, 다음 화를 준비하세요.",
+              "이번 화는 누가 어디까지 그렸을까요? 회차별 마감을 정하고 고칠 컷에 의견을 남겨 보세요.",
               "See who’s working on each episode, set deadlines and mark the panels that need changes.",
             )}
           </p>
@@ -572,8 +580,8 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
                 onClick={() => setGuestCreateNoticeOpen((current) => !current)}
                 className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11 gap-2" })}
               >
-                <Plus className="size-4" aria-hidden="true" />
-                <span>{bt("제작 프로젝트 만들기", "Create production project")}</span>
+                <Link2 className="size-4" aria-hidden="true" />
+                <span>{bt("내 작품 연결하기", "Connect my work")}</span>
               </button>
             )}
           </div>
@@ -584,10 +592,10 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
               className="mt-3 rounded-xl border border-accent/35 bg-card p-3.5 text-xs leading-5 text-fg-2 [word-break:keep-all]"
             >
               <p className="font-semibold text-fg">
-                {bt("실제 팀 제작 프로젝트를 만들려면 로그인이 필요해요.", "Sign in to create a saved team production project.")}
+                {bt("내 작품을 연결하려면 로그인이 필요해요.", "Sign in to connect your saved work.")}
               </p>
               <p className="mt-1">
-                {bt("내 작품을 연결하려면 로그인하세요. 예시 작품은 가입 없이 검수해 볼 수 있어요.", "Sign in to connect your saved work, or explore the full production flow in the sample project first.")}
+                {bt("로그인하면 계정에 저장한 작품을 고를 수 있어요. 예시 작품은 가입 없이 검수해 볼 수 있어요.", "Choose a work saved to your account, or try reviewing the sample without signing in.")}
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 <button
@@ -595,7 +603,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
                   onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "production-landing", mode: "login" })}
                   className={buttonClass({ size: "sm", className: "min-h-11 px-3.5 text-xs" })}
                 >
-                  {bt("로그인하고 만들기", "Sign in to create")}
+                  {bt("로그인하기", "Sign in")}
                 </button>
                 <Link
                   to={`${SAMPLE_BASE}/overview`}
@@ -611,7 +619,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
             {bt("로그인 없이 보는 예시예요. 바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요.", "A sample without sign-in. Changes last in this tab and reset on reload.")}
           </p>
         </div>
-        <SeriesWeekPreview />
+        <SeriesWeekPreview demo={demoAggregate} />
       </div>
     </header>
   );
@@ -635,9 +643,10 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           <>
           <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold text-fg sm:text-3xl">{bt("연재 관리", "Manage series")}</h1>
-            <ProductionCreateProjectEntry actorId={userId} />
+            {!projectsLoading && (projectsError || projects.length > 0) ? <ProductionCreateProjectEntry actorId={userId} /> : null}
           </header>
           <PortfolioSection
+            actorId={userId}
             projects={projects}
             selection={selection}
             inboxItems={inboxItems}

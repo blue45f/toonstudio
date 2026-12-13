@@ -59,6 +59,10 @@ export function productionReleaseSlot(value: string | null | undefined, locale =
   };
 }
 
+export function nextProductionMidnight(now: number): number {
+  return (Math.floor((now + KST_OFFSET_MS) / DAY_MS) + 1) * DAY_MS - KST_OFFSET_MS;
+}
+
 /** 오늘 기준 남은 날짜(달력일). 과거면 음수. */
 export function productionDaysUntil(value: string | null | undefined, now: number): number | null {
   if (!value || !Number.isFinite(now)) return null;

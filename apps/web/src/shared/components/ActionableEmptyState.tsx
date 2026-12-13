@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import Link from "@/shared/navigation/router-link";
 import { cn } from "@/shared/lib/utils";
@@ -13,13 +13,13 @@ export interface ActionableEmptyStateAction {
 }
 
 /** 빈 상태의 다음 행동을 설명하는 그림. 실제 작품 썸네일과 구분한다. */
-export type ActionableEmptyStateArt = "search" | "library" | "notifications" | "generic";
+export type ActionableEmptyStateArt = "search" | "library" | "notifications" | "team" | "generic";
 
 /** 집중형 도구·기술 오류는 none으로 그림을 생략할 수 있다. */
 export type ActionableEmptyStateArtOption = ActionableEmptyStateArt | "none";
 
 const EMPTY_STATE_ART: Readonly<Record<ActionableEmptyStateArt, WorkflowVisual>> = {
-  search: "community", library: "create", notifications: "collaborate", generic: "plan",
+  search: "community", library: "create", notifications: "collaborate", team: "collaborate", generic: "plan",
 };
 
 export function ActionableEmptyState({
@@ -36,7 +36,8 @@ export function ActionableEmptyState({
   readonly icon: LucideIcon;
   readonly title: string;
   readonly description: string;
-  readonly primary: ActionableEmptyStateAction;
+  /** 주 동작이 대화상자를 열 때는 링크 대신 그 버튼 자체를 전달한다. */
+  readonly primary: ActionableEmptyStateAction | ReactElement;
   readonly secondary?: ActionableEmptyStateAction;
   readonly sample?: ActionableEmptyStateAction;
   readonly children?: ReactNode;
@@ -62,7 +63,9 @@ export function ActionableEmptyState({
           <p className="mt-1.5 max-w-xl text-sm leading-6 text-fg-2 [word-break:keep-all]">{description}</p>
           {children ? <div className="mt-4">{children}</div> : null}
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href={primary.href} className={buttonClass({ size: "sm", className: "min-h-11" })}>{primary.label}</Link>
+            {"href" in primary ? (
+              <Link href={primary.href} className={buttonClass({ size: "sm", className: "min-h-11" })}>{primary.label}</Link>
+            ) : primary}
             {secondary ? <Link href={secondary.href} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{secondary.label}</Link> : null}
             {sample ? <Link href={sample.href} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}>{sample.label}</Link> : null}
           </div>

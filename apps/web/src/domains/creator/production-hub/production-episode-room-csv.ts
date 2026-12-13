@@ -61,7 +61,7 @@ export function buildProductionEpisodeRoomCsv(
     input.episodeTitle,
     input.episodeState,
     `인계준비도:${input.readinessScore ?? "미산출"}`,
-    `레드라인:${input.redlineLayer} / 게이트:${input.handoffGate}`,
+    `연습용 선택(승인 기준에 반영되지 않음) · 레드라인:${input.redlineLayer} / 게이트:${input.handoffGate}`,
   ];
   const clarificationRows = input.clarifications.map((item) => [
     "협업질문",

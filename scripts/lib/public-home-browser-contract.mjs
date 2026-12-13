@@ -227,5 +227,13 @@ export async function assertHomeIllustratedTour(page, { name, output, tour = tru
     await page.keyboard.press("Escape");
     await expect(tourTrigger).toBeFocused();
     await expect(page.locator("video")).toHaveCount(0);
+    const clip = page.locator('[data-home-product-step="review"] button[aria-haspopup="dialog"]');
+    await clip.focus();
+    await clip.press("Enter");
+    await expect(demo).toBeVisible();
+    await expect(demo.locator(".hb-tour-scenes button").nth(4)).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await expect(clip).toBeFocused();
+    await expect(page.locator("video")).toHaveCount(0);
   }
 }
