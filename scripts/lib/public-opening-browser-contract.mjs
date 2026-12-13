@@ -110,6 +110,12 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
     await expect(series).toBeVisible();
     await expect(series).toHaveAttribute("href", "/production");
     await expect(series).toBeInViewport();
+    const mark = page.locator(".site-header__brand .toonstudio-wordmark__ink");
+    await expect(mark).toBeVisible();
+    await expect.poll(() => mark.evaluate((svg) => {
+      const { width, height } = svg.getBoundingClientRect();
+      return width >= 80 && height >= 16 && Math.abs(width / height - 5) < 0.05;
+    })).toBe(true);
     await reviewPublicSample(page, `first-${width}`, await page.screenshot({ scale: "css", path: `${output}/first-${width}.png`, animations: "disabled" }));
     if (!mobile) {
       await series.press("ArrowDown");

@@ -217,6 +217,9 @@ describe("단일 창작 헤더", () => {
     const brand = within(header).getByRole("link", { name: /^Toon\s*Studio/u });
     expect(brand.textContent).toContain("웹툰 제작과 연재 관리");
     expect(brand.textContent).not.toContain("BETA");
+    const wordmark = brand.querySelector("[data-toonstudio-wordmark]");
+    expect(wordmark?.textContent).toBe("ToonStudio");
+    expect(wordmark?.querySelector('svg[aria-hidden="true"][focusable="false"]')).toBeTruthy();
     expect(brand.getAttribute("href")).toBe("/");
     const descriptionId = brand.getAttribute("aria-describedby");
     expect(descriptionId && document.getElementById(descriptionId)?.textContent).toBe("웹툰 제작과 연재 관리");
