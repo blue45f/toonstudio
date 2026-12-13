@@ -42,8 +42,8 @@ export function HeaderPrimaryNavigationEntry({
   const itemRole = resolveShellJourneySummary(item.href);
   const [open, setOpen] = useState(false);
   const submenuId = useId();
-  const triggerRef = useRef<HTMLAnchorElement>(null);
-  const firstLinkRef = useRef<HTMLAnchorElement>(null);
+  const triggerRef = useRef<HTMLAnchorElement | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const focusFirstOnOpenRef = useRef(false);
   const groups = item.groups ?? [];
   const wide = groups.length > 1;
@@ -52,16 +52,17 @@ export function HeaderPrimaryNavigationEntry({
     if (!open || !focusFirstOnOpenRef.current) return;
     focusFirstOnOpenRef.current = false;
     const trigger = triggerRef.current;
-    const first = firstLinkRef.current;
-    if (!trigger || !first || trigger.ownerDocument.activeElement !== trigger) return;
-    first.focus({ preventScroll: true });
-    // 브라우저가 inert 해제를 한 프레임 늦게 반영하면 처음 키를 누른 링크에서만 다시 시도한다.
-    if (trigger.ownerDocument.activeElement !== trigger) return;
-    const frame = window.requestAnimationFrame(() => {
-      if (trigger.isConnected && trigger.ownerDocument.activeElement === trigger && !first.closest("[inert]")) {
-        first.focus({ preventScroll: true });
-      }
-    });
+    const panel = panelRef.current;
+    if (!trigger || !panel) return;
+    const tryFocus = () => {
+      // 링크가 교체됐거나 사용자가 Tab으로 떠났다면 원래 위치로 초점을 강제하지 않는다.
+      if (!trigger.isConnected || trigger.ownerDocument.activeElement !== trigger || panel.inert) return false;
+      const first = panel.querySelector<HTMLAnchorElement>("a[href]");
+      first?.focus({ preventScroll: true });
+      return trigger.ownerDocument.activeElement === trigger;
+    };
+    if (!tryFocus()) return;
+    const frame = window.requestAnimationFrame(() => { tryFocus(); });
     return () => window.cancelAnimationFrame(frame);
   }, [open]);
 
@@ -93,8 +94,10 @@ export function HeaderPrimaryNavigationEntry({
           return;
         }
         event.preventDefault();
+        event.stopPropagation();
+        triggerRef.current = event.currentTarget;
         if (open) {
-          firstLinkRef.current?.focus({ preventScroll: true });
+          panelRef.current?.querySelector<HTMLAnchorElement>("a[href]")?.focus({ preventScroll: true });
         } else {
           focusFirstOnOpenRef.current = true;
           setOpen(true);
@@ -131,6 +134,7 @@ export function HeaderPrimaryNavigationEntry({
     >
       {link}
       <div
+        ref={panelRef}
         inert={!open}
         data-app-tooltip-exclude="true"
         className="site-header__panel"
@@ -150,7 +154,6 @@ export function HeaderPrimaryNavigationEntry({
                   return (
                     <li key={child.id} style={{ "--ink-i": index } as CSSProperties}>
                       <Link
-                        ref={index === 0 ? firstLinkRef : undefined}
                         href={child.href}
                         aria-current={childActive ? "page" : undefined}
                         data-journey-stage={childRole.stageNumber}
