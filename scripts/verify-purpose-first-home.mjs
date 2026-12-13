@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import { assertStudioWorkspaceHome } from "./lib/studio-workspace-browser-contract.mjs";
 
 const origin = process.env.CREATOR_HOME_ORIGIN || "http://127.0.0.1:4173";
@@ -12,11 +12,14 @@ const viewports = [
 ];
 const requiredDestinations = [
   "/story-lab",
+  "/create",
+  "/create?intent=my-story",
   "/studio/new",
   "/studio/bg3d",
   "/studio",
   "/studio/assets",
   "/production",
+  "/production/projects/sample-project/review",
   "/studio/publish",
   "/collaborate",
   "/learn",
@@ -60,15 +63,16 @@ try {
     await page.evaluate(() => document.fonts.ready);
 
     // 소개(/about/studio)는 탭 3개로 한 번에 하나씩 보여 주던 방식을 한 번에 읽히는 서사 스크롤로 바꿨다.
-    // 목적별 시작점과 이어 보기 링크가 모두 같은 문서 안에 있으므로 탭을 열지 않고 노출된 링크를 모은다.
+    // 작품을 만드는 여섯 장면은 탭 없이 읽는다. 작업실 안내는 번호를 선택해야 각 도구가 나타난다.
     assert.equal(
       await page.locator('[role="tablist"]').first().getByRole("tab").count(),
       0,
       `Introduction must stay a single narrative scroll, not tabbed: ${name}`,
     );
+    const introduction = page.locator('[data-creator-home="production-first"]');
     const exposedHrefs = new Set();
     const collectHrefs = async () => {
-      const hrefs = await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+      const hrefs = await introduction.locator("a[href]:visible").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
       for (const href of hrefs) exposedHrefs.add(href);
     };
     await page.locator("#creator-toolkit-title").waitFor({ timeout: 60_000 });
@@ -79,6 +83,19 @@ try {
     assert(await purposeTitle.isVisible(), `Purpose title must be visible: ${name}`);
     assert.equal(await page.locator("video").count(), 0, `Video must stay lazy before gesture: ${name}`);
 
+    const tour = introduction.locator("#creator-tour");
+    const controls = tour.getByRole("group", { name: /^(작업실 영역 고르기|Choose a studio area)$/u }).getByRole("button");
+    const targets = ["/studio/canvas", "/studio/comic", "/studio/canvas", "/studio/new", "/studio/publish"];
+    await expect(controls).toHaveCount(targets.length);
+    for (const [index, target] of targets.entries()) {
+      const control = controls.nth(index);
+      await control.press("Enter");
+      await expect(control).toHaveAttribute("aria-pressed", "true");
+      const destination = tour.locator("article a[href]");
+      await expect(destination).toBeVisible();
+      await expect(destination).toHaveAttribute("href", target);
+      await collectHrefs();
+    }
     for (const href of requiredDestinations) {
       assert(
         exposedHrefs.has(href),
