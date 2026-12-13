@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SHELL_BOOT_IDLE_TIMEOUT_MS } from "./shell-boot-phases";
 
 beforeEach(() => {
   vi.resetModules();
@@ -68,7 +67,9 @@ describe("공개 첫 화면의 보조 기능", () => {
     const { afterPublicFirstPaint } = await import("./after-public-first-paint");
     const start = vi.fn(async () => true);
     const result = afterPublicFirstPaint(start);
-    await vi.advanceTimersByTimeAsync(SHELL_BOOT_IDLE_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(start).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
     expect(start).toHaveBeenCalledTimes(1);
     await expect(result).resolves.toBe(true);
   });
