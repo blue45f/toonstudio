@@ -126,10 +126,22 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
     if (!mobile) {
       await series.focus();
       await expect(series).toBeFocused();
+      // 제목, 사용자 데이터나 주소를 남기지 않고 실제 초점 순서만 기록한다.
+      await menu.evaluate((root) => {
+        const describe = (element) => element?.matches(".site-header__primary-link") ? "trigger"
+          : element?.matches(".site-header__panel-link") ? "child" : "other";
+        for (const name of ["focusin", "focusout", "keydown"]) {
+          root.addEventListener(name, (event) => {
+            const next = (root.dataset.checkFocus ?? "") + "/" + name + "-" + describe(event.target);
+            root.dataset.checkFocus = next.slice(-180);
+          }, true);
+        }
+      });
       await page.keyboard.press("ArrowDown");
       const preview = menu.locator('.site-header__panel a[href="/studio/publish"]');
       await expect(series).toHaveAttribute("aria-expanded", "true");
       await expect(preview).toBeVisible();
+      await expect(preview.locator('xpath=ancestor::*[@data-keyboard-open="true"]')).toHaveCount(1);
       await expect.poll(() => preview.evaluate((link) => {
         const active = document.activeElement;
         const panel = link.closest(".site-header__panel");
@@ -137,7 +149,9 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
         if (active === document.body) return "본문";
         if (panel?.contains(active)) return "같은 메뉴의 다른 항목";
         return [active?.tagName, active?.matches(".site-header__primary-link") ? "상단 메뉴" : "다른 영역",
-          getComputedStyle(link).visibility, panel?.hasAttribute("inert") ? "잠김" : "열림"].join(" ");
+          getComputedStyle(link).visibility, panel?.hasAttribute("inert") ? "잠김" : "열림",
+          getComputedStyle(link).getPropertyValue("interactivity"), link.tabIndex,
+          link.closest("nav")?.dataset.checkFocus].join(" ");
       })).toBe("검수·내보내기");
       await expect(preview).toBeFocused();
       await expect(preview).toBeInViewport();
