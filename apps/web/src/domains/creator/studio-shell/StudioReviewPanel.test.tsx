@@ -57,6 +57,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("StudioReviewPanel approval eligibility", () => {
+  it("검토 시연과 실제 의견 입력을 분리하고 작업 중인 글을 보존한다", () => {
+    const update = vi.fn();
+    workspaceHookMock.mockReturnValue({ state: workspaceState(false), error: null, update, reload: vi.fn() });
+    render(<StudioReviewPanel projectId="project-12" locale="ko" />);
+    fireEvent.click(screen.getByRole("button", { name: "검토 의견 쓰기" }));
+    const message = screen.getByLabelText("검토 내용") as HTMLTextAreaElement;
+    expect(document.activeElement).toBe(message);
+    fireEvent.change(message, { target: { value: "검토 중인 내 의견" } });
+    fireEvent.click(screen.getByText("검토 예시"));
+    fireEvent.click(screen.getByRole("button", { name: "의견 남기기" }));
+    expect(screen.getByText(/말풍선을 왼쪽 여백으로/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "반영 확인" }));
+    expect(screen.getByText(/얼굴과 대사가 모두/u)).toBeTruthy();
+    expect(message.value).toBe("검토 중인 내 의견");
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("allows the current reviewer to approve before the final readiness state exists", () => {
     workspaceHookMock.mockReturnValue({
       state: workspaceState(false),

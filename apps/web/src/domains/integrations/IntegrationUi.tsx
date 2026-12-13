@@ -1,7 +1,8 @@
-import { ArrowUpRight, CheckCircle2, CircleAlert, Settings2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, CircleAlert, Upload } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { Container } from "@/shared/components/section";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -10,10 +11,9 @@ import { SitePageArt } from "@/domains/legal/public/site-page-art";
 
 import {
   formatIntegrationCapability,
-  formatIntegrationConnectionMode,
-  INTEGRATION_CATEGORY_LABELS,
-  INTEGRATION_PROVIDER_STATUS_LABELS,
+  formatProviderStatus,
 } from "./integration-platform-copy";
+import { categoryKeys, modeKeys, useIntegrationCopy } from "./integration-center-i18n";
 import type { IntegrationProviderStatus } from "./integration-platform-types";
 
 const NAVIGATION = [
@@ -22,8 +22,6 @@ const NAVIGATION = [
   ["/publish", "연재 센터"],
   ["/developers", "개발자"],
 ] as const;
-
-const STATUS_LABELS = INTEGRATION_PROVIDER_STATUS_LABELS;
 
 export function IntegrationPage({
   eyebrow,
@@ -85,40 +83,43 @@ export function IntegrationPage({
 }
 
 export function ProviderCard({ provider }: { provider: IntegrationProviderStatus }) {
-  const ready = provider.status === "ready" || provider.status === "manual";
-  const Icon = ready ? CheckCircle2 : CircleAlert;
+  const text = useIntegrationCopy();
+  const ko = useI18n((state) => state.lang.startsWith("ko"));
+  const Icon = provider.status === "manual" ? Upload : provider.status === "ready" ? CheckCircle2 : CircleAlert;
+  const mode = modeKeys[provider.connectionMode.toLowerCase()];
+  const path = provider.existingPath;
   return (
-    <article className="flex min-h-64 flex-col rounded-2xl border border-line bg-card p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-fg-3">
-            {INTEGRATION_CATEGORY_LABELS[provider.category]}
-          </p>
-          <h2 className="mt-1 text-lg font-bold text-fg">{provider.name}</h2>
-        </div>
-        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${ready ? "bg-good/10 text-good" : "bg-warn/10 text-warn"}`}>
-          <Icon size={13} aria-hidden /> {STATUS_LABELS[provider.status]}
-        </span>
+    <article className="integration-service">
+      <div className="integration-service-head">
+        <span>{text(categoryKeys[provider.category])}</span>
+        <h2>{provider.name}</h2>
       </div>
-      <p className="mt-3 text-sm leading-6 text-fg-2">{provider.summary}</p>
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {provider.capabilities.slice(0, 5).map((capability) => (
-          <span key={capability} className="rounded-full border border-line px-2 py-1 text-xs text-fg-3">
-            {formatIntegrationCapability(capability)}
-          </span>
-        ))}
-      </div>
-      <p className="mt-4 text-xs leading-5 text-fg-3">{provider.statusReason}</p>
-      <div className="mt-auto pt-5">
-        {provider.existingPath ? (
-          <Link className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold text-accent" to={provider.existingPath}>
-            기존 기능 열기 <ArrowUpRight size={14} aria-hidden />
+      <p>{provider.summary}</p>
+      <span className="integration-service-state" data-state={provider.status}>
+        <Icon size={16} aria-hidden /> {formatProviderStatus(provider.status, ko)}
+      </span>
+      <div className="integration-service-links">
+        {path && path.startsWith("/") && !path.startsWith("//") && !path.includes("\\") && (
+          <Link to={path}>
+            {text("openService")} <span className="sr-only"> ({provider.name})</span>
+            <ArrowRight size={15} aria-hidden />
           </Link>
-        ) : (
-          <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-medium text-fg-2">
-            <Settings2 size={14} aria-hidden /> {formatIntegrationConnectionMode(provider.connectionMode)}
-          </span>
         )}
+        <details>
+          <summary>
+            {text("details")} <span className="sr-only"> ({provider.name})</span>
+            <ChevronDown size={16} aria-hidden />
+          </summary>
+          <div className="integration-service-info">
+            <strong>{mode ? text(mode) : provider.connectionMode}</strong>
+            <p>{provider.statusReason}</p>
+            <ul>
+              {provider.capabilities.map((capability) => (
+                <li key={capability}>{ko ? formatIntegrationCapability(capability) : capability.replaceAll(".", " ")}</li>
+              ))}
+            </ul>
+          </div>
+        </details>
       </div>
     </article>
   );
@@ -134,11 +135,12 @@ export function IntegrationLoading({ message = "연동 상태를 확인하고 �
 }
 
 export function IntegrationError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const text = useIntegrationCopy();
   return (
     <div className="rounded-2xl border border-danger/40 bg-danger/5 p-6" role="alert">
       <p className="text-sm text-danger">{message}</p>
       <button type="button" className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-line px-3 py-2 text-sm font-semibold" onClick={onRetry}>
-        다시 확인
+        {text("errorRetry")}
       </button>
     </div>
   );

@@ -23,6 +23,23 @@ const stepButton = (name: string) => within(screen.getByRole("navigation", { nam
 const notesSummary = () => screen.getByText(/^실습 메모/u, { selector: "summary" });
 
 describe("한 과제 중심 강좌 단계", () => {
+  it("목표 도식에서 조절 예제로 바로 이동하고 기존 원고 문맥과 실습 경로를 보존한다", () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    openLesson("/learn/lessons/story-board?from=first-three-panels&project=keep");
+    const start = screen.getByRole("button", { name: "예제 조절하기" });
+    fireEvent.click(start);
+    expect(address().hash).toBe("#story-board-lab");
+    expect(address().searchParams.get("project")).toBe("keep");
+    expect(document.activeElement?.id).toBe("story-board-lab");
+    expect(screen.getByRole("slider", { name: /오른쪽 컷 간격/u })).toBeTruthy();
+    const studio = screen.getByRole("link", { name: "스튜디오에서 실습하기" });
+    expect(studio.getAttribute("href")).toBe("/studio/canvas?practice=lesson&lesson=story-board&mission=mission-story-board");
+    expect(studio.getAttribute("target")).toBe("_blank");
+    fireEvent.click(screen.getByRole("button", { name: "뒤로 복귀" }));
+    expect(address().hash).toBe("");
+    expect(document.activeElement).toBe(start);
+  });
+
   it("목표에 실제 결과·과제·관련 도식을 두고 확인 입력과 선택 자료를 분리한다", () => {
     openLesson();
     const lesson = LESSONS.find((candidate) => candidate.id === "story-board");

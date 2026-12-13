@@ -226,15 +226,14 @@ export const SITE_ROUTE_AUTHORITIES = Object.freeze([
     tier: "labs",
     directory: true,
   }),
-  // 게시 2표면 역할 고정 (BLUEPRINT §1.2, S1-6): /publish는 작품 단위 연재 운영
-  // 뷰이며 회차 게시의 정본이 아니다. 정본은 아래 studio-publish(/studio/publish)
-  // 게시 명령 센터이고, 두 표면의 역할 한 줄·상호 링크는 publish-surface-guide가 맡는다.
+  // /publish는 게시에 필요한 작품 정보를 파일로 준비한다.
+  // 원고 검수·내보내기는 /studio/publish, 회차 일정은 /production에서 다룬다.
   route({
     id: "publish-center",
     path: "/publish",
     titleKey: "route.serialCenter",
-    label: { ko: "연재 센터", en: "Serialization center" },
-    description: { ko: "연재 운영 뷰 — 내 작품의 연재 현황과 게시 패키지를 한곳에서 확인하고 준비", en: "Serialization operations view — check serialization status and prepare publication packages for your works in one place" },
+    label: { ko: "게시 정보 파일", en: "Publication details" },
+    description: { ko: "작품 제목, 대표 주소와 채널 정보를 JSON 파일로 준비하기", en: "Prepare a JSON file with your work’s title, main URL and channels" },
     purpose: "create",
     access: "sign-in",
     projectContext: "optional",
@@ -268,10 +267,10 @@ export const SITE_ROUTE_AUTHORITIES = Object.freeze([
     id: "production",
     path: "/production",
     titleKey: "route.production",
-    label: { ko: "제작 관리", en: "Production" },
+    label: { ko: "연재 관리", en: "Manage series" },
     description: {
-      ko: "기획·회차·일정·검수·계약을 한 흐름으로 관리",
-      en: "Manage planning, episodes, schedules, review and agreements in one flow",
+      ko: "회차별 마감과 담당자를 정하고 수정 요청 확인하기",
+      en: "Assign work, plan episode deadlines and track revisions",
     },
     purpose: "manage",
     projectContext: "optional",
@@ -385,8 +384,8 @@ export const SITE_ROUTE_AUTHORITIES = Object.freeze([
     titleKey: "route.studioPublish",
     label: { ko: "검수·내보내기", en: "Review & export" },
     description: {
-      ko: "회차 게시의 정본 — 모바일 읽기 흐름과 플랫폼 규격을 확인하고 파일로 내보내기",
-      en: "Canonical episode publishing — check mobile reading flow and platform requirements before export",
+      ko: "휴대폰에서 읽을 때의 흐름과 연재처 규격을 확인하고 원고 내보내기",
+      en: "Check the mobile reading experience and platform sizes before exporting pages",
     },
     purpose: "create",
     access: "project",
@@ -496,6 +495,7 @@ export const SITE_PRIMARY_ROUTE_IDS = [
   "studio-new",
   "studio-assets",
   "studio-publish",
+  "publish-center",
 ] as const;
 
 export type SitePrimaryRouteId = (typeof SITE_PRIMARY_ROUTE_IDS)[number];

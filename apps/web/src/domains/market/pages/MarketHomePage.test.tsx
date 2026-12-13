@@ -16,8 +16,8 @@ vi.mock("../hooks/use-market-resources", () => ({
 }));
 
 vi.mock("../components/MarketResourceCard", () => ({
-  MarketResourceCard: ({ record }: { record: { id: string } }) => (
-    <div data-testid={`resource-${record.id}`} />
+  MarketResourceCard: ({ record, returnTo }: { record: { id: string }; returnTo?: string }) => (
+    <div data-testid={`resource-${record.id}`} data-return={returnTo} />
   ),
 }));
 
@@ -301,6 +301,20 @@ it("웹툰 5대 공정별 필수 에셋 스타터 가이드를 통해 공정별 
 });
 
 
+
+it("선택한 소재와 공개 조건을 복귀 주소에만 담고 조건을 한 번에 지울 수 있다", () => {
+  useResources.mockReturnValue(marketPage({ items: [
+    { ...cachedRecord, id: "brush", kind: "brush", containsAi: false },
+    { ...cachedRecord, id: "tone", kind: "palette", containsAi: true },
+  ] }));
+  render(<MemoryRouter initialEntries={["/market?preset=brush-2d&rights=no-ai&utm_source=test"]}><MarketHomePage /></MemoryRouter>);
+  expect(screen.getByTestId("resource-brush").getAttribute("data-return")).toBe("/market?preset=brush-2d&rights=no-ai");
+  expect(screen.queryByTestId("resource-tone")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "조건 모두 지우기" }));
+  expect(screen.getByTestId("resource-tone").getAttribute("data-return")).toBe("/market?preset=all&rights=all");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: /전체 창작 소재/ }));
+  expect(screen.queryByRole("button", { name: "조건 모두 지우기" })).toBeNull();
+});
 
 it("선택 유형이 없으면 다른 소재로 대체하지 않고 전체 보기로 복귀한다", () => {
   useResources.mockReturnValue(marketPage({ items: [{ ...cachedRecord, kind: "palette" }] }));

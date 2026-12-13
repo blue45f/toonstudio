@@ -639,7 +639,7 @@ export function CommandPalette({
         data-slot="dialog-overlay"
         aria-hidden="true"
         onClick={() => { playSfx("close"); onOpenChange(false); }}
-        className="command-palette-scrim absolute inset-0 bg-scrim/75 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]"
+        className="command-palette-scrim absolute inset-0 bg-scrim/75"
       />
 
       <Command
@@ -651,7 +651,7 @@ export function CommandPalette({
         onValueChange={setActiveValue}
         label={t("command.palette.label")}
         onKeyDown={handleKeyDown}
-        className="pf-popup-open command-palette-surface relative flex max-h-[calc(100dvh-1.5rem)] min-w-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel sm:max-h-[calc(100dvh-12dvh)]"
+        className="pf-popup-open command-palette-surface relative flex max-h-[calc(100dvh-1.5rem)] min-w-0 w-full max-w-4xl flex-col overflow-hidden border border-line-strong bg-panel sm:max-h-[calc(100dvh-12dvh)]"
       >
         <div className="command-palette-search-row flex shrink-0 items-center gap-2 border-b border-line px-3 py-2 sm:px-4">
           <Search size={18} className="text-accent shrink-0" aria-hidden="true" />
@@ -673,7 +673,7 @@ export function CommandPalette({
               setActiveValue("");
             }}
             placeholder={bi("작품 제목, 작가, 기능 명령, 스튜디오 도구 검색...", "Search titles, creators, commands and tools…")}
-            className="h-11 min-w-0 flex-1 rounded-lg bg-transparent px-2.5 text-[0.95rem] text-fg outline-none placeholder:text-fg-3"
+            className="h-11 min-w-0 flex-1 bg-transparent px-2.5 text-base text-fg outline-none placeholder:text-fg-3"
           />
           {q && (
             <button

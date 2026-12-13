@@ -1,4 +1,4 @@
-/* Studio workspace home polish: cinematic hero, quick-action lift, spotlight tour.
+/* Studio workspace home polish: cinematic hero, spotlight tour.
    Only existing design tokens are used; light/dark adapts automatically. */
 
 /* ---------- Token-scale alignment (existing tokens only) ---------- */
@@ -62,18 +62,6 @@
   background:linear-gradient(100deg,transparent 30%,rgb(255 255 255/.35) 50%,transparent 70%);
   transform:translateX(-120%);transition:transform .7s ease}
 .workspace-hero-cta:hover::after,.workspace-hero-cta:focus-visible::after{transform:translateX(120%)}
-
-/* ---------- Quick-action hover lift ---------- */
-.workspace-home-layout .workspace-link-list>a{
-  transition:transform .28s cubic-bezier(.34,1.4,.64,1),box-shadow .28s ease,border-color .28s ease,background .28s ease}
-.workspace-home-layout .workspace-link-list>a:hover,
-.workspace-home-layout .workspace-link-list>a:focus-visible{
-  transform:translateY(-4px);
-  box-shadow:0 14px 30px rgb(0 0 0/.22),0 0 0 1px color-mix(in srgb,var(--color-accent) 30%,transparent)}
-.workspace-home-layout .workspace-link-list>a:hover>svg:first-child,
-.workspace-home-layout .workspace-link-list>a:focus-visible>svg:first-child{transform:scale(1.08) rotate(-4deg)}
-.workspace-home-layout .workspace-link-list>a>svg:first-child{transition:transform .28s cubic-bezier(.34,1.4,.64,1)}
-.workspace-home-layout .workspace-link-list>a:active{transform:translateY(-1px) scale(.99)}
 
 /* ---------- Spotlight onboarding tour ---------- */
 .workspace-tour-ring{position:fixed;z-index:1200;pointer-events:none;
@@ -171,20 +159,6 @@
 .workspace-explore-stage-copy p{margin:0;font-size:.84rem;line-height:1.6;color:var(--color-fg-2)}
 .workspace-explore-stage-count{font-size:.75rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--color-fg-3)}
 
-/* ---------- Home milestone inline readiness strip (flat hairline, no nested card) ---------- */
-.workspace-milestone-meter{
-  display:grid;
-  gap:.45rem;
-  padding-top:.65rem;
-  border-top:1px solid var(--color-line);
-}
-.workspace-milestone-heading{font-size:.75rem;font-weight:700;color:var(--color-fg-2)}
-.workspace-milestone-bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin:0;padding:0;list-style:none}
-.workspace-milestone-bars li{display:grid;gap:.25rem;min-width:0;font-size:0.75rem;color:var(--color-fg-3)}
-.workspace-milestone-bars li[data-done="true"]{color:var(--color-fg);font-weight:600}
-.workspace-milestone-bar{display:block;height:.3rem;border-radius:999px;background:var(--color-line)}
-.workspace-milestone-bars li[data-done="true"] .workspace-milestone-bar{background:var(--color-good)}
-
 @media (max-width:767px){
   .workspace-pipeline-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
   .workspace-explore-stage-grid{grid-template-columns:1fr}
@@ -234,7 +208,6 @@
 
 @media (prefers-reduced-motion:reduce){
   .workspace-hero-progress-fill::after,.workspace-hero-cta::after{animation:none;transition:none;transform:none}
-  .workspace-home-layout .workspace-link-list>a{transition:none}
 }
 :root[data-design-theme="contrast"] .workspace-library-empty-hairline{height:2px;background-image:none;background-color:var(--color-line-strong)}
 @media (forced-colors:active){

@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { SITE_ART_LINKS, siteArtCardIdForPath } from "./site-art-links";
 import type { SiteRouteVisualKind } from "@/shared/lib/site-route-visual";
 import {
   type ContextualSubNavGroupId,
@@ -28,6 +29,24 @@ function sha256File(filePath: string): string {
 }
 
 describe("site-art-ui-pack", () => {
+  it("다음 작업 줄과 상세 카드의 표시 순서, 이름과 목적지가 일치한다", () => {
+    for (const card of ILLUSTRATED_SITE_CARD_LIST) {
+      const links = SITE_ART_LINKS[card.cardId];
+      expect(links.map(({ id }) => id)).toEqual(["curation", "workflow", "recipe"]);
+      expect(links).toEqual(card.lenses.map(({ id, ctaHref, ctaLabel }) => ({ id, ctaHref, ctaLabel })));
+    }
+  });
+
+  it.each([
+    ["/Discover/?next=/learn#more", "nb-discover-spotlight"],
+    ["/studio/3d?tab=desk", "nb-spatial-stage"],
+    ["/studio/ai-lab#start", "nb-create-canvas"],
+    ["/ranking/latest?week=1", "nb-ranking-constellation"],
+    ["/unknown", "nb-workflow-bridge"],
+  ])("주소 %s에서 상세 원화 없이 다음 작업을 찾는다", (pathname, expected) => {
+    expect(siteArtCardIdForPath(pathname)).toBe(expected);
+    expect(resolveSiteArtCardForPath(pathname).cardId).toBe(expected);
+  });
   it("verifies manifest.json and all 16 card + 4 master WebP files on disk with SHA-256 integrity", () => {
     expect(existsSync(MANIFEST_PATH)).toBe(true);
     const manifest = JSON.parse(readFileSync(MANIFEST_PATH, "utf-8")) as {

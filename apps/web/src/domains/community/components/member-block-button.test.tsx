@@ -54,8 +54,33 @@ describe("실제 작성자 차단 버튼", () => {
     fireEvent.click(screen.getByRole("button", { name: "작성자 차단" }));
     expect(screen.getByText("파도 작가 님을 차단할까요?")).toBeTruthy();
     expect(screen.getByText(/메시지 설정에서 해제/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    const cancel = screen.getByRole("button", { name: "취소" });
+    cancel.focus();
+    fireEvent.click(cancel);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "작성자 차단" }));
     expect(screen.getByText("보존할 원문")).toBeTruthy();
+    expect(mocks.block).not.toHaveBeenCalled();
+  });
+
+  it("여러 글에서 차단 확인을 열어도 Escape는 해당 글의 버튼으로 돌아간다", () => {
+    render(<><Example /><Example /></>);
+    const [first, second] = screen.getAllByRole("button", { name: "작성자 차단" });
+    if (!first || !second) throw new Error("두 글의 차단 버튼이 필요합니다.");
+    fireEvent.click(first);
+    fireEvent.click(second);
+    const [earlier, current] = screen.getAllByRole("region", { name: "작성자 차단 확인" });
+    expect(earlier?.id).toBe(first.getAttribute("aria-controls"));
+    expect(current?.id).toBe(second.getAttribute("aria-controls"));
+    expect(earlier?.id).not.toBe(current?.id);
+    const control = screen.getAllByRole("button", { name: "차단하기" })[1];
+    if (!control) throw new Error("두 번째 글의 확인 버튼이 필요합니다.");
+    control.focus();
+    fireEvent.keyDown(control, { key: "Escape", isComposing: true });
+    expect(second.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(control, { key: "Escape" });
+    expect(document.activeElement).toBe(second);
+    expect(second.hasAttribute("aria-controls")).toBe(false);
+    expect(first.getAttribute("aria-expanded")).toBe("true");
     expect(mocks.block).not.toHaveBeenCalled();
   });
 

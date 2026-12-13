@@ -26,7 +26,7 @@ export function useLessonStep(lessonId: string) {
   const previousKey = useRef(location.key);
   const history = useRef(new Map<string, { trigger: HTMLElement | null; scroll: number }>());
 
-  function goToStep(next: LessonStep, trigger: HTMLElement | null = null) {
+  function goToStep(next: LessonStep, trigger: HTMLElement | null = null, target?: "lab") {
     if (next === step) return;
     history.current.set(location.key, { trigger, scroll: window.scrollY });
     pendingFocus.current = true;
@@ -36,8 +36,9 @@ export function useLessonStep(lessonId: string) {
       pathname: location.pathname,
       search: `?${updated}`,
       // 이전 강좌 링크의 앵커는 단계 선택보다 우선하므로 직접 이동할 때만 제거한다.
-      hash: anchoredStep(lessonId, location.hash) ? "" : location.hash,
-    });
+      hash: target === "lab" ? `#${lessonId}-lab`
+        : anchoredStep(lessonId, location.hash) ? "" : location.hash,
+    }, { state: location.state });
   }
 
   useEffect(() => {
@@ -55,10 +56,12 @@ export function useLessonStep(lessonId: string) {
     } else if (pendingFocus.current) {
       pendingFocus.current = false;
       if (outsideFocus) return;
-      stepHeadingRef.current?.focus({ preventScroll: true });
-      stepHeadingRef.current?.scrollIntoView?.({ block: "start", behavior: "auto" });
+      const lab = location.hash === `#${lessonId}-lab` ? document.getElementById(`${lessonId}-lab`) : null;
+      const target = lab ?? stepHeadingRef.current;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView?.({ block: "start", behavior: "auto" });
     }
-  }, [location.key, navigationType, step]);
+  }, [lessonId, location.hash, location.key, navigationType, step]);
 
   return { step, goToStep, rootRef, stepHeadingRef, hash: location.hash };
 }

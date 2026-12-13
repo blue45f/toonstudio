@@ -37,6 +37,8 @@ describe("IntegrationsGuidePage (/integrations)", () => {
 
     renderGuide();
     expect(screen.getByRole("heading", { level: 1, name: "외부 도구 연결" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Google Flow · AI Studio/u }).getAttribute("href"))
+      .toBe("/settings/integrations?view=guide");
 
     // Tab 1: MCP 클라이언트 스니펫 전환 + 복사
     fireEvent.click(screen.getByRole("button", { name: "Cursor IDE" }));

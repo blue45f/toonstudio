@@ -1,0 +1,51 @@
+/* 로그인과 인증에서는 첫 입력의 위치가 그림을 읽는 속도에 따라 변하면 안 된다. */
+.auth-manuscript { display: none; }
+
+@media (min-width: 64rem) {
+  .auth-manuscript {
+    position: sticky;
+    inset-block-start: 0;
+    align-self: start;
+    display: grid;
+    place-items: center;
+    min-inline-size: 0;
+    block-size: 100dvh;
+    overflow: hidden;
+    border-inline-end: 1px solid var(--folio-rule);
+    background-color: var(--color-panel);
+    background-image: radial-gradient(var(--folio-rule) 0.7px, transparent 0.9px);
+    background-size: 6px 6px;
+  }
+
+  .auth-manuscript__sheet {
+    --edge: clamp(0.45rem, 0.8vw, 0.95rem);
+    display: grid;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--edge);
+    padding: var(--edge);
+    inline-size: min(88%, 65dvh);
+    aspect-ratio: 3 / 4;
+    background: var(--folio-paper);
+    outline: 1px solid var(--folio-rule);
+    box-shadow: 0.5rem 0.55rem var(--color-panel), 0.5rem 0.55rem 0 1px var(--folio-rule), var(--elevation-3);
+    rotate: -2deg;
+  }
+
+  .auth-manuscript__cut,
+  .auth-manuscript__draft {
+    display: block;
+    min-inline-size: 0;
+    min-block-size: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .auth-manuscript__draft { grid-row: 1 / -1; }
+}
+
+@media (forced-colors: active) {
+  .auth-manuscript { background-image: none; }
+  .auth-manuscript__sheet { rotate: none; box-shadow: none; outline-color: CanvasText; }
+}

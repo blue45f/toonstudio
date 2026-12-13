@@ -1,16 +1,80 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { LearningResourcesPage } from "./LearningResourcesPage";
+import { CURATED_LEARNING_RESOURCES } from "./learning-resources";
 import { useI18n } from "@/shared/lib/i18n";
 
 afterEach(() => {
   cleanup();
 });
 
+function LibraryHistory() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output data-testid="library-location">{location.search}{location.hash}</output>
+      <button type="button" onClick={() => navigate(-1)}>뒤로 복귀</button>
+    </>
+  );
+}
+
 describe("강좌·자료 라이브러리 접근성 및 스킬트리 토글", () => {
+  it.each([
+    ["storyboard-pacing", "story", "storyboard"],
+    ["anatomy-croquis", "artist", "drawing"],
+    ["bg3d-perspective", "artist", "background"],
+    ["color-lighting", "artist", "color"],
+  ])("%s 분야는 실제 직군과 제작 단계로 검색한다", (track, role, step) => {
+    const { container } = render(<MemoryRouter initialEntries={["/learn/resources"]}><LearningResourcesPage /></MemoryRouter>);
+    fireEvent.click(screen.getByTestId(`learn-resources-rea-track-${track}`));
+    expect(screen.getByLabelText<HTMLSelectElement>("직군").value).toBe(role);
+    expect(screen.getByLabelText<HTMLSelectElement>("제작 단계").value).toBe(step);
+    const titles = Array.from(container.querySelectorAll(".academy-resource-card h2"), (heading) => heading.textContent);
+    const matches = CURATED_LEARNING_RESOURCES.filter((item) =>
+      item.roles.some((itemRole) => itemRole === role) && item.steps.some((itemStep) => itemStep === step));
+    expect(matches.length).toBeGreaterThan(0);
+    expect(titles.sort()).toEqual(matches.map((item) => item.title).sort());
+  });
+
+  it("기존 분야 주소·뒤로 가기·필터 초기화에서 현재 선택과 복귀 정보를 유지한다", () => {
+    render(
+      <MemoryRouter initialEntries={["/learn/resources?from=studio&track=color-lighting&role=color&step=coloring#back"]}>
+        <LearningResourcesPage />
+        <LibraryHistory />
+      </MemoryRouter>,
+    );
+    const track = screen.getByTestId("learn-resources-rea-track-color-lighting");
+    expect(screen.getByLabelText<HTMLSelectElement>("제작 단계").value).toBe("color");
+    fireEvent.change(screen.getByLabelText("제작 단계"), { target: { value: "drawing" } });
+    expect(track.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "뒤로 복귀" }));
+    expect(track.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
+    expect(screen.getByTestId("library-location").textContent).toBe("?from=studio#back");
+    fireEvent.click(screen.getByRole("checkbox", { name: "바로 실습할 수 있는 자료만" }));
+    const expected = CURATED_LEARNING_RESOURCES.filter((item) => item.practicePath);
+    const links = screen.getAllByRole("link", { name: /바로 실습/u });
+    expect(document.querySelectorAll(".academy-resource-card")).toHaveLength(expected.length);
+    expect(links.map((link) => link.getAttribute("href")).sort()).toEqual(expected.map((item) => item.practicePath).sort());
+    expect(links.every((link) => link.getAttribute("target") === "_blank")).toBe(true);
+  });
+
+  it("해당 분야에 실습 링크가 없으면 분야를 유지한 채 실습 조건만 해제한다", () => {
+    render(
+      <MemoryRouter initialEntries={["/learn/resources?track=color-lighting&practice=1"]}>
+        <LearningResourcesPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /이 조건의 자료 \d+개 보기/u }));
+    expect(screen.getByLabelText<HTMLSelectElement>("제작 단계").value).toBe("color");
+    expect(screen.getByLabelText<HTMLInputElement>("바로 실습할 수 있는 자료만").checked).toBe(false);
+    expect(document.querySelector(".academy-resource-card")).toBeTruthy();
+  });
+
   it("영어에서도 새 목적 이름으로 분야를 선택하고 자료 필터 상태를 알 수 있다", () => {
     const originalLanguage = useI18n.getState().lang;
     useI18n.setState({ lang: "en" });

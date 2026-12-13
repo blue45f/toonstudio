@@ -18,9 +18,11 @@ const TOUR_START_DELAY_MS = 700;
 const RING_PADDING = 10;
 const TOOLTIP_GAP = 16;
 
-/** 작업 바로가기 같은 네이티브 대화상자가 열려 있으면 투어가 포커스를 빼앗아 닫을 때 복귀 지점을 잃으므로 기다린다. */
+/** 전체 메뉴는 포털 안의 ARIA 대화상자다. 작업 바로가기와 같은 방식으로 닫힐 때까지 기다린다. */
 function dialogIsOpen(): boolean {
-  return typeof document !== "undefined" && document.querySelector("dialog[open]") !== null;
+  if (typeof document === "undefined") return false;
+  const dialogs = document.querySelectorAll('dialog[open], :is([role="dialog"], [role="alertdialog"])[aria-modal="true"]');
+  return Array.from(dialogs).some((dialog) => !dialog.closest('[hidden], [inert], [aria-hidden="true"]'));
 }
 
 function measureTourTarget(step: WorkspaceTourStep): DOMRect | null {
@@ -105,6 +107,8 @@ export function StudioWorkspaceSpotlightTour({ ready, hasProject = true }: {
   );
   const [rect, setRect] = useState<DOMRect | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const interacted = useRef(false);
+  const presented = useRef<WorkspaceTourStep | null>(null);
   const active = state.status === "active";
   const step = workspaceTourStep(state);
   const copy = tourCopy(bt, step, hasProject);
@@ -114,6 +118,10 @@ export function StudioWorkspaceSpotlightTour({ ready, hasProject = true }: {
   useEffect(() => {
     if (!ready || state.status !== "pending" || typeof window === "undefined") return;
     let timer: number | undefined;
+    // 메뉴를 닫은 직후에는 한 프레임 동안 초점이 본문에 있을 수 있다.
+    const markInteraction = () => { interacted.current = true; };
+    window.addEventListener("keydown", markInteraction, true);
+    window.addEventListener("pointerdown", markInteraction, true);
     // 대화상자가 열려 있는 동안에는 시작을 미루고, 닫힌 뒤 다음 확인 때 시작한다.
     const tryStart = () => {
       if (dialogIsOpen()) {
@@ -123,7 +131,11 @@ export function StudioWorkspaceSpotlightTour({ ready, hasProject = true }: {
       dispatch({ type: "start" });
     };
     timer = window.setTimeout(tryStart, TOUR_START_DELAY_MS);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", markInteraction, true);
+      window.removeEventListener("pointerdown", markInteraction, true);
+    };
   }, [ready, state.status]);
 
   useEffect(() => {
@@ -147,9 +159,25 @@ export function StudioWorkspaceSpotlightTour({ ready, hasProject = true }: {
   }, [active, step]);
 
   useEffect(() => {
-    // 열린 대화상자의 포커스는 가로채지 않는다(닫을 때 호출한 버튼으로 돌아가야 한다).
-    if (active && rect && !dialogIsOpen()) cardRef.current?.focus({ preventScroll: true });
+    const card = cardRef.current;
+    if (!active || !rect || !card || presented.current === step) return;
+    // 스크롤·회전·지연 측정은 같은 단계의 위치만 갱신한다.
+    const first = presented.current === null;
+    presented.current = step;
+    if (dialogIsOpen() || (first && interacted.current)) return;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && !card.contains(focused)) return;
+    card.focus({ preventScroll: true });
   }, [active, rect, step]);
+
+  function finish(action: "next" | "skip") {
+    dispatch({ type: action });
+    if (dialogIsOpen() || !cardRef.current?.contains(document.activeElement)) return;
+    const target = document.querySelector<HTMLElement>(workspaceTourTargetSelector(step));
+    const controls = 'a[href], button:not(:disabled)';
+    const next = target?.matches(controls) ? target : target?.querySelector<HTMLElement>(controls);
+    if (next && !next.closest('[hidden], [inert], [aria-hidden="true"]')) next.focus();
+  }
 
   if (typeof window === "undefined") return null;
 
@@ -198,7 +226,7 @@ export function StudioWorkspaceSpotlightTour({ ready, hasProject = true }: {
             exit={reducedMotion ? undefined : { opacity: 0, y: 10, scale: 0.97 }}
             transition={instant ?? { duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             onKeyDown={(event) => {
-              if (event.key === "Escape") dispatch({ type: "skip" });
+              if (event.key === "Escape") finish("skip");
             }}
           >
             <p className="workspace-tour-eyebrow">
@@ -210,7 +238,7 @@ export function StudioWorkspaceSpotlightTour({ ready, hasProject = true }: {
             <h2>{copy.title}</h2>
             <p>{copy.body}</p>
             <div className="workspace-tour-actions">
-              <button type="button" className="workspace-tour-skip" onClick={() => dispatch({ type: "skip" })}>
+              <button type="button" className="workspace-tour-skip" onClick={() => finish("skip")}>
                 {bt("건너뛰기", "Skip")}
               </button>
               {state.stepIndex > 0 ? (
@@ -218,7 +246,7 @@ export function StudioWorkspaceSpotlightTour({ ready, hasProject = true }: {
                   {bt("이전", "Back")}
                 </button>
               ) : null}
-              <button type="button" className="workspace-tour-next" onClick={() => dispatch({ type: "next" })}>
+              <button type="button" className="workspace-tour-next" onClick={() => isLast ? finish("next") : dispatch({ type: "next" })}>
                 {isLast ? bt("투어 마치기", "Finish tour") : bt("다음", "Next")}
                 <ArrowRight size={15} aria-hidden="true" />
               </button>

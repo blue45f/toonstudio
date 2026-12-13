@@ -20,6 +20,7 @@ import {
 } from "../components/MarketBrowseCategoryAndStagePanel";
 import { MarketBrowseEmptyState } from "../components/MarketBrowseEmptyState";
 import { MarketBrowseFacetBar } from "../components/MarketBrowseFacetBar";
+import { MarketBrowseQuickFilters } from "../components/MarketBrowseQuickFilters";
 import { Market3dCreationLinks } from "../components/Market3dCreationLinks";
 import { MarketCatalogSortSelect } from "../components/MarketCatalogSortSelect";
 import { MarketCompareShelf } from "../components/MarketCompareShelf";
@@ -53,10 +54,8 @@ import {
   extractMarketInlineOperators,
   filterVisibleMarketResources,
 } from "../models/market-search-operators";
-import {
-  sortMarketResourcesForDisplay,
-  type MarketDisplaySortMode,
-} from "../models/market-similar-resources";
+import { sortMarketResourcesForDisplay } from "../models/market-similar-resources";
+import { marketResultHref } from "../models/market-result-navigation";
 import {
   buildMarketBrowseResultsCsv,
   buildMarketBrowseShareSearch,
@@ -90,6 +89,7 @@ import {
 
 import "../components/market-atelier.css";
 import "./market-browse-search.css";
+import "../components/market-sheets.css";
 
 const PAGE_SIZE = 12;
 
@@ -133,9 +133,8 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   const { isAcquired, totalCount: acquiredCount } = useMarketLibrary();
   const { recordRecentSearch } = useMarketSearchHistory();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [displaySort, setDisplaySort] = useState<MarketDisplaySortMode>(() =>
-    parseMarketBrowseDisplaySortParam(searchParams.get("displaySort")),
-  );
+  const displaySort = parseMarketBrowseDisplaySortParam(searchParams.get("displaySort"));
+  const returnTo = marketResultHref({ pathname: "/market/browse", search: location.search });
   const [quickPreviewRecord, setQuickPreviewRecord] =
     useState<CreatorMarketplaceResourceRecord | null>(null);
   const marketBrowseDescription = t(
@@ -200,7 +199,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
         else next.set(key, value);
       }
       searchParamsRef.current = next;
-      setSearchParams(next, { replace: true });
+      setSearchParams(next, { replace: true, preventScrollReset: true });
     },
     [setSearchParams],
   );
@@ -243,7 +242,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
       pendingSearchTimerRef.current = null;
       patchParams({ q: parsed.data || null, ...(!parsed.data && searchParamsRef.current.get("sort") === "relevance" ? { sort: null } : {}) });
     }, 300);
-  }, [cancelPendingSearchCommit, patchParams]);
+  }, [cancelPendingSearchCommit, patchParams, setDraftSearch]);
 
   const clearSearch = () => {
     cancelPendingSearchCommit();
@@ -254,7 +253,6 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   const resetFilters = useCallback(() => {
     cancelPendingSearchCommit();
     setDraftSearch("");
-    setDisplaySort("server");
     patchParams({
       q: null,
       tag: null,
@@ -270,7 +268,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
       hideAcquired: null,
       displaySort: null,
     });
-  }, [cancelPendingSearchCommit, patchParams]);
+  }, [cancelPendingSearchCommit, patchParams, setDraftSearch]);
 
   const applySentenceFilters = useCallback((patch: Readonly<Record<string, string | null>>) => {
     cancelPendingSearchCommit();
@@ -284,8 +282,8 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
     if (currentLayout === "list" || currentLayout === "grid") next.set("layout", currentLayout);
     searchParamsRef.current = next;
     setDraftSearch(next.get("q") ?? "");
-    setSearchParams(next, { replace: true });
-  }, [cancelPendingSearchCommit, setSearchParams]);
+    setSearchParams(next, { replace: true, preventScrollReset: true });
+  }, [cancelPendingSearchCommit, setSearchParams, setDraftSearch]);
 
   const hasActiveFilters = Boolean(
     query.search ||
@@ -325,7 +323,8 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   const handleCopyBrowseLink = async () => {
     const nextSearch = buildMarketBrowseShareSearch(location.search, displaySort);
     try {
-      await navigator.clipboard?.writeText(
+      if (!navigator.clipboard?.writeText) return;
+      await navigator.clipboard.writeText(
         `${window.location.origin}${location.pathname}${nextSearch}${location.hash}`,
       );
       setCopiedBrowseLink(true);
@@ -373,7 +372,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
         id: record.id, title: record.name, href: `/market/resource/${encodeURIComponent(record.id)}`,
       }))} />
       <section>
-        <div className="border-b border-line bg-canvas">
+        <div className="market-shop-heading">
           <Container size="wide" className="py-5 sm:py-8">
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-end lg:gap-8">
             <div data-ink-enter="rise">
@@ -383,8 +382,8 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
               </h1>
               <p className="mt-1.5 max-w-xl text-sm leading-6 text-fg-2 [word-break:keep-all]">
                 {t(
-                  "작업 목적과 사용권 조건으로 소재를 고르고 내 원고 호환성을 확인하세요",
-                  "Filter materials by stage and license, then verify manuscript compatibility",
+                  "목록에서 소재를 미리 보고, 화살표 키로 앞뒤 소재를 비교하세요.",
+                  "Open a preview and use the arrow keys to compare adjacent materials.",
                 )}
               </p>
             </div>
@@ -460,7 +459,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                     <button
                       type="button"
                       aria-label={t("검색어 지우기", "Clear search")}
-                      onClick={clearSearch}
+                      onClick={() => { clearSearch(); searchInput.current?.focus({ preventScroll: true }); }}
                       className="absolute right-0 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-[8px] text-fg-3 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                     >
                       <X className="size-4" aria-hidden="true" />
@@ -538,10 +537,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                   <MarketCatalogSortSelect
                     sort={query.sort}
                     hasSearch={Boolean(query.search)}
-                    onChange={(sort) => {
-                      setDisplaySort("server");
-                      patchParams({ sort, displaySort: null });
-                    }}
+                    onChange={(sort) => patchParams({ sort, displaySort: null })}
                   />
                   <button
                     ref={filterTrigger}
@@ -594,6 +590,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 </div>
               </div>
 
+              {!filtersOpen && <MarketBrowseQuickFilters query={parsedUrlQuery.values} displaySort={displaySort} onChange={patchParams} />}
               {activeFamily?.id === "3d" ? <Market3dCreationLinks /> : null}
 
               <section
@@ -663,7 +660,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                         hasActiveFilters={hasActiveFilters}
                         displaySort={displaySort}
                         acquiredCount={acquiredCount}
-                        onChangeDisplaySort={setDisplaySort}
+                        onChangeDisplaySort={(mode) => patchParams({ displaySort: mode === "server" ? null : mode })}
                         onPatchParams={patchParams}
                         onApplyPresetSearch={applyPresetSearch}
                       />
@@ -725,7 +722,12 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             >
               {page.loading && page.items.length === 0
                 ? Array.from({ length: PAGE_SIZE }, (_, index) => <li key={index} aria-hidden="true"><div className="skeleton aspect-[16/10] w-full rounded-t-[14px]" /><div className="space-y-2 rounded-b-[14px] border border-t-0 border-line bg-card p-3.5"><div className="skeleton h-4 w-4/5" /><div className="skeleton h-3 w-2/5" /></div></li>)
-                : visibleItems.map((record, index) => <li key={record.id} {...introItemProps(index)}><MarketResourceCard record={record} presentation={layout === "list" ? "row" : "card"} onQuickPreview={setQuickPreviewRecord} className="h-full" /></li>)}
+              : visibleItems.map((record, index) => (
+                <li key={record.id} {...introItemProps(index)}>
+                  <MarketResourceCard record={record} presentation={layout === "list" ? "row" : "card"}
+                    onQuickPreview={setQuickPreviewRecord} returnTo={returnTo} className="h-full" />
+                </li>
+              ))}
             </ul>
 
             {!page.loading && visibleItems.length === 0 ? (
@@ -786,6 +788,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
       </Container>
       <MarketQuickPreviewDialog
         record={quickPreviewRecord}
+        items={visibleItems} onPreview={setQuickPreviewRecord} returnTo={returnTo}
         onClose={() => setQuickPreviewRecord(null)}
       />
     </div>

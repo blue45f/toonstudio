@@ -25,7 +25,7 @@ const under = (path: string, prefix: string) => path === prefix || path.startsWi
 
 /**
  * 두 셸이 함께 쓰는 현재 칸 판정.
- * `/` 홈, `/create`·새 작품 양식 만들기, `/studio`·`/production` 아래 내 작업,
+ * `/` 홈, `/create` 만들기, 새 작품 양식까지 포함한 `/studio`·`/production` 아래 내 작업,
  * 그 밖에 더보기 판으로 닿는 화면(작품 찾기 포함)은 더보기. 소개 문서처럼 어느 목적에도 속하지 않으면 없음.
  */
 export function siteMobileBottomTabIdForPath(
@@ -34,7 +34,7 @@ export function siteMobileBottomTabIdForPath(
 ): SiteMobileBottomTabId | null {
   const path = canonicalSitePath(pathname);
   if (path === "/") return "home";
-  if (path === "/create" || under(path, "/studio/new")) return "make";
+  if (path === "/create") return "make";
   if (under(path, "/studio") || under(path, "/production")) return "studio";
   if (under(path, "/sitemap") || purposeHref !== null || siteNavigationGroupForPath(path) !== null) return "all-menu";
   return null;

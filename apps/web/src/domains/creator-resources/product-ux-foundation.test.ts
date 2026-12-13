@@ -79,8 +79,8 @@ describe("purpose-first product UX foundation", () => {
     { pathname: "/sitemap/all", dockLabel: "더보기", dockHref: null, drawerLabel: "전체 기능", href: "/sitemap/all", current: "page" },
     { pathname: "/title/example", dockLabel: "더보기", dockHref: null, drawerLabel: "전체 기능", href: "/sitemap/all", current: null },
     { pathname: "/create", dockLabel: "만들기", dockHref: "/create", drawerLabel: "작품 시작하기", href: "/create", current: "page" },
-    // 새 작품 양식은 만들기의 두 번째 화면이다. 전체 메뉴의 내 작업은 /studio에서만 현재 페이지다.
-    { pathname: "/studio/new", dockLabel: "만들기", dockHref: "/create", drawerLabel: "내 작업", href: "/studio", current: null },
+    // 작업실 하위 경로도 하단의 내 작업에 속한다. 전체 메뉴의 내 작업은 /studio에서만 현재 페이지다.
+    { pathname: "/studio/new", dockLabel: "내 작업", dockHref: "/studio", drawerLabel: "내 작업", href: "/studio", current: null },
     { pathname: "/studio/assets", dockLabel: "내 작업", dockHref: "/studio", drawerLabel: "내 작업", href: "/studio", current: null },
   ])("keeps the $pathname dock purpose separate from the exact drawer destination", async ({ pathname, dockLabel, dockHref, drawerLabel, href, current }) => {
     useI18n.getState().setLang("ko");

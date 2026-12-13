@@ -30,7 +30,7 @@ export const HOME_START_PATHS: readonly HomeStartPath[] = [
     art: "start",
     destination: { ko: "새 캔버스", en: "New canvas" },
     title: { ko: "바로 그리기", en: "Start drawing" },
-    line: { ko: "탭 한 번에 새 웹툰 캔버스가 열려요.", en: "One tap opens a fresh webtoon canvas." },
+    line: { ko: "빈 원고에 첫 선을 그어 보세요.", en: "Put the first line on a blank page." },
   },
   {
     id: "story",
@@ -44,9 +44,9 @@ export const HOME_START_PATHS: readonly HomeStartPath[] = [
     id: "together",
     href: "/production",
     art: "together",
-    destination: { ko: "팀 제작·검수", en: "Team production & review" },
-    title: { ko: "함께 완성하기", en: "Finish it together" },
-    line: { ko: "일정·검수·수정 요청을 팀과 나눠요.", en: "Share schedules, reviews and revision requests with your team." },
+    destination: { ko: "마감·검수", en: "Deadlines & review" },
+    title: { ko: "연재 관리", en: "Manage your series" },
+    line: { ko: "회차별 마감과 팀의 수정 요청을 확인해요.", en: "Check deadlines and revision requests for each episode." },
   },
 ];
 

@@ -68,8 +68,8 @@ const CONSUMERS = [
   "../community/components/community-activity-preview.tsx",
   "../community/components/community-scope-directory.tsx",
   "../community/components/fan-cafe-reply-section.tsx",
-  "../community/components/member-block-button.tsx",
   "../community/components/review-replies.tsx",
+  "../community/components/member-block-button.tsx",
   "../engagement/CreatorGrowthLabPage.tsx",
   "../engagement/LibraryDiaryTab.tsx",
   "../engagement/NotificationCenterPage.tsx",
@@ -160,7 +160,7 @@ describe("c08 status 사전 (등록 모듈 4종)", () => {
   });
 });
 
-describe("c08 status 소비 계약 (이관 27파일과 연재 예정 모델·작성자 차단 버튼)", () => {
+describe("c08 status 소비 계약 (이관 27파일, 연재 예정 모델과 작성자 차단 확인)", () => {
   it("등록된 전 키가 소비 파일에서 참조되고 미등록 참조가 없다", () => {
     const used = new Set(collectCalls().map((call) => call.key));
     expect([...used].sort()).toEqual(ALL_KEYS);

@@ -6,6 +6,8 @@ import { api } from "@/platform/api";
 // 수익화는 기본 OFF(관리자가 켜야 노출). 콘텐츠 플래그는 기본 ON(노출) — 관리자가 끄면 즉시 숨긴다.
 // 안전 폴백: 설정 로드 실패 시 콘텐츠는 노출 유지(현재 동작 보존), 수익화는 OFF(광고 오노출 방지).
 export interface AppConfig {
+  /** 로컬 서버가 백엔드 대신 설정을 돌려준 경우에만 설정된다. */
+  offlineFallback?: boolean;
   monetizationEnabled: boolean;
   showCovers: boolean;
   showPricing: boolean;
@@ -35,6 +37,7 @@ function loadAppConfig(): Promise<AppConfig> {
     .get<Partial<AppConfig>>("/config")
     .then((payload) => {
       cached = {
+        offlineFallback: payload?.offlineFallback === true,
         // 수익화는 명시 true 일 때만 ON(안전: 광고 오노출 방지).
         monetizationEnabled: payload?.monetizationEnabled === true,
         // 콘텐츠 킬스위치는 명시 false 일 때만 OFF(안전: 설정에 없으면 노출 유지 = 현재 동작 보존).
@@ -74,6 +77,7 @@ export function useAppConfig(): AppConfig & { loading: boolean } {
   }, [config]);
 
   return {
+    offlineFallback: config?.offlineFallback === true,
     monetizationEnabled: config?.monetizationEnabled ?? false,
     showCovers: config?.showCovers ?? true,
     showPricing: config?.showPricing ?? true,

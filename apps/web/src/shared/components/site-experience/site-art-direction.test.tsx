@@ -54,6 +54,25 @@ describe("artwork study controls", () => {
     expect(image.getAttribute("src")).toBe(src);
     expect(result.container.querySelector("video")).toBeNull();
   });
+  it("방향키로 관찰 방식을 바꾸면 같은 원화에 맞는 안내가 나오고 브라우저 단축키는 유지한다", () => {
+    hero();
+    const artwork = screen.getByRole("img");
+    const art = screen.getByRole("button", { name: "작품" });
+    const values = screen.getByRole("button", { name: "명암" });
+    const grid = screen.getByRole("button", { name: "구도" });
+    art.focus();
+    fireEvent.keyDown(art, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(values);
+    expect(screen.getByText(/밝고 어두운 덩어리/u)).not.toBeNull();
+    fireEvent.keyDown(values, { key: "End" });
+    expect(document.activeElement).toBe(grid);
+    expect(screen.getByText(/교차점과 인물/u).getAttribute("aria-live")).toBe("polite");
+    expect(fireEvent.keyDown(grid, { key: "ArrowLeft", altKey: true })).toBe(true);
+    expect(grid.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(grid, { key: "Home" });
+    expect(document.activeElement).toBe(art);
+    expect(screen.getByRole("img")).toBe(artwork);
+  });
   it("keeps an h1 and the supplied image description for assistive technology", () => {
     hero();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);

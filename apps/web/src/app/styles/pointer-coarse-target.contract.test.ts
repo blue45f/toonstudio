@@ -120,10 +120,23 @@ describe("굵은 포인터 터치 대상 44px", () => {
 
   it("소스에서 축소 클래스 사용을 실제로 찾는다(스캔이 비어 통과하지 않게)", () => {
     const tokens = new Set(USAGES.map(({ token }) => token));
-    for (const known of ["sm:min-h-9", "sm:size-9", "sm:w-9", "sm:min-w-8", "lg:size-5"]) {
+    // 실제 폭 조절 버튼은 w-11에서 sm:w-10으로 줄어든다. sm:w-80 같은 레이아웃 값은 세지 않는다.
+    for (const known of ["sm:min-h-9", "sm:size-9", "sm:w-10", "sm:min-w-8", "lg:size-5"]) {
       expect(tokens.has(known), `${known} 사용을 찾아야 한다`).toBe(true);
     }
     expect(USAGES.length).toBeGreaterThan(300);
+  });
+
+  it("폭을 줄이는 단추의 44px 규칙이 기존 크기에도 남고 배치용 큰 폭은 무시한다", () => {
+    const sample = "w-11 sm:w-8 sm:w-9 sm:w-10 sm:w-80 sm:w-96 sm:w-1/2";
+    const sizes = [...sample.matchAll(SHRINK_CLASS)].map(([token]) => token);
+    expect(sizes).toEqual(["sm:w-8", "sm:w-9", "sm:w-10"]);
+    for (const token of sizes) {
+      const rule = rulesFor(token);
+      expect(rule.selectors).toContain('[class~="w-11"]');
+      expect(rule.selectors).toContain('[class~="min-w-11"]');
+      expect(rule.declarations).toMatch(/min-width:\s*2\.75rem/u);
+    }
   });
 
   it("높이를 줄이는 클래스(min-h·h)는 모두 최소 높이 44px로 되돌린다", () => {

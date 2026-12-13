@@ -190,10 +190,10 @@ export function LanguagePicker({
               <h2 id={titleId} className="text-sm font-bold text-fg">
                 {korean ? "언어 선택" : "Choose language"}
               </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-2">
                 {korean
-                  ? "번역 완료 언어는 바로 보이고, 다른 언어는 이름이나 코드로 검색할 수 있어요. '번역 진행 중' 표시는 아직 번역이 끝나지 않아 일부 화면이 영어로 보일 수 있는 언어예요."
-                  : "Translated languages appear first. Search by language name or code for the full catalog. Languages marked 'Translation in progress' are not fully translated yet, so some screens may still appear in English."}
+                  ? "언어 이름이나 코드로 찾으세요. 번역 진행 중인 언어는 일부 화면이 영어로 보여요."
+                  : "Search by name or code. Some screens may appear in English while translation is in progress."}
               </p>
             </div>
             <button
@@ -207,7 +207,7 @@ export function LanguagePicker({
                 }
               }}
               aria-label={korean ? "언어 선택 닫기" : "Close language picker"}
-              className="grid size-9 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <X size={16} aria-hidden />
             </button>
@@ -270,14 +270,20 @@ export function LanguagePicker({
                   option.code === value ? "bg-accent-soft/35 text-accent" : "text-fg",
                 )}
               >
-                <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                {option.translationInProgress ? (
-                  <span className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">
-                    {korean ? "번역 진행 중" : "Translation in progress"}
-                    {" · "}
-                    {Math.round(option.completenessRatio * 100)}%
-                  </span>
-                ) : null}
+                <span className="min-w-0 flex-1 text-left [overflow-wrap:anywhere]">
+                  <span dir="auto">{option.label}</span>
+                  {option.translationInProgress ? (
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-fg-2">
+                      <progress
+                        aria-hidden="true"
+                        className="h-1 w-10 max-w-full accent-accent"
+                        value={Math.round(option.completenessRatio * 100)}
+                        max={100}
+                      />
+                      <span>{progressLabel} · {Math.round(option.completenessRatio * 100)}%</span>
+                    </span>
+                  ) : null}
+                </span>
                 <span className="shrink-0 font-mono text-xs text-fg-3">{option.code}</span>
                 {option.code === value ? <Check size={14} aria-hidden className="shrink-0" /> : null}
               </button>

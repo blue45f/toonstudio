@@ -3,7 +3,6 @@ import { useStudioChromePortalTarget } from "./use-studio-chrome-portal-target";
 import {
   formatI18nTemplate,
   translateBilingualValueForActiveLocale,
-  translateCurrentStaticSourceText,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import {
@@ -46,7 +45,7 @@ import {
   studioRecommendedCompanionWorkspaces,
 } from "./studio-document-window-presets";
 import { StudioDocumentStagePillBar } from "./StudioDocumentStagePillBar";
-
+import "./studio-document-windows.css";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioDocumentWindowHub", ko, en);
@@ -237,6 +236,7 @@ export function StudioDocumentWindowHub({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
       if (
         event.key.toLowerCase() === "m"
         && event.shiftKey
@@ -260,7 +260,8 @@ export function StudioDocumentWindowHub({
   useEffect(() => {
     if (!open) return;
     const panel = workspacePanelRef.current;
-    const target = panel?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ?? panel?.querySelector<HTMLButtonElement>("button");
+    const target = panel?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+      ?? panel?.querySelector<HTMLButtonElement>("[data-studio-stage-pill]");
     const frame = window.requestAnimationFrame(() => target?.focus({ preventScroll: true }));
     return () => window.cancelAnimationFrame(frame);
   }, [open]);
@@ -275,6 +276,12 @@ export function StudioDocumentWindowHub({
     return () => document.removeEventListener("pointerdown", handlePointerDown, true);
   }, [open]);
 
+  const directory = {
+    quick: bi("빠른 보조 작업공간", "Quick companion workspaces"),
+    open: bi("열린 창", "Open views"),
+    presets: bi("제작 배치 한 번에 열기", "Open a production layout"),
+    all: bi("모든 작업공간", "All workspaces"),
+  };
   const activeWorkspaceCounts = new Map<StudioDocumentWorkspaceId, number>();
   activeWorkspaceCounts.set(resolution.workspace, 1);
   for (const peer of snapshot.peers) {
@@ -365,6 +372,7 @@ export function StudioDocumentWindowHub({
             <div id="studio-episode-stage-chrome-slot" className="shrink-0 empty:hidden" />
             {quickModeTarget ? createPortal(quickModeButton, quickModeTarget) : quickModeButton}
             <Link
+              data-studio-document-export="true"
               href={
                 resolution.projectId
                   ? `/studio/p/${encodeURIComponent(resolution.projectId)}/export`
@@ -383,6 +391,7 @@ export function StudioDocumentWindowHub({
               <span className="hidden sm:inline">{bi("저장·내보내기", "Export")}</span>
             </Link>
             <button
+              data-studio-split-view="tab"
               type="button"
               className={iconButtonClass}
               aria-label={bi("현재 작업공간을 새 탭으로 열기", "Open current workspace in a new tab")}
@@ -392,6 +401,7 @@ export function StudioDocumentWindowHub({
               <ExternalLink size={16} aria-hidden="true" />
             </button>
             <button
+              data-studio-split-view="window"
               type="button"
               className={iconButtonClass}
               aria-label={bi("현재 작업공간을 독립 창으로 열기", "Open current workspace in a separate window")}
@@ -441,29 +451,24 @@ export function StudioDocumentWindowHub({
           aria-modal="false"
           data-studio-shortcut-boundary="true"
           aria-label={bi("여러 창 작업공간", "Multi-window workspace")}
-          className="fixed bottom-3 left-1/2 top-[4.25rem] z-[122] flex w-[min(96vw,64rem)] -translate-x-1/2 flex-col overflow-hidden rounded-3xl border border-line bg-card/95 shadow-2xl backdrop-blur-xl print:hidden"
+          className="fixed bottom-3 left-1/2 top-[4.25rem] z-[122] flex w-[min(96vw,64rem)] -translate-x-1/2 flex-col overflow-hidden print:hidden"
           data-studio-document-window-count={openCount}
         >
-          <header className="flex shrink-0 items-start gap-3 border-b border-line bg-panel/80 p-4 sm:p-5">
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
-              <MonitorUp size={20} aria-hidden="true" />
-            </span>
+          <header className="flex shrink-0 items-start gap-3 px-4 py-3 sm:px-5">
             <div className="min-w-0 flex-1">
-              <h2 className="text-base font-bold text-fg sm:text-lg">
-                {bi("여러 창 작업공간", "Multi-window workspace")}
-              </h2>
-              <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-3 sm:text-sm">
+              <h2 className="text-lg font-bold">{bi("여러 창 작업공간", "Multi-window workspace")}</h2>
+              <p className="sr-only mt-1 max-w-3xl text-xs leading-relaxed text-fg-3 sm:not-sr-only sm:text-sm">
                 {bi("같은 원고를 작업에 맞게 나눠 보세요. 탭이나 창을 바꿔도 같은 원고에서 이어져요.", "Arrange views of the same manuscript for each task. Tabs and windows keep working on that manuscript.")}
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold text-fg-3">
-                <span className="inline-flex items-center gap-1 rounded-full bg-card px-2 py-1">
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-bold text-fg-3">
+                <span className="inline-flex items-center gap-1">
                   <Radio size={11} aria-hidden="true" />
                   {transportLabel(snapshot.transport, locale)}
                 </span>
-                <span className="rounded-full bg-card px-2 py-1 tabular-nums">
+                <span className="tabular-nums">
                   {formatI18nTemplate(String(bi("{value0}개 열림", "{value0} open")), { value0: openCount })}
                 </span>
-                <kbd className="rounded bg-card px-1.5 py-0.5 font-mono">⌘/Ctrl ⇧ M</kbd>
+                <kbd className="font-mono">⌘/Ctrl ⇧ M</kbd>
               </div>
             </div>
             <button
@@ -479,7 +484,21 @@ export function StudioDocumentWindowHub({
             </button>
           </header>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+          <nav className="studio-window-directory" aria-label={bi("작업공간·창 메뉴", "Workspaces and windows")}>
+            {Object.entries(directory).map(([name, label]) => {
+              const id = `${panelId}-${name}`;
+              return (
+                <button key={name} type="button" aria-controls={id} onClick={() => {
+                  const target = document.getElementById(id);
+                  target?.focus({ preventScroll: true });
+                  target?.scrollIntoView?.({ block: "start", inline: "nearest" });
+                }}>
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="studio-window-list min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
             <StudioDocumentStagePillBar
               workspace={resolution.workspace}
               onSelectWorkspace={(workspace) => {
@@ -503,12 +522,10 @@ export function StudioDocumentWindowHub({
               {notice}
             </p>
 
-            <section aria-labelledby={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.shell.StudioDocumentWindowHub", "en", "{v0}-quick"), { v0: String(panelId) })}>
+            <section aria-labelledby={`${panelId}-quick`}>
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h3 id={`${panelId}-quick`} className="text-sm font-bold text-fg">
-                    {bi("빠른 보조 작업공간", "Quick companion workspaces")}
-                  </h3>
+                  <h3 tabIndex={-1} id={`${panelId}-quick`}>{directory.quick}</h3>
                   <p className="mt-1 text-xs text-fg-3">
                     {bi(`${currentWorkspace.labelKo}와 함께 쓰기 좋은 화면을 바로 분리해요.`, `Open views that pair well with ${currentWorkspace.labelEn}.`)}
                   </p>
@@ -553,12 +570,10 @@ export function StudioDocumentWindowHub({
               </div>
             </section>
 
-            <section className="mt-6" aria-labelledby={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.shell.StudioDocumentWindowHub", "en", "{v0}-open"), { v0: String(panelId) })}>
+            <section className="mt-6" aria-labelledby={`${panelId}-open`}>
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <h3 id={`${panelId}-open`} className="text-sm font-bold text-fg">
-                    {bi("열린 창", "Open views")}
-                  </h3>
+                  <h3 tabIndex={-1} id={`${panelId}-open`}>{directory.open}</h3>
                   <p className="mt-1 text-xs text-fg-3">
                     {bi("같은 브라우저의 탭은 자동 감지해요. 다른 브라우저는 위 링크로 연결하세요.", "Tabs in this browser are discovered automatically. Use the link above for another browser.")}
                   </p>
@@ -619,11 +634,9 @@ export function StudioDocumentWindowHub({
               </div>
             </section>
 
-            <section className="mt-6" aria-labelledby={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.shell.StudioDocumentWindowHub", "en", "{v0}-presets"), { v0: String(panelId) })}>
+            <section className="mt-6" aria-labelledby={`${panelId}-presets`}>
               <div>
-                <h3 id={`${panelId}-presets`} className="text-sm font-bold text-fg">
-                  {bi("제작 배치 한 번에 열기", "Open a production layout")}
-                </h3>
+                <h3 tabIndex={-1} id={`${panelId}-presets`}>{directory.presets}</h3>
                 <p className="mt-1 text-xs text-fg-3">
                   {bi("현재 작업공간은 유지하고 나머지 역할만 새 탭 또는 타일 창으로 열어요.", "Keep the current workspace and open only the remaining roles as tabs or tiled windows.")}
                 </p>
@@ -671,9 +684,7 @@ export function StudioDocumentWindowHub({
             </section>
 
             <section className="mt-6" aria-labelledby={`${panelId}-all`}>
-              <h3 id={`${panelId}-all`} className="text-sm font-bold text-fg">
-                {bi("모든 작업공간", "All workspaces")}
-              </h3>
+              <h3 tabIndex={-1} id={`${panelId}-all`}>{directory.all}</h3>
               <p className="mt-1 text-xs text-fg-3">
                 {bi("여기서 전환하거나 새 탭·독립 창으로 추가해요. 이미 열린 탭은 바로 불러와요.", "Switch here, add a tab or window, or focus an existing tab.")}
               </p>
@@ -684,6 +695,7 @@ export function StudioDocumentWindowHub({
                   const current = workspace.id === resolution.workspace;
                   return (
                     <article
+                      data-current-workspace={current || undefined}
                       key={workspace.id}
                       className={cn(
                         "flex min-w-0 flex-col rounded-2xl border p-3",
@@ -735,6 +747,7 @@ export function StudioDocumentWindowHub({
                             onClick={() => {
                               onChangeWorkspace(workspace.id);
                               setOpen(false);
+                              triggerRef.current?.focus({ preventScroll: true });
                             }}
                           >
                             <PanelsTopLeft size={13} aria-hidden="true" />

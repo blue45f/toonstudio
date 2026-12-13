@@ -4,7 +4,7 @@ import { readStudioProjectDocuments, type StudioProjectDocumentEntry } from "../
 import type { StudioExportPageFact, StudioManuscriptExportFacts } from "../studio-project-export-snapshot";
 import { readStudioProjectLibrary } from "../studio-project-library-store";
 import { resolveStudioProjectResumeTarget } from "../studio-project-resume-target";
-import { extractPagePreflightIssues } from "./studio-manuscript-preflight-targets";
+import { extractPagePreflightDetails } from "./studio-manuscript-preflight-targets";
 
 function positiveIntOrFallback(value: unknown, fallback: number): number {
   const numeric = typeof value === "number" ? value : Number(value);
@@ -123,13 +123,17 @@ export async function loadPersistedManuscriptExportFacts(
             ? record.title.trim()
             : "";
       const label = rawName || `${index + 1}페이지`;
-      const issues = extractPagePreflightIssues(record, index + 1, id, label);
+      const height = positiveIntOrFallback(record.canvasH, 1280);
+      const { issues, cutBounds } = extractPagePreflightDetails(
+        record, index + 1, id, label, STUDIO_CANVAS_WIDTH, height,
+      );
       return Object.freeze({
         pageNumber: index + 1,
         id,
         label,
         width: STUDIO_CANVAS_WIDTH,
-        height: positiveIntOrFallback(record.canvasH, 1280),
+        height,
+        ...(cutBounds.length > 0 ? { cutBounds } : {}),
         ...(issues.length > 0 ? { issues } : {}),
       });
     });

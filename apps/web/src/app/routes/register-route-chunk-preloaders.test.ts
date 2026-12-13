@@ -52,6 +52,32 @@ describe("idle publication preload", () => {
     vi.restoreAllMocks();
   });
 
+  it.each(["/", "/discover/", "/search?q=ink", "/market", "/research", "/learn", "/integrations", "/u/artist"])(
+    "%s에서는 사용자가 고르기 전까지 다른 제작 화면을 받지 않는다",
+    (path) => {
+      const idle = vi.fn();
+      vi.stubGlobal("window", { location: new URL(path, "https://studio.example"), requestIdleCallback: idle });
+      const preload = vi.spyOn(preloads, "preloadRouteChunkForHref").mockReturnValue(true);
+      const cancel = scheduleIdleRouteChunkPreload();
+      expect(idle).not.toHaveBeenCalled();
+      expect(preload).not.toHaveBeenCalled();
+      expect(preloads.resolveRouteChunkLoader("/create")).toBeTypeOf("function");
+      cancel();
+    },
+  );
+
+  it("작품 목록으로 떠나면 새 작품 화면에서 예약한 다음 요청도 멈춘다", () => {
+    vi.useFakeTimers();
+    const location = new URL("/create", "https://studio.example");
+    vi.stubGlobal("window", { location });
+    const preload = vi.spyOn(preloads, "preloadRouteChunkForHref").mockReturnValue(true);
+    scheduleIdleRouteChunkPreload({ routes: ["/story-lab", "/studio/publish"], stepDelayMs: 120 });
+    vi.advanceTimersByTime(120);
+    location.pathname = "/discover";
+    vi.runAllTimers();
+    expect(preload.mock.calls).toEqual([["/story-lab"]]);
+  });
+
   it.each([
     ["/studio?id=work", ["/create", "/story-lab"]],
     ["/studio/work/work/canvas", ["/create", "/story-lab"]],

@@ -159,6 +159,8 @@ describe("모바일 전체 메뉴", () => {
     ["/market", "자료·성장", "/sitemap/grow"],
     ["/team/people", "함께 보기", "/sitemap/connect"],
     ["/studio/publish", "연재·내보내기", "/sitemap/publish"],
+    ["/production", "연재·내보내기", "/sitemap/publish"],
+    ["/publish", "연재·내보내기", "/sitemap/publish"],
   ])("%s에서 현재 목적 하나를 강조하고 해당 기능 페이지를 연다", (pathname, groupLabel, href) => {
     render(menu(true, vi.fn(), pathname));
     const dialog = screen.getByRole("dialog");
@@ -237,6 +239,8 @@ describe("모바일 전체 메뉴", () => {
     fireEvent.click(currentRouteLink!);
     expect(closeMenu).toHaveBeenCalledOnce();
 
+    expect(dialog.querySelector('a[href="/notifications"]')).toBeNull();
+    fireEvent.change(within(dialog).getByRole("searchbox"), { target: { value: "" } });
     const notificationsLink = dialog.querySelector<HTMLAnchorElement>('a[href="/notifications"]');
     const labelSpan = notificationsLink?.querySelector("span");
     expect(labelSpan?.className).toContain("min-w-0");
@@ -247,7 +251,7 @@ describe("모바일 전체 메뉴", () => {
 
 
 describe("모바일의 공통 네 행동 현재 위치", () => {
-  it.each([["/", "홈"], ["/create", "만들기"], ["/studio", "내 작업"]])("%s의 현재 행동은 %s 하나다", (pathname, label) => {
+  it.each([["/", "홈"], ["/create", "만들기"], ["/studio", "내 작업"], ["/studio/new", "내 작업"]])("%s의 현재 행동은 %s 하나다", (pathname, label) => {
     render(menu(false, vi.fn(), pathname));
     const nav = screen.getByRole("navigation", { name: "nav.quickAccess" });
     expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);

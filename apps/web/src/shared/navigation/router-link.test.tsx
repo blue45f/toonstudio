@@ -139,6 +139,7 @@ describe("무거운 진입 청크 의도 시점 미리 받기", () => {
     fireEvent.mouseEnter(anchor);
     fireEvent.focus(anchor);
     expect(preloadMock).not.toHaveBeenCalled();
+    expect(anchor.hasAttribute("data-skip-route-preload")).toBe(true);
   });
 
   it("호출부가 건 호버·포커스 핸들러도 함께 부른다", () => {

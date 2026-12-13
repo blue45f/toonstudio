@@ -128,6 +128,7 @@ describe("DiscoverHubPage", () => {
 
     const spotlight = screen.getByRole("article", { name: "스포트라이트 작품" });
     expect(within(spotlight).getByRole("link", { name: "스포트라이트 작품 작품 보기" }).getAttribute("href")).toBe("/title/lead");
+    expect(within(spotlight).getByRole("link", { name: "스포트라이트 작품 표지로 작품 열기" }).getAttribute("href")).toBe("/title/lead");
     fireEvent.click(within(spotlight).getByText("함께 추천하는 작품"));
     expect(within(spotlight).getByRole("link", { name: /작품-f1/ }).getAttribute("href")).toBe("/title/f1");
     // 대표 작품 카드는 히어로 제목 뒤, 첫 레일보다 앞에 온다.
@@ -155,6 +156,49 @@ describe("DiscoverHubPage", () => {
     expect(screen.getByRole("searchbox", { name: "작품명·작가·태그 검색" })).toBe(field);
     fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
     expect(screen.getByRole("searchbox", { name: "작품명·작가·태그 검색" })).toBe(field);
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("첫 화면의 장르 바로가기와 추천작 미리보기를 분리하고 관련 장르·태그로 이어 준다", () => {
+    const lead = { ...title("lead"), tags: ["판타지", "판타지세계"] };
+    mockResource({ data: { ...snapshot(currentKstWeekDay()), spotlight: lead } });
+    renderPage();
+    const genres = screen.getByRole("navigation", { name: "장르로 바로 찾기" });
+    expect(genres.closest("details")).toBeNull();
+    expect(within(genres).getByRole("link", { name: "전체 장르" }).getAttribute("href")).toBe("/explore");
+    const input = screen.getByRole("searchbox");
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: "판타지" } });
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    expect(screen.getByTestId("discover-local-matches")).toBeTruthy();
+    const nav = within(screen.getByTestId("catalog-hub-nav"));
+    expect(nav.getByRole("link", { name: "추천" }).getAttribute("href")).toBe("/discover");
+    fireEvent.compositionEnd(input);
+    expect(nav.getByRole("link", { name: "추천" }).getAttribute("href"))
+      .toBe(`/discover?q=${encodeURIComponent("판타지")}`);
+    const matches = within(screen.getByTestId("discover-local-matches"));
+    expect(matches.getByRole("link", { name: "작품-lead" }).getAttribute("href")).toBe("/title/lead");
+    expect(screen.queryByTestId("discover-quick-return-bar")).toBeNull();
+    const related = within(matches.getByRole("navigation", { name: "관련 장르와 태그" }));
+    expect(related.getAllByRole("link")).toHaveLength(2);
+    expect(related.getByRole("link", { name: "장르 판타지" }).getAttribute("href"))
+      .toBe(`/explore?genre=${encodeURIComponent("판타지")}`);
+    expect(related.getByRole("link", { name: "#판타지세계" }).getAttribute("href"))
+      .toBe(`/explore?tag=${encodeURIComponent("판타지세계")}`);
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.queryByTestId("discover-local-matches")).toBeNull();
+    expect(document.activeElement).toBe(input);
+    expect(screen.getByTestId("discover-quick-return-bar")).toBeTruthy();
+  });
+
+  it("추천 목록에서 찾지 못해도 전체 검색으로 바로 이어진다", () => {
+    mockResource({ data: snapshot(currentKstWeekDay()) });
+    renderPage();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: " ink & pen " } });
+    const matches = within(screen.getByTestId("discover-local-matches"));
+    expect(matches.getByRole("status").textContent).toContain("추천 목록에 일치하는 작품이 없어요");
+    expect(matches.getByRole("link", { name: "전체 검색 결과 보기" }).getAttribute("href"))
+      .toBe(`/search?q=${encodeURIComponent("ink & pen")}`);
   });
 
   it("keeps search usable while picks load and sends the query to the search page", async () => {
@@ -308,8 +352,9 @@ describe("DiscoverHubPage", () => {
     const quickReturnBar = screen.getByTestId("discover-quick-return-bar");
     expect(within(quickReturnBar).getByText("지금 바로 시작할 인기작")).toBeTruthy();
     expect(
-      within(quickReturnBar).getByRole("link", { name: "추천 에피소드 바로가기" }).getAttribute("href"),
+      within(quickReturnBar).getByRole("link", { name: "인기 순위 보기" }).getAttribute("href"),
     ).toBe("/ranking");
+    expect(within(quickReturnBar).getByRole("link", { name: "작품-today" }).getAttribute("href")).toBe("/title/today");
 
     const moreToggle = await screen.findByTestId("discover-shelves-more-toggle");
     expect(moreToggle.getAttribute("aria-expanded")).toBe("false");

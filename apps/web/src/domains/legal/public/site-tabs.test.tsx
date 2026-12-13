@@ -4,12 +4,14 @@ import { Link, MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { SiteTabPanel } from "./site-section-tabs";
-import { useSiteTabs } from "./site-tabs";
+import { useSiteTabAnchors, useSiteTabs } from "./site-tabs";
 
 const IDS = ["display", "account", "data"] as const;
+const SECTIONS = { "#display-fonts": "display", "#data-export": "data" } as const;
 
 function Panels({ fromUrl = true }: { readonly fromUrl?: boolean }) {
   const { value, select, isMounted } = useSiteTabs({ ids: IDS, fallback: "display", param: fromUrl ? "view" : undefined });
+  useSiteTabAnchors(SECTIONS, value, select);
   const location = useLocation();
   const navigate = useNavigate();
   return <>
@@ -26,6 +28,14 @@ function Panels({ fromUrl = true }: { readonly fromUrl?: boolean }) {
 afterEach(cleanup);
 
 describe("공통 탭의 방문한 입력 보존", () => {
+  it("열려 있는 탭으로 들어온 공유 주소는 앵커와 검색 조건을 그대로 보존한다", () => {
+    const path = "/settings?project=keep&view=display#display-fonts";
+    render(<MemoryRouter initialEntries={[path]}><Panels /></MemoryRouter>);
+    expect(screen.getByTestId("location").textContent).toBe(path);
+    fireEvent.click(screen.getByRole("button", { name: "데이터 탭 선택" }));
+    expect(screen.getByTestId("location").textContent).toBe("/settings?project=keep&view=data");
+  });
+
   it("Link로 처음 연 패널도 즉시 Back·Forward하면 같은 미저장 입력 DOM을 유지한다", () => {
     render(<MemoryRouter initialEntries={["/settings?project=keep"]}><Panels /></MemoryRouter>);
     expect(screen.queryByLabelText("account 초안")).toBeNull();

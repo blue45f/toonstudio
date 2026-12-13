@@ -143,6 +143,7 @@ const Link = forwardRef<HTMLAnchorElement, LinkProps>(function LinkCompat(
   const to = appendPreservedQueryParams(hrefToString(href), preserved);
   const { prefetch, scroll: _scroll, viewTransition, onMouseEnter, onFocus, ...linkProps } = props;
   const replaceFlag = Boolean(replace);
+  const skipPreload = prefetch === false ? "" : undefined;
   // 의도 신호(호버·포커스)에서만 미리 받는다. 호출부가 건 핸들러는 그대로 부른다.
   const handleMouseEnter: MouseEventHandler<HTMLAnchorElement> = (event) => {
     if (prefetch !== false) preloadRouteChunkForHref(to);
@@ -155,13 +156,14 @@ const Link = forwardRef<HTMLAnchorElement, LinkProps>(function LinkCompat(
   if (isExternalHref(to) || linkProps.target) {
     // 제네릭 Link 래퍼 — 콘텐츠(children)는 호출부가 linkProps에 담아 전달한다.
     // eslint-disable-next-line jsx-a11y/anchor-has-content
-    return <a ref={ref} href={to} onMouseEnter={handleMouseEnter} onFocus={handleFocus} {...linkProps} />;
+    return <a ref={ref} href={to} data-skip-route-preload={skipPreload} onMouseEnter={handleMouseEnter} onFocus={handleFocus} {...linkProps} />;
   }
   return (
     <InternalRouterLink
       ref={ref}
       to={to}
       replace={replaceFlag}
+      data-skip-route-preload={skipPreload}
       viewTransition={viewTransition}
       onMouseEnter={handleMouseEnter}
       onFocus={handleFocus}

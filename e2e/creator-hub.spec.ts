@@ -21,13 +21,16 @@ const pageData = (items: unknown[]) => ({ items, hasMore: false, nextCursor: nul
 const emptyLibrary: HydratePayload = { ratings: {}, reads: {}, subscriptions: {}, reviews: {}, likedReviews: {}, collections: [] };
 async function fixtures(page: Page, unavailable = false) {
   await page.route("**/api/**", async (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const url = new URL(route.request().url());
+    const path = url.pathname;
     let data: unknown = {}; let status = 200;
     if (path.endsWith("/auth/session")) { data = { authenticated: false, user: null }; }
     else if (path.endsWith("/collaborations/hiring/positions")) data = { items: [], next: null };
     else if (path.endsWith("/collaborations/posts")) {
       status = unavailable ? 503 : 200;
-      data = unavailable ? { message: "구인·의뢰 저장소에 연결하지 못했어요." } : pageData([post]);
+      const role = url.searchParams.get("role");
+      const matches = !role || role === "all" || role === post.role;
+      data = unavailable ? { message: "구인·의뢰 저장소에 연결하지 못했어요." } : pageData(matches ? [post] : []);
     } else if (path.endsWith(`/collaborations/posts/${ID}`)) data = { post, application: null, canManage: false, canModerate: false };
     else if (path.endsWith("/promotions/posts")) data = pageData([promotion]);
     else if (path.endsWith(`/promotions/posts/${ID}`)) data = { post: promotion, comments: [], canManage: false, canModerate: false };
@@ -40,12 +43,30 @@ async function fixtures(page: Page, unavailable = false) {
 test("recruitment filters, detail and creator link", async ({ page }) => {
   await fixtures(page); await page.goto("/collaborate");
   await expect(page.getByRole("heading", { name: "선화 보조 작업자를 구합니다" })).toBeVisible();
-  // 작업 분야·보수·방식·상태 선택은 "상세 조건" 접이식 영역 안에 있다. 사용자처럼 먼저 펼친 뒤 고른다.
-  await page.getByText("상세 조건", { exact: true }).click();
-  await expect(page.getByLabel("작업 분야", { exact: true })).toBeVisible();
-  await page.getByLabel("작업 분야", { exact: true }).selectOption("background");
-  await expect(page).toHaveURL(/role=background/u);
-  await page.getByRole("link", { name: "선화 보조 작업자를 구합니다" }).click();
+  const search = page.getByRole("region", { name: "공고 검색과 필터" });
+  const toggle = search.getByRole("button", { name: /^필터/u, expanded: false });
+  await toggle.click();
+  const roles = search.getByRole("group", { name: "작업 분야로 거르기" });
+  const background = roles.getByRole("button", { name: "3D·배경", exact: true });
+  await background.click();
+  await expect(background).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL((url) => url.searchParams.get("role") === "background");
+  await expect(page.getByText("조건에 맞는 공고가 아직 없어요.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: post.title, exact: true })).toHaveCount(0);
+  const ink = roles.getByRole("button", { name: "선화·펜선", exact: true });
+  await ink.press("Enter");
+  await expect(ink).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL((url) => url.searchParams.get("role") === "ink");
+  await ink.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(page.getByRole("heading", { name: post.title, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "조건 비교", exact: true }).click();
+  const terms = page.getByRole("table", { name: "불러온 공고의 작업 조건" });
+  await expect(terms).toBeVisible();
+  await expect(terms.getByRole("rowheader")).toContainText(post.author.name);
+  await expect(terms).toContainText("Clip Studio");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await terms.getByRole("link", { name: post.title, exact: true }).click();
   await expect(page.getByRole("heading", { name: "협업 조건 요약" })).toBeVisible();
   await expect(page.getByRole("link", { name: "테스트 작가", exact: true })).toHaveAttribute("href", "/u/artist");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

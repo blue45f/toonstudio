@@ -16,12 +16,14 @@ export function productionInitials(name: string): string {
 }
 
 const DATE_ONLY = new Intl.DateTimeFormat("ko-KR", { month: "short", day: "numeric" });
+const DATE_ONLY_EN = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
 /** 날짜만 짧게. 값이 없거나 잘못되면 대체 문구를 쓴다. */
-export function formatProductionDay(value: string | null | undefined, fallback: string): string {
+export function formatProductionDay(value: string | null | undefined, fallback: string, locale = "ko-KR"): string {
   if (!value) return fallback;
   const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? DATE_ONLY.format(date) : fallback;
+  const formatter = locale.startsWith("ko") ? DATE_ONLY : DATE_ONLY_EN;
+  return Number.isFinite(date.getTime()) ? formatter.format(date) : fallback;
 }
 
 const DAY_MS = 86_400_000;

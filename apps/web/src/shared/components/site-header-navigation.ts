@@ -21,7 +21,7 @@ import { canonicalSitePath } from "@/shared/lib/site-route-authority";
  *
  * 2026-11-18 동선 재구성: 1차 메뉴는 창작 여정 순서대로 5개만 상시 노출한다.
  *   내 작업 → 작품 찾기 → 소재 찾기 → 배우기 → 커뮤니티
- * 협업(제작 관리·팀·구인)은 독립 축이 아니라 "함께 만들기" 묶음으로 내 작업 패널 안에
+ * 협업(제작 관리·팀·구인)은 독립 축이 아니라 "연재·협업" 묶음으로 내 작업 패널 안에
  * 들어간다. 팀이 없는 사용자에게 상시 축으로 보일 이유가 없고, 팀이 있는 사용자는 같은
  * 패널에서 1클릭으로 닿는다. 어느 목적지도 삭제하지 않았다 — 전체 메뉴·⌘K도 그대로다.
  *
@@ -166,7 +166,7 @@ const HEADER_EXTRA_CHILDREN = {
 
 const GROUP_TEXT = {
   make: { ko: "만들기", en: "Make" },
-  together: { ko: "함께 만들기", en: "Make together" },
+  together: { ko: "연재·협업", en: "Series & team" },
   find: { ko: "찾아보기", en: "Browse" },
   study: { ko: "배우기", en: "Study" },
   share: { ko: "나누기", en: "Share" },
@@ -199,6 +199,9 @@ export const HEADER_PRIMARY_NAVIGATION: readonly HeaderPrimaryNavigationItem[] =
         label: GROUP_TEXT.together,
         children: [
           childFromNavItem(NAV_ITEMS.production, { exact: undefined }),
+          childFromNavItem(NAV_ITEMS.publish),
+          childFromNavItem(NAV_ITEMS.publishFile),
+          childFromNavItem(NAV_ITEMS.growthLab),
           HEADER_EXTRA_CHILDREN.teamPeople,
           childFromNavItem(NAV_ITEMS.collaborate),
         ],
@@ -286,7 +289,7 @@ const STUDIO_WORK_EXCLUDED_PREFIXES = [
   ...STUDIO_PUBLISH_PREFIXES,
   "/studio/templates",
 ] as const;
-/** 협업 목적지: 제작 관리·팀·구인/의뢰. 내 작업 구역의 "함께 만들기" 묶음이다. */
+/** 협업 목적지: 제작 관리·팀·구인/의뢰. 내 작업 구역의 "연재·협업" 묶음이다. */
 const COLLABORATION_PURPOSE_PREFIXES = ["/production", "/team", "/collaborate"] as const;
 /** 개인 가상 스튜디오와 프로젝트 협업 공간. */
 export const VIRTUAL_STUDIO_PATTERN = /^\/studio\/(?:space|p\/[^/]+\/space)(?:\/|$)/u;
@@ -351,7 +354,7 @@ export function purposeActive(pathname: string, href: string, exact?: boolean): 
   if (href === "/studio") return isStudioWorkPurpose(pathname);
   if (href === "/production") return pathMatchesAny(pathname, COLLABORATION_PURPOSE_PREFIXES);
   if (href === "/studio/assets") return pathMatchesAny(pathname, STUDIO_ASSET_PREFIXES);
-  if (href === "/studio/publish") return pathMatchesAny(pathname, STUDIO_PUBLISH_PREFIXES);
+  if (href === "/studio/publish") return pathname !== "/publish" && pathMatchesAny(pathname, STUDIO_PUBLISH_PREFIXES);
   if (href === "/learn") return pathMatchesAny(pathname, STUDIO_LEARN_PREFIXES);
   if (exact || href === "/") return pathname === href;
   if (href === "/discover") return isDiscoverPurposeRoute(pathname);
