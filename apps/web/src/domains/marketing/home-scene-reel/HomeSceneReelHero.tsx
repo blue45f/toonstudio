@@ -80,6 +80,8 @@ export function HomeSceneReelHero() {
   const [sceneFocusIndex, setSceneFocusIndex] = useState<number | null>(null);
   const sceneCount = HOME_SCENE_REEL_SCENES.length;
   const scene = HOME_SCENE_REEL_SCENES[index] ?? HOME_SCENE_REEL_SCENES[0];
+  const compact = saveData || unavailable.has(scene.id);
+  const caption = compact && scene.lineArtPromise ? scene.lineArtPromise : scene.promise;
   const firstStroke = playback === "once" && index === 0 && sceneSwap === "cut";
 
   useEffect(() => {
@@ -162,7 +164,7 @@ export function HomeSceneReelHero() {
         >
           <ComicPlate
             scene={scene.id}
-            compact={saveData || unavailable.has(scene.id)}
+            compact={compact}
             onUnavailable={(id) => setUnavailable((previous) => new Set(previous).add(id))}
           >
             <HomeSceneStage
@@ -249,7 +251,7 @@ export function HomeSceneReelHero() {
             </span></span>
           </h1>
           <p className="home-reel__promise" aria-live={playback === "playing" ? "off" : "polite"} aria-atomic="true">
-            <span key={scene.id}>{bi(scene.promise.ko, scene.promise.en)}</span>
+            <span key={scene.id}>{bi(caption.ko, caption.en)}</span>
           </p>
           <div className="home-reel__actions">
             <HomeNowCard />

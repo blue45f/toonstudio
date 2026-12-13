@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 import { chromium, expect } from "@playwright/test";
+import { installBetaEventDismissal } from "./lib/public-page-event-gate.mjs";
 
 import { assertHomeIllustratedTour, assertPublicHomeReelPause, assertPublicHomeStage, assertPublicHomeTitleClearsSheet } from "./lib/public-home-browser-contract.mjs";
 
@@ -78,6 +79,7 @@ try {
       localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { theme }, version: 0 }));
     }, { locale, theme });
     const page = await context.newPage();
+    await installBetaEventDismissal(page);
     currentPage = page;
     const errors = [];
     const videoRequests = [];
@@ -97,15 +99,21 @@ try {
       headlineBounds && headlineBounds.x >= 0 && headlineBounds.x + headlineBounds.width <= width + 1,
       `Clipped headline: ${name}`,
     );
-    // 소개(/about/studio)는 눌러서 보는 작업실 둘러보기: 히어로 행동 둘 + 세 탭(화면 구성·바로 시작·재료·협업·도움).
-    await expect(page.locator('.cf-hero a[href="/studio/new"]')).toBeVisible();
+    // 소개는 여섯 장면을 스크롤로 읽고, 작업실의 다섯 영역은 키보드로 직접 고른다.
+    await expect(page.locator('.cf-hero a[href="/create"]')).toBeVisible();
     await expect(page.locator('.cf-hero a[href="/studio"]')).toBeVisible();
-    const tourTabs = page.locator('[role="tablist"]').first().getByRole("tab");
-    await expect(tourTabs).toHaveCount(3);
-    await expect(page.locator(".isw")).toBeVisible();
-    await tourTabs.nth(1).click();
     await expect(page.locator("#creator-start .cf-intent-visual-nav a")).toHaveCount(6);
-    await tourTabs.nth(2).click();
+    await expect(page.locator(".studio-strip__link")).toHaveCount(6);
+    const regions = page.locator("#creator-tour").getByRole("group", {
+      name: locale === "ko" ? "작업실 영역 고르기" : "Choose a studio area",
+    }).getByRole("button");
+    const destinations = ["/studio/canvas", "/studio/comic", "/studio/canvas", "/studio/new", "/studio/publish"];
+    await expect(regions).toHaveCount(destinations.length);
+    for (const [i, href] of destinations.entries()) {
+      await regions.nth(i).press("Enter");
+      await expect(regions.nth(i)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("#creator-tour article a")).toHaveAttribute("href", href);
+    }
     await expect(page.locator("#creator-support a[href]").first()).toBeVisible();
     await expect(page.locator('a[rel="next"][href="/about/workflow"]')).toBeVisible();
 
