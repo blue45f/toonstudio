@@ -68,22 +68,21 @@ export function HomeTenSecondProofStrip() {
   const clearRef = useRef<HTMLButtonElement>(null);
   const pointerIdRef = useRef<number | null>(null);
   const activePointsRef = useRef<SketchPoint[]>([]);
-  const saveSeqRef = useRef<number>(0);
+  const operation = useRef({ write: 0, download: 0 });
 
   const pendingInk = useRef<readonly SketchStroke[]>([]);
   const writeTask = useRef<Promise<boolean> | null>(null);
-  const exportSeq = useRef(0);
   const [exportState, setExportState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [cleared, setCleared] = useState<readonly SketchStroke[] | null>(null);
 
   const persistStrokes = useCallback((next: readonly SketchStroke[]) => {
-    const seq = ++saveSeqRef.current;
+    const seq = ++operation.current.write;
     const write = () => next.length ? saveHomeDemoStrokes(next) : clearHomeDemoStrokes();
     // 지우기와 재실행을 포함한 쓰기 순서를 지킨다. 오래된 응답이 안내를 뒤집지 않게 한다.
     const task = writeTask.current ? writeTask.current.then(write, write) : write();
     writeTask.current = task;
     void task.then((ok) => {
-      if (seq !== saveSeqRef.current) return;
+      if (seq !== operation.current.write) return;
       writeTask.current = null;
       setSavedFlag(ok && next.length > 0);
       setSaveFailed(!ok);
@@ -92,6 +91,7 @@ export function HomeTenSecondProofStrip() {
 
   useEffect(() => {
     let active = true;
+    const current = operation.current;
     void probeHomeDemoPersistence().then(async (probe) => {
       if (!active) return;
       if (!probe.supported) {
@@ -112,8 +112,8 @@ export function HomeTenSecondProofStrip() {
     });
     return () => {
       active = false;
-      saveSeqRef.current++;
-      exportSeq.current++;
+      current.write++;
+      current.download++;
       if (pendingInk.current.length) void saveHomeDemoStrokes(pendingInk.current);
     };
   }, [persistStrokes]);
@@ -123,7 +123,7 @@ export function HomeTenSecondProofStrip() {
   }, [activePigment, strokes]);
 
   const applyStrokes = (next: readonly SketchStroke[]) => {
-    exportSeq.current++;
+    operation.current.download++;
     setExportState("idle");
     if (next.length) setCleared(null);
     setStrokes(next);
@@ -136,11 +136,11 @@ export function HomeTenSecondProofStrip() {
   const downloadInk = async () => {
     const source = canvasRef.current;
     if (!source || strokes.length === 0 || exportState === "saving") return;
-    const seq = ++exportSeq.current;
+    const seq = ++operation.current.download;
     setExportState("saving");
     try {
       const blob = await homeSketchPng(source, strokes);
-      if (exportSeq.current !== seq || !source.isConnected) return;
+      if (operation.current.download !== seq || !source.isConnected) return;
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       try {
@@ -155,7 +155,7 @@ export function HomeTenSecondProofStrip() {
         window.setTimeout(() => URL.revokeObjectURL(url), 30000);
       }
     } catch {
-      if (exportSeq.current === seq) setExportState("error");
+      if (operation.current.download === seq) setExportState("error");
     }
   };
 

@@ -158,7 +158,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
     : surface === "hub"
       ? bt("둘러보기", "Explore")
       : bt("작업 홈", "Work home");
-  const activeId = surface === "home" ? "workspace-home" : surface === "team" ? "community" : "explore";
+  const activeId = surface === "home" ? "workspace-home" : surface === "team" ? "production" : "explore";
   const userName = session.data?.user.name;
   const canResume = Boolean(project && !library.error && !context.missing);
 

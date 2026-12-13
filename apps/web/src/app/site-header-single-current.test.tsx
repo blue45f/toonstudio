@@ -131,10 +131,13 @@ describe("헤더 현재 위치는 한 곳만 표시한다", () => {
     ["/studio/space", "virtual-studio"],
     ["/studio/p/project-1/space", "virtual-studio"],
     ["/studio/space/rooms/cafe", "virtual-studio"],
-    // 협업은 2026-11-18부터 내 작업 패널의 "함께 만들기" 묶음이다.
-    ["/production/projects/demo/overview", "studio"],
-    ["/team/people", "studio"],
-    ["/collaborate", "studio"],
+    // 회차, 인계와 팀은 연재 관리에서 담당한다.
+    ["/studio/publish", "production"],
+    ["/publish", "production"],
+    ["/studio/growth", "production"],
+    ["/production/projects/demo/overview", "production"],
+    ["/team/people", "production"],
+    ["/collaborate", "production"],
     ["/ranking", "explore"],
     ["/research/fonts", "learn"],
     ["/studio/manual", "learn"],
@@ -144,7 +147,7 @@ describe("헤더 현재 위치는 한 곳만 표시한다", () => {
     expect(currentPrimaryEntries()).toEqual([entry]);
   });
 
-  // 머리줄 링크는 넷(내 작업·가상 스튜디오·작품 찾기·배우기)이다. 소재 찾기·커뮤니티는 전체 메뉴 시트에서 연다.
+  // 머리줄 링크는 다섯(내 작업·연재 관리·가상 스튜디오·작품 찾기·배우기)이다. 소재 찾기·커뮤니티는 전체 메뉴 시트에서 연다.
   // 그 구역에서는 다른 링크를 현재 위치로 잘못 칠하지 않는다.
   it.each([
     "/community/post/12",
@@ -154,11 +157,11 @@ describe("헤더 현재 위치는 한 곳만 표시한다", () => {
     expect(currentPrimaryEntries()).toEqual([]);
   });
 
-  it("머리줄 1차 링크는 내 작업·가상 스튜디오·작품 찾기·배우기 넷이고 제작 드롭다운에 가상 스튜디오 자식을 두지 않는다", () => {
+  it("머리줄 1차 링크는 내 작업·연재 관리·가상 스튜디오·작품 찾기·배우기 다섯이고 제작 드롭다운에 가상 스튜디오 자식을 두지 않는다", () => {
     renderHeader("/studio/assets/characters/new");
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>(".site-header__primary-link"), (link) => link.dataset.navigationEntry))
-      .toEqual(["studio", "virtual-studio", "explore", "learn"]);
+      .toEqual(["studio", "production", "virtual-studio", "explore", "learn"]);
     // 제작 하위 경로에서는 가상 스튜디오 1차 항목이 현재 위치가 아니다.
     const virtualStudio = navigation.querySelector('a[data-navigation-entry="virtual-studio"]');
     expect(virtualStudio?.getAttribute("href")).toBe("/studio/space");

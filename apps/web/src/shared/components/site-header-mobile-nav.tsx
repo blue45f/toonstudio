@@ -164,7 +164,7 @@ export function MobileHeaderNavigation({
   /** 지도는 하나다. 현재 경로가 속한 여정 구간만 강조 표시한다. */
   const currentGroupId = siteNavigationGroupForPath(pathname)?.id ?? null;
   const currentRole = resolvePageRoleJourney(pathname);
-  // 두 셸(공개·작업공간)이 같은 네 칸과 같은 현재 칸 판정을 쓴다(site-header-mobile-tabs.ts).
+  // 두 셸(공개·작업공간)이 같은 다섯 칸과 같은 현재 칸 판정을 쓴다(site-header-mobile-tabs.ts).
   const mobileTabs = SITE_MOBILE_BOTTOM_TABS;
   const resolvedPurposeHref = currentPurposeHref === undefined ? siteMobilePurposeHref(pathname) : currentPurposeHref;
   const activeTabId = siteMobileBottomTabIdForPath(pathname, resolvedPurposeHref);
@@ -405,7 +405,7 @@ export function MobileHeaderNavigation({
           className="site-bottom-tabs fixed inset-x-0 bottom-0 z-50 border-t border-line bg-panel min-[1180px]:hidden"
         >
           <div
-            className="site-bottom-tabs__grid relative mx-auto grid max-w-md grid-cols-[repeat(4,minmax(0,1fr))] px-1 md:max-w-2xl md:px-4"
+            className="site-bottom-tabs__grid relative mx-auto grid max-w-md grid-cols-[repeat(5,minmax(0,1fr))] px-1 md:max-w-2xl md:px-4"
             style={{ "--tab-count": mobileTabs.length, "--tab-index": Math.max(0, activeTabIndex) } as CSSProperties}
           >
             {/* 현재 탭을 가리키는 잉크 선 하나. 탭이 바뀌면 transform으로만 그 자리로 미끄러진다. */}
@@ -416,7 +416,8 @@ export function MobileHeaderNavigation({
               const label = item.id === "home" ? bi("홈", "Home")
                 : item.id === "make" ? bi("만들기", "Create")
                   : item.id === "all-menu" ? bi("더보기", "More")
-                    : siteNavigationText(item.label, locale);
+                    : item.id === "production" ? bi("연재 관리", "Series")
+                      : siteNavigationText(item.label, locale);
               const tabRole = resolvePageRoleJourney(item.href);
               const className = cx(
                 "site-bottom-tabs__link relative flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-1 overflow-hidden px-0.5 py-2 text-xs font-medium break-keep outline-none transition-[color,transform] duration-150 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:active:scale-100",

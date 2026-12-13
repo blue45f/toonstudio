@@ -21,7 +21,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -33,6 +33,7 @@ import { SiteStepList } from "@/domains/legal/public/site-step-list";
 import { Container, Section } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { takePublicOpening } from "@/shared/lib/public-opening";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp, useHydrated } from "@/shared/lib/store";
 import { GENRES } from "@/shared/lib/taxonomy";
@@ -270,8 +271,9 @@ export function DiscoverHubPage() {
   const [memoryFinderOpened, setMemoryFinderOpened] = useState(false);
   const [activeTrackId, setActiveTrackId] = useState<DiscoverSerializationTrackId>("all");
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setQuery(urlQuery);
+    return takePublicOpening("discover", setQuery);
   }, [urlQuery]);
 
   const activeTrack =

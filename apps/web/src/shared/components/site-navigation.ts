@@ -185,8 +185,8 @@ export const SITE_NAVIGATION_ITEMS = {
 
 const I = SITE_NAVIGATION_ITEMS;
 
-/** Public and personal shells share the same five purposes but keep different home contracts. */
-export const TOONSTUDIO_PRIMARY_NAVIGATION = [I.workspaceHome, I.studio, I.explore, I.community, I.allMenu] as const;
+/** 작업실에서는 내 작업 옆에 연재 관리를 둔다. 독자용 탐색 메뉴는 그대로 둔다. */
+export const TOONSTUDIO_PRIMARY_NAVIGATION = [I.workspaceHome, I.studio, I.production, I.explore, I.community, I.allMenu] as const;
 
 export const TOONSPECTRUM_PRIMARY_NAVIGATION = [I.home, I.studio, I.explore, I.community, I.allMenu] as const;
 
@@ -290,8 +290,8 @@ export const SITE_NAVIGATION_GROUPS: readonly SiteNavigationGroup[] = [
 export const TOONSTUDIO_NAVIGATION_GROUPS = SITE_NAVIGATION_GROUPS;
 export const TOONSPECTRUM_NAVIGATION_GROUPS = SITE_NAVIGATION_GROUPS;
 
-/** 모바일은 홈·만들기·내 작업과 별도 더보기 버튼에 집중한다. 권한은 각 기존 목적지가 확인한다. */
-export const TOONSTUDIO_MOBILE_TABS = [I.home, I.make, I.studio] as const;
+/** 모바일 공개 화면과 작업공간에서 같은 순서를 쓴다. 작품별 권한은 각 목적지에서 확인한다. */
+export const TOONSTUDIO_MOBILE_TABS = [I.home, I.make, I.studio, I.production] as const;
 export const TOONSPECTRUM_MOBILE_TABS = TOONSTUDIO_MOBILE_TABS;
 export const UNIFIED_MOBILE_TABS = TOONSPECTRUM_MOBILE_TABS;
 

@@ -185,11 +185,31 @@ jobs:
         run: |
           pnpm exec vitest run \
             apps/web/src/domains/legal/WebtoonWorkflowPage.export.test.tsx \
+            apps/web/src/shared/components/site-header-density.test.tsx \
+            apps/web/src/app/site-header-single-current.test.tsx \
+            apps/web/src/app/styles/site-shell-chrome.contract.test.ts \
+            apps/web/src/shared/components/site-header-mobile-nav.test.tsx \
+            apps/web/src/shared/components/site-navigation.test.ts \
+            apps/web/src/shared/components/mobile-route-density-contract.test.ts \
+            apps/web/src/shared/components/site-shell-mobile-accessibility.test.tsx \
+            apps/web/src/shared/components/workspace/WorkspaceNavigation.test.tsx \
+            apps/web/src/shared/components/workspace/WorkspaceMenuNavigation.test.tsx \
+            apps/web/src/shared/components/workspace/workspace-navigation-model.test.ts \
+            apps/web/src/shared/components/site-mobile-purpose.test.ts \
+            scripts/lib/public-navigation-browser-contract.test.ts \
+            apps/web/src/shared/components/site-navigation-renderer-equivalence.test.ts \
+            apps/web/src/shared/components/workspace/WorkspaceChrome.menu-boundary.test.tsx \
+            apps/web/src/shared/lib/__tests__/header-width-budget.test.ts \
+            apps/web/src/shared/navigation/site-navigation-continuity.test.tsx \
+            apps/web/src/domains/marketing/technical-document-downloads.test.ts \
             apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx \
             apps/web/src/app/routes/route-titles.test.ts \
             apps/web/src/domains/marketing/features-overview-data.test.ts \
             apps/web/src/domains/marketing/FeaturesOverviewPage.test.tsx \
             apps/web/src/domains/marketing/FeaturesOverviewPage.export.test.tsx \
+            apps/web/src/domains/integrations/PublishCenterPage.test.tsx \
+            apps/web/src/domains/integrations/PublishCenterPage.readiness.test.tsx \
+            apps/web/src/domains/integrations/SerialCenterOverview.test.tsx \
             apps/web/src/domains/marketing/ReferenceCreatorDashboard.test.tsx \
             apps/web/src/domains/marketing/HomeNowCard.test.tsx \
             apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.test.tsx \
@@ -213,6 +233,9 @@ jobs:
             apps/web/src/domains/creator/studio-cuttoon-editor/studio-visual-widgets.smoke.test.tsx \
             apps/web/src/domains/creator/studio-shell/StudioExportPanel.test.tsx \
             apps/web/src/domains/creator/studio-project-export-snapshot.test.ts \
+            apps/web/src/domains/creator/promo/google-flow-bridge.test.ts \
+            apps/web/src/domains/creator/promo/PromoGoogleFlowBridge.test.tsx \
+            apps/web/src/domains/creator/promo/google-flow-ecosystem-packs.test.ts \
             apps/web/src/domains/marketing/BrandFilmPage.test.tsx \
             apps/web/src/domains/marketing/CreatorHomeExperience.test.ts \
             apps/web/src/domains/marketing/CreatorHomeExperience.tour.test.tsx \

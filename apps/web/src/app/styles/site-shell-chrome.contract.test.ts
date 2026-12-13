@@ -5,7 +5,7 @@ import { SITE_MOBILE_BOTTOM_TABS, siteMobileBottomTabIdForPath } from "@/shared/
 
 /**
  * 사이트 머리 · 폰 하단 탭 · 떠 있는 베타 안내가 다시 어긋나지 않게 고정하는 소스 계약.
- * 12/4에 맞춘 불투명 머리·네 칸 탭이 그 뒤 다른 작업으로 유리·다섯 칸으로 되돌아간 적이 있다.
+ * 12/4에 맞춘 불투명 머리·다섯 칸 탭이 그 뒤 다른 작업으로 유리·다섯 칸으로 되돌아간 적이 있다.
  */
 const read = (relativePath: string) => readFileSync(new URL(relativePath, import.meta.url), "utf8");
 const stripComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//gu, "");
@@ -27,19 +27,20 @@ function enabledBackdropFilters(css: string): string[] {
 }
 
 describe("사이트 셸 크롬 계약: 머리·하단 탭·베타 안내", () => {
-  it("폰 하단 탭은 DESIGN.md가 정한 네 칸(홈·만들기·내 작업·더보기)이고 두 셸이 같은 목록·같은 순서를 쓴다", () => {
-    expect(SITE_MOBILE_BOTTOM_TABS.map((item) => item.href), "폰 하단 탭은 네 칸이어야 한다").toEqual(["/", "/create", "/studio", "/sitemap"]);
-    expect(mobileNavigation, "공개 셸 하단 탭은 공용 네 칸 목록을 그대로 써야 한다").toMatch(/const mobileTabs\s*=\s*SITE_MOBILE_BOTTOM_TABS;/u);
-    expect(workspaceNavigation, "작업공간 셸 하단 탭도 공용 네 칸 목록을 그대로 써야 한다").toMatch(/const WORKSPACE_MOBILE_TABS[^=]*=\s*SITE_MOBILE_BOTTOM_TABS;/u);
+  it("폰 하단 탭은 다섯 칸(홈·만들기·내 작업·연재 관리·더보기)이고 두 셸이 같은 목록·같은 순서를 쓴다", () => {
+    expect(SITE_MOBILE_BOTTOM_TABS.map((item) => item.href), "폰 하단 탭은 다섯 칸이어야 한다").toEqual(["/", "/create", "/studio", "/production", "/sitemap"]);
+    expect(mobileNavigation, "공개 셸 하단 탭은 공용 다섯 칸 목록을 그대로 써야 한다").toMatch(/const mobileTabs\s*=\s*SITE_MOBILE_BOTTOM_TABS;/u);
+    expect(workspaceNavigation, "작업공간 셸 하단 탭도 공용 다섯 칸 목록을 그대로 써야 한다").toMatch(/const WORKSPACE_MOBILE_TABS[^=]*=\s*SITE_MOBILE_BOTTOM_TABS;/u);
     expect(workspaceNavigation, "작업공간 폰 탭에 '탐색' 칸을 다시 넣지 않는다(작품 찾기는 더보기 판·⌘K)").not.toMatch(/explore:\s*\{\s*ko:\s*"탐색"/u);
-    expect(mobileFirstShellCss, "작업공간 폰 탭 격자는 네 열이다").toMatch(/\.workspace-nav\[data-workspace-mobile-tabs\]\s*\{[^}]*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/u);
-    expect(mobileNavigation, "공개 셸 탭 격자는 네 열이다").toContain("grid-cols-[repeat(4,minmax(0,1fr))]");
+    expect(mobileFirstShellCss, "작업공간 폰 탭 격자는 다섯 열이다").toMatch(/\.workspace-nav\[data-workspace-mobile-tabs\]\s*\{[^}]*grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/u);
+    expect(mobileNavigation, "공개 셸 탭 격자는 다섯 열이다").toContain("grid-cols-[repeat(5,minmax(0,1fr))]");
   });
 
-  it("두 셸의 현재 칸 판정은 같은 규칙이다: / 홈, /create 만들기, /studio·/production 아래 내 작업, 작품 찾기는 더보기", () => {
+  it("두 셸의 현재 칸 판정은 같은 규칙이다: / 홈, /create 만들기, /studio 내 작업, /production 연재 관리, 작품 찾기는 더보기", () => {
     const expected: Record<string, string> = {
       "/": "home", "/create": "make", "/studio": "studio", "/studio/assets": "studio",
-      "/production/projects": "studio", "/discover": "all-menu", "/my": "all-menu",
+      "/production/projects": "production", "/studio/publish": "production", "/publish": "production",
+      "/team/people": "production", "/collaborate": "production", "/discover": "all-menu", "/my": "all-menu",
     };
     for (const [path, id] of Object.entries(expected)) {
       expect(siteMobileBottomTabIdForPath(path), `${path}의 현재 칸`).toBe(id);

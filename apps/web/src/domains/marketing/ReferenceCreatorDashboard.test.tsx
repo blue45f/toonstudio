@@ -143,12 +143,22 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     const root = await dashboard();
     const proof = screen.getByRole("region", { name: "웹툰은 이렇게 완성돼요" });
     const examples = screen.getByRole("list", { name: "웹툰은 이렇게 완성돼요" });
-    expect(examples.tabIndex).toBe(0);
+    expect(examples.hasAttribute("tabindex")).toBe(false);
     const caption = document.getElementById(examples.getAttribute("aria-describedby") ?? "");
     expect(caption?.textContent).toContain("예제 원고를 편집하는 모습이에요.");
-    expect(within(examples).getAllByRole("button", { name: /시연 \d+초/u })).toHaveLength(3);
-    examples.focus();
-    expect(document.activeElement).toBe(examples);
+    const scenes = within(examples).getAllByRole("button", { name: /시연 \d+초/u });
+    expect(scenes).toHaveLength(3);
+    for (const scene of scenes) expect(scene.tabIndex).toBe(0);
+    const [draw, review, done] = scenes;
+    draw!.focus();
+    fireEvent.keyDown(draw!, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(review);
+    fireEvent.keyDown(review!, { key: "ArrowLeft", altKey: true });
+    expect(document.activeElement).toBe(review);
+    fireEvent.keyDown(review!, { key: "End" });
+    expect(document.activeElement).toBe(done);
+    fireEvent.keyDown(done!, { key: "Home" });
+    expect(document.activeElement).toBe(draw);
     expect([...proof.querySelectorAll("[data-proof] strong")].map((item) => item.textContent)).toEqual([
       "설치 없이 브라우저에서",
       "이 브라우저에 먼저 저장",

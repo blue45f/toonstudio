@@ -17,15 +17,18 @@ const mobileSample = (current: string | null = null) => ({
     { id: "home", tag: "A", href: "/", label: "홈" },
     { id: "make", tag: "A", href: "/create", label: "만들기" },
     { id: "studio", tag: "A", href: "/studio", label: "내 작업" },
+    { id: "production", tag: "A", href: "/production", label: "연재 관리" },
     { id: "all-menu", tag: "BUTTON", href: null, label: "더보기" },
   ].map((item) => ({
     ...item, current: item.id === current ? item.tag === "BUTTON" ? "true" : "page" : null,
   })),
 });
 
-describe("모바일 고정 링크 셋과 더보기 버튼 계약", () => {
+describe("모바일 고정 링크 넷과 더보기 버튼 계약", () => {
   it.each([
     ["/", "home"], ["/create", "make"], ["/studio", "studio"], ["/about", null], ["/help", null],
+    ["/production", "production"], ["/studio/publish", "production"], ["/publish", "production"],
+    ["/team", "production"], ["/studio/growth", "production"], ["/collaborate", "production"],
     ["/community", "all-menu"], ["/market", "all-menu"], ["/research/assets", "all-menu"],
     ["/showcase", "all-menu"], ["/sitemap/create", "all-menu"],
   ])(
@@ -38,11 +41,11 @@ describe("모바일 고정 링크 셋과 더보기 버튼 계약", () => {
     if (kind === "missing") snapshot.controls.pop();
     if (kind === "duplicate") snapshot.controls[3] = snapshot.controls[0]!;
     if (kind === "wrong-order") snapshot.controls.reverse();
-    if (kind === "wrong-role") snapshot.controls[3]!.tag = "A";
+    if (kind === "wrong-role") snapshot.controls[4]!.tag = "A";
     if (kind === "wrong-label") snapshot.controls[2]!.label = "스튜디오";
     if (kind === "external") snapshot.controls[0]!.href = "https://other.invalid/";
     if (kind === "not-canonical") snapshot.controls[1]!.href = "/create?intent=my-story";
-    if (kind === "wrong-current") snapshot.controls[3]!.current = "page";
+    if (kind === "wrong-current") snapshot.controls[4]!.current = "page";
     expect(() => assertPublicMobileNavigationSnapshot(snapshot, "/community", origin)).toThrow();
   });
 });

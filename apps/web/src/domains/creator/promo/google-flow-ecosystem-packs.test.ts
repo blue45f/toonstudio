@@ -82,7 +82,7 @@ afterEach(() => {
 });
 
 describe("planGoogleAiProMonthlyFlowBudget", () => {
-  it("exposes exact unit credit costs and allocates all 4 presets with zero rollover waste on 1,000cr and 50cr pools", () => {
+  it("exposes illustrative unit credit costs and allocates all 4 presets with zero rollover waste on 1,000cr and 50cr pools", () => {
     expect(GOOGLE_FLOW_BUDGET_UNIT_SPECS.map((spec) => [spec.id, spec.unitCredits])).toEqual([
       ["veo-3-1-fast", 10],
       ["veo-3-1-quality", 20],
@@ -109,8 +109,12 @@ describe("planGoogleAiProMonthlyFlowBudget", () => {
         const sumFromItems = plan.items.reduce((acc, item) => acc + item.allocatedCredits, 0);
         expect(sumFromItems).toBe(plan.allocatedCredits);
         expect(plan.items.every((item) => item.allocatedCredits === item.units * item.unitCredits)).toBe(true);
-        expect(plan.gflowBatchScript).toContain("gflow credits list");
-        expect(plan.gflowBatchScript).toContain("gflow download");
+        expect(plan.gflowBatchScript).toContain("toonstudio design-tools --check flow-credits");
+        expect(plan.gflowBatchScript).toContain("# gflow data download");
+        expect(plan.gflowBatchScript.split("\n").filter((line) => !line.startsWith("# "))).toEqual([
+          "toonstudio design-tools --check flow-credits",
+        ]);
+        expect(plan.expiryPolicyNoteKo).toContain("배분 예시");
       }
     }
 
@@ -281,25 +285,30 @@ describe("PromoGoogleAiProPackSection mounted in PromoGoogleFlowBridge", () => {
 
     const disclosure = screen.getByTestId("flow-ai-pro-ecosystem-disclosure") as HTMLDetailsElement;
     expect(disclosure.open).toBe(false);
-    fireEvent.click(within(disclosure).getByText(/Google AI Pro 월 1,000크레딧 배분기/u));
+    fireEvent.click(within(disclosure).getByText(/예고편 예산 짜기/u));
 
-    expect(within(disclosure).getByTestId("flow-budget-summary").textContent).toContain("배분 1000/1000 cr · 잔여 0 cr");
+    expect(within(disclosure).getByTestId("flow-budget-summary").textContent).toContain("예산 50 · 배분 50 · 미배분 0");
     const meter = within(disclosure).getByTestId("flow-budget-stack-meter");
     expect(meter.getAttribute("aria-hidden")).toBe("true");
-    expect(meter.children.length).toBe(5);
+    const estimate = planGoogleAiProMonthlyFlowBudget({ pool: "free-daily" });
+    expect(meter.children.length).toBe(estimate.items.filter((item) => item.sharePct > 0).length);
 
-    // Switch to daily free 50 credits pool and trailer preset
+    // Default to the daily allowance and keep the full Pro budget optional
+    expect(within(disclosure).getByRole("button", { name: "일일 무료 50cr" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(disclosure).getByRole("button", { name: "Google AI Pro 월 1,000cr" }));
+    expect(within(disclosure).getByTestId("flow-budget-summary").textContent).toContain("예산 1000 · 배분 1000 · 미배분 0");
+    expect(meter.children.length).toBe(5);
     fireEvent.click(within(disclosure).getByRole("button", { name: "일일 무료 50cr" }));
-    expect(within(disclosure).getByTestId("flow-budget-summary").textContent).toContain("배분 50/50 cr · 잔여 0 cr");
+    expect(within(disclosure).getByTestId("flow-budget-summary").textContent).toContain("예산 50 · 배분 50 · 미배분 0");
 
     fireEvent.click(within(disclosure).getByRole("button", { name: "Google AI Pro 월 1,000cr" }));
     fireEvent.click(within(disclosure).getByRole("button", { name: "표지·화풍 집중" }));
     expect(within(disclosure).getByTestId("flow-budget-items").textContent).toContain("250장");
 
     // Copy monthly CLI, copy Whisk 3-slot, export Whisk JSON, verify Whisk link, copy Music BGM
-    fireEvent.click(within(disclosure).getByRole("button", { name: /월간 배치 CLI 복사/u }));
+    fireEvent.click(within(disclosure).getByRole("button", { name: /예산과 명령 예시 복사/u }));
     await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(1));
-    expect(String(copyTextMock.mock.calls[0]?.[0] ?? "")).toContain("gflow credits list");
+    expect(String(copyTextMock.mock.calls[0]?.[0] ?? "")).toContain("toonstudio design-tools --check flow-credits");
 
     fireEvent.click(within(disclosure).getByRole("button", { name: /Whisk 3슬롯 복사/u }));
     await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(2));

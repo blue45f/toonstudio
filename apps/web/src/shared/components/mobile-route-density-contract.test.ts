@@ -71,7 +71,7 @@ describe("mobile route density contract", () => {
     // 헤더 아래 두 번째 탐색 줄은 주 메뉴와 선택 표시가 겹쳐 제거했다(모바일은 하단 탭이 같은 역할).
     expect(shell).not.toContain(".public-site-journey");
     const purposes = [
-      ["/", "사이트 홈"], ["/create", "작품 시작하기"], ["/studio", "내 작업"],
+      ["/", "사이트 홈"], ["/create", "작품 시작하기"], ["/studio", "내 작업"], ["/production", "연재 관리"],
     ];
     for (const route of ["/", "/studio", "/explore", "/market", "/my"]) {
       expect(mobileSiteTabsForPath(route).map((item) => [item.href, item.label.ko])).toEqual(purposes);
@@ -101,18 +101,18 @@ describe("mobile route density contract", () => {
     ].map((item) => item.href));
     for (const item of Object.values(SITE_NAVIGATION_ITEMS)) expect(reachable.has(item.href), item.id).toBe(true);
     // 하단 탭 그리드는 탭 수에 맞는 균등 열과 최소 폭 0을 유지해 좁은 화면의 넘침을 막는다.
-    // 두 셸이 같은 네 칸 목록(홈·만들기·내 작업·더보기)을 쓰고, 칸 수에 맞는 균등 열과 최소 폭 0으로 좁은 화면 넘침을 막는다.
+    // 두 셸이 같은 다섯 칸 목록(홈·만들기·내 작업·연재 관리·더보기)을 쓰고, 칸 수에 맞는 균등 열과 최소 폭 0으로 좁은 화면 넘침을 막는다.
     expect(mobileNavigation).toMatch(/const mobileTabs\s*=\s*SITE_MOBILE_BOTTOM_TABS;/u);
-    expect(mobileNavigation).toMatch(/className="site-bottom-tabs__grid [^"]*grid-cols-\[repeat\(4,minmax\(0,1fr\)\)\]/u);
+    expect(mobileNavigation).toMatch(/className="site-bottom-tabs__grid [^"]*grid-cols-\[repeat\(5,minmax\(0,1fr\)\)\]/u);
     const mobileTabLinkClasses = mobileNavigation.match(/"site-bottom-tabs__link\s+([^"]*)"/u)?.[1]?.split(/\s+/u) ?? [];
     expect(mobileTabLinkClasses).toEqual(expect.arrayContaining(["min-h-[3.75rem]", "min-w-0", "overflow-hidden"]));
     expect(mobileNavigation).toContain('className="min-w-0 max-w-full truncate text-xs leading-tight"');
     expect(scene).toContain("min-height: 8rem");
     expect(scene).toContain(".route-purpose-scene__cards,");
     expect(workspace).toContain("grid-template-columns:repeat(5,minmax(0,1fr))");
-    // 장식 아이콘의 CSS 선택자 대신 실제 다섯 번째 메뉴와 열기 버튼의 연결을 확인한다.
+    // 장식 아이콘의 CSS 선택자 대신 실제 마지막 메뉴와 열기 버튼의 연결을 확인한다.
     expect(TOONSTUDIO_PRIMARY_NAVIGATION.map((item) => item.id)).toEqual([
-      "workspace-home", "studio", "explore", "community", "all-menu",
+      "workspace-home", "studio", "production", "explore", "community", "all-menu",
     ]);
     expect(workspaceNavigation).toMatch(/if \(item\.id === "all-menu" && onOpenMenu\)[\s\S]*?<button[\s\S]*?data-navigation-entry=\{item\.id\}[\s\S]*?onClick=\{\(event\) => onOpenMenu\(event\.currentTarget\)\}/u);
     expect(workspace).toMatch(/@media\(max-width:767px\)\{[\s\S]*?\.workspace-sidebar \.workspace-nav :is\(a,button\)\{min-height:48px/u);

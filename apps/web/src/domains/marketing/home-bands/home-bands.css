@@ -304,11 +304,6 @@
   list-style: none;
 }
 
-.reference-dashboard .hb-product-steps:focus-visible {
-  outline: 2px solid var(--folio-action);
-  outline-offset: -2px;
-}
-
 .hb-product-step {
   display: grid;
   flex: 0 0 auto;

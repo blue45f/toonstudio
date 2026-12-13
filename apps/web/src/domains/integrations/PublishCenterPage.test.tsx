@@ -137,8 +137,8 @@ describe("PublishCenterPage 게시 준비 계약", () => {
     renderPage("/publish"); await screen.findByText("외부 웹툰 플랫폼");
     expect(stepButton(1).getAttribute("aria-current")).toBe("step");
     expect(screen.queryByRole("textbox")).toBeNull();
-    const create = await screen.findByRole("link", { name: "제작 프로젝트 만들러 가기" });
-    expect(create.getAttribute("href")).toBe("/production/projects");
+    const create = await screen.findByRole("link", { name: "연재 관리 열기" });
+    expect(create.getAttribute("href")).toBe("/production");
     expect(document.querySelector("[data-publish-preparation-actions]")).toBeNull();
     expect(screen.queryByRole("button", { name: "정보와 채널 확인" })).toBeNull();
     fireEvent.click(stepButton(2));
@@ -158,7 +158,8 @@ describe("PublishCenterPage 게시 준비 계약", () => {
     expect(mocks.getProject).not.toHaveBeenCalled();
     expect((prepareButton() as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(stepButton(1));
-    expect(screen.getByRole("link", { name: "로그인하기" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "로그인하기" }).getAttribute("href")).toBe("/auth/login?next=%2Fpublish");
+    expect(screen.queryByRole("link", { name: "이 작품 일정 보기" })).toBeNull();
     expect(document.querySelector("[data-publish-preparation-actions]")).toBeNull();
   });
 
@@ -172,6 +173,7 @@ describe("PublishCenterPage 게시 준비 계약", () => {
     await act(async () => failVerification(new Error("503")));
     const retry = await screen.findByRole("button", { name: "프로젝트 다시 확인" });
     expect((retry as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByRole("link", { name: "이 작품 일정 보기" })).toBeNull();
     expect(document.querySelector("[data-publish-preparation-actions]")).toBeNull();
     expect(screen.getByRole("link", { name: "제작 프로젝트 목록으로" }).getAttribute("href")).toBe("/production/projects");
     fireEvent.click(retry);
@@ -229,6 +231,7 @@ describe("PublishCenterPage 게시 준비 계약", () => {
     await preparedFiles();
     expect(document.querySelector("[data-publish-preparation-actions]")?.classList.contains("sticky")).toBe(true);
     expect(screen.getByText("게시 정보 파일이 준비됐어요. 외부 게시와 예약은 아직 실행되지 않았어요.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "이 작품 일정 보기" }).getAttribute("href")).toBe("/production/projects/project-1/schedule");
     expect(screen.queryByText("규격 검사를 통과했습니다.")).toBeNull();
     expect(screen.queryByText("바로 실행")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "게시 정보 파일 받기" }));
@@ -334,7 +337,7 @@ describe("PublishCenterPage 게시 준비 계약", () => {
     vi.stubGlobal("innerWidth", 390); renderPage(); await prepareInputs();
     expect(screen.getAllByRole("button", { name: "파일 준비하기" })).toHaveLength(1);
     const related = screen.getByRole("navigation", { name: "다른 작업" });
-    expect(within(related).getByRole("link", { name: "원고 출력·검수" }).getAttribute("href")).toBe("/studio/publish");
+    expect(within(related).getByRole("link", { name: "검수·내보내기" }).getAttribute("href")).toBe("/studio/publish");
     expect(within(related).getByRole("link", { name: "연동 채널 확인" }).getAttribute("href")).toBe("/settings/integrations");
     expect(document.querySelector("[data-publish-preparation-actions]")?.classList.contains("sticky")).toBe(true);
     expect(stepButton(3).getAttribute("disabled")).not.toBeNull();

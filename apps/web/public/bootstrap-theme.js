@@ -91,3 +91,49 @@
   }
   try { warmFirstPage(); } catch { /* 연결 정보나 동적 링크를 지원하지 않아도 화면 자체는 부팅한다. */ }
 })();
+
+// 저장된 원고나 로그인은 열지 않는다. 공개 홈과 탐색의 기본 동작만 앱보다 먼저 준비한다.
+(function () {
+  var path = location.pathname;
+  var home = path === "/";
+  if ((!home && path !== "/discover" && path !== "/discover/") ||
+      location.search || location.hash || typeof document.addEventListener !== "function") return;
+  function openFirstPage() {
+    if (document.readyState === "loading") return;
+    document.removeEventListener("readystatechange", openFirstPage);
+    if (location.pathname !== path || location.search || location.hash ||
+        (window.navigator && window.navigator.connection && window.navigator.connection.saveData)) return;
+    var root = document.getElementById("root");
+    var template = document.getElementById("public-opening-template");
+    if (!root || root.firstChild || !template || !template.content) return;
+    var language = document.documentElement.lang || "ko";
+    try {
+      var saved = JSON.parse(localStorage.getItem("toonstudio-lang") || "null");
+      if (saved && saved.state && typeof saved.state.lang === "string") language = saved.state.lang;
+    } catch { /* 저장소를 쓰지 못하면 문서 언어를 그대로 쓴다. */ }
+    if (!/^(ko|en)(?:-|$)/i.test(language)) return;
+    var fragment = template.content.cloneNode(true);
+    var page = fragment.querySelector("#public-opening");
+    var other = page.querySelector(home ? ".opening-discover" : ".opening-home");
+    other.parentNode.removeChild(other);
+    page.setAttribute("data-surface", home ? "home" : "discover");
+    var input = page.querySelector("input");
+    if (/^en(?:-|$)/i.test(language)) {
+      page.lang = "en";
+      var labels = page.querySelectorAll("[data-en]");
+      for (var i = 0; i < labels.length; i++) labels[i].textContent = labels[i].getAttribute("data-en");
+      if (input) {
+        input.setAttribute("aria-label", "Search stories, creators or tags");
+        input.placeholder = "Search stories, creators or tags";
+      }
+    }
+    if (input) {
+      input.addEventListener("compositionstart", function () { page.setAttribute("data-composing", ""); });
+      input.addEventListener("compositionend", function () { page.removeAttribute("data-composing"); });
+      input.addEventListener("blur", function () { page.removeAttribute("data-composing"); });
+    }
+    root.parentNode.insertBefore(fragment, root);
+  }
+  document.addEventListener("readystatechange", openFirstPage);
+  openFirstPage();
+})();

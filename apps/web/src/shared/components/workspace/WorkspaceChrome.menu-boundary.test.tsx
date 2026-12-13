@@ -31,7 +31,7 @@ async function sidebar() {
 function originalLinks() {
   const navigation = screen.getByRole("navigation", { name: "주 메뉴" });
   expect(within(navigation).getAllByRole("link").map(link => link.getAttribute("href")))
-    .toEqual(["/home", "/studio", "/discover", "/community", "/sitemap"]);
+    .toEqual(["/home", "/studio", "/production", "/discover", "/community", "/sitemap"]);
   expect(navigation.hasAttribute("data-site-mobile-utilities")).toBe(false);
 }
 

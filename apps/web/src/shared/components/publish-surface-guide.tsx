@@ -44,8 +44,8 @@ export function PublishSurfaceGuide({ surface }: { surface: PublishSurfaceId }) 
         className="inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-accent hover:underline"
       >
         {isStudio
-          ? bt("게시 정보·피드 준비 열기", "Prepare publication information and feeds")
-          : bt("회차 게시 설정 열기", "Open episode publishing settings")}
+          ? bt("게시 정보 파일 준비", "Prepare publication details")
+          : bt("검수·내보내기", "Review & export")}
         <ArrowRight size={14} aria-hidden="true" />
       </Link>
       {manualReturnTo ? (

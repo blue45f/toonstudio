@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Circle, Download, FileCheck2, Rss } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ChevronDown, Circle, Download, FileCheck2, Rss } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -224,9 +224,8 @@ function PublishCenterSession() {
 
   return <Container size="standard" className="publish-center py-6 sm:py-8" style={{ maxWidth: "74rem" }}>
     <header className="mb-5">
-      <p className="mb-2 text-xs font-semibold text-accent">{ko ? "게시 준비 · 정보 파일" : "Publication · information file"}</p>
       <h1 className="text-[length:var(--site-task-heading-size)] font-bold leading-[1.2] tracking-[-0.025em] text-fg">{ko ? "게시 정보 파일 준비" : "Prepare publication information"}</h1>
-      <p className="mt-2 text-base leading-6 text-fg-2">{ko ? "작품의 제목·대표 주소·채널을 파일로 준비하세요." : "Prepare a file with the work's title, main URL and channels."}</p>
+      <p className="mt-2 text-base leading-6 text-fg-2">{ko ? "작품 제목과 주소, 채널 정보를 JSON 파일로 받아요. 공개와 예약은 각 연재처에서 진행해 주세요." : "Get a JSON file with your title, URL and channels. Publish or schedule the episode on your platform."}</p>
     </header>
     <nav aria-label={ko ? "게시 정보 준비 단계" : "Publication preparation steps"} className="publish-center__steps mb-5">
       {STEPS.map((item, index) => {
@@ -335,7 +334,15 @@ function PublishCenterSession() {
         <Link to={projectVerified ? `/production/projects/${encodeURIComponent(projectId)}/overview` : "/production/projects"} className="inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-accent hover:underline"><ArrowLeft size={15} aria-hidden />{projectVerified ? (ko ? "선택한 프로젝트로 돌아가기" : "Return to this project") : (ko ? "제작 프로젝트 목록으로" : "Production projects")}</Link>
         {projectVerified && stage && stageCurrent ? <details className="rounded-xl border border-line bg-panel px-4"><summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-fg-2">{ko ? "선택한 작품의 제작 단계" : "Production stage for this work"}</summary><div className="pb-4"><EpisodeStageStepper states={stage.states} variant="compact" /></div></details> : null}
         <nav aria-label={ko ? "다른 작업" : "Related tasks"} className="border-t border-line pt-2">
-          <Link to="/studio/publish" className="flex min-h-12 items-center justify-between gap-3 text-sm text-fg-2">{ko ? "원고 출력·검수" : "Manuscript export and checks"}<ArrowRight size={16} aria-hidden /></Link>
+          {projectVerified ? (
+            <Link to={`/production/projects/${encodeURIComponent(projectId)}/schedule`}
+              className="flex min-h-12 items-center gap-2 text-sm font-semibold text-fg-2 hover:text-fg">
+              <CalendarDays size={16} aria-hidden />
+              {ko ? "이 작품 일정 보기" : "View this work’s schedule"}
+              <ArrowRight size={16} className="ml-auto" aria-hidden />
+            </Link>
+          ) : null}
+          <Link to="/studio/publish" className="flex min-h-12 items-center justify-between gap-3 text-sm text-fg-2">{ko ? "검수·내보내기" : "Review & export"}<ArrowRight size={16} aria-hidden /></Link>
           <Link to="/settings/integrations" className="flex min-h-12 items-center justify-between gap-3 text-sm text-fg-2">{ko ? "연동 채널 확인" : "Check channel connections"}<ArrowRight size={16} aria-hidden /></Link>
         </nav>
       </aside>

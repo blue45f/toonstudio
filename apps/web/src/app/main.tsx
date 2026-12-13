@@ -10,6 +10,7 @@ import { getNextgenLabSettingsSnapshot } from "../shared/lib/nextgen-lab-setting
 import { installSpeculationRules, runWhenDocumentActivated, STUDIO_PRERENDER_URLS } from "../shared/lib/speculation-rules";
 import { initializeCreatorContinuity } from "../shared/lib/creator-continuity-store";
 import { initializePwaInstallCapture } from "../shared/lib/pwa-install-store";
+import { watchPublicOpening } from "../shared/lib/public-opening";
 import { ensureProgrammaticReloadHmr } from "../shared/lib/programmatic-reload-hmr";
 
 import App from "./App";
@@ -83,6 +84,7 @@ function bootApplication(): void {
   // 작품 표지와 본문에 명조가 필요한 화면에서만 첫 글꼴을 준비한다.
   ensureSerifWebFontForRoute(globalThis.location.pathname);
 
+  watchPublicOpening();
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <App />

@@ -51,10 +51,10 @@ describe("모바일 네 목적지의 현재 위치", () => {
     expect(restricted.access).toBe("project");
     expect(siteMobilePurposeHref("/production/projects/manuscript-a/overview?role=admin")).toBe(SITE_NAVIGATION_ITEMS.studio.href);
     expect(resolveSiteRouteMetadata("/production/projects/manuscript-a/overview")).toEqual(restricted);
-    expect(TOONSTUDIO_MOBILE_TABS.map((item) => item.href)).toEqual(["/", "/create", "/studio"]);
+    expect(TOONSTUDIO_MOBILE_TABS.map((item) => item.href)).toEqual(["/", "/create", "/studio", "/production"]);
     expect(TOONSTUDIO_MOBILE_TABS.map((item) => item.label)).toEqual([
       { ko: "사이트 홈", en: "Site home" }, { ko: "작품 시작하기", en: "Start a work" },
-      { ko: "내 작업", en: "My work" },
+      { ko: "내 작업", en: "My work" }, { ko: "연재 관리", en: "Manage series" },
     ]);
     expect(JSON.stringify(TOONSTUDIO_MOBILE_TABS)).toBe(before);
   });

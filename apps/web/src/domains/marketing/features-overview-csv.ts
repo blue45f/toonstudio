@@ -37,6 +37,7 @@ function pickText(text: FeatureOverviewText, isKo: boolean): string {
 
 // 예전 메뉴 이름이나 작가가 자주 쓰는 말로도 같은 화면을 찾을 수 있다.
 const FEATURE_NAMES: Readonly<Record<string, readonly string[]>> = {
+  "/publish": ["연재 센터", "게시 정보", "피드", "serialization center", "feed"],
   "/production": ["제작 허브", "제작 관리", "마감표", "production hub", "production management"],
   "/home": ["내 홈", "내 작업 홈", "최근 작품", "이어 그리기", "my home"],
   "/studio": ["전체 작품", "작품 보관함", "my projects"],

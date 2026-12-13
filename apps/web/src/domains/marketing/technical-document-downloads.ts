@@ -330,11 +330,11 @@ export function buildStudioTourDocument(locale: TechnicalDocumentLocale): Downlo
     }),
     {
       id: "support",
-      eyebrow: locale === "ko" ? "작품 밖으로 나가지 않고" : "WITHOUT LEAVING THE WORK",
+      eyebrow: locale === "ko" ? "그리다 막힐 때" : "WHEN YOU NEED A HAND",
       title:
         locale === "ko"
           ? "찾고 배우고 함께 만들기"
-          : "Find, learn and collaborate without leaving the work",
+          : "Find assets, meet collaborators and learn",
       paragraphs: [],
       bullets: STUDIO_SUPPORT_TILES.map((tile) => {
         const tileCopy = locale === "ko" ? tile.ko : tile.en;
@@ -357,7 +357,7 @@ export function buildStudioTourDocument(locale: TechnicalDocumentLocale): Downlo
   return {
     title: locale === "ko" ? "툰스튜디오 작업실 둘러보기" : "ToonStudio studio tour",
     subtitle:
-      locale === "ko" ? "화면 구성 다섯 영역과 세 가지 지원 입구" : "Five screen areas and three support entries",
+      locale === "ko" ? "다섯 가지 연습과 소재 찾기, 협업, 도움말" : "Five exercises and where to find assets, collaborators and help",
     authorLine:
       locale === "ko"
         ? "작성자 김희준 (1인 예비창업자, 팀 없음)"

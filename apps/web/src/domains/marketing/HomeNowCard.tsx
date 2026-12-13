@@ -67,8 +67,9 @@ export function HomeNowCard() {
       if (byRelease) return byRelease;
       return a.title.localeCompare(b.title);
     })[0];
-    const selected = deriveNowCard({
-      resume: top ? {
+    if (!top) return null;
+    return deriveNowCard({
+      resume: {
         href: episodesHref(top),
         projectTitle: top.title,
         summary: [
@@ -77,27 +78,39 @@ export function HomeNowCard() {
           top.readyBufferCount ? bi(`비축분 ${top.readyBufferCount}편`, `${top.readyBufferCount} in reserve`) : null,
           top.overdueTaskCount ? bi(`마감 지난 일 ${top.overdueTaskCount}건`, `${top.overdueTaskCount} overdue`) : null,
         ].filter(Boolean).join(" · "),
-      } : null,
-      deadline: nextRelease ? {
+      },
+      hasProject: true,
+      startHref: "/create",
+      allClearHref: episodesHref(top),
+    }, bi);
+  }, [projects, nextRelease, bi]);
+
+  // 진행 중인 회차와 다른 작품의 공개일도 동시에 보일 수 있다.
+  // 같은 우선순위 계산에서 '이어서 작업'이 '일정 확인하기'를 가리지 않도록 따로 구한다.
+  const schedule = useMemo(() => {
+    if (!nextRelease) return null;
+    const selected = deriveNowCard({
+      deadline: {
         href: `/production/projects/${encodeURIComponent(nextRelease.project.projectId)}/schedule`,
         label: nextRelease.project.title,
         daysUntil: nextRelease.daysUntil,
-      } : null,
-      hasProject: projects.length > 0,
+      },
+      hasProject: true,
       startHref: "/create",
-      allClearHref: top ? episodesHref(top) : "/home",
+      allClearHref: "/home",
     }, bi);
-    if (selected?.ruleId !== "deadline" || !nextRelease) return selected;
+    if (selected?.ruleId !== "deadline") return null;
     const { day, clock } = nextRelease.slot;
     const date = clock ? `${day} ${clock} KST` : day;
     return {
       ...selected,
       reason: bi(`${nextRelease.project.title} · ${date} 공개 예정`, `${nextRelease.project.title} · Releases ${date}`),
     };
-  }, [projects, nextRelease, bi]);
+  }, [nextRelease, bi]);
 
-  const team = ready && status === "authenticated" && ownerId !== null
-    && nowCard && (nowCard.ruleId === "resume" || nowCard.ruleId === "deadline") ? nowCard : null;
+  const teamReady = ready && status === "authenticated" && ownerId !== null;
+  const team = teamReady && nowCard?.ruleId === "resume" ? nowCard : null;
+  const release = teamReady ? schedule : null;
   // 늦게 도착한 공개 일정 때문에 방금 누르려던 원고의 목적지가 바뀌지 않게 한다.
   const card = manuscript ? {
     ruleId: "document",
@@ -105,8 +118,8 @@ export function HomeNowCard() {
     href: manuscript.href,
     actionLabel: bi("원고 이어하기", "Resume manuscript"),
     reason: manuscript.title,
-  } : team;
-  const reminder = manuscript && team?.ruleId === "deadline" ? team : null;
+  } : team ?? release;
+  const reminder = card?.ruleId !== "deadline" ? release : null;
   if (!card) return null;
   const Icon = card.ruleId === "deadline" ? CalendarClock : BookOpen;
   return (

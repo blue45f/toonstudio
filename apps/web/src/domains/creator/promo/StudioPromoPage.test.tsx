@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -137,6 +137,8 @@ describe("로케일별 자막 일괄 출력", () => {
     expect(screen.queryByLabelText("번역 초안 JSON")).toBeNull();
     details.open = true;
     fireEvent(details, new Event("toggle"));
+    // 첫 펼침에서만 분리된 자막 편집기를 받아 온다.
+    await act(async () => { await vi.dynamicImportSettled(); });
     expect(await screen.findByLabelText("번역 초안 JSON")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "로케일별 자막 일괄 출력 · 음성 미리듣기" })).toBeTruthy();
     details.open = false;

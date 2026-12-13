@@ -81,11 +81,11 @@ export function SerialCenterOverview({
     () => projects.reduce((sum, project) => sum + project.readyBufferCount, 0),
     [projects],
   );
-  const createProjectAction = <Link
-    href="/production/projects"
+  const openSeriesManager = <Link
+    href="/production"
     className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent"
   >
-    <PackageOpen size={15} aria-hidden /> {ko ? "제작 프로젝트 만들러 가기" : "Go to create a production project"}
+    <PackageOpen size={15} aria-hidden /> {ko ? "연재 관리 열기" : "Open Manage series"}
   </Link>;
 
   return (
@@ -118,7 +118,7 @@ export function SerialCenterOverview({
               : "Sign in to see each work's next release, ready episodes, and overdue tasks at a glance."}
           </p>
           <Link
-            href="/auth/login"
+            href="/auth/login?next=%2Fpublish"
             className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent"
           >
             <LogIn size={15} aria-hidden /> {ko ? "로그인하기" : "Sign in"}
@@ -142,20 +142,20 @@ export function SerialCenterOverview({
           <button
             type="button"
             onClick={() => setReloadToken((token) => token + 1)}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold text-fg"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold text-fg"
           >
             <RefreshCw size={14} aria-hidden /> {ko ? "다시 시도" : "Retry"}
           </button>
         </div>
       ) : projects.length === 0 ? (
         <div className={`flex flex-col items-start gap-3 rounded-2xl bg-panel/60 ${selectionMode ? "mt-3 p-4" : "mt-5 p-5"}`}>
-          {selectionMode ? createProjectAction : null}
+          {selectionMode ? openSeriesManager : null}
           <p className="text-sm leading-6 text-fg-2">
             {ko
-              ? "아직 제작 프로젝트가 없어요. 제작 관리에서 프로젝트를 만든 뒤 여기서 선택하세요. 브라우저에 보관한 원고와 제작 프로젝트는 별도로 관리돼요."
-              : "No production projects yet. Create one in Production, then choose it here. Browser-saved manuscripts and production projects are managed separately."}
+              ? "아직 연결한 작품이 없어요. 연재 관리에서 ‘내 작품 연결하기’를 누르세요. 이 브라우저에만 저장한 원고는 여기에 표시되지 않아요."
+              : "Connect a work in Manage series first. Pages saved only in this browser don’t appear here."}
           </p>
-          {!selectionMode ? createProjectAction : null}
+          {!selectionMode ? openSeriesManager : null}
         </div>
       ) : (
         <ul className="mt-5 grid gap-3 sm:grid-cols-2">

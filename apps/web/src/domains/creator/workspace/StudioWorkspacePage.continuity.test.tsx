@@ -61,6 +61,7 @@ describe("studio workspace continuity and safe recovery", () => {
     render(<App entries={["/home?project=older"]} />);
     expect(nav("작업 홈").getAttribute("href")).toBe("/home?project=older");
     expect(nav("내 작업").getAttribute("href")).toBe("/studio");
+    expect(nav("연재 관리").getAttribute("href")).toBe("/production");
     expect(nav("작품 찾기").getAttribute("href")).toBe("/discover");
     expect(nav("커뮤니티").getAttribute("href")).toBe("/community");
     expect(screen.getByRole("combobox").getAttribute("disabled")).toBeNull();
@@ -86,6 +87,7 @@ describe("studio workspace continuity and safe recovery", () => {
     render(<App entries={["/home?scope=personal"]} />);
     expect(nav("작업 홈").getAttribute("href")).toBe("/home?scope=personal");
     expect(nav("내 작업").getAttribute("href")).toBe("/studio");
+    expect(nav("연재 관리").getAttribute("href")).toBe("/production");
     expect(nav("작품 찾기").getAttribute("href")).toBe("/discover");
     expect(nav("커뮤니티").getAttribute("href")).toBe("/community");
     expect(screen.getByTestId("location").textContent).toBe("/home?scope=personal");
