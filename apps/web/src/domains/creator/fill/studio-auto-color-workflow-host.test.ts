@@ -75,6 +75,28 @@ async function applyFirst(h: ReturnType<typeof harness>) {
 }
 
 describe("실제 로컬 채색 host의 세 결과 원자 적용과 소유권", () => {
+  it("자체 커밋 전 투영만 대기 상태로 보고 새 투영이나 이후 실행 취소를 구분한다", async () => {
+    const published: { elements?: El[] } = {};
+    const h: ReturnType<typeof harness> = harness(elements => {
+      published.elements = elements;
+      return h.initial;
+    });
+    const owned = await applyFirst(h);
+    expect(h.host.isOwnCommitProjectionPending?.(owned)).toBe(true);
+    expect(h.host.begin(recipe, owned)).toBeNull();
+
+    const canonical = published.elements;
+    if (!canonical) throw new Error("커밋된 레이어 없음");
+    h.setModel({ elements: canonical, selected: canonical[0] });
+    expect(h.host.isOwnCommitProjectionPending?.(owned)).toBe(false);
+    expect(h.host.begin(recipe, owned)).not.toBeNull();
+
+    h.setModel({ elements: h.initial, selected: h.initial[0] });
+    expect(h.host.isOwnCommitProjectionPending?.(owned)).toBe(false);
+    expect(h.host.begin(recipe, owned)).toBeNull();
+    expect(h.commit).toHaveBeenCalledOnce();
+  });
+
   it.each([undefined, "ink"])("CRDT 문서에서 배경을 분리해도 원본 그룹(%s)과 두 기존 결과를 유지한다", async groupId => {
     const h = harness();
     if (groupId) {

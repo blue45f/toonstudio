@@ -18,7 +18,7 @@ export interface StudioAutoColorWorkflowCurrent {
   readonly scopeKey: string;
   readonly toolKey: string;
 }
-type Methods = Pick<StudioAutoColorWorkflowPort, "begin" | "selectSource" | "prepare" | "apply" | "cancel">;
+type Methods = Pick<StudioAutoColorWorkflowPort, "begin" | "isOwnCommitProjectionPending" | "selectSource" | "prepare" | "apply" | "cancel">;
 interface Active {
   readonly basis: StudioAutoColorWorkflowBasis;
   readonly controller: AbortController;
@@ -58,6 +58,7 @@ export function createStudioAutoColorWorkflowHost(
     readonly ticket: StudioEditorMutationTicket;
   }>();
   let lastOwned: StudioAutoColorWorkflowOwnedReceipt | null = null, active: Active | null = null;
+  let preCommitProjection: StudioAutoColorLayerPairHostModel["elements"] | null = null;
   const ownedCurrent = (live: StudioAutoColorWorkflowCurrent, recipe: StudioAutoColorWorkflowRecipe, owned: StudioAutoColorWorkflowOwnedReceipt) => {
     if (owned !== lastOwned || owned.scopeKey !== live.scopeKey || owned.toolKey !== live.toolKey
       || owned.sourceAfter.id !== recipe.sourceLayerId) return false;
@@ -96,6 +97,15 @@ export function createStudioAutoColorWorkflowHost(
   const cancel = () => { active?.controller.abort(); active = null; };
   return {
     cancel,
+    isOwnCommitProjectionPending(owned) {
+      const live = getCurrent();
+      if (!live || owned !== lastOwned || live.scopeKey !== owned.scopeKey || live.toolKey !== owned.toolKey) return false;
+      if (live.model.elements !== preCommitProjection) {
+        preCommitProjection = null;
+        return false;
+      }
+      return true;
+    },
     begin(recipe, owned = null) {
       const live = getCurrent();
       if (!live || new Set(live.model.elements.map(element => element.id)).size !== live.model.elements.length
@@ -171,6 +181,9 @@ export function createStudioAutoColorWorkflowHost(
       });
       const sourceAfter = plan?.inputs.find(value => value.id === inputs.source.id);
       if (!plan || !sourceAfter || !basisCurrent(basis) || !live.model.commit(plan.elements, undefined, live.model.currentPageId)) return fail();
+      // React can publish a status render before it publishes the document mutation.
+      // This identity is only used to defer UI rejection, never to authorize an apply.
+      preCommitProjection = live.model.elements;
       lastOwned = {
         scopeKey: live.scopeKey, toolKey: live.toolKey, inputKey: studioAutoColorWorkflowInputKey(basis.recipe),
         groupKey: basis.groupKey, sourceGroupKey: studioAutoColorWorkflowGroupKey(live.model, [inputs.source]), sourceAfter: snapshotStudioAutoColorImage(sourceAfter),
