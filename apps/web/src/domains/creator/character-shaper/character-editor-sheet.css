@@ -1,0 +1,53 @@
+/* 브라우저 최상위 레이어에서도 작업실이 추적하는 가시 영역과 안전 여백을 그대로 쓴다. */
+dialog[data-character-editor-sheet] {
+  --sheet-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  --sheet-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  --sheet-left: max(0.75rem, env(safe-area-inset-left, 0px), (100% - 1760px) / 2);
+  --sheet-right: max(0.75rem, env(safe-area-inset-right, 0px), (100% - 1760px) / 2);
+  --sheet-height: calc(var(--studio-3d-viewport-height, 100dvh) - var(--sheet-top) - var(--sheet-bottom));
+  --sheet-gap: clamp(0px, var(--sheet-height) - 45rem, 4rem);
+
+  position: fixed;
+  inset: calc(var(--studio-3d-viewport-top, 0px) + var(--sheet-top) + var(--sheet-gap)) var(--sheet-right) auto var(--sheet-left);
+  margin: 0 0 0 auto;
+  width: min(22rem, 100% - var(--sheet-left) - var(--sheet-right));
+  max-width: none;
+  height: fit-content;
+  max-height: calc(var(--sheet-height) - var(--sheet-gap));
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+dialog[data-character-editor-sheet][open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog[data-character-editor-sheet]::backdrop {
+  background: rgb(0 0 0 / 42%);
+  touch-action: none;
+}
+dialog[data-character-editor-sheet="output"] {
+  top: auto;
+  bottom: calc(100% - var(--studio-3d-viewport-top, 0px) - var(--studio-3d-viewport-height, 100dvh) + var(--sheet-bottom) + var(--sheet-gap));
+  width: min(27.5rem, 100% - var(--sheet-left) - var(--sheet-right));
+  margin-inline: 0 auto;
+  background: var(--color-panel);
+}
+[data-character-shaper-dock="compact"] dialog[data-character-editor-sheet="output"] { margin-inline: auto 0; }
+dialog[data-character-editor-sheet] > [data-character-editor-scroll] {
+  width: 100%;
+  min-height: 0;
+  padding: 0.75rem 0.75rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 0.75rem;
+  scrollbar-width: thin;
+}
+dialog[data-character-editor-sheet] :is(input[type="text"], input[type="number"], select, button) { min-height: 44px; }
+dialog[data-character-editor-sheet] button { min-width: 44px; }
+dialog[data-character-editor-sheet] :is(select, label) { max-width: 100%; }
+@media (pointer: coarse) {
+  dialog[data-character-editor-sheet] :is(input[type="text"], input[type="number"]) { font-size: 1rem; }
+}

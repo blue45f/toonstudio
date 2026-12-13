@@ -670,8 +670,12 @@ it("출력 설정 시트가 Escape·바깥 클릭으로 닫히면 열기 검토�
   // 검토가 남아 있어도 말풍선에 버튼 없는 「이 프로젝트 열기」 안내를 띄우지 않는다.
   expect(document.querySelector("[data-character-project-file-bubble]")).toBeNull();
   fireEvent.click(trigger);
-  fireEvent.pointerDown(document.body);
+  const sheet = screen.getByRole("dialog", { name: "출력 설정" });
+  fireEvent.pointerDown(sheet);
+  expect(cancelReview).toHaveBeenCalledTimes(1);
+  fireEvent.click(sheet);
   expect(document.querySelector("[data-character-export-sheet]")).toBeNull();
+  expect(document.activeElement).toBe(trigger);
   expect(cancelReview).toHaveBeenCalledTimes(2);
 });
 

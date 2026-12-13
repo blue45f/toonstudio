@@ -388,11 +388,6 @@ body:has(> [data-character-shaper="true"]:not([hidden])) :is(
   flex: 1;
 }
 [data-character-shaper-layout="mobile"] [data-character-shaper-dock="compact"] > span[aria-hidden] { display: none; }
-[data-character-shaper-layout="mobile"] [data-character-shaper-popover] {
-  max-height: calc(var(--studio-3d-viewport-height, 100dvh) - 8rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
 [data-character-shaper-layout="mobile"] [data-character-sheet-panel="true"] {
   overflow-y: auto;
   overscroll-behavior: contain;

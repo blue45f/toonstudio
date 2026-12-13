@@ -5,6 +5,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
+import { pushCharacterShaperKeyLayer } from "./character-shaper-ui-model";
 import { CharacterShaperSummaryBar } from "./CharacterShaperSummaryBar";
 
 import type {
@@ -138,6 +139,94 @@ afterEach(() => {
 });
 
 describe("CharacterShaperSummaryBar", () => {
+  it.each([
+    [320, 568, "더 보기"], [375, 812, "더 보기"], [844, 390, "더 보기"], [1440, 900, "변형 저장"],
+  ] as const)("%s×%s에서 변형을 고르는 동안 뒤 도구를 격리하고 적용한 뒤 트리거에 복귀한다", (width, height, label) => {
+    installMatchMedia(width, height, width !== 1440);
+    const source = { modelId: "lumi", characterDocumentV3: "{}" };
+    const host = { ...baseHost(), savedFullStates: { 단발: source }, recallAppearance: vi.fn(() => "applied") };
+    const onClose = vi.fn();
+    render(<div data-character-shaper="true">
+      <CharacterShaperSummaryBar h={host} binding={makeBinding()} advanced={false} onToggleAdvanced={vi.fn()}
+        onClose={onClose} titleId="title" descriptionId="description" />
+      <button type="button">크게</button>
+      <div data-character-shaper-dock="compact"><button type="button">추가</button></div>
+      <div inert aria-hidden="true" data-testid="already-locked" />
+    </div>);
+    const trigger = screen.getByRole("button", { name: label });
+    const expand = screen.getByRole("button", { name: "크게" });
+    const insert = screen.getByRole("button", { name: "추가" });
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: label });
+    expect(dialog).toBeInstanceOf(HTMLDialogElement);
+    expect(dialog.hasAttribute("open")).toBe(true);
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(dialog.id).toBe(trigger.getAttribute("aria-controls"));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "패널 닫기" }));
+    expect(expand.closest("[inert]")).toBeTruthy();
+    expect(insert.closest("[inert]")).toBeTruthy();
+    const hair = screen.getByRole("button", { name: "헤어만" });
+    expect(hair.closest("[inert]")).toBeNull();
+    fireEvent.click(hair);
+    fireEvent.change(screen.getByRole("combobox", { name: "저장한 변형 열기" }), { target: { value: "단발" } });
+    expect(host.recallAppearance).toHaveBeenCalledWith("단발", source, "hair");
+    expect(dialog.isConnected).toBe(false);
+    expect(expand.closest("[inert]")).toBeNull();
+    expect(insert.closest("[inert]")).toBeNull();
+    expect(screen.getByTestId("already-locked").hasAttribute("inert")).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("Escape와 기기 뒤로가기는 패널 한 겹만 닫고 작업실 단축키와 입력란의 실행 취소를 분리한다", () => {
+    installMatchMedia(375);
+    const workspace = vi.fn(() => false);
+    const release = pushCharacterShaperKeyLayer(workspace, window);
+    try {
+      render(<Harness binding={makeBinding()} host={baseHost()} onSaved={vi.fn()} />);
+      const trigger = screen.getByRole("button", { name: "더 보기" });
+      fireEvent.click(trigger);
+      const close = screen.getByRole("button", { name: "패널 닫기" });
+      expect(fireEvent.keyDown(close, { key: "z", ctrlKey: true })).toBe(false);
+      expect(fireEvent.keyDown(close, { key: "Y", metaKey: true })).toBe(false);
+      fireEvent.keyDown(close, { key: "b" });
+      const input = screen.getByLabelText("변형 이름");
+      expect(fireEvent.keyDown(input, { key: "z", metaKey: true })).toBe(true);
+      fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+      expect(close.isConnected).toBe(true);
+      fireEvent.keyDown(input, { key: "Escape" });
+      expect(close.isConnected).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+      fireEvent.click(trigger);
+      const sheet = screen.getByRole("dialog", { name: "더 보기" });
+      fireEvent(sheet, new Event("cancel", { cancelable: true }));
+      expect(sheet.isConnected).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+      expect(workspace).not.toHaveBeenCalled();
+      fireEvent.keyDown(trigger, { key: "Escape" });
+      expect(workspace).toHaveBeenCalledOnce();
+    } finally {
+      release();
+    }
+  });
+
+  it("패널 안에서 시작한 드래그나 취소한 터치는 바깥 탭으로 취급하지 않는다", () => {
+    render(<Harness binding={makeBinding()} host={baseHost()} onSaved={vi.fn()} />);
+    const trigger = screen.getByRole("button", { name: "변형 저장" });
+    fireEvent.click(trigger);
+    const sheet = screen.getByRole("dialog", { name: "변형 저장" });
+    fireEvent.pointerDown(screen.getByLabelText("변형 이름"));
+    fireEvent.click(sheet);
+    expect(sheet.isConnected).toBe(true);
+    fireEvent.pointerDown(sheet);
+    fireEvent.pointerCancel(sheet);
+    fireEvent.click(sheet);
+    expect(sheet.isConnected).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "패널 닫기" }));
+    expect(sheet.isConnected).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it.each([[667, 375], [844, 390]])("%sx%s 터치 가로에서도 모델 전환·저장·고급 편집을 더 보기에서 쓴다", (width, height) => {
     installMatchMedia(width, height, true);
     const host = baseHost();

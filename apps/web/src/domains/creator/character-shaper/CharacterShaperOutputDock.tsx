@@ -15,6 +15,7 @@ import { createCharacterFramedCamera, DEFAULT_CHARACTER_OUTPUT_FRAMING } from ".
 import {
   characterOutputFrameVisible, characterOutputSizeIssue, characterOutputUsesWholeViewport, planCharacterOutputCapture, readCharacterViewportPixels,
 } from "./character-output-size";
+import { CharacterEditorSheet } from "./CharacterEditorSheet";
 import { CharacterShaperFramingControls } from "./CharacterShaperFramingControls";
 import { CharacterOutputSizeControls } from "./CharacterOutputSizeControls";
 import { useCharacterOutputSizeIssueText } from "./use-character-output-size-issue";
@@ -135,7 +136,6 @@ export function CharacterShaperOutputDock({
   const { psdOptions, setPsdOptions, exportEdge, setExportEdge } = useCharacterShaperOutputSettings();
   const { createHairLayer: psdHairLayerSplit } = psdOptions;
   const describeSizeIssue = useCharacterOutputSizeIssueText();
-  const sheetRef = useRef<HTMLDivElement>(null);
   const sheetTriggerRef = useRef<HTMLButtonElement>(null);
   const [running, setRunning] = useState<ExportKind | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
@@ -178,31 +178,6 @@ export function CharacterShaperOutputDock({
     const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
     return () => window.clearTimeout(timer);
   }, [notice]);
-
-  useEffect(() => {
-    if (!sheetOpen) return;
-    const panel = sheetRef.current;
-    panel?.querySelector<HTMLElement>("button, input, select")?.focus({ preventScroll: true });
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (panel?.contains(target) || sheetTriggerRef.current?.contains(target)) return;
-      setSheetOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    const release = pushCharacterShaperKeyLayer((event) => {
-      if (event.key !== "Escape") return false;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      setSheetOpen(false);
-      sheetTriggerRef.current?.focus({ preventScroll: true });
-      return true;
-    }, window);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      release();
-    };
-  }, [sheetOpen]);
 
   const capturing = Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing || placing);
   const modelReady = h.status === "ready";
@@ -258,7 +233,6 @@ export function CharacterShaperOutputDock({
     setRunning(kind);
     if (sheetOpen && (kind === "sheet4" || kind === "sheet8")) {
       setSheetOpen(false);
-      sheetTriggerRef.current?.focus({ preventScroll: true });
     }
     setNotice(null);
     setProgress(kind === "png" ? t("studio.r3c04Status.shaper.outputDock.progressPng", "PNG로 굽는 중") : kind === "psd" ? t("studio.r3c04Status.shaper.outputDock.progressPsd", "레이어를 나누는 중 · 밑색 · 음영 · 하이라이트 · 선화") : t("studio.r3c04Status.shaper.outputDock.progressSheet", "다각도 설정화 준비 중"));
@@ -592,13 +566,41 @@ export function CharacterShaperOutputDock({
       ? `후보 미리보기 중 · 클릭해 확정하거나 Esc로 취소한 뒤 ${fileTarget ? "저장할" : "원고에 적용할"} 수 있어요.`
       : null);
 
+  const showSheet = (compact || collapsedSettings) && sheetOpen;
+  const fileStatus = projectFile ? <CharacterShaperProjectFileStatus control={projectFile} showBubble={!showSheet && statusLine === null} /> : null;
+  const feedback = statusLine ? (
+    <div className={cn(
+      "flex min-h-11 items-center gap-2 border-line bg-panel/95 px-3 py-2",
+      showSheet
+        ? "max-h-[35%] shrink-0 overflow-y-auto overscroll-contain border-t"
+        : "absolute inset-x-2 bottom-full z-30 mb-2 rounded-xl border shadow-lg",
+      !showSheet && !exportBusy && "pointer-events-none",
+    )}>
+      {/* 출력 중 안내가 카메라 크기를 바꾸지 않도록 도크 위 또는 시트 안에 둔다. */}
+      <p
+        role="status"
+        aria-live="polite"
+        title={notice?.detail}
+        className={cn(
+          "min-w-0 flex-1 text-xs font-semibold leading-relaxed",
+          notice?.tone === "bad" ? "[overflow-wrap:anywhere] [word-break:keep-all]" : "truncate",
+          notice?.tone === "bad" ? "text-bad" : notice?.tone === "good" ? "text-good" : "text-fg-3",
+        )}
+      >
+        {statusLine}
+        {notice?.detail ? <span className="ml-1 font-normal text-fg-3">{notice.detail}</span> : null}
+      </p>
+      {exportBusy ? <button type="button" onClick={() => exportRef.current?.cancel()} className={BUTTON}>내보내기 취소</button> : null}
+    </div>
+  ) : null;
+
   return (
     <div
       data-character-shaper-dock={compact ? "compact" : "wide"}
       className={cn("relative flex min-w-0 shrink-0 flex-wrap items-center border-t border-line bg-panel px-2 py-2", compact ? "gap-1" : "gap-1.5")}
     >
       {compact ? null : collapsedSettings ? (
-        <button ref={sheetTriggerRef} type="button" aria-expanded={sheetOpen} aria-controls={sheetId}
+        <button ref={sheetTriggerRef} type="button" aria-haspopup="dialog" aria-expanded={sheetOpen} aria-controls={sheetId}
           aria-disabled={turnaroundBusy || undefined}
           data-character-output-settings="true" className={cn(BUTTON, sheetOpen && ACTIVE_BUTTON)}
           onClick={toggleOutputSettings}>
@@ -700,6 +702,7 @@ export function CharacterShaperOutputDock({
           <button
             ref={sheetTriggerRef}
             type="button"
+            aria-haspopup="dialog"
             aria-expanded={sheetOpen}
             aria-controls={sheetId}
             aria-disabled={turnaroundBusy || undefined}
@@ -727,38 +730,17 @@ export function CharacterShaperOutputDock({
         )}
       </div>
 
-      {projectFile ? <CharacterShaperProjectFileStatus control={projectFile} showBubble={!sheetOpen && statusLine === null} /> : null}
-      {statusLine ? (
-        <div className={cn(
-          "absolute inset-x-2 bottom-full z-30 mb-2 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel/95 px-3 py-2 shadow-lg",
-          !exportBusy && "pointer-events-none",
-        )}>
-          {/* Export feedback must not resize the camera between successive PNG/PSD captures. */}
-          <p
-            role="status"
-            aria-live="polite"
-            title={notice?.detail}
-            className={cn(
-              "min-w-0 flex-1 text-xs font-semibold leading-relaxed",
-              notice?.tone === "bad" ? "[overflow-wrap:anywhere] [word-break:keep-all]" : "truncate",
-              notice?.tone === "bad" ? "text-bad" : notice?.tone === "good" ? "text-good" : "text-fg-3",
-            )}
-          >
-            {statusLine}
-            {notice?.detail ? <span className="ml-1 font-normal text-fg-3">{notice.detail}</span> : null}
-          </p>
-          {exportBusy ? <button type="button" onClick={() => exportRef.current?.cancel()} className={BUTTON}>내보내기 취소</button> : null}
-        </div>
-      ) : null}
+      {!showSheet && fileStatus}
+      {!showSheet && feedback}
 
-      {(compact || collapsedSettings) && sheetOpen ? (
-        <div
-          ref={sheetRef}
+      {showSheet ? (
+        <CharacterEditorSheet
+          kind="output"
           id={sheetId}
-          role="group"
-          aria-label="내보내기"
-          data-character-export-sheet="true"
-          className="absolute inset-x-2 bottom-full z-40 mb-1.5 ml-auto max-w-80 max-h-[70dvh] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-2 shadow-[0_-12px_40px_oklch(0.05_0.01_70/0.45)]"
+          triggerRef={sheetTriggerRef}
+          label={t("studio.character.workspace.outputSettings", "출력 설정")}
+          onDismiss={() => setSheetOpen(false)}
+          feedback={feedback}
         >
           {exportSettings}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -785,8 +767,9 @@ export function CharacterShaperOutputDock({
               PSD 내보내기
             </button>
           </div>
+          {fileStatus}
           {projectFile ? <CharacterShaperProjectFileActions control={projectFile} /> : null}
-        </div>
+        </CharacterEditorSheet>
       ) : null}
     </div>
   );
