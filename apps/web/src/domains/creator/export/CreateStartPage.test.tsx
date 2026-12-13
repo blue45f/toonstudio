@@ -427,10 +427,10 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     fireEvent.click(screen.getByTestId("create-start-section-pipeline"));
     const pipeline = screen.getByTestId("create-rea-story-pipeline");
     expect(pipeline.textContent).not.toMatch(/[가-힣]/u);
-    for (const step of ["Story", "Set up", "Panels & art", "Prepare to publish"]) {
-      expect(within(pipeline).getByText(step)).toBeTruthy();
+    for (const step of ["Plan", "Cast & world", "Script & board", "Art", "Review", "Save & export", "Series"]) {
+      expect(within(pipeline).getByText(step, { selector: 'strong' })).toBeTruthy();
     }
-    const publishStep = within(pipeline).getByRole("link", { name: /Open episode publishing settings/ });
+    const publishStep = within(pipeline).getByRole("link", { name: "Save & export · Download artwork" });
     expect(publishStep.getAttribute("href")).toBe("/studio/publish");
     const publishNote = document.getElementById(publishStep.getAttribute("aria-describedby") ?? "");
     expect(publishNote?.textContent).toContain("Preparing files does not publish them externally");
@@ -460,7 +460,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(screen.queryByRole("navigation", { name: "다른 시작 화면" })).toBeNull();
     expect(screen.queryByRole("region", { name: "다른 방법으로 시작 · 기획, 콘티, 템플릿, 파일" })).toBeNull();
     expect(screen.getByRole("link", { name: "작품 시작으로 돌아가기" }).getAttribute("href")).toBe("/create?from=home#start");
-    const publishLink = screen.getByRole("link", { name: /회차 게시 설정 열기/ });
+    const publishLink = screen.getByRole("link", { name: /원고 파일로 받기/ });
     expect(document.getElementById(publishLink.getAttribute("aria-describedby") ?? "")?.textContent)
       .toContain("파일 준비만으로 외부에 게시되지 않아요");
   });

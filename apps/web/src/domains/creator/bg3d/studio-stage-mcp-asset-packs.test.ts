@@ -26,10 +26,10 @@ function resolveRepoRoot(): string {
 describe("studio-stage-mcp-asset-packs", () => {
   const repoRoot = resolveRepoRoot();
 
-  it("verifies all 12 Tripo stage sets and 27 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
-    expect(STUDIO_STAGE_TRIPO_SET_PACK).toHaveLength(12);
-    expect(STUDIO_STAGE_TRIPO_SET_EXTRAS).toHaveLength(6);
-    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(27);
+  it("verifies all 16 Tripo stage sets and 30 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
+    expect(STUDIO_STAGE_TRIPO_SET_PACK).toHaveLength(16);
+    expect(STUDIO_STAGE_TRIPO_SET_EXTRAS).toHaveLength(10);
+    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(30);
 
     const tripoTaskIds = new Set<string>();
     const tripoModelIds = new Set<string>();
@@ -59,7 +59,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
   });
 
-  it("attaches humanoid/surface/floor socket bindings to all 27 Meshy props and deduplicates genre starter bundles with zero orphan props", () => {
+  it("attaches humanoid/surface/floor socket bindings to all 30 Meshy props and deduplicates genre starter bundles with zero orphan props", () => {
     const taskIds = new Set<string>();
     for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
       expect(prop.meshyTaskId).toMatch(/^[0-9a-f-]{36}$/);
@@ -70,7 +70,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
     expect(taskIds.size).toBe(STUDIO_STAGE_MESHY_PROP_PACK.length);
 
-    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(18);
+    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(22);
     const bundledIds = new Set(STUDIO_STAGE_GENRE_STARTER_BUNDLES.flatMap((bundle) => bundle.assetIds));
     for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
       expect(bundledIds.has(prop.id)).toBe(true);
@@ -304,6 +304,59 @@ describe("studio-stage-mcp-asset-packs", () => {
     expect(koreanPropsBudget.selectedCount).toBe(3);
     expect(koreanPropsBudget.totalTriangles).toBe(42_823);
     expect(koreanPropsBudget.grade).toBe("optimal");
+
+    const idolStagePlan = resolveGenreStarterBundleSpawnPlan("kpop-idol-comeback-stage", []);
+    expect(idolStagePlan.map((item) => item.id)).toEqual([
+      "tripo-stage-idol-broadcast-stage",
+      "meshy-prop-idol-wireless-mic",
+      "meshy-prop-smartphone-tripod",
+      "meshy-prop-electric-guitar",
+    ]);
+
+    const pcBangPlan = resolveGenreStarterBundleSpawnPlan("esports-pc-bang-duel", [
+      "meshy-prop-handheld-smartphone",
+    ]);
+    expect(pcBangPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-korean-pc-bang-booth",
+      "meshy-prop-gaming-headset",
+      "meshy-prop-iced-coffee-cup",
+    ]);
+
+    const joseonPlan = resolveGenreStarterBundleSpawnPlan("joseon-royal-audience", []);
+    expect(joseonPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-joseon-palace-throne",
+      "meshy-prop-hanok-tea-tray",
+      "meshy-prop-murim-jade-scroll",
+      "meshy-prop-fantasy-lantern",
+    ]);
+
+    const penthousePlan = resolveGenreStarterBundleSpawnPlan("chaebol-penthouse-contract", [
+      "meshy-prop-open-laptop",
+    ]);
+    expect(penthousePlan.map((item) => item.id)).toEqual([
+      "tripo-stage-chaebol-penthouse-lounge",
+      "meshy-prop-executive-contract-folio",
+      "meshy-prop-atelier-desk-lamp",
+    ]);
+
+    const newKoreanStagesBudget = evaluateStudioStageMcpPackBudget([
+      "tripo-stage-idol-broadcast-stage",
+      "tripo-stage-joseon-palace-throne",
+      "tripo-stage-korean-pc-bang-booth",
+      "tripo-stage-chaebol-penthouse-lounge",
+    ]);
+    expect(newKoreanStagesBudget.selectedCount).toBe(4);
+    expect(newKoreanStagesBudget.totalTriangles).toBe(67_171);
+    expect(newKoreanStagesBudget.grade).toBe("optimal");
+
+    const newHeroPropsBudget = evaluateStudioStageMcpPackBudget([
+      "meshy-prop-idol-wireless-mic",
+      "meshy-prop-gaming-headset",
+      "meshy-prop-executive-contract-folio",
+    ]);
+    expect(newHeroPropsBudget.selectedCount).toBe(3);
+    expect(newHeroPropsBudget.totalTriangles).toBe(40_067);
+    expect(newHeroPropsBudget.grade).toBe("optimal");
 
     expect(resolveGenreStarterBundleSpawnPlan("unknown-bundle", [])).toEqual([]);
   });

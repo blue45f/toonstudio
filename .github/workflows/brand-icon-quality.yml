@@ -14,6 +14,7 @@ on:
       - "apps/web/public/brand/spectrum-ribbon-v2/**"
       - "apps/web/public/brand/jewel-atelier-v1/**"
       - "apps/web/src/shared/lib/__tests__/pwa-manifest.test.ts"
+      - "apps/web/src/shared/lib/product-identity.ts"
       - "scripts/*brand-icons*"
       - ".github/workflows/brand-icon-quality.yml"
   schedule:

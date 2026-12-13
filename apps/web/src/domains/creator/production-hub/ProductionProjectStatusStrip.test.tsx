@@ -81,7 +81,7 @@ describe("ProductionProjectStatusStrip", () => {
     expect(screen.getByText("아직 등록된 작업이 없어요")).toBeTruthy();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByText(/급한 일이 없/)).toBeNull();
-    expect(screen.getByRole("link", { name: /공정 보드에서 시작하기/ }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: /제작 보드에서 시작하기/ }).getAttribute("href"))
       .toBe(productionSurfacePath(aggregate.projectId, "production"));
   });
 });

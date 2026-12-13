@@ -393,4 +393,59 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
       "meshy-prop-electric-guitar",
     ]);
   });
+
+  it("renders K-pop, esports, Joseon palace, and chaebol penthouse stages and socketed hero props with deduplicated bundle spawning", async () => {
+    const onNotice = vi.fn();
+    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
+
+    render(
+      <StudioUnifiedStageBuildSection
+        h={{ addSceneTemplate: () => true }}
+        busy={false}
+        onNotice={onNotice}
+        onSpawnProp={onSpawnProp}
+        onOpenFilePicker={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("unified-tripo-item-tripo-stage-idol-broadcast-stage").textContent).toContain(
+      "아이돌 음악방송 LED 무대",
+    );
+    expect(screen.getByTestId("unified-tripo-item-tripo-stage-joseon-palace-throne").textContent).toContain(
+      "조선 궁궐 어좌·일월오봉도",
+    );
+    expect(screen.getByTestId("unified-tripo-item-tripo-stage-korean-pc-bang-booth").textContent).toContain(
+      "한국 PC방 듀얼 게이밍 부스",
+    );
+    expect(screen.getByTestId("unified-tripo-item-tripo-stage-chaebol-penthouse-lounge").textContent).toContain(
+      "서울 재벌 펜트하우스 라운지",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-idol-wireless-mic").textContent).toContain(
+      "오른손 무대 마이크 파지",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-gaming-headset").textContent).toContain(
+      "머리 게이밍 헤드셋 착용",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-executive-contract-folio").textContent).toContain(
+      "집무 테이블 계약서 스냅",
+    );
+
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-kpop-idol-comeback-stage"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
+    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
+      "tripo-stage-idol-broadcast-stage",
+      "meshy-prop-idol-wireless-mic",
+      "meshy-prop-smartphone-tripod",
+      "meshy-prop-electric-guitar",
+    ]);
+
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-esports-pc-bang-duel"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("8종 배치"));
+    expect(onSpawnProp.mock.calls.slice(4).map((call) => call[0].id)).toEqual([
+      "tripo-stage-korean-pc-bang-booth",
+      "meshy-prop-gaming-headset",
+      "meshy-prop-iced-coffee-cup",
+      "meshy-prop-handheld-smartphone",
+    ]);
+  });
 });

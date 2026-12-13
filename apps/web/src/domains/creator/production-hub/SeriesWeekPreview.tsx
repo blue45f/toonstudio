@@ -3,6 +3,7 @@ import type { ProductionProjectAggregate } from "@toonstudio/core/production";
 import { Link } from "react-router-dom";
 import { useId, useState } from "react";
 
+import { nightMailScene } from "@/shared/components/site-experience/night-mail-art";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useSaveData } from "@/shared/lib/use-save-data";
 
@@ -30,28 +31,38 @@ const EPISODES = [
 const TEAM_LESSONS = [
   {
     id: "first", episode: "episode-11", icon: CheckCheck,
-    ko: ["11화", "공개", "공개 전 점검", "지난 화에서 원고와 크레딧을 어떻게 확인했는지 살펴보세요."],
+    ko: ["11화", "공개", "공개 전 점검", "원고와 참여자 이름을 모두 확인했는지 살펴보세요."],
     en: ["Ep 11", "Release", "Final checks", "See how the team checked the pages and credits before release."],
   },
   {
     id: "current", episode: "episode-12", icon: MessageSquareText,
     ko: ["12화", "작화", "돌아온 봉투", "봉투의 문양이 잘 보이나요? 고칠 곳에 핀을 꽂고 의견을 남겨 보세요."],
-    en: ["Ep 12", "Art", "The returned envelope", "Can you see the seal? Pin a note where the art needs work."],
+    en: ["Ep 12", "Art", "The returned envelope", "Can you see the seal? Pin a note to the panel that needs a change."],
   },
   {
     id: "next", episode: "episode-13", icon: BookOpen,
-    ko: ["13화", "대본", "보낸 적 없는 편지", "해온에게 편지를 보낸 사람은 누구일까요? 다음 화 대본을 살펴보세요."],
-    en: ["Ep 13", "Script", "The unsent letter", "Who sent Haeon the letter? Look at the script for the next episode."],
+    ko: ["13화", "대본", "보낸 적 없는 편지", "봉투 안쪽에 잉크가 번져요. 다음 화의 첫 장면을 읽어 보세요."],
+    en: ["Ep 13", "Script", "The unsent letter", "Ink spreads inside the envelope. Read the opening of the next episode."],
   },
 ] as const;
 
 type DemoSeries = Pick<ProductionProjectAggregate, "projectId" | "coverImageUrl" | "title" | "episodes">;
 
 /** 소개는 항구 이야기로, 연재 실습은 예시 팀의 회차로 안내한다. 실제 작품을 이곳에 섞지 않는다. */
-export function SeriesWeekPreview({ demo }: { readonly demo?: DemoSeries }) {
+interface SeriesWeekPreviewProps {
+  readonly demo?: DemoSeries;
+  readonly sampleEpisode?: string | null;
+  readonly onSampleEpisode?: (episode: (typeof TEAM_LESSONS)[number]["episode"]) => void;
+}
+
+export function SeriesWeekPreview({ demo, sampleEpisode, onSampleEpisode }: SeriesWeekPreviewProps) {
   const bt = useBilingual("SeriesWeekPreview");
   const team = demo?.projectId === "sample-project" ? demo : null;
-  const [selected, setSelected] = useState<(typeof EPISODES)[number]["id"]>("current");
+  const [page, setPage] = useState<(typeof EPISODES)[number]["id"]>("current");
+  // 공개 실습 회차만 주소에서 읽는다. 팀 원고 번호나 다른 게시물의 선택과 섞지 않는다.
+  const selected = team && onSampleEpisode
+    ? TEAM_LESSONS.find((entry) => entry.episode === sampleEpisode)?.id ?? "current"
+    : page;
   const entries = team ? TEAM_LESSONS : EPISODES;
   const active = entries.find((item) => item.id === selected) ?? entries[1];
   const [missing, setMissing] = useState<ReadonlySet<string>>(() => new Set());
@@ -60,7 +71,9 @@ export function SeriesWeekPreview({ demo }: { readonly demo?: DemoSeries }) {
   const detail = useId();
   const episodeId = "episode" in active ? active.episode : null;
   const canOpen = team && episodeId && team.episodes.some((item) => item.episodeId === episodeId);
-  const image = "art" in active ? `/brand/ink-tide/${active.art}-small.jpg` : team?.coverImageUrl;
+  const scene = team && episodeId ? nightMailScene(episodeId) : undefined;
+  const selectedScene = scene && !missing.has(scene.src) ? scene : undefined;
+  const image = "art" in active ? `/brand/ink-tide/${active.art}-small.jpg` : selectedScene?.src ?? team?.coverImageUrl;
   const Mark = active.icon;
   const showArt = !saveData && image && !missing.has(image);
   return (
@@ -75,8 +88,8 @@ export function SeriesWeekPreview({ demo }: { readonly demo?: DemoSeries }) {
             key={image}
             src={image}
             alt=""
-            width={768}
-            height={team ? 1024 : 512}
+            width={selectedScene?.width ?? 768}
+            height={selectedScene?.height ?? (team ? 1024 : 512)}
             loading="lazy"
             decoding="async"
             draggable={false}
@@ -91,7 +104,10 @@ export function SeriesWeekPreview({ demo }: { readonly demo?: DemoSeries }) {
             key={episode.id}
             aria-pressed={episode.id === selected}
             aria-controls={detail}
-            onClick={() => setSelected(episode.id)}
+            onClick={() => {
+              if (team && onSampleEpisode && "episode" in episode) onSampleEpisode(episode.episode);
+              else setPage(episode.id);
+            }}
           >
             <strong>{bt(episode.ko[0], episode.en[0])}</strong>
             <span>{bt(episode.ko[1], episode.en[1])}</span>

@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { WEBTOON_STAGES, type WebtoonStageId } from "@/shared/navigation/webtoon-stages";
 import type { FootageClip } from "@/shared/components/manuscript/footage/footage-types";
 import type { WorkflowVisual } from "@/shared/components/site-experience/workflow-illustration";
 
@@ -16,7 +17,7 @@ import type { WorkflowVisual } from "@/shared/components/site-experience/workflo
  * 웹툰 제작 일곱 단계(/about/workflow). 각 단계는 실제 작업공간 한 곳으로 이어지고,
  * 단계의 결과물이 다음 담당자와 다음 작업공간의 입력이 된다.
  */
-export type WorkflowStageId = "plan" | "world" | "script" | "art" | "review" | "save" | "release";
+export type WorkflowStageId = WebtoonStageId;
 
 interface WorkflowStageCopy {
   /** 탭에 들어가는 짧은 이름. */
@@ -41,10 +42,10 @@ export const WORKFLOW_STAGES = [
   {
     id: "plan",
     icon: BookOpen,
-    art: "plan",
-    href: "/story-lab",
+    art: WEBTOON_STAGES.plan.art,
+    href: WEBTOON_STAGES.plan.href,
     ko: {
-      tab: "기획",
+      tab: WEBTOON_STAGES.plan.ko,
       title: "작품 기획",
       summary: "주인공에게 무슨 일이 생기나요?",
       body: "‘마감 직전, 갈매기가 작가의 원고를 물고 달아난다.’ 이렇게 한 줄로 시작해 보세요. 이번 화가 끝날 때 주인공이 어떤 선택을 할지도 적어 둡니다.",
@@ -52,7 +53,7 @@ export const WORKFLOW_STAGES = [
       outputs: ["로그라인", "시놉시스", "에피소드 목표"],
     },
     en: {
-      tab: "Plan",
+      tab: WEBTOON_STAGES.plan.en,
       title: "Plan the work",
       summary: "What happens to your main character?",
       body: "Try one line. “Just before the deadline, a gull steals an artist’s page.” Then jot down the choice your character will face by the last panel.",
@@ -63,10 +64,10 @@ export const WORKFLOW_STAGES = [
   {
     id: "world",
     icon: UsersRound,
-    art: "assets",
-    href: "/studio/assets/characters/new",
+    art: WEBTOON_STAGES.world.art,
+    href: WEBTOON_STAGES.world.href,
     ko: {
-      tab: "캐릭터·세계",
+      tab: WEBTOON_STAGES.world.ko,
       title: "캐릭터와 세계 설정",
       summary: "다른 컷에서도 같은 인물로 보일까요?",
       body: "작가의 주황색 바람막이처럼 눈에 띄는 특징을 정해 보세요. 자주 등장하는 인물의 표정과 의상, 장소와 소품을 그려 두면 다음 화에서도 참고할 수 있어요.",
@@ -74,7 +75,7 @@ export const WORKFLOW_STAGES = [
       outputs: ["캐릭터 시트", "관계와 설정", "장소·소품 기준"],
     },
     en: {
-      tab: "Cast & world",
+      tab: WEBTOON_STAGES.world.en,
       title: "Define characters and world",
       summary: "Will readers recognize the character in every panel?",
       body: "Pick a detail like the artist’s orange jacket. Keep sketches of recurring expressions, outfits, places and objects for the next episode.",
@@ -85,10 +86,10 @@ export const WORKFLOW_STAGES = [
   {
     id: "script",
     icon: FileText,
-    art: "storyboard",
-    href: "/studio/comic",
+    art: WEBTOON_STAGES.script.art,
+    href: WEBTOON_STAGES.script.href,
     ko: {
-      tab: "대본·콘티",
+      tab: WEBTOON_STAGES.script.ko,
       title: "대본과 콘티",
       summary: "독자의 손이 어디에서 멈추면 좋을까요?",
       body: "달리는 발, 놀란 눈, 갈매기 부리의 원고. 세 컷을 세로로 놓고 ‘내 원고!’가 어느 순간에 보이면 좋을지 살펴보세요.",
@@ -96,7 +97,7 @@ export const WORKFLOW_STAGES = [
       outputs: ["장면 대본", "컷 구성", "스크롤 리듬"],
     },
     en: {
-      tab: "Script & board",
+      tab: WEBTOON_STAGES.script.en,
       title: "Write the script and storyboard",
       summary: "Where should readers pause as they scroll?",
       body: "Running feet, startled eyes, a page in a gull’s beak. Stack three panels and try different places for the “My page!” balloon.",
@@ -107,10 +108,10 @@ export const WORKFLOW_STAGES = [
   {
     id: "art",
     icon: Palette,
-    art: "create",
-    href: "/create",
+    art: WEBTOON_STAGES.art.art,
+    href: WEBTOON_STAGES.art.href,
     ko: {
-      tab: "작화",
+      tab: WEBTOON_STAGES.art.ko,
       title: "러프, 선화, 채색",
       summary: "먼저 크게 그릴 장면을 정해요.",
       body: "러프로 구도를 잡고 선과 색을 입혀요. 배경과 말풍선을 다른 레이어에 두면 대사나 컷의 크기를 바꾸기 쉬워요.",
@@ -118,7 +119,7 @@ export const WORKFLOW_STAGES = [
       outputs: ["러프", "선화·채색", "배경·말풍선"],
     },
     en: {
-      tab: "Art",
+      tab: WEBTOON_STAGES.art.en,
       title: "Rough, ink and color",
       summary: "Choose the moment that deserves a bigger panel.",
       body: "Sketch the composition, then add ink and color. Keep backgrounds and balloons on separate layers so you can resize a panel or revise the dialogue.",
@@ -129,10 +130,10 @@ export const WORKFLOW_STAGES = [
   {
     id: "review",
     icon: MessageSquare,
-    art: "review",
-    href: "/production/projects/sample-project/review",
+    art: WEBTOON_STAGES.review.art,
+    href: WEBTOON_STAGES.review.href,
     ko: {
-      tab: "검수·협업",
+      tab: WEBTOON_STAGES.review.ko,
       title: "검수와 협업",
       summary: "어느 컷을 어떻게 고칠지 함께 짚어요.",
       body: "‘마지막 컷에서 원고를 조금 더 크게.’ 이렇게 원고 위에 의견을 남기고 누가 수정할지 정해요. 고친 뒤에는 같은 컷에서 다시 확인해요.",
@@ -140,7 +141,7 @@ export const WORKFLOW_STAGES = [
       outputs: ["검수 의견", "수정 상태", "담당자 전달"],
     },
     en: {
-      tab: "Review",
+      tab: WEBTOON_STAGES.review.en,
       title: "Review and collaborate",
       summary: "Which panel needs a change?",
       body: "Leave a note on the page, such as “Make the paper a little bigger in the last panel.” Choose who will revise it and check the same panel together afterwards.",
@@ -151,10 +152,10 @@ export const WORKFLOW_STAGES = [
   {
     id: "save",
     icon: Save,
-    art: "recovery",
-    href: "/studio/publish",
+    art: WEBTOON_STAGES.save.art,
+    href: WEBTOON_STAGES.save.href,
     ko: {
-      tab: "저장·내보내기",
+      tab: WEBTOON_STAGES.save.ko,
       title: "저장과 내보내기",
       summary: "휴대폰에서 독자처럼 한 번 읽어 보세요.",
       body: "원고를 저장하고 말풍선이 잘리는 곳은 없는지, 컷 사이 간격은 편한지 살펴보세요. 올릴 곳에 맞춰 크기와 형식을 고른 뒤 파일로 내보내요.",
@@ -162,7 +163,7 @@ export const WORKFLOW_STAGES = [
       outputs: ["프로젝트 저장", "복구 지점", "내보내기 파일"],
     },
     en: {
-      tab: "Save & export",
+      tab: WEBTOON_STAGES.save.en,
       title: "Save and export",
       summary: "Read the episode on a phone, as your readers will.",
       body: "Save your work, then look for clipped balloons and awkward gaps. Choose the size and format for your platform before exporting the files.",
@@ -173,10 +174,10 @@ export const WORKFLOW_STAGES = [
   {
     id: "release",
     icon: CalendarDays,
-    art: "publish",
-    href: "/production",
+    art: WEBTOON_STAGES.release.art,
+    href: WEBTOON_STAGES.release.href,
     ko: {
-      tab: "연재 관리",
+      tab: WEBTOON_STAGES.release.ko,
       title: "연재 관리",
       summary: "이번 화를 마쳤다면, 다음 화 마감은 언제인가요?",
       body: "회차별로 마감과 담당자를 정하고 남은 수정 요청을 확인해요. 이번 주에 검수할 원고와 다음 주에 시작할 콘티를 한곳에서 볼 수 있어요.",
@@ -184,7 +185,7 @@ export const WORKFLOW_STAGES = [
       outputs: ["회차별 마감", "담당자", "수정 요청"],
     },
     en: {
-      tab: "Series",
+      tab: WEBTOON_STAGES.release.en,
       title: "Manage your series",
       summary: "When is the next episode due?",
       body: "Set deadlines, choose who will work on each episode and check open revisions. See this week’s review and next week’s storyboard together.",

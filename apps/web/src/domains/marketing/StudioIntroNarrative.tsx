@@ -28,13 +28,13 @@ interface FlowStep {
 const FLOW_STEPS: readonly FlowStep[] = [
   {
     id: "plan", href: "/story-lab",
-    ko: { title: "기획·대본", body: "마감 직전, 갈매기가 작가의 원고를 물고 달아나요.", action: "이야기 구상하기" },
+    ko: { title: "기획·대본", body: "마감 직전, 갈매기가 원고를 물고 달아나요.", action: "이야기 구상하기" },
     en: { title: "Plan and script", body: "Just before the deadline, a gull steals the artist’s page.", action: "Plan a story" },
   },
   {
     id: "storyboard", href: "/create?intent=my-story",
-    ko: { title: "콘티", body: "달리는 발, 놀란 눈, 날아가는 원고를 세 컷으로 나눠요.", action: "콘티 시작하기" },
-    en: { title: "Storyboard", body: "Three panels. Running feet, startled eyes, a page in flight.", action: "Start a storyboard" },
+    ko: { title: "콘티", body: "“내 원고!” 달리는 발, 놀란 눈, 날아가는 종이를 세 컷에 담아요.", action: "콘티 시작하기" },
+    en: { title: "Storyboard", body: "“My pages!” Running feet, wide eyes and a page in flight.", action: "Start a storyboard" },
   },
   {
     id: "create", href: "/studio",
@@ -43,18 +43,18 @@ const FLOW_STEPS: readonly FlowStep[] = [
   },
   {
     id: "review", href: "/production/projects/sample-project/review",
-    ko: { title: "팀 검수", body: "‘원고가 더 잘 보이게.’ 마지막 컷에 표시를 남겨요.", action: "검수 예시 보기" },
-    en: { title: "Team review", body: "Mark the last panel with a note. “Make the page easier to see.”", action: "Try sample review" },
+    ko: { title: "팀 검수", body: "“조금 더 크게!” 마지막 컷의 원고에 동그라미를 쳐요.", action: "검수 예시 보기" },
+    en: { title: "Team review", body: "“A bit bigger!” Circle the page in the last panel.", action: "Try sample review" },
   },
   {
     id: "publish", href: "/studio/publish",
-    ko: { title: "내보내기", body: "휴대폰 화면에서 원고가 잘 보이면 파일로 저장해요.", action: "검수·내보내기 열기" },
+    ko: { title: "내보내기", body: "휴대폰에서 마지막 컷까지 읽어 보고 파일로 저장해요.", action: "검수·내보내기 열기" },
     en: { title: "Export", body: "Check the last panel on a phone, then save the episode as a file.", action: "Review and export" },
   },
   {
     id: "collaborate", href: "/production",
-    ko: { title: "다음 화", body: "이번 화 검수를 마쳤어요. 다음 화 마감은 금요일이에요.", action: "연재 관리 열기" },
-    en: { title: "Next episode", body: "This episode has passed review. The next one is due Friday.", action: "Manage series" },
+    ko: { title: "다음 화", body: "원고를 되찾았어요. 2화 마감은 금요일!", action: "연재 관리 열기" },
+    en: { title: "Next episode", body: "The page is back. Episode 2 is due Friday!", action: "Manage series" },
   },
 ];
 
@@ -91,7 +91,7 @@ export function StudioIntroHeroStage({
   );
 }
 
-/** 제작 흐름 6단계. 단계마다 할 일 한 줄과 여는 화면 하나. 순서는 목록(ol)이 말한다. */
+/** 여섯 컷짜리 예시 웹툰. 각 장면에서 그 장면을 만드는 도구로 이동한다. */
 export function StudioIntroFlow() {
   const bi = useBilingualLocalizer(SCOPE);
   const { motionAllowed, saveData } = useAtelierMotion({ honorDefaultCalm: false });
@@ -100,7 +100,7 @@ export function StudioIntroFlow() {
       <IntroSectionHeading
         id="creator-process-title"
         title={bi("갈매기가 훔친 원고", "The Gull and the Missing Page")}
-        body={bi("한 줄짜리 이야기가 연재작이 되는 과정을 여섯 컷으로 따라가 보세요.", "Follow one idea through six panels, from a single line to an ongoing series.")}
+        body={bi("여섯 컷을 읽고, 따라 해 보고 싶은 장면을 고르세요.", "Read the six panels and pick a scene you’d like to try.")}
       />
       <ol className="studio-strip" data-motion-enabled={motionAllowed && !saveData}>
         {FLOW_STEPS.map((step, index) => {
@@ -144,8 +144,8 @@ export function StudioIntroBridge() {
     <section id="creator-bridge" className="cf-shell mt-14 sm:mt-20" aria-labelledby="creator-bridge-title">
       <IntroSectionHeading
         id="creator-bridge-title"
-        title={bi("원고를 펼치면 무엇이 보일까요?", "What’s on the drawing desk?")}
-        body={bi("작업실 그림에서 번호를 고르면 그 도구로 이동해요.", "Choose a number on the studio illustration to open the tool.")}
+        title={bi("작업실 바로가기", "Open a tool")}
+        body={bi("그림에서 번호를 누르면 도구가 열려요.", "Select a number in the drawing to open a tool.")}
       />
       <div className="mt-6">
         <StudioIntroProof />
@@ -171,7 +171,7 @@ export function StudioIntroClosing() {
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <IntroPrimaryLink href="/create">{bi("새 작품 시작하기", "Start a new work")}</IntroPrimaryLink>
-          <IntroSecondaryLink href="/production/projects/sample-project/overview">{bi("샘플 제작 흐름 보기", "See a sample workflow")}</IntroSecondaryLink>
+          <IntroSecondaryLink href="/production/projects/sample-project/overview">{bi("예시 팀의 연재 현황 보기", "Explore a sample series")}</IntroSecondaryLink>
         </div>
       </div>
     </section>

@@ -35,21 +35,21 @@ const ROUTES: Readonly<Record<string, WorkspaceTaskRoute>> = {
   "/discover": { ...task("작품 찾기", "Discover works", "공개 작품을 찾아보고 다음 작업의 영감을 얻으세요.", "Explore public works for inspiration."), section: "explore" },
   "/ranking": { ...task("작품 랭킹", "Rankings", "출처와 기준을 함께 확인하세요.", "Check the sources and ranking criteria."), section: "explore" },
   "/showcase": { ...task("창작 작품", "Showcase", "공개된 창작 작품과 제작 과정을 살펴보세요.", "Explore published work and creative processes."), section: "explore" },
-  "/market": { ...task("소재 찾기", "Find materials", "사용 조건과 호환성을 확인하고 소재를 선택하세요.", "Review usage terms and compatibility."), section: "explore" },
+  "/market": { ...task("소재 마켓", "Asset market", "가격과 사용 조건, 파일 형식을 확인하세요.", "Check price, usage terms and file format."), section: "explore" },
   // 새 프로젝트는 시작 방법(/create)에서 들어온다 — 머리 ←와 본문의 '시작 방법' 링크가 같은 곳을 가리킨다.
   "/studio/new": focusedTask("새 프로젝트", "New project", "종류와 시작 형식을 고르고 바로 제작하세요.", "Choose a format and start creating.",
     { href: "/create", labelKo: "시작 방법", labelEn: "Start options" }),
   "/studio/import": focusedTask("파일 가져오기", "Import files", "원본을 보존하고 지원 범위를 확인한 뒤 가져와요.", "Keep the source and review compatibility before importing."),
   "/studio/templates": focusedTask("시작 템플릿", "Templates", "만들려는 작업에 맞는 시작 형식을 선택하세요.", "Choose a starting format for your work."),
   "/studio/assets": task("소재와 사용 조건", "Materials and usage terms", "필요한 소재를 찾고 현재 작업에 연결하세요.", "Find materials and connect them to your work."),
-  "/studio/projects": task("내 제작 작업", "My production tasks", "현재 프로젝트의 할 일과 검수 상태를 확인하세요.", "Review tasks and review status for the current project."),
+  "/studio/projects": task("원고 협업", "Draft collaboration", "맡은 회차와 남은 수정 요청을 확인하세요.", "Check assigned episodes and remaining revisions."),
   "/studio/review": task("검수와 수정", "Review and corrections", "어떤 버전을 확인하는지 살펴보고 의견을 남기세요.", "Check the target version before leaving feedback."),
-  "/studio/versions": task("변경 기록", "Version history", "원고 버전과 제작 운영 체크포인트를 구분해요.", "Artwork versions and production checkpoints are separate."),
-  "/studio/present": task("발표 준비", "Presentation", "선택한 작업의 내용을 정리하고 발표하세요.", "Prepare and present the selected work."),
+  "/studio/versions": task("변경 기록", "Version history", "저장 시점별로 원고를 비교해 보세요.", "Compare versions by save time."),
+  "/studio/present": task("발표 준비", "Presentation", "작품을 소개할 줄거리와 대표 장면을 고르세요.", "Choose a synopsis and key scenes for your pitch."),
   "/studio/share": task("공유 관리", "Sharing", "공유할 대상과 권한·만료 조건을 확인하세요.", "Check recipients, access and expiration."),
   "/studio/jobs": task("처리 중 작업", "Processing jobs", "완료·대기·실패를 확인하고 결과를 검토하세요.", "Check pending, completed and failed jobs."),
-  "/studio/ai-settings": task("AI 사용 설정", "AI settings", "제공자와 데이터 전송·사용량 조건을 확인하세요.", "Review providers, data transfer and usage."),
-  "/production": task("연재 관리", "Manage series", "회차별 마감과 담당자, 수정 요청을 확인하세요.", "Check deadlines, assignments and revisions by episode."),
+  "/studio/ai-settings": task("AI 사용 설정", "AI settings", "도구별로 전송할 자료와 비용을 확인하세요.", "Check what each tool sends and what it costs."),
+  "/production": task("연재 관리", "Manage series", "이번 화에 남은 일을 나누고 다음 화 마감을 정하세요.", "Divide the remaining work and set the next episode’s deadline."),
   "/production/projects": task("제작 프로젝트", "Production projects", "작업할 프로젝트를 선택하세요.", "Choose a production project."),
 };
 const PROJECT_SECTIONS: Readonly<Record<string, WorkspaceTaskRoute>> = {
@@ -58,7 +58,7 @@ const PROJECT_SECTIONS: Readonly<Record<string, WorkspaceTaskRoute>> = {
   production: focusedTask("제작", "Production", "회차와 제작 단계의 담당·기한을 확인하세요.", "Review episode stages, assignments and due dates."),
   assets: { ...ROUTES["/studio/assets"]!, chrome: "focused" },
   review: { ...ROUTES["/studio/review"]!, chrome: "focused" },
-  export: focusedTask("배포", "Delivery", "대상 버전과 승인·출력 조건을 확인하세요.", "Check the target version, approval and output settings."),
+  export: focusedTask("내보내기", "Export", "원고 순서와 규격을 확인하고 파일로 받으세요.", "Check page order and size before downloading."),
   settings: focusedTask("프로젝트 설정", "Project settings", "선택한 프로젝트의 설정과 저장 상태를 관리해요.", "Manage settings and storage for the selected project."),
 };
 

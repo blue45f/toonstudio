@@ -26,14 +26,14 @@ export const SITE_ART_LINKS: Readonly<Record<SiteArtCardId, Actions>> = {
     { id: "recipe", ctaLabel: { ko: "내 정보", en: "My page" }, ctaHref: "/my" },
   ],
   "nb-create-canvas": [
-    { id: "curation", ctaLabel: { ko: "간단한 캔버스", en: "Simple canvas" }, ctaHref: "/studio?uiMode=simple" },
+    { id: "curation", ctaLabel: { ko: "바로 그리기", en: "Start drawing" }, ctaHref: "/create" },
     { id: "workflow", ctaLabel: { ko: "내 작업", en: "My work" }, ctaHref: "/studio" },
     { id: "recipe", ctaLabel: { ko: "3D 배경", en: "3D backgrounds" }, ctaHref: "/studio/3d" },
   ],
   "nb-planning-storylab": [
     { id: "curation", ctaLabel: { ko: "이야기 정리하기", en: "Plan a story" }, ctaHref: "/story-lab" },
     { id: "workflow", ctaLabel: { ko: "콘티 그리기", en: "Draw a storyboard" }, ctaHref: "/studio/new?lane=storyboard&start=storyboard" },
-    { id: "recipe", ctaLabel: { ko: "제작 관리", en: "Production" }, ctaHref: "/production" },
+    { id: "recipe", ctaLabel: { ko: "연재 관리", en: "Manage series" }, ctaHref: "/production" },
   ],
   "nb-spatial-stage": [
     { id: "curation", ctaLabel: { ko: "3D 배경", en: "3D backgrounds" }, ctaHref: "/studio/3d" },
@@ -41,9 +41,9 @@ export const SITE_ART_LINKS: Readonly<Record<SiteArtCardId, Actions>> = {
     { id: "recipe", ctaLabel: { ko: "배경 소재", en: "Background assets" }, ctaHref: "/market" },
   ],
   "nb-production-control": [
-    { id: "curation", ctaLabel: { ko: "예시 프로젝트 보기", en: "See a sample project" }, ctaHref: "/production/projects/sample-project/overview" },
-    { id: "workflow", ctaLabel: { ko: "회차 비교 검수", en: "Compare episodes" }, ctaHref: "/production/projects/sample-project/episodes/episode-12?roomView=compare" },
-    { id: "recipe", ctaLabel: { ko: "발행", en: "Publish" }, ctaHref: "/studio/publish" },
+    { id: "curation", ctaLabel: { ko: "예시 작품 둘러보기", en: "Explore the sample series" }, ctaHref: "/production/projects/sample-project/overview" },
+    { id: "workflow", ctaLabel: { ko: "12화 원고 비교", en: "Compare episode 12 drafts" }, ctaHref: "/production/projects/sample-project/episodes/episode-12?roomView=compare" },
+    { id: "recipe", ctaLabel: { ko: "검수·내보내기", en: "Review & export" }, ctaHref: "/studio/publish" },
   ],
   "nb-market-atelier": [
     { id: "curation", ctaLabel: { ko: "소재 고르기", en: "Browse materials" }, ctaHref: "/market/browse" },
@@ -72,7 +72,7 @@ export const SITE_ART_LINKS: Readonly<Record<SiteArtCardId, Actions>> = {
   ],
   "nb-manage-vault": [
     { id: "curation", ctaLabel: { ko: "내 서재", en: "My library" }, ctaHref: "/library" },
-    { id: "workflow", ctaLabel: { ko: "내 작업", en: "My work" }, ctaHref: "/studio/projects" },
+    { id: "workflow", ctaLabel: { ko: "내 작업", en: "My work" }, ctaHref: "/studio" },
     { id: "recipe", ctaLabel: { ko: "설정", en: "Settings" }, ctaHref: "/settings" },
   ],
   "nb-play-fortune": [
@@ -87,89 +87,4 @@ export const SITE_ART_LINKS: Readonly<Record<SiteArtCardId, Actions>> = {
   ],
 };
 
-export function siteArtCardIdForPath(pathname: string): SiteArtCardId {
-  const clean = (pathname.split(/[?#]/, 1)[0] || "/").toLowerCase();
-
-  if (clean === "/" || clean.startsWith("/workflow")) {
-    return "nb-workflow-bridge";
-  }
-  if (clean.startsWith("/explore") || clean.startsWith("/genres") || clean.startsWith("/search")) {
-    return "nb-explore-spectrum";
-  }
-  if (clean.startsWith("/ranking") || clean.startsWith("/calendar") || clean.startsWith("/schedule")) {
-    return "nb-ranking-constellation";
-  }
-  if (clean.startsWith("/library") || clean.startsWith("/bookmarks") || clean.startsWith("/history")) {
-    return "nb-library-archive";
-  }
-  if (clean.startsWith("/discover") || clean.startsWith("/webtoon") || clean.startsWith("/series")) {
-    return "nb-discover-spotlight";
-  }
-  if (clean.startsWith("/story-lab") || clean.startsWith("/novel") || clean.startsWith("/planning")) {
-    return "nb-planning-storylab";
-  }
-  if (clean.startsWith("/studio/3d") || clean.startsWith("/world") || clean.startsWith("/spatial")) {
-    return "nb-spatial-stage";
-  }
-  if (clean.startsWith("/studio/ai-lab")) {
-    return "nb-create-canvas";
-  }
-  if (
-    clean.startsWith("/production") ||
-    clean.startsWith("/quality") ||
-    clean.startsWith("/ops") ||
-    clean.startsWith("/publish")
-  ) {
-    return "nb-production-control";
-  }
-  if (clean.startsWith("/create") || clean.startsWith("/studio")) {
-    return "nb-create-canvas";
-  }
-  if (clean.startsWith("/market") || clean.startsWith("/asset-fit") || clean.startsWith("/goods")) {
-    return "nb-market-atelier";
-  }
-  if (
-    clean.startsWith("/learn") ||
-    clean.startsWith("/trace") ||
-    clean.startsWith("/academy") ||
-    clean.startsWith("/encyclopedia") ||
-    clean.startsWith("/cliche")
-  ) {
-    return "nb-learn-academy";
-  }
-  if (clean.startsWith("/community") || clean.startsWith("/league") || clean.startsWith("/cafe")) {
-    return "nb-community-plaza";
-  }
-  if (clean.startsWith("/showcase") || clean.startsWith("/collab")) {
-    return "nb-showcase-premiere";
-  }
-  if (
-    clean.startsWith("/devices") ||
-    clean.startsWith("/watch") ||
-    clean.startsWith("/my-space") ||
-    clean.startsWith("/me") ||
-    clean.startsWith("/creator") ||
-    clean.startsWith("/onboarding")
-  ) {
-    return "nb-manage-vault";
-  }
-  if (clean.startsWith("/play") || clean.startsWith("/fortune") || clean.startsWith("/cut-play")) {
-    return "nb-play-fortune";
-  }
-  if (
-    clean.startsWith("/pricing") ||
-    clean.startsWith("/security") ||
-    clean.startsWith("/accessibility") ||
-    clean.startsWith("/trust") ||
-    clean.startsWith("/terms") ||
-    clean.startsWith("/privacy")
-  ) {
-    return "nb-trust-sanctuary";
-  }
-
-  if (clean.startsWith("/admin")) {
-    return "nb-production-control";
-  }
-
-  return "nb-workflow-bridge";
-}
+export { siteArtCardIdForPath } from "./site-art-routes";

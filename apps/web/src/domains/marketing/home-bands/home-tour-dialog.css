@@ -90,6 +90,34 @@
   border-color: var(--folio-action);
   background: var(--folio-action);
 }
+.hb-tour-actions {
+  margin-block-start: .825rem;
+  padding-block-start: .625rem;
+  border-block-start: 1px solid var(--folio-rule);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+}
+.hb-tour-actions a {
+  min-block-size: 2.875rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .9375rem;
+  font-weight: 680;
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  color: var(--folio-ink);
+  scroll-margin-block: 5rem 1rem;
+}
+.hb-tour-actions a.hb-tour-try { color: var(--folio-action); }
+.hb-tour-actions svg { flex: none; }
+.hb-tour-actions a:hover { text-decoration: underline; text-underline-offset: .24em; }
+.hb-tour-actions a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .reference-dashboard .hb-tour p {
   color: var(--folio-muted);
   margin-block: 0.9rem 0;
@@ -114,5 +142,6 @@
   .hb-tour[open] { animation: none; }
 }
 @media (forced-colors: active) {
+  .hb-tour-actions a { color: LinkText; text-decoration: underline; }
   .hb-tour button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }

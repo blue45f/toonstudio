@@ -170,7 +170,7 @@ function formatGoogleAiProPerksLines(perks) {
     `    └ ${googleFlow.noteKo}`,
     `  • AI Studio · Cloud 개발자 크레딧: gcloud CLI ${aiStudioAndCloud.gcloudCliStatus} · GEMINI_API_KEY ${aiStudioAndCloud.envStatus.GEMINI_API_KEY} · ONPOD_API_ENV_GEMINI_TTS_API_KEY ${aiStudioAndCloud.envStatus.ONPOD_API_ENV_GEMINI_TTS_API_KEY} (${aiStudioAndCloud.safetyCutoffPercent}% 안전 차단선)`,
     `    └ ${aiStudioAndCloud.noteKo}`,
-    `  • Google Drive 개인 클라우드 백업 (${googleDriveBackup.envVar}): ${googleDriveBackup.status}`,
+    `  • Google Drive 개인 클라우드 백업 (OAuth · 32B 키): ${googleDriveBackup.status}${googleDriveBackup.reason ? ` (${googleDriveBackup.reason})` : ""}`,
     `    └ ${googleDriveBackup.noteKo}`,
     `  • ${creativePerks.notebookLmPlus.labelKo}: ${creativePerks.notebookLmPlus.noteKo}`,
     `  • ${creativePerks.whisk.labelKo} (${creativePerks.whisk.url}): ${creativePerks.whisk.noteKo}`,

@@ -33,14 +33,14 @@ export const PRODUCTION_SAMPLE_STEPS: readonly SampleStep[] = Object.freeze([
   {
     id: "overview",
     label: { ko: "개요", en: "Overview" },
-    hint: { ko: "진행률과 지금 급한 일", en: "Progress and what's urgent" },
+    hint: { ko: "먼저 끝낼 일", en: "Progress and what's urgent" },
     icon: LayoutDashboard,
     location: "overview",
     href: productionSurfacePath(PRODUCTION_SAMPLE_PROJECT_ID, "overview"),
   },
   {
     id: "board",
-    label: { ko: "공정 보드", en: "Board" },
+    label: { ko: "제작 보드", en: "Board" },
     hint: { ko: "콘티, 선화, 채색 담당과 마감", en: "Owners and due dates per process" },
     icon: Kanban,
     location: "production",
@@ -48,8 +48,8 @@ export const PRODUCTION_SAMPLE_STEPS: readonly SampleStep[] = Object.freeze([
   },
   {
     id: "room",
-    label: { ko: "회차 룸", en: "Episode room" },
-    hint: { ko: "원고 위 핀 코멘트", en: "Pinned comments on pages" },
+    label: { ko: "12화 검수", en: "Review episode 12" },
+    hint: { ko: "고칠 컷에 의견 남기기", en: "Mark a panel for revision" },
     icon: MessageSquareMore,
     location: "episode-room",
     href: productionEpisodeRoomPath(PRODUCTION_SAMPLE_PROJECT_ID, PRODUCTION_SAMPLE_EPISODE_ID),
@@ -65,7 +65,7 @@ export const PRODUCTION_SAMPLE_STEPS: readonly SampleStep[] = Object.freeze([
   {
     id: "review",
     label: { ko: "검수·승인", en: "Review" },
-    hint: { ko: "역할별 승인과 게시 차단", en: "Approvals that gate publishing" },
+    hint: { ko: "공개 전에 받을 승인", en: "Approvals that gate publishing" },
     icon: ClipboardCheck,
     location: "review",
     href: productionSurfacePath(PRODUCTION_SAMPLE_PROJECT_ID, "review"),

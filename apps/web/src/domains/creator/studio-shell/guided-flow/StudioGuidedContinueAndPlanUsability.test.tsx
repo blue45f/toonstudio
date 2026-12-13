@@ -282,7 +282,7 @@ describe("StudioCreateProductionPlanSection · 제작 계획 선택·프리셋·
     );
     expect(screen.getByRole("heading", { name: "대본 잠금 트랙" })).toBeTruthy();
     expect(screen.getByTestId("production-plan-landing-badge").textContent).toContain(
-      "첫 이동 화면: 이야기 기획실",
+      "이야기 기획부터 시작",
     );
     expect(
       within(screen.getByTestId("production-plan-task-preview")).getAllByRole("listitem").length,
@@ -342,7 +342,7 @@ describe("StudioCreateProductionPlanSection · 제작 계획 선택·프리셋·
     fireEvent.click(toggleBtn);
     expect(screen.getByTestId("production-plan-custom-badge").textContent).toBe("직접 조합 중");
     expect(screen.getByTestId("production-plan-landing-badge").textContent).toContain(
-      "제작 공정 보드",
+      "제작 보드",
     );
 
     const materialSelect = screen.getByLabelText("현재 가지고 있는 자료");
@@ -353,7 +353,7 @@ describe("StudioCreateProductionPlanSection · 제작 계획 선택·프리셋·
       target: { value: "studio" },
     });
     expect(screen.getByTestId("production-plan-landing-badge").textContent).toContain(
-      "출고 사전검사",
+      "내보내기 전 확인",
     );
     expect(syncStart).toHaveBeenLastCalledWith("files");
     expect(syncCollab).toHaveBeenLastCalledWith("team");

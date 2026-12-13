@@ -23,7 +23,7 @@ export function ProductionBoardSurface({ aggregate, access, roleLens, executeStr
     : null;
   const roleView = params.get("productionView") === "roles" || (params.has("task") && params.get("productionView") !== "board");
   const views = [
-    { id: "board", label: bt("팀 공정 보드", "Team board"), active: !roleView },
+    { id: "board", label: bt("팀 제작 보드", "Team board"), active: !roleView },
     { id: "roles", label: bt("역할별 작업", "Role workspace"), active: roleView },
   ] as const;
   return (

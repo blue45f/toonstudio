@@ -39,7 +39,37 @@
 .workspace-task-shell details[data-role-journey-bar]>summary:hover{color:var(--color-fg)}
 /* 펼친 공간 안내는 떠 있는 면 하나(불투명 면·선·그림자 하나)로 열려 아래 본문을 밀지 않는다. */
 .workspace-task-shell details[data-role-journey-bar]>[data-role-journey-body]{position:absolute;top:calc(100% + 4px);left:0;z-index:40;width:min(60rem,var(--journey-panel-room,calc(100vw - 24px)));max-height:min(70vh,36rem);overflow:auto;overscroll-behavior:contain;border:1px solid var(--color-line);border-radius:12px;background:var(--color-panel);box-shadow:var(--elevation-2)}
-/* 넓은 화면에서는 5단계가 면 안의 5칸에 다 들어온다(긴 이름은 말줄임, 전체 이름은 title). 공통 여정 규칙의 flex를 이 선택자가 덮는다. */
+/* 바로가기는 작업 순서와 무관하다. 좁은 화면도 다섯 곳을 스크롤 없이 읽는다. */
+@media(max-width:63.999rem){
+  .workspace-task-shell [data-role-journey-bar] ol[data-journey-stage-list]{
+    display:grid;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    overflow:visible;
+    padding-bottom:0;
+    scroll-snap-type:none;
+  }
+  .workspace-task-shell [data-role-journey-bar] ol[data-journey-stage-list]>li{grid-column:span 2;min-width:0}
+  .workspace-task-shell [data-role-journey-bar] ol[data-journey-stage-list]>li:nth-child(n+4){grid-column:span 3}
+  .workspace-task-shell [data-role-journey-bar] ol[data-journey-stage-list] a{
+    width:100%;
+    min-width:0;
+    height:100%;
+    flex-direction:column;
+    justify-content:center;
+    text-align:center;
+    overflow-wrap:anywhere;
+    gap:4px;
+    padding:8px 4px;
+  }
+}
+.workspace-task-shell [data-role-journey-bar] [data-area-icon] svg{
+  transition:transform 150ms ease-out;
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .workspace-task-shell [data-role-journey-bar] a:is(:hover,:focus-visible) [data-area-icon] svg{
+    transform:translateY(-2px) rotate(-5deg);
+  }
+}
 @media(min-width:64rem){
  .workspace-task-shell [data-role-journey-bar] ol[data-journey-stage-list]{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;padding-bottom:0}
  .workspace-task-shell [data-role-journey-bar] ol[data-journey-stage-list]>li{min-width:0}

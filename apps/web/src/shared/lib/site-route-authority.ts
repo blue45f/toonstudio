@@ -227,7 +227,7 @@ export const SITE_ROUTE_AUTHORITIES = Object.freeze([
     directory: true,
   }),
   // /publish는 게시에 필요한 작품 정보를 파일로 준비한다.
-  // 원고 검수·내보내기는 /studio/publish, 회차 일정은 /production에서 다룬다.
+  // 작품 내보내기는 해당 작품에서, 회차 게시는 /studio/publish에서 준비한다.
   route({
     id: "publish-center",
     path: "/publish",
@@ -377,15 +377,15 @@ export const SITE_ROUTE_AUTHORITIES = Object.freeze([
     directory: true,
   }),
   // 게시 정본 선언 (BLUEPRINT §1.2, S1-6): 회차 게시는 이 표면이 정본이다.
-  // /publish(연재 센터)는 연재 운영 뷰로 역할이 고정되며 서로를 상호 링크한다.
+  // /publish는 게시 정보 파일을 준비하고 /production은 팀의 연재 일정을 관리한다.
   route({
     id: "studio-publish",
     path: "/studio/publish",
     titleKey: "route.studioPublish",
     label: { ko: "검수·내보내기", en: "Review & export" },
     description: {
-      ko: "휴대폰에서 읽을 때의 흐름과 연재처 규격을 확인하고 원고 내보내기",
-      en: "Check the mobile reading experience and platform sizes before exporting pages",
+      ko: "작품별 원고 파일 받기와 회차 게시 설정",
+      en: "Download files for a work or choose episode publishing settings",
     },
     purpose: "create",
     access: "project",

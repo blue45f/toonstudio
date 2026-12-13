@@ -40,23 +40,32 @@ describe("webtoon production collaboration UI", () => {
     expect(week.textContent).toContain("밤의 우편배달부");
     expect(week.textContent).not.toContain("갈매기가 훔친 원고");
     expect(within(week).getByRole("button", { name: /12화/u }).getAttribute("aria-pressed")).toBe("true");
+    const cover = week.querySelector("img")?.getAttribute("src");
+    expect(cover).toBeTruthy();
     for (const [number, title] of [[12, "돌아온 봉투"], [13, "보낸 적 없는 편지"], [11, "공개 전 점검"]] as const) {
       fireEvent.click(within(week).getByRole("button", { name: new RegExp(`^${number}화`, "u") }));
+      expect(await within(week).findByText(title)).toBeTruthy();
       expect(within(week).getByRole("status").textContent).toContain(title);
+      expect(week.querySelector("img")?.getAttribute("src")).toBe(number === 12 ? cover : `/brand/ink-tide/night-mail-${number}.jpg`);
       const openEpisode = within(week).getByRole("link", { name: `${number}화 열기` });
       expect(openEpisode.getAttribute("href")).toBe(`/production/projects/sample-project/episodes/episode-${number}`);
     }
+    const thumbnail = week.querySelector("img");
+    if (!thumbnail) throw new Error("회차 목록에 미리보기 그림이 필요해요.");
+    fireEvent.error(thumbnail);
+    expect(week.querySelector("img")?.getAttribute("src")).toBe(cover);
+    expect(within(week).getByRole("link", { name: "11화 열기" })).toBeTruthy();
     // 생성형 히어로 그림과 장식 머리표("ToonStudio / 웹툰 제작 관리") 없이 제목이 첫 글이다.
     expect(document.querySelector('img[src*="workflow-20260928"]')).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).closest("header")?.textContent).not.toContain("ToonStudio");
-    expect(screen.getByRole("link", { name: /샘플 프로젝트로 체험하기/u }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: /예시 작품 둘러보기/u }).getAttribute("href"))
       .toBe("/production/projects/sample-project/overview");
-    const primary = screen.getByRole("link", { name: /샘플 프로젝트로 체험하기/u });
+    const primary = screen.getByRole("link", { name: /예시 작품 둘러보기/u });
     const hero = primary.closest("header");
     expect(hero).not.toBeNull();
     expect(within(hero as HTMLElement).getAllByRole("link")[0]).toBe(primary);
     expect(within(hero as HTMLElement).queryByRole("link", { name: "사람·권한" })).toBeNull();
-    expect(screen.getByText(/바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요/u)).toBeTruthy();
+    expect(screen.getByText(/연습한 내용은 새로고침하면 사라져요/u)).toBeTruthy();
     // 샘플은 샘플이라고 표시하고, 근거 없는 숫자 대신 실제로 따라갈 흐름을 보여 준다.
     expect(screen.getAllByText("예시 데이터").length).toBeGreaterThan(0);
     const flow = screen.getByRole("heading", { name: "어떤 작업을 해 볼까요?" }).closest("section");
@@ -112,7 +121,7 @@ describe("webtoon production collaboration UI", () => {
     const notice = screen.getByTestId("production-guest-create-notice");
     expect(notice.textContent).toContain("로그인이 필요해요");
     expect(within(notice).getByRole("button", { name: "로그인하기" })).toBeTruthy();
-    expect(within(notice).getByRole("link", { name: "샘플로 먼저 체험하기" }).getAttribute("href"))
+    expect(within(notice).getByRole("link", { name: "예시 작품 먼저 보기" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/overview");
   });
 
@@ -121,7 +130,7 @@ describe("webtoon production collaboration UI", () => {
     try {
       act(() => useI18n.setState({ lang: "en" }));
       await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
-      expect(screen.getByRole("link", { name: "Try the sample project" }).getAttribute("href"))
+      expect(screen.getByRole("link", { name: "Explore the sample series" }).getAttribute("href"))
         .toBe("/production/projects/sample-project/overview");
       const flow = screen.getByRole("region", { name: "What would you like to try?" });
       expect(within(flow).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
@@ -129,7 +138,7 @@ describe("webtoon production collaboration UI", () => {
         "/production/projects/sample-project/episodes/episode-12",
         "/production/projects/sample-project/review",
       ]);
-      expect(screen.getByText("A sample without sign-in. Changes last in this tab and reset on reload.")).toBeTruthy();
+      expect(screen.getByText("Open the sample without signing in. Practice edits reset on reload.")).toBeTruthy();
       expect((screen.getByRole("group", { name: "More production tools" }) as HTMLDetailsElement).open).toBe(false);
     } finally {
       act(() => useI18n.setState({ lang: previousLanguage }));
@@ -162,7 +171,7 @@ describe("webtoon production collaboration UI", () => {
       .toBe("/production/projects/sample-project/episodes/episode-12");
     // 샘플 안내와 탭 설명·다음 단계가 함께 보인다.
     expect(screen.getAllByText("샘플 프로젝트").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /다음 단계:.*공정 보드 열기/u }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: /다음 단계:.*제작 보드 열기/u }).getAttribute("href"))
       .toBe("/production/projects/sample-project/production");
     // 운영 상세는 접혀 있다가 열 때 그린다.
     expect(screen.queryByRole("heading", { name: "프로젝트 상태 요약" })).toBeNull();
@@ -221,7 +230,7 @@ describe("webtoon production collaboration UI", () => {
     ]);
     // 두 링크의 라벨은 단계 정의(EPISODE_STAGES)의 primaryAction 라벨이 정본이다.
     expect(within(nav).getByRole("link", { name: /원고 확인하기/u })).toBeTruthy();
-    expect(within(nav).getByRole("link", { name: /게시 명령 센터 열기/u })).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: /회차 게시 설정/u })).toBeTruthy();
     // 시작 상태에서는 그룹 하나(현재 단계 그룹)만 펼쳐진다. 관리는 아래에 접혀 있다.
     const groups = Array.from(nav.querySelectorAll("details[aria-label]"));
     expect(groups).toHaveLength(8);

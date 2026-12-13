@@ -8,7 +8,7 @@ const PROJECTS = [
 ] as const;
 
 describe("합류 환영 — 먼저 할 일", () => {
-  it("작품 권한이 있는 구성원은 첫 작품 공정 보드가 첫 단계다", () => {
+  it("작품 권한이 있는 구성원은 첫 작품 제작 보드가 첫 단계다", () => {
     const welcome = teamJoinWelcomeModel({
       workspaceId: "ws-1",
       workspaceName: "우리 팀",

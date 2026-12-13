@@ -58,7 +58,7 @@ export function CreatorStudioIntroduction() {
 
       <section id="creator-tour" className="cf-shell mt-14 sm:mt-20" aria-labelledby="creator-tour-title">
         <h2 id="creator-tour-title" tabIndex={-1} className="mb-3 text-base font-bold text-fg">
-          {bi("번호를 눌러 작업실을 둘러보세요", "Choose a number to explore the studio")}
+          {bi("펜부터 내보내기까지, 하나씩 연습해요", "Practice with the editor, from pen to export")}
         </h2>
         <StudioAnnotatedTour />
       </section>

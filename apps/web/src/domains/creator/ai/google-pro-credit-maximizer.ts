@@ -2,6 +2,13 @@
  * Google AI Pro 통합 소진 플래너 · AI Studio 95% 안전 배분기 · NotebookLM Plus 원고 바이블 번들 생성기.
  * 브라우저 저장소에 쓰지 않는 순수 결정론 도메인 모듈이며 추가 유료 결제(₩0)와 자동 충전을 차단한다.
  */
+import {
+  AI_STUDIO_BILLING_BASIS_LABEL_EN,
+  buildNotebookLmEnglishMarkdown,
+  buildNotebookLmEnglishPrompts,
+} from "./google-pro-credit-maximizer-copy";
+
+export { AI_STUDIO_BILLING_BASIS_LABEL_EN };
 
 export type ExpiryPriorityTierId =
   | "daily-reset"
@@ -268,6 +275,7 @@ export function planAiStudioMonthlyAllocation(
 }
 
 export type NotebookLmAudioFocusId = "reader-promo-podcast" | "editor-continuity-briefing";
+export type NotebookLmBundleLocale = "ko" | "en";
 
 export interface NotebookLmWorldBibleInput {
   readonly title: string;
@@ -275,23 +283,29 @@ export interface NotebookLmWorldBibleInput {
   readonly characterNotes: string;
   readonly episodeSynopsisOrScript: string;
   readonly audioFocus?: NotebookLmAudioFocusId;
+  readonly locale?: NotebookLmBundleLocale;
 }
 
 export interface NotebookLmAudioPromptOption {
   readonly id: NotebookLmAudioFocusId;
   readonly labelKo: string;
+  readonly labelEn: string;
   readonly audienceKo: string;
+  readonly audienceEn: string;
   readonly promptKo: string;
+  readonly promptEn: string;
 }
 
 export interface NotebookLmWorldBibleBundle {
   readonly fileName: string;
   readonly title: string;
   readonly genre: string;
+  readonly locale: NotebookLmBundleLocale;
   readonly audioFocus: NotebookLmAudioFocusId;
   readonly markdownContent: string;
   readonly audioOverviewPrompts: Readonly<Record<NotebookLmAudioFocusId, NotebookLmAudioPromptOption>>;
   readonly activeAudioPromptKo: string;
+  readonly activeAudioPrompt: string;
   readonly sourceCharCount: number;
   readonly uploadStepsKo: readonly string[];
 }
@@ -314,10 +328,22 @@ function sanitizeFileSlug(rawTitle: string): string {
 const normalizeText = (value: string, fallbackKo: string): string => (value.trim() ? value.trim() : fallbackKo);
 
 export function buildNotebookLmWorldBibleBundle(input: NotebookLmWorldBibleInput): NotebookLmWorldBibleBundle {
-  const title = normalizeText(input.title, "제목 미정 웹툰 프로젝트");
-  const genre = normalizeText(input.genre, "웹툰 일반");
-  const characterNotes = normalizeText(input.characterNotes, "- 주요 인물 이름, 호칭, 말투 규칙과 금기 설정을 여기에 정리해 주세요.");
-  const episodeSynopsisOrScript = normalizeText(input.episodeSynopsisOrScript, "- 회차별 핵심 사건, 복선 단서, 대본 원문을 여기에 붙여 넣어 주세요.");
+  const locale: NotebookLmBundleLocale = input.locale === "en" ? "en" : "ko";
+  const isEn = locale === "en";
+  const title = normalizeText(input.title, isEn ? "Untitled Webtoon Project" : "제목 미정 웹툰 프로젝트");
+  const genre = normalizeText(input.genre, isEn ? "Webtoon General" : "웹툰 일반");
+  const characterNotes = normalizeText(
+    input.characterNotes,
+    isEn
+      ? "- Add main character names, address rules, speech tone, and continuity constraints here."
+      : "- 주요 인물 이름, 호칭, 말투 규칙과 금기 설정을 여기에 정리해 주세요.",
+  );
+  const episodeSynopsisOrScript = normalizeText(
+    input.episodeSynopsisOrScript,
+    isEn
+      ? "- Paste episode beats, foreshadowing clues, or dialogue scripts here."
+      : "- 회차별 핵심 사건, 복선 단서, 대본 원문을 여기에 붙여 넣어 주세요.",
+  );
   const audioFocus: NotebookLmAudioFocusId = input.audioFocus ?? "editor-continuity-briefing";
 
   const readerPromoPromptKo = [
@@ -332,51 +358,80 @@ export function buildNotebookLmWorldBibleBundle(input: NotebookLmWorldBibleInput
     "1) 인물 호칭·존댓말/반말 어투 이탈, 2) 날짜·장소·소품 연속성 충돌, 3) 뿌려 두고 회수 계획이 빠진 복선 목록을 우선순위대로 짚어 주는 검수 브리핑으로 진행해 주세요.",
   ].join("\n");
 
+  const enPrompts = buildNotebookLmEnglishPrompts(title, genre);
   const audioOverviewPrompts: Readonly<Record<NotebookLmAudioFocusId, NotebookLmAudioPromptOption>> = Object.freeze({
-    "reader-promo-podcast": Object.freeze({ id: "reader-promo-podcast", labelKo: "독자 홍보 팟캐스트", audienceKo: "예비 독자 유입 · 런칭 티저용", promptKo: readerPromoPromptKo }),
-    "editor-continuity-briefing": Object.freeze({ id: "editor-continuity-briefing", labelKo: "편집자 설정 모순 검수 브리핑", audienceKo: "마감 전 설정·복선 충돌 점검용", promptKo: editorBriefingPromptKo }),
+    "reader-promo-podcast": Object.freeze({
+      id: "reader-promo-podcast",
+      labelKo: "독자 홍보 팟캐스트",
+      labelEn: enPrompts["reader-promo-podcast"].labelEn,
+      audienceKo: "예비 독자 유입 · 런칭 티저용",
+      audienceEn: enPrompts["reader-promo-podcast"].audienceEn,
+      promptKo: readerPromoPromptKo,
+      promptEn: enPrompts["reader-promo-podcast"].promptEn,
+    }),
+    "editor-continuity-briefing": Object.freeze({
+      id: "editor-continuity-briefing",
+      labelKo: "편집자 설정 모순 검수 브리핑",
+      labelEn: enPrompts["editor-continuity-briefing"].labelEn,
+      audienceKo: "마감 전 설정·복선 충돌 점검용",
+      audienceEn: enPrompts["editor-continuity-briefing"].audienceEn,
+      promptKo: editorBriefingPromptKo,
+      promptEn: enPrompts["editor-continuity-briefing"].promptEn,
+    }),
   });
 
-  const markdownContent = [
-    `# ${title} — 원고 바이블 (NotebookLM Plus 소스용)`,
-    "",
-    `- **작품명**: ${title}`,
-    `- **장르**: ${genre}`,
-    `- **추천 오디오 오버뷰 모드**: ${audioOverviewPrompts[audioFocus].labelKo}`,
-    "- **활용 기준**: Google AI Pro NotebookLM Plus 5배 한도 소스 업로드용(추가 결제 ₩0)",
-    "",
-    "## 1. 인물 설정 · 말투 기준",
-    characterNotes,
-    "",
-    "## 2. 회차 줄거리 · 대본 원문",
-    episodeSynopsisOrScript,
-    "",
-    "## 3. NotebookLM Plus 검수 질문 체크리스트",
-    "- 인물별 호칭·말투 규칙이 회차 대본과 어긋나는 구간이 있는지 표로 정리해 줘.",
-    "- 등장 소품, 부상·흉터, 시간선(요일·날씨) 연속성 오류가 있는지 확인해 줘.",
-    "- 아직 회수되지 않은 복선 단서와 다음 회차 연결 제안을 3가지 추려 줘.",
-    "",
-    "## 4. 오디오 오버뷰 커스텀 프롬프트",
-    "### A. 독자 홍보 팟캐스트",
-    "```text",
-    readerPromoPromptKo,
-    "```",
-    "",
-    "### B. 편집자 설정 모순 검수 브리핑",
-    "```text",
-    editorBriefingPromptKo,
-    "```",
-    "",
-  ].join("\n");
+  const markdownContent = isEn
+    ? buildNotebookLmEnglishMarkdown({
+      title,
+      genre,
+      characterNotes,
+      episodeSynopsisOrScript,
+      activeLabelEn: audioOverviewPrompts[audioFocus].labelEn,
+      readerPromoPromptEn: enPrompts["reader-promo-podcast"].promptEn,
+      editorBriefingPromptEn: enPrompts["editor-continuity-briefing"].promptEn,
+    })
+    : [
+      `# ${title} — 원고 바이블 (NotebookLM Plus 소스용)`,
+      "",
+      `- **작품명**: ${title}`,
+      `- **장르**: ${genre}`,
+      `- **추천 오디오 오버뷰 모드**: ${audioOverviewPrompts[audioFocus].labelKo}`,
+      "- **활용 기준**: Google AI Pro NotebookLM Plus 5배 한도 소스 업로드용(추가 결제 ₩0)",
+      "",
+      "## 1. 인물 설정 · 말투 기준",
+      characterNotes,
+      "",
+      "## 2. 회차 줄거리 · 대본 원문",
+      episodeSynopsisOrScript,
+      "",
+      "## 3. NotebookLM Plus 검수 질문 체크리스트",
+      "- 인물별 호칭·말투 규칙이 회차 대본과 어긋나는 구간이 있는지 표로 정리해 줘.",
+      "- 등장 소품, 부상·흉터, 시간선(요일·날씨) 연속성 오류가 있는지 확인해 줘.",
+      "- 아직 회수되지 않은 복선 단서와 다음 회차 연결 제안을 3가지 추려 줘.",
+      "",
+      "## 4. 오디오 오버뷰 커스텀 프롬프트",
+      "### A. 독자 홍보 팟캐스트",
+      "```text",
+      readerPromoPromptKo,
+      "```",
+      "",
+      "### B. 편집자 설정 모순 검수 브리핑",
+      "```text",
+      editorBriefingPromptKo,
+      "```",
+      "",
+    ].join("\n");
 
   return Object.freeze({
     fileName: sanitizeFileSlug(title),
     title,
     genre,
+    locale,
     audioFocus,
     markdownContent,
     audioOverviewPrompts,
     activeAudioPromptKo: audioOverviewPrompts[audioFocus].promptKo,
+    activeAudioPrompt: isEn ? audioOverviewPrompts[audioFocus].promptEn : audioOverviewPrompts[audioFocus].promptKo,
     sourceCharCount: markdownContent.length,
     uploadStepsKo: Object.freeze([
       "아래 .md 파일을 내려받거나 마크다운을 복사해 NotebookLM Plus 새 노트북 소스로 올려요.",

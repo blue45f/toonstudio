@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'apps/web/index.html'
+      - 'apps/web/public/_headers'
       - 'apps/web/public/llms.txt'
       - 'apps/web/public/**/*.webmanifest'
       - 'apps/web/public/i18n/app/footer/**'
@@ -27,6 +28,7 @@ on:
       - 'apps/web/src/shared/lib/product-identity*'
       - 'apps/web/src/shared/lib/site-route-ux*'
       - 'apps/web/src/shared/lib/site-route-experience*'
+      - 'apps/web/src/shared/lib/speculation-rules.ts'
       - 'apps/web/src/shared/lib/workflow-trust*'
       - 'apps/api/src/modules/creator-resources/**'
       - 'config/http-response-headers.json'

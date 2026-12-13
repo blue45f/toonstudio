@@ -1,11 +1,11 @@
-import { CirclePlay, Play, X } from "lucide-react";
+import { ArrowRight, CirclePlay, Play, X } from "lucide-react";
 import { type Ref, useCallback, useId, useImperativeHandle, useRef, useState } from "react";
 
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
 import { PRODUCT_TOUR_ASSET } from "../product-tour-asset.generated";
-import { TAKES, type OpenHomeDemo, type TourScene } from "./home-tour-scenes";
+import { HOME_DEMOS, TAKES, type OpenHomeDemo, type TourScene } from "./home-tour-scenes";
 import "./home-tour-dialog.css";
 
 export function HomeTourDialog({ openerRef }: { readonly openerRef?: Ref<OpenHomeDemo> }) {
@@ -17,12 +17,18 @@ export function HomeTourDialog({ openerRef }: { readonly openerRef?: Ref<OpenHom
   const player = useRef<HTMLVideoElement>(null);
   const [visible, setVisible] = useState(false);
   const [take, setTake] = useState<TourScene | null>(null);
+  // 재생이 끝나도 방금 본 장면의 도구를 열 수 있도록 선택을 유지한다.
+  const [selection, setSelection] = useState<TourScene | null>(null);
+  const action = selection?.action ?? {
+    href: "/create?section=pipeline", ko: "제작 순서와 도구 보기", en: "Explore steps and tools",
+  };
   const [missing, setMissing] = useState(false);
   const [needsPlay, setNeedsPlay] = useState(false);
   const open = useCallback((clip: TourScene | null, source: HTMLButtonElement) => {
     if (!dialog.current || dialog.current.open) return;
     returnTo.current = source;
     pending.current = clip;
+    setSelection(clip);
     setTake(clip);
     setVisible(true);
     dialog.current.showModal();
@@ -32,6 +38,7 @@ export function HomeTourDialog({ openerRef }: { readonly openerRef?: Ref<OpenHom
     pending.current = null;
     const video = player.current;
     if (!video) return;
+    setSelection(clip);
     setTake(clip);
     setNeedsPlay(false);
     video.currentTime = clip.start;
@@ -59,6 +66,7 @@ export function HomeTourDialog({ openerRef }: { readonly openerRef?: Ref<OpenHom
         onClose={() => {
           setVisible(false);
           setTake(null);
+          setSelection(null);
           setMissing(false);
           setNeedsPlay(false);
           pending.current = null;
@@ -95,7 +103,10 @@ export function HomeTourDialog({ openerRef }: { readonly openerRef?: Ref<OpenHom
               onPlay={() => setNeedsPlay(false)}
               onSeeking={(event) => {
                 const time = event.currentTarget.currentTime;
-                if (take && (time < take.start - 0.5 || time > take.end + 0.5)) setTake(null);
+                if (selection && (time < selection.start - 0.5 || time > selection.end + 0.5)) {
+                  setTake(null);
+                  setSelection(null);
+                }
               }}
               onTimeUpdate={(event) => {
                 const video = event.currentTarget;
@@ -109,7 +120,7 @@ export function HomeTourDialog({ openerRef }: { readonly openerRef?: Ref<OpenHom
               <track kind="captions" label="English" srcLang="en" src="/brand/toonstudio-product-tour.en.vtt" default={!koreanCaptions} />
             </video>
             {missing ? (
-              <p role="alert">{bi("영상을 불러오지 못했어요. 창을 닫으면 편집기 예시를 볼 수 있어요.", "Video unavailable. Close to see the editor examples.")}</p>
+              <p role="alert">{bi("영상을 불러오지 못했어요. 아래 링크에서 직접 해 볼 수 있어요.", "Video unavailable. You can still try it using the link below.")}</p>
             ) : (
               <div className="hb-tour-scenes" role="group" aria-label={bi("짧은 시연", "Short clips")}>
                 {TAKES.map((clip) => (
@@ -122,6 +133,18 @@ export function HomeTourDialog({ openerRef }: { readonly openerRef?: Ref<OpenHom
               </div>
             )}
             {needsPlay && !missing && <p role="status">{bi("영상의 재생 버튼을 눌러 주세요.", "Press play in the video.")}</p>}
+            <div className="hb-tour-actions">
+              <a href={action.href} className="hb-tour-try">
+                <span>{bi(action.ko, action.en)}</span>
+                <ArrowRight size={18} aria-hidden="true" />
+              </a>
+              {selection === HOME_DEMOS.export ? (
+                <a href="/production" className="hb-tour-series">
+                  {bi("다음 화 일정 관리", "Manage the next episode")}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </a>
+              ) : null}
+            </div>
             <p>{bi("전체 9분 18초 · 한국어 합성 음성 · 한·영 자막", "Full tour 9:18 · Synthesized Korean narration · English and Korean captions")}</p>
           </>
         )}

@@ -70,7 +70,7 @@ export function evaluateMultiHomingBriefSync(
       id: "board-production-stage",
       labelKo: "3. 프로덕션 회차 공정 칸반",
       labelEn: "3. Production Episode Kanban",
-      destinationLabelKo: "프로덕션 공정 보드",
+      destinationLabelKo: "제작 보드",
       destinationLabelEn: "Production board",
       routePath: "/production",
       permissionBoundaryKo: "합의된 회차·담당 공정 카드와 인계 체크리스트만 연동",

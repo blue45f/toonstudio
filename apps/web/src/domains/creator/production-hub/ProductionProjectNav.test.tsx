@@ -90,7 +90,7 @@ describe("ProductionProjectNav (단계 그룹 내비)", () => {
     expect(lettering[0]?.textContent).toContain("원고 확인하기");
     const publish = within(group(nav, "게시")).getAllByRole("link");
     expect(publish).toHaveLength(1);
-    expect(publish[0]?.textContent).toContain("게시 명령 센터 열기");
+    expect(publish[0]?.textContent).toContain("회차 게시 설정");
     // 프로젝트 밖 경로는 그대로 쓴다.
     expect(publish[0]?.getAttribute("href")).toBe("/studio/publish");
   });
