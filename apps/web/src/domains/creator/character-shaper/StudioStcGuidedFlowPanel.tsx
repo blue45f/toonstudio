@@ -14,6 +14,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { AVATAR_FORGE_HAIR_STYLE_OPTIONS, avatarForgeBangStyleOptions } from "../vrm/studio-vrm-avatar-forge";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 
 import {
@@ -68,31 +69,9 @@ const TILT_OPTIONS: readonly { readonly value: "down" | "neutral" | "up"; readon
   { value: "up", label: "올라간" },
 ];
 
-const HAIR_STYLE_OPTIONS: readonly { readonly value: AvatarForgeHairStyle; readonly label: string }[] = [
-  { value: "short", label: "숏" },
-  { value: "bob", label: "보브" },
-  { value: "long", label: "롱" },
-  { value: "ponytail", label: "포니테일" },
-  { value: "twintail", label: "트윈테일" },
-  { value: "bun", label: "번" },
-  { value: "wavy", label: "웨이브 롱" },
-  { value: "braid", label: "땋은 머리" },
-  { value: "twin-braid", label: "양갈래 땋기" },
-  { value: "hime", label: "히메컷" },
-  { value: "wolf", label: "울프컷" },
-  { value: "half-up", label: "반묶음" },
-  { value: "pixie", label: "픽시" },
-  { value: "none", label: "헤어 없음" },
-];
-
-const BANG_OPTIONS: readonly { readonly value: AvatarForgeBangStyle; readonly label: string }[] = [
-  { value: "full", label: "풀뱅" },
-  { value: "split", label: "가르마" },
-  { value: "side-swept", label: "사이드" },
-  { value: "curtain", label: "커튼" },
-  { value: "blunt", label: "일자" },
-  { value: "none", label: "없음" },
-];
+// 초안에서는 머리 모양부터 고르고, 마지막에 헤어 없음도 선택할 수 있다.
+const HAIR_STYLE_OPTIONS = [...AVATAR_FORGE_HAIR_STYLE_OPTIONS]
+  .sort((a, b) => Number(a.id === "none") - Number(b.id === "none"));
 
 function TriSelect(props: {
   readonly id: string;
@@ -370,7 +349,7 @@ export function StudioStcGuidedFlowPanel(props: StudioStcGuidedFlowPanelProps) {
                 className="rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent"
               >
                 {HAIR_STYLE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
+                  <option key={option.id} value={option.id}>
                     {option.label}
                   </option>
                 ))}
@@ -385,8 +364,8 @@ export function StudioStcGuidedFlowPanel(props: StudioStcGuidedFlowPanelProps) {
                 onChange={(event) => setFlow((c) => stcFlowPatchProfile(c, { bangStyle: event.target.value as AvatarForgeBangStyle }))}
                 className="rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent"
               >
-                {BANG_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
+                {avatarForgeBangStyleOptions(flow.profile.hairStyle).map((option) => (
+                  <option key={option.id} value={option.id}>
                     {option.label}
                   </option>
                 ))}

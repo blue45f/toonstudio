@@ -91,7 +91,7 @@ const V1_CORNERS = [
 ] as const;
 
 const V2_STYLES = ["wavy", "braid", "twin-braid", "hime", "wolf", "half-up", "pixie"] as const;
-const ALL_STYLES = [...V1_STYLES, ...V2_STYLES] as const;
+const ALL_STYLES = [...V1_STYLES, ...V2_STYLES, "comma", "crop", "quiff"] as const;
 
 function digest(parts: AvatarForgeHairPart[]) {
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
@@ -649,11 +649,11 @@ describe("v4 canonical proportion state", () => {
 /* ── v2 신규 헤어 스타일 ───────────────────────────────────────────────── */
 
 describe("v2 신규 헤어 스타일", () => {
-  it("스타일 카탈로그가 14종으로 늘고 id가 중복되지 않는다", () => {
-    expect(AVATAR_FORGE_HAIR_STYLE_OPTIONS).toHaveLength(14);
+  it("헤어 없음과 16개 커트의 id가 중복되지 않는다", () => {
+    expect(AVATAR_FORGE_HAIR_STYLE_OPTIONS).toHaveLength(17);
     const ids = AVATAR_FORGE_HAIR_STYLE_OPTIONS.map((option) => option.id);
-    expect(new Set(ids).size).toBe(14);
-    for (const style of V2_STYLES) expect(ids).toContain(style);
+    expect(new Set(ids).size).toBe(17);
+    for (const style of ALL_STYLES) expect(ids).toContain(style);
     // 힌트·이모지가 비어 있으면 UI에서 구분이 안 된다.
     for (const option of AVATAR_FORGE_HAIR_STYLE_OPTIONS) {
       expect(option.label.length).toBeGreaterThan(0);
@@ -670,7 +670,7 @@ describe("v2 신규 헤어 스타일", () => {
       expect(seen.has(key), `${style} duplicates ${seen.get(key)}`).toBe(false);
       seen.set(key, style);
     }
-    expect(seen.size).toBe(13);
+    expect(seen.size).toBe(16);
   });
 
   it("웨이브 롱은 기본에서도 웨이브 파츠를 갖고 wave 파라미터가 진폭을 키운다", () => {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "@/shared/lib/i18n";
+import { useRevealOnChange } from "./assist/use-reveal-on-change";
 import { StudioCompositionGenerationBriefPanel } from "./StudioCompositionGenerationBriefPanel";
 import type { CompositionGenerationRequest, CompositionGenerationSnapshot } from "./studio-composition-generation-brief";
 import type { StudioMannequinCaptureResult } from "../scene-3d/studio-mannequin-scene";
@@ -38,6 +39,7 @@ export function StudioCompositionImageAssistPanel(props: StudioCompositionImageA
   const provider = { settings, freeImage };
   const ready = studioCompositionReferenceProviderReady(provider);
   const [busy, setBusy] = useState(false);
+  const generationControlsRef = useRevealOnChange<HTMLDivElement>(busy);
   const [referenceKind, setReferenceKind] = useState<StudioCompositionReferenceKind>("composition");
   const [includeHands, setIncludeHands] = useState(false);
   const handsReady = Boolean(props.captureHandReferences) && studioCompositionReferenceProviderReady(provider, 2);
@@ -133,7 +135,7 @@ export function StudioCompositionImageAssistPanel(props: StudioCompositionImageA
         />
       </fieldset>
       {busy ? (
-        <div className="space-y-2">
+        <div ref={generationControlsRef} className="space-y-2">
           <p role="status" className="text-xs leading-5 text-fg-2">{copy.busy}</p>
           <button type="button" onClick={() => activeRef.current?.abort()} className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-xs font-semibold text-fg">{copy.cancel}</button>
         </div>

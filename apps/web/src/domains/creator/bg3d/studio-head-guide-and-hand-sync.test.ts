@@ -71,10 +71,10 @@ describe("studio-head-guide-and-hand-sync", () => {
     const hostResult = applyMultiHandSyncToStageHost(
       {
         customModels: [
-          { id: "a1", name: "루미 캐릭터" },
-          { id: "a2", name: "에리카 캐릭터" },
+          { id: "a1", modelId: "stage-vrm-lumi", name: "루미 캐릭터" },
+          { id: "a2", modelId: "stage-vrm-erika", name: "에리카 캐릭터" },
         ],
-        selectedCustomModel: { id: "a1", name: "루미 캐릭터" },
+        selectedCustomModel: { id: "a1", modelId: "stage-vrm-lumi", name: "루미 캐릭터" },
         selectedModelJoints: joints,
         updateCustomModelPose,
       },
@@ -82,7 +82,8 @@ describe("studio-head-guide-and-hand-sync", () => {
       "both",
       "parallel",
     );
-    expect(hostResult.syncedActorCount).toBe(2);
-    expect(updateCustomModelPose).toHaveBeenCalledTimes(2);
+    expect(hostResult.syncedActorCount).toBe(1);
+    expect(updateCustomModelPose).toHaveBeenCalledTimes(1);
+    expect(updateCustomModelPose).toHaveBeenCalledWith("a1", expect.any(Function));
   });
 });

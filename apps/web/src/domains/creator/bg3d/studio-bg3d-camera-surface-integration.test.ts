@@ -218,7 +218,8 @@ describe("Studio BG3D Camera vNext and surface snap integration", () => {
   });
 
   it("does not reinterpret floating camera or surface controls as empty-scene clicks", () => {
-    expect(source.match(/data-bg3d-viewport-control="true"/gu)).toHaveLength(3);
+    expect(source.match(/data-bg3d-viewport-control="true"/gu)).toHaveLength(4);
+    expect(source).toContain('data-bg3d-viewport-control="true" data-bg3d-location-shots="true"');
     expect(source).toContain('placementSession.phase === "preview"');
     const missed = sourceBetween("onPointerMissed={(event: MouseEvent) => {", "</Canvas>");
     expectInOrder(missed, [

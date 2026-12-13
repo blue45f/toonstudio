@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { sampleStudioVrmHairDrape } from "./studio-vrm-hair-surface-fit";
+import { drapeBehindCollar, sampleStudioVrmHairDrape } from "./studio-vrm-hair-surface-fit";
 
 /** 단위 두상(+z가 얼굴)에서 귀 뒤와 뒤통수를 연속으로 감싸는 모발 안쪽 층. */
 export function createStudioVrmHairDrape(length: number, wave: number): THREE.BufferGeometry {
@@ -16,7 +16,7 @@ export function createStudioVrmHairDrape(length: number, wave: number): THREE.Bu
       const t = row / rows;
       for (let col = 0; col <= columns; col += 1) {
         const u = col / columns;
-        positions.push(...sampleStudioVrmHairDrape(length, wave, t, u, inner));
+        positions.push(...drapeBehindCollar(sampleStudioVrmHairDrape(length, wave, t, u, inner), length));
         uvs.push(3 * u, t);
       }
     }

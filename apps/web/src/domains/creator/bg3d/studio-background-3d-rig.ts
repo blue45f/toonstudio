@@ -354,7 +354,8 @@ export function createStudioBg3dThreePoseController(
       weighted.set(...override.rotationOffset);
       if (!Number.isFinite(weighted.lengthSq()) || weighted.lengthSq() < 1e-12) continue;
       weighted.normalize();
-      if (pose.weight < 1) weighted.slerpQuaternions(identity, weighted, pose.weight);
+      // slerpQuaternions는 첫 입력을 출력에 먼저 복사한다. 원래 회전을 지우지 않도록 중립 쪽으로 보간한다.
+      if (pose.weight < 1) weighted.slerp(identity, 1 - pose.weight);
       const base = binding.bone.quaternion.clone();
       binding.bone.quaternion.multiply(weighted).normalize();
       binding.bone.updateMatrix();
@@ -482,7 +483,7 @@ export function createStudioBg3dThreePoseController(
       }
       desired.setFromUnitVectors(axis, directionInParent);
       weighted.copy(currentInverse.copy(binding.bone.quaternion).invert().multiply(desired));
-      if (constraint.weight < 1) weighted.slerpQuaternions(identity, weighted, constraint.weight);
+      if (constraint.weight < 1) weighted.slerp(identity, 1 - constraint.weight);
       const base = binding.bone.quaternion.clone();
       binding.bone.quaternion.multiply(weighted).normalize();
       if (!isFiniteQuaternion(binding.bone.quaternion)) {

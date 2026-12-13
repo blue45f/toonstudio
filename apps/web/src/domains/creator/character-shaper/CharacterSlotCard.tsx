@@ -12,6 +12,8 @@ import { useId, useRef } from "react";
 import { useCharacterRuntimeThumbnail } from "../character-platform/thumbnail/character-runtime-thumbnail-store";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
+import { CharacterPerformanceTile } from "./CharacterPerformanceTile";
+import { useCharacterPerformanceTile } from "./character-performance-gallery";
 import { useCharacterFaceThumbnail } from "./character-face-thumbnail-source";
 import { useCharacterHairThumbnail } from "./character-hair-thumbnail-source";
 import { CharacterSlotPreview } from "./character-shaper-preview";
@@ -31,6 +33,14 @@ const KIND_BADGE = {
     label: "얼굴 렌더 · 실제 3D",
     title: "지금 모델 머리에 이 카드만 바꿔 적용해 따로 그린 실제 3D 이미지예요(다른 얼굴 슬롯은 지금 선택 그대로).",
   },
+  "hair-example": {
+    label: "기본 헤어 예시",
+    title: "이 모델의 기본 얼굴과 옷에 선택할 헤어를 입힌 모습이에요. 편집한 모습은 3D 화면에서 확인하세요.",
+  },
+  example: {
+    label: "기본 모델 예시",
+    title: "이 모델의 기본 헤어와 의상으로 본 예시예요. 편집한 모습은 3D 화면에서 확인하세요.",
+  },
   diagram: { label: "모양 도해", title: "모양을 설명하는 도해예요. 실제 적용 결과는 3D 화면에서 확인하세요." },
 } as const;
 
@@ -42,9 +52,11 @@ const BADGE_TONE_CLASS = {
 
 export function CharacterSlotCard({
   entry,
+  display = entry,
   availability,
   selected,
   previewed = false,
+  handSide,
   compact = false,
   tabIndex,
   onCommit,
@@ -57,21 +69,23 @@ export function CharacterSlotCard({
   const detailId = useId();
   const previewRef = useRef<HTMLSpanElement>(null);
   const capturedThumbnail = useCharacterRuntimeThumbnail(entry.id);
-  // 헤어 카드는 전신 합성 대신 실제 헤어 생성기로 머리만 크롭한 렌더를 쓴다(A-07).
-  const hairRender = useCharacterHairThumbnail(entry.preview.kind === "hair" ? entry.preview : null, selected, previewRef);
-  // 얼굴 파츠 카드는 지금 모델 머리의 격리된 복제본에 그 카드만 적용한 렌더를 쓴다(G11). 화면에 보일 때만 요청한다.
-  const faceRender = useCharacterFaceThumbnail(entry, previewRef);
-  // The recorder captures the committed composite, not an isolated candidate. Only the selected
-  // card may truthfully label that image as its own runtime result.
-  const runtimeThumbnail = selected && entry.preview.kind !== "hair" && !faceRender.url ? capturedThumbnail : null;
-  const kind = runtimeThumbnail ? "runtime" : hairRender ? "hair-render" : faceRender.url ? "face-render" : "diagram";
+  const tile = useCharacterPerformanceTile(entry, handSide, selected);
+  // 기본 외형은 같은 인물의 사진을 함께 읽는다. 모양이나 염색이 달라졌거나 사진이 없을 때만 따로 렌더한다.
+  const customHair = !tile.pending && !tile.style && entry.preview.kind === "hair" ? entry.preview : null;
+  const hairRender = useCharacterHairThumbnail(customHair, selected, previewRef);
+  const faceRender = useCharacterFaceThumbnail(entry, previewRef, !tile.pending && !tile.style);
+  // 전신 사진으로는 손끝과 표정을 구별하기 어렵다. 선택 후에도 같은 부위·같은 배율로 비교한다.
+  const closeUp = entry.preview.kind === "hand-pose" || entry.preview.kind === "expression" || entry.slot === "hair";
+  const runtimeThumbnail = selected && !closeUp && !faceRender.url ? capturedThumbnail : null;
+  const kind = runtimeThumbnail ? "runtime" : hairRender ? "hair-render" : tile.style
+    ? entry.slot === "hair" ? "hair-example" : "example" : faceRender.url ? "face-render" : "diagram";
   const kindLabel = KIND_BADGE[kind].label;
   const kindTitle = kind === "diagram" && faceRender.fallbackReason
     ? `${KIND_BADGE.diagram.title} ${faceRender.fallbackReason}` : KIND_BADGE[kind].title;
   const badge = describeAvailabilityBadge(availability);
   const unavailable = availability.status === "unavailable";
   const showBadge = availability.status !== "available";
-  const title = badge.detail ? `${entry.label} · ${badge.label} — ${badge.detail}` : `${entry.label} · ${entry.hint}`;
+  const title = badge.detail ? `${display.label} · ${badge.label} — ${badge.detail}` : `${display.label} · ${display.hint}`;
 
   const interaction = useCharacterPresetInteraction({
     entry, unavailable, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
@@ -130,17 +144,22 @@ export function CharacterSlotCard({
             draggable={false}
             className="h-full w-full object-contain"
           />
+        ) : tile.style ? (
+          <CharacterPerformanceTile id={entry.id} label={display.label} style={tile.style} />
+        ) : hairRender ? (
+          <img src={hairRender} alt={display.label} draggable={false} data-character-hair-render="true"
+            className="h-full w-full object-contain" />
         ) : faceRender.url ? (
           // 대체 텍스트는 도해의 접근 이름과 같은 카드 이름이라 렌더 전후로 카드 낭독이 바뀌지 않는다.
           <img
             src={faceRender.url}
-            alt={entry.label}
+            alt={display.label}
             draggable={false}
             data-character-face-render="true"
             className="h-full w-full object-cover"
           />
         ) : (
-          <CharacterSlotPreview spec={entry.preview} selected={selected} className="h-full w-full" title={entry.label} />
+          <CharacterSlotPreview handSide={handSide} hairDiagramOnly spec={entry.preview} selected={selected} className="h-full w-full" title={display.label} />
         )}
         <span data-character-slot-card-kind={kind}
           title={kindTitle}
@@ -176,8 +195,8 @@ export function CharacterSlotCard({
         ) : null}
       </span>
       <span className={cn("flex min-w-0 flex-col gap-0.5 px-2.5 py-1.5", unavailable && "opacity-70")}>
-        <span className="break-words text-[0.8rem] font-semibold leading-tight text-fg">{entry.label}</span>
-        <span data-character-slot-card-hint="true" className="line-clamp-1 text-xs leading-snug text-fg-3">{entry.hint}</span>
+        <span className="break-words text-[0.8rem] font-semibold leading-tight text-fg">{display.label}</span>
+        <span data-character-slot-card-hint="true" className="line-clamp-1 text-xs leading-snug text-fg-3">{display.hint}</span>
         {badge.detail ? (
           <span
             id={detailId}

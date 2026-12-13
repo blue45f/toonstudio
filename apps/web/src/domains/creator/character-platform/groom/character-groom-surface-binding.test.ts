@@ -50,7 +50,8 @@ function fixture(skinned = false) {
     })),
   };
   const options = { surface: { scene, modelKey: "model:test" } };
-  const runtime = new CharacterGroomThreeRuntime(head, () => undefined, execute);
+  const run = vi.fn(execute);
+  const runtime = new CharacterGroomThreeRuntime(head, () => undefined, run);
   const mesh = () => {
     const value = head.children[0]?.children[0];
     if (!(value instanceof Mesh)) throw new Error("헤어 메시가 없습니다.");
@@ -63,10 +64,25 @@ function fixture(skinned = false) {
     return value.getVertexPosition(0, new Vector3()).add(value.getVertexPosition(1, new Vector3()))
       .multiplyScalar(0.5).applyMatrix4(value.matrixWorld);
   };
-  return { scene, head, scalp, bone, document, options, runtime, mesh, rootPosition };
+  return { scene, head, scalp, bone, document, options, runtime, mesh, rootPosition, run };
 }
 
 describe("두피 표면 앵커 groom", () => {
+  it("표면 리본을 다시 칠할 때는 원본을 재사용하고 두피 표정이 바뀌면 새 위치를 계산한다", async () => {
+    const f = fixture(true);
+    await f.runtime.update(f.document, "topology:test", "#332211", f.options);
+    await f.runtime.update(f.document, "topology:test", "#aaccee", f.options);
+    expect(f.run).toHaveBeenCalledOnce();
+    expect(f.rootPosition().z).toBeCloseTo(0);
+    if (!f.scalp.morphTargetInfluences) throw new Error("두피 표정이 없습니다.");
+    f.scalp.morphTargetInfluences[0] = 1;
+    expect(f.rootPosition().z).toBeCloseTo(1);
+    await f.runtime.update(f.document, "topology:test", "#aaccee", f.options);
+    expect(f.run).toHaveBeenCalledTimes(2);
+    expect(f.rootPosition().z).toBeCloseTo(1);
+    f.runtime.dispose();
+  });
+
   it("확인된 삼각형에 실제 메시를 부착하고 포즈·장면 이동·표정 morph를 따른다", async () => {
     const f = fixture(true);
     const original = JSON.stringify(f.document);
@@ -145,7 +161,17 @@ describe("두피 표면 앵커 groom", () => {
     f.runtime.dispose();
   });
 
-  it("지연 Worker가 끝나기 전에 바뀐 두피를 이전 좌표로 덮어쓰지 않는다", async () => {
+  it("Worker 계산 도중 표정이 바뀌면 표시하는 첫 프레임에 새 두피 위치를 따른다", async () => {
+    const f = fixture();
+    const pending = f.runtime.update(f.document, "topology:test", "#332211", f.options);
+    if (!f.scalp.morphTargetInfluences) throw new Error("두피 표정이 없습니다.");
+    f.scalp.morphTargetInfluences[0] = 1;
+    await pending;
+    expect(f.rootPosition().z).toBeCloseTo(1);
+    f.runtime.dispose();
+  });
+
+  it.each(["geometry", "mesh"])("지연 Worker가 끝나기 전에 바뀐 두피(%s)를 이전 좌표로 덮어쓰지 않는다", async (change) => {
     const f = fixture();
     f.runtime.dispose();
     let release: (() => void) | undefined;
@@ -154,8 +180,13 @@ describe("두피 표면 앵커 groom", () => {
     });
     const runtime = new CharacterGroomThreeRuntime(f.head, () => undefined, delayed);
     const pending = runtime.update(f.document, "topology:test", "#332211", f.options);
-    const position = f.scalp.geometry.getAttribute("position");
-    position.setXYZ(0, 0.1, 0, 0); position.needsUpdate = true;
+    if (change === "mesh") {
+      f.scene.remove(f.scalp);
+      f.scene.add(f.scalp.clone());
+    } else {
+      const position = f.scalp.geometry.getAttribute("position");
+      position.setXYZ(0, 0.1, 0, 0); position.needsUpdate = true;
+    }
     release?.();
     const result = await pending;
     expect(result.guideCount).toBe(0);

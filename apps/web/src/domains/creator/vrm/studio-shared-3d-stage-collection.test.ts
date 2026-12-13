@@ -92,6 +92,60 @@ function createStage(
   })!;
 }
 
+describe("3D 캐릭터에서 배경으로 이동", () => {
+  it("새 장면에서만 주연을 출연진의 시작 위치에 두고 원고 자체의 방향과 위치를 보존한다", () => {
+    const page = sceneElements();
+    const original = JSON.stringify(page);
+    const cast = {
+      lead: { position: [-0.42, 0, 0], rotationY: 0.7 },
+      guests: [{ modelId: "partner", position: [0.42, 0, 0], rotationY: -0.7, poseId: "relaxed-stand" }],
+    } as const;
+    const fresh = createStudioShared3dSceneSessionForStage(undefined, page, undefined, "character-b", cast);
+    expect(fresh.enteringCast).toBe(cast);
+    expect(fresh.characters[0]?.stageTransform).toEqual(cast.lead);
+    const reopen = createStudioShared3dSceneSessionForStage(undefined, page, "bundle-a", "character-b", cast);
+    expect(reopen.enteringCast).toBeUndefined();
+    expect(reopen.characters[0]?.stageTransform).not.toEqual(cast.lead);
+    const locked = page.map(item => item.id === "character-b" ? { ...item, locked: true } : item);
+    expect(createStudioShared3dSceneSessionForStage(undefined, locked, undefined, "character-b", cast).enteringCast).toBeUndefined();
+    expect(JSON.stringify(page)).toBe(original);
+  });
+
+  it("새 장면에는 이번에 보낸 인물만 담고 원고의 다른 출연자는 보존한다", () => {
+    const page = sceneElements();
+    const result = createStudioShared3dSceneSessionForStage(undefined, page, undefined, "character-b");
+    expect(result.enteringElementId).toBe("character-b");
+    expect(result.characters.map(c => c.elementId)).toEqual(["character-b"]);
+    expect(createStudioShared3dSceneSessionForStage(undefined, page, undefined).characters).toEqual([]);
+  });
+
+  it("기존 배치와 포즈를 유지하고 겹치는 새 인물을 비어 있는 쪽으로 옮긴다", () => {
+    const page = sceneElements();
+    const stage = createStage("bundle-a", "character-a");
+    const value = migrateStudioShared3dStageCollectionDocument(stage);
+    const open = (id?: string) => createStudioShared3dSceneSessionForStage(value, page, "bundle-a", id);
+    const first = open().characters[0]!;
+    const added = open("character-b");
+    expect(added.characters.map(c => c.elementId)).toEqual(["character-a", "character-b"]);
+    expect(added.characters[0]).toEqual(first);
+    expect(added.enteringElementId).toEqual("character-b");
+    expect(Math.abs(added.characters[1]!.stageTransform.position[0] - first.stageTransform.position[0])).toBeGreaterThan(0.7);
+    expect(open("character-a").characters).toEqual([first]);
+    expect(open("missing").enteringElementId).toBeUndefined();
+    expect(open().characters).toHaveLength(1);
+  });
+
+  it("원고의 기존 인물이 없거나 중복된 경우에는 출연 목록을 바꾸지 않는다", () => {
+    const page = sceneElements();
+    const value = migrateStudioShared3dStageCollectionDocument(createStage("bundle-a", "character-a"));
+    for (const elements of [page.filter(item => item.id !== "character-a"), [...page, page[2]!]]) {
+      const result = createStudioShared3dSceneSessionForStage(value, elements, "bundle-a", "character-b");
+      expect(result.characters).toEqual([]);
+      expect(result.enteringElementId).toBeUndefined();
+    }
+  });
+});
+
 describe("Studio Shared 3D Stage collection v3/v4", () => {
   it("strictly migrates one historical v1 Stage and centralizes its visibility receipt", () => {
     const legacy = createStage("bundle-a", "character-a");

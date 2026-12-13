@@ -1,24 +1,7 @@
 /**
- * Character Shaper의 기존 VRM 실행 어댑터.
- *
- * V3 상위 controller에서는 runtimeOnly로 호스트 실행만 담당하며 편집 원본과 이력은 V3가 소유한다.
- * 기존 독립 사용자는 호스트 snapshot 이력을 유지한다. Every card selection is *derived* from host state and every
- * commit is a small, ordered set of host calls (`character-shaper-apply-plan.ts` decides which).
- * This hook is where those two directions meet:
- *
- *  - **derive** — read `h` into a `CharacterHostSnapshot`, build the capability profile, and let
- *    `deriveCharacterRecipe` say which catalog entry each slot currently holds.
- *  - **commit** — run one plan, merging every Avatar Forge write into a single
- *    `handleAvatarForgeChange`, and record one history step whose undo restores the raw host state
- *    (forge, wardrobe, props, costume, pose, expression, colours, iris tint) exactly as it was.
- *
- * Two traps this file exists to avoid:
- *  1. The mouth shapes need a VRM expression floor, but `h.updateExpressionWeight` recomputes
- *     `activeExpressionId` from the resulting weights — which would silently drop the creator's
- *     chosen 표정. The floor therefore goes through `setExpressionWeights` and leaves the id alone.
- *  2. `applyVrmCustomColors` re-runs whenever `customColors` changes and repaints the model's
- *     materials, so the iris tint is re-applied in an effect keyed on those colours as well as on
- *     `(vrm, irisColor)`.
+ * V3에서는 상위 문서가 편집 원본과 이력을 소유하고 이 훅은 호스트에 결과만 반영한다.
+ * 독립 호스트는 한 번의 적용에서 Forge 수정을 합치고 이전 값 전체를 한 단계로 기록한다.
+ * 입 모양의 표정 하한은 활성 표정 ID를 바꾸지 않으며 재질을 다시 칠한 뒤에는 홍채 색을 복원한다.
  */
 
 import { mergeAvatarForgeHair } from "../vrm/studio-vrm-hair-sections";
@@ -27,24 +10,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EXPRESSION_PRESETS } from "../studio-pose-presets";
 import { applyAvatarForgeBodyPreset, createAvatarForgeState, sanitizeAvatarForgeState, setAvatarForgeSemanticFaceMorph } from "../vrm/studio-vrm-avatar-forge";
 import { STUDIO_VRM_PROPORTION_PRESETS } from "../vrm/studio-vrm-proportion-core";
-import { createPropInstance, paintedVrmPropOriginalId, paintedVrmPropRevisionId } from "../vrm/studio-vrm-props";
+import { paintedVrmPropOriginalId } from "../vrm/studio-vrm-props";
+import { applyCharacterPropAdd, commitHostAccessory, validateCharacterAccessorySteps } from "./character-accessory-settings";
 import { applyWardrobeItemSelection, applyWardrobeSet, createWardrobeEquip, selectableWardrobeSetById } from "../vrm/studio-vrm-wardrobe";
 
-import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove } from "./character-shaper-apply-plan";
+import {
+  characterHairSectionTints, planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove,
+  planCharacterSlotSelection, type CharacterSlotPlanContext,
+} from "./character-shaper-apply-plan";
 import { EMPTY_CHARACTER_CAPABILITY_PROFILE, createCharacterCapabilityProfile, evaluateCharacterSlotEntry } from "./character-shaper-capability";
-import { CHARACTER_SLOT_CATALOG, characterSlotMeta, findCharacterSlotEntry } from "./character-shaper-catalog";
+import { CHARACTER_SLOT_CATALOG, findCharacterSlotEntry } from "./character-shaper-catalog";
 import { resolveHairCommitPatch, syncHostCostumeVisibilityForWardrobe } from "./character-shaper-custom-quality";
 import { characterPresetWornSlots, planCharacterPresetApplication } from "./character-shaper-preset-plan";
+import { applyMirroredHostPreset } from "./character-pose-mirror";
 import { applyCharacterIrisTint } from "./character-shaper-iris-tint";
 import { createEmptyCharacterRecipe, deriveCharacterRecipe } from "./character-shaper-recipe";
 import {
-  planShaperGradeMirror,
-  planShaperGradePoseFromImage,
-  planShaperGradePosePreset,
-  planShaperGradeRecommend,
-  restoreShaperSession,
-  serializeShaperSession,
-  shaperCharacterFromRecipe,
+  planShaperGradeMirror, planShaperGradePoseFromImage, planShaperGradePosePreset, planShaperGradeRecommend,
+  restoreShaperSession, serializeShaperSession, shaperCharacterFromRecipe,
 } from "./character-shaper-grade-bridge";
 import { linkCharacterPresetInkHistory, useCharacterShaperHistory } from "./useCharacterShaperHistory";
 import { useCharacterEyeHighlightSession } from "./character-eye-highlight-session";
@@ -68,6 +51,7 @@ import type {
 import type {
   CharacterShaperBinding,
   CharacterShaperCommitResult,
+  CharacterSlotCommitOptions,
 } from "./character-shaper-ui-contract";
 import type {
   AvatarForgeHairParams,
@@ -124,19 +108,12 @@ interface CharacterShaperSession {
   readonly handPoseTypes?: CharacterHostSnapshot["handPoseTypes"];
 }
 
-interface CharacterShaperPlanContext {
-  readonly snapshot: CharacterHostSnapshot;
-  readonly handSide: CharacterHandSide;
-}
-
-interface CharacterShaperPreviewState {
+interface CharacterShaperPreviewState extends CharacterSlotPlanContext {
   readonly modelId: string | null;
   readonly entryId: string;
   readonly plan: CharacterApplyPlan;
   readonly before: CharacterShaperHostState;
-  readonly snapshot: CharacterHostSnapshot;
   readonly recipe: CharacterRecipe;
-  readonly handSide: CharacterHandSide;
 }
 
 const HAND_SIDES: readonly CharacterHandSide[] = ["left", "right", "both"];
@@ -197,6 +174,7 @@ function deriveSnapshot(input: SnapshotInput): CharacterHostSnapshot {
     hairReplaceOriginal: forge.hair.replaceOriginal,
     hairBaseColor: forge.hair.baseColor,
     hairTipColor: forge.hair.tipColor,
+    hairSectionTints: characterHairSectionTints(forge.hair),
     proportionPresetId: forge.proportions.presetId ?? null,
     bodyPresetId: forge.bodyPresetId ?? "balanced",
     wardrobe,
@@ -477,6 +455,7 @@ export function useCharacterShaperBinding(
 
   const runSteps = useCallback((steps: readonly CharacterApplyStep[], colorChanges: Partial<CharacterRecipe["colors"]> = {}, runtimeReplay = false) => {
     const host = hostRef.current;
+    validateCharacterAccessorySteps(steps, readProps(host.vrmPropItems));
     let wardrobeDraft = readRecord<WardrobeEquip>(host.wardrobeState) as WardrobeState;
     let wardrobeChanged = false;
     const changedWardrobeSlots: WardrobeSlot[] = [];
@@ -511,7 +490,7 @@ export function useCharacterShaperBinding(
         }
         case "forge-hair": {
           const base = forgeDraft();
-          const hair = mergeAvatarForgeHair(base.hair, resolveHairCommitPatch(step.hair, base.hair));
+          const hair = step.restore ? step.hair : mergeAvatarForgeHair(base.hair, resolveHairCommitPatch(step.hair, base.hair));
           mergedForge = sanitizeAvatarForgeState({ ...base, presetId: undefined, hair });
           break;
         }
@@ -571,19 +550,9 @@ export function useCharacterShaperBinding(
           host.updateCostume?.({ hidden, recolor: { ...costume.recolor } });
           break;
         }
-        case "prop-add": {
-          const color = step.color;
-          if (color) {
-            const instance = createPropInstance(step.propId);
-            if (instance) {
-              host.setVrmPropItems?.((prev: PropInstance[]) => [...prev, { ...instance, color }]);
-              host.setSelectedVrmPropUid?.(instance.uid);
-            }
-            break;
-          }
-          host.addVrmProp?.(paintedVrmPropRevisionId(step.propId));
+        case "prop-add":
+          applyCharacterPropAdd(host, step);
           break;
-        }
         case "prop-remove":
           for (const item of readProps(host.vrmPropItems)) {
             if (paintedVrmPropOriginalId(item.propId) === step.propId) host.removeVrmProp?.(item.uid);
@@ -726,7 +695,9 @@ export function useCharacterShaperBinding(
     }
   }, [restoreHostState]);
 
-  const runPlan = useCallback((plan: CharacterApplyPlan): CharacterShaperCommitResult => {
+  const runPlan = useCallback((
+    plan: CharacterApplyPlan, options?: CharacterSlotCommitOptions, original?: CharacterShaperHostState,
+  ): CharacterShaperCommitResult => {
     const blocked = busyRef.current;
     if (blocked !== null) return { ok: false, plan, reason: blocked };
     if (previewRef.current !== null) return { ok: false, plan, reason: shaperPreviewLockReason() };
@@ -735,9 +706,17 @@ export function useCharacterShaperBinding(
     }
     // Nothing to do (already applied) is a success with no history step, not a warning.
     if (plan.steps.length === 0) return { ok: true, plan, reason: null };
-    const before = captureHostState();
-    runSteps(plan.steps);
-    pushHistory(plan.label, before);
+    const before = original ?? captureHostState();
+    const pose = plan.steps[0];
+    if (pose?.kind === "pose-preset" && pose.mirror) {
+      const reason = applyMirroredHostPreset(hostRef.current, pose.presetId, before.customBones);
+      if (reason) return { ok: false, plan, reason };
+      const staged = planShaperGradePosePreset(gradeCharacterRef.current, pose.presetId);
+      gradeCharacterRef.current = planShaperGradeMirror(staged.character).character;
+    } else runSteps(plan.steps, plan.colors);
+    const gaze = options?.gazeEdit;
+    gaze?.apply();
+    pushHistory(plan.label, before, gaze && { undo: gaze.undo, redo: gaze.apply });
     return { ok: true, plan, reason: null };
   }, [captureHostState, runSteps, pushHistory]);
 
@@ -749,7 +728,7 @@ export function useCharacterShaperBinding(
     if (apply()) pushHistory(label, before);
   }, [cancelPreview, captureHostState, pushHistory]);
 
-  const planContext = useMemo<CharacterShaperPlanContext>(() => ({
+  const planContext = useMemo<CharacterSlotPlanContext>(() => ({
     snapshot,
     handSide: activePreview?.handSide ?? session.handSide,
   }), [activePreview?.handSide, snapshot, session.handSide]);
@@ -764,26 +743,17 @@ export function useCharacterShaperBinding(
     [profile, planContext],
   );
 
-  const planForContext = useCallback((
-    entry: CharacterSlotEntry,
-    context: CharacterShaperPlanContext,
-  ): CharacterApplyPlan => {
-    if (
-      characterSlotMeta(entry.slot).multi
-      && entry.apply.kind === "prop"
-      && context.snapshot.propIds.includes(entry.apply.propId)
-    ) {
-      const removal = planCharacterSlotRemove(entry.slot, entry.id, context);
-      if (removal) return removal;
-    }
-    return planCharacterSlotApply(entry, profile, context);
-  }, [profile]);
+  const planForContext = useCallback(
+    (entry: CharacterSlotEntry, context: CharacterSlotPlanContext, options?: CharacterSlotCommitOptions) =>
+      planCharacterSlotSelection(entry, profile, context, options),
+    [profile],
+  );
 
-  const commit = useCallback((entry: CharacterSlotEntry): CharacterShaperCommitResult =>
-    runPlan(planForContext(entry, planContext)), [planContext, planForContext, runPlan]);
+  const commit = useCallback<CharacterShaperBinding["commit"]>((entry, options) =>
+    runPlan(planForContext(entry, planContext, options), options), [planContext, planForContext, runPlan]);
 
   const preview = useCallback((entry: CharacterSlotEntry): CharacterShaperCommitResult => {
-    const context: CharacterShaperPlanContext = {
+    const context: CharacterSlotPlanContext = {
       snapshot,
       handSide: sessionRef.current.handSide,
     };
@@ -831,19 +801,26 @@ export function useCharacterShaperBinding(
     }
   }, [captureHostState, modelId, planForContext, recipe, restoreHostState, runSteps, snapshot]);
 
-  const commitPreview = useCallback((entry: CharacterSlotEntry): CharacterShaperCommitResult => {
+  const commitPreview = useCallback((entry: CharacterSlotEntry, options?: CharacterSlotCommitOptions): CharacterShaperCommitResult => {
     const current = previewRef.current;
-    if (!current) return commit(entry);
+    if (!current) return commit(entry, options);
     const blocked = busyRef.current;
     if (blocked !== null) return { ok: false, plan: current.plan, reason: blocked };
     if (current.entryId !== entry.id || current.modelId !== readString(hostRef.current.activeModelId)) {
       return { ok: false, plan: current.plan, reason: shaperPreviewLockReason() };
     }
+    if (options?.mirrorPose || options?.preserveColor) {
+      const prepared = planForContext(entry, current, options);
+      cancelPreview();
+      return runPlan(prepared, options, current.before);
+    }
     previewRef.current = null;
     setPreviewEntryId(null);
-    pushHistory(current.plan.label, current.before);
+    const gaze = options?.gazeEdit;
+    gaze?.apply();
+    pushHistory(current.plan.label, current.before, gaze && { undo: gaze.undo, redo: gaze.apply });
     return { ok: true, plan: current.plan, reason: null };
-  }, [commit, pushHistory]);
+  }, [cancelPreview, commit, planForContext, pushHistory, runPlan]);
 
   const clear = useCallback((slot: CharacterSlotKind): CharacterShaperCommitResult | null => {
     const cleared = planCharacterSlotClear(slot, planContext);
@@ -858,6 +835,14 @@ export function useCharacterShaperBinding(
   const setHandSide = useCallback((side: CharacterHandSide) => {
     if (!HAND_SIDES.includes(side) || previewRef.current !== null) return;
     updateSession((current) => ({ ...current, handSide: side }));
+    // 손을 확대해 둔 경우에만 편집할 손을 따라간다. 전신이나 양손을 비교하던 구도는 유지한다.
+    const host = hostRef.current;
+    if (side === "both" || host.status !== "ready" || host.viewportCameraInteractionLocked
+      || host.isCapturing || host.isSharingPose || host.isThumbnailCapturing) return;
+    const opposite = side === "left" ? "inspectRightHand" : "inspectLeftHand";
+    if (host.activeCameraId === opposite && !host.viewportApiRef?.current?.detailView?.active) {
+      host.setActiveCameraId(side === "left" ? "inspectLeftHand" : "inspectRightHand");
+    }
   }, [updateSession]);
 
   const undo = useCallback(() => {
@@ -1047,7 +1032,7 @@ export function useCharacterShaperBinding(
     snapshot,
     recipe,
     baselineRecipe,
-    history: history.state,
+    history: previewEntryId ? { ...history.state, redoLabel: null } : history.state,
     busyReason,
     handSide: session.handSide,
     compareActive,
@@ -1071,6 +1056,11 @@ export function useCharacterShaperBinding(
     commitSemanticMorphs,
     commitHairParams,
     commitColor,
+    commitAccessory: (item, edit, label) => {
+      const reason = busyRef.current ?? (previewRef.current || compareStashRef.current ? shaperPreviewLockReason() : null);
+      if (reason !== null) return { ok: false, reason };
+      return commitHostAccessory(hostRef.current, item, edit, apply => commitPrecision(label, apply));
+    },
     commitEyeHighlight: eyeHighlight.commit,
     applyGradeRecommend,
     applyGradePoseFromImage,
@@ -1106,8 +1096,7 @@ export function useCharacterShaperBinding(
     resetToBaseline,
     commitBodyShape, commitFaceParams,
     commitSemanticMorphs,
-    commitHairParams,
-    commitColor,
+    commitHairParams, commitColor, commitPrecision,
     eyeHighlight.commit,
     applyGradeRecommend,
     applyGradePoseFromImage,

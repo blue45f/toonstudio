@@ -4,6 +4,7 @@ export function createStudioBg3dCameraNavigationInput(input: {
   readonly readScope: () => HTMLElement | null;
   readonly readViewport: () => HTMLElement | null;
   readonly active: () => boolean;
+  readonly frameLocked?: () => boolean;
   readonly step: (direction: -1 | 1) => boolean;
 }) {
   const contains = (scope: HTMLElement | null, target: EventTarget | null) => target instanceof Node && scope?.contains(target) === true;
@@ -15,7 +16,7 @@ export function createStudioBg3dCameraNavigationInput(input: {
     keydown(event: KeyboardEvent): void {
       if (!input.active() || !contains(input.readScope(), event.target) || isStudioBg3dReservedKeyEvent(event)
         || event.repeat || !event.altKey || event.ctrlKey || event.metaKey || (event.code !== "KeyX" && event.key.toLowerCase() !== "x")) return;
-      if (input.step(event.shiftKey ? 1 : -1)) { event.preventDefault(); event.stopPropagation(); }
+      if (input.frameLocked?.() || input.step(event.shiftKey ? 1 : -1)) { event.preventDefault(); event.stopPropagation(); }
     },
     mousedown(event: MouseEvent): void {
       if (!ownsMouse(event.target)) { consumedButton = null; pendingClick = null; return; }
@@ -24,7 +25,9 @@ export function createStudioBg3dCameraNavigationInput(input: {
       if (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable],[data-studio-shortcut-boundary="true"]')) return;
       if (consumedButton === event.button) { event.preventDefault(); event.stopPropagation(); return; }
       consumedButton = event.button; pendingClick = event.button;
-      input.step(event.button === 3 ? -1 : 1); event.preventDefault(); event.stopPropagation();
+      // 카메라가 고정된 동안에도 브라우저의 뒤로 가기가 원고를 닫지 않도록 처리한다.
+      if (!input.frameLocked?.()) input.step(event.button === 3 ? -1 : 1);
+      event.preventDefault(); event.stopPropagation();
     },
     finishMouse(event: MouseEvent): void {
       if (consumedButton !== event.button && pendingClick !== event.button) return;

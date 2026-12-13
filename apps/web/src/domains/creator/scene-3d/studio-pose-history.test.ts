@@ -5,6 +5,7 @@ import {
   canUndoStudioPose,
   createStudioPoseHistory,
   describeStudioPoseHistory,
+  nextLinkedPoseEdit,
   recordStudioPoseHistory,
   redoStudioPoseHistory,
   STUDIO_POSE_HISTORY_MAX_DEPTH,
@@ -22,6 +23,24 @@ function poseWithSpine(xDeg: number): StudioMannequinPose {
 }
 
 describe("studio-pose-history (되돌리기/다시실행)", () => {
+  it("함께 적용한 손 명령은 undo와 redo 중에도 원래의 짝만 가리킨다", () => {
+    const linkedEdit = Symbol("두 인형의 손");
+    const first = recordStudioPoseHistory(createStudioPoseHistory<number>(), 0, { linkedEdit });
+    const second = recordStudioPoseHistory(first, 1);
+    expect(nextLinkedPoseEdit(second, "undo")).toBeUndefined();
+    const single = undoStudioPoseHistory(second, 2);
+    if (!single) throw new Error("단독 편집이 기록되지 않았어요.");
+    expect(nextLinkedPoseEdit(single.history, "undo")).toBe(linkedEdit);
+    expect(nextLinkedPoseEdit(single.history, "redo")).toBeUndefined();
+    const both = undoStudioPoseHistory(single.history, single.pose);
+    if (!both) throw new Error("공동 편집이 기록되지 않았어요.");
+    expect(nextLinkedPoseEdit(both.history, "redo")).toBe(linkedEdit);
+    const redo = redoStudioPoseHistory(both.history, both.pose);
+    if (!redo) throw new Error("공동 편집을 다시 실행할 수 없어요.");
+    expect(nextLinkedPoseEdit(redo.history, "undo")).toBe(linkedEdit);
+    expect(nextLinkedPoseEdit(redo.history, "redo")).toBeUndefined();
+  });
+
   it("빈 히스토리는 되돌리기·다시실행이 불가능하다", () => {
     const history = createStudioPoseHistory();
     expect(canUndoStudioPose(history)).toBe(false);

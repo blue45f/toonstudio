@@ -69,7 +69,7 @@ describe("countDetectedVrmHairMeshes", () => {
 
 const ALL_STYLES: readonly AvatarForgeHairStyle[] = [
   "short", "bob", "long", "ponytail", "twintail", "bun",
-  "wavy", "braid", "twin-braid", "hime", "wolf", "half-up", "pixie",
+  "wavy", "braid", "twin-braid", "hime", "wolf", "half-up", "pixie", "comma", "crop", "quiff",
 ];
 
 function planFor(style: AvatarForgeHairStyle, patch: Record<string, unknown> = {}) {

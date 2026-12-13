@@ -1,4 +1,6 @@
 import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "./studio-shared-3d-scene-runtime";
+import { matchesCharacterStageSession, useStudioCharacterStageEntry } from "./runtime-leaves/studio-character-stage-entry";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { studioPageCanvasSize } from "./canvas/studio-page-canvas-size";
 import { panelStatusText } from "./status-i18n/studio-panel-status-i18n-r3c06-core";
 import { Loader2 } from "lucide-react";
@@ -20,6 +22,7 @@ import {
   StudioTeamVrmCutEditorGate,
   StudioCharacterShaper,
 } from "./studio-page-lazy-ui";
+import { isEffectivelyLocked } from "./studio-layers";
 import { pageDisplayName } from "./studio-page-meta";
 import {
   EMPTY_STUDIO_SHARED_3D_SCENE_SESSION,
@@ -36,17 +39,12 @@ import {
   studioShared3dStageOwnedCharacterElementIds,
   studioShared3dStageReusableHiddenCharacterElementIds,
 } from "./contracts/studio-shared-3d-stage-collection-eager-ops";
-import {
-  migrateStudioShared3dStageCollectionDocument,
-} from "./contracts/studio-shared-3d-stage-collection-normalize";
+import { migrateStudioShared3dStageCollectionDocument } from "./contracts/studio-shared-3d-stage-collection-normalize";
 
 import type { StudioBg3dSceneDocument } from "./bg3d/studio-bg3d-scene-document";
 import type { ScrollPreviewPinReturn } from "./StudioScrollPreviewPanel";
 import { resolveStudioBg3dObjectSeed } from "./studio-object-insert-drag";
-import type {
-  StudioLazyPanelStackHandlers,
-  StudioLazyPanelStackProps,
-} from "./StudioLazyPanelStack";
+import type { StudioLazyPanelStackHandlers, StudioLazyPanelStackProps } from "./StudioLazyPanelStack";
 
 const guardPanel = (surfaceLabel: string, resetKey: unknown, onExit: () => void, node: ReactNode) => (
   <StudioSurfaceErrorBoundary surfaceLabel={surfaceLabel} resetKey={resetKey} onExit={onExit}>{node}</StudioSurfaceErrorBoundary>
@@ -83,6 +81,7 @@ export type StudioThreeDPreviewPanelStackProps = Pick<
   | "bg3dSixPassLtUnavailableReason"
   | "bg3dTargetBundleId"
   | "bg3dBatchRecoveryScope"
+  | "studioAuthUserId"
   | "validateRecoveryAccess"
   | "bg3dOpen"
   | "bg3dMarketplaceModelId"
@@ -182,6 +181,20 @@ export type StudioScrollScenarioPreviewPanelStackProps = Pick<
   stableHandlers: StudioScrollScenarioPreviewPanelStackHandlers;
 };
 
+function StageTransferNotice({ loading, onClose }: { loading: boolean; onClose: () => void }) {
+  const bt = useBilingual("StudioCharacterStageTransfer");
+  return (
+    <div className="fixed inset-0 z-[80] grid place-items-center bg-canvas/95 p-4">
+      <div role={loading ? "status" : "alert"} className="grid max-w-sm gap-3 rounded-xl border border-line bg-card p-4 text-sm leading-relaxed text-fg shadow-xl [word-break:keep-all]">
+        {loading ? bt("원고 인물을 배경에 연결하고 있어요.", "Linking the character to the background.")
+          : bt("원고에 인물을 저장했지만 배경에 연결하지 못했어요. 인물과 배경 레이어를 확인한 뒤 다시 시도해 주세요.", "The character was saved to the page. Check the character and background layers, then try linking them again.")}
+        <button type="button" className="min-h-11 rounded-lg border border-line bg-panel font-semibold"
+          onClick={onClose}>{bt("원고로 돌아가기", "Return to page")}</button>
+      </div>
+    </div>
+  );
+}
+
 function PoserLoadingOverlay() {
   return (
     <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
@@ -255,7 +268,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
   bg3dTargetBundleId,
   bg3dOperation,
   bg3dSixPassLtUnavailableReason,
-  bg3dBatchRecoveryScope, cutTeamDocument, cutDocumentKey, cutWorkScope,
+  bg3dBatchRecoveryScope, studioAuthUserId, cutTeamDocument, cutDocumentKey, cutWorkScope,
   validateRecoveryAccess,
   bg3dOpen,
   bg3dMarketplaceModelId = null,
@@ -339,6 +352,19 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
   const sharedStageCollectionInvalid = !masterEditMode
     && activePageShared3dStage !== undefined
     && !sharedStageCollection;
+  const documentScope = JSON.stringify([studioAuthUserId, cutDocumentKey, cutWorkScope?.workId, cutWorkScope?.actorId, activePageId, currentPageId, masterEditMode]);
+  const stage = useStudioCharacterStageEntry({
+    scope: documentScope, page: activePage, currentPageId, enabled: !masterEditMode && !sharedStageCollectionInvalid,
+    editedId: poserInitialElementId, shaperOpen: characterShaperOpen, backgroundOpen: bg3dOpen,
+    initialScene: bg3dInitialScene, targetBundleId: bg3dTargetBundleId, operation: bg3dOperation, insert: insertVrmResult,
+    open: target => {
+      setBg3dInitialElementId(target?.id);
+      setBg3dInitialScene(target?.scene);
+      setBg3dInitialDataUrl(undefined);
+      setBg3dOpen(true);
+    },
+  });
+  const { enteringElementId, transferring } = stage;
   const shared3dStageResolution = useMemo(
     () => !bg3dOpen || masterEditMode
       ? resolveStudioShared3dStageCollectionForBundle(undefined, [], null)
@@ -355,10 +381,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
       masterEditMode,
     ],
   );
-  const targetSharedStageEntry = findStudioShared3dStageEntryByBundleId(
-    sharedStageCollection,
-    bg3dTargetBundleId,
-  );
+  const targetSharedStageEntry = findStudioShared3dStageEntryByBundleId(sharedStageCollection, bg3dTargetBundleId);
   const targetHasPersistentSharedStage = Boolean(targetSharedStageEntry);
   const sharedCharactersLinkedToOtherBackgroundCount = useMemo(() => {
     if (!bg3dOpen || masterEditMode || sharedStageCollectionInvalid) return 0;
@@ -388,25 +411,33 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
     sharedStageCollection,
     sharedStageCollectionInvalid,
   ]);
-  const [shared3dSessionModules, setShared3dSessionModules] =
-    useState<StudioShared3dSceneSessionModules | null>(null);
+  const [shared3dSessionModules, setShared3dSessionModules] = useState<StudioShared3dSceneSessionModules | null>(null);
   const [bg3dBridgeActivated, setBg3dBridgeActivated] = useState(bg3dOpen);
+  const [stageLoadFailed, setStageLoadFailed] = useState(false);
   useEffect(() => {
-    if (!bg3dOpen) return;
+    if (!bg3dOpen) { setStageLoadFailed(false); return; }
     setBg3dBridgeActivated(true);
     if (shared3dSessionModules) return;
     let active = true;
     void loadStudioShared3dSceneSessionModules().then((modules) => {
       if (active) setShared3dSessionModules(modules);
-    });
+    }, () => { if (active) setStageLoadFailed(true); });
     return () => { active = false; };
   }, [bg3dOpen, shared3dSessionModules]);
 
   const shared3dSceneSession = useMemo(() => {
     if (!bg3dOpen || !shared3dSessionModules) return EMPTY_STUDIO_SHARED_3D_SCENE_SESSION;
-    const sourceElements = masterEditMode ? [] : activePageElements;
-    if (sharedStageCollectionInvalid) {
+    // 원본과 그룹의 잠금은 현재 세션에만 반영한다. 구도나 VRM 저장 데이터는 그대로 둔다.
+    const sourceElements = masterEditMode ? [] : activePageElements.map((element) =>
+      element.type === "image" && element.vrmScene && isEffectivelyLocked(element, activePageGroups)
+        ? { ...element, locked: true } : element);
+    if (sharedStageCollectionInvalid || (transferring && !enteringElementId)) {
       return shared3dSessionModules.createStudioShared3dSceneSessionFromElements([]);
+    }
+    if (enteringElementId) {
+      return shared3dSessionModules.createStudioShared3dSceneSessionForStage(
+        sharedStageCollection, sourceElements, bg3dTargetBundleId, enteringElementId, stage.cast,
+      );
     }
     if (!targetHasPersistentSharedStage || targetSharedStageEntry?.characters.length === 0) {
       const reusableHiddenIds = studioShared3dStageReusableHiddenCharacterElementIds(
@@ -434,6 +465,8 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
     activePageGroups,
     bg3dTargetBundleId,
     bg3dOpen,
+    enteringElementId, stage.cast,
+    transferring,
     masterEditMode,
     shared3dSessionModules,
     sharedStageCollection,
@@ -445,10 +478,20 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
     pageId: activePageId,
     backgroundBundleId: bg3dTargetBundleId ?? null,
     operation: bg3dOperation,
+    ...(stage.cast && enteringElementId ? { castLead: enteringElementId, cast: stage.cast, blocked: shared3dSceneSession?.castBlocked } : {}),
   });
 
-  const backgroundEditor = bg3dOpen ? (
-    <StudioBackground3D
+  const transferFailed = transferring && (stageLoadFailed || (shared3dSessionModules !== null
+    && !matchesCharacterStageSession(shared3dSceneSession, shared3dStageResolution, enteringElementId)));
+  const transferLoading = transferring && !stageLoadFailed && !shared3dSessionModules;
+  const closeBackground = () => {
+    if (!stage.isBackgroundCurrent()) return;
+    stage.dismiss();
+    setBg3dOpen(false); setBg3dInitialDataUrl(undefined); setBg3dInitialScene(undefined); setBg3dInitialElementId(undefined);
+    if (typeof onSeedObjectInsertConsumed === "function") onSeedObjectInsertConsumed();
+  };
+  const backgroundEditor = !transferFailed && !transferLoading && bg3dOpen ? (
+    <StudioBackground3D key={documentScope} unappliedDraftOwnerKey={documentScope}
       documentCanvasSize={activePage ? studioPageCanvasSize(activePage) : undefined}
       open={bg3dOpen}
       initialDataUrl={bg3dInitialDataUrl}
@@ -469,15 +512,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
       sixPassLtUnavailableReason={bg3dSixPassLtUnavailableReason}
       recoveryScope={bg3dBatchRecoveryScope}
       validateRecoveryAccess={validateRecoveryAccess}
-      onClose={() => {
-        setBg3dOpen(false);
-        setBg3dInitialDataUrl(undefined);
-        setBg3dInitialScene(undefined);
-        setBg3dInitialElementId(undefined);
-        if (typeof onSeedObjectInsertConsumed === "function") {
-          onSeedObjectInsertConsumed();
-        }
-      }}
+      onClose={closeBackground}
       onInsert={insertBg3dResult}
       onUseAsAiMethodReference={useBg3dFrameAsAiMethodReference}
     />
@@ -527,14 +562,17 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
           />
       </Suspense>) : null}
 
-      {/* 캐릭터 셰이퍼 — 같은 VRM 런타임·같은 삽입 경로. 컨트롤러와 대화상자가 한 커밋에
+      {/* 3D 캐릭터에서 VRM 런타임과 원고 삽입 경로를 공유한다. 컨트롤러와 대화상자가 한 커밋에
           마운트되도록 Suspense 경계는 이 바깥에만 둔다. */}
       <Suspense fallback={<PoserLoadingOverlay />}>
         {characterShaperOpen ? (
           <StudioCharacterShaper
             key={poserInitialElementId}
+            stageDestinations={stage.destinations}
+            onOpenBackground={stage.onOpenBackground}
             onInsertLtLayers={insertCharacterLtLayers && (async (layers, signal) => {
-              if (!await insertCharacterLtLayers(layers, signal) || signal.aborted) return false;
+              if (!stage.isCurrent() || signal.aborted) return false;
+              if (!await insertCharacterLtLayers(layers, signal) || signal.aborted || !stage.isCurrent()) return false;
               setCharacterShaperOpen(false);
               setPoserInitialElementId(undefined);
               setPoserInitialDataUrl(undefined);
@@ -546,6 +584,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
             seedPropId={poserSeedPropId}
             onSeedObjectInsertConsumed={onSeedObjectInsertConsumed}
             onClose={() => {
+              if (!stage.isCurrent()) return;
               setCharacterShaperOpen(false);
               setPoserInitialDataUrl(undefined);
               setPoserInitialElementId(undefined);
@@ -553,7 +592,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
                 onSeedObjectInsertConsumed();
               }
             }}
-            onInsert={insertVrmResult}
+            onInsert={stage.onInsert}
           />
         ) : null}
       </Suspense>
@@ -566,10 +605,10 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
           />
       </Suspense>) : null}
 
-      {bg3dBridgeActivated || bg3dOpen ? guardPanel("3D 배경 편집기", `${bg3dOpen}:${bg3dTargetBundleId ?? ""}`, () => {
-        setBg3dOpen(false); setBg3dInitialDataUrl(undefined); setBg3dInitialScene(undefined); setBg3dInitialElementId(undefined);
-        if (typeof onSeedObjectInsertConsumed === "function") onSeedObjectInsertConsumed();
-      }, <Suspense fallback={null}>
+      {stage.failedDestination || transferFailed || transferLoading ? (
+        <StageTransferNotice loading={transferLoading} onClose={transferring ? closeBackground : stage.dismiss} />
+      ) : null}
+      {bg3dBridgeActivated || bg3dOpen ? guardPanel("3D 배경 편집기", `${bg3dOpen}:${bg3dTargetBundleId ?? ""}`, closeBackground, <Suspense fallback={null}>
           <StudioBg3dRetainedOwnerRouteBridge
             element={bg3dElement}
             open={bg3dOpen}

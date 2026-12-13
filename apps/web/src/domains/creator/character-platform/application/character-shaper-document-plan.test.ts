@@ -29,6 +29,19 @@ function document() {
 }
 
 describe("문서 기반 Shaper apply-plan", () => {
+  it("왼손과 오른손이 다르면 양손을 골라도 어느 한쪽 프리셋을 양손에 표시하지 않는다", () => {
+    const left = planCharacterDocumentSteps(document(), profile, "left", [{ kind: "hand-pose", side: "left", poseType: "fist" }]);
+    expect(characterDocumentRecipe(left, "both").slots["hand-pose"]).toBeNull();
+    const split = planCharacterDocumentSteps(left, profile, "right", [{ kind: "hand-pose", side: "right", poseType: "peace" }]);
+    expect(characterDocumentRecipe(split, "left").slots["hand-pose"]).toBe("hand-pose:fist");
+    expect(characterDocumentRecipe(split, "right").slots["hand-pose"]).toBe("hand-pose:peace");
+    const both = characterDocumentRecipe(split, "both");
+    expect(both.slots["hand-pose"]).toBeNull();
+    expect(both.handPoses).toEqual({ left: "hand-pose:fist", right: "hand-pose:peace" });
+    const matching = planCharacterDocumentSteps(split, profile, "both", [{ kind: "hand-pose", side: "both", poseType: "fist" }]);
+    expect(characterDocumentRecipe(matching, "both").slots["hand-pose"]).toBe("hand-pose:fist");
+  });
+
   it("체형 레이어를 끄면 기존 선택을 복원하고 수동 체형에는 실루엣을 표시하지 않는다", () => {
     const original = document();
     const manual = characterBodyLayer({ ...createAvatarForgeState(), bodyPresetId: undefined });

@@ -45,9 +45,11 @@ import {
 } from "./studio-mannequin-duo-composition-specs";
 import { applyStudioMannequinDuoHandContacts } from "./studio-mannequin-duo-contacts";
 import { measureStudioMannequinBodyFloor } from "./studio-mannequin-pose-ground-contact";
+import type { StudioMannequinJointLockMap } from "./studio-mannequin-pro-kinematics";
 import {
   mirrorStudioMannequinPose,
   normalizeStudioMannequinPose,
+  type StudioMannequinPersistentPartner,
   type StudioMannequinPose,
 } from "./studio-mannequin-poses";
 
@@ -82,18 +84,6 @@ function roundVec3(v: StudioMannequinVec3): StudioMannequinVec3 {
   return [round4(v[0]), round4(v[1]), round4(v[2])];
 }
 
-/**
- * 얼굴(시선 원점) 위치 — 머리 관절 위치를 그대로 쓴다.
- * 원점과 목표를 모두 머리 관절로 통일해야 근거리에서도 피치가 뒤집히지 않는다.
- */
-function facePoint(
-  spec: StudioMannequinSpec,
-  frames: ReadonlyMap<StudioMannequinJointId, StudioMannequinJointFrame>,
-): StudioMannequinVec3 | null {
-  void spec;
-  return frames.get("head")?.position ?? null;
-}
-
 /** 머리가 현재 바라보는 방향(월드 단위 벡터). */
 function facingDirection(
   frames: ReadonlyMap<StudioMannequinJointId, StudioMannequinJointFrame>,
@@ -101,6 +91,15 @@ function facingDirection(
   const head = frames.get("head");
   if (!head) return null;
   return mat3Rotate(head.rotation, [0, 0, 1]);
+}
+
+function angleToTargetDeg(frame: StudioMannequinJointFrame, target: StudioMannequinVec3): number {
+  const direction = vecSub(target, frame.position);
+  const distance = vecLength(direction);
+  if (distance < 1e-6) return 0;
+  const forward = mat3Rotate(frame.rotation, [0, 0, 1]);
+  const dot = (forward[0] * direction[0] + forward[1] * direction[1] + forward[2] * direction[2]) / distance;
+  return Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI;
 }
 
 // ── 체형 측정 ────────────────────────────────────────────────────────────────
@@ -148,6 +147,7 @@ function measureBody(spec: StudioMannequinSpec): DuoBodyMeasure {
 
 interface GazeCorrection {
   readonly pose: StudioMannequinPose;
+  readonly frames: ReadonlyMap<StudioMannequinJointId, StudioMannequinJointFrame>;
   readonly yawDeg: number;
   readonly pitchDeg: number;
   /** 보정 후 얼굴 방향과 목표 방향 사이 각도(도). */
@@ -166,14 +166,16 @@ function applyGazeCorrection(input: {
   rootOffset: StudioMannequinVec3;
   rootYawRad: number;
   target: StudioMannequinVec3;
+  locks?: StudioMannequinJointLockMap;
+  frames?: ReadonlyMap<StudioMannequinJointId, StudioMannequinJointFrame>;
 }): GazeCorrection {
   const { spec, rootOffset, rootYawRad, target } = input;
-  const frames = computeStudioMannequinJointFrames(spec, input.pose, rootOffset, rootYawRad);
-  const face = facePoint(spec, frames);
-  if (!face) return { pose: input.pose, yawDeg: 0, pitchDeg: 0, errorDeg: 0 };
+  const frames = input.frames ?? computeStudioMannequinJointFrames(spec, input.pose, rootOffset, rootYawRad);
+  const face = frames.get("head")?.position;
+  if (!face) return { pose: input.pose, frames, yawDeg: 0, pitchDeg: 0, errorDeg: 0 };
   const toTarget = vecSub(target, face);
   const distance = vecLength(toTarget);
-  if (distance < 1e-6) return { pose: input.pose, yawDeg: 0, pitchDeg: 0, errorDeg: 0 };
+  if (distance < 1e-6) return { pose: input.pose, frames, yawDeg: 0, pitchDeg: 0, errorDeg: 0 };
 
   // 목표 방향과 현재 얼굴 방향을 모두 루트 프레임으로 되돌려 차이를 구한다.
   // 척추·가슴이 이미 기울어 있는 포즈에서도 델타가 맞도록 FK 실측 방향을 쓴다.
@@ -196,17 +198,19 @@ function applyGazeCorrection(input: {
   }
   const neck = input.pose.joints.neck ?? [0, 0, 0];
   const head = input.pose.joints.head ?? [0, 0, 0];
+  const neckShare = input.locks?.neck ? 0 : input.locks?.head ? 1 : GAZE_NECK_SHARE;
+  const headShare = input.locks?.head ? 0 : 1 - neckShare;
 
   const joints: Partial<Record<StudioMannequinJointId, StudioMannequinVec3>> = {
     ...input.pose.joints,
     neck: clampStudioMannequinJointRotation("neck", [
-      neck[0] + pitchDelta * GAZE_NECK_SHARE,
-      neck[1] + yawDelta * GAZE_NECK_SHARE,
+      neck[0] + pitchDelta * neckShare,
+      neck[1] + yawDelta * neckShare,
       neck[2],
     ]),
     head: clampStudioMannequinJointRotation("head", [
-      head[0] + pitchDelta * (1 - GAZE_NECK_SHARE),
-      head[1] + yawDelta * (1 - GAZE_NECK_SHARE),
+      head[0] + pitchDelta * headShare,
+      head[1] + yawDelta * headShare,
       head[2],
     ]),
   };
@@ -216,29 +220,71 @@ function applyGazeCorrection(input: {
   });
 
   const afterFrames = computeStudioMannequinJointFrames(spec, pose, rootOffset, rootYawRad);
-  const afterFace = facePoint(spec, afterFrames);
-  const afterDir = facingDirection(afterFrames);
-  let errorDeg = 0;
-  if (afterFace && afterDir) {
-    const dir = vecSub(target, afterFace);
-    const len = vecLength(dir);
-    if (len > 1e-6) {
-      const dot = Math.min(
-        1,
-        Math.max(
-          -1,
-          (afterDir[0] * dir[0] + afterDir[1] * dir[1] + afterDir[2] * dir[2]) / len,
-        ),
-      );
-      errorDeg = (Math.acos(dot) * 180) / Math.PI;
-    }
-  }
+  const afterHead = afterFrames.get("head");
+  const errorDeg = afterHead ? angleToTargetDeg(afterHead, target) : 0;
   return {
     pose,
+    frames: afterFrames,
     yawDeg: round4((yawDelta * 180) / Math.PI),
     pitchDeg: round4((pitchDelta * 180) / Math.PI),
     errorDeg: round4(errorDeg),
   };
+}
+
+export interface StudioMannequinGazeLead {
+  readonly spec: StudioMannequinSpec;
+  readonly pose: StudioMannequinPose;
+  readonly locks: StudioMannequinJointLockMap;
+}
+
+type MutualGazePlan =
+  | { status: "blocked" | "aligned" }
+  | { status: "ready"; leadPose: StudioMannequinPose; partnerPose: StudioMannequinPose };
+
+const GAZE_TOLERANCE_DEG = 1;
+const MAX_GAZE_REFINEMENTS = 10;
+
+/** 이미 배치한 두 인형의 실제 머리 위치만 사용한다. 위치·체형·손 접촉을 다시 계산하지 않는다. */
+export function solveStudioMannequinMutualGaze(
+  lead: StudioMannequinGazeLead,
+  partner: StudioMannequinPersistentPartner,
+): MutualGazePlan {
+  const partnerSpec = buildStudioMannequinSpec(partner.params);
+  let leadState = { pose: lead.pose, frames: computeStudioMannequinJointFrames(lead.spec, lead.pose) };
+  let partnerState = {
+    pose: partner.pose,
+    frames: computeStudioMannequinJointFrames(partnerSpec, partner.pose, partner.offset, partner.yawRad),
+  };
+  // 목이 회전하면 상대가 바라볼 머리 위치도 움직인다. 두 사람을 같은 시점에서 다시 측정한다.
+  for (let pass = 0; pass <= MAX_GAZE_REFINEMENTS; pass++) {
+    const first = leadState.frames.get("head");
+    const second = partnerState.frames.get("head");
+    const firstChest = leadState.frames.get("chest");
+    const secondChest = partnerState.frames.get("chest");
+    if (!first || !second || !firstChest || !secondChest) return { status: "blocked" };
+    const distance = vecLength(vecSub(first.position, second.position));
+    // 머리가 겹치거나 상대가 가슴의 정면에서 100도 넘게 벗어나면 몸통을 먼저 돌려야 한다.
+    if (distance < 0.06 ||
+        angleToTargetDeg({ ...firstChest, position: first.position }, second.position) > 100 ||
+        angleToTargetDeg({ ...secondChest, position: second.position }, first.position) > 100) return { status: "blocked" };
+    const error = Math.max(angleToTargetDeg(first, second.position), angleToTargetDeg(second, first.position));
+    if (!Number.isFinite(error)) return { status: "blocked" };
+    if (error <= GAZE_TOLERANCE_DEG) {
+      if (pass === 0) return { status: "aligned" };
+      return { status: "ready", leadPose: leadState.pose, partnerPose: partnerState.pose };
+    }
+    if (pass === MAX_GAZE_REFINEMENTS) break;
+    leadState = applyGazeCorrection({
+      ...leadState, spec: lead.spec, rootOffset: [0, 0, 0], rootYawRad: 0,
+      target: second.position, locks: lead.locks,
+    });
+    partnerState = applyGazeCorrection({
+      ...partnerState, spec: partnerSpec, rootOffset: partner.offset, rootYawRad: partner.yawRad,
+      target: first.position,
+    });
+  }
+  // 잠금·관절 한계 때문에 한쪽이라도 상대를 보지 못하면 두 인형 모두 그대로 둔다.
+  return { status: "blocked" };
 }
 
 // ── 솔버 ─────────────────────────────────────────────────────────────────────

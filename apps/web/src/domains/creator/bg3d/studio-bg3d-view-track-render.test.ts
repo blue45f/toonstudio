@@ -10,6 +10,8 @@ import {
 } from "./studio-bg3d-view-track-render";
 
 import type { StudioBg3dViewRenderer } from "./studio-bg3d-view-track-render";
+import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
+import { applyStudioBg3dCaptureFrameViewOffset, studioBg3dDisplayLensDuringCapture } from "./studio-bg3d-capture-frame-view-offset";
 import { recordStudioBg3dCameraOrthographicHeight } from "./studio-bg3d-orthographic-frustum";
 
 function domRect(left: number, top: number, width: number, height: number): DOMRect {
@@ -34,6 +36,56 @@ function createRenderer(canvasRect: DOMRect) {
 }
 
 describe("Studio BG3D View 그리기", () => {
+  it.each(["perspective", "orthographic"] as const)("%s의 세로 컷 촬영 중 같은 카메라를 화면 비율로 덮지 않는다", kind => {
+    const { renderer } = createRenderer(domRect(1, 1, 339, 255.953125));
+    const placement = placeStudioBg3dViewOnRenderer(renderer, domRect(0, 0, 341, 257.953125));
+    const camera = kind === "perspective" ? new PerspectiveCamera(40, 1, 0.1, 100) : new OrthographicCamera(-1, 1, 1, -1);
+    const scene = new Scene();
+    // 기존 렌즈 이동이 있는 화면에서 시작한다. 소수점 CSS 크기와 실제 촬영 버퍼 크기는 다르다.
+    camera.setViewOffset(341, 258, 13, -4, 341, 258);
+    drawStudioBg3dView(renderer, camera, scene, placement);
+    const original = camera.projectionMatrix.clone();
+    const originalView = { ...camera.view };
+    const frame = resolveStudioBg3dCaptureFrame({ viewportWidth: 339, viewportHeight: 255, aspectRatio: 9 / 16 });
+    if (!frame) throw new Error("세로 구도를 만들지 못했어요.");
+    const release = applyStudioBg3dCaptureFrameViewOffset(camera, frame, { width: 339, height: 255 });
+    if (!release) throw new Error("촬영용 렌즈를 적용하지 못했어요.");
+    const crop = camera.projectionMatrix.clone();
+    expect(crop.equals(original)).toBe(false);
+    clearStudioBg3dView(renderer, camera, placement);
+    drawStudioBg3dView(renderer, camera, scene, placement);
+    const display = vi.mocked(renderer.render).mock.calls.at(-1)?.[1];
+    expect(display).not.toBe(camera);
+    expect(display?.projectionMatrix.equals(original)).toBe(true);
+    drawStudioBg3dView(renderer, camera, scene, placement);
+    expect(vi.mocked(renderer.render).mock.calls.at(-1)?.[1]).toBe(display);
+    expect(camera.projectionMatrix.equals(crop)).toBe(true);
+    release();
+    expect(camera.projectionMatrix.equals(original)).toBe(true);
+    expect(camera.view).toEqual(originalView);
+    expect(studioBg3dDisplayLensDuringCapture(camera)).toBeNull();
+    drawStudioBg3dView(renderer, camera, scene, placement);
+    expect(vi.mocked(renderer.render).mock.calls.at(-1)?.[1]).toBe(camera);
+  });
+
+  it("촬영 도중 외부에서 새 렌즈를 적용하면 그 구도를 화면에 표시하고 이전 복원을 무시한다", () => {
+    const { renderer } = createRenderer(domRect(0, 0, 339, 255));
+    const placement = placeStudioBg3dViewOnRenderer(renderer, domRect(0, 0, 339, 255));
+    const camera = new PerspectiveCamera(40, 339 / 255, 0.1, 100);
+    const frame = resolveStudioBg3dCaptureFrame({ viewportWidth: 339, viewportHeight: 255, aspectRatio: 9 / 16 });
+    if (!frame) throw new Error("세로 구도를 만들지 못했어요.");
+    const release = applyStudioBg3dCaptureFrameViewOffset(camera, frame, { width: 339, height: 255 });
+    if (!release) throw new Error("촬영용 렌즈를 적용하지 못했어요.");
+    camera.fov = 54;
+    camera.clearViewOffset();
+    const changed = camera.projectionMatrix.clone();
+    drawStudioBg3dView(renderer, camera, new Scene(), placement);
+    expect(vi.mocked(renderer.render).mock.calls.at(-1)?.[1]).toBe(camera);
+    release();
+    expect(camera.projectionMatrix.equals(changed)).toBe(true);
+    expect(studioBg3dDisplayLensDuringCapture(camera)).toBeNull();
+  });
+
   it("명시한 높이는 실제 트랙 렌더에서도 zoom 전 세로 범위를 유지한다", () => {
     const { renderer } = createRenderer(domRect(0, 0, 1200, 900));
     const camera = new OrthographicCamera(-400, 400, 200, -200);

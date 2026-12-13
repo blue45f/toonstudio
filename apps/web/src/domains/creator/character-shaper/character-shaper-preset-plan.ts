@@ -7,13 +7,14 @@ import {
 import { AVATAR_FORGE_SEMANTIC_FACE_MORPH_IDS, sanitizeAvatarForgeState, createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { selectableWardrobeSetById } from "../vrm/studio-vrm-wardrobe";
 
+import { validateCharacterAccessorySteps } from "./character-accessory-settings";
 import { planCharacterSlotApply } from "./character-shaper-apply-plan";
 import { CHARACTER_SLOT_CATALOG } from "./character-shaper-catalog";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 
 import type { CharacterSlotPlanContext } from "./character-shaper-apply-plan";
 import type { CharacterApplyStep, CharacterCapabilityProfile, CharacterHostSnapshot, CharacterRecipe, CharacterSemanticMorphBundle } from "./character-shaper-contract";
-import type { CharacterDocumentV2 } from "../character-platform/document/character-document-v2";
+import type { CharacterDocumentV2, CharacterSlotSelectionV2 } from "../character-platform/document/character-document-v2";
 import type { CharacterPartPreset } from "../character-platform/presets/character-part-preset";
 import type { WardrobeSlot } from "../vrm/studio-vrm-wardrobe";
 
@@ -72,10 +73,8 @@ export function planCharacterPresetApplication(
   if (Object.keys(face).length > 0) steps.push({ kind: "forge-face", face });
   if (Object.keys(morphs).length > 0) steps.push({ kind: "semantic-morph", morphs });
   const worn = characterPresetWornSlots(steps, context.snapshot.wardrobe);
-  let proceduralHair = context.snapshot.hairStyle !== "none";
-  for (const step of steps) {
-    if (step.kind === "forge-hair" && step.hair.style !== undefined) proceduralHair = step.hair.style !== "none";
-  }
+  const hairStep = steps.find((step) => step.kind === "forge-hair");
+  const proceduralHair = (hairStep?.hair.style ?? context.snapshot.hairStyle) !== "none";
   const colors: Partial<Record<keyof CharacterRecipe["colors"], string | null>> = {};
   const required = new Set<string>();
   for (const rawKey of Object.keys(payload.colors ?? {})) {
@@ -88,8 +87,8 @@ export function planCharacterPresetApplication(
       || (["hairBase", "hairTip"].includes(key) && step.kind === "forge-hair")
       || (["top", "bottom", "shoes"].includes(key) && (step.kind === "wardrobe-set" || step.kind === "wardrobe-equip")));
     if (color === document.colors[key] && !changesColor) continue;
-    if ((key === "hairTip" && (color === null || !proceduralHair))
-      || (key === "hairBase" && color === null && proceduralHair)
+    if ((key === "hairTip" && (color === null ? !hairStep?.restore : !proceduralHair))
+      || (key === "hairBase" && color === null && proceduralHair && !hairStep?.restore)
       || (key === "top" && color === null && (worn.has("top") || worn.has("outer")))
       || (key === "bottom" && color === null && worn.has("bottom"))
       || (key === "shoes" && (!worn.has("shoes") || color === null)) || (key === "iris" && color !== null && !profile.irisTintable)) {
@@ -121,7 +120,7 @@ export function planCharacterPresetApplication(
       case "wardrobe-equip": required.add("equipWardrobeItem"); required.add("setWardrobeState"); if (step.color) required.add("updateWardrobeEquip"); break;
       case "wardrobe-set": required.add("equipWardrobeSetById"); required.add("setWardrobeState"); break;
       case "costume-visibility": required.add("updateCostume"); break;
-      case "prop-add": required.add(step.color ? "setVrmPropItems" : "addVrmProp"); required.add("setVrmPropItems"); required.add("setSelectedVrmPropUid"); break;
+      case "prop-add": if (!step.color && !step.selection) required.add("addVrmProp"); required.add("setVrmPropItems"); required.add("setSelectedVrmPropUid"); break;
       case "prop-remove": required.add("removeVrmProp"); required.add("setVrmPropItems"); required.add("setSelectedVrmPropUid"); break;
       case "iris-color": break;
     }
@@ -155,14 +154,19 @@ function planPresetSlotGroup(
     : selections.map((selection) => ({ selection, handSide: "both" as const }));
   const targets = selectedTargets.map(({ selection, handSide }) => {
     const entry = CHARACTER_SLOT_CATALOG.entries.find((candidate) => candidate.id === selection.entryId);
-    if (!entry || entry.slot !== slot || (selection.overrides && Object.keys(selection.overrides).length > 0)) {
+    const hasOverrides = Object.keys(selection.overrides ?? {}).length > 0;
+    if (!entry || entry.slot !== slot || (hasOverrides && slot !== "hair" && slot !== "accessory")) {
       throw new Error(`프리셋 항목 ${selection.entryId}을 현재 카탈로그에서 적용할 수 없어요.`);
     }
     const plan = planCharacterSlotApply(entry, profile, slot === "hand-pose" ? { ...context, handSide } : context);
     if (plan.availability.status !== "available") {
       throw new Error(plan.availability.reason ?? "프리셋의 모든 파츠를 지원하는 모델이 필요해요.");
     }
-    return { entry, plan };
+    if (hasOverrides && slot === "accessory" && entry.apply.kind === "prop") {
+      const restore: CharacterApplyStep = { kind: "prop-add", propId: entry.apply.propId, selection };
+      return { entry, steps: [restore] };
+    }
+    return { entry, steps: hasOverrides ? [restorePresetHair(selection, plan.steps)] : plan.steps };
   });
   if (slot === "accessory") {
     const targetIds = new Set(targets.flatMap(({ entry }) => entry.apply.kind === "prop" ? [entry.apply.propId] : []));
@@ -171,8 +175,25 @@ function planPresetSlotGroup(
       if (accessoryIds.has(propId) && !targetIds.has(propId)) steps.push({ kind: "prop-remove", propId });
     }
   }
-  for (const { plan } of targets) steps.push(...plan.steps);
+  for (const target of targets) steps.push(...target.steps);
+  if (slot === "accessory") validateCharacterAccessorySteps(steps);
   return steps;
+}
+
+/** 문서가 기록한 hair.* 만 허용한다. 범위를 벗어나 잘리거나 버려질 값이 있으면 묶음 전체를 중단한다. */
+function restorePresetHair(selection: CharacterSlotSelectionV2, steps: readonly CharacterApplyStep[]): CharacterApplyStep {
+  const card = steps[0];
+  if (steps.length !== 1 || card?.kind !== "forge-hair") throw new Error("헤어 프리셋의 카드를 확인해 주세요.");
+  const fields = Object.entries(selection.overrides ?? {});
+  const overrides = Object.fromEntries(fields.map(([key, value]) => [key.slice(5), value]));
+  const defaults = createAvatarForgeState();
+  const hair = sanitizeAvatarForgeState({ ...defaults, hair: { ...defaults.hair, ...card.hair, ...overrides } }).hair;
+  const accepted = new Map(Object.entries(hair));
+  if (hair.style !== card.hair.style || (hair.style === "none" && hair.replaceOriginal !== card.hair.replaceOriginal)
+    || fields.some(([key, value]) => !key.startsWith("hair.") || accepted.get(key.slice(5)) !== value)) {
+    throw new Error("헤어 프리셋의 부위·색상 또는 세부 조절 값이 올바르지 않아요.");
+  }
+  return { kind: "forge-hair", hair, restore: true, selection };
 }
 
 /** Slot membership after queued wardrobe changes, before React has rendered the new host. */

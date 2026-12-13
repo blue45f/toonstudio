@@ -53,10 +53,10 @@ function webglAvailable(): boolean {
 /**
  * 얼굴 카드(`entry`)의 실제 렌더. 얼굴 카드가 아니면 URL · 사유 모두 null 이다. `targetRef` 는 카드 미리보기 틀이다.
  */
-export function useCharacterFaceThumbnail(entry: CharacterSlotEntry, targetRef: RefObject<Element | null>): CharacterFaceThumbnail {
+export function useCharacterFaceThumbnail(entry: CharacterSlotEntry, targetRef: RefObject<Element | null>, enabled = true): CharacterFaceThumbnail {
   const source = useCharacterFaceRenderSource();
   const styleRevision = useCharacterFaceRenderStyleRevision();
-  const plan = useMemo(() => resolveCharacterFaceRenderPlan(entry, source), [entry, source]);
+  const plan = useMemo(() => resolveCharacterFaceRenderPlan(entry, enabled ? source : null), [enabled, entry, source]);
   const request = plan.renderable ? plan.request : null;
   const visible = useCharacterElementVisible(targetRef, request !== null);
   const key = request?.key ?? null;

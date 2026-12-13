@@ -1,9 +1,10 @@
 
 import { describe, expect, it } from "vitest";
 
-import { readStudioVrmPoserImplementationSource } from "./studio-vrm-poser-implementation-source";
+import { readStudioVrmInsertFrameSource, readStudioVrmPoserImplementationSource } from "./studio-vrm-poser-implementation-source";
 
 const poserSource = readStudioVrmPoserImplementationSource();
+const { handler: insertHandler } = readStudioVrmInsertFrameSource();
 
 function requiredIndex(source: string, token: string, from = 0): number {
   const index = source.indexOf(token, from);
@@ -25,15 +26,15 @@ function sourceBetween(
 
 describe("Studio VRM wardrobe capture boundary", () => {
   it("2D 원고와 연결 컷 삽입은 파지를 마친 포즈를 정지한 뒤 픽셀과 메타데이터를 기록한다", () => {
-    const insert = sourceBetween(poserSource, "function handleInsert()", "if (!open) return null;");
-    const wait = requiredIndex(insert, "await pendingGrip;");
-    const validate = requiredIndex(insert, "!capturePreconditionsAreCurrent()", wait);
-    const freeze = requiredIndex(insert, "setIsCapturing(true);");
+    const lock = requiredIndex(insertHandler, "wardrobeMutationBlockedRef.current = true;");
+    const wait = requiredIndex(insertHandler, "await pendingGrip;", lock);
+    const validate = requiredIndex(insertHandler, "!capturePreconditionsAreCurrent()", wait);
+    const freeze = requiredIndex(insertHandler, "setIsCapturing(true);");
     expect(wait).toBeLessThan(freeze);
     expect(validate).toBeLessThan(freeze);
-    const pose = requiredIndex(insert, "bakeStudioVrmRuntimePose(currentVrm)", freeze);
-    const pixels = requiredIndex(insert, "captureStudioVrmRgba(", pose);
-    expect(requiredIndex(insert, "await onInsert(", pixels)).toBeGreaterThan(pixels);
+    const pose = requiredIndex(insertHandler, "bakeStudioVrmRuntimePose(currentVrm)", freeze);
+    const pixels = requiredIndex(insertHandler, "captureStudioVrmRgba(", pose);
+    expect(requiredIndex(insertHandler, "await onInsert(", pixels)).toBeGreaterThan(pixels);
   });
 
   it("rejects changed wardrobe authority after awaited persistence before scene, pixels, or insert commit", () => {
@@ -55,11 +56,6 @@ describe("Studio VRM wardrobe capture boundary", () => {
     );
     expect(evaluationEffect).toContain("wardrobeAuthoredIdentity,");
 
-    const insertHandler = sourceBetween(
-      poserSource,
-      "function handleInsert()",
-      "if (!open) return null;",
-    );
     const wardrobeSnapshot = requiredIndex(
       insertHandler,
       "const captureWardrobeAuthoredIdentity = wardrobeAuthoredIdentityRef.current;",
@@ -140,6 +136,12 @@ describe("Studio VRM wardrobe capture boundary", () => {
       "captureGarmentEvaluationReceipt.generation === captureGarmentEvaluationGeneration",
     );
     expect(preconditions).toContain("wardrobeCaptureAuthorityIsCurrent()");
+    expect(preconditions).toContain("xpbdSkirtCaptureAuthorityIsCurrent()");
+    expect(authorityGate).toContain("wardrobeXpbdCaptureSyncRef.current.get(slot) === sync");
+    expect(insertHandler).toContain("captureXpbdSkirtSyncEntries.length !== captureXpbdSkirtSlots.length");
+    expect(insertHandler.slice(postPersistenceRevalidation, sceneDocument)).toMatch(
+      /const result = sync\(\);\s*if \(!result\.ok\) \{\s*throw new Error\(/u,
+    );
     expect(evaluationReceiptSnapshot).toBeLessThan(persist);
     expect(persist).toBeLessThan(postPersistenceRevalidation);
     expect(postPersistenceRevalidation).toBeLessThan(sceneDocument);
@@ -190,11 +192,6 @@ describe("Studio VRM wardrobe capture boundary", () => {
     );
     expect(cancelCapture).toContain("wardrobeMutationBlockedRef.current = false;");
 
-    const insertHandler = sourceBetween(
-      poserSource,
-      "function handleInsert()",
-      "if (!open) return null;",
-    );
     const lock = requiredIndex(
       insertHandler,
       "wardrobeMutationBlockedRef.current = true;",

@@ -22,6 +22,15 @@ export const CHARACTER_PERFORMANCE_TABS: readonly {
   { id: "hand-pose", ko: "손 모양", en: "Hands" },
 ];
 
+/** 카탈로그의 포즈 묶음 이름은 한국어뿐이라 영어 표시는 두 목록에서 함께 짝을 맞춘다. */
+export const POSE_GROUP_EN: Readonly<Record<CharacterPoseGroupId, string>> = {
+  daily: "Daily",
+  emotion: "Emotion",
+  action: "Action",
+  sitting: "Sit & lie",
+  reaction: "Reaction",
+};
+
 /** 포즈 카탈로그는 묶음마다 100 단위 순서 대역을 쓴다(`CHARACTER_POSE_GROUPS.orderBase`). */
 const POSE_GROUP_ORDER_SPAN = 100;
 
@@ -44,4 +53,28 @@ export function listCharacterPerformanceEntries(
       : slotEntries.filter((entry) => characterPoseGroupForOrder(entry.order) === poseFilter);
   return visible.toSorted((left, right) =>
     Number(Boolean(right.featured)) - Number(Boolean(left.featured)) || left.order - right.order);
+}
+
+// 첫 화면에서 서로 다른 장면을 고를 수 있게 세 줄만 앞에 둔다. 카탈로그와 썸네일 인덱스는 유지한다.
+const POSE_SAMPLER = [
+  "ni_weight_left", "xp_wave_greeting", "xp_finger_heart",
+  "xp_chair_sit", "xp_phone_look", "xp_sprint",
+  "xp_hands_on_hips", "xp_shrug", "xp_jump_joy",
+];
+
+export function arrangeCharacterPoseShelf(
+  entries: readonly CharacterSlotEntry[],
+  group: CharacterPoseGroupId | null,
+  filtered: boolean,
+): readonly CharacterSlotEntry[] {
+  if (group) return entries.filter((entry) => characterPoseGroupForOrder(entry.order) === group);
+  if (filtered) return entries;
+  const first = new Map<string, CharacterSlotEntry>();
+  const rest: CharacterSlotEntry[] = [];
+  for (const entry of entries) {
+    const id = entry.apply.kind === "pose" ? entry.apply.presetId : null;
+    if (id && POSE_SAMPLER.includes(id) && !first.has(id)) first.set(id, entry);
+    else rest.push(entry);
+  }
+  return [...POSE_SAMPLER.flatMap((id) => first.get(id) ?? []), ...rest];
 }

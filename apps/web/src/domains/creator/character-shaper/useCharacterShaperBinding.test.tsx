@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCharacterPartPreset } from "../character-platform/presets/character-part-preset";
 import { useCharacterPlatformWorkbench } from "../character-platform/ui/use-character-platform-workbench";
 
+import { createPropInstance } from "../vrm/studio-vrm-props";
 import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { applyWardrobeSet, createWardrobeEquip, SELECTABLE_WARDROBE_SETS } from "../vrm/studio-vrm-wardrobe";
 
@@ -164,7 +165,9 @@ function createFakeHost(overrides: Partial<FakeHostState> = {}): FakeHost {
     updateCostume: (next: { hidden: string[]; recolor: Record<string, string> }) => { state.costumeState = next; },
     addVrmProp: (propId: string) => {
       const uid = `${propId}#${state.vrmPropItems.length}`;
-      state.vrmPropItems = [...state.vrmPropItems, { uid, propId } as PropInstance];
+      const instance = createPropInstance(propId);
+      if (!instance) throw new Error("테스트에서 알 수 없는 소품을 요청했어요.");
+      state.vrmPropItems = [...state.vrmPropItems, { ...instance, uid }];
       state.selectedVrmPropUid = uid;
     },
     removeVrmProp: (uid: string) => {
@@ -403,13 +406,10 @@ describe("useCharacterShaperBinding", () => {
     const fake = createFakeHost();
     const { result } = renderBinding(fake);
 
-    act(() => {
-      result.current.preview?.(entryOf("eyes:romance-sparkle"));
-    });
+    const eyes = entryOf("eyes:romance-sparkle");
+    act(() => { result.current.preview?.(eyes); });
     const writesAfterPreview = fake.calls.forge.length;
-    act(() => {
-      result.current.commitPreview?.(entryOf("eyes:romance-sparkle"));
-    });
+    act(() => { result.current.commitPreview?.(eyes); });
 
     expect(fake.calls.forge).toHaveLength(writesAfterPreview);
     expect(result.current.previewEntryId).toBeNull();
@@ -417,9 +417,12 @@ describe("useCharacterShaperBinding", () => {
     expect(result.current.history.recentLabels[0]).toBe("눈: 순정 반짝");
     expect(result.current.history.length).toBe(1);
 
-    act(() => {
-      result.current.undo();
-    });
+    act(() => result.current.undo());
+    expect(result.current.history.redoLabel).toBe("눈: 순정 반짝");
+    act(() => { result.current.preview?.(eyes); });
+    expect(result.current.history.redoLabel).toBeNull();
+    act(() => result.current.redo());
+    expect(result.current.history.redoLabel).toBe("눈: 순정 반짝");
     expect(result.current.recipe.slots.eyes).toBe("eyes:original");
   });
 
@@ -620,7 +623,7 @@ describe("useCharacterShaperBinding", () => {
     });
     expect(fake.state.vrmPropItems.map(({ propId, color }) => ({ propId, color: color ?? null }))).toEqual([
       { propId: "crown", color: "#c0c0c0" },
-      { propId: "cap", color: null },
+      { propId: "cap", color: "#2b3a55" },
     ]);
     expect(result.current.recipe.slots.accessory).toEqual(
       expect.arrayContaining(["accessory:crown", "accessory:cap"]),
@@ -685,6 +688,27 @@ describe("useCharacterShaperBinding", () => {
       result.current.undo();
     });
     expect(Object.keys(fake.state.avatarForgeState.semanticFaceMorphs ?? {})).toContain("eyeSize");
+  });
+
+  it("한 손을 확대했을 때만 반대 손 선택에 따라 시점을 옮긴다", () => {
+    const { host } = createFakeHost();
+    const setActiveCameraId = vi.fn();
+    Object.assign(host, { activeCameraId: "inspectLeftHand", setActiveCameraId });
+    const { result } = renderHook(() => useCharacterShaperBinding(host));
+    act(() => result.current.setHandSide("right"));
+    expect(setActiveCameraId).toHaveBeenCalledWith("inspectRightHand");
+    Object.assign(host, { activeCameraId: "inspectRightHand" });
+    act(() => result.current.setHandSide("both"));
+    act(() => result.current.setHandSide("right"));
+    expect(setActiveCameraId).toHaveBeenCalledTimes(1);
+    act(() => result.current.setHandSide("left"));
+    expect(setActiveCameraId).toHaveBeenLastCalledWith("inspectLeftHand");
+    Object.assign(host, { activeCameraId: "inspectLeftHand", viewportCameraInteractionLocked: true });
+    act(() => result.current.setHandSide("right"));
+    Object.assign(host, { activeCameraId: "fullBody", viewportCameraInteractionLocked: false });
+    act(() => result.current.setHandSide("left"));
+    expect(setActiveCameraId).toHaveBeenCalledTimes(2);
+    expect(result.current.history.canUndo).toBe(false);
   });
 
   it.each(["left", "right"] as const)("starts a new model baseline without the previous %s hand or iris, including reset history", (side) => {

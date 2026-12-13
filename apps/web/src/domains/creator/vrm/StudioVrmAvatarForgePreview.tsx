@@ -1,8 +1,9 @@
 /* eslint-disable react-refresh/only-export-components -- Pure visual-summary helpers are the preview renderer's canonical contract. */
 import { useId, type ReactNode } from "react";
+import { shortHairSketch } from "./studio-vrm-short-hair-art";
 
 import {
-  AVATAR_FORGE_BANG_STYLE_OPTIONS,
+  avatarForgeBangStyleOptions,
   AVATAR_FORGE_HAIR_STYLE_OPTIONS,
   DEFAULT_AVATAR_FORGE_STATE,
   sanitizeAvatarForgeState,
@@ -114,7 +115,7 @@ export function describeStudioVrmAvatarForgeState(
       AVATAR_FORGE_HAIR_STYLE_OPTIONS.find((option) => option.id === safe.hair.style)?.label
       ?? "헤어 없음",
     bangs:
-      AVATAR_FORGE_BANG_STYLE_OPTIONS.find((option) => option.id === safe.hair.bangStyle)?.label
+      avatarForgeBangStyleOptions(safe.hair.style).find((option) => option.id === safe.hair.bangStyle)?.label
       ?? "기본 앞머리",
     face: faceShapeLabel(safe),
     body: bodyShapeLabel(safe),
@@ -146,7 +147,11 @@ function Braid({
   );
 }
 
+const SHORT_HAIR_FRAME = "translate(14 -10) scale(1.65 1.6)";
+
 function HairBack({ style }: { readonly style: AvatarForgeHairStyle }): ReactNode {
+  const sketch = shortHairSketch(style);
+  if (sketch) return <path d={sketch.back} transform={SHORT_HAIR_FRAME} strokeWidth={1.25} />;
   switch (style) {
     case "none":
       return null;
@@ -288,6 +293,8 @@ function HairFrontLocks({ style }: { readonly style: AvatarForgeHairStyle }): Re
 }
 
 function HairDetailLines({ style }: { readonly style: AvatarForgeHairStyle }): ReactNode {
+  const sketch = shortHairSketch(style);
+  if (sketch) return <path d={sketch.grain} transform={SHORT_HAIR_FRAME} strokeWidth={0.8} />;
   switch (style) {
     case "none":
       return null;
@@ -384,6 +391,7 @@ export function StudioVrmAvatarForgePreview({
 }: StudioVrmAvatarForgePreviewProps) {
   const safe = sanitizeAvatarForgeState(state);
   const summary = describeStudioVrmAvatarForgeState(safe);
+  const fringe = shortHairSketch(safe.hair.style, safe.hair.bangStyle)?.fringe;
   const rawId = useId().replaceAll(":", "");
   const hairGradientId = `forge-hair-${rawId}`;
   const hairShadowId = `forge-hair-shadow-${rawId}`;
@@ -516,7 +524,7 @@ export function StudioVrmAvatarForgePreview({
             strokeWidth="2.2"
           >
             <HairFrontLocks style={safe.hair.style} />
-            <Bangs style={safe.hair.bangStyle} />
+            {fringe ? <path d={fringe} transform={SHORT_HAIR_FRAME} strokeWidth={1.1} /> : <Bangs style={safe.hair.bangStyle} />}
           </g>
           <g
             data-forge-hair-detail="true"

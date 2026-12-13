@@ -220,6 +220,7 @@ describe("Studio 3D capture adapter contract", () => {
     { ...REQUEST, width: 0 },
     { ...REQUEST, height: 1.5 },
     { ...REQUEST, includeDepth: "yes" },
+    { ...REQUEST, manuscriptCastInk: "yes" },
     { ...REQUEST, background: null },
     { ...REQUEST, background: { color: "red", alpha: 1 } },
     { ...REQUEST, background: { color: "#123abc", alpha: -0.1 } },
@@ -387,8 +388,10 @@ describe("6패스 캡처 계약", () => {
   it("분리 패스와 선형 깊이를 소유 복사하고 누락·범위 오류를 거부한다", async () => {
     const planes = { flatColorRgba: new Uint8Array(16).fill(120), shadowRgba: new Uint8Array(16),
       linearDepth: Float32Array.from([0, .2, .8, 1]), linearDepthNearMeters: .1, linearDepthFarMeters: 100 };
-    const source: StudioBg3dCaptureAdapter = { ...adapter(async () => ({ ...validRaster(), ...planes })), sixPassProfile: STUDIO_BG3D_CAPTURE_SIX_PASS_PROFILE_V1 };
-    const result = await captureStudioBg3dRaster(source, { ...REQUEST, includeSixPass: true });
+    const capture = vi.fn<StudioBg3dCaptureAdapter["capture"]>(async () => ({ ...validRaster(), ...planes }));
+    const source: StudioBg3dCaptureAdapter = { ...adapter(capture), sixPassProfile: STUDIO_BG3D_CAPTURE_SIX_PASS_PROFILE_V1 };
+    const result = await captureStudioBg3dRaster(source, { ...REQUEST, includeSixPass: true, manuscriptCastInk: true });
+    expect(capture.mock.calls[0]?.[0]).not.toHaveProperty("manuscriptCastInk");
     planes.flatColorRgba.fill(0); planes.linearDepth.fill(0);
     expect(result.flatColorRgba?.[0]).toBe(120);
     expect(result.linearDepth?.[3]).toBe(1);

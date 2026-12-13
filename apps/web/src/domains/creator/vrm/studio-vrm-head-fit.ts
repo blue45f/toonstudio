@@ -54,6 +54,16 @@ export interface StudioVrmHeadFitInput {
 }
 
 export interface StudioVrmHeadFit {
+  /** 머리 대비 몸통이 짧을 때 어깨 아래 모발에만 사용할 축소율. */
+  readonly torsoRatio?: number;
+  /** 옷을 포함한 상체 앞면까지의 거리. 머리 깊이 반경 기준이며 몸통 표본이 있을 때만 쓴다. */
+  readonly chestDepth?: number;
+  /** 망토처럼 기본 등판보다 두꺼운 의상에만 적용하는 뒤쪽 여유 거리. */
+  readonly backClearance?: number;
+  /** 목덜미에서 이미 두꺼워지는 옷깃은 머리끝과 별도로 맞춘다. */
+  readonly collarClearance?: number;
+  /** 뒤통수 중심에서 두꺼운 옷깃 윗선까지의 낙차. 머리 세로 반경 기준이다. */
+  readonly collarTop?: number;
   /** mesh = 스킨 정점 실측, eyes = 눈 간격 대체, height = 모델 키 대체. */
   readonly source: "mesh" | "eyes" | "height";
   /** 캡 타원체 중심(머리 본 로컬). */

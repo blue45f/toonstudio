@@ -6,6 +6,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
+import { PERFORMANCE_GALLERY_MODELS } from "../character-shaper/character-performance-sheets";
+import { selectableSampleVrmUrl } from "./vrm-library";
 import { POSER_FINGER_BONES, pickNaturalIdlePose } from "../studio-pose-presets";
 import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../character-platform/pose-v3/character-pose-runtime-adapter";
 import { planCharacterPoseAuthoringInput } from "../character-platform/runtime/character-pose-authoring-input";
@@ -78,8 +80,10 @@ function tipPalmDot(vrm: import("@pixiv/three-vrm").VRM, side: "left" | "right")
 
 describe("VRM finger curl polarity", () => {
   it("VRM 작업실에서 고른 OK·핀치·하트의 손끝 접촉을 원본·다른 손·잠긴 마디를 보존하며 저장한다", async () => {
-    for (const character of [CORE[0], CORE[1]]) {
-      const source = await load(character.file);
+    for (const id of PERFORMANCE_GALLERY_MODELS) {
+      const url = selectableSampleVrmUrl(id);
+      if (!url?.startsWith("/vrm/")) throw new Error("손 모양이 등록된 작업실 인물을 찾을 수 없습니다. " + id);
+      const source = await load(path.join("apps/web/public", url));
       const previous = captureCharacterPoseRuntimeV3({ source, poseId: "before", generationId: 0, includeFingers: true });
       for (const side of ["left", "right"] as const) {
         applyCharacterPoseRuntimeV3(source, previous);
@@ -104,8 +108,16 @@ describe("VRM finger curl polarity", () => {
           expect(planCharacterPoseAuthoringInput({ ...edits, lockedBones: locked, handPreset: gesture }))
             .toEqual(planCharacterPoseAuthoringInput({ ...edits, lockedBones: locked }));
           expect(node(`${side}ThumbDistal`).quaternion.toArray()).toEqual(previous.bones[`${side}ThumbDistal`]);
-          const indexPad = { ...index, localTip: new THREE.Vector3(...index.localTip).multiplyScalar(gesture === "fingerHeart" ? 0.28 : 0.87).toArray() };
+          const message = `${id}/${side}/${gesture}`;
+          const heart = gesture === "fingerHeart";
+          const indexPad = { ...index, localTip: new THREE.Vector3(...index.localTip).multiplyScalar(0.87).toArray() };
+          const position = (name: Parameters<typeof node>[0]) => node(name).getWorldPosition(new THREE.Vector3());
           const gap = () => {
+            if (heart) {
+              const middle = position(`${side}IndexIntermediate`).lerp(position(`${side}IndexDistal`), 0.69);
+              const base = position(`${side}ThumbProximal`).lerp(position(`${side}ThumbDistal`), 0.95);
+              return middle.distanceTo(base);
+            }
             const a = sampleStudioVrmVirtualFingertip(indexPad, new THREE.Vector3());
             const b = sampleStudioVrmVirtualFingertip(thumb, new THREE.Vector3());
             if (!a || !b) throw new Error("손끝 패드를 읽을 수 없습니다.");
@@ -114,9 +126,21 @@ describe("VRM finger curl polarity", () => {
           applyCharacterPoseRuntimeV3(source, before);
           const originalGap = gap();
           applyCharacterPoseRuntimeV3(source, after);
-          expect(gap(), `${character.name}/${side}/${gesture}`).toBeLessThan(originalGap);
           const documentGap = gap();
-          expect(Math.abs(documentGap / size - 0.06)).toBeLessThan(0.05);
+          const target = heart ? 0.14 : 0.06;
+          expect(Math.abs(documentGap / size - target), message).toBeLessThan(0.05);
+          expect(Math.abs(documentGap - target * size), message).toBeLessThan(Math.abs(originalGap - target * size));
+          if (heart) {
+            // 검지와 엄지의 옆면만 닿고 두 손가락 끝은 서로 다른 방향으로 뻗어야 한다.
+            const i = sampleStudioVrmVirtualFingertip(index, new THREE.Vector3());
+            const t = sampleStudioVrmVirtualFingertip(thumb, new THREE.Vector3());
+            if (!i || !t) throw new Error("손가락 하트의 끝을 읽을 수 없습니다.");
+            expect(i.distanceTo(t) / size, message).toBeGreaterThan(0.2);
+            const opening = i.sub(position(`${side}IndexDistal`)).angleTo(t.sub(position(`${side}ThumbDistal`)));
+            expect(opening, message).toBeGreaterThan(Math.PI / 4);
+          } else {
+            expect(documentGap, message).toBeLessThan(originalGap);
+          }
           applyCharacterPoseRuntimeV3(source, previous);
           const standalone = fitStudioVrmHandPresetEdits(source, side, gesture, edits.fingers);
           expect(node(`${side}ThumbDistal`).quaternion.toArray()).toEqual(previous.bones[`${side}ThumbDistal`]);

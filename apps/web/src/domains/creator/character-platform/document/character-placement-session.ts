@@ -1,7 +1,7 @@
 import { STUDIO_VRM_HUMANOID_BONES } from "@toonstudio/contracts/studio-vrm-scene-fields";
 import { Euler, Quaternion } from "three";
 
-import { serializeCharacterDocumentV3, type CharacterDocumentV3 } from "./character-document-v3";
+import { serializeCharacterDocumentV3, validateCharacterDocumentV3, type CharacterDocumentV3 } from "./character-document-v3";
 
 import type { StudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 import type { CharacterDocumentV3Repository } from "./character-document-v3-repository";
@@ -56,6 +56,75 @@ function withCutContext(character: CharacterDocumentV3, cut: CharacterDocumentV3
     output: cut.output,
     linkedLayers: cut.linkedLayers,
   };
+}
+
+export type CharacterAppearanceScope = "appearance" | "hair" | "outfit";
+
+/** 헤어 가이드에 속한 재질만 바꾼다. 임의의 메시 재질을 가이드로 지정한 외부 문서는 거절한다. */
+function recallHairMaterials(current: CharacterDocumentV3, saved: CharacterDocumentV3) {
+  const groups = [...current.groom.groups, ...saved.groom.groups];
+  const overrides = [...current.look.materialOverrides];
+  for (const id of new Set(groups.map(group => group.materialId))) {
+    const next = saved.look.materialOverrides.find(item => item.materialId === id);
+    const index = overrides.findIndex(item => item.materialId === id);
+    if (index < 0 && !next) continue;
+    if (id !== "material:hair") throw new Error("다른 부위와 공유하는 헤어 재질은 따로 불러올 수 없어요.");
+    if (index >= 0) overrides.splice(index, 1, ...(next ? [next] : []));
+    else if (next) overrides.push(next);
+  }
+  return overrides;
+}
+
+/** 저장한 외형을 현재 컷에 입힌다. 문서·출처와 수정 번호는 현재 원고의 값을 사용한다. */
+export function recallCharacterAppearance(
+  current: CharacterDocumentV3, saved: CharacterDocumentV3, scope: CharacterAppearanceScope = "appearance",
+): CharacterDocumentV3 {
+  const { model, topology } = current;
+  const other = saved.topology;
+  const surfaces = new Set(topology.stableSurfaceIds);
+  if (model.assetVersion !== saved.model.assetVersion || model.contentSha256 !== saved.model.contentSha256
+    || model.mode !== saved.model.mode || model.topologyFamily !== saved.model.topologyFamily
+    || model.topologyRevision !== saved.model.topologyRevision || model.rigRevision !== saved.model.rigRevision
+    || model.morphRevision !== saved.model.morphRevision || model.rendererRevision !== saved.model.rendererRevision
+    || topology.family !== other.family || topology.revision !== other.revision || topology.rigRevision !== other.rigRevision
+    || topology.morphRevision !== other.morphRevision || topology.rendererRevision !== other.rendererRevision
+    || surfaces.size !== other.stableSurfaceIds.length || other.stableSurfaceIds.some(id => !surfaces.has(id))) {
+    throw new Error("저장한 외형의 원본 모델이나 뼈대가 현재 캐릭터와 달라요.");
+  }
+  const { recipe, deformation, groom, look, surfacePaint, surfaceInk, geometryStrokes } = withCutContext(saved, current);
+  if (scope === "appearance") {
+    return validateCharacterDocumentV3({ ...current, recipe, deformation, groom, look, surfacePaint, surfaceInk, geometryStrokes });
+  }
+  if (scope !== "hair" && scope !== "outfit") throw new Error("불러올 외형 범위를 확인해 주세요.");
+  const hair = scope === "hair";
+  const parts = hair ? ["hair"] as const : ["top", "bottom", "shoes"] as const;
+  if (!parts.some(part => recipe.slots[part]) && !(hair && groom.groups.length)) {
+    throw new Error("저장한 변형에 선택한 부위가 없어요.");
+  }
+  // 손·얼굴과 장식은 현재 문서에 두고, 선택한 부위 안에서만 빠진 장착과 색을 원본으로 되돌린다.
+  const slots = { ...current.recipe.slots };
+  for (const part of parts) {
+    const selection = recipe.slots[part];
+    if (selection) slots[part] = selection;
+    else delete slots[part];
+  }
+  const colors = { ...current.look.colors };
+  for (const key of hair ? ["hairBase", "hairTip"] : parts) {
+    if (Object.hasOwn(look.colors, key)) colors[key] = look.colors[key];
+    else delete colors[key];
+  }
+  if (hair && current.groom.groups.some(group => group.locked
+    && JSON.stringify(group) !== JSON.stringify(groom.groups.find(next => next.groupId === group.groupId)))) {
+    throw new Error("잠근 헤어 가이드를 바꿀 수 없어요.");
+  }
+  return validateCharacterDocumentV3({
+    ...current,
+    recipe: { ...current.recipe, slots },
+    groom: hair ? groom : current.groom,
+    look: hair
+      ? { ...current.look, colors, materialOverrides: recallHairMaterials(current, saved) }
+      : { ...current.look, colors, garments: look.garments },
+  });
 }
 
 /** 컷을 다시 열 때 외형을 읽고, 편집한 외형만 같은 정본에 저장한다. */

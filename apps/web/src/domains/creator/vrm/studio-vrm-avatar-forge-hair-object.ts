@@ -11,6 +11,7 @@ import {
   studioVrmAuthoredCapHairlineHeight,
   type StudioVrmAuthoredHairInstance,
   type StudioVrmAuthoredHairSpine,
+  type StudioVrmHairColorLayer,
 } from "./studio-vrm-authored-hair-geometry";
 import {
   buildAvatarForgeHairParts,
@@ -25,8 +26,11 @@ import {
   type StudioVrmBodyMtoonProfile,
   type StudioVrmHairMaterialBundle,
 } from "./studio-vrm-custom-part-material";
-import { cropPixieHairPart, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
-import { fitStudioVrmHairLockSpine, fitStudioVrmTwinTailSpine } from "./studio-vrm-hair-lock-spine";
+import { cropPixieHairPart, fitHairEnds, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
+import { layerTiedHairEnds } from "./studio-vrm-tied-hair-layers";
+import { shortHairCapStyle } from "./studio-vrm-short-hair-fit";
+import type { ShortHairStyle } from "./studio-vrm-short-hair";
+import { fitShortHairSpine, clearStudioVrmHairCollar, fitStudioVrmCrownCurl, fitStudioVrmHairLockSpine, fitStudioVrmTwinTailSpine } from "./studio-vrm-hair-lock-spine";
 import { fitStudioVrmBraidLinks } from "./studio-vrm-hair-braid";
 import type { StudioVrmHeadFit } from "./studio-vrm-head-fit";
 
@@ -169,7 +173,7 @@ interface CanonicalBang {
  *   담고 있으므로 v1 가운데 갈래(0.35·fringe)로 나눈 배율을 쓴다: 0.7 이면 눈썹, 1.2 면 눈 아래다.
  * - 계획 회전의 z 스윙은 아래로 내려갈수록 가로로 흐르는 비율로 옮긴다(옆으로 쓸린 앞머리).
  */
-function layoutBang(part: AvatarForgeHairPart, x0: number, head: CanonicalHead): CanonicalBang {
+function layoutBang(part: AvatarForgeHairPart, x0: number, head: CanonicalHead, pixie: boolean | ShortHairStyle): CanonicalBang {
   const halfWidth = Math.abs(part.scale[0]) * head.rx / UNIT_CAP_RADIUS[0];
   const thickness = Math.abs(part.scale[2]) * head.rz / UNIT_CAP_RADIUS[2];
   const down = new THREE.Vector3(0, -1, 0).applyEuler(
@@ -178,7 +182,7 @@ function layoutBang(part: AvatarForgeHairPart, x0: number, head: CanonicalHead):
   const drift = clamp(down.x / Math.max(0.2, -down.y), -1.2, 1.2);
   const lengthScale = Math.abs(part.scale[1]) / 0.35;
   const hairlineAt = (x: number) => head.cy + head.ry * 1.05
-    * studioVrmAuthoredCapHairlineHeight((x - head.cx) / (head.rx * 1.05));
+    * studioVrmAuthoredCapHairlineHeight((x - head.cx) / (head.rx * 1.05), pixie);
   const hairline = Math.max(
     hairlineAt(x0),
     hairlineAt(x0 - Math.sign(x0 - head.cx || 1) * 0.5 * halfWidth),
@@ -187,18 +191,26 @@ function layoutBang(part: AvatarForgeHairPart, x0: number, head: CanonicalHead):
   // 길이 배율 0.7(레시피 기본 근처)이면 눈썹(눈 + 0.18·ry), 1 을 넘으면 눈 아래까지 내려온다.
   const tipY = Math.min(rootY - 0.2 * head.ry, head.eyeY + head.ry * (0.18 + 0.75 * (0.7 - lengthScale)));
   const visibleMid = (Math.min(rootY, hairline) + tipY) / 2;
+  // 커튼뱅의 긴 갈래는 눈을 지나기 전에 광대 바깥으로 휜다. 길이와 가르마는 유지한다.
+  const curtain = part.id.startsWith("bang-curtain-") && !part.id.startsWith("bang-curtain-crown-");
+  const tipX = x0 + drift * (visibleMid - tipY);
+  const side = Math.sign(x0 - head.cx);
+  const spread = curtain ? Math.max(0, head.rx * 0.77 - Math.abs(tipX - head.cx)) * side : 0;
   // 짧은 앞머리(tipY >= hairline)에서도 flare 방향이 뒤집히지 않도록 항상 위(rootY 쪽)→아래(tipY)로 단조 증가한다.
   const flareStart = Math.min(rootY, Math.max(hairline, tipY + 0.12 * head.ry));
   // 계획 깊이(z)가 앞쪽인 갈래일수록 살짝 앞 겹에 둔다(겹친 갈래끼리 면이 겹쳐 깜박이지 않게).
   const layer = clamp((part.position[2] - 0.32) / 0.12, 0, 1) * 0.018 * head.rz;
   const front = 0.32 * thickness;
   const back = 0.14 * thickness;
+  const sideStart = Math.min(rootY, hairline + head.ry * 0.15);
+  const sideEnd = Math.min(sideStart - head.ry * 0.05, Math.max(tipY, head.eyeY + head.ry * 0.07));
   const points: THREE.Vector3[] = [];
   const normals: THREE.Vector3[] = [];
   for (let index = 0; index < BANG_SPINE_SAMPLES; index += 1) {
     const t = index / (BANG_SPINE_SAMPLES - 1);
     const y = rootY + (tipY - rootY) * t;
-    const x = x0 + drift * (visibleMid - y);
+    const x = x0 + drift * (visibleMid - y)
+      + spread * smoothstep(sideStart, sideEnd, y);
     const flare = smoothstep(flareStart, tipY, y);
     const skinDepth = foreheadDepth(x, y, head);
     // 앞머리 전 구간(뿌리~끝)은 이마 피부(foreheadDepth) 바깥을 따라 연속 곡면으로 흐른다.
@@ -238,7 +250,7 @@ interface AvatarForgeHairLayout extends AvatarForgeHairPlacement {
  * - 앞머리는 곧은 행렬 대신 굽은 중심선(`layoutBang`)을 따라 깐다. 배치(위치·회전·크기)는 그 중심선의
  *   뿌리→끝 현이다.
  */
-function layoutAvatarForgeHairPart(part: AvatarForgeHairPart, fit: StudioVrmHeadFit): AvatarForgeHairLayout {
+function layoutAvatarForgeHairPart(part: AvatarForgeHairPart, fit: StudioVrmHeadFit, pixie: boolean | ShortHairStyle = false): AvatarForgeHairLayout {
   const head = canonicalHead(fit);
   const scaleX = head.rx / UNIT_CAP_RADIUS[0];
   const scaleY = head.ry / UNIT_CAP_RADIUS[1];
@@ -266,7 +278,7 @@ function layoutAvatarForgeHairPart(part: AvatarForgeHairPart, fit: StudioVrmHead
     });
     scale.set(fitted[0], fitted[1], fitted[2]);
   } else if (part.role === "bang") {
-    bang = layoutBang(part, position.x, head);
+    bang = layoutBang(part, position.x, head, pixie);
     const root = bang.points[0]!;
     const tip = bang.points[bang.points.length - 1]!;
     const chord = root.clone().sub(tip);
@@ -315,7 +327,10 @@ export function transformAvatarForgeHairPart(part: AvatarForgeHairPart, fit: Stu
   return { position, quaternion, scale };
 }
 
-export function avatarForgeHairInstance(part: AvatarForgeHairPart, fit: StudioVrmHeadFit): StudioVrmAuthoredHairInstance {
+export function avatarForgeHairInstance(part: AvatarForgeHairPart, fit: StudioVrmHeadFit, pixie: boolean | ShortHairStyle = false): StudioVrmAuthoredHairInstance {
+  if (part.shortLock) {
+    return { part, matrix: new THREE.Matrix4(), spine: fitShortHairSpine(part, part.shortLock, fit), rootGirthScale: 0.035 };
+  }
   if (part.role === "back" && part.primitive === "ellipsoid" && (FLOWING_BACK_SHELL_IDS.has(part.id) || part.id === "wolf-layer")) {
     const matrix = new THREE.Matrix4().compose(
       new THREE.Vector3(...fit.center),
@@ -324,8 +339,9 @@ export function avatarForgeHairInstance(part: AvatarForgeHairPart, fit: StudioVr
     );
     return { part, matrix, drapeLength: (0.18 - part.position[1] + Math.abs(part.scale[1])) / UNIT_CAP_RADIUS[1] };
   }
-  const layout = layoutAvatarForgeHairPart(part, fit);
+  const layout = layoutAvatarForgeHairPart(part, fit, pixie);
   const matrix = new THREE.Matrix4().compose(layout.position, layout.quaternion, layout.scale);
+  if (part.role === "ahoge") return { part, matrix, spine: fitStudioVrmCrownCurl(part, fit) };
   if (part.id === "twin-left" || part.id === "twin-right") {
     return { part, matrix, spine: fitStudioVrmTwinTailSpine(part, fit), rootGirthScale: 0.44 };
   }
@@ -341,12 +357,14 @@ export function fitAvatarForgeHairParts(
   parts: readonly AvatarForgeHairPart[],
   fit: StudioVrmHeadFit,
 ): StudioVrmAuthoredHairInstance[] {
-  const instances = parts.map((part) => avatarForgeHairInstance(part, fit));
+  const cap = parts.find((part) => part.role === "cap");
+  const pixie = shortHairCapStyle(cap?.id ?? "") ?? (cap?.id === "cap-pixie");
+  const instances = fitHairEnds(parts, fit.torsoRatio ?? 1).map((part) => avatarForgeHairInstance(part, fit, pixie));
   fitStudioVrmBraidLinks(instances, fit);
   const knot = instances.find(({ part }) => part.id === "pony-root");
   const tailIndex = instances.findIndex(({ part }) => part.id === "pony-tail");
   const tail = instances[tailIndex];
-  if (!knot || !tail) return instances;
+  if (!knot || !tail) return layerTiedHairEnds(instances);
 
   // 매듭 뒤쪽 안에 가닥의 뿌리(local y = 1)를 심는다. 두상 피팅 뒤의 매듭을 써야
   // 묶음 높이·모델 정면 축이 바뀌어도 머리카락이 매듭에서 떨어지지 않는다.
@@ -371,7 +389,7 @@ export function fitAvatarForgeHairParts(
     matrix: tail.matrix.compose(position, rotation, scale),
     rootGirthScale: Math.min(1, knotScale.x / scale.x, knotScale.y / scale.z, knotScale.z / scale.z),
   };
-  return instances;
+  return layerTiedHairEnds(instances);
 }
 
 function deriveRenderHairStrand(
@@ -397,6 +415,8 @@ export function expandAvatarForgeHairPartsForRender(
 ): AvatarForgeHairPart[] {
   if (parts.length === 0) return [];
   const expanded: AvatarForgeHairPart[] = parts.map(refineBasePartForRender);
+  // 짧은 커트의 실루엣은 자체 갈래가 이미 채운다. 범용 잔머리가 가르마와 귀를 덮지 않게 한다.
+  if (parts.some((part) => part.shortLock)) return expanded;
   const w = hair.strandWidth;
   const f = hair.fringe;
   const l = hair.length;
@@ -686,6 +706,11 @@ export function expandAvatarForgeHairPartsForRender(
   }
 
   if (inferredStyle === "pixie") return expanded.map((part) => cropPixieHairPart(part, hair.bangStyle === "side-swept"));
+  if (inferredStyle === "wavy") {
+    // 원본 파츠 배열을 보존하고 등판과 바깥 가닥의 물결을 같은 진폭으로 맞춘다.
+    const wave = Math.min(1, 0.45 + (hair.wave ?? 0) * 0.55);
+    return expanded.map(part => part.role === "back" || part.role === "side" ? { ...part, wave } : part);
+  }
   if (inferredStyle !== "bob") return expanded;
   // 단발은 목 뒤로 모이고 턱 옆이 살짝 길다. 어깨 아래까지 뻗는 롱 드레이프와 길이를 구분한다.
   return expanded.map((part) => {
@@ -708,14 +733,17 @@ export function addAvatarForgeHairParts(
   fit: StudioVrmHeadFit,
   profile?: StudioVrmBodyMtoonProfile,
   sharedMaterials?: StudioVrmHairMaterialBundle,
-): void {
+  editing?: { parts: readonly AvatarForgeHairPart[]; layers: StudioVrmHairColorLayer[] },
+) {
   const hair = "hair" in stateOrHair ? stateOrHair.hair : stateOrHair;
-  const parts = buildAvatarForgeHairParts(stateOrHair, expandAvatarForgeHairPartsForRender);
+  const parts = editing?.parts ?? buildAvatarForgeHairParts(stateOrHair, expandAvatarForgeHairPartsForRender);
   const merged = mergeStudioVrmAuthoredHairGeometry(
     fitAvatarForgeHairParts(parts, fit),
     { minScalpMargin: 0.004, crownCompression: 0.24, crownLatitudeMin: 0.36, earArchRelief: 0.25 },
+    editing?.layers,
   );
   if (!merged) return;
+  clearStudioVrmHairCollar(merged, fit);
 
   const { main, outline: outlineMaterial, ownedTextures } = sharedMaterials ?? createStudioVrmHairMToonMaterials(hair, profile);
   const mesh = new THREE.Mesh(merged, main);
@@ -741,6 +769,7 @@ export function addAvatarForgeHairParts(
     group.userData[AVATAR_FORGE_OWNED_TEXTURES] = [...existing, ...ownedTextures];
   }
   group.add(outline, mesh);
+  return { mesh, outline };
 }
 
 /** 그룹의 지오메트리·재질·텍스처를 정리한다. 공유 재질은 별도 소유자가 정리한다. */

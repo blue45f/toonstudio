@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Check, Layers, Compass, Sun, UserPlus, UserX, Wand2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Layers, Compass, Sun, UserPlus, UserX, Wand2 } from "lucide-react";
 
 import { KWEBTOON_ARCHETYPE_STAGE_BRIDGE, type KWebtoonArchetypeBridgeId } from "../studio-3d-pro/kwebtoon-npr-ink-contract";
 import {
@@ -34,10 +34,12 @@ import {
 } from "./stage-3d-bg-character-compositor";
 import { Stage3dActionForeshorteningSection } from "./Stage3dActionForeshorteningSection";
 import { LT_DEPTH_PRESET_LIST } from "../lt-convert/studio-lt-depth-attenuation";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface Studio3dBgCharacterCompositorPanelProps {
   readonly initialBackgroundId?: StageBackgroundSlotId;
-  readonly onBakeCompositeCut?: (plan: CompositeCutLayerPlan) => void;
+  /** 연결된 호스트에 레이어 계획만 전달한다. 이 패널은 원고나 실제 렌더 결과를 쓰지 않는다. */
+  readonly onBakeCompositeCut?: (plan: CompositeCutLayerPlan) => boolean | void | Promise<boolean | void>;
 }
 
 const ASPECT_OPTIONS: readonly { readonly id: StageAspectRatioId; readonly labelKo: string }[] =
@@ -63,9 +65,9 @@ const FRAME_GUIDE_BOX: Readonly<Record<StageAspectRatioId, { readonly x: number;
   });
 
 const CARD_CLS =
-  "rounded-xl border border-line bg-panel p-3 text-fg";
+  "min-w-0 rounded-xl border border-line bg-panel p-2.5 text-fg [word-break:keep-all] [overflow-wrap:break-word]";
 const SUBCARD_CLS =
-  "rounded-lg border border-line bg-card p-2.5";
+  "min-w-0 rounded-lg border border-line bg-card p-2.5";
 const BTN_CLS =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
 
@@ -79,11 +81,14 @@ export function Studio3dBgCharacterCompositorPanel({
   initialBackgroundId = "rofan-imperial-arch-chandelier",
   onBakeCompositeCut,
 }: Studio3dBgCharacterCompositorPanelProps) {
+  const t = useBilingual("studio-3d-layout-preview");
   const [state, setState] = useState<StageCompositeState>(() =>
     createInitialStageCompositeState(initialBackgroundId),
   );
   const [selectedCharacterId, setSelectedCharacterId] = useState<string>("stage-char-1");
-  const [statusNoticeKo, setStatusNoticeKo] = useState<string>("");
+  const [notice, setNotice] = useState<{ state: StageCompositeState; message: string; failed?: boolean } | null>(null);
+  const [sending, setSending] = useState(false);
+  const pending = useRef(false);
 
   const background = useMemo(
     () => getStageBackgroundSlot(state.backgroundId),
@@ -123,17 +128,15 @@ export function Studio3dBgCharacterCompositorPanel({
   const activeCharacter =
     state.characters.find((c) => c.id === selectedCharacterId) ?? state.characters[0];
   const frameGuide = FRAME_GUIDE_BOX[state.aspectRatio];
-  const maxGroundError = bakePlan.pngManifest.maxGroundingErrorMeters;
   const inkStrokePx = Math.max(0.8, Math.min(3.2, harmony.inkContract.inkPx * 0.95));
 
   const handleSmartAutoHarmonize = () => {
     const next = applySmartAutoHarmonize(state);
-    const nextBg = getStageBackgroundSlot(next.backgroundId);
-    const nextFraming = getWebtoonCompositeFramingPreset(next.framingId);
     setState(next);
-    setStatusNoticeKo(
-      `"${nextBg.titleKo}"에 맞춰 ${nextFraming.labelKo} 구도·${next.inkPx.toFixed(1)}px 단일 잉크·발밑 접지(0.000m)를 자동 동기화했어요.`,
-    );
+    setNotice({
+      state: next,
+      message: t("예시 인원수에 맞춰 구도와 조명을 조정했어요.", "Adjusted the sample framing and lighting for this cast."),
+    });
   };
 
   const handleTogglePass = (passCode: CompositeBakePassCode) => {
@@ -146,63 +149,64 @@ export function Studio3dBgCharacterCompositorPanel({
     }));
   };
 
-  const handleBakeCut = () => {
-    onBakeCompositeCut?.(bakePlan);
-    setStatusNoticeKo(
-      `분리 레이어 ${bakePlan.enabledCount}/5 패스(${bakePlan.viewportPx[0]}×${bakePlan.viewportPx[1]} · 잉크 ${harmony.inkContract.inkPx.toFixed(1)}px) 컷 베이크를 준비했어요.`,
-    );
+  const sendPlan = async () => {
+    if (!onBakeCompositeCut || pending.current || !bakePlan.enabledCount) return;
+    pending.current = true;
+    setSending(true);
+    setNotice(null);
+    try {
+      const result = await onBakeCompositeCut(bakePlan);
+      if (result === false) setNotice({ state, failed: true, message: t("레이어 구성을 전달하지 못했어요. 다시 시도해 주세요.", "Couldn’t send the layer plan. Try again.") });
+      else setNotice({ state, message: t("예시 레이어 구성을 전달했어요.", "Sent the sample layer plan.") });
+    } catch {
+      setNotice({ state, failed: true, message: t("레이어 구성을 전달하지 못했어요. 다시 시도해 주세요.", "Couldn’t send the layer plan. Try again.") });
+    } finally {
+      pending.current = false;
+      setSending(false);
+    }
   };
 
   return (
     <section
       className={`${CARD_CLS} flex flex-col gap-3`}
-      aria-label="3D 배경 + 3D 캐릭터 통합 합성 스테이지"
+      aria-label={t("예시 장면 구도 미리보기", "Sample scene composition preview")}
       data-testid="studio-3d-bg-char-compositor-panel"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Layers size={16} aria-hidden />
-          <h4 className="text-sm font-semibold [word-break:keep-all]">
-            3D 배경 + 3D 캐릭터 통합 합성
-          </h4>
-        </div>
-        <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs text-fg-2 tabular-nums">
-          접지 오차 {maxGroundError.toFixed(3)}m · 잉크 {harmony.inkContract.inkPx.toFixed(1)}px
-        </span>
+      <header className="space-y-1.5">
+        <h4 className="flex items-center gap-2 text-sm font-semibold">
+          <Layers size={16} className="shrink-0 text-accent" aria-hidden />
+          {t("예시 장면으로 구도 잡기", "Frame a sample scene")}
+        </h4>
+        <p className="text-xs leading-relaxed text-fg-2">
+          {t(
+            "예시 배경과 인물로 위치와 조명을 비교해요. 현재 3D 장면과 원고에는 반영되지 않아요.",
+            "Compare positions and lighting with sample backgrounds and characters. Your 3D scene and page stay unchanged.",
+          )}
+        </p>
       </header>
 
-      <p className="text-xs text-fg-2 [word-break:keep-all]">
-        배경과 캐릭터를 하나의 월드 좌표, 같은 선 굵기, 바닥 접지로 묶어 분리 레이어 5개짜리 컷으로 구워요.
-      </p>
-
-      {/* ── 원클릭 AI 자동 맞추기 ──────────────────────────────────────────── */}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className={`${pillClass(true)} flex-1 [word-break:keep-all]`}
+          className={`${pillClass(true)} flex-1`}
           onClick={handleSmartAutoHarmonize}
         >
-          <Wand2 size={14} aria-hidden />
-          AI 추천 구도·조명 자동 맞추기
+          <Wand2 size={14} className="shrink-0" aria-hidden />
+          {t("예시 구도·조명 맞추기", "Fit sample framing and lighting")}
         </button>
-        <button
-          type="button"
-          className={`${pillClass(false)} [word-break:keep-all]`}
-          onClick={handleBakeCut}
-        >
-          <Compass size={14} aria-hidden />
-          5레이어 분리 컷 굽기
-        </button>
+        {onBakeCompositeCut ? (
+          <button type="button" className={pillClass(false)} disabled={sending || !bakePlan.enabledCount}
+            aria-busy={sending} onClick={() => { void sendPlan(); }}>
+            <Compass size={14} className="shrink-0" aria-hidden />
+            {sending ? t("전달 중…", "Sending…") : t("레이어 구성 전달", "Send layer plan")}
+          </button>
+        ) : null}
       </div>
 
-      {statusNoticeKo ? (
-        <p
-          role="status"
-          aria-live="polite"
-          className="flex items-center gap-1.5 rounded-lg border border-accent bg-raised px-2.5 py-2 text-xs text-fg [word-break:keep-all]"
-        >
-          <Check size={14} aria-hidden />
-          <span>{statusNoticeKo}</span>
+      {notice?.state === state ? (
+        <p role={notice.failed ? "alert" : "status"}
+          className={`rounded-lg bg-raised px-2.5 py-2 text-xs ${notice.failed ? "text-bad" : "text-fg"}`}>
+          {notice.message}
         </p>
       ) : null}
 
@@ -210,7 +214,7 @@ export function Studio3dBgCharacterCompositorPanel({
       <div className={`${SUBCARD_CLS} flex flex-col gap-2`}>
         <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-fg-2">
           <span className="font-medium text-fg [word-break:keep-all]">
-            실시간 합성 스테이지 ({framing.labelKo})
+            {framing.labelKo}
           </span>
           <span className="tabular-nums">
             {framing.focalLengthMm}mm · {state.aspectRatio} · 인물 {state.characters.length}명 · 군중 {crowdExtras.length}명
@@ -220,7 +224,7 @@ export function Studio3dBgCharacterCompositorPanel({
         <svg
           viewBox="0 0 360 220"
           role="img"
-          aria-label={`${background.titleKo} 배경과 ${state.characters.length}명 캐릭터 실시간 합성 스테이지 미리보기`}
+          aria-label={`${background.titleKo} · ${t("예시 인물", "Sample cast")} ${state.characters.length} · ${framing.labelKo}`}
           data-testid="stage-3d-compositor-preview"
           className="w-full rounded-lg border border-line bg-canvas"
         >
@@ -229,6 +233,8 @@ export function Studio3dBgCharacterCompositorPanel({
               <rect x={0} y={0} width={360} height={84} fill={harmony.atmosphereOklchCss} fillOpacity={0.38} />
               <rect x={0} y={84} width={360} height={136} fill={harmony.floorBounceOklchCss} fillOpacity={0.28} />
               <line x1={0} y1={84} x2={360} y2={84} stroke="var(--color-fg-2)" strokeOpacity={0.65} strokeWidth={inkStrokePx * 0.75} />
+              <path d="M180 84 0 193M180 84 80 220M180 84V220M180 84 280 220M180 84 360 193M0 105H360M0 135H360M0 180H360"
+                fill="none" stroke="var(--color-fg-2)" strokeOpacity={0.18} strokeWidth={0.75} />
               {background.elevationZones.map((zone) => {
                 const pt = projectStagePointToPreview(zone.centerX, zone.elevationY, zone.centerZ, background.footprintMeters);
                 const rw = Math.max(36, zone.halfWidthX * 30 * pt.scale);
@@ -289,27 +295,30 @@ export function Studio3dBgCharacterCompositorPanel({
             </g>
           ) : null}
 
-          {state.characters.map((char) => {
+          {[...state.characters].sort((a, b) => a.positionM[2] - b.positionM[2]).map((char) => {
             const footY = char.positionM[1] + char.footSoleLocalY;
             const pt = projectStagePointToPreview(char.positionM[0], footY, char.positionM[2], background.footprintMeters);
             const hPx = char.heightM * 36 * pt.scale;
             const wPx = char.shoulderRadiusM * 56 * pt.scale;
-            const headR = Math.max(5.5, hPx * 0.13);
+            const heads = KWEBTOON_ARCHETYPE_STAGE_BRIDGE.find((entry) => entry.archetypeId === char.archetypeId)?.headsTall ?? 7;
+            const headR = hPx * 0.5 / heads;
             const rimX = pt.cx + (harmony.rimAzimuthDeg > 180 ? -wPx * 0.48 : wPx * 0.48);
             const isSelected = activeCharacter?.id === char.id;
             return (
               <g key={char.id} data-character-id={char.id}>
-                {state.enabledPasses["30_CHAR_FLAT"] ? (
-                  <>
-                    <rect x={pt.cx - wPx * 0.5} y={pt.cy - hPx * 0.78} width={wPx} height={hPx * 0.78} rx={6} fill={formatStageOklch(char.accentOklch, 0.88)} />
-                    <circle cx={pt.cx} cy={pt.cy - hPx * 0.89} r={headR} fill={formatStageOklch(char.accentOklch, 0.88)} />
-                  </>
-                ) : null}
-                {state.enabledPasses["20_CHAR_LINEART"] ? (
-                  <>
-                    <rect x={pt.cx - wPx * 0.5} y={pt.cy - hPx * 0.78} width={wPx} height={hPx * 0.78} rx={6} fill="none" stroke="var(--color-fg)" strokeWidth={inkStrokePx} />
-                    <circle cx={pt.cx} cy={pt.cy - hPx * 0.89} r={headR} fill="none" stroke="var(--color-fg)" strokeWidth={inkStrokePx} />
-                  </>
+                {state.enabledPasses["30_CHAR_FLAT"] || state.enabledPasses["20_CHAR_LINEART"] ? (
+                  <g
+                    fill={state.enabledPasses["30_CHAR_FLAT"] ? formatStageOklch(char.accentOklch, 0.95) : "none"}
+                    stroke={state.enabledPasses["20_CHAR_LINEART"] ? "var(--color-fg)" : "none"}
+                    strokeWidth={inkStrokePx * 0.72} strokeLinejoin="round"
+                  >
+                    <path
+                      d="M-3-85L-3-81 -11-78Q-14-77-14-70L-16-45 -13-44 -9-66 -7-57 -10-44 -7-5 -10-2 -10 0 -3 0 0-37 4 0 11 0 11-2 8-5 10-44 7-57 9-66 14-44 17-45 14-70Q14-77 11-78L3-81 3-85Z"
+                      transform={`translate(${pt.cx} ${pt.cy}) scale(${wPx / 27} ${(hPx - 1.85 * headR) / 85})`}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <ellipse cx={pt.cx} cy={pt.cy - hPx + headR} rx={headR * 0.83} ry={headR} />
+                  </g>
                 ) : null}
                 {state.enabledPasses["50_RIM_ATMOSPHERE"] ? (
                   <line
@@ -323,7 +332,7 @@ export function Studio3dBgCharacterCompositorPanel({
                   />
                 ) : null}
                 {isSelected ? (
-                  <circle cx={pt.cx} cy={pt.cy} r={4} fill="var(--color-accent)" />
+                  <ellipse cx={pt.cx} cy={pt.cy} rx={wPx * 0.8} ry={3} stroke="var(--color-accent)" strokeWidth={1.5} fill="none" />
                 ) : null}
               </g>
             );
@@ -362,24 +371,24 @@ export function Studio3dBgCharacterCompositorPanel({
       {/* ── 필수 선택 ① 3D 배경 고르기 ─────────────────────────────────────── */}
       <div className={`${SUBCARD_CLS} flex flex-col gap-2`}>
         <label className="flex flex-col gap-1 text-xs">
-          <span className="font-semibold [word-break:keep-all]">① 3D 배경 고르기 (10종)</span>
+          <span className="font-semibold [word-break:keep-all]">{t("① 예시 배경", "① Sample background")} ({STAGE_BACKGROUND_SLOTS.length})</span>
           <select
             aria-label="3D 배경 고르기"
             value={state.backgroundId}
-            className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg focus-visible:outline-2 focus-visible:outline-accent"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg focus-visible:outline-2 focus-visible:outline-accent"
             onChange={(event) => {
               const nextId = event.target.value as StageBackgroundSlotId;
               setState((prev) => switchStageBackground(prev, nextId));
             }}
           >
-            <optgroup label="Blender 5.3 히어로 세트 (4종)">
+            <optgroup label={t("배경과 소품", "Scenes and props")}>
               {STAGE_BACKGROUND_SLOTS.filter((s) => s.sourceKind === "blender-hero-glb").map((slot) => (
                 <option key={slot.id} value={slot.id}>
                   {slot.titleKo} · 단차 {slot.elevationZones.length}곳
                 </option>
               ))}
             </optgroup>
-            <optgroup label="기존 BG3D 웹툰 세트 (6종)">
+            <optgroup label={t("웹툰 배경", "Webtoon backgrounds")}>
               {STAGE_BACKGROUND_SLOTS.filter((s) => s.sourceKind === "bg3d-rich-preset").map((slot) => (
                 <option key={slot.id} value={slot.id}>
                   {slot.titleKo} · 단차 {slot.elevationZones.length}곳
@@ -419,14 +428,12 @@ export function Studio3dBgCharacterCompositorPanel({
             type="button"
             className={pillClass(false)}
             disabled={state.characters.length >= MAX_STAGE_CHARACTERS}
-            onClick={() =>
-              setState((prev) => {
-                const next = addStageCharacter(prev);
-                const added = next.characters[next.characters.length - 1];
-                if (added) setSelectedCharacterId(added.id);
-                return next;
-              })
-            }
+            onClick={() => {
+              const next = addStageCharacter(state);
+              setState(next);
+              const added = next.characters.at(-1);
+              if (added) setSelectedCharacterId(added.id);
+            }}
           >
             <UserPlus size={14} aria-hidden />
             인물 추가
@@ -450,31 +457,15 @@ export function Studio3dBgCharacterCompositorPanel({
                 >
                   슬롯 {idx + 1} · {char.displayNameKo}
                 </button>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    className={pillClass(char.sourceKind === "vrm-avatar")}
-                    aria-pressed={char.sourceKind === "vrm-avatar"}
-                    onClick={() =>
-                      setState((prev) =>
-                        updateStageCharacterSlot(prev, char.id, {
-                          sourceKind: char.sourceKind === "vrm-avatar" ? "kwebtoon-archetype" : "vrm-avatar",
-                        }),
-                      )
-                    }
-                  >
-                    {char.sourceKind === "vrm-avatar" ? "VRM 아바타" : "웹툰 10종"}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`슬롯 ${idx + 1} 삭제`}
-                    className={pillClass(false)}
-                    disabled={state.characters.length <= MIN_STAGE_CHARACTERS}
-                    onClick={() => setState((prev) => removeStageCharacter(prev, char.id))}
-                  >
-                    <UserX size={14} aria-hidden />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  aria-label={`슬롯 ${idx + 1} 삭제`}
+                  className={pillClass(false)}
+                  disabled={state.characters.length <= MIN_STAGE_CHARACTERS}
+                  onClick={() => setState((prev) => removeStageCharacter(prev, char.id))}
+                >
+                  <UserX size={14} aria-hidden />
+                </button>
               </div>
 
               <label className="flex flex-col gap-1 text-xs text-fg-2">
@@ -482,7 +473,7 @@ export function Studio3dBgCharacterCompositorPanel({
                 <select
                   aria-label={`슬롯 ${idx + 1} 캐릭터 유형`}
                   value={char.archetypeId}
-                  className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg"
+                  className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg"
                   onChange={(event) =>
                     setState((prev) =>
                       updateStageCharacterSlot(prev, char.id, {
@@ -499,9 +490,29 @@ export function Studio3dBgCharacterCompositorPanel({
                 </select>
               </label>
 
+              {activeCharacter?.id === char.id && ([0, 2] as const).map((axis) => {
+                const extent = Math.max(1.2, background.footprintMeters[axis] * 0.44);
+                const label = axis === 0 ? t("좌우 위치", "Left / right") : t("앞뒤 위치", "Depth");
+                return (
+                  <label key={axis} className="flex min-w-0 flex-col text-xs">
+                    <span className="flex flex-wrap justify-between gap-1">
+                      <span>{label}</span><span className="tabular-nums">{char.positionM[axis].toFixed(2)} m</span>
+                    </span>
+                    <input type="range" className="min-h-11 w-full min-w-0 accent-accent"
+                      min={-extent} max={extent} step={0.01} value={char.positionM[axis]}
+                      aria-label={`${char.displayNameKo} ${label}`} aria-valuetext={`${char.positionM[axis].toFixed(2)} m`}
+                      onChange={(event) => {
+                        const value = event.currentTarget.valueAsNumber;
+                        setState((prev) => updateStageCharacterSlot(prev, char.id, {
+                          positionXZ: axis === 0 ? [value, char.positionM[2]] : [char.positionM[0], value],
+                        }));
+                      }}
+                    />
+                  </label>
+                );
+              })}
               <p className="text-xs text-fg-2 tabular-nums [word-break:keep-all]">
-                접지: {char.groundedZoneLabelKo} · Y={(char.positionM[1] + char.footSoleLocalY).toFixed(2)}m (오차{" "}
-                {char.groundingErrorMeters.toFixed(3)}m)
+                {char.groundedZoneLabelKo} · {t("발 높이", "Foot height")} {(char.positionM[1] + char.footSoleLocalY).toFixed(2)} m
               </p>
             </div>
           ))}
@@ -511,7 +522,7 @@ export function Studio3dBgCharacterCompositorPanel({
       {/* ── 8종 한국 웹툰 대표 구도 원클릭 프리셋 ───────────────────────────── */}
       <div className={`${SUBCARD_CLS} flex flex-col gap-2`}>
         <strong className="text-xs font-semibold [word-break:keep-all]">
-          한국 웹툰 대표 구도 원클릭 (8종)
+          {t("웹툰 구도", "Webtoon framing")} ({WEBTOON_COMPOSITE_FRAMING_PRESETS.length})
         </strong>
         <div className="grid grid-cols-2 gap-1.5">
           {WEBTOON_COMPOSITE_FRAMING_PRESETS.map((preset) => (
@@ -544,7 +555,7 @@ export function Studio3dBgCharacterCompositorPanel({
         data-testid="stage-3d-compositor-advanced"
       >
         <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-fg [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-accent">
-          상세 설정 (접지 오프셋 · 잉크 굵기 · 5레이어 분리 · 군중 밀도)
+          {t("상세 설정 · 발 높이, 선 굵기, 레이어, 군중", "Details · height, line weight, layers and crowds")}
         </summary>
         <div className="mt-2 flex flex-col gap-3 border-t border-line pt-2.5">
           {/* 접지 오프셋 */}
@@ -612,14 +623,14 @@ export function Studio3dBgCharacterCompositorPanel({
           </div>
 
           {/* 5개 분리 레이어 토글 */}
-          <fieldset className="flex flex-col gap-1.5">
+          <fieldset className="flex min-w-0 flex-col gap-1.5">
             <legend className="text-xs font-semibold [word-break:keep-all]">
-              5레이어 분리 베이크 패스 ({bakePlan.enabledCount}/5 활성)
+              {t("미리보기 레이어", "Preview layers")} ({bakePlan.enabledCount}/{bakePlan.layers.length})
             </legend>
             {bakePlan.layers.map((layer) => (
               <label
                 key={layer.passCode}
-                className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs"
+                className="flex min-h-11 min-w-0 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs"
               >
                 <span className="flex items-center gap-2">
                   <input
@@ -628,7 +639,7 @@ export function Studio3dBgCharacterCompositorPanel({
                     onChange={() => handleTogglePass(layer.passCode)}
                   />
                   <span className="flex flex-col">
-                    <strong className="font-mono text-xs">{layer.passCode}</strong>
+                    <strong className="break-all font-mono text-xs">{layer.passCode}</strong>
                     <span className="text-xs text-fg-2 [word-break:keep-all]">
                       {layer.labelKo} · {layer.cspRoleKo}
                     </span>

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="data:,">
+    <title>작업실 캐릭터 카드 촬영</title>
+  </head>
+  <body>
+    <script type="module">
+      window.capturePerformance = location.search === "?hair"
+        ? (await import("./character-hair-gallery.tsx")).renderCharacterHairGallery
+        : (await import("./character-performance-gallery.ts")).renderCharacterPerformanceGallery;
+    </script>
+  </body>
+</html>

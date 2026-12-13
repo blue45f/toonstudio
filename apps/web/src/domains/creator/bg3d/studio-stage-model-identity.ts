@@ -1,0 +1,90 @@
+import { isStudioStageCastModel, STUDIO_STAGE_ALL_ACTOR_ENTRIES, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
+import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
+
+type StageModel = NonNullable<StudioUnifiedStageHostLike["customModels"]>[number];
+type LibraryRow = NonNullable<StudioUnifiedStageHostLike["modelLibrary"]>[number];
+type ModelKind = "character" | "environment" | "prop";
+interface CatalogIdentity {
+  readonly id: string;
+  readonly kind: ModelKind;
+  readonly meshyAssetId?: string;
+}
+
+const byName = new Map<string, CatalogIdentity | null>();
+const byHash = new Map<string, CatalogIdentity | null>();
+const environmentName = /tripo-stage-|room|교실|카페|안뜰|편의점|지하철|사무실|배경|바닥|벽|정류장|가판대|자판기|bus[ -]stop|rose stall|vending machine/iu;
+
+function canonicalName(value: string | undefined) {
+  return (value ?? "").normalize("NFKC").trim().replace(/\s+/gu, " ")
+    .replace(/ \d+$/u, "").replace(/\.(?:glb|vrm)$/iu, "").replace(/ \d+$/u, "").toLowerCase();
+}
+
+function register(index: Map<string, CatalogIdentity | null>, key: string, identity: CatalogIdentity) {
+  if (!key) return;
+  const previous = index.get(key);
+  index.set(key, previous === undefined || previous?.id === identity.id ? identity : null);
+}
+
+function indexEntry(entry: StudioStageActorCatalogEntry, kind: ModelKind, meshyAssetId?: string) {
+  const identity = { id: entry.id, kind, meshyAssetId };
+  register(byHash, entry.sha256.toLowerCase(), identity);
+  for (const name of [entry.id, entry.labelKo, entry.labelEn, entry.essentialCatalogId, entry.assetUrl.split("/").pop()]) {
+    register(byName, canonicalName(name), identity);
+  }
+}
+
+for (const entry of STUDIO_STAGE_ALL_ACTOR_ENTRIES) indexEntry(entry, entry.kind === "stage-prop" ? "prop" : "character");
+for (const entry of STUDIO_STAGE_TRIPO_SET_PACK) indexEntry(entry, "environment");
+for (const entry of STUDIO_STAGE_MESHY_PROP_PACK) indexEntry(entry, "prop", entry.id);
+for (const profile of ["desktop", "mobile"] as const) {
+  for (const model of WEBTOON_STAGE_CAST) indexEntry(webtoonStageModel(model, profile), "character");
+  for (const model of WEBTOON_STAGE_PROPS) {
+    const kind = model === "linden-stool" || model === "linden-tea" ? "prop" : "environment";
+    indexEntry(webtoonStageModel(model, profile), kind);
+  }
+}
+
+/** 보관함의 모델 ID와 배치된 개체 ID를 구분한다. 파일 해시가 있으면 표시명만으로 다른 소품을 연결하지 않는다. */
+export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
+  "modelLibrary" | "genericModelClassifications" | "readyCloneIds" | "failedCloneIds" | "attachmentByStorageModelIdRef"
+>) {
+  const library = new Map<string, LibraryRow | null>();
+  for (const row of host.modelLibrary ?? []) library.set(row.id, library.has(row.id) ? null : row);
+  return (model: StageModel) => {
+    const key = model.modelId?.trim() ?? "";
+    const row = library.get(key);
+    const hash = row?.contentHash?.trim().toLowerCase().replace(/^sha256:/u, "");
+    const verified = hash ? byHash.get(hash) : undefined;
+    const names = [key, row?.name, model.name];
+    const matches = names.map((name) => byName.get(canonicalName(name)));
+    const identity = verified ?? matches.find((match) => match != null);
+    const conflict = matches.some((match) => match != null && match.id !== identity?.id);
+    const isCast = isStudioStageCastModel(model, host.genericModelClassifications);
+    const namedEnvironment = names.some((name) => name && environmentName.test(name));
+    const kind: ModelKind = verified?.kind === "environment" || identity?.kind === "environment"
+      ? "environment"
+      : isCast || identity?.kind === "character" && host.genericModelClassifications?.get(key) !== "prop"
+        ? "character"
+        : !identity && namedEnvironment ? "environment" : "prop";
+    const invalidProp = identity?.meshyAssetId && (
+      conflict || kind !== "prop" || !!hash && !verified || matches.includes(null)
+    );
+    const locked = !key || row === null || row?.canUse === false || model.locked === true || model.visible === false
+      || kind === "environment" || !!invalidProp || conflict
+      || !!host.failedCloneIds?.has(model.id) || host.readyCloneIds?.has(model.id) === false;
+    // 보관함이 열리기 전이나 임시 저장 중에도 장면에는 검증된 첨부가 있다.
+    // 미확인(undefined)은 현재 저장소에서만 쓰고, 충돌(null)은 저장소 ID로도 연결하지 않는다.
+    const stored = hash && /^[a-f0-9]{64}$/u.test(hash) ? `sha256:${hash}` : undefined;
+    const attachment = host.attachmentByStorageModelIdRef?.current.get(key);
+    const sourceConflict = row === null || (row?.contentHash != null && !stored)
+      || (attachment && (!/^sha256:[a-f0-9]{64}$/u.test(attachment.hash) || (stored && stored !== attachment.hash)));
+    const contentHash = sourceConflict ? null : attachment?.hash ?? stored;
+    // 분류가 비어 있는 외부 파일과 등록 소품은 모두 prop으로 보일 수 있다.
+    const registeredProp = identity?.kind === "prop"
+      || (contentHash != null && byHash.get(contentHash.slice("sha256:".length))?.kind === "prop");
+    return { kind, locked, contentHash, registeredProp, meshyAssetId: invalidProp || row === null ? undefined : identity?.meshyAssetId };
+  };
+}

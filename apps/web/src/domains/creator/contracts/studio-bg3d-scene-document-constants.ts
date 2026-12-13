@@ -65,7 +65,12 @@ export const STUDIO_BG3D_PRIMITIVE_KINDS = [
   "capsule",
 ] as const;
 
-export const STUDIO_BG3D_SKY_PRESET_IDS = ["blank", "clear_day", "sunset", "night"] as const;
+export const STUDIO_STAGE_SCENERY = ["plain", "street", "park", "room", "skyline"] as const;
+export type StudioStageScenery = (typeof STUDIO_STAGE_SCENERY)[number];
+
+export const STUDIO_BG3D_SKY_PRESET_IDS = [
+  "blank", "clear_day", "sunset", "night", "apricot", "mist", "sage", "lilac", "linen",
+] as const;
 
 export const DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE: StudioBg3dMaterialOverride = Object.freeze({
   colorMode: "original",

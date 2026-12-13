@@ -6,7 +6,7 @@
  * 모든 변경은 `binding.commitHairParams` 한 번 = 되돌리기 한 단계이고, 포지 상태로 저장된다.
  */
 import {
-  AVATAR_FORGE_BANG_STYLE_OPTIONS,
+  avatarForgeBangStyleOptions,
   AVATAR_FORGE_HAIR_LIMITS,
   DEFAULT_AVATAR_FORGE_STATE,
 } from "../vrm/studio-vrm-avatar-forge";
@@ -105,7 +105,7 @@ export function CharacterShaperHairInspector({
           value={hair.frontPart ? null : binding.snapshot.hairBangStyle ?? hair.bangStyle}
           disabled={locked}
           columns={3}
-          options={AVATAR_FORGE_BANG_STYLE_OPTIONS.map((option) => ({
+          options={avatarForgeBangStyleOptions(hair.style).map((option) => ({
             id: option.id,
             label: option.label,
             hint: option.hint,

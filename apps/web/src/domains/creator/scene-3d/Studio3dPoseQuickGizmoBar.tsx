@@ -1,5 +1,7 @@
-import { useState, type ReactElement } from "react";
+import { ChevronDown, Redo2, Undo2 } from "lucide-react";
+import { useId, useState, type ReactElement } from "react";
 import type { StudioMannequinBodyPresetId } from "./studio-mannequin-model";
+import type { StudioMannequinFigureId } from "./studio-mannequin-scene";
 import {
   GIZMO_MODE_OPTIONS,
   HAND_GRIP_QUICK_PRESETS,
@@ -24,11 +26,12 @@ export interface Studio3dPoseQuickGizmoBarProps {
   readonly pins: AnatomicalPinState;
   readonly onTogglePin: (key: keyof AnatomicalPinState) => void;
   readonly onToggleFeetPin: () => void;
-  readonly activeRegion: QuickBodyRegionId;
+  readonly activeRegion: QuickBodyRegionId | null;
+  readonly activeFigure?: StudioMannequinFigureId;
   readonly onSelectBodyRegion: (region: QuickBodyRegionId) => void;
   readonly onMirrorPose: () => void;
   readonly onCopySideMirrored: (direction: "left-to-right" | "right-to-left") => void;
-  readonly activeHandGrip: HandGripQuickPresetId;
+  readonly activeHandGrip: HandGripQuickPresetId | null;
   readonly multiHandSync: boolean;
   readonly onToggleMultiHandSync: () => void;
   readonly onApplyHandGrip: (gripId: HandGripQuickPresetId) => void;
@@ -39,6 +42,11 @@ export interface Studio3dPoseQuickGizmoBarProps {
   readonly activeBodyPreset: StudioMannequinBodyPresetId;
   readonly onApplyBodyPreset: (presetId: StudioMannequinBodyPresetId) => void;
   readonly onApplyAiRecommendation: (rec: AiSceneStagingRecommendation) => void;
+  readonly history?: {
+    readonly canUndo: boolean;
+    readonly canRedo: boolean;
+    readonly step: (direction: "undo" | "redo") => void;
+  };
   readonly compact?: boolean;
 }
 
@@ -56,12 +64,16 @@ export function Studio3dPoseQuickGizmoBar(props: Studio3dPoseQuickGizmoBarProps)
   const [sceneLine, setSceneLine] = useState("");
   const [pendingAi, setPendingAi] = useState(false);
   const [recommendation, setRecommendation] = useState<AiSceneStagingRecommendation | null>(null);
+  const controlsId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const collapsed = props.compact && !expanded;
   const [pinsDrawerOpen, setPinsDrawerOpen] = useState(false);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
+  const partnerSelected = props.activeFigure === "partner";
   const feetPinned = props.pins.leftFoot && props.pins.rightFoot;
   const chipClass = (active: boolean) => active
-    ? "min-h-11 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors [word-break:keep-all]"
-    : "min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg [word-break:keep-all]";
+    ? "min-h-11 min-w-11 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors [word-break:keep-all]"
+    : "min-h-11 min-w-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg [word-break:keep-all]";
 
   const handleRecommend = async () => {
     setPendingAi(true);
@@ -95,61 +107,78 @@ export function Studio3dPoseQuickGizmoBar(props: Studio3dPoseQuickGizmoBarProps)
           </button>
         ))}
 
-        <button
-          type="button"
-          data-testid="quick-pin-feet-btn"
-          aria-pressed={feetPinned}
-          onClick={props.onToggleFeetPin}
-          className={chipClass(feetPinned)}
-        >
-          {pick("양발 바닥 핀", "Pin Feet")}
-        </button>
+        {props.compact ? (
+          <button
+            type="button"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden"
+            aria-label={pick("추가 포즈 도구", "More pose tools")}
+            aria-expanded={expanded}
+            aria-controls={`${controlsId}-actions ${controlsId}-presets`}
+            onClick={() => setExpanded((open) => !open)}
+          >
+            {pick("도구", "Tools")}
+            <ChevronDown size={14} aria-hidden className={expanded ? "rotate-180" : undefined} />
+          </button>
+        ) : null}
+        <div id={`${controlsId}-actions`} className={collapsed ? "hidden lg:contents" : "contents"}>
+          <button
+            type="button"
+            data-testid="quick-pin-feet-btn"
+            disabled={partnerSelected}
+            aria-pressed={feetPinned}
+            onClick={props.onToggleFeetPin}
+            className={chipClass(feetPinned) + " disabled:opacity-50"}
+          >
+            {pick("양발 바닥 핀", "Pin Feet")}
+          </button>
 
-        <button
-          type="button"
-          data-testid="quick-mirror-lr-btn"
-          onClick={props.onMirrorPose}
-          className={chipClass(false)}
-        >
-          {pick("좌우 대칭", "Mirror L↔R")}
-        </button>
+          <button
+            type="button"
+            data-testid="quick-mirror-lr-btn"
+            onClick={props.onMirrorPose}
+            className={chipClass(false)}
+          >
+            {pick("좌우 대칭", "Mirror L↔R")}
+          </button>
 
-        <button
-          type="button"
-          data-testid="quick-mirror-copy-lr-btn"
-          onClick={() => props.onCopySideMirrored("left-to-right")}
-          className={chipClass(false)}
-        >
-          {pick("반전 복사 (L→R)", "Copy L→R")}
-        </button>
+          <button
+            type="button"
+            data-testid="quick-mirror-copy-lr-btn"
+            onClick={() => props.onCopySideMirrored("left-to-right")}
+            className={chipClass(false)}
+          >
+            {pick("반전 복사 (L→R)", "Copy L→R")}
+          </button>
 
-        <select
-          data-testid="quick-body-region-select"
-          aria-label={pick("부위 빠른 선택", "Quick body region")}
-          value={props.activeRegion}
-          onChange={(e) => props.onSelectBodyRegion(e.target.value as QuickBodyRegionId)}
-          className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          {QUICK_BODY_REGION_OPTIONS.map((r) => (
-            <option key={r.id} value={r.id}>{pick(r.labelKo, r.labelEn)}</option>
-          ))}
-        </select>
+          <select
+            data-testid="quick-body-region-select"
+            aria-label={pick("부위 빠른 선택", "Quick body region")}
+            value={props.activeRegion ?? ""}
+            onChange={(e) => props.onSelectBodyRegion(e.target.value as QuickBodyRegionId)}
+            className="min-h-11 min-w-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <option value="" disabled>{pick("부위 선택", "Select region")}</option>
+            {QUICK_BODY_REGION_OPTIONS.map((r) => (
+              <option key={r.id} value={r.id}>{pick(r.labelKo, r.labelEn)}</option>
+            ))}
+          </select>
 
-        <select
-          data-testid="quick-camera-lens-select"
-          aria-label={pick("카메라 렌즈 프리셋", "Camera lens preset")}
-          value={props.activeCameraLens}
-          onChange={(e) => props.onApplyCameraLens(e.target.value as QuickCameraLensPresetId)}
-          className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium tabular-nums text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          {QUICK_CAMERA_LENS_PRESETS.map((l) => (
-            <option key={l.id} value={l.id}>{pick(l.labelKo, l.labelEn)}</option>
-          ))}
-        </select>
+          <select
+            data-testid="quick-camera-lens-select"
+            aria-label={pick("카메라 렌즈 프리셋", "Camera lens preset")}
+            value={props.activeCameraLens}
+            onChange={(e) => props.onApplyCameraLens(e.target.value as QuickCameraLensPresetId)}
+            className="min-h-11 min-w-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium tabular-nums text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            {QUICK_CAMERA_LENS_PRESETS.map((l) => (
+              <option key={l.id} value={l.id}>{pick(l.labelKo, l.labelEn)}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      <div className="grid gap-2 md:grid-cols-2">
-        <details open={pinsDrawerOpen} className="rounded-lg border border-line bg-card/70 px-2.5 py-1.5">
+      <div id={`${controlsId}-presets`} className={collapsed ? "hidden gap-2 md:grid-cols-2 lg:grid" : "grid gap-2 md:grid-cols-2"}>
+        <details open={pinsDrawerOpen} className="min-w-0 self-start rounded-lg border border-line bg-card/70 px-2.5 py-1.5 md:open:col-span-2">
           <summary
             onClick={(e) => {
               e.preventDefault();
@@ -163,7 +192,7 @@ export function Studio3dPoseQuickGizmoBar(props: Studio3dPoseQuickGizmoBarProps)
             <div className="mt-2 flex flex-col gap-2 border-t border-line pt-2">
               <div className="flex flex-wrap gap-1">
                 {PIN_ITEMS.map((item) => (
-                  <button key={item.key} type="button" data-testid={`quick-pin-${item.key}`} aria-pressed={props.pins[item.key]} onClick={() => props.onTogglePin(item.key)} className={chipClass(props.pins[item.key])}>
+                  <button key={item.key} type="button" disabled={partnerSelected} data-testid={`quick-pin-${item.key}`} aria-pressed={props.pins[item.key]} onClick={() => props.onTogglePin(item.key)} className={chipClass(props.pins[item.key]) + " disabled:opacity-50"}>
                     {pick(item.ko, item.en)}
                   </button>
                 ))}
@@ -184,40 +213,71 @@ export function Studio3dPoseQuickGizmoBar(props: Studio3dPoseQuickGizmoBarProps)
                   </button>
                 ))}
               </div>
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label={pick("양손 모양", "Hand grips")}>
+                {props.activeFigure ? (
+                  <div className="flex w-full flex-wrap items-center justify-between gap-1">
+                    <span className="text-xs font-medium text-fg">
+                      {props.multiHandSync ? pick("두 인형의 양손", "Both figures’ hands")
+                        : partnerSelected ? pick("상대의 양손", "Partner’s hands") : pick("주인공의 양손", "Lead’s hands")}
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="quick-multi-hand-sync-btn"
+                      aria-pressed={props.multiHandSync}
+                      onClick={props.onToggleMultiHandSync}
+                      className={chipClass(props.multiHandSync)}
+                    >
+                      {pick("두 인형에 함께 적용", "Apply to both figures")}
+                    </button>
+                  </div>
+                ) : null}
+                {props.history && (
+                  <div className="flex shrink-0 gap-1" role="group" aria-label={pick("선택한 인형의 포즈 기록", "Selected figure history")}>
+                    {(["undo", "redo"] as const).map(direction => {
+                      const undo = direction === "undo";
+                      const Icon = undo ? Undo2 : Redo2;
+                      const label = undo ? pick("포즈 되돌리기", "Undo pose") : pick("포즈 다시 실행", "Redo pose");
+                      return (
+                        <button key={direction} type="button" aria-label={label} title={label}
+                          data-testid={`quick-pose-${direction}`}
+                          disabled={!(undo ? props.history?.canUndo : props.history?.canRedo)}
+                          onClick={() => props.history?.step(direction)}
+                          className={chipClass(false) + " inline-flex items-center justify-center disabled:opacity-50"}>
+                          <Icon size={16} aria-hidden />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 {HAND_GRIP_QUICK_PRESETS.map((g) => (
                   <button key={g.id} type="button" data-testid={`quick-hand-grip-${g.id}`} aria-pressed={props.activeHandGrip === g.id} onClick={() => props.onApplyHandGrip(g.id)} className={chipClass(props.activeHandGrip === g.id)}>
                     {pick(g.labelKo, g.labelEn)}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  data-testid="quick-multi-hand-sync-btn"
-                  aria-pressed={props.multiHandSync}
-                  title={pick("양손의 손가락 굽힘 모양을 동시에 함께 바꿔요", "Sync both hands simultaneously")}
-                  onClick={props.onToggleMultiHandSync}
-                  className={chipClass(props.multiHandSync)}
-                >
-                  {pick("다중 손 동시 동기화", "Multi-Hand Sync")}
-                </button>
               </div>
-              <div className="flex flex-wrap gap-1">
-                {QUICK_EXPRESSION_PRESETS.map((ex) => (
-                  <button key={ex.id} type="button" data-testid={`quick-expr-${ex.id}`} aria-pressed={props.activeExpression === ex.id} onClick={() => props.onApplyExpression(ex.id)} className={chipClass(props.activeExpression === ex.id)}>
-                    {pick(ex.labelKo, ex.labelEn)}
-                  </button>
-                ))}
-                {QUICK_BODY_PRESETS.map((body) => (
-                  <button key={body.id} type="button" data-testid={`quick-body-${body.id}`} aria-pressed={props.activeBodyPreset === body.id} onClick={() => props.onApplyBodyPreset(body.id)} className={chipClass(props.activeBodyPreset === body.id)}>
-                    {pick(body.labelKo, body.labelEn)}
-                  </button>
-                ))}
-              </div>
+              {partnerSelected ? (
+                <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                  {pick("핀 고정과 체형·표정은 주인공을 선택해 조절하세요.", "Select the lead to adjust pins, body and expression.")}
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1">
+                  {QUICK_EXPRESSION_PRESETS.map((ex) => (
+                    <button key={ex.id} type="button" data-testid={`quick-expr-${ex.id}`} aria-pressed={props.activeExpression === ex.id} onClick={() => props.onApplyExpression(ex.id)} className={chipClass(props.activeExpression === ex.id)}>
+                      {pick(ex.labelKo, ex.labelEn)}
+                    </button>
+                  ))}
+                  {QUICK_BODY_PRESETS.map((body) => (
+                    <button key={body.id} type="button" data-testid={`quick-body-${body.id}`} aria-pressed={props.activeBodyPreset === body.id} onClick={() => props.onApplyBodyPreset(body.id)} className={chipClass(props.activeBodyPreset === body.id)}>
+                      {pick(body.labelKo, body.labelEn)}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ) : null}
         </details>
 
-        <details open={aiDrawerOpen} className="rounded-lg border border-line bg-card/70 px-2.5 py-1.5">
+        <details open={aiDrawerOpen} className="min-w-0 self-start rounded-lg border border-line bg-card/70 px-2.5 py-1.5 md:open:col-span-2">
           <summary
             onClick={(e) => {
               e.preventDefault();

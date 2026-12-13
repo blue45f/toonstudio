@@ -265,6 +265,8 @@ export function applyCameraPreset(camera: THREE.Camera, preset: CameraPreset, in
 }
 
 export type OrbitLike = {
+  enableDamping?: boolean;
+  autoRotate?: boolean;
   enabled?: boolean;
   target?: THREE.Vector3;
   minDistance?: number;
@@ -327,6 +329,7 @@ export interface StudioVrmCutCamera {
 }
 
 export type ViewportApi = {
+  readonly detailView?: import("./studio-vrm-detail-camera").StudioVrmDetailCamera;
   pauseOrbit?: () => () => void;
   zoomBy: (factor: number) => void;
   readCamera: () => StudioVrmCameraSettings | null;

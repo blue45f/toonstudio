@@ -126,6 +126,8 @@ describe("useCharacterGroomRuntime 준비와 복원", () => {
     expect(currentMaterial().shadeColorFactor.getHexString()).toBe("332211");
     expect(currentMaterial().outlineColorFactor.getHexString()).toBe("2b2131");
     expect(currentMaterial().opacity).toBeCloseTo(0.6);
+    // 원본 한 가닥, 추가 한 가닥만 계산하고 두 번의 염색에는 둘 다 재사용한다.
+    expect(executeCharacterAuthoringTaskInBrowser).toHaveBeenCalledTimes(2);
   });
 
   it("문서 복원 전에는 Worker와 파생 메시를 만들지 않고 복원 후 실제 준비를 표시한다", async () => {
@@ -159,13 +161,17 @@ describe("useCharacterGroomRuntime 준비와 복원", () => {
     expect(hook.result.current.status).toBe("building");
     hook.rerender({ document: f.document });
     expect(hook.result.current.status).toBe("building");
-    const second = requests[1]; const third = requests[2];
-    if (!second || !third) throw new Error("취소와 복원 요청이 없습니다.");
-    await act(async () => { third.resolve(third.payload); });
+    const second = requests[1];
+    if (!second) throw new Error("미리보기 요청이 없습니다.");
+    expect(vi.mocked(executeCharacterAuthoringTaskInBrowser).mock.calls[1]?.[1]?.signal?.aborted).toBe(true);
+    await waitFor(() => expect(hook.result.current.status).toBe("ready"));
+    expect(requests).toHaveLength(2);
     const restored = f.head.children[0]?.children[0];
+    expect(restored).toBeInstanceOf(Mesh);
     await act(async () => { second.resolve(second.payload); });
     expect(hook.result.current.status).toBe("ready");
     expect(f.head.children[0]?.children[0]).toBe(restored);
+    expect(requests).toHaveLength(2);
   });
 
   it("모델이 capture 장면에서 빠지면 메시·준비 상태를 해제하고 재부착 때 복원한다", async () => {

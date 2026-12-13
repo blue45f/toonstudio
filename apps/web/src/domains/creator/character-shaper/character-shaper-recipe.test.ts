@@ -292,6 +292,16 @@ describe("deriveCharacterRecipe — round trips", () => {
     });
   }
 
+  it("양손별 기록이 있으면 마지막에 조절한 손과 무관하게 실제 선택을 보여 준다", () => {
+    const split = { ...baseline, lastHandPoseType: "peace", handPoseTypes: { left: "fist", right: "peace" } } as const;
+    const left = deriveCharacterRecipe({ ...split, handSide: "left" });
+    const both = deriveCharacterRecipe({ ...split, handSide: "both" });
+    expect(left.slots["hand-pose"]).toBe("hand-pose:fist");
+    expect(both.slots["hand-pose"]).toBeNull();
+    expect(diffCharacterRecipes(left, both)).toEqual([]);
+    expect(parseCharacterRecipe(serializeCharacterRecipe(both))).toEqual(both);
+  });
+
   it("keeps the hand side chosen at commit time", () => {
     const entry = findCharacterSlotEntry("hand-pose:fist")!;
     const plan = planCharacterSlotApply(entry, FULL_PROFILE, { snapshot: baseline, handSide: "left" });
@@ -419,6 +429,16 @@ describe("describeCharacterRecipe / diffCharacterRecipes", () => {
     expect(diffCharacterRecipes(a, b)).toEqual(["eyes", "pose"]);
     expect(diffCharacterRecipes(a, a)).toEqual([]);
     expect(diffCharacterRecipes(createEmptyCharacterRecipe(), a).length).toBeGreaterThan(10);
+  });
+
+  it("같은 헤어의 기본색·끝색·정밀 설정을 구별하고 카드까지 바꿔도 한 번만 센다", () => {
+    const base = deriveCharacterRecipe(baselineSnapshot());
+    const tint = { ...base, colors: { ...base.colors, hairBase: "#773355" } };
+    const tip = { ...base, colors: { ...base.colors, hairTip: "#554488" } };
+    expect(diffCharacterRecipes(base, tint)).toEqual(["hair"]);
+    expect(diffCharacterRecipes(base, tip)).toEqual(["hair"]);
+    expect(diffCharacterRecipes(base, base, true)).toEqual(["hair"]);
+    expect(diffCharacterRecipes(base, { ...tint, slots: { ...base.slots, hair: "hair:long" } }, true)).toEqual(["hair"]);
   });
 });
 

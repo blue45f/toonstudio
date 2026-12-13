@@ -115,16 +115,16 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
               </span>
             </a>
             <RouterLink
-              to="/studio/character"
+              {...editor.openLink}
               className="flex min-h-11 flex-col justify-center rounded-xl border border-accent/45 bg-accent-soft/45 px-3 py-2.5 transition-colors hover:border-accent"
             >
-              <span className="text-xs font-bold text-accent">{bt("3D 외형 셰이퍼", "3D Character Shaper")}</span>
+              <span className="text-xs font-bold text-accent">{bt("3D 캐릭터", "3D Character")}</span>{" "}
               <span className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-                {bt("두상·체형·헤어·의상 직접 조형", "Shape head, body, hair & outfit")}
+                {bt("얼굴·헤어·의상을 꾸미고 배경에 배치", "Style a character and place them in a scene")}
               </span>
             </RouterLink>
             <RouterLink
-              to="/studio/poser"
+              to={{ ...editor.canvas, pathname: "/studio/poser" }}
               className="flex min-h-11 flex-col justify-center rounded-xl border border-line bg-card px-3 py-2.5 transition-colors hover:border-accent/55 hover:bg-raised"
             >
               <span className="text-xs font-bold text-fg">{bt("관절 포저", "Joint Poser")}</span>

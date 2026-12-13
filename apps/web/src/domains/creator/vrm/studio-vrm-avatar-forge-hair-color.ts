@@ -124,6 +124,8 @@ const STREAK_PART_IDS: ReadonlySet<string> = new Set([
   "wolf-side-left",
   "halfup-side-left",
   "pixie-sideburn-left",
+  "comma-hook", "crop-left", "quiff-crest",
+  "comma-burn-left", "crop-burn-left", "quiff-burn-left",
   "bun-wisp-left",
   "twin-left",
   "pony-tail",

@@ -4,7 +4,6 @@ import { createPortal, useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-
 import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
 import {
   buildBodySilhouette,
@@ -24,15 +23,10 @@ import {
 } from "./studio-vrm-limb-profile";
 import { PHYSICS_PREVIEW_MAX_DELTA } from "./studio-vrm-physics";
 import { refineVrmGripFingerWrap } from "./studio-vrm-poser-utils";
-import {
-  acquireStudioVrmPropAsset,
-  type StudioVrmPropAssetLease,
-} from "./studio-vrm-prop-asset-runtime";
-import {
-  applyVrmTwoBoneGrip,
-  createVrmTwoBoneGripState,
-  releaseVrmTwoBoneGripState,
-} from "./studio-vrm-prop-ik";
+import { acquireStudioVrmPropAsset, type StudioVrmPropAssetLease } from "./studio-vrm-prop-asset-runtime";
+import { applyVrmTwoBoneGrip, createVrmTwoBoneGripState, releaseVrmTwoBoneGripState } from "./studio-vrm-prop-ik";
+import { isStudioVrmHairClip } from "./studio-vrm-hair-clips";
+import { createStudioVrmTempleContact, studioVrmTempleReference } from "./studio-vrm-temple-contact";
 import { applyStudioVrmPropTint } from "./studio-vrm-prop-material";
 import {
   resolvePropAttachment,
@@ -219,6 +213,7 @@ export function StudioVrmPropAttachment({
   rigRevision,
   capturePaused = false,
   onAttachmentStatus,
+  onProjectionMount,
 }: {
   vrm: VRM;
   instance: PropInstance;
@@ -226,6 +221,7 @@ export function StudioVrmPropAttachment({
   /** Re-resolves normalized bone identities after a humanoid rebuild. */
   rigRevision?: number;
   capturePaused?: boolean;
+  onProjectionMount?: (uid: string, object: THREE.Object3D, follower: THREE.Group | null) => void | (() => void);
   onAttachmentStatus?: (
     uid: string,
     propId: string,
@@ -274,32 +270,36 @@ export function StudioVrmPropAttachment({
       STUDIO_VRM_PROP_GEOMETRY_QUALITY,
     ) as unknown as THREE.Object3D;
   }, [definition, instance.color]);
-  const gltfUrl = definition?.geometrySource.kind === "gltf"
-    ? definition.geometrySource.url
-    : null;
-  const gltfObject = loadedGltfProp?.propId === instance.propId
-    && loadedGltfProp.url === gltfUrl
-    && loadedGltfProp.lease && !loadedGltfProp.lease.released
+  const gltfUrl = definition?.geometrySource.kind === "gltf" ? definition.geometrySource.url : null;
+  const currentAsset = loadedGltfProp?.propId === instance.propId && loadedGltfProp.url === gltfUrl;
+  const gltfObject = currentAsset && loadedGltfProp.lease && !loadedGltfProp.lease.released
     ? loadedGltfProp.lease.object
     : null;
-  const loadFailed = loadedGltfProp?.propId === instance.propId && loadedGltfProp.url === gltfUrl && loadedGltfProp.lease === null;
+  const loadFailed = currentAsset && loadedGltfProp.lease === null;
+  const waitingForAsset = Boolean(boneNode && gltfUrl && !currentAsset);
   const object = proceduralObject ?? gltfObject;
   const resolved = definition ? resolvePropAttachment(definition, instance, metrics) : null;
+  const fitTemple = useMemo(() => isStudioVrmHairClip(instance.propId) && instance.bone === "head" && gltfObject && boneNode
+    ? createStudioVrmTempleContact(vrm.scene, boneNode, gltfObject) : null, [vrm, boneNode, gltfObject, instance.propId, instance.bone]);
+  const templeReference = useMemo(() => fitTemple && definition ? studioVrmTempleReference(definition, instance, metrics) : null,
+    [fitTemple, definition, instance, metrics]);
   const secondary = definition ? resolveSecondaryPropTarget(definition, instance) : null;
   const secondaryActive = Boolean(secondary && secondary.influence > 0);
   const secondaryBone = secondary?.bone ?? null;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!object) return;
     const restoreTint = gltfObject && instance.color !== null
       ? applyStudioVrmPropTint(gltfObject, instance.propId, instance.color)
       : null;
+    const releaseProjection = onProjectionMount?.(instance.uid, object, smartGroupRef.current);
     const restoreHarmonize = harmonizeStudioVrmPropObject(object, vrm, { propId: instance.propId });
     return () => {
+      releaseProjection?.();
       restoreHarmonize();
       restoreTint?.();
     };
-  }, [gltfObject, instance.color, instance.propId, object, vrm]);
+  }, [gltfObject, instance.uid, instance.color, instance.propId, object, onProjectionMount, vrm]);
 
   function reportAttachmentStatus(status: StudioVrmProjectionAttachmentStatus) {
     if (attachmentStatusRef.current === status) return;
@@ -333,7 +333,7 @@ export function StudioVrmPropAttachment({
   }, [definition, instance.propId]);
 
   useLayoutEffect(() => {
-    if (!onAttachmentStatus) return;
+    if (!onAttachmentStatus || waitingForAsset) return;
     const primaryReady = boneNode && object && (!instance.rig || resolved?.usesSmartRig);
     // Smart followers report only after the actual socket transform and any two-hand constraint.
     const initialStatus = !primaryReady ? "unavailable" : instance.rig ? null : "ready";
@@ -345,16 +345,8 @@ export function StudioVrmPropAttachment({
       onAttachmentStatus(instance.uid, instance.propId, "detached");
       attachmentStatusRef.current = null;
     };
-  }, [
-    boneNode,
-    instance.propId,
-    instance.rig,
-    instance.uid,
-    object,
-    onAttachmentStatus,
-    resolved?.usesSmartRig,
-    loadFailed,
-  ]);
+  }, [boneNode, instance.propId, instance.rig, instance.uid, object, onAttachmentStatus,
+    resolved?.usesSmartRig, loadFailed, waitingForAsset]);
 
   useEffect(() => {
     if (!secondaryActive) {
@@ -368,7 +360,7 @@ export function StudioVrmPropAttachment({
     };
   }, [secondaryActive, secondaryBone, secondaryGripState, vrm]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!object) return;
     if (instance.rig) {
       object.position.set(0, 0, 0);
@@ -392,7 +384,7 @@ export function StudioVrmPropAttachment({
   }, [proceduralObject]);
 
   useFrame((_, rawDelta) => {
-    if (capturePaused) return;
+    if (capturePaused || waitingForAsset) return;
     const group = smartGroupRef.current;
     if (!group?.parent || object?.parent !== group || !boneNode || !resolved?.usesSmartRig) {
       if (instance.rig) reportAttachmentStatus("unavailable");
@@ -402,9 +394,7 @@ export function StudioVrmPropAttachment({
     const frameDelta = THREE.MathUtils.clamp(rawDelta, 1e-4, STUDIO_VRM_PROP_MAX_FRAME_DELTA);
 
     boneNode.updateWorldMatrix(true, false);
-    // socket만 bone matrix로 world 변환하고, geometry anchor 보정은 scale이 제거된 rigid world
-    // quaternion으로 계산한다. 부모의 비균일 body/head scale이 소품을 찌그러뜨리거나 접점을
-    // 밀어내지 않으면서도 손바닥 위치 자체는 체형 변화를 정확히 따라간다.
+    // 소켓은 본의 변환을 따르고 단단한 소품의 회전에는 부모의 비균일 배율을 전파하지 않는다.
     const socketWorldPosition = localPositionRef.current.set(...resolved.socketPosition);
     boneNode.localToWorld(socketWorldPosition);
     const boneWorldQuaternion = boneNode.getWorldQuaternion(boneWorldQuaternionRef.current);
@@ -415,6 +405,7 @@ export function StudioVrmPropAttachment({
       "XYZ"
     ));
     group.quaternion.copy(boneWorldQuaternion).multiply(localQuaternion).normalize();
+    if (templeReference) fitTemple?.(socketWorldPosition, group.quaternion, resolved.scale, templeReference);
     group.scale.setScalar(resolved.scale);
     const anchorWorldOffset = anchorWorldOffsetRef.current
       .set(...resolved.anchor.position)

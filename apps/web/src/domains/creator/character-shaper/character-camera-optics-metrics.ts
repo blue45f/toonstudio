@@ -50,7 +50,8 @@ export function applyCameraFocalLengthToCamera(
   return fovDeg;
 }
 
-const lightRestPositions = new WeakMap<object, readonly [number, number, number]>();
+type LightPosition = readonly [number, number, number];
+const frontLightPositions = new WeakMap<object, { original: LightPosition; applied: LightPosition }>();
 
 interface DirectionalLightCandidate {
   readonly isDirectionalLight?: boolean;
@@ -73,37 +74,31 @@ export function applyFrontLightLockToScene(
   if (!scene || typeof scene.traverse !== "function") return 0;
   let updated = 0;
   scene.traverse((node) => {
-    const light = node as unknown as DirectionalLightCandidate;
+    const light: DirectionalLightCandidate = node;
     if (!light.isDirectionalLight || !light.position) return;
-    if (!lightRestPositions.has(node)) {
-      lightRestPositions.set(node, [light.position.x, light.position.y, light.position.z]);
-    }
+    const { position } = light;
+    const previous = frontLightPositions.get(node);
+    const unchanged = previous !== undefined && previous.applied[0] === position.x
+      && previous.applied[1] === position.y && previous.applied[2] === position.z;
+    let next: LightPosition;
     if (enabled && cameraPosition) {
       const cx = Number.isFinite(cameraPosition.x) ? cameraPosition.x : 0;
       const cy = Number.isFinite(cameraPosition.y) ? cameraPosition.y : 1.5;
       const cz = Number.isFinite(cameraPosition.z) ? cameraPosition.z : 2.5;
-      const nx = cx * 0.9 + 0.25;
-      const ny = Math.max(1.2, cy + 0.35);
-      const nz = cz * 0.9 + 0.4;
-      if (typeof light.position.set === "function") light.position.set(nx, ny, nz);
-      else {
-        light.position.x = nx;
-        light.position.y = ny;
-        light.position.z = nz;
-      }
-      updated += 1;
+      next = [cx * 0.9 + 0.25, Math.max(1.2, cy + 0.35), cz * 0.9 + 0.4];
+      frontLightPositions.set(node, {
+        original: unchanged ? previous.original : [position.x, position.y, position.z],
+        applied: next,
+      });
     } else {
-      const rest = lightRestPositions.get(node);
-      if (rest) {
-        if (typeof light.position.set === "function") light.position.set(rest[0], rest[1], rest[2]);
-        else {
-          light.position.x = rest[0];
-          light.position.y = rest[1];
-          light.position.z = rest[2];
-        }
-        updated += 1;
-      }
+      frontLightPositions.delete(node);
+      // 잠금 중 사용자가 조명을 다시 조정했다면 그 값을 덮어쓰지 않는다.
+      if (!unchanged) return;
+      next = previous.original;
     }
+    if (position.set) position.set(...next);
+    else [position.x, position.y, position.z] = next;
+    updated += 1;
   });
   return updated;
 }

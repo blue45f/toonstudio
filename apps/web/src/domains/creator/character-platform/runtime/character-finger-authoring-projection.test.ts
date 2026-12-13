@@ -1,20 +1,56 @@
 import fs from "node:fs";
 
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
-import { Quaternion } from "three";
+import { Euler, Quaternion } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioVrmHandPose } from "../../vrm/studio-vrm-hand-poses";
+import {
+  createStudioVrmFingerCurlPose, createStudioVrmFingerSpreadPose, createStudioVrmHandPose, mergeStudioVrmFingerCurl,
+  readStudioVrmFingerSpreadDegrees,
+} from "../../vrm/studio-vrm-hand-poses";
 import { applyFingerRotations } from "../../vrm/studio-vrm-poser-utils";
 import { captureCharacterPoseRuntimeV3 } from "../pose-v3/character-pose-runtime-adapter";
 import { createAuthoringPoseVrm } from "./__fixtures__/character-authoring-vrm";
+import { planCharacterPoseAuthoringInput } from "./character-pose-authoring-input";
 import { projectCharacterFingerAuthoringEdits } from "./character-finger-authoring-projection";
 
 import type { VRM } from "@pixiv/three-vrm";
 
 const capture = (source: VRM) => captureCharacterPoseRuntimeV3({ source, poseId: "finger:test", generationId: 0, includeFingers: true });
 afterEach(() => vi.unstubAllGlobals());
+
+function checkFingerArticulation(source: VRM) {
+  const before = capture(source);
+  const contact = planCharacterPoseAuthoringInput({
+    source, previous: before, kind: "manual", handPreset: "okSign", bones: {}, fingers: createStudioVrmHandPose("right", "okSign"),
+  });
+  const authored = projectCharacterFingerAuthoringEdits(source, contact, {});
+  const curl = planCharacterPoseAuthoringInput({
+    source, previous: contact, kind: "manual", bones: {},
+    fingers: mergeStudioVrmFingerCurl(authored, createStudioVrmFingerCurlPose("right", 29, "middle")),
+  });
+  // 손가락 한 개를 고칠 때 먼저 맞춘 엄지·검지의 접촉과 반대 손 자세는 유지된다.
+  for (const [name, rotation] of Object.entries(contact.bones)) {
+    if (!name.startsWith("rightMiddle")) expect(curl.bones[name], name).toEqual(rotation);
+  }
+  const current = projectCharacterFingerAuthoringEdits(source, curl, {});
+  expect(current.rightMiddleProximal?.[1]).toBeCloseTo(authored.rightMiddleProximal?.[1] ?? 0, 6);
+  expect(Math.abs(current.rightMiddleProximal?.[2] ?? 0)).toBeCloseTo(29 * Math.PI / 180, 6);
+  for (const finger of ["thumb", "index"] as const) {
+    const bone = finger === "thumb" ? "rightThumbMetacarpal" : "rightIndexProximal";
+    const spread = planCharacterPoseAuthoringInput({
+      source, previous: curl, kind: "manual", bones: {}, fingerSpreadBase: current,
+      fingers: createStudioVrmFingerSpreadPose(current, "right", finger, 7),
+    });
+    const original = new Euler().setFromQuaternion(new Quaternion(...curl.bones[bone]), "XYZ");
+    const adjusted = new Euler().setFromQuaternion(new Quaternion(...spread.bones[bone]), "XYZ");
+    expect(adjusted.x).toBeCloseTo(original.x, 6);
+    expect(adjusted.z).toBeCloseTo(original.z, 6);
+    expect(readStudioVrmFingerSpreadDegrees(projectCharacterFingerAuthoringEdits(source, spread, {}), "right", finger)).toBe(7);
+  }
+  expect(capture(source)).toEqual(before);
+}
 
 describe("V3 손가락과 호환 저장값의 축 변환", () => {
   it("손가락이 없는 이전 V3는 기존 저작값을 그대로 보존한다", () => {
@@ -36,6 +72,8 @@ describe("V3 손가락과 호환 저장값의 축 변환", () => {
       expect(capture(source)).toEqual(pose);
       applyFingerRotations(source, projected);
       const restored = capture(source);
+      // 이전부터 로드하던 모델 중 VRM 1.0과 0.x에서 벌림·굽힘·접촉을 함께 확인한다.
+      if (file === "sample" || file === "AliciaSolid") checkFingerArticulation(source);
       for (const name of Object.keys(projected)) {
         const before = pose.bones[name]; const after = restored.bones[name];
         if (!before || !after) throw new Error(`${file}/${name}: 손가락 회전 누락`);

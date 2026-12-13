@@ -1,18 +1,20 @@
 /** @vitest-environment jsdom */
 
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { Quaternion } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n-core";
 
+import { CharacterFingerSpreadControl } from "../../character-shaper/CharacterFingerSpreadControl";
+import { readStudioVrmFingerSpreadDegrees } from "../../vrm/studio-vrm-hand-poses";
 import { createEmptyCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
 import { readStudioVrmFingerCurlDegrees } from "../../vrm/studio-vrm-finger-curl";
 import { VrmBoneSmoother } from "../../vrm/studio-vrm-bone-smoother";
 import { createStudioVrmWebcamHandPreview } from "../../vrm/studio-vrm-webcam-hand-preview";
 import { applyFingerRotations } from "../../vrm/studio-vrm-poser-utils";
 import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document-v2";
-import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-v3";
+import { migrateCharacterDocumentV2ToV3, type CharacterDocumentV3 } from "../document/character-document-v3";
 import { CharacterDocumentV3Repository } from "../document/character-document-v3-repository";
 import { captureCharacterPoseRuntimeV3 } from "../pose-v3/character-pose-runtime-adapter";
 import { createAuthoringPoseVrm } from "../runtime/__fixtures__/character-authoring-vrm";
@@ -42,12 +44,16 @@ function fixture(legacyFingers = false, originalCutFingers?: FingerRotationMap) 
     set: async (key, value) => { rows.set(key, value); }, delete: async (key) => { rows.delete(key); },
   }) });
   const host: StudioVrmPoserHost = { vrm, status: "ready", activeModelId: "hero", setJointHandleStatus: vi.fn(), setWebcamActive: vi.fn(), updateFingerCurl: vi.fn(), fingerEdits: nativeFingers };
-  const hook = renderHook(({ h }) => {
-    const [fingerEdits, setFingerEdits] = useState(nativeFingers);
-    const native: StudioVrmPoserHost = legacyFingers ? { ...h, fingerEdits, setFingerEdits } : h;
-    const authoring = useCharacterAuthoringAuthority(initial, "input-test", { repository, autosave: false, synchronizeProjection: false });
-    return { authoring, native, input: useCharacterAuthoringInputs(native, authoring, true, originalCutFingers) };
-  }, { initialProps: { h: host } });
+  const initialProps: {
+    h: StudioVrmPoserHost; document?: CharacterDocumentV3; advanced?: boolean; cut?: FingerRotationMap;
+  } = { h: host, cut: originalCutFingers };
+  const hook = renderHook(({ h, document = initial, advanced = false, cut }: typeof initialProps) => {
+    const [fingerEdits, setFingerEdits] = useState<FingerRotationMap>(nativeFingers);
+    const [lockedPoseBones, setLockedPoseBones] = useState<string[]>([]);
+    const native: StudioVrmPoserHost = legacyFingers ? { ...h, fingerEdits, setFingerEdits, lockedPoseBones, setLockedPoseBones } : h;
+    const authoring = useCharacterAuthoringAuthority(document, "input-test", { repository, autosave: false, synchronizeProjection: false });
+    return { authoring, native, input: useCharacterAuthoringInputs(native, authoring, !advanced, cut) };
+  }, { initialProps });
   return { hook, host, vrm, rows, repository, initial };
 }
 
@@ -93,6 +99,61 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     act(() => { f.hook.result.current.authoring.redo(); });
     expect(readStudioVrmFingerCurlDegrees(f.hook.result.current.native.fingerEdits, "left", "index")).toBe(35);
   });
+  it("같은 모델에서 문서가 바뀔 때만 세션 잠금을 풀고 새 문서의 손과 고정 관절을 유지한다", async () => {
+    const f = fixture(true); await ready(f);
+    const current = () => f.hook.result.current;
+    const start = current().native.fingerEdits;
+    act(() => { current().input.updateFingerCurl("left", 48, "index"); });
+    act(() => { current().native.setLockedPoseBones(["leftIndexProximal", "leftIndexIntermediate", "leftIndexDistal"]); });
+    f.hook.rerender({ h: f.host, advanced: true });
+    f.hook.rerender({ h: f.host });
+    act(() => { current().authoring.undo(); });
+    expect(current().native.fingerEdits).toEqual(start);
+    act(() => { current().authoring.redo(); });
+    expect(readStudioVrmFingerCurlDegrees(current().native.fingerEdits, "left", "index")).toBe(48);
+    expect(current().native.lockedPoseBones).toHaveLength(3);
+    const fixedControllers = ["rightIndexProximal", "rightIndexIntermediate", "rightIndexDistal"].map((bone) =>
+      ({ id: `fixed:${bone}`, bone, lockPosition: false, lockRotation: true }));
+    const document = { ...f.initial, documentId: "character:other", pose: { ...f.initial.pose, fixedControllers } };
+    f.hook.rerender({ h: f.host, document });
+    await ready(f);
+    expect(current().native.fingerEdits).toEqual(start);
+    expect(current().native.lockedPoseBones).toEqual([]);
+    expect(current().authoring.snapshot.document.pose.fixedControllers).toEqual(fixedControllers);
+    act(() => { current().input.updateFingerCurl("right", 30, "index"); });
+    expect(current().authoring.snapshot.historyLength).toBe(0);
+    act(() => { current().input.updateFingerCurl("left", 35, "index"); });
+    expect(readStudioVrmFingerCurlDegrees(current().native.fingerEdits, "left", "index")).toBe(35);
+    act(() => { current().authoring.undo(); });
+    expect(current().native.fingerEdits).toEqual(start);
+  });
+  it("문서를 오갈 때 기록한 손가락과 컷의 손을 우선하고 직전 인물의 값을 섞지 않는다", async () => {
+    const f = fixture(true); await ready(f);
+    const current = () => f.hook.result.current;
+    act(() => { current().input.updateFingerCurl("left", 41, "index"); });
+    await act(async () => { expect(await current().authoring.saveNow()).toBe(true); });
+    const cut: FingerRotationMap = { rightIndexProximal: [0, 0, 0.25] };
+    const other = { ...f.initial, documentId: "character:cut" };
+    f.hook.rerender({ h: f.host, document: other, cut });
+    await ready(f);
+    expect(current().native.fingerEdits).toEqual(cut);
+    act(() => { current().input.updateFingerCurl("right", 55, "index"); });
+    act(() => { current().authoring.undo(); });
+    expect(current().native.fingerEdits).toEqual(cut);
+    f.hook.rerender({ h: f.host });
+    await ready(f);
+    expect(readStudioVrmFingerCurlDegrees(current().native.fingerEdits, "left", "index")).toBe(41);
+    expect(current().native.fingerEdits.rightIndexProximal).toBeUndefined();
+  });
+  it("새로 불러온 모델은 그 모델의 시작 손 모양을 쓴다", async () => {
+    const f = fixture(); await ready(f);
+    const vrm = createAuthoringPoseVrm();
+    const fingerEdits: FingerRotationMap = { rightIndexProximal: [0, 0, 0.17] };
+    const pose = captureCharacterPoseRuntimeV3({ source: vrm, poseId: "start", generationId: 0 });
+    f.hook.rerender({ h: { ...f.host, vrm, fingerEdits }, document: { ...f.initial, documentId: "character:new", pose } });
+    await ready(f);
+    expect(f.hook.result.current.input.fingerEdits).toEqual(fingerEdits);
+  });
   it("손가락 슬라이더가 이력 한 건을 만들고 undo·redo·저장 복원에서 표시값도 돌아온다", async () => {
     const f = fixture(); await ready(f);
     const before = f.hook.result.current.authoring.snapshot.document;
@@ -125,6 +186,79 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     expect(JSON.stringify(restored.result.current.authoring.snapshot.document.pose)).toBe(JSON.stringify(edited));
     expect(readStudioVrmFingerCurlDegrees(restored.result.current.input.fingerEdits, "left", "index")).toBe(35);
   });
+  it("벌림 슬라이더를 연속 드래그하고 놓으면 한 번만 반영하고 취소와 다시 실행으로 같은 각도로 돌아온다", async () => {
+    const f = fixture(); await ready(f);
+    const current = () => f.hook.result.current;
+    act(() => { current().input.updateFingerCurl("left", 31, "index"); });
+    const before = current().authoring.snapshot;
+    const update = vi.fn((side: string, degrees: number, finger: string) => current().input.updateFingerSpread(side, degrees, finger));
+    const view = () => <CharacterFingerSpreadControl h={{ ...current().input, updateFingerSpread: update }}
+      sides={["left", "right"]} disabled={false} />;
+    const panel = render(view());
+    fireEvent.click(screen.getByText("손가락 벌림"));
+    const slider = screen.getByRole("slider", { name: "왼손 검지 벌림" });
+    fireEvent.change(slider, { target: { value: "4" } });
+    fireEvent.change(slider, { target: { value: "9" } });
+    expect(update).not.toHaveBeenCalled();
+    fireEvent.pointerUp(slider);
+    fireEvent.blur(slider);
+    expect(update).toHaveBeenCalledExactlyOnceWith("left", 9, "index");
+    const after = current().authoring.snapshot;
+    expect(after.historyLength).toBe(before.historyLength + 1);
+    expect(after.document.pose.bones.rightIndexProximal).toEqual(before.document.pose.bones.rightIndexProximal);
+    expect(after.document.pose.bones.leftIndexIntermediate).toEqual(before.document.pose.bones.leftIndexIntermediate);
+    expect(readStudioVrmFingerCurlDegrees(current().input.fingerEdits, "left", "index")).toBe(31);
+    expect(readStudioVrmFingerSpreadDegrees(current().input.fingerEdits, "left", "index")).toBe(9);
+    act(() => { current().authoring.undo(); });
+    expect(current().authoring.snapshot.document.pose).toEqual(before.document.pose);
+    act(() => { current().authoring.redo(); });
+    expect(current().authoring.snapshot.document.pose).toEqual(after.document.pose);
+    panel.rerender(view());
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    fireEvent.keyUp(slider, { key: "ArrowRight" });
+    expect(update).toHaveBeenLastCalledWith("left", 10, "index");
+    expect(readStudioVrmFingerSpreadDegrees(current().input.fingerEdits, "left", "index")).toBe(10);
+    panel.rerender(view());
+    fireEvent.change(slider, { target: { value: "6" } });
+    fireEvent.pointerCancel(slider);
+    fireEvent.blur(slider);
+    expect(update).toHaveBeenCalledTimes(2);
+    fireEvent.change(screen.getByRole("combobox", { name: "벌림을 조절할 손가락" }), { target: { value: "little" } });
+    expect(screen.getByRole("slider", { name: "왼손 새끼 벌림" })).toHaveProperty("disabled", true);
+  });
+
+  it("한 프레임에 벌림과 굽힘을 바꿔도 최신 값을 유지하고 잠금·고정 마디에는 쓰지 않는다", async () => {
+    const f = fixture(); await ready(f);
+    const current = () => f.hook.result.current;
+    act(() => {
+      current().input.updateFingerSpread("left", 12, "index");
+      current().input.updateFingerCurl("left", 42, "index");
+    });
+    expect(readStudioVrmFingerCurlDegrees(current().input.fingerEdits, "left", "index")).toBe(42);
+    expect(readStudioVrmFingerSpreadDegrees(current().input.fingerEdits, "left", "index")).toBe(12);
+    expect(current().authoring.snapshot.historyLength).toBe(2);
+    const before = current().authoring.snapshot.document;
+    f.hook.rerender({ h: { ...f.host, lockedPoseBones: ["leftIndexProximal"] } });
+    expect(current().input.canUpdateFingerSpread("left", "index")).toBe(false);
+    act(() => {
+      current().input.updateFingerSpread("left", 0, "index");
+      current().input.updateFingerSpread("right", NaN, "index");
+    });
+    expect(current().authoring.snapshot.document).toBe(before);
+    act(() => { current().input.updateFingerCurl("left", 55, "index"); });
+    const partial = current().authoring.snapshot.document;
+    expect(partial.pose.bones.leftIndexProximal).toEqual(before.pose.bones.leftIndexProximal);
+    expect(partial.pose.bones.leftIndexIntermediate).not.toEqual(before.pose.bones.leftIndexIntermediate);
+    act(() => { current().input.updateFingerCurl("left", 55, "index"); });
+    expect(current().authoring.snapshot.document).toBe(partial);
+    const fixedControllers = [{ id: "pin:index", bone: "leftIndexProximal", lockPosition: false, lockRotation: true }];
+    f.hook.rerender({ h: f.host, document: { ...f.initial, documentId: "character:pin", pose: { ...f.initial.pose, fixedControllers } } });
+    await ready(f);
+    expect(current().input.canUpdateFingerSpread("left", "index")).toBe(false);
+    act(() => { current().input.updateFingerSpread("left", 11, "index"); });
+    expect(current().authoring.snapshot.historyLength).toBe(0);
+  });
+
   it("같은 값과 잠긴 손가락은 이력을 만들지 않고 새 편집은 redo를 지운다", async () => {
     const f = fixture(); await ready(f);
     act(() => { f.hook.result.current.input.updateFingerCurl("left", 0, "index"); });

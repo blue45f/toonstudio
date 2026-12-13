@@ -12,6 +12,9 @@
  * own Tab trap keeps it reachable.
  */
 
+import { buildCharacterStageCast, createDefaultDuoSceneState, type CharacterShaperDuoSceneState } from "./character-shaper-duo-scene";
+import { groundSeatedStageLead } from "../bg3d/studio-stage-seat-support";
+import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -34,7 +37,10 @@ import {
   buildCharacterLabTelemetryFromVrmSync,
   recordCharacterLabTelemetry,
 } from "./character-lab-cross-labs-telemetry";
+import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
+import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
+import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
 import { syncCustomAttachmentQuality } from "./character-shaper-custom-quality";
 import { applyToonMaterialUniformsToVrm } from "./character-toon-material-uniforms";
 import { useCharacterShaperMaterialSettings } from "./character-shaper-session-settings";
@@ -65,6 +71,8 @@ const RETURN_BUTTON_CLASS = cn(
 
 export type StudioCharacterShaperProps = StudioVrmPoserProps & {
   readonly linkedCutCapture?: LinkedCutCaptureRequest;
+  readonly stageDestinations?: readonly { readonly id: string; readonly label: string }[];
+  readonly onOpenBackground?: (src: string, destination?: string, cast?: StudioCharacterStageCast) => void;
   readonly onInsertLtLayers?: import("../lt-convert/studio-lt-raster-output").StudioLtInsertLayers;
   /** Hosts without a Studio document (the character landing) save files instead of inserting. */
   readonly outputTarget?: CharacterShaperOutputTarget;
@@ -167,7 +175,7 @@ function CharacterShaperMaterialSyncBridge({ h, interactive = true }: { readonly
   return null;
 }
 
-function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayers, linkedCutCapture, ...props }: Omit<StudioCharacterShaperProps, "recoverFromRenderFailure">) {
+function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayers, linkedCutCapture, onOpenBackground, stageDestinations, ...props }: Omit<StudioCharacterShaperProps, "recoverFromRenderFailure">) {
   const bt = useBilingual("StudioCharacterShaper");
   const { open } = props;
   const [selection, setSelection] = useState<{
@@ -225,8 +233,58 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   // 카드에는 확정된 헤어를 표시하고 드래그 중인 모양은 편집 뷰에만 반영한다.
   const committedDocument = (controller.authoring.snapshot ?? controller.authoring.authority.getSnapshot()).document;
   const thumbnailHair = useMemo(() => characterDocumentHair(committedDocument), [committedDocument]);
+  // 작업실 탭을 옮겨도 구성은 남기되 다른 원고나 원본 모델로 넘기지 않는다.
+  const [ensemble, setEnsemble] = useState<{
+    scope: typeof captureScope; modelId: string; state: CharacterShaperDuoSceneState;
+  }>();
+  const modelId = activeModel?.id;
+  if (ensemble && (ensemble.scope !== captureScope || ensemble.modelId !== modelId)) setEnsemble(undefined);
+  const castSetup = onOpenBackground && outputTarget === "canvas" && !linkedCutCapture && modelId ? {
+    owner: captureScope,
+    state: ensemble?.scope === captureScope && ensemble.modelId === modelId ? ensemble.state : createDefaultDuoSceneState(modelId),
+    update: (state: CharacterShaperDuoSceneState) => setEnsemble({ scope: captureScope, modelId, state }),
+  } : undefined;
+  const cast = castSetup?.state.enabled ? buildCharacterStageCast(castSetup.state) : undefined;
+  const applySavedPose: ApplyCharacterSavedPose = (pose, scope, label, percent) => {
+    if (!open || advanced || linkedCutCapture || binding.busyReason || binding.compareActive || binding.previewEntryId) {
+      return { ok: false, reason: "busy" };
+    }
+    return applyCharacterSavedPose(inputHost, controller.authoring, binding.profile.expressions, pose, scope, label, percent);
+  };
+  const [variantRequests] = useState(createCharacterVariantRequests);
+  const recallAppearance: RecallSavedAppearance = (name, source, scope) => {
+    if (!open || advanced || linkedCutCapture || projectFile.busyReason || variantRequests.pending) return "busy";
+    const label = scope === "hair" ? bt("저장한 헤어 적용", "Apply saved hair")
+      : scope === "outfit" ? bt("저장한 의상 적용", "Apply saved outfit")
+      : bt("저장한 외형 적용", "Apply saved appearance");
+    return applySavedAppearance(inputHost, controller.authoring, binding, name, source, label, scope, controller.groom.supported);
+  };
   const variantHost = {
     ...inputHost,
+    variantRequests,
+    recallAppearance,
+    appearanceSaving: controller.authoring.persistenceStatus === "saving",
+    applyCharacterSavedPose: applySavedPose,
+    openSavedPoseTools: (query: string) => {
+      if (!open || advanced || linkedCutCapture || binding.busyReason || binding.compareActive || binding.previewEntryId) return;
+      binding.cancelPreview?.();
+      h.handlePanelTabChange("pose");
+      h.setPoseBucket("all");
+      h.setPoseQuery(query);
+      setAdvanced(true);
+    },
+    castSetup,
+    stageDestinations: cast ? [] : stageDestinations,
+    handlePlaceInBackground: onOpenBackground && outputTarget === "canvas" && !linkedCutCapture
+      && typeof h.handleInsertForBackground === "function"
+      ? (destination?: string) => {
+        const stageCast = cast && !destination ? groundSeatedStageLead(cast, h.vrm?.scene) : undefined;
+        return h.handleInsertForBackground((src: string) => {
+          if (stageCast) onOpenBackground(src, undefined, stageCast);
+          else onOpenBackground(src, destination);
+        });
+      }
+      : undefined,
     thumbnailHair: controller.authoring.hydrated ? thumbnailHair : undefined,
     loadModelFromLibraryEntry: (entry: VrmLibraryEntry) => {
       // 프로젝트 파일 작업이 쓰고 있는 모델을 바꾸지 않는다(복원·저장이 다른 캐릭터에 섞이지 않게).
@@ -303,12 +361,12 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
             : null}
         </>
       ) : (
-        <>
+        <PerformanceGalleryModel.Provider value={h.status === "ready" ? performanceGalleryModel(activeModel) : null}>
           <StudioCharacterShaperDialog assets={assets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={projectFile} />
           <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={controller.authoring.hydrated ? documentId : undefined} />
           <CharacterFaceRenderSourceBridge h={h} binding={binding} />
           <CharacterPlatformWorkbench h={inputHost} binding={binding} controller={workbenchController} />
-        </>
+        </PerformanceGalleryModel.Provider>
       )}
     </CharacterShaperSessionSettingsProvider>
   );

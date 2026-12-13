@@ -316,6 +316,7 @@ function clamp01(value: number): number {
 export function applyStudioVrmSemanticFaceMorphs(
   vrm: StudioVrmFaceRuntimeTarget | null | undefined,
   rawState: AvatarForgeSemanticFaceMorphState | null | undefined,
+  projectionCheckRef?: { current: (() => boolean) | null },
 ): () => void {
   if (!vrm) return () => undefined;
   const bindings = discoverBindings(vrm);
@@ -339,7 +340,23 @@ export function applyStudioVrmSemanticFaceMorphs(
     );
   }
 
+  // 공유 장면은 방향과 적용값을 확인할 수 있는 실제 모델의 shape key만 캡처한다.
+  if (projectionCheckRef) {
+    const requested = Object.entries(state);
+    projectionCheckRef.current = () => requested.every(([id, weight]) => {
+      if (typeof weight !== "number" || weight === 0) return false;
+      const matching = baselines.filter(({ binding }) =>
+        binding.semanticId === id && binding.direction === Math.sign(weight));
+      return matching.length > 0 && matching.every(({ binding, value }) => {
+        const actual = binding.mesh.morphTargetInfluences?.[binding.targetIndex];
+        const expected = clamp01(value + (1 - clamp01(value)) * Math.abs(weight));
+        return actual !== undefined && Math.abs(actual - expected) <= 1e-6;
+      });
+    });
+  }
+
   return () => {
+    if (projectionCheckRef) projectionCheckRef.current = null;
     adaptiveRelease();
     for (const { binding, value } of baselines) {
       const influences = binding.mesh.morphTargetInfluences;

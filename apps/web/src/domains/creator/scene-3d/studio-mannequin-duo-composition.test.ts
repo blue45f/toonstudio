@@ -8,6 +8,7 @@ import {
   STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS,
 } from "./studio-mannequin-model";
 import {
+  canonicalizeStudioMannequinPartner,
   createStudioMannequinRestPose,
   normalizeStudioMannequinPose,
   type StudioMannequinPose,
@@ -18,6 +19,8 @@ import {
   describeStudioMannequinDuoPlacement,
   findStudioMannequinDuoComposition,
   solveStudioMannequinDuoPlacement,
+  solveStudioMannequinMutualGaze,
+  type StudioMannequinJointFrame,
 } from "./studio-mannequin-duo-composition";
 
 function deg3(x: number, y: number, z: number): readonly [number, number, number] {
@@ -83,6 +86,70 @@ describe("studio-mannequin-duo-composition FK", () => {
     const clearance = studioMannequinRestJointPosition(spec, "leftFoot")[1];
     expect(frames.get("leftFoot")?.position[1]).toBeCloseTo(clearance, 6);
     expect(frames.get("head")?.position[1]).toBeGreaterThan(spec.heightM * 0.8);
+  });
+});
+
+describe("이미 배치한 두 인형의 시선 맞추기", () => {
+  const spec = buildStudioMannequinSpec(STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS);
+  const lead = normalizeStudioMannequinPose({
+    joints: {
+      neck: deg3(-3, 8, 1), head: deg3(5, -13, 4), chest: deg3(2, 7, 0),
+      rightUpperArm: deg3(-25, 4, 0), rightHand: deg3(12, 1, -9),
+    },
+    pelvisOffset: [0.04, 0.06, 0],
+  });
+  const partner = canonicalizeStudioMannequinPartner({
+    params: { ...STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, heightCm: 153, shoulderWidth: 1.12 },
+    pose: normalizeStudioMannequinPose({
+      joints: {
+        neck: deg3(5, -4, 0), head: deg3(-8, -6, 2),
+        leftUpperArm: deg3(-17, 8, 0), leftHand: deg3(9, -6, 4),
+      },
+      pelvisOffset: [-0.03, 0.04, 0.01],
+    }),
+    offset: [0.3, 0, 1.05], yawRad: 2.95,
+  });
+
+  function expectFacing(from: StudioMannequinJointFrame, to: StudioMannequinJointFrame) {
+    // 실제 머리 회전의 +Z축과 상대 머리를 잇는 방향의 내적으로 1도 이내인지 확인한다.
+    const x = to.position[0] - from.position[0];
+    const y = to.position[1] - from.position[1];
+    const z = to.position[2] - from.position[2];
+    const dot = from.rotation[2] * x + from.rotation[5] * y + from.rotation[8] * z;
+    expect(dot / Math.hypot(x, y, z)).toBeGreaterThanOrEqual(Math.cos(Math.PI / 180));
+  }
+
+  it.each(["none", "neck", "head"] as const)("%s 잠금에서도 서로 다른 키·위치·회전을 반영하고 팔·손과 골반을 유지한다", (lock) => {
+    const locks = { neck: lock === "neck", head: lock === "head" };
+    const plan = solveStudioMannequinMutualGaze({ spec, pose: lead, locks }, partner);
+    if (plan.status !== "ready") throw new Error("두 인형의 시선을 맞추지 못했어요.");
+    const first = computeStudioMannequinJointFrames(spec, plan.leadPose).get("head");
+    const second = computeStudioMannequinJointFrames(
+      buildStudioMannequinSpec(partner.params), plan.partnerPose, partner.offset, partner.yawRad,
+    ).get("head");
+    if (!first || !second) throw new Error("머리 관절이 빠졌어요.");
+    expectFacing(first, second);
+    expectFacing(second, first);
+    if (lock !== "none") expect(plan.leadPose.joints[lock]).toEqual(lead.joints[lock]);
+    for (const [before, after] of [[lead, plan.leadPose], [partner.pose, plan.partnerPose]] as const) {
+      expect(after.pelvisOffset).toEqual(before.pelvisOffset);
+      expect(after.joints).toEqual({ ...before.joints, neck: after.joints.neck, head: after.joints.head });
+      expect(after.joints.head?.[2]).toBe(before.joints.head?.[2]);
+    }
+    expect(solveStudioMannequinMutualGaze(
+      { spec, pose: plan.leadPose, locks }, { ...partner, pose: plan.partnerPose },
+    )).toEqual({ status: "aligned" });
+  });
+
+  it("한 사람이라도 뒤를 봐야 하거나 목·머리가 모두 잠기거나 머리가 겹치면 적용하지 않는다", () => {
+    const current = { spec, pose: lead, locks: {} };
+    expect(solveStudioMannequinMutualGaze(current, { ...partner, yawRad: 0 })).toEqual({ status: "blocked" });
+    expect(solveStudioMannequinMutualGaze({ ...current, locks: { neck: true, head: true } }, partner))
+      .toEqual({ status: "blocked" });
+    const rest = createStudioMannequinRestPose();
+    expect(solveStudioMannequinMutualGaze({ ...current, pose: rest }, {
+      params: spec.params, pose: rest, offset: [0, 0, 0], yawRad: Math.PI,
+    })).toEqual({ status: "blocked" });
   });
 });
 

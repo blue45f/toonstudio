@@ -24,6 +24,8 @@ import {
   STUDIO_BG3D_INTERIOR_SUPPRESSION_DEFAULT_STRENGTH,
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
   STUDIO_BG3D_SKY_PRESET_IDS,
+  STUDIO_STAGE_SCENERY,
+  type StudioStageScenery,
 } from "./studio-bg3d-scene-document-constants";
 import {
   DEFAULT_STUDIO_BG3D_CAMERA_POSITION,
@@ -68,6 +70,7 @@ import type {
 } from "../bg3d/studio-bg3d-scene-document-types";
 
 const BACKGROUND_MODE_SET = new Set<string>(["color", "sky-preset", "transparent"]);
+const SCENERY_SET = new Set<string>(STUDIO_STAGE_SCENERY);
 const SKY_PRESET_SET = new Set<string>(STUDIO_BG3D_SKY_PRESET_IDS);
 const TONE_MAPPING_SET = new Set<string>(["none", "neutral", "aces"]);
 const TONE_MODE_SET = new Set<string>(["none", "flat", "cel", "screentone"]);
@@ -170,6 +173,9 @@ export function normalizeBackground(value: unknown): StudioBg3dBackgroundSetting
     mode: normalizedEnum(candidate.mode, BACKGROUND_MODE_SET, "sky-preset"),
     color: normalizedColor(candidate.color, "#ffffff"),
     skyPresetId: normalizedEnum(candidate.skyPresetId, SKY_PRESET_SET, "blank"),
+    ...(hasOwn(candidate, "stageScenery") ? {
+      stageScenery: normalizedEnum<StudioStageScenery>(candidate.stageScenery, SCENERY_SET, "plain"),
+    } : {}),
     panoramaRotation: boundedNumber(candidate.panoramaRotation, 0, -360, 360),
     fogEnabled: normalizedBoolean(candidate.fogEnabled, false),
     fogColor: normalizedColor(candidate.fogColor, "#ffffff"),
@@ -395,6 +401,9 @@ export function normalizeShotBackgroundOverride(value: unknown): StudioBg3dShotB
     result.mode = normalizedEnum(candidate.mode, BACKGROUND_MODE_SET, "sky-preset");
   }
   if (hasOwn(candidate, "color")) result.color = normalizedColor(candidate.color, "#ffffff");
+  if (hasOwn(candidate, "stageScenery")) {
+    result.stageScenery = normalizedEnum<StudioStageScenery>(candidate.stageScenery, SCENERY_SET, "plain");
+  }
   if (hasOwn(candidate, "skyPresetId")) {
     result.skyPresetId = normalizedEnum(candidate.skyPresetId, SKY_PRESET_SET, "blank");
   }

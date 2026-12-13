@@ -12,6 +12,8 @@ import {
 } from "three";
 
 import { createSha256Portable } from "../../studio-sha256";
+import { studioVrmAuthoringIndex } from "../../vrm/studio-vrm-blazer-surface";
+import { studioVrmAuthoringPositionRows } from "../../vrm/studio-vrm-authoring-positions";
 import { resolveStudioVrmAdaptiveFaceSourceGeometry } from "../../vrm/studio-vrm-adaptive-face-deformer";
 
 import { buildCharacterSurfaceInkRibbon } from "./character-surface-ink";
@@ -54,7 +56,7 @@ function attributeVersion(attribute: SurfaceAttribute | null | undefined): numbe
 /** Bind geometry only: ordinary skeleton poses and scene transforms do not change anchors. */
 function geometryDigest(geometry: BufferGeometry): string {
   const position = geometry.attributes.position;
-  const index = geometry.index;
+  const index = studioVrmAuthoringIndex(geometry);
   const positionVersion = attributeVersion(position);
   const indexVersion = attributeVersion(index);
   const cached = geometryDigests.get(geometry);
@@ -72,7 +74,14 @@ function geometryDigest(geometry: BufferGeometry): string {
     offset += 8;
     if (offset === bytes.length) { hash.update(bytes); offset = 0; }
   };
+  const originals = studioVrmAuthoringPositionRows(geometry);
+  let row = 0;
   for (let vertex = 0; vertex < (position?.count ?? 0); vertex += 1) {
+    if (originals && originals[row] === vertex) {
+      write(originals[row + 1]); write(originals[row + 2]); write(originals[row + 3]);
+      row += 4;
+      continue;
+    }
     write(position.getX(vertex)); write(position.getY(vertex)); write(position.getZ(vertex));
   }
   for (let vertex = 0; vertex < (index?.count ?? 0); vertex += 1) write(index!.getX(vertex));
@@ -110,9 +119,9 @@ function tuple4(
   return attribute ? [attribute.getX(index), attribute.getY(index), attribute.getZ(index), attribute.getW(index)] : fallback;
 }
 
-function vertexIndex(mesh: Mesh, faceIndex: number, corner: number): number {
+export function characterSurfaceVertexIndex(mesh: Mesh, faceIndex: number, corner: number): number {
   const offset = faceIndex * 3 + corner;
-  return mesh.geometry.index ? mesh.geometry.index.getX(offset) : offset;
+  return studioVrmAuthoringIndex(mesh.geometry)?.getX(offset) ?? offset;
 }
 
 export function characterSurfaceTriangle(mesh: Mesh, faceIndex: number, applyMorph = false): CharacterTriangleSurface | null {
@@ -127,7 +136,7 @@ export function characterSurfaceTriangle(mesh: Mesh, faceIndex: number, applyMor
   const skinIndices: CharacterInkVector4[] = [];
   const skinWeights: CharacterInkVector4[] = [];
   for (let corner = 0; corner < 3; corner += 1) {
-    const index = vertexIndex(mesh, faceIndex, corner);
+    const index = characterSurfaceVertexIndex(mesh, faceIndex, corner);
     if (!Number.isSafeInteger(index) || index < 0 || index >= position.count) return null;
     const coordinates = [position.getX(index), position.getY(index), position.getZ(index)];
     if (!coordinates.every(Number.isFinite)) return null;

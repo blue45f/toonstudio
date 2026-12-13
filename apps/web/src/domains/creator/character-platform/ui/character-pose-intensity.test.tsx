@@ -1,0 +1,222 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createRef, useImperativeHandle, useState } from "react";
+import { Quaternion } from "three";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { CharacterPoseIntensityControl } from "../../character-shaper/CharacterPoseIntensityControl";
+import { createEmptyCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
+import { useCharacterShaperBinding } from "../../character-shaper/useCharacterShaperBinding";
+import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-translations";
+import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
+import type { PoseBoneMap } from "../../vrm/studio-vrm-poser-utils";
+import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document-v2";
+import { migrateCharacterDocumentV2ToV3, parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../document/character-document-v3";
+import { CharacterDocumentV3Repository } from "../document/character-document-v3-repository";
+import { captureCharacterPoseRuntimeV3, characterPoseFingerBones } from "../pose-v3/character-pose-runtime-adapter";
+import { useCharacterPoseRuntime } from "../pose-v3/use-character-pose-runtime";
+import { createAuthoringPoseVrm } from "../runtime/__fixtures__/character-authoring-vrm";
+import { resolveCharacterPosePresetDocument } from "../runtime/character-pose-preset-document";
+import { useCharacterAuthoringAuthority } from "./use-character-authoring-authority";
+import { useCharacterDocumentBinding } from "./use-character-document-binding";
+
+afterEach(cleanup);
+
+function poseSlider() {
+  return screen.getByRole("slider", { name: "포즈 강도" });
+}
+
+async function fixture(poseId = "wave", pinLeft = true) {
+  const vrm = createAuthoringPoseVrm();
+  const finger = vrm.humanoid.getNormalizedBoneNode("leftIndexProximal");
+  if (!finger) throw new Error("손가락이 있는 테스트 모델이 필요해요.");
+  finger.rotation.z = 0.52;
+  const captured = captureCharacterPoseRuntimeV3({ source: vrm, poseId: "test", generationId: 0, includeFingers: true });
+  const pose = resolveCharacterPosePresetDocument(vrm, poseId, captured);
+  const recipe = createEmptyCharacterRecipe();
+  const initial = {
+    ...migrateCharacterDocumentV2ToV3(createCharacterDocumentV2({
+      documentId: "character:strength", model: { assetId: "hero", assetVersion: "1", contentSha256: null, mode: "compatible" },
+      compatibility: { grade: "A", supported: [], partial: [], unsupported: [], sourceRevision: "test" },
+      recipe: projectCharacterRecipeV1(recipe), colors: recipe.colors, now: "2026-12-12T00:00:00.000Z",
+    })),
+    pose: { ...pose, fixedControllers: pinLeft ? [{ id: "pinned", bone: "leftHand", lockRotation: true, lockPosition: true }] : [] },
+  };
+  const repository = new CharacterDocumentV3Repository({ storeFactory: async () => ({
+    get: async () => null, set: async () => {}, delete: async () => {},
+  }) });
+  const lockedPoseBones = ["head"];
+  function useEditing() {
+    const [customBones, setCustomBones] = useState<PoseBoneMap>({});
+    const [customYOffset, setCustomYOffset] = useState(0);
+    const [bodyRotation, setBodyRotation] = useState(0);
+    const [activePoseId, setActivePoseId] = useState(poseId);
+    const [poseTranslations, setPoseTranslations] = useState(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
+    const h = {
+      vrm, status: "ready", activeModelId: "hero", activePoseId, setActivePoseId, customBones, setCustomBones,
+      bodyRotation, setBodyRotation, customYOffset, setCustomYOffset, poseTranslations, setPoseTranslations, lockedPoseBones,
+    };
+    const authoring = useCharacterAuthoringAuthority(initial, "pose-strength", { repository, autosave: false, synchronizeProjection: false });
+    const runtime = useCharacterShaperBinding(h, { runtimeOnly: true });
+    const binding = useCharacterDocumentBinding(runtime, authoring, h);
+    const projection = useCharacterPoseRuntime({ h, authoring, selectedRegions: [] });
+    return { h, authoring, projection, binding: { ...binding, previewEntryId: authoring.snapshot.previewCommandId } };
+  }
+  const controller = createRef<ReturnType<typeof useEditing>>();
+  function Controls() {
+    const latest = useEditing();
+    useImperativeHandle(controller, () => latest);
+    return <CharacterPoseIntensityControl h={latest.h} binding={latest.binding}
+      locked={latest.projection.pending || Boolean(latest.binding.busyReason)} />;
+  }
+  render(<Controls />);
+  const get = () => {
+    if (!controller.current) throw new Error("포즈 편집기가 열리지 않았습니다.");
+    return controller.current;
+  };
+  const ready = () => waitFor(() => expect(get().projection.ready).toBe(true));
+  await ready();
+  return { get, ready, initial, vrm };
+}
+
+describe("원고 포즈 강도", () => {
+  it("방향을 쓴 손인사를 여러 번 조절해도 원래 자세에서 보간하고 손과 잠금을 유지한다", async () => {
+    const { get, ready, initial, vrm } = await fixture();
+    const original = get().authoring.snapshot.document.pose;
+    const start = get().h.customBones;
+    expect(get().binding.poseEditor?.canTurn).toBe(false);
+    act(() => get().binding.poseEditor?.commit({ degrees: 40 }, "몸 방향"));
+    expect(get().binding.history.length).toBe(0);
+    fireEvent.change(poseSlider(), { target: { value: "81" } });
+    await waitFor(() => expect(get().authoring.snapshot.previewDocument).not.toBeNull());
+    expect(get().binding.history.length).toBe(0);
+    fireEvent.change(poseSlider(), { target: { value: "55" } });
+    fireEvent.pointerUp(poseSlider());
+    await ready();
+    const half = get().authoring.snapshot.document;
+    expect(get().binding.history.length).toBe(1);
+    expect(get().binding.poseEditor?.percent).toBe(55);
+    expect(get().h.customBones.rightUpperArm).not.toEqual(start.rightUpperArm);
+    expect(half.pose.bones.rightUpperArm).not.toEqual(original.bones.rightUpperArm);
+    for (const bone of ["head", "leftUpperArm", "leftLowerArm", "leftHand", "rightHand"]) {
+      expect(half.pose.bones[bone]).toEqual(initial.pose.bones[bone]);
+    }
+    expect(characterPoseFingerBones(half.pose)).toEqual(characterPoseFingerBones(original));
+    expect(parseCharacterDocumentV3(JSON.parse(serializeCharacterDocumentV3(half))).pose).toEqual(half.pose);
+    act(() => get().binding.poseEditor?.commit(30, "강도 조절"));
+    await ready();
+    const neutral = resolveCharacterPosePresetDocument(vrm, "default", original);
+    const expected = new Quaternion(...neutral.bones.rightUpperArm).slerp(new Quaternion(...original.bones.rightUpperArm), 0.3);
+    const actual = new Quaternion(...get().authoring.snapshot.document.pose.bones.rightUpperArm);
+    expect(expected.angleTo(actual)).toBeLessThan(1e-6);
+    act(() => get().binding.undo());
+    await ready();
+    expect(get().binding.poseEditor?.percent).toBe(55);
+    expect(get().authoring.snapshot.document.pose).toEqual(half.pose);
+    act(() => get().binding.redo());
+    await ready();
+    expect(get().binding.poseEditor?.percent).toBe(30);
+    fireEvent.keyDown(poseSlider(), { key: "End" });
+    fireEvent.keyUp(poseSlider(), { key: "End" });
+    await ready();
+    expect(get().authoring.snapshot.document.pose).toEqual(original);
+    expect(get().h.customBones).toEqual(start);
+    expect(get().h.activePoseId).toBe("wave");
+    expect(get().binding.poseEditor?.percent).toBe(100);
+  });
+
+  it("취소하거나 다른 자세를 고르면 이전 드래그의 마지막 입력을 재사용하지 않는다", async () => {
+    const { get, ready } = await fixture();
+    const start = get().authoring.snapshot.document;
+    fireEvent.change(poseSlider(), { target: { value: "0" } });
+    await waitFor(() => expect(get().authoring.snapshot.previewDocument).not.toBeNull());
+    fireEvent.keyDown(poseSlider(), { key: "Escape" });
+    fireEvent.pointerUp(poseSlider());
+    await ready();
+    expect(get().authoring.snapshot.document).toBe(start);
+    expect(get().binding.history.length).toBe(0);
+    act(() => get().binding.poseEditor?.commit(64, "강도 조절"));
+    await ready();
+    act(() => get().binding.poseEditor?.commit("a-pose", "A-포즈"));
+    await ready();
+    const arms = get().authoring.snapshot.document.pose;
+    expect(get().binding.poseEditor?.percent).toBe(100);
+    expect(arms.bones.rightUpperArm).not.toEqual(start.pose.bones.rightUpperArm);
+    act(() => get().binding.poseEditor?.commit(25, "강도 조절"));
+    await ready();
+    act(() => get().binding.poseEditor?.commit(100, "강도 조절"));
+    await ready();
+    expect(get().authoring.snapshot.document.pose).toEqual(arms);
+  });
+
+  it("쪼그린 높이와 강도를 함께 조절해도 새 몸 방향은 그대로 두고 반전 뒤에는 새 포즈를 기준으로 삼는다", async () => {
+    const { get, ready, initial } = await fixture("crouch", false);
+    act(() => get().binding.poseEditor?.commit(50, "강도 조절"));
+    await ready();
+    expect(get().h.customYOffset).toBeCloseTo(-0.09);
+    act(() => get().binding.poseEditor?.commit({ degrees: 45 }, "몸 방향"));
+    await ready();
+    expect(get().h.bodyRotation).toBeCloseTo(Math.PI / 4);
+    expect(get().binding.poseEditor?.percent).toBe(50);
+    act(() => get().binding.poseEditor?.commit(100, "원래 자세"));
+    await ready();
+    expect(get().h.customYOffset).toBeCloseTo(-0.18);
+    expect(get().h.bodyRotation).toBeCloseTo(Math.PI / 4);
+    expect(get().authoring.snapshot.document.pose.bones).toEqual(initial.pose.bones);
+    act(() => get().binding.poseEditor?.commit(70, "강도 조절"));
+    await ready();
+    const beforeMirror = get().authoring.snapshot.document.pose;
+    act(() => get().binding.mirrorGradePoseArms?.());
+    await ready();
+    expect(get().binding.poseEditor?.percent).toBe(100);
+    const mirrored = get().authoring.snapshot.document.pose;
+    expect(mirrored.bones.leftUpperLeg).toEqual(beforeMirror.bones.leftUpperLeg);
+    expect(characterPoseFingerBones(mirrored)).toEqual(characterPoseFingerBones(beforeMirror));
+    const [x, y, z, w] = beforeMirror.bones.leftUpperArm;
+    expect(mirrored.bones.rightUpperArm).toEqual([x, -y, -z, w]);
+    act(() => get().binding.undo());
+    await ready();
+    expect(get().binding.poseEditor?.percent).toBe(70);
+    expect(get().authoring.snapshot.document.pose).toEqual(beforeMirror);
+  });
+
+  it("독립 포저의 방향 목표와 손가락·잠금도 원본으로 되돌리고 모델을 바꾸면 기준을 다시 정한다", () => {
+    const base: PoseBoneMap = {
+      ...findPoseById("default")?.bones, leftLowerArm: { direction: [0.25, -0.72, 0.52] },
+      leftIndexProximal: { rotation: [0, 0, 0.7] },
+    };
+    const next: PoseBoneMap = { ...findPoseById("wave")?.bones };
+    const changed = vi.fn();
+    function Controls({ model }: { model: string }) {
+      const [customBones, set] = useState(base);
+      const h = { status: "ready", activeModelId: model, activePoseId: model, lockedPoseBones: ["leftUpperLeg"], customBones,
+        setCustomBones: (bones: PoseBoneMap) => { changed(bones); set(bones); } };
+      const binding = useCharacterShaperBinding(h);
+      return <><button type="button" onClick={() => set(next)}>다른 자세</button>
+        <CharacterPoseIntensityControl h={h} binding={binding} locked={false} /></>;
+    }
+    const { rerender } = render(<Controls model="A" />);
+    const change = (percent: number) => {
+      fireEvent.change(poseSlider(), { target: { value: String(percent) } });
+      fireEvent.pointerUp(poseSlider());
+    };
+    change(99);
+    const partial: PoseBoneMap = changed.mock.lastCall?.[0];
+    expect(Object.keys(partial)).toHaveLength(Object.keys(base).length);
+    expect(partial.leftUpperArm?.direction).toHaveProperty("sideX");
+    expect(Array.isArray(partial.leftLowerArm?.direction)).toBe(true);
+    expect(partial.leftIndexProximal).toBe(base.leftIndexProximal);
+    expect(partial.leftUpperLeg).toBe(base.leftUpperLeg);
+    change(100);
+    expect(changed).toHaveBeenLastCalledWith(base);
+    change(35);
+    fireEvent.click(screen.getByText("다른 자세"));
+    expect(poseSlider().getAttribute("aria-valuetext")).toBe("100%");
+    change(22);
+    change(100);
+    expect(changed).toHaveBeenLastCalledWith(next);
+    change(44);
+    rerender(<Controls model="B" />);
+    expect(poseSlider().getAttribute("aria-valuetext")).toBe("100%");
+  });
+});

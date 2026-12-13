@@ -1,6 +1,7 @@
 import { Camera, Move3d, PersonStanding, Sliders, UserRound, Wand2 } from "lucide-react";
 import type { ReactElement } from "react";
 
+import type { Studio3dPoseQuickGizmoBarProps } from "../Studio3dPoseQuickGizmoBar";
 import type { AnatomicalPinState, GizmoManipulationMode, HandGripQuickPresetId, QuickBodyRegionId, QuickCameraLensPresetId } from "../studio-3d-tactile-pose-controls";
 import type { StudioAsset3dMannequinPosePresetId } from "../studio-asset3d-character-lab-diorama-catalog";
 import type { StudioMannequinBodyParams } from "../studio-mannequin-model";
@@ -20,7 +21,10 @@ export interface Studio3dQuickPoseHandle {
   readonly applyLightingTimeOfDay: (timeOfDay: StudioMannequinTimeOfDay) => void;
 }
 
-export type StudioMannequinPoserPanelProps = StudioMannequinPoserPanelContract<StudioMannequinApplyBody, Studio3dQuickPoseHandle>;
+export type StudioMannequinPoserPanelProps = StudioMannequinPoserPanelContract<StudioMannequinApplyBody, Studio3dQuickPoseHandle> & {
+  /** 독립 화면의 도구도 현재 인형과 편집 기록에서 바로 읽는다. */
+  readonly renderPageQuickGizmoBar?: (controls: Studio3dPoseQuickGizmoBarProps) => ReactElement;
+};
 
 export type MannequinTabId = "shaper" | "body" | "pose" | "magic" | "joint" | "camera";
 export type StudioMannequinPersistenceStatus = "idle" | "loading" | "ready" | "saving" | "memory-only";

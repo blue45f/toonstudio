@@ -13,7 +13,7 @@ import type {
   CharacterSlotAvailability,
   CharacterSlotEntry,
 } from "./character-shaper-contract";
-import type { CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperReferenceDrawerProps } from "./character-shaper-ui-contract";
+import type { CharacterShaperBatchCommitResult, CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperReferenceDrawerProps } from "./character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 
 const extractCharacterReferencePalette = vi.hoisted(() => vi.fn());
@@ -258,8 +258,20 @@ describe("CharacterShaperReferenceDrawer reference tab", () => {
     expect(binding.commitColor).toHaveBeenLastCalledWith("iris", "#445566");
 
     fireEvent.click(screen.getByRole("button", { name: "상의 색으로" }));
-    expect(h.updateWardrobeEquip).toHaveBeenCalledWith("top", { color: "#445566" });
+    expect(binding.commitColor).toHaveBeenLastCalledWith("top", "#445566");
+    expect(h.updateWardrobeEquip).not.toHaveBeenCalled();
     expect(screen.getByRole("status", { name: "팔레트 적용 결과" }).textContent).toContain("#445566");
+  });
+
+  it("겉옷만 입은 상태에서도 추출한 색을 문서 명령으로 적용한다", async () => {
+    const host = makeHost({ wardrobeState: { outer: { itemId: "hoodie" } } });
+    const { binding } = renderDrawer({ h: host });
+    fireEvent.change(screen.getByLabelText("참고 이미지 선택"), {
+      target: { files: [new File(["photo"], "coat.png", { type: "image/png" })] },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "겉옷 색으로" }));
+    expect(binding.commitColor).toHaveBeenCalledWith("top", "#1f1a1c");
+    expect(host.updateWardrobeEquip).not.toHaveBeenCalled();
   });
 
   it("blocks the top color when no garment is equipped and says why", async () => {
@@ -438,6 +450,12 @@ describe("CharacterShaperReferenceDrawer 2D reference combination", () => {
     });
   }
 
+  function batchCommit() {
+    return vi.fn((entries: readonly CharacterSlotEntry[]): CharacterShaperBatchCommitResult => ({
+      ok: true, applied: entries.map((entry) => entry.id), skipped: [], reason: null,
+    }));
+  }
+
   it("recommends a preset combination from the reference silhouette and applies one dimension on click", async () => {
     mockFigureDecode();
     const commit = vi.fn(makeCommitResult(true));
@@ -484,12 +502,13 @@ describe("CharacterShaperReferenceDrawer 2D reference combination", () => {
         ? { status: "unavailable", reason: "이 체형에는 맞지 않습니다.", missing: [] }
         : { status: "available", reason: null, missing: [] },
     );
-    const { container } = renderDrawer({ mode: "reference", binding: makeBinding({ commit, evaluate }) });
+    const commitEntries = batchCommit();
+    const { container } = renderDrawer({ mode: "reference", binding: makeBinding({ commit, commitEntries, evaluate }) });
 
     uploadReference();
     await waitFor(() => expect(getComboRegion()).toBeTruthy());
 
-    const statusNotice = () => screen.getByRole("status", { name: "팔레트 적용 결과" });
+    const statusNotice = () => screen.getByRole("status", { name: "상의 적용 결과" });
 
     commit.mockImplementation(makeCommitResult(false, "바지를 입힐 수 없습니다."));
     const topCard = container.querySelector('[data-character-combo-dimension="top"]') as HTMLElement;
@@ -504,10 +523,98 @@ describe("CharacterShaperReferenceDrawer 2D reference combination", () => {
     commit.mockClear();
     commit.mockImplementation(makeCommitResult(true));
     fireEvent.click(screen.getByRole("button", { name: "조합 전체 적용" }));
-    const committedIds = commit.mock.calls.map((call) => (call[0] as CharacterSlotEntry).id);
+    expect(commit).not.toHaveBeenCalled();
+    expect(commitEntries).toHaveBeenCalledTimes(1);
+    const committedIds = commitEntries.mock.calls[0][0].map((entry) => entry.id);
     expect(committedIds).toContain("body:runway-9");
     expect(committedIds).not.toContain("bottom:shorts");
-    await waitFor(() => expect(statusNotice().textContent).toContain("추천 조합 4개 중 3개를 적용했어요."));
+    expect(screen.getByRole("status", { name: "조합 적용 결과" }).textContent).toContain("추천 조합 4개 중 3개를 적용했어요.");
+  });
+
+  it("선택한 부위만 한 묶음으로 보내고 문서에서 건너뛴 항목의 이유를 보여준다", async () => {
+    mockFigureDecode();
+    const commitEntries = batchCommit();
+    commitEntries.mockReturnValue({
+      ok: true, applied: ["body:runway-9", "top:tshirt"],
+      skipped: [{ entryId: "bottom:shorts", reason: "바뀐 체형에는 맞지 않아요." }], reason: null,
+    });
+    renderDrawer({ binding: makeBinding({ commitEntries }) });
+    uploadReference();
+    const hair = await screen.findByRole("button", { name: "헤어 조합에 포함" });
+    expect(hair.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(hair);
+    expect(hair.getAttribute("aria-pressed")).toBe("false");
+    expect(commitEntries).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "선택한 조합 적용" }));
+    expect(commitEntries).toHaveBeenCalledTimes(1);
+    expect(commitEntries.mock.calls[0][0].map((item) => item.id)).toEqual(["body:runway-9", "top:tshirt", "bottom:shorts"]);
+    const status = screen.getByRole("status", { name: "조합 적용 결과" });
+    expect(status.textContent).toContain("추천 조합 3개 중 2개를 적용했어요.");
+    expect(status.textContent).toContain("하의 · 바뀐 체형에는 맞지 않아요.");
+    for (const part of ["체형", "상의", "하의"]) {
+      fireEvent.click(screen.getByRole("button", { name: `${part} 조합에 포함` }));
+    }
+    expect(screen.getByRole("button", { name: "선택한 조합 적용" }).hasAttribute("disabled")).toBe(true);
+    expect(status.textContent).toBe("");
+  });
+
+  it("미리 본 프리셋만 확정할 수 있고 조합을 눌러 다른 항목을 덮어쓰지 않는다", async () => {
+    mockFigureDecode();
+    const commitEntries = batchCommit();
+    const commitPreview = vi.fn(makeCommitResult(true));
+    const cancelPreview = vi.fn();
+    const binding = makeBinding({ previewEntryId: "body:runway-9", commitPreview, cancelPreview, commitEntries });
+    renderDrawer({ binding });
+    uploadReference();
+    const all = await screen.findByRole("button", { name: "조합 전체 적용" });
+    expect(all.hasAttribute("disabled")).toBe(true);
+    const enabled = within(getComboRegion()).getAllByRole("button", { name: "이 프리셋 적용" })
+      .filter((target) => !target.hasAttribute("disabled"));
+    expect(enabled).toHaveLength(1);
+    fireEvent.click(enabled[0]);
+    expect(commitPreview).toHaveBeenCalledWith(expect.objectContaining({ id: "body:runway-9" }));
+    expect(commitEntries).not.toHaveBeenCalled();
+    expect(binding.commit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "미리보기 취소" }));
+    expect(cancelPreview).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["busy", "compare", "readonly", "loading", "switching"])("%s 중에는 개별 적용과 조합 변경을 막는다", async (state) => {
+    mockFigureDecode();
+    const h = makeHost({ vrmCreativeReadOnly: state === "readonly", status: state === "loading" ? "loading" : "ready" });
+    const binding = makeBinding({
+      busyReason: state === "busy" ? "저장 중" : null,
+      compareActive: state === "compare",
+      modelSwitchLockReason: state === "switching" ? "다른 원고 여는 중" : null,
+      commitEntries: batchCommit(),
+    });
+    renderDrawer({ h, binding });
+    uploadReference();
+    const all = await screen.findByRole("button", { name: "조합 전체 적용" });
+    expect(all.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "헤어 색으로" }).hasAttribute("disabled")).toBe(true);
+    for (const target of within(getComboRegion()).getAllByRole("button", { name: "이 프리셋 적용" })) {
+      expect(target.hasAttribute("disabled")).toBe(true);
+    }
+    expect(binding.commitEntries).not.toHaveBeenCalled();
+  });
+
+  it("조합 저장이 거절되면 개별 적용으로 우회하지 않고 잘못된 파일 교체 후 이전 조합을 지운다", async () => {
+    mockFigureDecode();
+    const commitEntries = batchCommit();
+    commitEntries.mockReturnValue({ ok: false, applied: [], skipped: [], reason: "다른 미리보기가 열려 있어요." });
+    const binding = makeBinding({ commitEntries });
+    renderDrawer({ binding });
+    uploadReference();
+    fireEvent.click(await screen.findByRole("button", { name: "조합 전체 적용" }));
+    expect(screen.getByRole("status", { name: "조합 적용 결과" }).textContent).toBe("다른 미리보기가 열려 있어요.");
+    expect(binding.commit).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("참고 이미지 선택"), {
+      target: { files: [new File(["text"], "memo.txt", { type: "text/plain" })] },
+    });
+    expect(screen.queryByRole("button", { name: "조합 전체 적용" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "이 프리셋 적용" })).toBeNull();
+    expect(commitEntries).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -114,7 +114,7 @@ afterEach(() => {
 
 describe("StudioVrmCharacterLibraryPanel", () => {
   it("실제 라이브러리에서 원고 캐릭터 17종의 캐스팅 초상화가 원래 모델을 선택한다", () => {
-    const view = renderPanel({ entries: SAMPLE_VRM_ENTRIES, activeModelId: "sample-vrm" });
+    const view = renderPanel({ entries: SAMPLE_VRM_ENTRIES, activeModelId: "" });
     fireEvent.click(screen.getByRole("button", { name: /캐릭터 5명 더 보기/ }));
     for (const entry of SAMPLE_VRM_ENTRIES) {
       const image = view.container.querySelector(`img[src="${entry.thumbnail}"]`);
@@ -292,6 +292,24 @@ describe("StudioVrmCharacterLibraryPanel", () => {
 
     expect(screen.getAllByText("クォータニアス 冒険者（男性）").length).toBeGreaterThan(0);
     expect(screen.getAllByText("My OC 캐릭터").length).toBeGreaterThan(0);
+  });
+
+  it("열려 있는 인물은 다시 불러오지 않고 실패한 인물은 최근 목록과 전체 목록 모두에서 재시도한다", () => {
+    const entry = createEntry("current", "수아", "sqlite-opfs");
+    const view = renderPanel({ entries: [entry], activeModelId: entry.id, recentCharacterIds: [entry.id] });
+    const cards = () => [screen.getByRole("button", { name: "수아" }), screen.getByRole("button", { name: "수아 선택" })];
+    for (const card of cards()) {
+      expect(card.hasAttribute("disabled")).toBe(true);
+      fireEvent.click(card);
+    }
+    expect(view.props.onSelect).not.toHaveBeenCalled();
+    view.rerender(<StudioVrmCharacterLibraryPanel {...view.props} modelStatus="error" />);
+    for (const card of cards()) {
+      expect(card.hasAttribute("disabled")).toBe(false);
+      fireEvent.click(card);
+    }
+    expect(view.props.onSelect).toHaveBeenCalledTimes(2);
+    expect(view.props.onSelect).toHaveBeenLastCalledWith(entry);
   });
 
   it("preserves recent character order and selects a recent entry once", () => {

@@ -16,9 +16,11 @@ import { characterPresetInkKeysForParts } from "../presets/character-part-preset
 import { createCharacterPartPresetStore } from "../presets/character-part-preset-store";
 import { captureCharacterBundleInk, planCharacterPresetInkCommit } from "./character-preset-ink-actions";
 import { useCharacterSurfaceInkRuntime } from "../surface-ink/use-character-surface-ink-runtime";
+import { projectCharacterAccessories, validateCharacterAccessoryRestore } from "../../character-shaper/character-accessory-settings";
 import { projectCharacterShaperDocument } from "../../character-shaper/character-shaper-document-projection";
 import {
   migrateCharacterDocumentV2ToV3,
+  parseCharacterDocumentV3,
   validateCharacterDocumentV3,
 } from "../document/character-document-v3";
 import { createCurrentStudioWebAuthoringRuntimePlan } from "../../studio-web-runtime/studio-web-authoring-runtime";
@@ -255,8 +257,8 @@ export function useCharacterPlatformWorkbench(
   );
 
   const document = useMemo(
-    () =>
-      projectCharacterShaperDocument({
+    () => {
+      const base = projectCharacterShaperDocument({
         documentId: options.documentId ?? `character-shaper:${modelId}`,
         recipe: binding.recipe,
         snapshot: binding.snapshot,
@@ -272,8 +274,12 @@ export function useCharacterPlatformWorkbench(
             : "#ffffff",
         revision: binding.history.length,
         now: documentClock.createdAt,
-      }),
+      });
+      const accessories = projectCharacterAccessories(base.recipe.accessories, h.vrmPropItems ?? []);
+      return { ...base, recipe: { ...base.recipe, accessories } };
+    },
     [
+      h.vrmPropItems,
       binding.history.length,
       binding.profile,
       binding.recipe,
@@ -622,7 +628,21 @@ export function useCharacterPlatformWorkbench(
     compatibility,
     document: options.documentAuthority ? authorityDocument : document,
     documentV3,
-    authoring,
+    authoring: options.documentAuthority ? {
+      ...authoring,
+      importJson: async (raw: string) => {
+        try {
+          const current = authoring.authority.getSnapshot().document;
+          const target = parseCharacterDocumentV3(JSON.parse(raw));
+          if (target.model.assetId !== current.model.assetId) throw new Error("현재 모델과 원고의 모델이 달라요.");
+          validateCharacterAccessoryRestore(current.recipe.accessories, target.recipe.accessories, h, binding.profile.propsReady);
+        } catch (error) {
+          setNotice(error instanceof Error ? error.message : "캐릭터 원고를 복원하지 못했어요.");
+          return false;
+        }
+        return authoring.importJson(raw);
+      },
+    } : authoring,
     groom,
     renderExtras,
     eyeHighlight,

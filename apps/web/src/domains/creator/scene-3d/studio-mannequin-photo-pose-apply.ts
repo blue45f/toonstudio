@@ -90,6 +90,17 @@ export interface StudioMannequinPhotoPoseApplyPlan {
   readonly skippedJoints: readonly string[];
 }
 
+/** 팔만 선택하면 손목이 가려졌을 때 양쪽 상완·하완 네 관절이 해석 가능한 전부다. */
+export function hasSufficientStudioMannequinPhotoJoints(
+  joints: readonly StudioMannequinJointId[],
+  scope: StudioMannequinPhotoPoseJointScope | undefined,
+  minimum: number,
+): boolean {
+  if (scope !== "arms") return joints.length >= minimum;
+  return (["leftUpperArm", "leftLowerArm", "rightUpperArm", "rightLowerArm"] as const)
+    .every(joint => joints.includes(joint));
+}
+
 /**
  * Calculates joint eulers from 2D/3D body landmarks or scanned joint rotators for 3D Mannequin.
  */

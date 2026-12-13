@@ -24,6 +24,7 @@ const modelImportActionsSource = readFileSync(
   new URL("./studio-bg3d-editor-model-import-actions.ts", import.meta.url),
   "utf8",
 );
+const importBindingsSource = readFileSync(new URL("./studio-bg3d-import-source-binding.ts", import.meta.url), "utf8");
 const MODEL_IMPORT_ACTIONS_TAIL =
   "return { handleDeleteModelFromLibrary, handleUploadModelFiles, importModelFiles };";
 
@@ -81,10 +82,17 @@ describe("Studio BG3D generic model mode integration boundary", () => {
       "profile: policy.profile",
       "budgets: policy.budgets",
       "await importVerifiedBg3dModelsAtomically(",
-      "withStudioGeneric3dWorkflowMetadata(",
+      "await planStudioBg3dImportBindings({",
       "await admitAndCacheModel({",
       "mergeStudioGeneric3dWorkflowMaps(previous, importedFormats)",
       "uploadCommitted = true",
+    ]);
+    expectInOrder(importBindingsSource, [
+      "export async function planStudioBg3dImportBindings(",
+      "normalizeStudioGeneric3dSourceFormat(",
+      "parseStudioGeneric3dWorkflowMetadata(existing)",
+      "withStudioGeneric3dWorkflowMetadata(candidate, {",
+      "if (!bindModelAttachment({",
     ]);
     expect(source).toContain('from "../studio-generic-3d-workflow-metadata"');
     expect(admissionSource).toContain("attachStudioGeneric3dWorkflowMetadata");

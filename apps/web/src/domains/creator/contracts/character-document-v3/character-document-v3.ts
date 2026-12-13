@@ -2,7 +2,7 @@ import {
   createEmptyCharacterGroomDocument,
   validateCharacterGroomDocument,
   type CharacterGroomDocument,
-} from "./character-groom-document";
+} from "./character-groom-schema";
 import {
   validateCharacterLinkedLayer,
   type CharacterLinkedLayerDocument,
@@ -11,12 +11,12 @@ import {
   createEmptyCharacterSurfaceInkDocument,
   validateCharacterSurfaceInkDocument,
   type CharacterSurfaceInkDocument,
-} from "./character-surface-ink";
+} from "./character-surface-ink-schema";
 import {
   createEmptyCharacterGeometryStrokeDocument,
   validateCharacterGeometryStrokeDocument,
   type CharacterGeometryStrokeDocument,
-} from "./character-geometry-stroke";
+} from "./character-geometry-stroke-schema";
 import { sanitizeCharacterGarmentLook, type CharacterGarmentLookV3 } from "./character-garment-look";
 import { sanitizeCharacterEyeHighlightLook, type CharacterEyeHighlightLookV3 } from "./character-eye-highlight";
 import {

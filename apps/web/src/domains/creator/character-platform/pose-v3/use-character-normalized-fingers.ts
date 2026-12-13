@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 
-import { getStudioHumanoidBoneDescriptor, isStudioHumanoidBoneName } from "../../studio-humanoid-bones";
 import { applyStudioVrmNormalizedFingerPose } from "../../vrm/studio-vrm-normalized-finger-pose";
-import { readCharacterPoseRuntimeSource } from "./character-pose-runtime-adapter";
+import { characterPoseFingerBones, readCharacterPoseRuntimeSource } from "./character-pose-runtime-adapter";
 
 import type { CharacterPoseDocumentV3 } from "./character-pose-v3";
 
@@ -17,8 +16,7 @@ export function useCharacterNormalizedFingers(input: {
     if (!input.enabled || input.tracking) return;
     const runtime = readCharacterPoseRuntimeSource(input.vrm);
     if (!runtime) return;
-    const fingers = Object.fromEntries(Object.entries(input.pose.bones).filter(([name]) =>
-      isStudioHumanoidBoneName(name) && getStudioHumanoidBoneDescriptor(name).region === "finger"));
+    const fingers = characterPoseFingerBones(input.pose);
     if (Object.keys(fingers).length === 0) return;
     if (applyStudioVrmNormalizedFingerPose(runtime.humanoid, fingers)) runtime.humanoid.update?.();
   });

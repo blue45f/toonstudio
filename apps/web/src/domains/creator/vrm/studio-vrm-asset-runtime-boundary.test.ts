@@ -72,6 +72,19 @@ function expectInOrder(source: string, tokens: readonly string[]): void {
 }
 
 describe("Studio VRM asset runtime ownership boundary", () => {
+  it("표면 보정은 포즈 편집기와 렌더러를 별도로 불러오지 않는다", () => {
+    const fixtures = [
+      ["portrait-surface", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-wrist-surface", "./studio-vrm-blazer-surface"]],
+      ["wrist-surface", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-fist-rig", "./studio-vrm-wrist-points.json"]],
+      ["expression-contours", ["three", "./studio-vrm-portrait-shading"]],
+    ] as const;
+    for (const [name, allowed] of fixtures) {
+      const surface = moduleEdges(`./studio-vrm-${name}.ts`);
+      expect(surface.valueImports, name).toEqual(allowed);
+      expect(surface.dynamicImports, name).toEqual([]);
+    }
+  });
+
   it("keeps a one-way asset runtime import without pulling the editor back into the leaf", () => {
     const poser = moduleEdges("./useStudioVrmPoserInstall.ts");
     const runtime = moduleEdges("./studio-vrm-asset-runtime.ts");
@@ -88,6 +101,9 @@ describe("Studio VRM asset runtime ownership boundary", () => {
       // 라이선스 게이트는 메타데이터·정책 모듈만 잇는 리프다(에디터를 되끌지 않는다).
       // 이 경계가 지키려는 것은 위의 `not.toContain("./StudioVrmPoser")` 쪽이다.
       "./studio-vrm-license-product-gate",
+      "./studio-vrm-portrait-surface",
+      "./studio-vrm-wrist-surface",
+      "./studio-vrm-expression-contours",
       "./studio-vrm-texture-paint-binding",
       "./vrm-library",
       "@/shared/catalog/catalog-static",

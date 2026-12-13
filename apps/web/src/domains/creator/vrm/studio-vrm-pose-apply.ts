@@ -145,7 +145,7 @@ function blendRotation(
   for (let axisIndex = 0; axisIndex < 3; axisIndex += 1) {
     const a = from[axisIndex]!;
     const b = incoming[axisIndex]!;
-    const lerped = a + (b - a) * strength;
+    const lerped = strength === 1 ? b : a + (b - a) * strength;
     if (!Number.isFinite(lerped)) return null;
     const clamped = clampAxis(bone, axisIndex as 0 | 1 | 2, lerped, clampRotation);
     if (clamped == null) return null;

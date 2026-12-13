@@ -6,6 +6,7 @@ import { getSkyPreset, normalizePanoramaRotationDegrees } from "../studio-backgr
 
 import { claimStudioBg3dEnvironmentSlots } from "./studio-bg3d-environment-slot-owner";
 
+import { isStudioStageSky, STAGE_SKY_BY_ID, type StudioStageSkyId } from "./studio-stage-sky";
 import type { StudioBg3dSkyPresetId } from "./studio-bg3d-scene-document";
 
 export const STUDIO_BG3D_PANORAMA_WIDTH = 512;
@@ -50,7 +51,7 @@ export interface StudioBg3dProceduralPanoramaBinding {
   readonly dispose: () => void;
 }
 
-const PALETTES: Readonly<Record<Exclude<StudioBg3dSkyPresetId, "blank">, PanoramaPalette>> = {
+const PALETTES: Readonly<Record<Exclude<StudioBg3dSkyPresetId, "blank" | StudioStageSkyId>, PanoramaPalette>> = {
   clear_day: {
     nadir: [171, 185, 190],
     horizon: [225, 239, 247],
@@ -162,6 +163,12 @@ function renderSkyPixel(
   longitude: number,
   latitude: number,
 ): [number, number, number] {
+  if (isStudioStageSky(presetId)) {
+    const { horizon, zenith } = STAGE_SKY_BY_ID[presetId];
+    // 좌우 경계와 양극에서 색이 끊기지 않도록 구면의 방향 벡터로 계산한다.
+    const elevation = Math.sin(latitude) + 0.12 * Math.cos(latitude) * Math.cos(longitude);
+    return mixRgb(horizon, zenith, smoothstep(-0.055, 0.22, elevation));
+  }
   const palette = PALETTES[presetId];
   let color = baseSkyColor(palette, latitude);
   const cloud = periodicCloudAmount(longitude, latitude);

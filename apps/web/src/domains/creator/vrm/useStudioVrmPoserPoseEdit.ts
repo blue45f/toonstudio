@@ -79,13 +79,12 @@ import {
   findPose,
   findPoseById,
 } from "./studio-vrm-poser-helpers";
-import type {
-  StudioVrmFingerName,
-} from "./studio-vrm-finger-curl";
+import type { StudioVrmFingerName } from "./studio-vrm-finger-curl";
 import { fitStudioVrmHandPresetEdits } from "./studio-vrm-hand-preset-contact";
 import {
   createStudioVrmFingerCurlPose,
   createStudioVrmHandPose,
+  mergeStudioVrmFingerCurl,
   type StudioVrmHandPoseType,
 } from "./studio-vrm-hand-poses";
 import {
@@ -1356,7 +1355,8 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserHost): void {
     }
     if (Object.keys(applicable).length === 0) return;
     const fitted = preset ? fitStudioVrmHandPresetEdits(vrmRef.current, preset.side, preset.kind, applicable) : applicable;
-    setFingerEdits((prev: FingerRotationMap) => ({ ...prev, ...fitted }));
+    setFingerEdits((prev: FingerRotationMap) => ({ ...prev,
+      ...(preset ? fitted : mergeStudioVrmFingerCurl(prev, applicable)) }));
   }
 
   function updateFingerCurl(side: 'left' | 'right', curlDeg: number, finger?: StudioVrmFingerName) {

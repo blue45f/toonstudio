@@ -20,6 +20,7 @@ import { STUDIO_BG3D_SHOT_BATCH_PASS_LABELS } from "./studio-bg3d-shot-batch-pas
 import type { StudioBg3dEditorModalHost } from "./StudioBg3dEditorModal";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dSceneOutlinerController } from "./studio-bg3d-scene-outliner-controller";
+import type { StudioBg3dShotBatchProgress } from "./studio-bg3d-shot-batch-export-run";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", () => ({}));
 vi.mock("./StudioBg3dEditorViewport", () => ({ StudioBg3dEditorViewport: () => <canvas data-testid="shared-viewport-canvas" /> }));
@@ -28,8 +29,16 @@ vi.mock("../scene3d/StudioScene3dBg3dCutPanel", () => ({
   StudioScene3dBg3dCutPanel: ({ host }: { host: StudioBg3dEditorModalHost }) => <div data-testid="pinned-cut-host" data-open={host.open} />,
 }));
 vi.mock("./StudioBg3dSceneAssistantWorkspace", () => ({
-  StudioBg3dSceneAssistantWorkspace: ({ viewport, h }: { viewport: ReactNode; h: StudioBg3dEditorModalHost }) =>
-    <div data-testid="mock-scene-assistant">{viewport}<input aria-label="장면 검색" />{h.captureTestChildren as ReactNode}</div>,
+  StudioBg3dSceneAssistantWorkspace: ({ viewport, h, onOpenProfessional }: {
+    viewport: ReactNode;
+    h: StudioBg3dEditorModalHost;
+    onOpenProfessional: (tab: "models") => void;
+  }) => (
+    <div data-testid="mock-scene-assistant">
+      {viewport}<input aria-label="장면 검색" />{h.captureTestChildren as ReactNode}
+      <button type="button" onClick={() => onOpenProfessional("models")}>모델 라이브러리</button>
+    </div>
+  ),
 }));
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -165,6 +174,46 @@ describe("BG3D modal compositor boundary", () => {
     expect(screen.getByRole("button", { name: /정밀/ }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("간편의 모델 라이브러리로 전체 속성을 바로 열고 같은 장면의 인물 단계로 돌아간다", () => {
+    renderModal(host());
+    const canvas = screen.getByTestId("shared-viewport-canvas");
+    fireEvent.click(screen.getByRole("button", { name: "모델 라이브러리" }));
+    expect(document.querySelector("[data-bg3d-professional-viewport]")?.contains(canvas)).toBe(true);
+    fireEvent.click(screen.getByTestId("unified-stage-return-streamlined-btn"));
+    expect(screen.getByTestId("unified-inspector-stage-pose").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /간편/ }));
+    fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
+    expect(screen.queryByTestId("unified-stage-return-streamlined-btn")).toBeNull();
+    expect(screen.getByTestId("shared-viewport-canvas")).toBe(canvas);
+  });
+
+  it("연출 도구의 상체 프리셋은 선택 인물의 관절만 갱신하고 선화와 조명은 건드리지 않는다", async () => {
+    const actor = { id: "lead", modelId: "webtoon-seoyun", name: "서윤 1" };
+    const updateCustomModelPose = vi.fn((_id: string, apply: (current: { joints: [] }) => void) => {
+      apply({ joints: [] });
+      return true;
+    });
+    const updateLightingSettings = vi.fn();
+    const updateLtLineSettings = vi.fn();
+    renderModal(host({
+      defaultExperienceMode: "pro", selectedCustomModel: actor, selectedIds: new Set([actor.id]),
+      customModels: [actor], updateCustomModelPose, updateLightingSettings, updateLtLineSettings,
+      selectedModelJoints: [{ key: "body", name: "J_Bip_C_Spine" }, { key: "face", name: "J_Bip_C_Head" }],
+    }));
+    fireEvent.click(screen.getByTestId("studio-bg3d-pro-staging-btn"));
+    await act(() => vi.dynamicImportSettled());
+    const available = await screen.findByTestId("bg3d-pro-pose-tpl-window-lean");
+    const preview = screen.getByTestId("bg3d-pro-pose-tpl-dialogue-confront");
+    expect(preview.textContent).toContain("미리보기");
+    fireEvent.click(preview);
+    expect(updateCustomModelPose).not.toHaveBeenCalled();
+    fireEvent.click(available);
+    expect(screen.getByTestId("bg3d-pro-pose-readout").textContent).toContain("서윤 1");
+    expect(updateCustomModelPose).toHaveBeenCalledExactlyOnceWith(actor.id, expect.any(Function));
+    expect(updateLightingSettings).not.toHaveBeenCalled();
+    expect(updateLtLineSettings).not.toHaveBeenCalled();
+  });
+
   it("간편·정밀 왕복은 같은 캔버스를 이동하고 편집기를 닫으면 제거한다", () => {
     const view = renderModal(host());
     const canvas = screen.getByTestId("shared-viewport-canvas");
@@ -211,6 +260,32 @@ describe("BG3D modal compositor boundary", () => {
     expect(h.requestUserClose).toHaveBeenCalledOnce();
     view.rerender(createElement(StudioBg3dEditorModal, { h }));
     expect(dialog.style.getPropertyValue("--studio-3d-viewport-height")).toBe("");
+  });
+
+  it("컷 렌더 중 잠긴 작업 영역 밖에서 진행률을 읽고 키보드로 취소할 수 있다", () => {
+    const controller = new AbortController();
+    const shotBatchProgress: StudioBg3dShotBatchProgress = { stage: "render", completed: 1, total: 3, label: "둘째 컷" };
+    const h = host({ isCapturing: true, isBatchRenderingShots: true, shotBatchProgress, shotBatchAbortRef: { current: controller } });
+    const view = renderModal(h);
+    const cancel = screen.getByTestId("bg3d-batch-cancel");
+    expect(document.activeElement).toBe(cancel);
+    expect(cancel.closest("[inert]")).toBeNull();
+    // 작은 화면에서도 진행 중인 내보내기를 멈추는 동작과 모달을 닫는 동작을 혼동하지 않는다.
+    expect(cancel).toBe(screen.getByRole("button", { name: "일괄 렌더 취소" }));
+    expect(cancel.querySelector('span[aria-hidden="true"]')?.textContent).toBe("취소");
+    expect(screen.queryByRole("button", { name: /^닫기$/ })).toBeNull();
+    expect(screen.getByRole("dialog").querySelectorAll("[data-bg3d-initial-focus]")).toHaveLength(1);
+    expect(cancel.className).toContain("min-w-11");
+    expect(cancel.className).toContain("min-h-11");
+    expect(screen.getByTestId("bg3d-batch-progress").textContent).toContain("1/3");
+    expect(screen.queryByTestId("bg3d-open-hybrid-dcc-link")).toBeNull();
+    expect(screen.queryByRole("button", { name: /정밀/ })).toBeNull();
+    fireEvent.click(cancel);
+    expect(controller.signal.aborted).toBe(true);
+    view.rerender(createElement(StudioBg3dEditorModal, { h: host() }));
+    expect(screen.queryByTestId("bg3d-batch-cancel")).toBeNull();
+    expect(screen.getByRole("button", { name: /^닫기$/ }).getAttribute("data-bg3d-initial-focus")).toBe("true");
+    expect(screen.getByTestId("bg3d-open-hybrid-dcc-link")).toBeDefined();
   });
 
   it("does not dismiss or expose scene editing while a capture owns the scene", () => {
@@ -301,6 +376,10 @@ describe("BG3D modal compositor boundary", () => {
     const statusRow = header?.querySelector<HTMLElement>("[data-bg3d-header-status-row]");
     expect(statusRow?.className).toContain("order-3");
     expect(statusRow?.className).toContain("w-full");
+    const disclosure = screen.getByTestId("bg3d-motion-guide-disclosure");
+    expect(statusRow?.contains(disclosure)).toBe(true);
+    expect(disclosure.querySelector("summary")?.getAttribute("aria-controls")).toBe("bg3d-motion-guide-region");
+    expect(document.getElementById("bg3d-motion-guide-region")?.hidden).toBe(true);
     expect(screen.getByTestId("studio-bg3d-active-engine-badge").textContent).toContain("WebGPU 사용 불가");
     expect(screen.getByTestId("studio-bg3d-header-return-2d").className).toContain("min-h-11");
     expect(screen.getByRole("button", { name: /간편/ }).className).toContain("min-h-11");

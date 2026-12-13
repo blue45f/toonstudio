@@ -1,3 +1,4 @@
+import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import {
   StudioBg3dCommandTimeline,
   createStudioBg3dReplacementCommand,
@@ -118,19 +119,45 @@ export function resetStudioBg3dCommandHistory(
   return timeline;
 }
 
+// 조명·카메라·지연 편집은 인물 배치를 변경하지 않는다. 직전 배치 명령의 불변 참조를 이어받는다.
+function inheritSharedPlacement(snapshot: StudioBg3dHistorySnapshot, anchor?: StudioBg3dHistorySnapshot) {
+  return snapshot.sharedPlacement || !anchor?.sharedPlacement
+    ? snapshot : { ...snapshot, sharedPlacement: anchor.sharedPlacement };
+}
+
+/** OrbitControls가 돌려준 부동소수점 반올림 차이는 별도 카메라 이동이 아니다.
+ * UI가 직접 바꾼 출력 설정과 원근 투영에서 보관 중인 평행 투영 높이는 유지한다. */
+function atHistoryCamera(snapshot: StudioBg3dHistorySnapshot, anchor?: StudioBg3dHistorySnapshot) {
+  const current = snapshot.document.camera, previous = anchor?.document.camera;
+  if (!previous || current === previous || current.orthographicHeight !== previous.orthographicHeight
+    || !sameStudioBg3dNavigationView(previous, current, 1e-9)) return snapshot;
+  return { ...snapshot, document: { ...snapshot.document, camera: previous } };
+}
+
+export function readStudioBg3dSharedPlacementStep(refs: StudioBg3dHistoryCommandRefs, direction: "undo" | "redo") {
+  const timeline = refs.historyCommandTimelineRef.current;
+  if (!timeline || !(direction === "undo" ? timeline.canUndo : timeline.canRedo)) return null;
+  const index = timeline.cursor + (direction === "undo" ? 0 : 1);
+  const before = refs.historyRef.current[index - 1], after = refs.historyRef.current[index];
+  if (!before || !after?.sharedPlacement || before.sharedPlacement === after.sharedPlacement) return null;
+  return after.sharedPlacement;
+}
+
 export function commitStudioBg3dHistoryTransition(
   refs: StudioBg3dHistoryCommandRefs,
   input: StudioBg3dHistoryTransitionInput,
 ): StudioBg3dHistoryTransitionReceipt {
   const timeline = ensureStudioBg3dHistoryCommandTimeline(refs, input.before);
-  const beforeHash = hashStudioBg3dCommandState(input.before);
+  const retained = refs.historyRef.current[timeline.cursor];
+  const before = atHistoryCamera(inheritSharedPlacement(input.before, retained), retained);
+  const beforeHash = hashStudioBg3dCommandState(before);
   let pendingCommit: StudioBg3dCommandCommitReceipt | null = null;
   if (timeline.stateHash !== beforeHash) {
     pendingCommit = timeline.commit(createStudioBg3dReplacementCommand({
       id: "bg3d.history.flush-pending-edit",
       label: "Commit pending 3D edit",
       source: "system",
-      nextState: input.before,
+      nextState: before,
       clone: cloneHistorySnapshot,
     }));
   }
@@ -138,7 +165,7 @@ export function commitStudioBg3dHistoryTransition(
     id: input.commandId ?? "bg3d.history.immediate-edit",
     label: input.label ?? "3D edit",
     source: input.source ?? "inspector",
-    nextState: input.after,
+    nextState: atHistoryCamera(inheritSharedPlacement(input.after, before), before),
     clone: cloneHistorySnapshot,
   }));
   syncLegacyRefs(refs, timeline);
@@ -162,14 +189,23 @@ export function commitStudioBg3dDebouncedHistory(
   },
 ): StudioBg3dHistoryTransitionReceipt {
   const timeline = ensureStudioBg3dHistoryCommandTimeline(refs, input.rebasedCurrent);
-  if (timeline.stateHash !== hashStudioBg3dCommandState(input.rebasedCurrent)) {
-    timeline.rebaseCurrent(input.rebasedCurrent);
+  const current = refs.historyRef.current[timeline.cursor];
+  const anchor = atHistoryCamera(inheritSharedPlacement(input.rebasedCurrent, current), current);
+  const anchorHash = hashStudioBg3dCommandState(anchor);
+  let next = atHistoryCamera(inheritSharedPlacement(input.next, anchor), anchor);
+  if (timeline.stateHash !== anchorHash) {
+    // 인물을 되돌린 직후 늦게 실행된 자동 기록에서 자유 회전만 달라졌다면 다시 실행을 보존한다.
+    if (readStudioBg3dSharedPlacementStep(refs, "redo") && hashStudioBg3dCommandState(next) === anchorHash) {
+      next = timeline.readState();
+    } else {
+      timeline.rebaseCurrent(anchor);
+    }
   }
   const commandCommit = timeline.commit(createStudioBg3dReplacementCommand({
     id: "bg3d.history.commit-debounced-edit",
     label: "3D property edit",
     source: "inspector",
-    nextState: input.next,
+    nextState: next,
     clone: cloneHistorySnapshot,
   }));
   syncLegacyRefs(refs, timeline);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createStudioMannequinPhotoPoseApplyPlan } from "./studio-mannequin-photo-pose-apply";
+import { createStudioMannequinPhotoPoseApplyPlan, hasSufficientStudioMannequinPhotoJoints } from "./studio-mannequin-photo-pose-apply";
 
 import type { PoseLandmark } from "./studio-mannequin-webcam-tracking";
 import type { HandLandmark } from "../vrm/studio-vrm-hand-solver";
@@ -151,6 +151,26 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
     }
     expect(plan.pose.joints.spine?.[0]).toBeCloseTo(0.1);
     expect(plan.pose.joints.leftUpperLeg?.[0]).toBeCloseTo(0.3);
+  });
+
+  it("팔만 선택하면 양쪽 상완과 하완을 모두 요구하고 손목으로 누락된 팔을 대체하지 않는다", () => {
+    const complete = createStudioMannequinPhotoPoseApplyPlan({ mediaPipeLandmarks: mediaPipeBody(), jointScope: "arms" });
+    expect(complete.appliedJoints).toHaveLength(4);
+    expect(hasSufficientStudioMannequinPhotoJoints(complete.appliedJoints, "arms", 6)).toBe(true);
+    expect(hasSufficientStudioMannequinPhotoJoints(complete.appliedJoints, "upper", 6)).toBe(false);
+    expect(hasSufficientStudioMannequinPhotoJoints(complete.appliedJoints, undefined, 6)).toBe(false);
+
+    const missingArm = mediaPipeBody().map((point, index) => index === 13 ? { ...point, visibility: 0 } : point);
+    const partial = createStudioMannequinPhotoPoseApplyPlan({
+      mediaPipeLandmarks: missingArm,
+      handDetections: [
+        { side: "left", handedness: "Right", worldLandmarks: palmFacingLeft("left") },
+        { side: "right", handedness: "Left", worldLandmarks: palmFacingLeft("right") },
+      ],
+      jointScope: "arms",
+    });
+    expect(partial.appliedJoints).toHaveLength(4);
+    expect(hasSufficientStudioMannequinPhotoJoints(partial.appliedJoints, "arms", 6)).toBe(false);
   });
 
   it("fails closed for malformed MediaPipe landmark packets without replacing the current pose", () => {

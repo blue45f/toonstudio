@@ -44,6 +44,8 @@ describe("one-point smart prop capture receipt", () => {
       finish = () => resolve({ object: asset, released: false, release: vi.fn() });
     }));
     const { view, report } = mount();
+    runtime.frame?.({}, 1 / 60);
+    expect(report).not.toHaveBeenCalled();
     await act(async () => finish());
     runtime.frame?.({}, 1 / 60);
     expect(report).toHaveBeenLastCalledWith("glasses-1", "glasses", "unavailable");
@@ -58,6 +60,20 @@ describe("one-point smart prop capture receipt", () => {
     runtime.frame?.({}, 1 / 60);
     expect(group.position.length()).toBeGreaterThan(4);
     expect(report).toHaveBeenLastCalledWith("glasses-1", "glasses", "ready");
+  });
+
+  it("모델이 바뀐 뒤 도착한 소품은 이전 세대에 연결하지 않고 한 번만 해제한다", async () => {
+    const release = vi.fn();
+    let finish!: () => void;
+    runtime.acquire.mockImplementation(() => new Promise((resolve) => {
+      finish = () => resolve({ object: new THREE.Group(), released: false, release });
+    }));
+    const { view, report } = mount();
+    runtime.frame?.({}, 1 / 60);
+    view.unmount();
+    await act(async () => finish());
+    expect(report).not.toHaveBeenCalled();
+    expect(release).toHaveBeenCalledTimes(1);
   });
 
   it("retains the failed GLB identity and never emits ready without its mesh", async () => {

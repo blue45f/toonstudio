@@ -159,8 +159,8 @@ describe("Studio VRM texture-paint production integration boundary", () => {
     );
     expect(poserSource).toContain('cancelTexturePaintSurface("lost-capture", event.pointerId)');
     expect(poserSource).toContain('window.addEventListener("blur", cancelOnWindowBlur)');
-    expect(primitiveSource).toContain("onPointerCancel={cancelTexturePaint}");
-    expect(primitiveSource).toContain("onLostPointerCapture={cancelTexturePaint}");
+    expect(primitiveSource).toContain("onPointerCancel={texturePaintEnabled ? cancelTexturePaint : undefined}");
+    expect(primitiveSource).toContain("onLostPointerCapture={texturePaintEnabled ? cancelTexturePaint : undefined}");
   });
 
   it("keeps admitted one-shot work off React state and explicitly invalidates the demand renderer", () => {

@@ -172,9 +172,11 @@ export function characterShaperHistoryState<TSnapshot>(
     .slice(Math.max(0, stack.past.length - CHARACTER_SHAPER_HISTORY_LABEL_PREVIEW))
     .map((entry) => entry.label)
     .reverse();
+  const next = stack.future.at(-1);
   return {
     canUndo: stack.past.length > 0,
-    canRedo: stack.future.length > 0,
+    canRedo: Boolean(next),
+    ...(next ? { redoLabel: next.label } : {}),
     recentLabels,
     length: stack.past.length,
   };

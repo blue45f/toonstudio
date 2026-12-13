@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_VRM_HAND_POSE_TYPES,
   createStudioVrmFingerCurlPose,
+  createStudioVrmFingerSpreadPose,
+  mergeStudioVrmFingerCurl,
+  readStudioVrmFingerSpreadDegrees,
+  studioVrmFingerSpreadControl,
   createStudioVrmHandPose,
   studioVrmHandPoseGlyphCurls,
   type StudioVrmHandPoseType,
@@ -134,5 +138,61 @@ describe("coupled finger curl control", () => {
       expect(createStudioVrmFingerCurlPose("right", value)).toEqual({});
     }
     expect(createStudioVrmFingerCurlPose("right", -40)).toEqual(createStudioVrmFingerCurlPose("right", 0));
+  });
+});
+
+describe("손가락 굽힘과 벌림을 따로 조절", () => {
+  it.each(["left", "right"] as const)("%s에서 각 손가락의 벌림은 한 마디의 Y축만 바꾸고 굽힘은 그 값을 유지한다", side => {
+    const hand = createStudioVrmHandPose(side, "peace");
+    for (const finger of ["thumb", "index", "middle", "ring", "little"] as const) {
+      const { bone } = studioVrmFingerSpreadControl(side, finger);
+      const spread = createStudioVrmFingerSpreadPose(hand, side, finger, 6);
+      expect(Object.keys(spread)).toEqual([bone]);
+      expect(spread[bone][0]).toBe(hand[bone][0]);
+      expect(spread[bone][2]).toBe(hand[bone][2]);
+      expect(readStudioVrmFingerSpreadDegrees(spread, side, finger)).toBe(6);
+      const bent = mergeStudioVrmFingerCurl({ ...hand, ...spread }, createStudioVrmFingerCurlPose(side, 37, finger));
+      expect(Object.keys(bent)).toHaveLength(3);
+      expect(bent[bone][1]).toBe(spread[bone][1]);
+      const probe = finger === "thumb" ? bent[side + "ThumbProximal"][1] / 0.6 : bent[bone][2];
+      expect(probe * DEGREES).toBeCloseTo(side === "left" ? -37 : 37);
+      const whole = mergeStudioVrmFingerCurl({ ...hand, ...spread }, createStudioVrmFingerCurlPose(side, 30));
+      expect(whole[bone][1]).toBe(spread[bone][1]);
+    }
+  });
+
+  it("굽힘이 달라져도 직접 보정한 비틀림과 두 끝마디의 굽힘 차이를 보존한다", () => {
+    const current = createStudioVrmFingerCurlPose("right", 25, "index");
+    current.rightIndexProximal[1] = 0.12;
+    current.rightIndexIntermediate[0] = 0.03;
+    current.rightIndexIntermediate[2] += 0.06;
+    current.rightIndexDistal[2] -= 0.04;
+    const target = createStudioVrmFingerCurlPose("right", 40, "index");
+    const result = mergeStudioVrmFingerCurl(current, target);
+    expect(result.rightIndexProximal[1]).toBe(0.12);
+    expect(result.rightIndexIntermediate[0]).toBe(0.03);
+    expect(result.rightIndexIntermediate[2]).toBeCloseTo(target.rightIndexIntermediate[2] + 0.06);
+    expect(result.rightIndexDistal[2]).toBeCloseTo(target.rightIndexDistal[2] - 0.04);
+    for (const joint of Object.values(current)) joint[2] *= -1;
+    const mirrored = mergeStudioVrmFingerCurl(current, target);
+    expect(mirrored.rightIndexIntermediate[2]).toBeCloseTo(result.rightIndexIntermediate[2]);
+    expect(mirrored.rightIndexDistal[2]).toBeCloseTo(result.rightIndexDistal[2]);
+    const repeated = mergeStudioVrmFingerCurl(result, target);
+    expect(repeated.rightIndexIntermediate[2]).toBeCloseTo(result.rightIndexIntermediate[2]);
+    expect(repeated.rightIndexDistal[2]).toBeCloseTo(result.rightIndexDistal[2]);
+  });
+
+  it("양손에서 같은 벌림 표시값은 대칭이고 관절 한도를 넘지 않는다", () => {
+    for (const finger of ["thumb", "index", "middle", "ring", "little"] as const) {
+      const right = studioVrmFingerSpreadControl("right", finger);
+      const left = studioVrmFingerSpreadControl("left", finger);
+      for (const degrees of [82, -83, 8, -7]) {
+        const a = createStudioVrmFingerSpreadPose({}, "right", finger, degrees);
+        const b = createStudioVrmFingerSpreadPose({}, "left", finger, degrees);
+        expect(a[right.bone][1]).toBeCloseTo(-b[left.bone][1]);
+        expect(readStudioVrmFingerSpreadDegrees(a, "right", finger)).toBe(Math.max(right.min, Math.min(right.max, degrees)));
+      }
+      expect(createStudioVrmFingerSpreadPose({}, "right", finger, NaN)).toEqual({});
+    }
   });
 });

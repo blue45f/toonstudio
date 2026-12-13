@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+import { STUDIO_VRM_HAIR_CLIPS } from "../vrm/studio-vrm-hair-clips";
+import { createPropInstance } from "../vrm/studio-vrm-props";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CharacterShaperInspector } from "./CharacterShaperInspector";
 import {
@@ -22,6 +24,8 @@ import type {
 } from "./character-shaper-contract";
 import type { CharacterShaperBinding } from "./character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
+
+import { useI18n } from "@/shared/lib/i18n";
 
 vi.mock("./character-shaper-preview", () => ({
   CharacterSlotPreview: ({ title }: { title?: string }) => <svg data-testid="preview" aria-label={title} role="img" />,
@@ -494,6 +498,94 @@ describe("CharacterShaperInspector per slot", () => {
     expect(h.removeVrmProp).toHaveBeenCalledWith("p1");
   });
 
+  it.each(STUDIO_VRM_HAIR_CLIPS)("$id 표시 언어를 바꿔도 두 번째 핀의 채색만 적용하거나 취소한다", (clip) => {
+    const first = createPropInstance(clip.id, "first");
+    const second = createPropInstance(clip.id, "second");
+    if (!first || !second) throw new Error("머리핀을 만들지 못했어요.");
+    const commitAccessory = vi.fn(() => ({ ok: true, reason: null }));
+    const h = makeHost({ vrmPropItems: [first, second] });
+    const originalLang = useI18n.getState().lang;
+    try {
+      useI18n.setState({ lang: "ko" });
+      renderInspector("accessory", { h, binding: makeBinding({ commitAccessory }) });
+      const ko = `${clip.label} 2 ${clip.colorLabel}`;
+      expect(screen.getByLabelText(`${ko} 선택`)).toBeTruthy();
+      fireEvent.change(screen.getByRole("textbox", { name: `${ko} HEX 값` }), { target: { value: "#123456" } });
+      act(() => useI18n.setState({ lang: "en" }));
+      const en = `${clip.labelEn} 2 ${clip.colorLabelEn}`;
+      expect(screen.getAllByText(clip.hintEn)).toHaveLength(2);
+      expect(screen.getByLabelText(`Choose ${en}`)).toBeTruthy();
+      expect(screen.getByRole("button", { name: `Remove ${clip.labelEn} 1` })).toBeTruthy();
+      expect(screen.getByRole("button", { name: `${clip.labelEn} 2 Left temple` })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: `Cancel changes to ${en}` }));
+      expect(commitAccessory).not.toHaveBeenCalled();
+      fireEvent.change(screen.getByRole("textbox", { name: `${en} HEX value` }), { target: { value: "#abcdef" } });
+      fireEvent.click(screen.getByRole("button", { name: `Apply ${en}` }));
+      expect(commitAccessory).toHaveBeenCalledExactlyOnceWith(second, { kind: "color", color: "#abcdef" }, `${clip.labelEn} 2 Color`);
+    } finally {
+      act(() => useI18n.setState({ lang: originalLang }));
+    }
+  });
+
+  it("정면 구도에서 각 머리핀의 인물 기준 좌우를 구분하고 선택한 핀만 한 번 바꾼다", () => {
+    const first = createPropInstance("petalHairClip", "first");
+    const second = createPropInstance("petalHairClip", "second");
+    if (!first || !second?.rig) throw new Error("동백 머리핀 누락");
+    second.rig.anchorId = "right-temple";
+    const commitAccessory = vi.fn(() => ({ ok: true, reason: null }));
+    const h = makeHost({ vrmPropItems: [first, second] });
+    renderInspector("accessory", { h, binding: makeBinding({ commitAccessory }) });
+    const group = within(screen.getByRole("group", { name: "동백 머리핀 2 핀 위치 · 인물 기준" }));
+    const [right, left] = group.getAllByRole("button");
+    expect(right.getAttribute("aria-pressed")).toBe("true");
+    expect(left.getAttribute("aria-label")).toBe("동백 머리핀 2 왼쪽 관자놀이");
+    fireEvent.click(right);
+    fireEvent.click(left);
+    expect(commitAccessory).toHaveBeenCalledExactlyOnceWith(second, { kind: "clip-side", side: "left" }, "동백 머리핀 2 왼쪽 관자놀이");
+    expect(h.updateVrmProp).not.toHaveBeenCalled();
+  });
+
+  it.each([{ compareActive: true }, { previewEntryId: "accessory:cap" }])("비교·미리보기 중에 머리핀 좌우를 잠근다 %o", flags => {
+    const clip = createPropInstance("petalHairClip", "clip");
+    if (!clip) throw new Error("동백 머리핀 누락");
+    const h = makeHost({ vrmPropItems: [clip] });
+    renderInspector("accessory", { h, binding: makeBinding(flags) });
+    const right = screen.getByRole("button", { name: "동백 머리핀 오른쪽 관자놀이" });
+    expect(right.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(right);
+    expect(h.updateVrmProp).not.toHaveBeenCalled();
+  });
+
+  it("기본 작업실 액세서리 편집은 문서에만 요청하고 거절된 변경을 호스트에 적용하지 않는다", () => {
+    const commitAccessory = vi.fn<NonNullable<CharacterShaperBinding["commitAccessory"]>>(() => ({ ok: true, reason: null }));
+    const { h } = renderInspector("accessory", { binding: makeBinding({ commitAccessory }) });
+    const hex = screen.getByLabelText("안경 색 HEX 값");
+    fireEvent.change(hex, { target: { value: "#6342a8" } });
+    fireEvent.keyDown(hex, { key: "Enter" });
+    expect(commitAccessory).toHaveBeenCalledWith(h.vrmPropItems[0], { kind: "color", color: "#6342a8" }, "안경 색");
+    commitRange("안경 크기", "1.5");
+    expect(commitAccessory).toHaveBeenLastCalledWith(h.vrmPropItems[0], { kind: "scale", scale: 1.5 }, "안경 크기");
+    commitAccessory.mockReturnValueOnce({ ok: false, reason: "미리보기를 취소해 주세요." });
+    fireEvent.click(screen.getByRole("button", { name: "안경 빼기" }));
+    expect(commitAccessory).toHaveBeenLastCalledWith(h.vrmPropItems[0], { kind: "remove" }, "안경 빼기");
+    expect(screen.getByRole("alert").textContent).toContain("미리보기를 취소해 주세요.");
+    expect(h.updateVrmProp).not.toHaveBeenCalled();
+    expect(h.removeVrmProp).not.toHaveBeenCalled();
+  });
+
+  it("손 소품은 액세서리 문서를 건드리지 않고 기존 소품 편집기로 보낸다", () => {
+    const commitAccessory = vi.fn();
+    const { h } = renderInspector("accessory", {
+      binding: makeBinding({ commitAccessory }),
+      h: makeHost({ vrmPropItems: [{ uid: "hand", propId: "smartphone", scale: 1, color: null }] }),
+    });
+    commitRange("스마트폰 크기", "1.5");
+    expect(h.updateVrmProp).toHaveBeenCalledWith("hand", { scale: 1.5 });
+    fireEvent.click(screen.getByRole("button", { name: "스마트폰 빼기" }));
+    expect(h.removeVrmProp).toHaveBeenCalledWith("hand");
+    expect(commitAccessory).not.toHaveBeenCalled();
+  });
+
   it("expression drives the host weight setter", () => {
     const { h } = renderInspector("expression");
     commitRange("기쁨", "0.8");
@@ -509,7 +601,9 @@ describe("CharacterShaperInspector per slot", () => {
     expect(h.handleResetActivePose).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "현재 포즈 저장" }));
+    fireEvent.click(screen.getByRole("button", { name: "이 이름으로 저장" }));
     expect(h.handleSavePose).toHaveBeenCalledTimes(1);
+    expect(h.handleSavePose).toHaveBeenCalledWith("내 포즈 1");
 
     fireEvent.change(screen.getByRole("slider", { name: "몸 방향" }), { target: { value: "30" } });
     expect(h.handleBodyRotationChange).toHaveBeenCalledTimes(1);

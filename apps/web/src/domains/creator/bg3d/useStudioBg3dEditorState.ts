@@ -59,6 +59,8 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
   const { sharedSceneSession, frozenCut } = useStudioBg3dCutVrmSession(sceneBaseDocument, liveSharedSceneSession, cutDocumentKey, cutTeamDocument, cutWorkId, cutWorkResources);
   const {
     commitSharedCharacterTransform,
+    commitStageFormation,
+    restoreSharedCharacterPlacement,
     effectiveSelectedSharedCharacter,
     effectiveSelectedSharedCharacterElementId,
     includeSharedCharactersInCapture,
@@ -91,7 +93,7 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
     operation,
     sceneSession: sharedSceneSession, frozenCut,
     stageResolution: sharedStageResolution,
-  });
+  }, change => h.recordSharedPlacementHistory?.(change) === true);
   const sharedCharacterCaptureAuthorityDraft = studioBg3dCaptureCharacterAuthorityDraft(
     includeSharedCharactersInCapture, sharedCharacters, sharedCharacterCaptureReadiness, sharedCharacterStatuses,
   );
@@ -742,6 +744,8 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
     historyIndexRef,
     historyCommandTimelineRef,
     commitSharedCharacterTransform,
+    commitStageFormation,
+    restoreSharedCharacterPlacement,
     effectiveSelectedSharedCharacter,
     effectiveSelectedSharedCharacterElementId,
     includeSharedCharactersInCapture,

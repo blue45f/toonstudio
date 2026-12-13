@@ -3,13 +3,29 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStudioBg3dCameraNavigationInput } from "./studio-bg3d-camera-navigation-input";
 
 afterEach(() => document.body.replaceChildren());
-function fixture() {
+function fixture(frameLocked = () => false) {
   const scope = document.createElement("div"), viewport = document.createElement("div"), outside = document.createElement("button"); scope.append(viewport); document.body.append(scope, outside);
-  const step = vi.fn(() => true); const handlers = createStudioBg3dCameraNavigationInput({ readScope: () => scope, readViewport: () => viewport, active: () => true, step });
+  const step = vi.fn(() => true); const handlers = createStudioBg3dCameraNavigationInput({ readScope: () => scope, readViewport: () => viewport, active: () => true, frameLocked, step });
   scope.addEventListener("keydown", handlers.keydown); viewport.addEventListener("mousedown", handlers.mousedown); viewport.addEventListener("mouseup", handlers.finishMouse); viewport.addEventListener("auxclick", handlers.finishMouse);
   return { scope, viewport, outside, step };
 }
 describe("카메라 이동 단축키와 마우스 옆 버튼", () => {
+  it("고정 중에는 카메라 이력만 막고 클릭과 입력창은 그대로 두며 해제 즉시 다시 조작한다", () => {
+    let locked = true;
+    const f = fixture(() => locked);
+    const key = () => new KeyboardEvent("keydown", { key: "x", altKey: true, bubbles: true, cancelable: true });
+    const mouse = (button: number) => new MouseEvent("mousedown", { button, bubbles: true, cancelable: true });
+    const input = document.createElement("input");
+    f.scope.append(input);
+    expect(f.viewport.dispatchEvent(key())).toBe(false);
+    expect(f.viewport.dispatchEvent(mouse(3))).toBe(false);
+    expect(f.viewport.dispatchEvent(mouse(0))).toBe(true);
+    expect(input.dispatchEvent(key())).toBe(true);
+    expect(f.step).not.toHaveBeenCalled();
+    locked = false;
+    f.viewport.dispatchEvent(key());
+    expect(f.step).toHaveBeenCalledExactlyOnceWith(-1);
+  });
   it("편집기 소유 Alt+X·Alt+Shift+X만 처리하며 입력·외부·이미 소비한 키를 유지한다", () => {
     const f = fixture();
     f.viewport.dispatchEvent(new KeyboardEvent("keydown", { key: "x", code: "KeyX", altKey: true, bubbles: true, cancelable: true }));

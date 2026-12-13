@@ -73,18 +73,9 @@ vi.mock("./studio-bg3d-model-placement-admission", () => ({
   assertStudioBg3dModelAttachmentAdmission: vi.fn(),
   calculateStudioBg3dPlacedModelBytes: () => 0,
 }));
-vi.mock("./studio-bg3d-model-runtime-admission", () => ({
+vi.mock("./studio-bg3d-model-runtime-admission", async (original) => ({
+  ...(await original<typeof import("./studio-bg3d-model-runtime-admission")>()),
   admitAndCacheStudioBg3dModel: runtime.admit,
-  bindModelAttachment: (
-    maps: { attachmentByStorageModelId: Map<string, { id: string }>; storageModelIdByAttachmentId: Map<string, string> },
-    record: { id: string },
-    attachment: { id: string },
-  ) => {
-    maps.attachmentByStorageModelId.set(record.id, attachment);
-    maps.storageModelIdByAttachmentId.set(attachment.id, record.id);
-    return true;
-  },
-  withStudioGeneric3dWorkflowMetadata: (attachment: unknown) => attachment,
 }));
 vi.mock("./studio-bg3d-skp-asset-metadata", () => ({
   persistStudioBg3dSkpAssetMetadata: runtime.persist,
@@ -101,6 +92,7 @@ function storedRecord(id: string) {
   return {
     id,
     name: "방",
+    mime: "model/gltf-binary",
     contentHash: HASH,
     byteSize: 2_000,
     validatorMetrics: { triangles: 80, textures: 0 },
@@ -185,7 +177,10 @@ beforeEach(() => {
   runtime.list.mockResolvedValue([]);
   runtime.persist.mockResolvedValue("saved");
   runtime.persistAi.mockResolvedValue("saved");
-  runtime.createAttachment.mockImplementation(async (record: { id: string }) => ({ id: `attachment-${record.id}`, hash: "h" }));
+  runtime.createAttachment.mockImplementation(async (record: Bg3dVerifiedStoredRecord) => ({
+    id: `attachment-${record.id}`, hash: record.contentHash, name: record.name, source: "local-library",
+    rights: record.rights, byteSize: record.byteSize, mime: record.mime,
+  }));
   runtime.admit.mockImplementation(async () => {
     const root = new Group();
     root.add(new Mesh(new BoxGeometry(20, 12, 8), new MeshBasicMaterial()));

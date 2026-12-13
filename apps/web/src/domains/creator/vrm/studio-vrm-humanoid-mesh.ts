@@ -19,16 +19,11 @@
  *    덕분에 생성 캐릭터가 눈 깜빡임 안정화·웹캠 트래킹·표정 적용 경로에 그대로 올라탄다.
  */
 
-import { fitStudioVrmGeneratedHairLock, type StudioVrmGeneratedHairFit } from "./studio-vrm-generated-hair-lock-fit";
+import { fitStudioVrmGeneratedHairLock, seatGeneratedHairKnot, shapeGeneratedLock, type StudioVrmGeneratedHairFit } from "./studio-vrm-generated-hair-lock-fit";
+import { buildAvatarForgeHairParts, type AvatarForgeHairPart, type AvatarForgeState } from "./studio-vrm-avatar-forge";
+import { shortHairCapAngle, shortHairCapStyle, shortHairCrown } from "./studio-vrm-short-hair-fit";
 import {
-  buildAvatarForgeHairParts,
-  type AvatarForgeHairPart,
-  type AvatarForgeState,
-} from "./studio-vrm-avatar-forge";
-import {
-  buildStudioVrmHumanoidMaterials,
-  materialForStudioVrmHairColor,
-  STUDIO_VRM_HUMANOID_MATERIALS,
+  buildStudioVrmHumanoidMaterials, materialForStudioVrmHairColor, STUDIO_VRM_HUMANOID_MATERIALS,
 } from "./studio-vrm-humanoid-materials";
 import {
   resolveStudioVrmFaceMorphs,
@@ -909,6 +904,7 @@ function addHairSphere(
     readonly thetaBack: number;
     /** Break the mathematically perfect helmet silhouette for the skull cap only. */
     readonly sculpt?: boolean;
+    readonly cut?: ReturnType<typeof shortHairCapStyle>;
   },
 ): void {
   const [u0, v0, u1, v1] = uvRect;
@@ -919,8 +915,8 @@ function addHairSphere(
       const phi = (column / options.columns) * Math.PI * 2;
       // sin(phi) = +1 이 정면(+Z), −1 이 후두부(−Z).
       const frontness = (Math.sin(phi) + 1) / 2;
-      const theta =
-        (row / options.rows) * meshLerp(options.thetaBack, options.thetaFront, frontness);
+      const theta = (row / options.rows) * (options.cut ? shortHairCapAngle(options.cut, Math.sin(phi))
+        : meshLerp(options.thetaBack, options.thetaFront, frontness));
       const cosTheta = Math.cos(theta);
       const sinTheta = Math.sin(theta);
       const front = Math.max(0, Math.sin(phi));
@@ -930,10 +926,10 @@ function addHairSphere(
         : 1;
       const crownLift = options.sculpt ? Math.max(0, cosTheta) * (1 - side) * 0.018 : 0;
       const foreheadSetback = options.sculpt ? front * Math.pow(sinTheta, 2.2) * 0.045 : 0;
-      const unit: MeshVec3 = [
-        -Math.cos(phi) * sinTheta * clump,
-        cosTheta + crownLift,
-        Math.sin(phi) * sinTheta * (clump - foreheadSetback),
+      const ux = -Math.cos(phi) * sinTheta, uz = Math.sin(phi) * sinTheta;
+      const lift = options.cut ? 1 + shortHairCrown(options.cut, ux, cosTheta, uz) : 1;
+      const unit: MeshVec3 = options.cut ? [ux * lift, cosTheta * lift, uz * lift] : [
+        ux * clump, cosTheta + crownLift, uz * (clump - foreheadSetback),
       ];
       line.push(
         builder.vertex(
@@ -1205,19 +1201,21 @@ function planHairRig(
   rig: StudioVrmRig,
   state: AvatarForgeState,
   parts: readonly AvatarForgeHairPart[],
-  meshVersion: StudioVrmGeneratedMeshVersion,
+  meshVersion: StudioVrmGeneratedMeshVersion, scalpFit: boolean,
 ): { readonly inputs: readonly GeneratedHairInput[]; readonly hairRig: StudioVrmHairRig | null; readonly hairAutoRig: StudioVrmHairRig | null } {
-  // 가닥마다 두개골 적합까지 끝난 변환을 먼저 확정한다 — 체인 조인트가 그 변환 위에 놓인다.
-  // 여기까지는 **조형 스케일 이전** 좌표다.
-  const inputs: GeneratedHairInput[] = parts.map((part) => {
-    const transform = fitHairPartToSkull(part, hairPartTransform(part, rig.head), rig.head, state.hair.fringe);
-    const lock = meshVersion === 2 ? fitStudioVrmGeneratedHairLock(part, transform, rig.head) : undefined;
+  // 조형 배율을 입히기 전에 메시와 체인 조인트가 같은 중심선을 공유하게 한다.
+  const inputs: GeneratedHairInput[] = parts.map((source) => {
+    const part = scalpFit ? shapeGeneratedLock(source, state.hair.wave) : source;
+    const planned = hairPartTransform(part, rig.head);
+    const knot = scalpFit ? seatGeneratedHairKnot(part, planned, rig.head) : undefined;
+    const transform = knot ?? fitHairPartToSkull(part, planned, rig.head, state.hair.fringe);
+    const lock = meshVersion === 2 ? fitStudioVrmGeneratedHairLock(part, transform, rig.head, scalpFit) : undefined;
     return lock ? { part, transform, lock, spine: lock.spineAt } : { part, transform };
   });
   if (meshVersion === 2) {
     const knot = inputs.find(({ part }) => part.id === "pony-root");
     const tail = inputs.findIndex(({ part }) => part.id === "pony-tail");
-    if (knot && tail >= 0) inputs[tail] = fitGeneratedPonytail(inputs[tail], knot.transform);
+    if (knot && tail >= 0) inputs[tail] = fitGeneratedPonytail(inputs[tail], knot.transform, scalpFit ? rig.head : undefined);
   }
   const head = rig.worldRest.head;
   const shape = (built: StudioVrmHairRig | null) => shapeStudioVrmHairRig(built, head, rig.nodeScale.head ?? [1, 1, 1], rig.heightScale);
@@ -1234,25 +1232,23 @@ function planHairRig(
  * 생성 VRM 헤어의 스프링 체인만 세운다(메시는 굽지 않는다). 흔들림 편집이 **실제로 흔들리는 묶음**만
  * 보여 줄 때 쓴다 — 정수리에 얹힌 번·짧은 덩어리는 체인이 없어 배율을 걸어도 그대로다.
  */
-export function buildStudioVrmHumanoidHairRig(state: AvatarForgeState): StudioVrmHairRig | null {
+export function buildStudioVrmHumanoidHairRig(state: AvatarForgeState, scalpFit = false): StudioVrmHairRig | null {
   const parts = buildAvatarForgeHairParts(state);
   if (parts.length === 0) return null;
-  return planHairRig(buildStudioVrmRig({ proportions: state.proportions, face: state.face }), state, parts, STUDIO_VRM_HUMANOID_MESH_VERSION).hairAutoRig;
+  return planHairRig(buildStudioVrmRig({ proportions: state.proportions, face: state.face }), state, parts, STUDIO_VRM_HUMANOID_MESH_VERSION, scalpFit).hairAutoRig;
 }
 
 function buildHair(
   rig: StudioVrmRig,
   state: AvatarForgeState,
   materials: StudioVrmExportMaterial[],
-  meshVersion: StudioVrmGeneratedMeshVersion,
+  meshVersion: StudioVrmGeneratedMeshVersion, scalpFit: boolean,
 ): { readonly primitives: StudioVrmExportPrimitive[]; readonly hairRig: StudioVrmHairRig | null } | null {
   const parts = buildAvatarForgeHairParts(state);
   if (parts.length === 0) return null;
-
   const builders = new Map<number, SurfaceBuilder>();
   const skin = only(rig, "head");
-  const { inputs, hairRig } = planHairRig(rig, state, parts, meshVersion);
-
+  const { inputs, hairRig } = planHairRig(rig, state, parts, meshVersion, scalpFit);
   const jointBase = rig.bones.length;
 
   /**
@@ -1289,7 +1285,7 @@ function buildHair(
       return;
     }
     if (part.id === "pony-tail" && input.spine) {
-      addGeneratedPonytail(builder, input, input.spine, partSkin, uvRect);
+      addGeneratedPonytail(builder, input, input.spine, partSkin, uvRect, scalpFit);
       return;
     }
     if (part.primitive === "tapered-capsule") {
@@ -1303,7 +1299,7 @@ function buildHair(
         rows: HAIR_CAP_ROWS,
         thetaFront: Math.PI * 0.36,
         thetaBack: Math.PI * 0.8,
-        sculpt: true,
+        sculpt: true, cut: shortHairCapStyle(part.id),
       });
       return;
     }
@@ -1319,8 +1315,6 @@ function buildHair(
     });
   });
 
-  // 마지막에 **머리 조형 스케일**을 한 번에 얹는다.
-  //
   // 두상 메시는 `head` 조인트에 묶여 런타임에 `T·S·T⁻¹` 로 커지지만, 헤어는 역스케일 피벗
   // 아래라 그 스케일을 받지 않는다 — 저작 단계에서 반영하지 않으면 두신비를 키웠을 때
   // 머리카락만 원래 크기로 남아 커진 두개골 속에 파묻힌다(두신비 2.5 에서 체인 묶임 정점의
@@ -1475,6 +1469,7 @@ export function buildStudioVrmHumanoidMesh(
   state: AvatarForgeState,
   meshVersion: StudioVrmGeneratedMeshVersion = STUDIO_VRM_GENERATED_MESH_VERSION,
   paletteColorSpace?: "srgb",
+  scalpFit = false,
 ): StudioVrmHumanoidMesh {
   const rig = buildStudioVrmRig({ proportions: state.proportions, face: state.face });
 
@@ -1520,8 +1515,8 @@ export function buildStudioVrmHumanoidMesh(
     },
   ];
 
-  const materials = buildStudioVrmHumanoidMaterials(state, paletteColorSpace);
-  const hair = buildHair(rig, state, materials, meshVersion);
+  const materials = buildStudioVrmHumanoidMaterials(state, paletteColorSpace, scalpFit);
+  const hair = buildHair(rig, state, materials, meshVersion, scalpFit);
   if (hair) {
     parts.push({
       nodeName: "Hair",

@@ -1,24 +1,28 @@
 import type { StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-guide";
-import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
+import { resolveStudioBg3dCaptureFrame, type StudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 
 export interface StudioBg3dCompositionOverlayProps {
   readonly mode: StudioBg3dCompositionGuideMode;
   readonly className?: string;
+  readonly captureFrame?: StudioBg3dCaptureFrame | null;
   readonly viewportSize?: { readonly width: number; readonly height: number } | null;
 }
 
 export function StudioBg3dCompositionOverlay({
   mode,
   className,
+  captureFrame,
   viewportSize,
 }: StudioBg3dCompositionOverlayProps) {
   if (mode === "none") return null;
-  const frame = mode === "verticalWebtoon" && viewportSize
+  // 실제 출력 프레임을 받은 경우 그 안의 좌표만 사용한다. 독립 세로 가이드만 9:16을 기본으로 한다.
+  if (captureFrame === null) return null;
+  const frame = !captureFrame && mode === "verticalWebtoon" && viewportSize
     ? resolveStudioBg3dCaptureFrame({
       viewportWidth: viewportSize.width, viewportHeight: viewportSize.height, aspectRatio: 9 / 16,
     })
     : null;
-  if (mode === "verticalWebtoon" && !frame) return null;
+  if (mode === "verticalWebtoon" && !captureFrame && !frame) return null;
   const frameX = frame && viewportSize ? frame.x / viewportSize.width * 1_000 : 0;
   const frameY = frame && viewportSize ? frame.y / viewportSize.height * 1_000 : 0;
   const frameWidth = frame && viewportSize ? frame.width / viewportSize.width * 1_000 : 1_000;
@@ -29,10 +33,13 @@ export function StudioBg3dCompositionOverlay({
       aria-hidden="true"
       data-testid="bg3d-composition-overlay"
       data-guide-mode={mode}
-      className={`pointer-events-none absolute inset-0 z-10 overflow-hidden ${className ?? ""}`}
+      style={captureFrame ? {
+        left: captureFrame.x, top: captureFrame.y, width: captureFrame.width, height: captureFrame.height,
+      } : undefined}
+      className={`pointer-events-none absolute z-10 overflow-hidden ${captureFrame ? "" : "inset-0"} ${className ?? ""}`}
     >
       <svg
-        className="size-full"
+        className="block size-full [&_line]:[vector-effect:non-scaling-stroke] [&_rect]:[vector-effect:non-scaling-stroke] [&_path]:[vector-effect:non-scaling-stroke]"
         viewBox="0 0 1000 1000"
         preserveAspectRatio="none"
       >
@@ -54,7 +61,7 @@ export function StudioBg3dCompositionOverlay({
 
         {mode === "verticalWebtoon" && (
           <g>
-            {/* Mobile cut safe box (9:16 aspect centered) */}
+            {/* 출력 영역을 한 번만 적용해 중복 잘림을 막는다. */}
             <rect
               data-testid="bg3d-vertical-webtoon-frame"
               x={frameX}

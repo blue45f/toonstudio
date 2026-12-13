@@ -2,54 +2,51 @@
  * 뷰포트 아래 표정·포즈·손 모양 썸네일 스트립(참조 아트의 하단 필름 스트립).
  *
  * 카드는 오른쪽 선반과 같은 카탈로그 항목이고, 누르면 같은 적용 명령으로 한 번에 한 Undo 단계만
- * 쌓인다. 썸네일은 실제 렌더가 아니라 모양 도해이므로 머리말에 그 사실을 적는다.
+ * 쌓인다. 포즈·표정은 기본 모델 예시를 먼저 보여 주고 지원하지 않는 모델에는 기존 미리보기를 쓴다.
  */
 import { Check } from "lucide-react";
-import { useId, useMemo, useRef, useState } from "react";
+import { useContext, useId, useMemo, useRef, useState } from "react";
 
+import { commitCharacterPresetClick } from "./character-preset-click";
 import { CHARACTER_POSE_GROUPS } from "./character-shaper-catalog";
+import { CharacterPerformanceTile } from "./CharacterPerformanceTile";
+import { PerformanceGalleryModel, useCharacterPerformanceTile } from "./character-performance-gallery";
 import { useCharacterFaceThumbnail } from "./character-face-thumbnail-source";
 import {
   CHARACTER_PERFORMANCE_TABS,
+  POSE_GROUP_EN,
   listCharacterPerformanceEntries,
 } from "./character-shaper-performance";
 import { CharacterSlotPreview } from "./character-shaper-preview";
-import { isCharacterEntrySelected } from "./character-shaper-ui-model";
+import { CHARACTER_HAND_SIDE_OPTIONS, isCharacterEntrySelected } from "./character-shaper-ui-model";
 
-import type { CharacterPoseGroupId } from "./character-shaper-catalog";
 import type { CharacterPerformancePoseFilter, CharacterPerformanceTab } from "./character-shaper-performance";
-import type { CharacterSlotEntry } from "./character-shaper-contract";
-import type { CharacterShaperBinding } from "./character-shaper-ui-contract";
-import type { KeyboardEvent } from "react";
+import type { CharacterHandSide, CharacterSlotEntry } from "./character-shaper-contract";
+import type { CharacterShaperBinding, CharacterSlotCardProps } from "./character-shaper-ui-contract";
+import type { KeyboardEvent, MouseEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const PREVIEW_SIZE = 50;
 
-/** 카탈로그의 포즈 묶음 이름은 한국어뿐이라 영어 표시는 여기서 짝을 맞춘다. */
-const POSE_GROUP_EN: Readonly<Record<CharacterPoseGroupId, string>> = {
-  daily: "Daily",
-  emotion: "Emotion",
-  action: "Action",
-  sitting: "Sit & lie",
-  reaction: "Reaction",
-};
-
 function PerformanceStripItem({
   entry,
+  handSide,
   selected,
   disabled,
   title,
   onSelect,
 }: {
   readonly entry: CharacterSlotEntry;
+  readonly handSide: CharacterHandSide;
   readonly selected: boolean;
   readonly disabled: boolean;
   readonly title: string;
-  readonly onSelect: () => void;
+  readonly onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const thumbRef = useRef<HTMLSpanElement>(null);
-  const faceRender = useCharacterFaceThumbnail(entry, thumbRef);
+  const tile = useCharacterPerformanceTile(entry, handSide);
+  const faceRender = useCharacterFaceThumbnail(entry, thumbRef, !tile.pending && !tile.style);
   return (
     <button
       type="button"
@@ -60,7 +57,9 @@ function PerformanceStripItem({
       onClick={onSelect}
     >
       <span ref={thumbRef} className="relative block size-[50px] shrink-0 overflow-hidden rounded-lg bg-canvas/70">
-        {faceRender.url ? (
+        {tile.style ? (
+          <CharacterPerformanceTile id={entry.id} label={entry.label} style={tile.style} />
+        ) : faceRender.url ? (
           <img
             src={faceRender.url}
             alt=""
@@ -69,7 +68,7 @@ function PerformanceStripItem({
             className="size-full object-cover"
           />
         ) : (
-          <CharacterSlotPreview spec={entry.preview} size={PREVIEW_SIZE} selected={selected} title={entry.label} />
+          <CharacterSlotPreview spec={entry.preview} handSide={handSide} size={PREVIEW_SIZE} selected={selected} title={entry.label} />
         )}
       </span>
       <span className="character-performance-strip__label">{entry.label}</span>
@@ -80,12 +79,13 @@ function PerformanceStripItem({
 
 export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
   readonly binding: CharacterShaperBinding;
-  readonly onCommitEntry: (entry: CharacterSlotEntry) => void;
+  readonly onCommitEntry: CharacterSlotCardProps["onCommit"];
 }) {
   const bt = useBilingual("CharacterShaperPerformanceStrip");
   const baseId = useId();
   const tabListRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<CharacterPerformanceTab>("expression");
+  const examples = useContext(PerformanceGalleryModel);
   const [poseFilter, setPoseFilter] = useState<CharacterPerformancePoseFilter>("featured");
   const entries = useMemo(
     () => listCharacterPerformanceEntries(binding.catalog.entries, tab, poseFilter),
@@ -164,8 +164,26 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
             ))}
           </div>
         ) : null}
+        {tab === "hand-pose" && (
+          <div role="group" aria-label={bt("빠른 적용할 손", "Quick hand target")} className="character-performance-strip__filters">
+            {CHARACTER_HAND_SIDE_OPTIONS.map(option => (
+              <button
+                key={option.value}
+                type="button"
+                className="min-h-11 min-w-11"
+                disabled={lockReason !== null}
+                aria-pressed={binding.handSide === option.value}
+                onClick={() => { binding.cancelPreview?.(); binding.setHandSide(option.value); }}
+              >
+                {bt(option.label, option.value === "both" ? "Both" : option.value === "left" ? "Left" : "Right")}
+              </button>
+            ))}
+          </div>
+        )}
         <p className="character-performance-strip__note">
-          {lockReason ?? bt("모양 도해 · 누르면 3D에 바로 적용 · ⌘Z로 되돌리기", "Shape diagrams · tap to apply in 3D · ⌘Z to undo")}
+          {lockReason ?? (examples
+            ? bt("기본 모델 예시 · 눌러서 내 캐릭터에 적용", "Base model examples · tap to apply to your character")
+            : bt("모양 도해 · 누르면 3D에 바로 적용 · ⌘Z로 되돌리기", "Shape diagrams · tap to apply in 3D · ⌘Z to undo"))}
         </p>
       </div>
       <div
@@ -182,11 +200,12 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
             <PerformanceStripItem
               key={entry.id}
               entry={entry}
+              handSide={binding.handSide}
               selected={selected}
               disabled={disabled}
               title={lockReason ?? availability.reason ?? entry.hint}
-              onSelect={() => {
-                if (!disabled) onCommitEntry(entry);
+              onSelect={(event) => {
+                if (!disabled) commitCharacterPresetClick(entry, event, onCommitEntry);
               }}
             />
           );

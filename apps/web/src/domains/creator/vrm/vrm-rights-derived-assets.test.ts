@@ -3,7 +3,9 @@ import { basename, dirname } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { BUNDLED_VRM_RIGHTS_BLOCKS, SAMPLE_VRMS } from "./vrm-library";
+import { characterPerformanceStem, PERFORMANCE_GALLERY_MODELS } from "../character-shaper/character-performance-sheets";
+
+import { BUNDLED_VRM_RIGHTS_BLOCKS, SAMPLE_VRM_ENTRIES, SAMPLE_VRMS } from "./vrm-library";
 
 // 권리 판정으로 서빙을 내린 모델의 "파생물"(썸네일 렌더)이 추적 파일에 남지 않게 막는다.
 // 2026-10-14 판정은 파생 썸네일도 함께 내렸다고 기록했지만 실제 트리에는 10개가 남아 있었고
@@ -37,6 +39,20 @@ describe("권리 차단 모델의 파생 자산", () => {
   it("차단 모델에서 만든 썸네일이 어느 폴더에도 추적되지 않는다", () => {
     const blockedIds = new Set(BUNDLED_VRM_RIGHTS_BLOCKS.map((block) => block.id));
     expect(trackedThumbnails.filter((path) => blockedIds.has(stem(path)))).toEqual([]);
+  });
+
+  it("포즈와 표정, 양손, 세 방향의 헤어 격자는 승인된 모델별로 정확히 일곱 장씩 추적한다", () => {
+    const root = THUMBNAIL_ROOT + "/performance";
+    const active = new Set(SAMPLE_VRM_ENTRIES.map(entry => entry.id));
+    const blocked = new Set(BUNDLED_VRM_RIGHTS_BLOCKS.map(block => block.id));
+    const expected = PERFORMANCE_GALLERY_MODELS.flatMap(id => {
+      const name = characterPerformanceStem(id);
+      expect(active.has(id) && !blocked.has(id) && name !== null, id).toBe(true);
+      return ["pose", "expression", "hand-left", "hand-right", "hair-front", "hair-profile", "hair-back"]
+        .map(kind => `${root}/${name}-${kind}.webp`);
+    });
+    expect(new Set(expected).size).toBe(expected.length);
+    expect(trackedFiles(root).sort()).toEqual(expected.sort());
   });
 
   it("썸네일 폴더 직속 PNG 는 모두 카탈로그 모델의 것이다 (고아 썸네일 금지)", () => {

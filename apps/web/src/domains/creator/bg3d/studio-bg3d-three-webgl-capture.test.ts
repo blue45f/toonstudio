@@ -1,6 +1,8 @@
+import { MToonMaterial } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { registerStudioBg3dManuscriptActor } from "./studio-bg3d-manuscript-ink";
 import { captureStudioBg3dRaster } from "./studio-bg3d-capture-adapter";
 import { captureStudioBg3dThreeDepth } from "./studio-bg3d-lt-three-depth";
 import { createStudioBg3dSkpInteractionController } from "./studio-bg3d-skp-interaction-runtime";
@@ -30,6 +32,7 @@ function deferred<T>() {
 }
 
 interface FixtureOptions {
+  readonly floatColorBuffer?: boolean;
   readonly readback?: Promise<THREE.TypedArray>;
   readonly getContext?: (() => { getContextAttributes?: () => WebGLContextAttributes | null } | null) | undefined;
   readonly capabilities?: { readonly isWebGL2?: boolean; readonly maxSamples?: number | undefined };
@@ -65,6 +68,7 @@ function fixture(options: FixtureOptions = {}) {
     shadowMap: { autoUpdate: false, needsUpdate: false },
     getContext: options.getContext,
     capabilities: options.capabilities,
+    extensions: { has: (name: string) => name === "EXT_color_buffer_float" && options.floatColorBuffer === true },
     getRenderTarget: vi.fn(() => renderTarget),
     getActiveCubeFace: vi.fn(() => activeCubeFace),
     getActiveMipmapLevel: vi.fn(() => activeMipmapLevel),
@@ -151,6 +155,34 @@ afterEach(() => {
 });
 
 describe("Three WebGL Studio 3D capture adapter", () => {
+  it.each(["성공", "실패"] as const)("원고 색상 제출 %s 후 SDK 외곽선을 깊이 패스와 다음 일반 캡처 전에 복원한다", async outcome => {
+    const f = fixture(), root = new THREE.Group(), geometry = new THREE.BoxGeometry();
+    const outline = new MToonMaterial({ isOutline: true, side: THREE.BackSide, outlineWidthMode: "worldCoordinates", outlineWidthFactor: 0.0008 });
+    root.position.z = -3;
+    root.add(new THREE.Mesh(geometry, outline));
+    f.scene.add(root);
+    const remove = registerStudioBg3dManuscriptActor({ scene: root, materials: [outline], humanoid: { getRawBoneNode: () => null } }, "bundled");
+    const widths: number[] = [];
+    const failure = new Error("원고 색상 제출 실패");
+    vi.mocked(f.renderer.render).mockImplementation(scene => {
+      if (scene !== f.scene) return;
+      widths.push(outline.outlineWidthFactor);
+      if (outcome === "실패" && widths.length === 1) throw failure;
+    });
+    captureDepthMock.mockImplementation(async () => { widths.push(outline.outlineWidthFactor); return new Float32Array(4); });
+    const request = { width: 2, height: 2, includeDepth: true, background: { color: "#ffffff", alpha: 0 } };
+    try {
+      const manuscript = captureStudioBg3dRaster(f.adapter, { ...request, manuscriptCastInk: true });
+      if (outcome === "실패") await expect(manuscript).rejects.toBe(failure);
+      else await manuscript;
+      expect(outline.outlineWidthFactor).toBe(0.0008);
+      expectLiveRendererStateRestored(f);
+      await captureStudioBg3dRaster(f.adapter, request);
+      expect(widths).toEqual([0.0008 * 3, 0.0008, 0.0008, 0.0008]);
+      expectLiveRendererStateRestored(f);
+    } finally { remove?.(); geometry.dispose(); outline.dispose(); }
+  });
+
   it.each([false, true])("일반·타일 beauty/깊이/노멀 draw가 같은 객체 범위를 쓰고 뷰포트를 복원한다: %s", async (tiled) => {
     const f = fixture(), selected = new THREE.Group(), excluded = new THREE.Group();
     const a = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()), b = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
@@ -404,8 +436,8 @@ describe("Three WebGL Studio 3D capture adapter", () => {
 
 describe("WebGL HDR capture compatibility", () => {
   it("preserves HDR before tone mapping when float render targets are supported", async () => {
-    const f = fixture();
-    Object.defineProperty(f.renderer, "extensions", { value: { has: () => true } });
+    const f = fixture({ floatColorBuffer: true });
+    expect(f.adapter.implementationRevision).toBe("studio-three-webgl-capture-adapter-v11-hdr-manuscript-ink");
     await f.adapter.capture({ width: 2, height: 2, includeDepth: false,
       background: { color: "#ffffff", alpha: 0 } });
     const sceneTarget = vi.mocked(f.renderer.setRenderTarget).mock.calls[0]?.[0];

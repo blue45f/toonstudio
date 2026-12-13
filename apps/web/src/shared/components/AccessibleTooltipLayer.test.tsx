@@ -86,6 +86,22 @@ afterEach(() => {
 });
 
 describe("AccessibleTooltipLayer", () => {
+  it("터치 전용 기기의 합성 마우스 진입은 무시하고 길게 누르면 설명을 연다", () => {
+    vi.useFakeTimers();
+    const previous = globalThis.matchMedia;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...previous(query), matches: query === "(pointer: coarse) and (any-hover: none)",
+    }));
+    renderLayer(<button type="button" title="짧은 헤어를 적용해요">숏</button>);
+    const button = screen.getByRole("button");
+    fireEvent.pointerOver(button, { pointerType: "mouse" });
+    act(() => vi.advanceTimersByTime(600));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.pointerDown(button, { pointerType: "touch", pointerId: 1 });
+    act(() => vi.advanceTimersByTime(600));
+    expect(screen.getByRole("tooltip").textContent).toContain("짧은 헤어");
+  });
+
   it("도구막대가 지정한 측면 배치를 따르면서 호버·Esc와 설명 연결을 유지한다", () => {
     vi.useFakeTimers();
     renderLayer(<nav data-app-tooltip-preferred-side="right">

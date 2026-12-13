@@ -2,8 +2,10 @@ import { CHARACTER_BODY_LAYER } from "./character-document-body";
 import { mergeAvatarForgeHair } from "../../vrm/studio-vrm-hair-sections";
 import { Euler, Quaternion } from "three";
 
-import { planCharacterSlotApply } from "../../character-shaper/character-shaper-apply-plan";
-import { CHARACTER_SLOT_CATALOG } from "../../character-shaper/character-shaper-catalog";
+import { addCharacterAccessory } from "../../character-shaper/character-accessory-settings";
+import { selectedHandEntry } from "../../character-shaper/character-hand-selection";
+import { characterHairSectionTints, planCharacterSlotApply } from "../../character-shaper/character-shaper-apply-plan";
+import { CHARACTER_SLOT_CATALOG, findCharacterSlotEntry } from "../../character-shaper/character-shaper-catalog";
 import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
 import { projectCharacterShaperDocument } from "../../character-shaper/character-shaper-document-projection";
 import { AVATAR_FORGE_BODY_PRESETS, createAvatarForgeState, sanitizeAvatarForgeState, setAvatarForgeSemanticFaceMorph } from "../../vrm/studio-vrm-avatar-forge";
@@ -128,7 +130,7 @@ export function characterDocumentSnapshot(document: CharacterDocumentV3, profile
     if (slot && item && color) wardrobe[slot] = { ...item, color };
   }
   return { ...snapshot, wardrobe, hairStyle: hair.style, hairBangStyle: hair.bangStyle, hairReplaceOriginal: hair.replaceOriginal,
-    hairBaseColor: hair.baseColor, hairTipColor: hair.tipColor, irisColor: colors.iris ?? null,
+    hairBaseColor: hair.baseColor, hairTipColor: hair.tipColor, hairSectionTints: characterHairSectionTints(hair), irisColor: colors.iris ?? null,
     ...(document.look.eyeHighlight ? { eyeHighlight: document.look.eyeHighlight } : {}),
     activePoseId: document.pose.source === "preset" ? document.pose.poseId : null,
     expressionWeights: document.expression.weights, activeExpressionId: document.expression.activeEntryId,
@@ -136,15 +138,18 @@ export function characterDocumentSnapshot(document: CharacterDocumentV3, profile
 }
 
 export function characterDocumentRecipe(document: CharacterDocumentV3, handSide: CharacterHandSide): CharacterRecipe {
-  const slots = deriveCharacterRecipe(emptySnapshot(handSide)).slots;
+  // 이전 원고나 섞은 표정에는 슬롯 기록이 없을 수 있다. 실제 가중치가 비었을 때만 기본 표정을 표시한다.
+  const slots = deriveCharacterRecipe({
+    ...emptySnapshot(handSide), activeExpressionId: document.expression.activeEntryId, expressionWeights: document.expression.weights,
+  }).slots;
   const single = Object.fromEntries(Object.entries(document.recipe.slots).map(([key, selection]) => [key, selection.entryId]));
-  const selectedHand = document.recipe.handPose[handSide === "both" ? "left" : handSide];
+  const handPoses = Object.fromEntries(Object.entries(document.recipe.handPose).map(([side, selection]) => [side, selection.entryId] as const));
   const poseEntry = document.pose.source === "preset"
     ? CHARACTER_SLOT_CATALOG.entries.find((entry) => entry.apply.kind === "pose" && entry.apply.presetId === document.pose.poseId)
     : undefined;
-  return { version: 1, slots: { ...slots, ...single, pose: poseEntry?.id ?? null, accessory: document.recipe.accessories.map((selection) => selection.entryId), "hand-pose": selectedHand?.entryId ?? null },
+  return { version: 1, slots: { ...slots, ...single, pose: poseEntry?.id ?? null, accessory: document.recipe.accessories.map((selection) => selection.entryId), "hand-pose": selectedHandEntry(handPoses, handSide) },
     colors: { skin: null, hairBase: null, hairTip: null, iris: null, top: null, bottom: null, shoes: null, ...document.look.colors }, handSide,
-    handPoses: Object.fromEntries(Object.entries(document.recipe.handPose).map(([side, selection]) => [side, selection.entryId])) };
+    handPoses };
 }
 
 export function characterDocumentCompatibilityView(document: CharacterDocumentV3): CharacterDocumentV2 {
@@ -186,7 +191,11 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
   // 카탈로그 식별자와 정밀 수치를 기존 selection.overrides에 보존한다.
   const hairSteps = steps.filter((step) => step.kind === "forge-hair");
   const hairSelection = slots.hair ?? document.recipe.slots.hair;
-  if (hairSelection && hairSteps.length) {
+  const restored = hairSteps.find((step) => step.restore === true);
+  if (restored?.selection) {
+    // 원본 머리를 함께 보이는 조합은 호스트에서 카드 식별자를 역산할 수 없다.
+    slots.hair = restored.selection;
+  } else if (hairSelection && hairSteps.length) {
     const hair = sanitizeAvatarForgeState({ ...createAvatarForgeState(), hair: hairSteps.reduce((current, step) => mergeAvatarForgeHair(current, step.hair), characterDocumentHair(document)) }).hair;
     slots.hair = { ...hairSelection, overrides: Object.fromEntries(Object.entries(hair)
       .filter(([key]) => (key !== "baseColor" && key !== "tipColor")
@@ -208,6 +217,7 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
       if (options.pose.poseId !== step.presetId) throw new Error("계산한 포즈와 선택한 프리셋이 달라요.");
       continue;
     }
+    if (step.mirror) throw new Error("좌우 반전 포즈는 현재 VRM 뼈대에서 계산한 결과가 필요해요.");
     if (Object.values(preset.bones).some((bone) => bone?.direction)) {
       throw new Error("방향을 사용하는 포즈는 현재 VRM 뼈대에서 계산한 결과가 필요해요.");
     }
@@ -218,10 +228,27 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
         return [name, [q.x, q.y, q.z, q.w] as const];
       })) };
   }
-  const accessories = document.recipe.accessories.filter((selection) =>
+  let accessories = document.recipe.accessories.filter((selection) =>
     !beforeRecipe.slots.accessory.includes(selection.entryId) || recipe.slots.accessory.includes(selection.entryId));
+  const additions = new Map<CharacterApplyStep, CharacterSlotSelectionV2>();
   for (const selection of projected.recipe.accessories) {
-    if (!accessories.some((item) => item.entryId === selection.entryId)) accessories.push(selection);
+    const index = accessories.findIndex(item => item.entryId === selection.entryId);
+    const apply = findCharacterSlotEntry(selection.entryId)?.apply;
+    const step = steps.findLast(candidate => candidate.kind === "prop-add" && apply?.kind === "prop" && candidate.propId === apply.propId);
+    if (step?.kind === "prop-add" && step.selection) {
+      if (index < 0) accessories.push(step.selection);
+      else accessories[index] = step.selection;
+    } else if (index < 0) {
+      if (step?.kind === "prop-add") additions.set(step, selection);
+      else accessories.push(selection);
+    }
+  }
+  // 새 착용은 카드 나열 순서와 관계없이 마지막 명령을 우선한다. 원고 복원은 원래 부착 위치를 그대로 유지한다.
+  for (const step of steps) {
+    const selection = additions.get(step);
+    if (step.kind !== "prop-add" || !selection) continue;
+    additions.delete(step);
+    accessories = addCharacterAccessory(accessories, selection, step);
   }
   const handPose = { ...document.recipe.handPose };
   for (const side of ["left", "right"] as const) {

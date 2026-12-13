@@ -20,6 +20,7 @@ describe("Studio BG3D shot batch download gate", () => {
     const request = {
       signal: controller.signal,
       isActive: () => true,
+      assertCastCurrent: vi.fn(),
       assertAccess: async () => undefined,
       markDownloadRequested,
       download,
@@ -39,6 +40,7 @@ describe("Studio BG3D shot batch download gate", () => {
     const pending = commitStudioBg3dShotBatchDownload({
       signal: controller.signal,
       isActive: () => true,
+      assertCastCurrent: vi.fn(),
       assertAccess,
       markDownloadRequested: () => mark.promise,
       download,
@@ -63,6 +65,7 @@ describe("Studio BG3D shot batch download gate", () => {
     await expect(commitStudioBg3dShotBatchDownload({
       signal: controller.signal,
       isActive: () => true,
+      assertCastCurrent: vi.fn(),
       assertAccess,
       markDownloadRequested: async () => undefined,
       download,
@@ -75,11 +78,33 @@ describe("Studio BG3D shot batch download gate", () => {
     await commitStudioBg3dShotBatchDownload({
       signal: controller.signal,
       isActive: () => true,
+      assertCastCurrent: vi.fn(),
       assertAccess,
       markDownloadRequested: async () => undefined,
       download,
     });
     expect(assertAccess).toHaveBeenCalledTimes(2);
     expect(download).toHaveBeenCalledOnce();
+  });
+
+  it.each(["기록 중", "권한 확인 직후"])("%s에 배역이 바뀌면 기존 ZIP을 전달하지 않는다", async (when) => {
+    const download = vi.fn();
+    let changed = false;
+    let checks = 0;
+    await expect(commitStudioBg3dShotBatchDownload({
+      signal: new AbortController().signal,
+      isActive: () => true,
+      assertCastCurrent: () => {
+        if (changed) throw new Error("촬영 대상 변경");
+      },
+      assertAccess: async () => {
+        checks += 1;
+        if (checks === 2) queueMicrotask(() => { changed = true; });
+      },
+      markDownloadRequested: async () => { changed = when === "기록 중"; },
+      download,
+    })).rejects.toThrow("촬영 대상 변경");
+    expect(checks).toBe(when === "기록 중" ? 1 : 2);
+    expect(download).not.toHaveBeenCalled();
   });
 });

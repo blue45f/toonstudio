@@ -2,6 +2,10 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
+import {
+  Bone, BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, PerspectiveCamera,
+  Scene, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3,
+} from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CharacterRuntimeThumbnailRecorder, clearCharacterRuntimeThumbnails, useCharacterRuntimeThumbnail } from "./character-runtime-thumbnail-store";
@@ -11,17 +15,25 @@ import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 const capture = vi.hoisted(() => ({
   read: vi.fn(), encode: vi.fn(), acquire: vi.fn(), releaseOperation: vi.fn(),
-  lease: vi.fn(), release: vi.fn(), createUrl: vi.fn(), revokeUrl: vi.fn(),
+  lease: vi.fn(), release: vi.fn(), createUrl: vi.fn(), revokeUrl: vi.fn(), save: vi.fn(),
 }));
+vi.mock("../../character-shaper/studio-character-asset-library", () => ({ saveStudioCharacterPreview: capture.save }));
 vi.mock("../../vrm/studio-vrm-raster-capture", () => ({
   captureStudioVrmRgba: capture.read,
   encodeStudioVrmCapturePngBlob: capture.encode,
 }));
 
 function host(overrides: StudioVrmPoserHost = {}): StudioVrmPoserHost {
+  const root = new Group();
+  const body = new Mesh(new BoxGeometry(0.8, 1.8, 0.36));
+  body.position.y = 0.9;
+  root.add(body);
+  const scene = new Scene();
+  scene.add(root);
   return {
     activeModelId: "model", status: "ready", avatarForgeState: { hair: { length: 0.5 } },
-    captureRef: { current: { gl: {}, scene: {}, camera: {} } },
+    vrm: { scene: root, meta: { metaVersion: "1" } },
+    captureRef: { current: { gl: {}, scene, camera: new PerspectiveCamera() } },
     acquireVrmCaptureOperation: capture.acquire,
     releaseVrmCaptureOperation: capture.releaseOperation,
     acquireVrmCaptureHelperLease: capture.lease,
@@ -37,7 +49,8 @@ async function settleCapture() { await act(async () => { await vi.advanceTimersB
 
 beforeEach(() => {
   vi.useFakeTimers();
-  capture.read.mockReset().mockReturnValue(new Uint8ClampedArray(4));
+  capture.read.mockReset().mockReturnValue(new Uint8ClampedArray(256 * 320 * 4).fill(255));
+  capture.save.mockReset();
   capture.encode.mockReset().mockResolvedValue(new Blob(["png"]));
   capture.acquire.mockReset().mockReturnValue(true);
   capture.releaseOperation.mockReset();
@@ -64,7 +77,7 @@ describe("runtime character thumbnail lifecycle", () => {
     capture.encode.mockReturnValue(pending.promise);
     render(fixture(host()));
     await settleCapture();
-    expect(capture.acquire).toHaveBeenCalledWith("thumbnail");
+    expect(capture.acquire).toHaveBeenCalledExactlyOnceWith("thumbnail", "portrait");
     expect(capture.lease).toHaveBeenCalledWith({ subjectOnly: true });
     expect(capture.release).toHaveBeenCalledOnce();
     expect(capture.releaseOperation).toHaveBeenCalledWith("thumbnail");
@@ -159,33 +172,115 @@ describe("runtime character thumbnail lifecycle", () => {
   });
 
   it("does not reuse a previous model instance's image after reloading the same model ID", async () => {
-    const h = host({ vrm: {} });
+    const h = host();
     const view = render(fixture(h));
     await settleCapture();
-    view.rerender(fixture({ ...h, vrm: {} }));
+    view.rerender(fixture({ ...h, vrm: { ...h.vrm } }));
     expect(screen.getByRole("status").textContent).toBe("empty");
     await settleCapture();
     expect(capture.read).toHaveBeenCalledTimes(2);
   });
 
-  it("rejects camera replacement inside the mutable capture ref during encoding", async () => {
+  it.each(["camera", "detached", "vrm"])("인코딩 중 촬영 대상이 바뀌면 사진을 공개하지 않는다 (%s)", async (change) => {
     const pending = Promise.withResolvers<Blob>();
     capture.encode.mockReturnValueOnce(pending.promise);
     const h = host();
     render(fixture(h));
     await settleCapture();
-    h.captureRef.current.camera = {};
+    if (change === "camera") h.captureRef.current.camera = new PerspectiveCamera();
+    if (change === "detached") h.vrm.scene.removeFromParent();
+    if (change === "vrm") h.vrm = { ...h.vrm };
     await act(async () => { pending.resolve(new Blob(["old-camera"])); await pending.promise; });
     expect(capture.createUrl).not.toHaveBeenCalled();
   });
 
-  it.each([[16 / 9, 320, 180], [9 / 16, 180, 320]])("preserves a %s camera aspect within the thumbnail pixel budget", async (aspect, width, height) => {
-    const camera = { isPerspectiveCamera: true, aspect };
-    render(fixture(host({ captureRef: { current: { gl: {}, scene: {}, camera } } })));
+  it.each([16 / 9, 9 / 16])("편집 카메라 비율 %s와 후면 확대를 유지하고 카드와 내 캐릭터에 정면 전신 한 장을 쓴다", async (aspect) => {
+    const h = host();
+    const { camera, scene } = h.captureRef.current;
+    camera.position.set(0.4, 0.5, -0.2);
+    camera.lookAt(0.4, 0.5, 0);
+    camera.zoom = 4;
+    camera.setViewOffset(900 * aspect, 900, 20, 50, 100, 150);
+    camera.updateMatrixWorld();
+    const before = camera.toJSON();
+    const view = render(<CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId="portrait" />);
     await settleCapture();
-    expect(capture.read).toHaveBeenCalledWith(expect.anything(), expect.anything(), camera, { width, height }, { alpha: 0 });
-    expect(capture.encode).toHaveBeenCalledWith(expect.any(Uint8ClampedArray), { width, height }, { signal: expect.any(AbortSignal) });
-    expect(camera.aspect).toBe(aspect);
+    const portrait: PerspectiveCamera = capture.read.mock.calls[0]![2];
+    expect(portrait).not.toBe(camera);
+    expect(portrait.position.z).toBeGreaterThan(0);
+    expect(portrait.aspect).toBe(256 / 320);
+    expect(portrait.view).toBeNull();
+    expect(portrait.zoom).toBe(1);
+    for (const y of [0, 1.8]) {
+      const point = new Vector3(0, y, 0.18).project(portrait);
+      expect(Math.abs(point.y)).toBeGreaterThan(0.8);
+      expect(Math.abs(point.y)).toBeLessThan(0.9);
+      expect(Math.abs(point.z)).toBeLessThan(1);
+    }
+    expect(camera.toJSON()).toEqual(before);
+    expect(capture.read).toHaveBeenCalledWith(expect.anything(), scene, portrait, { width: 256, height: 320 }, { alpha: 0 });
+    expect(capture.encode).toHaveBeenCalledWith(expect.any(Uint8ClampedArray), { width: 256, height: 320 }, { signal: expect.any(AbortSignal) });
+    expect(capture.save).toHaveBeenCalledWith("portrait", expect.any(Blob), expect.any(Function));
+    camera.position.z = 5;
+    view.rerender(<CharacterRuntimeThumbnailRecorder h={{ ...h }} binding={binding} documentId="portrait" />);
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledOnce();
+  });
+
+  it("돌아선 VRM 0.x의 실제 정면에서 촬영한다", async () => {
+    const h = host();
+    h.vrm.meta.metaVersion = "0";
+    h.vrm.scene.rotation.y = Math.PI / 2;
+    h.vrm.scene.userData.studioVrmBaseRotationY = Math.PI;
+    render(fixture(h));
+    await settleCapture();
+    const camera: PerspectiveCamera = capture.read.mock.calls[0]![2];
+    expect(camera.position.x).toBeLessThan(-1);
+    expect(camera.position.z).toBeCloseTo(0);
+  });
+
+  it("손끝의 스킨 변형을 담고 숨긴 면과 그리기 범위 밖의 정점은 한 번도 읽지 않는다", async () => {
+    const h = host();
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute([0, 1.6, 0, 0.05, 1.6, 0, 0, 1.7, 0, 200, 0, 0, -200, 0, 0], 3));
+    geometry.setAttribute("skinIndex", new Uint16BufferAttribute(new Uint16Array(20), 4));
+    geometry.setAttribute("skinWeight", new Float32BufferAttribute(Array(5).fill([1, 0, 0, 0]).flat(), 4));
+    geometry.setIndex([0, 1, 3, 0, 1, 2, 0, 1, 4]);
+    geometry.setDrawRange(3, 6);
+    geometry.addGroup(0, 6, 0);
+    geometry.addGroup(6, 3, 1);
+    const hand = new SkinnedMesh(geometry, [new MeshBasicMaterial(), new MeshBasicMaterial({ visible: false })]);
+    const bone = new Bone();
+    hand.add(bone);
+    hand.bind(new Skeleton([bone]));
+    bone.position.set(1.15, 0.7, 0.1);
+    const read = vi.spyOn(hand, "getVertexPosition");
+    const hidden = new Mesh(new BoxGeometry(300, 300, 300));
+    hidden.layers.set(2);
+    h.vrm.scene.add(hand, hidden);
+    render(fixture(h));
+    await settleCapture();
+    const camera: PerspectiveCamera = capture.read.mock.calls[0]![2];
+    const tip = new Vector3(1.15, 2.4, 0.1).project(camera);
+    expect(Math.abs(tip.x)).toBeLessThan(0.9);
+    expect(tip.y).toBeGreaterThan(0.7);
+    expect(tip.y).toBeLessThan(0.9);
+    expect(read.mock.calls.map(([index]) => index)).toEqual([0, 1, 2]);
+  });
+
+  it.each(["detached", "hidden", "transparent"])("유효한 전신 이미지가 없으면 기존 대체 그림을 유지한다 (%s)", async (failure) => {
+    const h = host();
+    if (failure === "detached") h.vrm.scene.removeFromParent();
+    if (failure === "hidden") h.vrm.scene.children[0].visible = false;
+    if (failure === "transparent") capture.read.mockReturnValue(new Uint8ClampedArray(256 * 320 * 4));
+    render(fixture(h));
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledTimes(failure === "transparent" ? 1 : 0);
+    const attempts = failure === "detached" ? 0 : 1;
+    expect(capture.release).toHaveBeenCalledTimes(attempts);
+    expect(capture.releaseOperation).toHaveBeenCalledTimes(attempts);
+    expect(capture.encode).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("empty");
   });
 
   it("does not publish an encode that completes after a real unmount", async () => {

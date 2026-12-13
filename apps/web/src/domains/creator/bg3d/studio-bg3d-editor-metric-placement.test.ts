@@ -184,6 +184,17 @@ describe("에디터의 원본 미터 모델 배치", () => {
     expect(THREE.MathUtils.radToDeg(placed.rotation[1])).toBeCloseTo(-15);
   });
 
+  it("바깥쪽 모서리가 한계를 넘으면 배치를 보류하고 장면 안에서 다시 확정할 수 있다", () => {
+    const { bag, replace, history, error } = host();
+    callHost(bag, "commitCustomModelPlacement", { floorPoint: [9999, 0] }, false);
+    expect(error).toHaveBeenCalledWith("위치 또는 배율 범위를 벗어나 배치를 확정하지 않았어요.");
+    expect(replace).not.toHaveBeenCalled();
+    expect(history).not.toHaveBeenCalled();
+    callHost(bag, "commitCustomModelPlacement", { floorPoint: [30, 40] }, false);
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(history).toHaveBeenCalledTimes(1);
+  });
+
   it("미리보기를 취소하면 이어서 확정을 눌러도 정본과 이력을 바꾸지 않는다", () => {
     const { bag, replace, history } = host();
     callHost(bag, "moveCustomModelPlacement", { floorPoint: [7, -4] }, false);

@@ -97,3 +97,11 @@ it("포인터 종류와 관계없이 캐릭터 작업실의 탭과 셰이더 선
   const prefix = css.slice(0, css.indexOf(selector));
   expect(prefix.split("{").length).toBe(prefix.split("}").length);
 });
+
+it("작은 캐릭터 라이브러리는 전체 내용을 한 번에 스크롤하고 검색 입력 높이를 확보한다", () => {
+  const compact = '[data-character-shaper-layout]:not([data-character-shaper-layout="desktop"])';
+  expect(block(`${compact} .character-library`)).toContain("height: auto;");
+  expect(block(`${compact} .character-library__scroll`)).toContain("flex: none;");
+  expect(block(`${compact} .character-library__scroll`)).toContain("overflow: visible;");
+  expect(block(".character-library__search input")).toContain("height: 44px;");
+});

@@ -2,10 +2,12 @@ import * as THREE from "three";
 
 import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
 import { getStudioVrmHeadSurfaceMembership } from "./studio-vrm-head-skin-vertices";
+import { isStudioVrmHairClip } from "./studio-vrm-hair-clips";
+import { HAIR_CLIP_ANCHORS } from "./studio-vrm-prop-anchors";
 import { paintedVrmPropOriginalId, propDefById } from "./studio-vrm-props";
 
 import type { VrmPropFaceSocket } from "./studio-vrm-prop-sockets";
-import type { PropAttachBone, Vec3 } from "./studio-vrm-props";
+import type { PropAttachBone, PropRigV2, Vec3 } from "./studio-vrm-props";
 import type { VRM } from "@pixiv/three-vrm";
 
 function isCustomAttachmentMesh(object: THREE.Object3D): boolean {
@@ -53,6 +55,34 @@ const RIM_SECTORS = 32;
 /** 비녀를 꽂는 뒤통수 높이: 눈높이에서 정수리까지 거리의 비율. 실측과 배치가 같은 값을 쓴다. */
 const REAR_SURFACE_HEIGHT = 0.05;
 const MAX_REAR_DEPTH_RATIO = 1.2;
+const CLIP_HEIGHT_ABOVE_EYES = 0.48;
+const MAX_TEMPLE_RADIUS_RATIO = 1.4;
+
+/** 한 번의 순회로 관자놀이 양쪽의 대각선 띠를 나눠 잰다. 긴 모발 한 가닥이 접점을 밀어내지 않도록 한다. */
+function nativeTempleRadii(points: readonly THREE.Vector3[], eyeY: number, top: number, width: number) {
+  const height = eyeY + (top - eyeY) * CLIP_HEIGHT_ABOVE_EYES;
+  type Band = { near: number[]; adjacent: number[] };
+  const left: Band = { near: [], adjacent: [] };
+  const right: Band = { near: [], adjacent: [] };
+  for (const point of points) {
+    if (point.x === 0 || point.z <= 0) continue;
+    const x = Math.abs(point.x);
+    const dy = Math.abs(point.y - height) / (top - eyeY);
+    const lateral = Math.abs(x - point.z) * Math.SQRT1_2 / width;
+    if (dy > 0.22 || lateral > 0.14) continue;
+    const side = point.x > 0 ? left : right;
+    const band = dy <= 0.15 && lateral <= 0.10 ? side.near : side.adjacent;
+    band.push((x + point.z) * Math.SQRT1_2);
+  }
+  // 관자놀이의 정점이 드문 모델에서만 인접한 표면을 함께 측정한다.
+  function outerRadius({ near, adjacent }: Band) {
+    const radii = near.length >= 6 ? near : near.concat(adjacent);
+    if (near.length === 0 || radii.length < 6) return 0;
+    const radius = quantile(radii, 0.90);
+    return radius > width * 0.16 && radius < top * MAX_TEMPLE_RADIUS_RATIO ? radius : 0;
+  }
+  return { left: outerRadius(left), right: outerRadius(right) };
+}
 
 function nativeBeanieDepth(hair: readonly THREE.Vector3[], crown: number, width: number): number {
   const depths = hair.filter((point) => point.y >= crown * 0.65 && point.y <= crown * 0.78 && Math.abs(point.x) < width * 0.28)
@@ -116,6 +146,8 @@ export function measuredHeadSocketFields(socket: VrmPropFaceSocket | undefined):
   if (!socket?.surfaceMeasured || !Number.isFinite(crown) || crown === undefined || crown <= 0 || crown >= 0.5) return {};
   const validLift = (id: FittedHat, value: number | undefined) =>
     value !== undefined && Number.isFinite(value) && value > 0 && value <= crown * HAT_RIMS[id].maxLiftRatio;
+  const validTemple = (value: number | undefined) =>
+    value !== undefined && Number.isFinite(value) && value > 0.01 && value < crown * MAX_TEMPLE_RADIUS_RATIO;
   return {
     surfaceMeasured: true, surfaceCrownHeight: crown,
     ...(validLift("beret", socket.beretRimLift) ? { beretRimLift: socket.beretRimLift } : {}),
@@ -124,6 +156,8 @@ export function measuredHeadSocketFields(socket: VrmPropFaceSocket | undefined):
       && Math.abs(socket.beanieRimDepth) <= crown * MAX_BEANIE_DEPTH_RATIO ? { beanieRimDepth: socket.beanieRimDepth } : {}),
     ...(socket.rearSurfaceDepth !== undefined && Number.isFinite(socket.rearSurfaceDepth) && socket.rearSurfaceDepth < 0
       && socket.rearSurfaceDepth > -crown * MAX_REAR_DEPTH_RATIO ? { rearSurfaceDepth: socket.rearSurfaceDepth } : {}),
+    ...(validTemple(socket.templeSurfaceRadius) ? { templeSurfaceRadius: socket.templeSurfaceRadius } : {}),
+    ...(validTemple(socket.rightTempleSurfaceRadius) ? { rightTempleSurfaceRadius: socket.rightTempleSurfaceRadius } : {}),
     ...(socket.hairClearanceRequired ? { hairClearanceRequired: true } : {}),
   };
 }
@@ -225,6 +259,10 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
   const beanieRimLift = nativeHairRimLift("beanie", hairPoints, faceSocket, width, Math.abs(worldScale.x));
   const beanieRimDepth = nativeBeanieDepth(hairPoints, top, width);
   const rearSurfaceDepth = nativeRearSurfaceDepth(points, eyeY, top, width);
+  const skinRadii = nativeTempleRadii(skinPoints, eyeY, top, width);
+  const hairRadii = nativeTempleRadii(hairPoints, eyeY, top, width);
+  const templeSurfaceRadius = Math.max(skinRadii.left, hairRadii.left);
+  const rightTempleSurfaceRadius = Math.max(skinRadii.right, hairRadii.right);
   return {
     head: width * Math.abs(worldScale.x),
     eyeDistance: eyeDistance * Math.abs(worldScale.x),
@@ -234,6 +272,8 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
       ...(beretRimLift > 0 ? { beretRimLift } : {}),
       ...(beanieRimLift > 0 ? { beanieRimLift } : {}),
       ...(beanieRimDepth !== 0 ? { beanieRimDepth } : {}),
+      ...(templeSurfaceRadius > 0 ? { templeSurfaceRadius } : {}),
+      ...(rightTempleSurfaceRadius > 0 ? { rightTempleSurfaceRadius } : {}),
       ...(rearSurfaceDepth !== 0 ? { rearSurfaceDepth } : {}),
     },
   };
@@ -241,10 +281,20 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
 
 /** Only the reviewed v5 headwear uses these authored contact profiles; painted revisions inherit the original's. */
 export function studioVrmHeadwearSurfaceSocket(
-  id: string, bone: PropAttachBone, socket: VrmPropFaceSocket,
+  id: string, bone: PropAttachBone, socket: VrmPropFaceSocket, rig?: Pick<PropRigV2, "anchorId" | "mode">,
 ): VrmPropFaceSocket | null {
-  if (bone !== "head" || !socket.surfaceMeasured || !Number.isFinite(socket.surfaceCrownHeight)) return null;
-  const crown = socket.surfaceCrownHeight!;
+  if (bone !== "head") return null;
+  const rightTemple = rig?.anchorId === HAIR_CLIP_ANCHORS.right;
+  const crown = socket.surfaceCrownHeight;
+  if (rig?.mode === "custom" || !socket.surfaceMeasured || crown === undefined || !Number.isFinite(crown)) {
+    // 실측할 수 없는 VRM0에서도 집게가 뒤통수로 가지 않도록 기본 위치를 얼굴 방향으로 돌린다.
+    const fallback = isStudioVrmHairClip(id) && propDefById(id)?.defaultPosition;
+    if (!fallback) return null;
+    const point = new THREE.Vector3(...fallback);
+    if (rightTemple) point.x *= -1;
+    point.applyQuaternion(new THREE.Quaternion(...socket.rotationQuaternion));
+    return { ...socket, position: point.toArray(), source: "fallback" };
+  }
   const facing = new THREE.Quaternion(...socket.rotationQuaternion);
   const face = new THREE.Vector3(...socket.position).applyQuaternion(facing.clone().invert());
   // 머리 본 높이가 모델마다 달라 Tripo 소품은 눈높이에서 정수리까지의 비율로 높이를 잡는다.
@@ -252,6 +302,12 @@ export function studioVrmHeadwearSurfaceSocket(
   const hatDepth = socket.beanieRimDepth ?? 0;
   let position: Vec3;
   let tiltDeg: Vec3 | null = null;
+  if (isStudioVrmHairClip(id)) {
+    const radius = rightTemple ? socket.rightTempleSurfaceRadius : socket.templeSurfaceRadius;
+    const contact = ((radius ?? face.z) - 0.001) * Math.SQRT1_2;
+    const point = new THREE.Vector3(rightTemple ? -contact : contact, aboveEyes(CLIP_HEIGHT_ABOVE_EYES), contact);
+    return { ...socket, position: point.applyQuaternion(facing).toArray() as Vec3 };
+  }
   switch (paintedVrmPropOriginalId(id)) {
     case "cap": position = [0, crown * 0.437, 0]; break;
     case "beret":

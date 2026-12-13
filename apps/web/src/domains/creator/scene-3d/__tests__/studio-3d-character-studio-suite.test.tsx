@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { StudioBg3dShaperCharacterStudioPanel } from "../../bg3d/StudioBg3dShaperCharacterStudioPanel";
@@ -210,7 +210,7 @@ describe("Tooning 3D Studio (TD) & 3D Asset Store Engine", () => {
     expect(templated.characters[0]?.action.presetId).toBe("pose-duel-99");
   });
 
-  it("renders StudioBg3dShaperCharacterStudioPanel with the integrated 3D Studio 5-tab inspector", () => {
+  it("정밀 인스펙터에서 여섯 항목 중 선택한 조작부만 표시한다", () => {
     render(<StudioBg3dShaperCharacterStudioPanel />);
     const disclosure = screen.getByTestId("shaper-character-inspector-disclosure") as HTMLDetailsElement;
     expect(disclosure.open).toBe(false);
@@ -218,15 +218,27 @@ describe("Tooning 3D Studio (TD) & 3D Asset Store Engine", () => {
     fireEvent(disclosure, new Event("toggle"));
 
     expect(screen.getByTestId("tooning-3d-studio-inspector-panel")).toBeTruthy();
-    expect(screen.getByTestId("td-body-21-bones-tab")).toBeTruthy();
+    const sections = within(screen.getByRole("group", { name: "인스펙터 항목" }));
+    expect(sections.getAllByRole("button")).toHaveLength(6);
+    const body = sections.getByRole("button", { name: "체형 21항목", pressed: true });
+    expect(body).toBe(screen.getByTestId("td-body-21-bones-tab"));
 
-    fireEvent.click(screen.getByRole("tab", { name: /비대칭·시선/u }));
-    expect(screen.getByTestId("td-asymmetric-expression-tab")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("tab", { name: /23종 카메라/u }));
-    expect(screen.getByTestId("td-camera-23-presets-tab")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("tab", { name: /3D 소재 스토어/u }));
-    expect(screen.getByTestId("td-3d-asset-store-tab")).toBeTruthy();
+    const select = (name: string) => {
+      const target = sections.getByRole("button", { name, pressed: false });
+      fireEvent.click(target);
+      expect(sections.getAllByRole("button", { pressed: true })).toEqual([target]);
+      return target;
+    };
+    select("스타일");
+    expect(screen.getByRole("combobox", { name: "헤어 모양" })).toBeTruthy();
+    select("포즈·소품");
+    expect(screen.getByRole("combobox", { name: "배치 포즈" })).toBeTruthy();
+    expect(select("비대칭·시선")).toBe(screen.getByTestId("td-asymmetric-expression-tab"));
+    expect(screen.getByRole("checkbox", { name: "좌우 비대칭" })).toBeTruthy();
+    expect(select("23종 카메라")).toBe(screen.getByTestId("td-camera-23-presets-tab"));
+    expect(screen.getByRole("combobox", { name: "샷 크기" })).toBeTruthy();
+    expect(select("도형·배경")).toBe(screen.getByTestId("td-3d-asset-store-tab"));
+    expect(screen.getByRole("combobox", { name: "기본 도형" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "샷 크기" })).toBeNull();
   });
 });

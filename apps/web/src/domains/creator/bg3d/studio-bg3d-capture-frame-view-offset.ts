@@ -56,16 +56,43 @@ function readCaptureCameraWindowState(camera: StudioBg3dCaptureFrameViewCamera) 
   ];
 }
 
+/** 렌더러가 촬영 직전의 화면 구도를 그릴 수 있도록 카메라별로 렌즈 설정만 빌려준다. */
+function displayLens(camera: StudioBg3dCaptureFrameViewCamera) {
+  const { aspect, left, right, top, bottom, view } = camera;
+  return {
+    ...(typeof aspect === "number" ? { aspect } : { left, right, top, bottom }),
+    view: view ? { ...view } : null,
+  };
+}
+
+type DisplayLens = ReturnType<typeof displayLens>;
+const captureWindows = new WeakMap<StudioBg3dCaptureFrameViewCamera, {
+  readonly lens: DisplayLens;
+  readonly matches: () => boolean;
+}>();
+
+export function studioBg3dDisplayLensDuringCapture(camera: StudioBg3dCaptureFrameViewCamera) {
+  const current = captureWindows.get(camera);
+  return current?.matches() ? current.lens : null;
+}
+
 /** GPU 대기 중 같은 카메라가 새 구도로 바뀌면 오래된 프레임으로 덮어쓰지 않는다. */
-function restoreOwnedCaptureWindow(camera: StudioBg3dCaptureFrameViewCamera, restore: () => void): () => void {
+function restoreOwnedCaptureWindow(
+  camera: StudioBg3dCaptureFrameViewCamera,
+  lens: DisplayLens,
+  restore: () => void,
+): () => void {
   const applied = readCaptureCameraWindowState(camera);
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
+  const matches = () => {
     const current = readCaptureCameraWindowState(camera);
-    if (current.length !== applied.length || current.some((value, index) => !Object.is(value, applied[index]))) return;
-    restore();
+    return current.length === applied.length && current.every((value, index) => Object.is(value, applied[index]));
+  };
+  const window = { lens, matches };
+  captureWindows.set(camera, window);
+  return () => {
+    if (captureWindows.get(camera) !== window) return;
+    captureWindows.delete(camera);
+    if (matches()) restore();
   };
 }
 
@@ -149,20 +176,22 @@ export function applyStudioBg3dCaptureFrameViewOffset(
       return () => {};
     }
     if (previousAspect !== null && Math.abs(previousAspect - viewportAspect) > 1e-6) {
+      const lens = displayLens(target);
       target.aspect = viewportAspect;
       target.updateProjectionMatrix();
-      return restoreOwnedCaptureWindow(target, () => {
+      return restoreOwnedCaptureWindow(target, lens, () => {
         target.aspect = previousAspect;
         target.updateProjectionMatrix?.();
       });
     }
     if (previousOrtho !== null && Math.abs(previousOrtho.aspect - viewportAspect) > 1e-6) {
+      const lens = displayLens(target);
       const centerX = (previousOrtho.left + previousOrtho.right) * 0.5;
       const halfWidth = (previousOrtho.top - previousOrtho.bottom) * viewportAspect * 0.5;
       target.left = centerX - halfWidth;
       target.right = centerX + halfWidth;
       target.updateProjectionMatrix();
-      return restoreOwnedCaptureWindow(target, () => {
+      return restoreOwnedCaptureWindow(target, lens, () => {
         target.left = previousOrtho.left;
         target.right = previousOrtho.right;
         target.updateProjectionMatrix?.();
@@ -200,6 +229,7 @@ export function applyStudioBg3dCaptureFrameViewOffset(
       : null,
   });
   if (!offset) return null;
+  const lens = displayLens(target);
   const orthoSynced =
     previousOrtho !== null &&
     viewportAspect !== null &&
@@ -225,7 +255,7 @@ export function applyStudioBg3dCaptureFrameViewOffset(
   } else if (orthoSynced) {
     target.updateProjectionMatrix?.();
   }
-  return restoreOwnedCaptureWindow(target, () => {
+  return restoreOwnedCaptureWindow(target, lens, () => {
     if (orthoSynced && previousOrtho) {
       target.left = previousOrtho.left;
       target.right = previousOrtho.right;

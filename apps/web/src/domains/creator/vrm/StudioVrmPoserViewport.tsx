@@ -1,10 +1,7 @@
 /** 포저와 캐릭터 셰이퍼가 함께 쓰는 3D 뷰포트다. */
 import { createStudio3dPointerEvents } from "../scene-3d/studio-3d-pointer-events";
 import { CharacterShaperOrbitControls } from "../character-shaper/CharacterShaperOrbitControls";
-import {
-  Canvas,
-  useFrame,
-} from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import {
   AlertTriangle,
   Maximize2,
@@ -36,12 +33,8 @@ import { cx } from "./studio-vrm-poser-helpers";
 import { SCENE_PROPS, SceneProp3D } from "./studio-vrm-procedural-scene-props";
 import { WARDROBE_SLOTS } from "./studio-vrm-wardrobe";
 import { VrmActor } from "./StudioVrmActor";
-import {
-  StudioVrmAvatarForge,
-} from "./StudioVrmAvatarForge";
-import {
-  StudioVrmBroadcastPreviewBridge,
-} from "./StudioVrmBroadcastPreview";
+import { StudioVrmAvatarForge } from "./StudioVrmAvatarForge";
+import { StudioVrmBroadcastPreviewBridge } from "./StudioVrmBroadcastPreview";
 import { StudioVrmGroundShadow } from "./StudioVrmGroundShadow";
 import { StudioVrmGripContactRefine } from "./StudioVrmGripContactRefine";
 import {
@@ -128,10 +121,13 @@ function StudioVrmPoseBalanceBridge({ vrm, onReport }: {
   return null;
 }
 
-export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
+export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseId, stillPreview = false }: {
   h: StudioVrmPoserHost;
   /** Shaper supplies accessible chrome and uses the available panel instead of a nested portrait. */
   presentation?: "poser" | "shaper";
+  framingPoseId?: string;
+  /** 실제 캐릭터 작업실에서만 켠다. 연결 컷을 위한 숨은 렌더러는 기존 배율을 쓴다. */
+  stillPreview?: boolean;
 }) {
   const {
     viewportInstructionsId,
@@ -249,10 +245,13 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
   const idleGripPoseId = idleAnimation || ikConstraints.some((constraint: StudioVrmIkConstraint) => constraint.enabled) ? undefined : h.activePoseId;
   const gripIntent = useStudioVrmGripIntent(vrm, vrmPropItems, effectivePropRigMetrics, lockedPoseBones, gripDisabled ? undefined : idleGripPoseId, proportionRigRevision);
   const captureActive = Boolean(isCapturing || isThumbnailCapturing || isSharingPose || broadcastPreviewActive);
-  const viewportBudget = useStudioVrmViewportBudget(broadcastViewportHostRef, captureActive);
+  const canRefine = stillPreview && presentation === "shaper" && status === "ready" && Boolean(vrm)
+    && vrmFrameLoop === "demand" && !texturePaintModeSelected && !h.webcamLoading
+    && !h.vrmLowQualityMode && !h.vrmContextLost && !h.vrmCanvasRecoveryGeneration;
+  const viewportBudget = useStudioVrmViewportBudget(broadcastViewportHostRef, captureActive, canRefine);
   const effectiveDpr = broadcastPreviewActive ? broadcastCanvasDpr : h.vrmLowQualityMode ? Math.min(1, viewportBudget.dpr) : viewportBudget.dpr;
-  // GPU 품질 등급은 세션 중 바뀌지 않는다(모듈 캐시). low(소프트웨어 렌더링 등)에서는
-  // MSAA가 특히 비싸서 끄고, DPR 하향은 viewportBudget이 함께 적용한다.
+  const canvasDpr = captureActive ? effectiveDpr : viewportBudget.stillDpr ?? Math.min(1.5, effectiveDpr);
+  // 소프트웨어 렌더러에서는 비용이 큰 MSAA를 계속 끄고 정지 화면의 픽셀 예산만 조절한다.
   const gpuTier = getStudioVrmQualityTier();
   const frameless = broadcastPreviewActive || presentation === "shaper";
   // 해부학 한계 근접 판정(표시 전용) — 관절 한계가 켜져 있을 때만 계산해 핸들 경고로 전달한다.
@@ -391,7 +390,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                   key={h.vrmCanvasRecoveryGeneration ?? 0}
                   camera={{ fov: activeCamera.fov, position: new THREE.Vector3(...activeCamera.position), near: 0.1, far: 20 }}
                   className="h-full w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-                  dpr={captureActive ? effectiveDpr : Math.min(1.5, effectiveDpr)}
+                  dpr={canvasDpr}
                   shadows="percentage"
                   frameloop={viewportBudget.visible || captureActive ? vrmFrameLoop : "never"}
                   gl={{ alpha: true, antialias: !h.vrmLowQualityMode && gpuTier !== "low", powerPreference: h.vrmLowQualityMode ? "low-power" : "high-performance" }}
@@ -400,7 +399,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                     gl.setClearColor(0x000000, 0); gl.setClearAlpha(0);
                   }}
                 >
-                  <StudioVrmCanvasSizeSync dpr={captureActive ? effectiveDpr : Math.min(1.5, effectiveDpr)} paused={captureActive} />
+                  <StudioVrmCanvasSizeSync dpr={canvasDpr} paused={captureActive} />
                   <CaptureBridge onCaptureUpdate={onCaptureUpdate} onContextLostChange={h.setVrmContextLost} />
                   {broadcastPreviewReceipt ? (
                     <StudioVrmBroadcastPreviewBridge
@@ -418,8 +417,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                   />
                   <CameraDirector
                     presetId={activeCameraId}
-                    resetNonce={viewResetNonce}
-                    vrm={vrm}
+                    poseId={presentation === "shaper" ? framingPoseId : undefined}
+                    resetNonce={viewResetNonce} vrm={vrm} viewportApiRef={h.viewportApiRef}
                     interactionLocked={viewportCameraInteractionLocked || broadcastPreviewActive}
                   />
                   <ViewportController onReady={handleViewportReady} vrm={vrm} presetId={activeCameraId} cutCameraRef={h.cutCameraRef} />
@@ -620,6 +619,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                     maxDistance={5.2}
                     target={[activeCamera.target[0], activeCamera.target[1], activeCamera.target[2]]}
                     onStart={() => setViewportHinted(true)}
+                    onChange={viewportBudget.onCameraChange}
                   />
                 </Canvas>
 

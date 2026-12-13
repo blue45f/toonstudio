@@ -1,14 +1,21 @@
 import { useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { parseAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { createStudioVrmAvatarForgeFaceController } from "../vrm/studio-vrm-avatar-forge-face-controller";
 import { parseCostumeState } from "../vrm/studio-vrm-costume";
 import {
   applyStudioVrmCostumeState,
+  isStudioVrmCostumeStateApplied,
   type StudioVrmCostumeMeshEntry,
 } from "../vrm/studio-vrm-costume-runtime";
+import {
+  areStudioVrmLinkedExpressionsApplied,
+  needsStudioVrmLinkedForgeCheck,
+} from "../vrm/studio-vrm-linked-appearance-check";
 import { inspectStudioVrmGarmentFit } from "../vrm/studio-vrm-garment-fit";
+import { isStudioVrmLinkedHandProp } from "../vrm/studio-vrm-linked-appearance-projection-plan";
+import { createStudioVrmLinkedWornPropCheck } from "../vrm/studio-vrm-linked-appearance-prop-check";
 import {
   applyStudioVrmLinkedAppearanceReadinessReceipt,
   type StudioVrmLinkedAppearanceReadinessReceipt,
@@ -40,6 +47,7 @@ import type {
 } from "./studio-bg3d-shared-vrm-runtime";
 import type { StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
 import type { VRM } from "@pixiv/three-vrm";
+import type { Object3D } from "three";
 
 type ProjectionStatus = "loading" | "ready" | "unavailable";
 
@@ -51,6 +59,7 @@ interface AttachmentRegistryEntry {
 interface AttachmentRegistry {
   readonly wardrobe: Map<string, AttachmentRegistryEntry>;
   readonly props: Map<string, AttachmentRegistryEntry>;
+  readonly mounts: Map<string, { follower: Object3D | null; check: (() => boolean) | null }>;
 }
 
 interface BaseProjectionState {
@@ -105,7 +114,9 @@ function applyProjectionCostume({
   costumeMeshes,
   wardrobeState,
   includeProjectedWardrobe,
+  costumeCheckRef,
 }: {
+  costumeCheckRef?: RefObject<(() => boolean) | null>;
   source: StudioShared3dCharacterSource;
   costumeMeshes: StudioVrmCostumeMeshEntry[];
   wardrobeState: WardrobeState;
@@ -118,15 +129,15 @@ function applyProjectionCostume({
       && projection.wardrobe.status === "supported"
       ? projection.wardrobe.autoHideOriginal
       : false;
-    applyStudioVrmCostumeState(
-      costumeMeshes,
-      mergeWardrobeCostumeVisibility(
-        authoredCostume,
-        includeProjectedWardrobe ? wardrobeState : {},
-        costumeMeshes,
-        autoHideOriginal,
-      ),
+    const effective = mergeWardrobeCostumeVisibility(
+      authoredCostume, includeProjectedWardrobe ? wardrobeState : {}, costumeMeshes, autoHideOriginal,
     );
+    applyStudioVrmCostumeState(costumeMeshes, effective);
+    if (costumeCheckRef) {
+      const edited = effective.hidden.length > 0 || Object.keys(effective.recolor).length > 0
+        || Object.keys(effective.regions ?? {}).length > 0;
+      costumeCheckRef.current = edited ? () => isStudioVrmCostumeStateApplied(costumeMeshes, effective) : null;
+    }
     return true;
   } catch {
     return false;
@@ -148,6 +159,7 @@ function StudioBg3dSharedVrmReadinessGate({
   baseProjectionRef,
   attachmentFailureRef,
   onAttachmentsReady,
+  verifyAppearance,
   onStatus,
 }: {
   vrm: VRM;
@@ -159,6 +171,7 @@ function StudioBg3dSharedVrmReadinessGate({
   baseProjectionRef: RefObject<BaseProjectionState>;
   attachmentFailureRef: RefObject<AttachmentFailureSignal | null>;
   onAttachmentsReady: () => boolean;
+  verifyAppearance: () => boolean;
   onStatus: (status: ProjectionStatus) => void;
 }) {
   const invalidate = useThree((state) => state.invalidate);
@@ -317,28 +330,24 @@ function StudioBg3dSharedVrmReadinessGate({
       current = readinessStateRef.current!;
     }
 
-    // A ready generation remains monitored. A later detach/unavailable transition must revoke
-    // capture authority instead of leaving an old ready receipt permanently trusted.
-    if (settledRef.current === "ready") return;
-
-    if (!attachmentsActivatedRef.current) {
-      try {
+    // 최초 적용과 다음 프레임, 준비 완료 뒤에도 같은 배우의 외형이 유지되어야 한다.
+    try {
+      if (!attachmentsActivatedRef.current) {
         if (!onAttachmentsReady()) {
-          failRuntime(
-            "appearance-activation-unavailable",
-            "The projected appearance could not be activated.",
-          );
+          failRuntime("appearance-activation-unavailable", "의상과 소품을 적용하지 못했어요.");
           return;
         }
         attachmentsActivatedRef.current = true;
-      } catch {
-        failRuntime(
-          "appearance-activation-unavailable",
-          "The projected appearance could not be activated.",
-        );
+      }
+      if (!verifyAppearance()) {
+        failRuntime("appearance-activation-unavailable", "원고의 표정이나 외형을 화면과 일치시킬 수 없어요.");
         return;
       }
+    } catch {
+      failRuntime("appearance-activation-unavailable", "원고 캐릭터의 적용 상태를 확인하지 못했어요.");
+      return;
     }
+    if (settledRef.current === "ready") return;
 
     if (current.commitFrame === null) {
       const snapshot = applyReceipt({
@@ -376,7 +385,7 @@ function StudioBg3dSharedVrmReadinessGate({
 }
 
 /**
- * Projects the exact wardrobe and hand-prop subset admitted by the pure compatibility plan.
+ * 원고의 의상·착용물·손 소품을 같은 준비 세대에서 함께 투영한다.
  * The base VRM remains source-authoritative; procedural attachments are runtime-only children.
  */
 export function StudioBg3dSharedVrmAppearanceRuntime({
@@ -401,6 +410,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
   const registryRef = useRef<AttachmentRegistry>({
     wardrobe: new Map(),
     props: new Map(),
+    mounts: new Map(),
   });
   const baseProjectionRef = useRef<BaseProjectionState>({
     identityKey,
@@ -416,12 +426,24 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
   const [prepared, setPrepared] = useState<StudioBg3dLinkedVrmPreparedState | null>(null);
   const [attachmentsQuarantined, setAttachmentsQuarantined] = useState(false);
   const [faceController] = useState(createStudioVrmAvatarForgeFaceController);
-  const forgeState = parseAvatarForgeState(source.scene.appearance.avatarForge);
+  const forgeCheckRef = useRef<(() => boolean) | null>(null);
+  const costumeCheckRef = useRef<(() => boolean) | null>(null);
+  const forgeState = useMemo(() => parseAvatarForgeState(source.scene.appearance.avatarForge), [source.scene.appearance.avatarForge]);
+  const checkForge = needsStudioVrmLinkedForgeCheck(forgeState);
 
-  useEffect(() => () => {
-    faceController.dispose();
-  }, [faceController]);
+  function verifyAppearance(): boolean {
+    if (projection.handProps.status === "supported") {
+      for (const prop of projection.handProps.props) {
+        if (!isStudioVrmLinkedHandProp(prop) && registryRef.current.mounts.get(prop.uid)?.check?.() !== true) return false;
+      }
+    }
+    return (!checkForge || forgeCheckRef.current?.() === true)
+      && (costumeCheckRef.current?.() ?? true)
+      && areStudioVrmLinkedExpressionsApplied(vrm, source.scene.expressions);
+  }
 
+  // 머리 본의 배율은 StudioVrmAvatarForge의 레이아웃 정리에서 복원한다.
+  // 같은 상태로 효과가 다시 연결될 수 있어 여기서 컨트롤러를 영구 종료하면 안 된다.
   useLayoutEffect(() => {
     onStatusRef.current = onStatus;
   }, [onStatus]);
@@ -438,7 +460,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
     activePreparedIdentityRef.current = null;
     activatedAppearanceIdentityRef.current = null;
     attachmentFailureRef.current = null;
-    registryRef.current = { wardrobe: new Map(), props: new Map() };
+    registryRef.current = { wardrobe: new Map(), props: new Map(), mounts: new Map() };
     baseProjectionRef.current = {
       identityKey,
       preparedIdentityKey: null,
@@ -539,9 +561,45 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
   const effectivePropRigMetrics = useMemo(() => basePropMetrics
     ? scaleVrmPropRigMetrics(basePropMetrics, bodyScale)
     : null, [basePropMetrics, bodyScale]);
-  const heldProps = useMemo(() => effectivePropRigMetrics && projection.handProps.status === "supported"
-    ? resolveStudioVrmHeldPropContacts(projection.handProps.props.map(prop => prop.instance), effectivePropRigMetrics)
-    : [], [effectivePropRigMetrics, projection.handProps]);
+  const attachedProps = useMemo(() => {
+    if (!effectivePropRigMetrics || projection.handProps.status !== "supported") return [];
+    const { props } = projection.handProps;
+    const hands = props.filter(isStudioVrmLinkedHandProp).map(prop => prop.instance);
+    if (!hands.length) return props.map(prop => prop.instance);
+    const held = resolveStudioVrmHeldPropContacts(hands, effectivePropRigMetrics);
+    if (hands.length === props.length) return held;
+    const contacts = new Map(held.map(item => [item.uid, item]));
+    return props.map(prop => contacts.get(prop.uid) ?? prop.instance);
+  }, [effectivePropRigMetrics, projection.handProps]);
+
+  const handleProjectionMount = useCallback((uid: string, object: Object3D, follower: Object3D | null) => {
+    if (!preparedIdentityKey || activePreparedIdentityRef.current !== preparedIdentityKey || !effectivePropRigMetrics) return;
+    const branch = sourceRef.current.compatibility.appearanceProjection.handProps;
+    const prop = branch.status === "supported" && branch.props.find(candidate => candidate.uid === uid);
+    if (!prop) return;
+    // 스마트 부착물은 VRM의 형제이므로 모델을 숨길 때 별도로 함께 가린다.
+    if (follower) follower.visible = vrm.scene.visible;
+    const mounts = registryRef.current.mounts;
+    let check: (() => boolean) | null = null;
+    if (!isStudioVrmLinkedHandProp(prop)) {
+      try {
+        check = createStudioVrmLinkedWornPropCheck({
+          vrm, instance: prop.instance, object, follower, metrics: effectivePropRigMetrics,
+        });
+      } catch {
+        // 잘못된 메시도 같은 준비 실패 경로로 보내고 재질·에셋 임대 정리를 보장한다.
+        check = () => false;
+      }
+    }
+    const mount = { follower, check };
+    mounts.set(uid, mount);
+    invalidate();
+    return () => {
+      if (mounts.get(uid) !== mount) return;
+      mounts.delete(uid);
+      if (follower) follower.visible = false;
+    };
+  }, [effectivePropRigMetrics, invalidate, preparedIdentityKey, vrm]);
 
   function handleAttachmentsReady(): boolean {
     if (
@@ -553,6 +611,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
       costumeMeshes,
       wardrobeState: fullySupported ? wardrobeStateFromSource(source) : {},
       includeProjectedWardrobe: true,
+      costumeCheckRef,
     })) return false;
     activatedAppearanceIdentityRef.current = preparedIdentityKey;
     invalidate();
@@ -565,6 +624,9 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
       || activePreparedIdentityRef.current !== preparedIdentityKey
     ) return;
     vrm.scene.visible = status === "ready";
+    for (const { follower } of registryRef.current.mounts.values()) {
+      if (follower) follower.visible = vrm.scene.visible;
+    }
     if (status === "loading" || status === "unavailable") {
       if (
         activatedAppearanceIdentityRef.current !== preparedIdentityKey
@@ -588,11 +650,11 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
     onStatusRef.current(identityKey, status);
   }
 
-  function handlePropAttachmentStatus(
+  const handlePropAttachmentStatus = useCallback((
     uid: string,
     propId: string,
     status: StudioVrmProjectionAttachmentStatus,
-  ) {
+  ) => {
     if (
       !preparedIdentityKey
       || activePreparedIdentityRef.current !== preparedIdentityKey
@@ -611,7 +673,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
       };
     }
     invalidate();
-  }
+  }, [identityKey, invalidate, preparedIdentityKey]);
 
   function handleWardrobeAttachmentStatus(
     slot: WardrobeSlot,
@@ -645,7 +707,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
         && fullySupported
         && !attachmentsQuarantined
         && projection.handProps.status === "supported"
-        ? heldProps.map((instance) => (
+        ? attachedProps.map((instance) => (
             <StudioVrmPropAttachment
               key={`${preparedForIdentity.preparedIdentityKey}:${instance.uid}`}
               vrm={vrm}
@@ -653,6 +715,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
               metrics={effectivePropRigMetrics}
               rigRevision={preparedForIdentity.rigRevision}
               onAttachmentStatus={handlePropAttachmentStatus}
+              onProjectionMount={handleProjectionMount}
             />
           ))
         : null}
@@ -685,6 +748,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
           state={forgeState}
           rigRevision={preparedForIdentity.rigRevision}
           faceController={faceController}
+          projectionCheckRef={checkForge ? forgeCheckRef : undefined}
         />
       ) : null}
       {preparedForIdentity ? (
@@ -699,6 +763,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
           baseProjectionRef={baseProjectionRef}
           attachmentFailureRef={attachmentFailureRef}
           onAttachmentsReady={handleAttachmentsReady}
+          verifyAppearance={verifyAppearance}
           onStatus={handleProjectionStatus}
         />
       ) : null}

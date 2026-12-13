@@ -15,6 +15,8 @@ import {
   PRIMITIVE_DEFS,
   type BgPrimitiveKind,
 } from "./studio-background-3d-metadata";
+import { isCurrentStudioVrmPropSelectable } from "./vrm/studio-vrm-prop-quality-policy";
+import { getStudioVrmHairClip } from "./vrm/studio-vrm-hair-clips";
 import { isAiGeneratedVrmPropId } from "./vrm/studio-vrm-prop-assets";
 import {
   PROP_CATEGORY_LABELS,
@@ -239,9 +241,10 @@ function buildCatalog(): readonly StudioObjectInsertItem[] {
   const props = VRM_PROPS.map((prop) => {
     const family = PROP_FAMILY[prop.category];
     const assetUrl = prop.geometrySource.kind === "gltf" ? prop.geometrySource.url : undefined;
-    const thumbnailUrl = assetUrl?.startsWith("/assets/3d/refined-v8/")
+    const clip = getStudioVrmHairClip(prop.id);
+    const thumbnailUrl = clip?.thumbnailUrl ?? (assetUrl?.startsWith("/assets/3d/refined-v8/")
       ? `/assets/3d/refined-v8/thumbnails/${assetUrl.slice("/assets/3d/refined-v8/".length, -".glb".length)}.png`
-      : undefined;
+      : undefined);
     return Object.freeze({
       id: `obj-prop-${prop.id}`,
       kind: "vrm-prop" as const,
@@ -252,6 +255,7 @@ function buildCatalog(): readonly StudioObjectInsertItem[] {
       keywords: Object.freeze([
         prop.id,
         prop.label,
+        ...(clip ? [clip.labelEn, ...clip.keywords] : []),
         prop.category,
         PROP_CATEGORY_LABELS[prop.category],
         "소품",
@@ -435,10 +439,14 @@ function registeredObjectInsertItems(): readonly StudioObjectInsertItem[] {
   return cachedCatalog;
 }
 
+function isSelectableInsertItem(item: StudioObjectInsertItem): boolean {
+  return item.kind !== "vrm-prop" || isCurrentStudioVrmPropSelectable(item.sourceId);
+}
+
 let manuscriptCatalog: readonly StudioObjectInsertItem[] | null = null;
 
 export function listStudioObjectInsertItems(): readonly StudioObjectInsertItem[] {
-  manuscriptCatalog ??= Object.freeze(registeredObjectInsertItems().filter((item) => !item.blockout));
+  manuscriptCatalog ??= Object.freeze(registeredObjectInsertItems().filter((item) => !item.blockout && isSelectableInsertItem(item)));
   return manuscriptCatalog;
 }
 
@@ -493,7 +501,7 @@ export function filterStudioObjectInsertItems(input: {
   );
   const out: StudioObjectInsertItem[] = [];
   const candidates = /kenney|blockout|블록아웃/u.test(normalized)
-    ? registeredObjectInsertItems()
+    ? registeredObjectInsertItems().filter(isSelectableInsertItem)
     : listStudioObjectInsertItems();
   for (const item of candidates) {
     if (family && item.family !== family) continue;

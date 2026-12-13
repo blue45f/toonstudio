@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { readStudioVrmPoserImplementationSource } from "./studio-vrm-poser-implementation-source";
+import { readStudioVrmInsertFrameSource, readStudioVrmPoserImplementationSource } from "./studio-vrm-poser-implementation-source";
 
 const poser = readStudioVrmPoserImplementationSource();
+const { handler: insert, bindings } = readStudioVrmInsertFrameSource();
 // 2026-08-21 의도적 변경: 모델 로딩·라이브러리 파일 처리(beginModelLoad/loadModelFrom*/
 // handleFileChange/handleDeleteEntry 등)가 StudioVrmPoser.tsx에서
 // use-studio-vrm-model-loading.ts(포저가 소유하는 훅)로 분리됐다. 마커만 새 모듈로
@@ -88,10 +89,26 @@ describe("Avatar Forge v4 product integration boundary", () => {
     expect(poser).toContain("새 체형 편집으로 전환");
   });
 
+  it("원고 삽입·연결 컷 갱신·배경 이동이 같은 캡처 검사를 거친다", () => {
+    const linkedCut = readFileSync(new URL("../character-shaper/use-linked-cut-capture.ts", import.meta.url), "utf8");
+    const character = readFileSync(new URL("../character-shaper/StudioCharacterShaper.tsx", import.meta.url), "utf8");
+    expect(poser).toContain("useStudioVrmPoserRuntimeE(h);");
+    expect(poser).toContain("onClick={handleInsert}");
+    expect(bindings).toMatch(/handleInsert:\s*\(\)\s*=>\s*\{\s*void handleInsertFrame\(\);\s*\}/u);
+    expect(linkedCut).toContain("h.handleLinkedCutInsert({ source: scene, pixels })");
+    expect(bindings).toContain("handleLinkedCutInsert: handleInsertFrame,");
+    const place = section(character, "h.handleInsertForBackground((src: string) => {", "})");
+    expect(character).toMatch(/const stageCast = cast && !destination \? groundSeatedStageLead\(cast, h\.vrm\?\.scene\) : undefined;\s*return h\.handleInsertForBackground/u);
+    expect(place).toContain("if (stageCast) onOpenBackground(src, undefined, stageCast);");
+    expect(place).toContain("else onOpenBackground(src, destination);");
+    expect(bindings).toMatch(/handleInsertForBackground:.*=> handleInsertFrame\(undefined, onAccepted\)/u);
+  });
+
   it("fails capture closed on stale or unrecoverable proportion authority", () => {
-    const insert = section(poser, "function handleInsert()", "if (!open) return null;");
     const forgeChange = section(poser, "function handleAvatarForgeChange(", "const onCaptureUpdate");
     expect(insert).toContain('proportionRigStatus === "reload-required"');
+    expect(insert).toContain('proportionRigStatus !== "ready" || !proportionRigReceiptRef.current');
+    expect(insert).toContain("if (!avatarForgeFaceCaptureIsReady())");
     expect(insert).toContain("proportionRigReceiptRef.current === captureProportionRigReceipt");
     expect(poser).toContain("proportionRigCaptureIsReady");
     expect(poser).toContain("proportionMetrics={proportionRigReceipt?.metrics ?? null}");
@@ -130,8 +147,6 @@ describe("Avatar Forge v4 product integration boundary", () => {
       "async function handleSharePoseToServer()",
       "// Effect Event so the dispose runs on true unmount only.",
     );
-    const insert = section(poser, "function handleInsert()", "if (!open) return null;");
-
     expect(poser).toContain(
       "const viewportCameraInteractionLocked =\n    isCapturing || isSharingPose || isThumbnailCapturing;",
     );
@@ -142,7 +157,22 @@ describe("Avatar Forge v4 product integration boundary", () => {
     expect(insert).toContain("if (webcamActive || idleAnimation) {");
     expect(insert).toContain("&& !webcamActiveRef.current");
     expect(insert).toContain("&& !idleAnimationRef.current");
+    expect(insert).toContain("const resumeOrbit = viewportApiRef.current?.pauseOrbit?.();");
+    expect(insert).toContain('captureController.signal.addEventListener("abort", resumeOrbit, { once: true })');
+    expect(insert).toContain("if (!captureController.signal.aborted) resumeOrbit?.();");
+    expect(insert).toContain("captureRef.current.camera === viewportCamera");
+    expect(insert).toContain("readVrmCaptureCameraIdentity() === captureCameraIdentity");
     expect(poser).toContain("|| (!isSharingPose && (");
+  });
+
+  it("원고에 기록할 프레임과 픽셀을 같은 카메라 비율로 캡처한다", () => {
+    const size = section(insert, "const editableFrame =", "const bakedPose =");
+    expect(size).toContain("readEditableCutFrame(h.initialScene, h.initialDataUrl)");
+    expect(size).toContain("vrmInsertCaptureSize(gl.domElement, frame ?? editableFrame)");
+    const render = section(insert, "const sceneDocument = createCurrentSceneDocument(", "const baseDataUrl =");
+    expect(render).toMatch(/createCurrentSceneDocument\(\s*displayWidth,\s*displayHeight,\s*surfacePaint,/u);
+    expect(render).toContain("const camera = resolveVrmCaptureCameraForFrame(viewportCamera, sceneDocument, frame, editableFrame)");
+    expect(render).toContain("captureStudioVrmRgba(gl, scene, camera, { width, height }");
   });
 
   it("refuses a saved non-neutral silhouette when the model has no proportion runtime", () => {
@@ -189,8 +219,6 @@ describe("Avatar Forge v4 product integration boundary", () => {
       "useEffect(() => {\n    if (\n      !open\n      || status !== \"ready\"",
       "function initializeProportionRigRuntime(",
     );
-    const insert = section(poser, "function handleInsert()", "if (!open) return null;");
-
     expect(poser).toContain("const captureOperationRef = useRef<");
     expect(share).toContain('acquireVrmCaptureOperation("share")');
     expect(share).toContain('releaseVrmCaptureOperation("share")');
@@ -198,6 +226,27 @@ describe("Avatar Forge v4 product integration boundary", () => {
     expect(thumbnail).toContain('releaseVrmCaptureOperation("thumbnail")');
     expect(insert).toContain('acquireVrmCaptureOperation("insert")');
     expect(insert).toContain('releaseVrmCaptureOperation("insert")');
+    const owner = section(poser, "const acquireVrmCaptureOperation =", "const readVrmCaptureCameraIdentity =");
+    expect(owner).toMatch(/if \(captureOperationRef\.current !== null\) return false;\s*captureOperationRef\.current = operation;/u);
+    expect(owner).toContain('camera === "viewport" || operation === "insert" || operation === "share"');
+    expect(owner.indexOf("detailView?.restore()")).toBeGreaterThan(owner.indexOf("captureOperationRef.current = operation;"));
+    expect(owner).toContain("if (captureOperationRef.current === operation)");
+    expect(section(insert, 'if (!acquireVrmCaptureOperation("insert"))', "const captureVisualAuthority =")).toContain("return;");
+  });
+
+  it("원고가 한 번 수락한 PNG만 캡처 잠금을 푼 다음 배경으로 넘긴다", () => {
+    expect(insert.match(/\bonInsert\s*\(/gu)).toHaveLength(1);
+    const commit = section(insert, "const accepted = await onInsert(", "} catch (caughtError: unknown)");
+    expect(commit).toContain("pngDataUrl: fullDataUrl");
+    expect(commit).toContain("scene: sceneDocument");
+    expect(commit).toMatch(/if \(!ownsCapture\(\) \|\| vrmRef\.current !== currentVrm\) \{\s*return;/u);
+    expect(commit).toMatch(/if \(accepted === false\) \{\s*throw new Error\([^}]+\}\s*inserted = fullDataUrl;/u);
+    const release = section(insert, "} finally {", "if (inserted && ownsCapture())");
+    expect(release).toContain("releaseCaptureMutationLocks();");
+    expect(release).toContain('releaseVrmCaptureOperation("insert");');
+    expect(release).toContain("setIsCapturing(false);");
+    expect(insert.match(/afterInsert\?\.\(inserted\)/gu)).toHaveLength(1);
+    expect(insert).toMatch(/if \(inserted && ownsCapture\(\)\) \{[^}]*onClose\(\);\s*afterInsert\?\.\(inserted\);/u);
   });
 
   it("starts a newly selected model from identity scene scale instead of inheriting legacy scale", () => {

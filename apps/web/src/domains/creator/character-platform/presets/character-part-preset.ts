@@ -328,7 +328,9 @@ function validateSelection(value: unknown): value is CharacterSlotSelectionV2 {
     && isString(value.entryId)
     && isString(value.entryVersion)
     && isString(value.providerId)
-    && isString(value.catalogRevision);
+    && isString(value.catalogRevision)
+    && (value.overrides === undefined || (isRecord(value.overrides)
+      && Object.values(value.overrides).every((item) => typeof item === "string" || typeof item === "boolean" || isFiniteNumber(item))));
 }
 
 function isPresetThumbnail(value: unknown): value is string {

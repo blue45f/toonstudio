@@ -25,6 +25,8 @@ import {
   type ViewportApi,
 } from "./StudioVrmPoserTypes";
 
+import { createStudioVrmDetailCamera } from "./studio-vrm-detail-camera";
+
 import type { StudioVrmCameraSettings } from "./studio-vrm-scene-document";
 import type { VRM } from "@pixiv/three-vrm";
 
@@ -44,7 +46,9 @@ export function ViewportController({ onReady, vrm, presetId, cutCameraRef }: {
   const invalidate = useThree((s) => s.invalidate);
 
   useEffect(() => {
+    const detailView = createStudioVrmDetailCamera(camera, controls, vrm, invalidate);
     const api: ViewportApi = {
+      detailView,
       pauseOrbit: () => pauseStudioVrmCaptureOrbit(controls),
       zoomBy: (factor: number) => {
         const target = controls?.target ?? new THREE.Vector3(0, 1, 0);
@@ -58,21 +62,9 @@ export function ViewportController({ onReady, vrm, presetId, cutCameraRef }: {
         controls?.update?.();
         invalidate();
       },
-      readCamera: () => {
-        if (!(camera instanceof THREE.PerspectiveCamera)) return null;
-        const target = controls?.target?.clone()
-          ?? camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()));
-        return {
-          projection: "perspective",
-          position: [camera.position.x, camera.position.y, camera.position.z],
-          target: [target.x, target.y, target.z],
-          up: [camera.up.x, camera.up.y, camera.up.z],
-          fovDegrees: camera.fov,
-          near: camera.near,
-          far: camera.far,
-        };
-      },
+      readCamera: detailView.readCamera,
       restoreCamera: (settings: StudioVrmCameraSettings, options?: StudioVrmCameraRestoreOptions) => {
+        detailView.restore();
         restorePerspectiveCamera(camera, controls, settings, invalidate, options);
       },
     };
@@ -91,6 +83,7 @@ export function ViewportController({ onReady, vrm, presetId, cutCameraRef }: {
     }
     onReady(api);
     return () => {
+      detailView.dispose();
       if (shot && cutCameraRef.current === shot && shot.read === api.readCamera) {
         shot.settings = api.readCamera() ?? shot.settings;
         delete shot.read;

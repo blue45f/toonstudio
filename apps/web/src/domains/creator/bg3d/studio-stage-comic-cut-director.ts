@@ -7,7 +7,6 @@
 
 import {
   resolveStageHumanoidJointMap,
-  stageEulerDegreesToQuaternion,
   type StageJointDescriptorLike,
 } from "./studio-stage-pose-presets";
 
@@ -44,7 +43,7 @@ export interface ComicPanelBeatPreset {
   readonly labelKo: string;
   readonly labelEn: string;
   readonly badgeKo: string;
-  readonly cameraPresetId: "front" | "quarter" | "side" | "top";
+  readonly cameraPresetId: "front" | "overShoulder" | "low" | "side" | "top";
   readonly fovDegrees: number;
   readonly twoPointPerspective: boolean;
   readonly gazeTargetMode: "camera" | "partner" | "forward";
@@ -68,7 +67,7 @@ export const STUDIO_STAGE_COMIC_PANEL_BEATS: readonly ComicPanelBeatPreset[] = O
     labelKo: "어깨너머 대화 컷 (OTS)",
     labelEn: "Over-The-Shoulder",
     badgeKo: "2인 대화 정석",
-    cameraPresetId: "quarter",
+    cameraPresetId: "overShoulder",
     fovDegrees: 36,
     twoPointPerspective: true,
     gazeTargetMode: "partner",
@@ -79,7 +78,7 @@ export const STUDIO_STAGE_COMIC_PANEL_BEATS: readonly ComicPanelBeatPreset[] = O
     labelKo: "로우앵글 위압·등장",
     labelEn: "Low-Angle Reveal",
     badgeKo: "클라이맥스",
-    cameraPresetId: "quarter",
+    cameraPresetId: "low",
     fovDegrees: 54,
     twoPointPerspective: false,
     gazeTargetMode: "camera",
@@ -145,14 +144,12 @@ export function solveCharacterGazeTrackingAngles(input: {
   const dz = input.targetWorld[2] - input.actorHeadWorld[2];
   const horizontalDist = Math.hypot(dx, dz);
 
-  if (horizontalDist < 1e-4) {
+  if (horizontalDist < 1e-4 || ![horizontalDist, dy, input.actorYawRadians].every(Number.isFinite)) {
     return { neckYawDeg: 0, neckPitchDeg: 0, headYawDeg: 0, headPitchDeg: 0 };
   }
 
-  const worldYawRad = Math.atan2(dx, dz);
-  let deltaYawRad = worldYawRad - input.actorYawRadians;
-  while (deltaYawRad > Math.PI) deltaYawRad -= Math.PI * 2;
-  while (deltaYawRad < -Math.PI) deltaYawRad += Math.PI * 2;
+  const offset = Math.atan2(dx, dz) - input.actorYawRadians;
+  const deltaYawRad = Math.atan2(Math.sin(offset), Math.cos(offset));
 
   const totalYawDeg = clamp((deltaYawRad * 180) / Math.PI, -82, 82);
   const totalPitchDeg = clamp((-Math.atan2(dy, horizontalDist) * 180) / Math.PI, -42, 42);
@@ -165,6 +162,20 @@ export function solveCharacterGazeTrackingAngles(input: {
   };
 }
 
+// 옆을 보며 고개를 숙일 때도 시선이 상대의 눈에 닿도록 좌우 회전 뒤에 상하 회전을 적용한다.
+// 목의 기울기는 머리 좌표에서 먼저 되돌린다. X(-목) · Y(좌우) · X(목 + 상하) 순서다.
+function gazeRotation(yaw: number, pitch: number, neckPitch = 0): readonly [number, number, number, number] {
+  const halfYaw = yaw * Math.PI / 360;
+  const halfPitch = pitch * Math.PI / 360;
+  const tilt = halfPitch + neckPitch * Math.PI / 180;
+  return [
+    Math.cos(halfYaw) * Math.sin(halfPitch),
+    Math.sin(halfYaw) * Math.cos(tilt),
+    -Math.sin(halfYaw) * Math.sin(tilt),
+    Math.cos(halfYaw) * Math.cos(halfPitch),
+  ];
+}
+
 export function buildCharacterGazeJointOverrides(
   joints: readonly StageJointDescriptorLike[],
   gaze: GazeTrackingAngles,
@@ -173,16 +184,21 @@ export function buildCharacterGazeJointOverrides(
   const overrides: { jointKey: string; rotation: readonly [number, number, number, number] }[] = [];
   const neck = slotMap.get("neck");
   const head = slotMap.get("head");
+  // 한 관절만 있는 리그도 작은 움직임은 목표까지 돌리고, 큰 회전은 해당 관절의 한계에서 멈춘다.
+  const yaw = gaze.neckYawDeg + gaze.headYawDeg;
+  const pitch = gaze.neckPitchDeg + gaze.headPitchDeg;
   if (neck) {
     overrides.push({
       jointKey: neck.key,
-      rotation: stageEulerDegreesToQuaternion(gaze.neckPitchDeg, gaze.neckYawDeg, 0),
+      rotation: head ? gazeRotation(gaze.neckYawDeg, gaze.neckPitchDeg)
+        : gazeRotation(clamp(yaw, -29, 29), clamp(pitch, -15, 15)),
     });
   }
   if (head) {
     overrides.push({
       jointKey: head.key,
-      rotation: stageEulerDegreesToQuaternion(gaze.headPitchDeg, gaze.headYawDeg, 0),
+      rotation: neck ? gazeRotation(gaze.headYawDeg, gaze.headPitchDeg, gaze.neckPitchDeg)
+        : gazeRotation(clamp(yaw, -53, 53), clamp(pitch, -27, 27)),
     });
   }
   return overrides;

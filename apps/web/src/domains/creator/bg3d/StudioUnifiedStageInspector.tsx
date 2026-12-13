@@ -21,51 +21,47 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 
 import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS } from "../contracts/studio-bg3d-six-pass-settings";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+import { StudioStageCharacterCapture } from "./StudioStageCharacterCapture";
 import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
 import { StudioBg3dActionFooter } from "./StudioBg3dActionFooter";
 import { useStudioBg3dWebglContextState } from "./useStudioBg3dWebglContextState";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { readStorySceneCues } from "../scene-3d/story-scene-cues";
-import {
-  placeCharacterShaperHandoffOnBg3dHost,
-  readPendingCharacterShaperHandoff,
-  type Bg3dCharacterHandoffSnapshot,
-} from "./studio-bg3d-character-handoff";
-import {
-  fetchStudioBg3dEssentialGlbAsFile,
-  findStudioBg3dEssentialAsset,
-} from "./studio-bg3d-essential-pose-prop-catalog";
+import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
 import { StudioUnifiedStageBuildSection } from "./StudioUnifiedStageBuildSection";
 import { StudioUnifiedStageInkSection, StudioUnifiedStageShotSection } from "./StudioUnifiedStageCameraAndInkSections";
+import { useStageDialoguePair } from "./useStageDialoguePair";
 import { StudioUnifiedStageCastSection } from "./StudioUnifiedStageCastSection";
 import { StudioUnifiedStageRigAndCroquisSection } from "./StudioUnifiedStageRigAndCroquisSection";
 import {
   STAGE_NAV_ITEMS,
   type StudioUnifiedStageInspectorProps,
 } from "./studio-unified-stage-inspector-types";
-import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { isStudioStageCastModel, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import {
   applySelectedCharacterHeightMeters,
   arrangeCharactersFaceToFaceOnHost,
+  turnStageDialoguePairOnHost,
   spawnDialogueDuoOnHost,
+  importStageActors,
   spawnStageActorOnHost,
 } from "./studio-stage-actor-spawner";
+import { applyStagePose, editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
+import { quaternionToEulerDegrees } from "./studio-bg3d-editor-derivations";
 import {
-  buildStageExpressionMorphWeights,
   buildStagePoseJointOverrides,
   resolveStageHumanoidJointMap,
   stageEulerDegreesToQuaternion,
   type StageHumanoidBoneSlot,
   type StageJointDescriptorLike,
   type StudioStageActingPosePreset,
-  type StudioStageExpressionPreset,
 } from "./studio-stage-pose-presets";
 import {
   applyUnifiedSceneLayoutAction,
@@ -80,6 +76,7 @@ export type { StudioUnifiedStageInspectorProps };
 export function StudioUnifiedStageInspector({
   h,
   activeStage,
+  initialFullTabsOpen = false,
   onSelectStage,
   wallCutawayConfig,
   onToggleWallCutaway,
@@ -88,6 +85,7 @@ export function StudioUnifiedStageInspector({
   onBakeToManuscriptCut,
 }: StudioUnifiedStageInspectorProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
+  const dialoguePair = useStageDialoguePair(h);
   const webglContextState = useStudioBg3dWebglContextState();
   const controlIdPrefix = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -95,32 +93,33 @@ export function StudioUnifiedStageInspector({
   const [spawningActorId, setSpawningActorId] = useState<string | null>(null);
   const [castTab, setCastTab] = useState<"vrm" | "mannequin">("vrm");
   const [characterSubMode, setCharacterSubMode] = useState<"arrange" | "pose">("pose");
-  const [selectedBoneSlot, setSelectedBoneSlot] = useState<StageHumanoidBoneSlot>("head");
-  const [activePosePresetId, setActivePosePresetId] = useState<string | null>(null);
-  const [activeExpressionId, setActiveExpressionId] = useState<string>("neutral");
+  const [preferredBoneSlot, setSelectedBoneSlot] = useState<StageHumanoidBoneSlot>("head");
   const [heightDraftCm, setHeightDraftCm] = useState<number>(170);
   const [stageNotice, setStageNotice] = useState<string | null>(null);
-  const [proFullTabsOpen, setProFullTabsOpen] = useState(() => activeStage === "shot" && Boolean(readStorySceneCues()));
-  const [socketBindings, setSocketBindings] = useState<Readonly<Record<string, UnifiedSceneSocketBinding>>>({});
-  const [pendingHandoff, setPendingHandoff] = useState<Bg3dCharacterHandoffSnapshot | null>(() => readPendingCharacterShaperHandoff());
-
-  const sceneGraphTree = useMemo(
-    () => buildUnifiedSceneGraphTree(h, socketBindings),
-    [h, socketBindings],
+  const [fullTabsStage, setFullTabsStage] = useState(() =>
+    initialFullTabsOpen || (activeStage === "shot" && Boolean(readStorySceneCues())) ? activeStage : null,
   );
+  if (fullTabsStage !== null && fullTabsStage !== activeStage) setFullTabsStage(null);
+  const [socketBindings, setSocketBindings] = useState<Readonly<Record<string, UnifiedSceneSocketBinding>>>({});
 
-  useEffect(() => {
-    if (activeStage === "pose") {
-      setPendingHandoff(readPendingCharacterShaperHandoff());
-    }
-  }, [activeStage]);
+  // 에디터 호스트가 같은 객체의 최신 선택과 로딩 상태를 노출할 수 있다.
+  const sceneGraphTree = buildUnifiedSceneGraphTree(h, socketBindings);
+  const socketProps = sceneGraphTree.propIds.flatMap(id => {
+    const prop = sceneGraphTree.nodes[id];
+    return prop?.meshyAssetId && !prop.locked && prop.visible !== false ? [prop] : [];
+  });
+  // 소품이 숨겨지거나 잠겨도 배역과의 연결은 유지된다.
+  const attachedActorIds = sceneGraphTree.propIds.flatMap(id => {
+    const binding = sceneGraphTree.nodes[id]?.socketBinding;
+    return binding ? [binding.actorId] : [];
+  });
 
   const primitives = h.primitives ?? [];
   const rawCustomModels = h.customModels;
   const customModels = useMemo(() => rawCustomModels ?? [], [rawCustomModels]);
   const sharedCharacters = h.sharedCharacters ?? [];
   const selectedIds: ReadonlySet<string> = h.selectedIds ?? new Set();
-  const selectedCustomModel = h.selectedCustomModel ?? null;
+  const selectedCustomModel = editableStageCharacter(h);
   const selectedPrimitive = h.selectedPrimitive ?? null;
   const selectedSharedCharacter = h.effectiveSelectedSharedCharacter ?? null;
   const rawSelectedModelJoints = h.selectedModelJoints;
@@ -150,24 +149,20 @@ export function StudioUnifiedStageInspector({
     [selectedModelJoints],
   );
 
+  const selectedBoneSlot = humanoidSlotMap.has(preferredBoneSlot)
+    ? preferredBoneSlot : humanoidSlotMap.keys().next().value ?? "head";
+
   const sceneCastModels = useMemo(
-    () =>
-      customModels.filter((model) => {
-        const cls = model.modelId ? classifications.get(model.modelId) : undefined;
-        if (cls === "character" || cls === "creature") return true;
-        return /루미|에리카|로버트|시온|로즈|오리온|인형|포즈|캐릭터|vrm|pose|character|avatar/iu.test(
-          model.name ?? "",
-        );
-      }),
-    [classifications, customModels],
+    () => customModels.filter(model => model.id === selectedCustomModel?.id || isStudioStageCastModel(model, classifications)),
+    [classifications, customModels, selectedCustomModel?.id],
   );
 
   const totalCastCount = sceneCastModels.length + sharedCharacters.length;
   const hasAnySelection = selectedIds.size > 0 || Boolean(selectedSharedCharacter);
   const selectedLabel = selectedSharedCharacter
     ? `${selectedSharedCharacter.label} (${bt("원고 연결 캐릭터", "Linked VRM")})`
-    : selectedCustomModel
-      ? `${selectedCustomModel.name || bt("3D 모델", "3D Model")}${
+    : h.selectedCustomModel
+      ? `${h.selectedCustomModel.name || bt("3D 모델", "3D Model")}${
           selectedModelJoints.length > 0
             ? ` · ${bt(`관절 ${selectedModelJoints.length}개`, `${selectedModelJoints.length} joints`)}`
             : ""
@@ -208,36 +203,66 @@ export function StudioUnifiedStageInspector({
     }
   };
 
+  const handleAddModels: AddWebtoonModels = async (label, models) => {
+    if (busy) return;
+    setSpawningActorId(label);
+    setStageNotice(null);
+    try {
+      if (!await importStageActors(h, models)) {
+        setStageNotice(bt("장면을 불러오지 못했어요. 연결 상태와 저장 공간을 확인해 주세요.", "Check your connection and storage, then try again."));
+        return;
+      }
+      if (models[0]?.replaceInstanceId) {
+        setStageNotice(bt(`선택한 항목을 ‘${label}’ 배경으로 바꿨어요.`, `Replaced the selected item with “${label}”.`));
+        return;
+      }
+      const hasCast = models.some(model => model.entry.kind === "rigged-character");
+      if (hasCast) onSelectStage("pose");
+      setStageNotice(bt(
+        `‘${label}’ 배치 완료 · 추가한 모델 ${models.length}개를 각각 선택해 움직일 수 있어요.`,
+        `Added “${label}”. You can select and move each model individually.`,
+      ));
+    } catch {
+      setStageNotice(bt("모델을 불러오지 못했어요. 장면을 확인한 뒤 다시 시도해 주세요.", "Couldn’t load the models. Check the scene and try again."));
+    } finally {
+      setSpawningActorId(null);
+    }
+  };
+
   const handleSpawnDuo = async () => {
     if (busy) return;
     setSpawningActorId("duo");
     setStageNotice(null);
     try {
-      const ok = await spawnDialogueDuoOnHost(h);
-      if (ok) {
+      if (await spawnDialogueDuoOnHost(h)) {
         setStageNotice(
           bt(
             "대화 투샷 2인 캐릭터를 1.3m 간격으로 마주 보게 배치했어요.",
             "Spawned two characters facing each other at 1.3m dialogue distance.",
           ),
         );
+      } else {
+        setStageNotice(bt("두 인물을 함께 불러오지 못했어요. 저장 공간과 연결 상태를 확인해 주세요.", "Couldn’t add the pair. Check storage and your connection."));
       }
+    } catch {
+      setStageNotice(bt("두 인물의 모델을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", "Couldn’t load the character files. Try again in a moment."));
     } finally {
       setSpawningActorId(null);
     }
   };
 
-  const handleFaceEachOther = () => {
-    const res = applyUnifiedSceneLayoutAction(h, "face-each-other", socketBindings);
-    if (res.ok) {
-      setStageNotice(bt("두 캐릭터가 1.3m 간격으로 자연스럽게 마주 보도록 정렬했어요.", res.summaryEn));
-      return;
-    }
-    const aligned = arrangeCharactersFaceToFaceOnHost(h, 1.3);
+  const handleFaceEachOther = (mode: "align" | "inPlace") => {
+    if (busy || h.physicsInteractionLocked || h.isTransforming || !dialoguePair.keys) return;
+    const aligned = mode === "inPlace"
+      ? turnStageDialoguePairOnHost(h, dialoguePair.keys)
+      : arrangeCharactersFaceToFaceOnHost(h, 1.3, dialoguePair.keys);
+    if (aligned) dialoguePair.remember();
     setStageNotice(
       aligned
-        ? bt("두 캐릭터가 1.3m 간격으로 자연스럽게 마주 보도록 정렬했어요.", "Aligned two characters face-to-face at 1.3m.")
-        : bt("마주 보게 정렬하려면 공간에 최소 2명의 캐릭터가 있어야 해요.", "Place at least 2 characters in the stage first."),
+        ? mode === "inPlace"
+          ? bt("두 인물이 제자리에서 서로를 향해 몸을 돌렸어요.", "Both characters turned to face each other in place.")
+          : bt("두 캐릭터가 1.3m 간격으로 자연스럽게 마주 보도록 정렬했어요.", "Aligned two characters face-to-face at 1.3m.")
+        : bt("정렬하지 못했어요. 두 인물의 위치와 잠금을 확인한 뒤 다시 시도해 주세요.", "Couldn’t align the pair. Check positions and locks, then try again."),
     );
   };
 
@@ -246,14 +271,16 @@ export function StudioUnifiedStageInspector({
     setStageNotice(bt(res.summaryKo, res.summaryEn));
   };
 
-  const handleAttachMeshySocket = (meshyPropId: string) => {
-    const targetActorId = selectedCustomModel?.id ?? sceneGraphTree.characterIds[0] ?? "";
-    const res = bindMeshyPropToCharacterSocket(h, meshyPropId, targetActorId);
-    if (res.ok && res.binding) {
-      const propModel = (h.customModels ?? []).find((m) => m.modelId === meshyPropId) ?? { id: meshyPropId };
-      setSocketBindings((prev) => ({ ...prev, [propModel.id]: res.binding! }));
+  const handleAttachMeshySocket = (propModelId: string) => {
+    const prop = sceneGraphTree.nodes[propModelId];
+    const actorId = selectedCustomModel?.id;
+    if (!actorId || !prop?.meshyAssetId) {
+      setStageNotice(bt("인물과 소품을 다시 선택해 주세요.", "Select the character and prop again."));
+      return;
     }
-    setStageNotice(res.summaryKo);
+    const res = bindMeshyPropToCharacterSocket(h, prop.meshyAssetId, actorId, undefined, prop.id);
+    if (res.ok) setSocketBindings(prev => ({ ...prev, [res.propModelId]: res.binding }));
+    setStageNotice(bt(res.summaryKo, res.summaryEn));
   };
 
   const handleUploadFiles = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -286,8 +313,10 @@ export function StudioUnifiedStageInspector({
       );
       return;
     }
-    h.updateCustomModelPose(selectedCustomModel.id, () => ({ joints: overrides }));
-    setActivePosePresetId(preset.id);
+    if (busy || !applyStagePose(h, selectedCustomModel.id, stageBodyPosePatch(selectedModelJoints, overrides))) {
+      setStageNotice(bt("포즈가 바뀌지 않았어요. 현재 값과 잠금을 확인해 주세요.", "Pose unchanged. Check the current value and lock."));
+      return;
+    }
     setStageNotice(
       bt(`“${preset.labelKo}” 연기 포즈를 적용했어요.`, `Applied "${preset.labelEn}" pose.`),
     );
@@ -295,41 +324,11 @@ export function StudioUnifiedStageInspector({
 
   const handleResetPose = () => {
     if (!selectedCustomModel || typeof h.updateCustomModelPose !== "function") return;
-    h.updateCustomModelPose(selectedCustomModel.id, () => ({ joints: [] }));
-    setActivePosePresetId(null);
-    setStageNotice(bt("캐릭터 관절 포즈를 기본 상태로 되돌렸어요.", "Reset character pose to rest state."));
-  };
-
-  const handlePlaceHandedOffCharacter = async () => {
-    if (busy || !pendingHandoff) return;
-    setSpawningActorId("shaper-handoff");
-    setStageNotice(null);
-    try {
-      const neutralPose = findStudioBg3dEssentialAsset("pose-neutral-3d");
-      await placeCharacterShaperHandoffOnBg3dHost({
-        importMarketplaceModelFiles: h.importMarketplaceModelFiles,
-        addPrimitive: (kind) => {
-          h.addPrimitive?.(kind);
-        },
-        applyWebtoonAtmospherePreset: h.applyWebtoonAtmospherePreset,
-        setLineArtPreview: (enabled) => h.setLineArtPreview?.(enabled),
-        loadPoseFile: () => (neutralPose ? fetchStudioBg3dEssentialGlbAsFile(neutralPose) : Promise.resolve(null)),
-        pendingHandoff,
-        onApplyHeightMeters: (meters) => {
-          applySelectedCharacterHeightMeters(h, meters);
-        },
-      });
-      setHeightDraftCm(Math.round(pendingHandoff.metricHeightMeters * 100));
-      setStageNotice(
-        bt(
-          `“${pendingHandoff.labelKo}” 캐릭터를 3D 무대 바닥에 배치했어요 (${pendingHandoff.metricHeightMeters.toFixed(2)}m · ${pendingHandoff.headRatio.toFixed(1)}등신).`,
-          `Placed "${pendingHandoff.labelKo}" on stage (${pendingHandoff.metricHeightMeters.toFixed(2)}m).`,
-        ),
-      );
-      setPendingHandoff(null);
-    } finally {
-      setSpawningActorId(null);
+    if (busy || !applyStagePose(h, selectedCustomModel.id, () => ({ joints: [] }))) {
+      setStageNotice(bt("초기화할 포즈가 없거나 인물이 잠겨 있어요.", "There is no pose to reset or the character is locked."));
+      return;
     }
+    setStageNotice(bt("캐릭터 관절 포즈를 기본 상태로 되돌렸어요.", "Reset character pose to rest state."));
   };
 
   const handleSelectBoneSlot = (slot: StageHumanoidBoneSlot) => {
@@ -340,7 +339,9 @@ export function StudioUnifiedStageInspector({
     }
   };
 
-  const activeJointEuler: readonly [number, number, number] = h.selectedPoseEulerDegrees ?? [0, 0, 0];
+  const selectedKey = humanoidSlotMap.get(selectedBoneSlot)?.key;
+  const rotation = selectedCustomModel?.pose?.joints.find(item => item.jointKey === selectedKey)?.rotationOffset;
+  const activeJointEuler: readonly [number, number, number] = rotation ? quaternionToEulerDegrees(rotation) : [0, 0, 0];
 
   const handleChangeSelectedJointAngle = (axis: 0 | 1 | 2, nextDeg: number) => {
     if (!selectedCustomModel) return;
@@ -355,22 +356,10 @@ export function StudioUnifiedStageInspector({
     if (typeof h.setPoseJointSelection === "function") {
       h.setPoseJointSelection({ modelId: selectedCustomModel.id, key: matched.key });
     }
-    if (typeof h.updateCustomModelPose === "function") {
-      h.updateCustomModelPose(selectedCustomModel.id, (current) => {
-        const rest = (current?.joints ?? []).filter((item) => item.jointKey !== matched.key);
-        return {
-          ...current,
-          joints: [...rest, { jointKey: matched.key, rotation: quat }],
-        };
-      });
-    }
-  };
-
-  const handleApplyExpression = (preset: StudioStageExpressionPreset) => {
-    if (!selectedCustomModel || typeof h.updateCustomModelMorph !== "function") return;
-    const weights = buildStageExpressionMorphWeights(selectedModelMorphTargets, preset);
-    h.updateCustomModelMorph(selectedCustomModel.id, () => ({ weights }));
-    setActiveExpressionId(preset.id);
+    if (busy || !applyStagePose(h, selectedCustomModel.id, current => ({
+      ...current,
+      joints: [...current.joints.filter(item => item.jointKey !== matched.key), { jointKey: matched.key, rotation: quat }],
+    }))) setStageNotice(bt("이 관절의 각도가 바뀌지 않았어요.", "This joint angle was not changed."));
   };
 
   const handleApplyHeightCm = (cm: number) => {
@@ -383,7 +372,7 @@ export function StudioUnifiedStageInspector({
   const twoPointActive = Boolean(h.twoPointPerspectiveActive);
   const lineWidthPx = typeof h.ltLineSettings?.widthPx === "number" ? h.ltLineSettings.widthPx : 1.4;
 
-  if (proFullTabsOpen) {
+  if (fullTabsStage === activeStage) {
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-panel">
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-raised/60 px-3.5 py-2">
@@ -393,7 +382,7 @@ export function StudioUnifiedStageInspector({
           <button
             type="button"
             data-testid="unified-stage-return-streamlined-btn"
-            onClick={() => setProFullTabsOpen(false)}
+            onClick={() => setFullTabsStage(null)}
             className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent [word-break:keep-all]"
           >
             {bt("통합 간편 인스펙터로 돌아가기", "Back to Unified Inspector")}
@@ -581,11 +570,17 @@ export function StudioUnifiedStageInspector({
         {/* ==================== STAGE 1: 공간·배치 ==================== */}
         {activeStage === "build" ? (
           <>
+            {h.importMarketplaceModelFiles && (
+              <div className="grid gap-4 border-b border-line px-3.5 py-3">
+                <StudioWebtoonStageLibrary h={h} busy={busy} goal="background" onAdd={handleAddModels} />
+                <StudioWebtoonStageLibrary h={h} busy={busy} goal="props" onAdd={handleAddModels} />
+              </div>
+            )}
             <details data-testid="unified-scene-graph-drawer" className="border-b border-line bg-card/60">
               <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-xs font-bold text-fg hover:bg-raised/60 [word-break:keep-all]">
                 <span>{bt("통합 3D 씬 그래프 · 원클릭 공간 정렬", "Unified 3D Scene Graph · Auto Layout")}</span>
                 <span className="tabular-nums text-xs font-semibold text-accent">
-                  {bt(`배경 ${sceneGraphTree.environmentIds.length} · 인물 ${sceneGraphTree.characterIds.length} · 소품 ${sceneGraphTree.propIds.length}/${sceneGraphTree.meshyPropCatalogCount}`, `Env ${sceneGraphTree.environmentIds.length} · Cast ${sceneGraphTree.characterIds.length} · Prop ${sceneGraphTree.propIds.length}/${sceneGraphTree.meshyPropCatalogCount}`)}
+                  {bt(`배경 ${sceneGraphTree.environmentIds.length} · 인물 ${sceneGraphTree.characterIds.length} · 소품 ${sceneGraphTree.propIds.length}`, `Env ${sceneGraphTree.environmentIds.length} · Cast ${sceneGraphTree.characterIds.length} · Prop ${sceneGraphTree.propIds.length}`)}
                 </span>
               </summary>
               <div className="space-y-2 border-t border-line px-3.5 py-2.5">
@@ -603,7 +598,7 @@ export function StudioUnifiedStageInspector({
                   ))}
                 </div>
                 <p data-testid="unified-scene-graph-overlap" className="text-xs tabular-nums text-fg-3">
-                  {bt(`현재 바운딩 겹침 ${sceneGraphTree.overlapCount}건 · 소켓 연동 ${Object.keys(socketBindings).length}건`, `Overlaps: ${sceneGraphTree.overlapCount} · Sockets: ${Object.keys(socketBindings).length}`)}
+                  {bt(`겹칠 수 있는 배치 ${sceneGraphTree.overlapCount}건 · 연결한 소품 ${attachedActorIds.length}개`, `Potential overlaps ${sceneGraphTree.overlapCount} · Linked props ${attachedActorIds.length}`)}
                 </p>
               </div>
             </details>
@@ -620,18 +615,14 @@ export function StudioUnifiedStageInspector({
         {/* ==================== STAGE 2: 캐릭터·포즈 ==================== */}
         {activeStage === "pose" ? (
           <>
-            {pendingHandoff ? (
-              <div className="px-3.5 pt-3.5">
-                <Bg3dCharacterHandoffNotice
-                  pendingHandoff={pendingHandoff}
-                  busy={busy}
-                  onPlace={() => {
-                    void handlePlaceHandedOffCharacter();
-                  }}
-                />
-              </div>
-            ) : null}
+            <div className="px-3.5">
+              <Bg3dCharacterHandoffNotice busy={busy} />
+              <StudioStageCharacterCapture h={h} busy={busy} />
+              <StudioWebtoonStageLibrary h={h} busy={busy} goal="character" onAdd={handleAddModels} />
+            </div>
             <StudioUnifiedStageCastSection
+            key={selectedCustomModel?.id}
+            dialoguePair={dialoguePair}
             h={h}
             busy={busy}
             controlIdPrefix={controlIdPrefix}
@@ -649,24 +640,25 @@ export function StudioUnifiedStageInspector({
             onCharacterSubModeChange={setCharacterSubMode}
             heightDraftCm={heightDraftCm}
             onApplyHeightCm={handleApplyHeightCm}
-            activePosePresetId={activePosePresetId}
             onApplyActingPose={handleApplyActingPose}
             onResetPose={handleResetPose}
             selectedBoneSlot={selectedBoneSlot}
             onSelectBoneSlot={handleSelectBoneSlot}
             onChangeJointAngle={handleChangeSelectedJointAngle}
-            activeExpressionId={activeExpressionId}
-            onApplyExpression={handleApplyExpression}
             castTab={castTab}
             onCastTabChange={setCastTab}
             onSpawnDuo={() => void handleSpawnDuo()}
             onFaceEachOther={handleFaceEachOther}
             onOpenFilePicker={() => fileInputRef.current?.click()}
             onSpawnCatalogEntry={(entry) => void handleSpawnCatalogEntry(entry)}
+            socketProps={socketProps}
+            attachedActorIds={attachedActorIds}
             onAttachMeshySocket={handleAttachMeshySocket}
+            onChooseProps={() => onSelectStage("build")}
             onNotice={(msg) => setStageNotice(msg)}
           />
           <StudioUnifiedStageRigAndCroquisSection
+            key={`rig-${selectedCustomModel?.id ?? ""}`}
             h={h}
             busy={busy}
             onNotice={(msg) => setStageNotice(msg)}
@@ -678,7 +670,7 @@ export function StudioUnifiedStageInspector({
         {activeStage === "shot" ? (
           <StudioUnifiedStageShotSection
             h={h}
-            sceneCastModels={sceneCastModels}
+            dialoguePair={dialoguePair}
             busy={busy}
             currentFov={currentFov}
             twoPointActive={twoPointActive}
@@ -711,7 +703,7 @@ export function StudioUnifiedStageInspector({
               else if (activeStage === "pose") h.handlePanelTabChange?.("shapes");
               else if (activeStage === "shot") h.handlePanelTabChange?.("view");
               else h.handlePanelTabChange?.("lt");
-              setProFullTabsOpen(true);
+              setFullTabsStage(activeStage);
             }}
             className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:bg-raised hover:text-fg [word-break:keep-all]"
           >

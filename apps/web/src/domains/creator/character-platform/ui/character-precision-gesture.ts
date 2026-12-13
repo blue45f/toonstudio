@@ -1,16 +1,18 @@
 import type { CharacterApplyStep } from "../../character-shaper/character-shaper-contract";
 import type { CharacterShaperPrecisionGesture } from "../../character-shaper/character-shaper-ui-contract";
-import type { CharacterAuthoringAuthority } from "../application/character-authoring-authority";
+import type { CharacterAuthoringAuthority, CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
 import type { CharacterDocumentV3 } from "../document/character-document-v3";
 
 /** 동일한 드래그만 자기 후보를 갱신한다. 문서 교체나 외부 취소 후 늦게 온 이벤트는 무시한다. */
 export function startCharacterPrecisionGesture<T = CharacterApplyStep>(
   authority: CharacterAuthoringAuthority, id: string, label: string,
-  plan: (base: CharacterDocumentV3, step: T) => CharacterDocumentV3,
+  plan: (base: CharacterDocumentV3, step: T) => CharacterDocumentV3
+    | { readonly document: CharacterDocumentV3; readonly sessionEdit: CharacterAuthoringSessionEdit },
 ): CharacterShaperPrecisionGesture<T> | null {
   const initial = authority.getSnapshot();
   if (initial.previewDocument) return null;
   let issued = false;
+  let sessionEdit: CharacterAuthoringSessionEdit | undefined;
   let ended = false;
   const valid = () => {
     const current = authority.getSnapshot();
@@ -25,7 +27,9 @@ export function startCharacterPrecisionGesture<T = CharacterApplyStep>(
     const base = initial.document;
     let target: CharacterDocumentV3;
     try {
-      target = plan(base, step);
+      const result = plan(base, step);
+      sessionEdit = "sessionEdit" in result ? result.sessionEdit : undefined;
+      target = "sessionEdit" in result ? result.document : result;
     } catch {
       cancel();
       return false;
@@ -43,7 +47,7 @@ export function startCharacterPrecisionGesture<T = CharacterApplyStep>(
     id, valid, preview,
     commit: (step) => {
       if (!valid() || (step !== undefined && !preview(step))) return;
-      if (issued) authority.commitPreview();
+      if (issued) authority.commitPreview(undefined, sessionEdit);
       ended = true;
     },
     cancel,

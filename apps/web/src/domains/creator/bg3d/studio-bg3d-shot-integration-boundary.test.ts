@@ -82,13 +82,22 @@ describe("Studio BG3D shot UI integration boundary", () => {
   });
 
   it("captures the current canonical runtime view as one undoable command", () => {
-    const handler = functionSlice("captureCurrentShot", "applySavedShot");
+    const section = functionSlice("captureCurrentShot", "applySavedShot");
+    const split = section.indexOf("h.saveDialogueSequence = ");
+    expect(split).toBeGreaterThan(0);
+    const handler = section.slice(0, split);
+    const dialogue = section.slice(split);
 
     expect(handler).toContain("readCurrentCanonicalSceneForShot()");
     expect(handler).toContain("captureStudioBg3dShot(currentDocument");
     expect(handler.match(/commitImmediateHistoryTransition/gu)).toHaveLength(1);
     expect(handler).toContain("setSceneBaseDocument(captured)");
     expect(source).toContain("onClick={captureCurrentShot}");
+    expect(dialogue.match(/commitImmediateHistoryTransition/gu)).toHaveLength(1);
+    expectInOrder(dialogue, [
+      "readCurrentCanonicalSceneForShot()", "appendStageDialogueSequence(before, sequence)",
+      "commitImmediateHistoryTransition", "preserveBeforeCamera: true", "setSceneBaseDocument(after)",
+    ]);
   });
 
   it("reads a complete canonical camera, including projection, zoom, and active lens shift", () => {
@@ -156,6 +165,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "const sourceSize = await getStudioBg3dCaptureSourceSize(planningAdapter)",
       "const captureSpecs:",
       "const batchPlanResult = await createStudioBg3dShotBatchPlan(shots, {",
+      "characterDigest: studioBg3dCapturedCharacterDigest(sharedCharacterAuthorityLease)",
       "backend: planningAdapter.backend",
       "engineId: planningAdapter.engineId",
       "engineRevision: planningAdapter.engineVersion",
@@ -169,6 +179,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "signal: controller.signal",
       "provisionalRecoverySession = recoverySession",
       "await assertRecoveryAccess()",
+      "recoverySession.plan.characterDigest !== batchPlan.characterDigest",
       "shotBatchRecoveryRef.current = recoverySession",
     ]);
     expect(handler).toContain("selectedShotIds: shotBatchSelectedIds");
@@ -284,7 +295,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "assertStudioBg3dCaptureEnvironmentCurrent(shotArtifacts, expectedEnvironmentFingerprint)",
       "return ownership.isCurrent() && componentActiveRef.current && !controller.signal.aborted",
       "shotBatchAbortRef.current === controller",
-      "shotBatchAuthorizationEpochRef.current === authorizationEpoch",
+      "shotBatchAuthorizationEpochRef.current === authorizationEpoch && isCastCurrent()",
       "images.push(...shotArtifacts.images)",
     ]);
     expect(handler).toContain("if (activeRunToken && !recoveryAccessRevoked)");
@@ -321,6 +332,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "signal: controller.signal",
       "isActive: ownership.isCurrent",
       "assertAccess: assertRecoveryAccess",
+      "assertCastCurrent,",
       "markDownloadRequested: () =>",
       "shotBatchRecoveryStore.markDownloadRequested(recoverySession)",
       "download: () => anchor.click()",
