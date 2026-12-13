@@ -114,6 +114,90 @@ describe("StudioUnifiedStageInspector", () => {
     expect(screen.getByText(/대화 투샷 · 루미 .* · 지후/)).toBeTruthy();
   });
 
+  it("겹친 두 사람만 한 묶음으로 띄우며 다른 배역·소품·배경·카메라를 보존한다", () => {
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    const updateCameraLens = vi.fn();
+    const h = createMockHost({ commitStageFormation: commit, updateCameraLens });
+    const lead = h.customModels[0];
+    const second = { ...lead, id: "char-2", name: "지후" };
+    const third = { ...lead, id: "char-3", name: "서진", position: [0.4, 0.7, 0] as const };
+    const bag = { ...lead, id: "bag", modelId: "meshy-prop-school-backpack", name: "가방" };
+    const room = { ...lead, id: "room", modelId: "tripo-stage-classroom", name: "교실" };
+    const models = [lead, second, third, bag, room];
+    const original = structuredClone(models);
+    const host = { ...h, customModels: models, getCustomModels: () => models };
+    render(<StudioUnifiedStageInspector h={host} activeStage="pose" onSelectStage={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "신장·배치" }));
+    fireEvent.click(screen.getByRole("button", { name: "겹침 자동 띄우기" }));
+    expect(commit).toHaveBeenCalledOnce();
+    const { linked, models: moved } = commit.mock.calls[0][0];
+    expect(linked).toEqual([]);
+    expect(moved.map(item => item.id)).toEqual([lead.id, second.id]);
+    for (const { before, after } of moved) {
+      expect(after.position[1]).toBe(before.position[1]);
+      expect(after.rotationY).toBe(before.rotationY);
+      expect(Math.hypot(after.position[0] - third.position[0], after.position[2])).toBeGreaterThanOrEqual(0.72);
+    }
+    expect(moved[1].after.position[0] - moved[0].after.position[0]).toBeCloseTo(0.8);
+    expect(models).toEqual(original);
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+    expect(h.groundSelectedEntity).not.toHaveBeenCalled();
+    expect(updateCameraLens).not.toHaveBeenCalled();
+  });
+
+  it("목록을 연 뒤 인물이 교체되거나 잠기면 엉뚱한 배역을 옮기지 않는다", () => {
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => false);
+    const h = createMockHost({ commitStageFormation: commit });
+    const lead = h.customModels[0];
+    const partner = { ...lead, id: "char-2", name: "현우" };
+    const extra = { ...lead, id: "char-3", name: "지유" };
+    const models = [lead, partner, extra];
+    let live = models;
+    const host = { ...h, customModels: models, getCustomModels: () => live };
+    render(<StudioUnifiedStageInspector h={host} activeStage="pose" onSelectStage={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "신장·배치" }));
+    const separate = () => fireEvent.click(screen.getByRole("button", { name: "겹침 자동 띄우기" }));
+    for (const patch of [{ modelId: "stage-vrm-lumi" }, { locked: true }, { visible: false }, { parentId: "desk" },
+      { linkedSourceId: "copy" }, { position: [Number.NaN, 1, 0] as [number, number, number] }]) {
+      live = [lead, { ...partner, ...patch }, extra];
+      separate();
+    }
+    live = [lead, extra];
+    separate();
+    expect(commit).not.toHaveBeenCalled();
+    live = models;
+    separate();
+    expect(commit).toHaveBeenCalledOnce();
+    expect(screen.getByText(/두 인물의 위치와 잠금을 확인/)).toBeTruthy();
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+    expect(h.groundSelectedEntity).not.toHaveBeenCalled();
+  });
+
+  it("착용한 소품을 숨기거나 잠가도 인물만 따로 떼어 옮기지 않는다", () => {
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    const h = createMockHost({ commitStageFormation: commit });
+    const lead = h.customModels[0];
+    const partner = { ...lead, id: "char-2", name: "지후" };
+    const bag = { ...lead, id: "bag", modelId: "meshy-prop-school-backpack", name: "교복 가방" };
+    const pose = (flags: { visible?: boolean; locked?: boolean } = {}) => (
+      <StudioUnifiedStageInspector h={{ ...h, customModels: [lead, partner, { ...bag, ...flags }] }}
+        activeStage="pose" onSelectStage={vi.fn()} />
+    );
+    const { rerender } = render(pose());
+    fireEvent.click(screen.getByTestId("unified-bind-meshy-socket-btn"));
+    expect(screen.getByText("다시 맞추기")).toBeTruthy();
+    h.updateCustomModelTransform.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "신장·배치" }));
+    for (const flags of [{ visible: false }, { locked: true }]) {
+      rerender(pose(flags));
+      fireEvent.click(screen.getByRole("button", { name: "겹침 자동 띄우기" }));
+      expect(screen.getByText(/연결된 인물은 자동으로 옮길 수 없어요/)).toBeTruthy();
+    }
+    expect(commit).not.toHaveBeenCalled();
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+    expect(h.groundSelectedEntity).not.toHaveBeenCalled();
+  });
+
   it("손에 맞출 소품은 현재 장면의 개체별로 표시하고 선택한 복제본만 옮긴다", () => {
     const h = createMockHost();
     const actor = h.customModels[0]!;

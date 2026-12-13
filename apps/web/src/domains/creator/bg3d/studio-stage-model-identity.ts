@@ -82,6 +82,9 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
     const sourceConflict = row === null || (row?.contentHash != null && !stored)
       || (attachment && (!/^sha256:[a-f0-9]{64}$/u.test(attachment.hash) || (stored && stored !== attachment.hash)));
     const contentHash = sourceConflict ? null : attachment?.hash ?? stored;
-    return { kind, locked, contentHash, meshyAssetId: invalidProp || row === null ? undefined : identity?.meshyAssetId };
+    // 분류가 비어 있는 외부 파일과 등록 소품은 모두 prop으로 보일 수 있다.
+    const registeredProp = identity?.kind === "prop"
+      || (contentHash != null && byHash.get(contentHash.slice("sha256:".length))?.kind === "prop");
+    return { kind, locked, contentHash, registeredProp, meshyAssetId: invalidProp || row === null ? undefined : identity?.meshyAssetId };
   };
 }

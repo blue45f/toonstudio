@@ -24,7 +24,7 @@ export function editableStageCharacter(h: Host) {
   const model = matches[0];
   if (!model || matches.length !== 1 || model.modelId !== selected.modelId) return null;
   const identity = createStageModelResolver(h)(model);
-  if (identity.locked || identity.kind === "environment" || identity.meshyAssetId) return null;
+  if (identity.locked || identity.kind === "environment" || identity.registeredProp) return null;
   // 가져온 인체 리그는 분류가 아직 없더라도 실제 몸통과 팔이 연결돼 있으면 조작할 수 있다.
   if (identity.kind !== "character") {
     if (h.genericModelClassifications?.has(selected.modelId)) return null;

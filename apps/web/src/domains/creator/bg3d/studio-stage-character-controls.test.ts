@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { STUDIO_STAGE_QUICK_PROP_CATALOG } from "./studio-stage-actor-catalog";
 import { applyMultiHandSyncToStageHost } from "./studio-head-guide-and-hand-sync";
 import { planBgCustomModelMorphUpdate, planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
 import {
@@ -32,6 +33,28 @@ const base: StudioUnifiedStageHostLike = {
 };
 
 describe("선택한 캐릭터의 실제 조절 범위", () => {
+  it("직전 인물의 관절이 남아 있어도 등록 소품은 제외하고 가져온 인체 리그는 허용한다", () => {
+    const sofa = STUDIO_STAGE_QUICK_PROP_CATALOG.find(entry => entry.id === "stage-prop-sofa");
+    if (!sofa) throw new Error("소파 소품이 필요합니다.");
+    const model = { id: "guest", modelId: "library-file", name: "직접 가져온 모델" };
+    const host = {
+      selectedIds: new Set([model.id]), selectedCustomModel: model, customModels: [model],
+      selectedModelJoints: ["Hips", "LeftArm", "RightArm", "LeftHandIndex1"].map(name => ({ key: name, name })),
+      updateCustomModelPose: vi.fn(),
+    };
+    expect(editableStageCharacter(host)).toEqual(model);
+    const hash = "sha256:" + sofa.sha256;
+    for (const source of [
+      { modelLibrary: [{ id: model.modelId, name: sofa.labelKo + " 2" }] },
+      { modelLibrary: [{ id: model.modelId, contentHash: hash }] },
+      { attachmentByStorageModelIdRef: { current: new Map([[model.modelId, { hash }]]) } },
+    ]) {
+      expect(editableStageCharacter({ ...host, ...source })).toBeNull();
+      expect(applyMultiHandSyncToStageHost({ ...host, ...source }, "phone-grip", "left").syncedActorCount).toBe(0);
+    }
+    expect(host.updateCustomModelPose).not.toHaveBeenCalled();
+  });
+
   it("손목과 좌우 손가락 관절을 구별한다", () => {
     expect(resolveStageHandSupport([wrist])).toEqual({ left: false, right: false, both: false });
     expect(resolveStageHandSupport([wrist, left])).toEqual({ left: true, right: false, both: false });

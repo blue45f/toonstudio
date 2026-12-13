@@ -18,7 +18,8 @@ import { createStudioBg3dLinkedCharacterCapture } from "./studio-bg3d-shared-sta
 import { applyUnifiedSceneLayoutAction } from "./studio-unified-scene-graph-controller";
 import { arrangeCharactersFaceToFaceOnHost, turnStageDialoguePairOnHost } from "./studio-stage-actor-spawner";
 import { resolveStageCast } from "./studio-stage-dialogue-pair";
-import type { StageFormation } from "./studio-stage-formation";
+import { planStageCastSeparation } from "./studio-stage-cast-separation";
+import { commitStageFormationOnHost, type StageFormation } from "./studio-stage-formation";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => ({
   ...await import("react"),
@@ -179,6 +180,49 @@ function local(id: string, x: number): BgCustomModelInstance {
     rotation: [0.2, 0.1, -0.1], scale: [1, 1.1, 1],
   };
 }
+
+describe("선택한 두 인물의 겹침 정리", () => {
+  it.each([0, 1, 2])("원고 인물 %i명과 장면 인물의 간격만 한 번에 변경하고 복원한다", count => {
+    const points = [[1, 0.3, 2], [1, 0.8, 2]] as const;
+    const linked = points.slice(0, count).map(position => ({ position, rotationY: -0.4 }));
+    const models = points.slice(count).map<BgCustomModelInstance>((position, index) => ({
+      ...local("actor-" + index, 1), position: [...position],
+    }));
+    const prop = { ...local("bag", 1), modelId: "meshy-prop-school-backpack", name: "교복 가방" };
+    const f = setup(linked, [...models, prop]);
+    f.ready();
+    const before = structuredClone(f.placements());
+    const [a, b] = resolveStageCast(f.stage()).pair;
+    const separate = () => {
+      const stage = f.stage();
+      const plan = planStageCastSeparation(stage, [a.key, b.key], stage.customModels);
+      if (!plan.patches) return plan.reason;
+      return commitStageFormationOnHost(stage, plan.patches, stage.customModels);
+    };
+    act(() => { expect(separate()).toBe(true); });
+    const after = structuredClone(f.placements());
+    const xs = [...after.linked, ...after.models.slice(0, models.length)]
+      .map(actor => actor.position[0]).sort((left, right) => left - right);
+    expect(xs[0]).toBeCloseTo(0.6);
+    expect(xs[1]).toBeCloseTo(1.4);
+    for (const [index, actor] of after.linked.entries()) {
+      expect(actor).toEqual({ ...linked[index], position: [actor.position[0], linked[index].position[1], 2] });
+    }
+    for (const [index, actor] of after.models.slice(0, models.length).entries()) {
+      expect(actor).toEqual({ ...models[index], position: [actor.position[0], models[index].position[1], 2] });
+    }
+    expect(after.models.at(-1)).toEqual(prop);
+    act(() => { expect(separate()).toBe("apart"); });
+    expect(f.timeline.readSnapshot().history.map(item => item.commandId)).toEqual(["bg3d.stage-formation"]);
+    act(() => { f.host.doUndo(); });
+    expect(f.placements()).toEqual(before);
+    expect(f.timeline.canUndo).toBe(false);
+    act(() => { f.host.doRedo(); });
+    expect(f.placements()).toEqual(after);
+    expect(f.timeline.canRedo).toBe(false);
+    expect(f.host.applyOrDeferStudioBg3dHistoryCamera).not.toHaveBeenCalled();
+  });
+});
 
 describe("두 인물의 마주 보기 명령", () => {
   it.each([0, 1, 2])("원고 인물 %i명과 장면 인물을 각자의 높이에서 돌리고 한 번에 되돌린다", count => {

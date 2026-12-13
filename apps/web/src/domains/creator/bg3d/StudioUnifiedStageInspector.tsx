@@ -108,7 +108,11 @@ export function StudioUnifiedStageInspector({
     const prop = sceneGraphTree.nodes[id];
     return prop?.meshyAssetId && !prop.locked && prop.visible !== false ? [prop] : [];
   });
-  const attachedCount = sceneGraphTree.propIds.filter(id => sceneGraphTree.nodes[id]?.socketBinding).length;
+  // 소품이 숨겨지거나 잠겨도 배역과의 연결은 유지된다.
+  const attachedActorIds = sceneGraphTree.propIds.flatMap(id => {
+    const binding = sceneGraphTree.nodes[id]?.socketBinding;
+    return binding ? [binding.actorId] : [];
+  });
 
   const primitives = h.primitives ?? [];
   const rawCustomModels = h.customModels;
@@ -594,7 +598,7 @@ export function StudioUnifiedStageInspector({
                   ))}
                 </div>
                 <p data-testid="unified-scene-graph-overlap" className="text-xs tabular-nums text-fg-3">
-                  {bt(`겹칠 수 있는 배치 ${sceneGraphTree.overlapCount}건 · 연결한 소품 ${attachedCount}개`, `Potential overlaps ${sceneGraphTree.overlapCount} · Linked props ${attachedCount}`)}
+                  {bt(`겹칠 수 있는 배치 ${sceneGraphTree.overlapCount}건 · 연결한 소품 ${attachedActorIds.length}개`, `Potential overlaps ${sceneGraphTree.overlapCount} · Linked props ${attachedActorIds.length}`)}
                 </p>
               </div>
             </details>
@@ -648,6 +652,7 @@ export function StudioUnifiedStageInspector({
             onOpenFilePicker={() => fileInputRef.current?.click()}
             onSpawnCatalogEntry={(entry) => void handleSpawnCatalogEntry(entry)}
             socketProps={socketProps}
+            attachedActorIds={attachedActorIds}
             onAttachMeshySocket={handleAttachMeshySocket}
             onChooseProps={() => onSelectStage("build")}
             onNotice={(msg) => setStageNotice(msg)}

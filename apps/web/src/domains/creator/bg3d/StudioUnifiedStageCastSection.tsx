@@ -6,6 +6,8 @@ import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import { StudioStageFaceInPlace } from "./StudioStageDialogueLayout";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import { canArrangeStudioStageCharacters } from "./studio-stage-actor-spawner";
+import { planStageCastSeparation } from "./studio-stage-cast-separation";
+import { commitStageFormationOnHost } from "./studio-stage-formation";
 import { StudioUnifiedStageCastArrangePanel } from "./StudioUnifiedStageCastArrangePanel";
 
 import { StudioStageFaceControls } from "./StudioStageFaceControls";
@@ -76,6 +78,7 @@ interface StudioUnifiedStageCastSectionProps {
   readonly onOpenFilePicker: () => void;
   readonly onSpawnCatalogEntry: (entry: StudioStageActorCatalogEntry) => void;
   readonly socketProps?: readonly UnifiedSceneGraphNode[];
+  readonly attachedActorIds: readonly string[];
   readonly onAttachMeshySocket?: (propModelId: string) => void;
   readonly onChooseProps?: () => void;
   readonly onNotice?: (message: string) => void;
@@ -113,6 +116,7 @@ export function StudioUnifiedStageCastSection({
   onOpenFilePicker,
   onSpawnCatalogEntry,
   socketProps = [],
+  attachedActorIds,
   onAttachMeshySocket,
   onChooseProps,
   onNotice,
@@ -148,42 +152,22 @@ export function StudioUnifiedStageCastSection({
   };
 
   const handleSeparateStageOverlaps = () => {
-    const actors = h.getCustomModels?.() ?? sceneCastModels ?? [];
-    if (actors.length < 2 || typeof h.updateCustomModelTransform !== "function") {
-      onNotice?.(bt("겹침을 해소할 캐릭터가 2명 이상 필요해요.", "Place at least 2 characters to separate overlaps."));
-      return;
+    if (moving || !dialoguePair.keys || h.open === false || h.placementActive || h.immersiveSceneActive
+      || h.physicsInteractionLocked || h.isTransforming
+      || h.isCapturing || h.captureInFlightRef?.current || h.isRestoringScene || h.isBatchRenderingShots
+      || h.isUploadingModel || h.applyingTemplateId || h.deletingModelId || h.dollyZoom?.isActive()) return;
+    const models = h.getCustomModels?.() ?? h.physicsRuntimeSourceRef?.current?.customModels ?? h.customModels ?? [];
+    const plan = planStageCastSeparation(h, dialoguePair.keys, models, attachedActorIds);
+    if (plan.reason === "apart") {
+      onNotice?.(bt("대화할 두 인물의 간격이 충분해요.", "The dialogue pair is already far enough apart."));
+    } else if (plan.reason === "attached") {
+      onNotice?.(bt("다른 물체와 연결된 인물은 자동으로 옮길 수 없어요.", "Characters attached to other objects cannot be moved automatically."));
+    } else if (!plan.patches || !commitStageFormationOnHost(h, plan.patches, models)) {
+      onNotice?.(bt("두 인물의 위치와 잠금을 확인한 뒤 다시 시도해 주세요.", "Check both characters’ positions and locks, then try again."));
+    } else {
+      dialoguePair.remember();
+      onNotice?.(bt("높이와 방향을 유지해 대화할 두 인물을 띄웠어요.", "Separated the dialogue pair without changing their height or facing."));
     }
-    const minSep = 0.72;
-    const sorted = [...actors].sort((a, b) => (a.position?.[0] ?? 0) - (b.position?.[0] ?? 0));
-    let moved = 0;
-    const nextPositions = sorted.map((actor) => [...(actor.position ?? [0, 0, 0])] as [number, number, number]);
-    for (let i = 0; i < sorted.length; i += 1) {
-      for (let j = i + 1; j < sorted.length; j += 1) {
-        const dx = nextPositions[j]![0] - nextPositions[i]![0];
-        const dz = nextPositions[j]![2] - nextPositions[i]![2];
-        const dist = Math.hypot(dx, dz);
-        if (dist < minSep) {
-          const push = (minSep - dist + 0.08) * 0.5;
-          const nx = dist > 1e-4 ? dx / dist : 1;
-          const nz = dist > 1e-4 ? dz / dist : 0;
-          nextPositions[i]![0] = Number((nextPositions[i]![0] - nx * push).toFixed(3));
-          nextPositions[i]![2] = Number((nextPositions[i]![2] - nz * push).toFixed(3));
-          nextPositions[j]![0] = Number((nextPositions[j]![0] + nx * push).toFixed(3));
-          nextPositions[j]![2] = Number((nextPositions[j]![2] + nz * push).toFixed(3));
-          moved += 1;
-        }
-      }
-    }
-    sorted.forEach((actor, idx) => {
-      h.updateCustomModelTransform?.(actor.id, "position", 0, nextPositions[idx]![0]);
-      h.updateCustomModelTransform?.(actor.id, "position", 1, 0);
-      h.updateCustomModelTransform?.(actor.id, "position", 2, nextPositions[idx]![2]);
-    });
-    h.groundSelectedEntity?.();
-    onNotice?.(bt(
-      moved > 0 ? `캐릭터 ${moved}쌍의 겹침을 자동 간격으로 정리하고 바닥(Y=0)에 맞췄어요.` : "겹친 캐릭터 없이 깔끔한 간격이에요.",
-      moved > 0 ? `Separated ${moved} character pairs and grounded to Y=0.` : "Characters already have clean spacing.",
-    ));
   };
 
   const handleMirrorSelectedPose = () => {
@@ -336,10 +320,15 @@ export function StudioUnifiedStageCastSection({
             </div>
           </div>
 
+          {characterSubMode === "arrange" && dialoguePair.cast.actors.length > 2 ? (
+            <p className="mb-2 text-xs text-fg-2 [word-break:keep-all]">
+              {bt("겹침 자동 띄우기는 위에서 고른 대화 인물 두 명에게만 적용돼요.", "Separate Overlaps only moves the dialogue pair selected above.")}
+            </p>
+          ) : null}
           {characterSubMode === "arrange" ? (
             <StudioUnifiedStageCastArrangePanel
-              busy={busy}
-              totalCastCount={totalCastCount}
+              busy={moving}
+              totalCastCount={alignable ? dialoguePair.cast.pair.length : 0}
               heightDraftCm={heightDraftCm}
               selectedModel={selectedCustomModel}
               onApplyHeightCm={onApplyHeightCm}
