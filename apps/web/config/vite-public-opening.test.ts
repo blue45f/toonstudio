@@ -49,10 +49,14 @@ const hints = () => document.head.querySelectorAll("link[data-first-page]");
 function start(path: string, saveData = false, mode = "cold") {
   history.replaceState({}, "", path);
   const doc = new DOMParser().parseFromString(mode === "warm" ? stripModulePreloadLinks(staged) : staged, "text/html");
-  document.head.replaceChildren(document.importNode(doc.getElementById("app-resources")!, true));
-  document.body.replaceChildren(document.importNode(doc.getElementById("public-opening-template")!, true), document.createElement("div"));
-  document.body.lastElementChild!.id = "root";
-  const current = doc.querySelector('script[src="/bootstrap-theme.js"]')!;
+  const resources = doc.getElementById("app-resources");
+  const template = doc.getElementById("public-opening-template");
+  const current = doc.querySelector<HTMLScriptElement>('script[src="/bootstrap-theme.js"]');
+  if (!resources || !template || !current) throw new Error("빌드 결과에 첫 화면이나 앱 진입점이 없습니다.");
+  const root = document.createElement("div");
+  root.id = "root";
+  document.head.replaceChildren(document.importNode(resources, true));
+  document.body.replaceChildren(document.importNode(template, true), root);
   vi.spyOn(document, "currentScript", "get").mockReturnValue(current);
   const environment = { connection: { saveData } };
   const context = { document, location, localStorage, window: { navigator: environment }, navigator: environment, Event, setTimeout, clearTimeout };
