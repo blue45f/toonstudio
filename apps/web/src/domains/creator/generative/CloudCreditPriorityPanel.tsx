@@ -69,6 +69,7 @@ function tierStatusBadgeClass(status: GenerativeTierStatus): string {
     case "standby":
       return "border-good/45 bg-good/12 text-fg";
     case "exhausted":
+    case "privacy-blocked":
       return "border-warn/50 bg-warn/15 text-fg";
     case "unconfigured":
     case "setup-required":
@@ -80,7 +81,7 @@ function tierCardClass(status: GenerativeTierStatus, isActive: boolean): string 
   if (isActive && status === "active") {
     return "border-accent bg-accent-soft/75";
   }
-  if (status === "exhausted") {
+  if (status === "exhausted" || status === "privacy-blocked") {
     return "border-warn/45 bg-warn/8";
   }
   if (isActive && status === "setup-required") {
@@ -283,15 +284,21 @@ export function CloudCreditPriorityPanel({
           {bt("JSON 핸드오프 저장", "Save JSON handoff")}
         </button>
 
-        <a
-          href={plan.payload.externalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(SECONDARY_ACTION, "border-accent/40 text-accent hover:bg-accent-soft")}
-        >
-          {bt(plan.payload.externalLabel.ko, plan.payload.externalLabel.en)}
-          <ExternalLink size={14} aria-hidden="true" />
-        </a>
+        {plan.payload.externalUrl ? (
+          <a
+            href={plan.payload.externalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(SECONDARY_ACTION, "border-accent/40 text-accent hover:bg-accent-soft")}
+          >
+            {bt(plan.payload.externalLabel.ko, plan.payload.externalLabel.en)}
+            <ExternalLink size={14} aria-hidden="true" />
+          </a>
+        ) : (
+          <span className="inline-flex min-h-11 items-center rounded-xl border border-warn/45 bg-warn/10 px-3 text-xs font-bold text-fg">
+            {bt(plan.payload.externalLabel.ko, plan.payload.externalLabel.en)}
+          </span>
+        )}
 
         <a
           href="https://www.canva.com"

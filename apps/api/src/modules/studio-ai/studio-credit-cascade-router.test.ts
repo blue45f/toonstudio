@@ -298,6 +298,42 @@ describe("StudioCreditCascadeRouter — 3단계 크레딧 소진 워터폴", () 
       status: "blocked",
       reasonCode: "free_billing_unconfirmed",
     });
+    // 4. STUDIO_AI_PREMIUM_ALLOWED_MODELS 오타(유효 모델 0건) 또는 명시 제한 시 기본 모델 우회 없이 fail-closed 차단
+    const restrictedAllowlistEnv = allCloudPoolsConfiguredEnv({
+      STUDIO_AI_PREMIUM_ALLOWED_MODELS: "claude-haiku-5-5",
+      STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
+    });
+    const restrictedPlan = planCreditCascadeRoute({ taskKind: "chat" }, { env: restrictedAllowlistEnv, nowMs: BASE_NOW_MS });
+    expect(restrictedPlan.waterfall.find((step) => step.providerId === "anthropic")).toMatchObject({
+      status: "blocked",
+      reasonCode: "paid_model_blocked",
+    });
+
+    const typoAllowlistEnv = allCloudPoolsConfiguredEnv({
+      STUDIO_AI_PREMIUM_ALLOWED_MODELS: "nonexistent-typo-model",
+      STUDIO_AI_ANTHROPIC_MODEL: "claude-sonnet-5-5",
+      STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
+    });
+    const typoPlan = planCreditCascadeRoute({ taskKind: "chat" }, { env: typoAllowlistEnv, nowMs: BASE_NOW_MS });
+    expect(typoPlan.waterfall.find((step) => step.providerId === "anthropic")).toMatchObject({
+      status: "blocked",
+      reasonCode: "paid_model_blocked",
+    });
+
+    // 5. 신규 키에서 HTTP 200 검증된 Google AI Studio 무료 모델(gemini-3.5-flash-lite, gemma-4-31b-it) 허용
+    for (const verifiedFreeGeminiModel of ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemma-4-31b-it"]) {
+      const geminiVerifiedPlan = planCreditCascadeRoute(
+        { taskKind: "chat" },
+        {
+          env: allCloudPoolsConfiguredEnv({ STUDIO_AI_FREE_GEMINI_MODEL: verifiedFreeGeminiModel }),
+          nowMs: BASE_NOW_MS,
+        },
+      );
+      expect(geminiVerifiedPlan.selectedRoute).toMatchObject({
+        providerId: "gemini",
+        model: verifiedFreeGeminiModel,
+      });
+    }
   });
 
   it("모달리티 작업(vision·embedding·image-generation·transcription)과 preferredServiceOrder에 맞춰 풀을 정확히 고른다", () => {

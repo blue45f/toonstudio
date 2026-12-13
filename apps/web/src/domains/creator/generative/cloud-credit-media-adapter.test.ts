@@ -196,6 +196,34 @@ describe("cloud-credit-media-adapter", () => {
         { enabled: true, apiKey: "", apiKeys: [{ enabled: true, apiKey: "profile-key" }] },
       ]),
     ).toBe(true);
+    expect(
+      hasConfiguredUserApiKey(
+        [{ enabled: true, apiKey: "sk-ant-chat", provider: "anthropic", id: "anthropic-1" }],
+        "image-to-video",
+      ),
+    ).toBe(false);
+    expect(
+      hasConfiguredUserApiKey(
+        [{ enabled: true, apiKey: "msy_test", provider: "meshy" }],
+        "image-to-3d",
+      ),
+    ).toBe(true);
+
+    const protectedUnpublished = planGenerativeMediaRoute({
+      kind: "image-to-video",
+      prompt: "미공개 원고 액션 컷",
+      negative: "",
+      aspect: "portrait",
+      frames: 49,
+      strength: 0.45,
+      hasUserApiKey: false,
+      managedRuntimeReady: true,
+      manuscriptVisibility: "unpublished",
+    });
+    expect(protectedUnpublished.activeTier).toBe("local-gpu");
+    expect(protectedUnpublished.tiers[1].status).toBe("privacy-blocked");
+    expect(protectedUnpublished.payload.externalUrl).toBe("");
+    expect(protectedUnpublished.payload.structuredPayload.privacyBlocked).toBe(true);
   });
 
   it("triggers a JSON file download when running in a DOM environment", () => {

@@ -119,12 +119,12 @@ export function StudioGenerativePage() {
     setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", nextWorkspace); return next; }, { replace: true });
   };
   const { configuration: userAiConfiguration } = useUserAi();
-  const hasUserApiKey = hasConfiguredUserApiKey(userAiConfiguration.connections);
   const inference = useMediaInference(workspace === "media");
   const [kind, setKind] = useState<InferenceKind>(() => parseGenerativeKindParam(searchParams.get("mode")));
   const routeKind = parseGenerativeKindParam(searchParams.get("mode"));
   const [lastRouteKind, setLastRouteKind] = useState(routeKind);
   if (routeKind !== lastRouteKind) { setLastRouteKind(routeKind); setKind(routeKind); }
+  const hasUserApiKey = hasConfiguredUserApiKey(userAiConfiguration.connections, kind);
   const mode = generativeMode(kind);
   const [preparedImage, setImage] = useState<PreparedInputImage | null>(null);
   const [imageReading, setImageReading] = useState(false);
