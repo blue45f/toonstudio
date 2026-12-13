@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { validateBytes } from "gltf-validator";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -152,7 +153,8 @@ describe("웹툰 장면의 배경·인물·소품", () => {
 
     it.each([...models, "classroom", "courtyard"] as const)(profile + "의 %s 원본이 편집기 GLB 검사와 일치한다", async model => {
       const entry = webtoonStageModel(model, profile);
-      const result = await validateStudioBg3dGlb(new Uint8Array(read(entry.assetUrl)), {
+      const bytes = new Uint8Array(read(entry.assetUrl));
+      const result = await validateStudioBg3dGlb(bytes, {
         declared: { byteSize: entry.byteLength, mimeType: "model/gltf-binary", sha256: "sha256:" + entry.sha256 },
         budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES,
         cumulative: { usedBytes: 0, maximumBytes: STUDIO_BG3D_GLB_MAX_BYTES },
@@ -163,6 +165,10 @@ describe("웹툰 장면의 배경·인물·소품", () => {
       expect(result.verifiedSha256).toBe("sha256:" + entry.sha256);
       expect(result.metrics.triangles).toBe(entry.triangles);
       if (entry.id.startsWith("webtoon-")) {
+        // 압축 해제에 성공해도 정수 법선의 확장 선언이 없으면 표준 뷰어에서 거절할 수 있다.
+        const { issues } = await validateBytes(bytes);
+        expect(issues.numErrors).toBe(0);
+        expect(issues.numWarnings).toBe(0);
         const asset = manifest.assets.find(record => record.id === entry.id);
         expect(asset).toMatchObject({
           [profile]: { triangles: entry.triangles, byteLength: entry.byteLength, sha256: entry.sha256, profile: profile + "-hero" },

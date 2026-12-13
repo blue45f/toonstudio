@@ -7,6 +7,7 @@ import type { StageDialoguePair } from "./useStageDialoguePair";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioStageDialogueLayout } from "./StudioStageDialogueLayout";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
+import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatTools";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 import { editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
 import { canArrangeStudioStageCharacters } from "./studio-stage-actor-spawner";
@@ -28,6 +29,7 @@ interface SceneAssistantArrangeStepProps {
   readonly objectCount: number;
   readonly placementActive: boolean;
   readonly busy: boolean;
+  readonly onAddFurniture?: AddStageFurniture;
   readonly onReturnToChoose: (goal: StudioBg3dAssistantGoal) => void;
 }
 
@@ -39,6 +41,7 @@ export function SceneAssistantArrangeStep({
   objectCount,
   placementActive,
   busy,
+  onAddFurniture,
   onReturnToChoose,
 }: SceneAssistantArrangeStepProps) {
   const bt = useBilingual("SceneAssistantArrangeStep");
@@ -161,6 +164,10 @@ export function SceneAssistantArrangeStep({
         </section>
       )}
 
+      {!placementActive && dialoguePair && onAddFurniture && (
+        <StudioStageSeatTools key={JSON.stringify(dialoguePair.keys ?? dialoguePair.cast.actors.map(actor => actor.key))}
+          h={h} pair={dialoguePair} busy={movementLocked} onAdd={onAddFurniture} />
+      )}
       <section aria-labelledby="scene-assistant-add-title">
         <div className="scene-assistant__section-title compact">
           <h4 id="scene-assistant-add-title">장면에 더하기</h4>

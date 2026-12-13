@@ -69,6 +69,7 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
     placements?: readonly StudioBg3dImportPlacement[],
     initialCamera?: StudioStageInitialCamera,
     replacement?: StudioStageReplacement,
+    placementIsCurrent?: () => boolean,
   ) => Promise<boolean>;
   readonly addSceneTemplate?: (templateId: string) => boolean;
   readonly addComposite?: (presetId: string) => void;
@@ -283,6 +284,8 @@ function openCastPosition(host: StudioStageSpawnerHostLike, duo: boolean): numbe
 export type StageSpawnSpec = {
   readonly entry: StudioStageActorCatalogEntry;
   readonly footprintMeters?: readonly [width: number, depth: number];
+  /** 한 개의 검증된 소품 파일로 위치와 크기가 다른 개체를 함께 만든다. */
+  readonly additionalPlacements?: StudioBg3dImportPlacement["additionalPlacements"];
   /** 묶음의 첫 항목만 새 장면의 촬영 구도를 제안한다. */
   readonly initialCamera?: StudioStageInitialCamera;
   /** 새 묶음의 첫 항목에서만 교체 위치의 기준을 지정한다. */
@@ -310,17 +313,21 @@ export async function importStageActors(
   host: StudioStageSpawnerHostLike,
   actors: readonly StageSpawnSpec[],
   fetchImpl?: typeof fetch,
+  placementIsCurrent?: () => boolean,
 ): Promise<boolean> {
   const first = actors[0];
   const licenseName = first?.entry.rightsLicenseTier;
   if (!host.importMarketplaceModelFiles || !first || !licenseName
     || actors.some(({ entry }) => entry.rightsLicenseTier !== licenseName)
     || new Set(actors.map(({ entry }) => entry.sha256)).size !== actors.length) return false;
+  if (actors.some(item => item.additionalPlacements && (
+    item.entry.kind !== "stage-prop" || !item.positionOffset || first.replaceInstanceId !== undefined || first.initialCamera !== undefined
+  ))) return false;
   if (actors.slice(1).some(item => item.replaceInstanceId !== undefined || item.replaceSetting !== undefined)
     || (first.replaceSetting !== undefined && first.replaceInstanceId === undefined)) return false;
   const replacement = first.replaceInstanceId === undefined ? undefined
     : captureStudioStageReplacement(host, first.replaceInstanceId, first.replaceSetting);
-  if (replacement === null || (replacement && (!host.beginStageImport
+  if (replacement === null || (replacement && (placementIsCurrent || !host.beginStageImport
     || actors.some(actor => actor.entry.kind !== "stage-prop" || actor.poseId)))) return false;
   // 파일을 받기 전의 모달 세션을 고정한다. 같은 호스트가 다른 원고에 재사용될 수 있다.
   const session = host.beginStageImport?.();
@@ -347,13 +354,14 @@ export async function importStageActors(
   const duo = actors.length === 2;
   const furniture = actors[0]?.entry.kind === "stage-prop" && licenseName === "CC0-1.0";
   const center = actors[0]?.entry.kind === "stage-prop" ? 0 : openCastPosition(host, duo);
-  const placements = actors.map(({ entry, positionOffset, rotationYRadians, poseId }, index): StudioBg3dImportPlacement => {
+  const placements = actors.map(({ entry, positionOffset, rotationYRadians, poseId, additionalPlacements }, index): StudioBg3dImportPlacement => {
     const prop = entry.kind === "stage-prop";
     const x = duo ? center + (index === 0 ? -0.65 : 0.65) : center;
     const heightMeters = entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
     return {
       classification: prop ? "prop" : "character",
       ...(heightMeters !== undefined ? { heightMeters } : {}),
+      ...(additionalPlacements ? { additionalPlacements } : {}),
       ...(positionOffset
         ? { position: [positionOffset[0] + dx, positionOffset[1] + dy, positionOffset[2] + dz] as const }
         : replacement ? { position: [dx, dy, dz] as const } : prop ? {} : { position: [x, 0, 0] as const }),
@@ -364,13 +372,15 @@ export async function importStageActors(
       ...(licenseName === "paid-api-commercial" || (entry.kind === "vrm-character" && poseId) ? { label: entry.labelKo } : {}),
     };
   });
+  const guards: [] | [StudioStageReplacement] | [undefined, () => boolean] = replacement
+    ? [replacement] : placementIsCurrent ? [undefined, placementIsCurrent] : [];
   const imported = await host.importMarketplaceModelFiles(files, {
     status: licenseName === "CC0-1.0" ? "public-domain" : "licensed",
     licenseName,
     commercialUse: true,
     attributionRequired: false,
     ...(licenseName === "paid-api-commercial" ? { aiGenerated: "yes", aiTraining: "prohibited" } as const : {}),
-  }, session?.signal, furniture ? "floor" : undefined, placements, initialCamera, ...(replacement ? [replacement] as const : [] as const));
+  }, session?.signal, furniture ? "floor" : undefined, placements, initialCamera, ...guards);
   if (!imported || (session && !session.isCurrent())) return false;
 
   // React 렌더 시점의 정적 배열은 성공 직후에도 이전 값이다. 실시간 목록이 있을 때만 결과를 교차 확인한다.
@@ -381,7 +391,8 @@ export async function importStageActors(
     if (replacement.targets.some(target => afterIds.has(target.instanceId))) return false;
   }
   const added = after.filter((item) => item.id.trim() && item.modelId?.trim() && !beforeIds.has(item.id));
-  return new Set(added.map((item) => item.id)).size >= actors.length;
+  const count = actors.reduce((n, item) => n + 1 + (item.additionalPlacements?.length ?? 0), 0);
+  return new Set(added.map((item) => item.id)).size >= count;
 }
 
 export async function spawnStageActorOnHost(

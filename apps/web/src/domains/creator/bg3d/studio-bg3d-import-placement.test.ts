@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { imageCharacterFixture } from "./studio-bg3d-image-character.test-fixture";
 import {
+  createStudioBg3dImportedInstances,
   planStudioBg3dImportPlacements,
+  studioBg3dExtraPropCount,
   studioBg3dUniqueImportIndexes,
   type StudioBg3dImportPlacement,
 } from "./studio-bg3d-import-placement";
@@ -70,5 +73,68 @@ describe("원본 모델과 배치 정보의 연결", () => {
     expect(() => planStudioBg3dImportPlacements(
       [file], new Set(), [{ primary: file, primaryPath: file.name, format: "glb" }], [placement],
     )).toThrow(StudioBg3dModelMetricPolicyError);
+  });
+});
+
+describe("같은 GLB 소품의 첫 배치와 추가 위치", () => {
+  const file = new File(["chair"], "의자.glb");
+  const seat = { position: [1, 0, 1], heightMeters: 0.83, rotationYRadians: -Math.PI / 2 } as const;
+  const placement = { classification: "prop", position: [-1, 0, 1], heightMeters: 0.91, additionalPlacements: [seat] } as const;
+  const plan = (item: StudioBg3dImportPlacement, format: "glb" | "skp" | "obj" = "glb", vrm = false) =>
+    planStudioBg3dImportPlacements([file], new Set(vrm ? [file] : []), [{ primary: file, primaryPath: file.name, format }], [item]);
+
+  it("위치를 복사해 두고 추가 노드만 계산하며 기존 배경 교체에는 쓰지 않는다", () => {
+    const position: [number, number, number] = [1, 0, 1];
+    const additionalPlacements = [{ ...seat, position }];
+    const result = plan({ ...placement, additionalPlacements });
+    position[0] = 4;
+    additionalPlacements.length = 0;
+    expect(result).toHaveLength(1);
+    expect(result[0]?.additionalPlacements).toEqual([seat]);
+    expect(studioBg3dExtraPropCount(result, false)).toBe(1);
+    expect(() => studioBg3dExtraPropCount(result, true)).toThrow(StudioBg3dModelMetricPolicyError);
+    expect(studioBg3dExtraPropCount(plan({ classification: "prop" }), true)).toBe(0);
+  });
+
+  it("소품 분류가 없는 파일, 인물, VRM, 외부 변환 파일에는 추가 위치를 허용하지 않는다", () => {
+    expect(() => plan({ ...placement, classification: undefined })).toThrow(StudioBg3dModelMetricPolicyError);
+    expect(() => plan({ ...placement, classification: "character" })).toThrow(StudioBg3dModelMetricPolicyError);
+    expect(() => plan({ ...placement, relaxedPose: true })).toThrow(StudioBg3dModelMetricPolicyError);
+    expect(() => plan(placement, "glb", true)).toThrow(StudioBg3dModelMetricPolicyError);
+    expect(() => plan(placement, "skp")).toThrow(StudioBg3dModelMetricPolicyError);
+    expect(() => plan(placement, "obj")).toThrow(StudioBg3dModelMetricPolicyError);
+  });
+
+  it("이미지 캐릭터를 소품으로 요청해도 디코드한 원본에서 구별해 중복 배치를 막는다", async () => {
+    const image = await imageCharacterFixture();
+    try {
+      expect(() => createStudioBg3dImportedInstances(
+        "cutout", 0, [1, 1, 1], { root: image.root, joints: [] }, "floor", plan(placement)[0],
+      )).toThrow(StudioBg3dModelMetricPolicyError);
+    } finally {
+      image.dispose();
+    }
+  });
+
+  it.each<StudioBg3dImportPlacement>([
+    { ...placement, position: undefined }, { ...placement, heightMeters: undefined },
+    { ...placement, additionalPlacements: [] }, { ...placement, additionalPlacements: [seat, seat, seat] },
+    { ...placement, additionalPlacements: [seat, { ...seat, heightMeters: 0 }] },
+    { ...placement, additionalPlacements: [{ ...seat, heightMeters: 10_001 }] },
+    { ...placement, additionalPlacements: [{ ...seat, position: [-10_001, 0, 0] }] },
+    { ...placement, additionalPlacements: [{ ...seat, position: [0, NaN, 0] }] },
+    { ...placement, additionalPlacements: [{ ...seat, rotationYRadians: Infinity }] },
+    { ...placement, additionalPlacements: [{ ...seat, rotationYRadians: NaN }] },
+  ])("한 자리라도 높이·좌표·회전·수량이 잘못되면 처음부터 거부한다 %j", item => {
+    expect(() => plan(item)).toThrow(StudioBg3dModelMetricPolicyError);
+  });
+
+  it("추가 항목을 중첩하거나 필수 좌표를 누락해도 일부만 배치하지 않는다", () => {
+    const nested = { ...seat, additionalPlacements: [seat] };
+    const incomplete: [number, number, number] = [0, 1, 2];
+    Reflect.deleteProperty(incomplete, 1);
+    expect(() => plan({ ...placement, additionalPlacements: [nested] })).toThrow(StudioBg3dModelMetricPolicyError);
+    expect(() => plan({ ...placement, additionalPlacements: [{ ...seat, position: incomplete }] }))
+      .toThrow(StudioBg3dModelMetricPolicyError);
   });
 });

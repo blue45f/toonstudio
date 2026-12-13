@@ -333,6 +333,7 @@ describe("명시적으로 선택한 배경 인스턴스 교체", () => {
 });
 
 describe("모델 가져오기의 실제 정본 게시", () => {
+  const propLayouts = [false, true].flatMap(fallback => [false, true].map(multiple => ({ fallback, multiple })));
   it("잠금 중 두 번, 잠금 해제 뒤 한 번 가져온 동일 원본을 하나의 첨부와 세 인스턴스로 저장·복원한다", async () => {
     const f = await fixture(true);
     const add = () => act(async () => {
@@ -496,19 +497,41 @@ describe("모델 가져오기의 실제 정본 게시", () => {
     expect(f.actorEntry.root.scale.toArray()).toEqual([2, 2, 2]);
   });
 
-  it.each([false, true])("카탈로그 인물·소품의 위치·회전·포즈가 한 번의 실행 취소와 다시 실행에 포함된다 (메모리 대체 %s)", async fallback => {
+  it.each(propLayouts)("인물과 소품을 함께 되돌리고 다시 실행한다 (임시 $fallback, 세 자리 $multiple)", async ({ fallback, multiple }) => {
     const f = await pairFixture(fallback);
+    const additionalPlacements = multiple ? [
+      { position: [1, 0, 1], heightMeters: 0.8, rotationYRadians: Math.PI / 2 },
+      { position: [2, 0, 2], heightMeters: 1.2, rotationYRadians: Math.PI },
+    ] as const : undefined;
+    const add = () => f.result.current.actions.importModelFiles([f.deskFile, f.file], f.record.rights, undefined, undefined, [
+      { classification: "prop", heightMeters: 0.74, position: [-1, 0, 1], ...(multiple && { label: "의자", additionalPlacements }) },
+      { classification: "character", heightMeters: 1.8, position: [2, 0.1, -2], rotationYRadians: Math.PI / 2, relaxedPose: true },
+    ]);
     await act(async () => {
-      const ok = await f.result.current.actions.importModelFiles([f.deskFile, f.file], f.record.rights, undefined, undefined, [
-        { classification: "prop", heightMeters: 0.74, position: [-1, 0, 1] },
-        { classification: "character", heightMeters: 1.8, position: [2, 0.1, -2], rotationYRadians: Math.PI / 2, relaxedPose: true },
-      ]);
-      expect(ok).toBe(true);
-      expect(f.result.current.canonical.liveSceneRef.current.customModels).toHaveLength(2);
+      if (multiple) {
+        f.nodeBudget.maximum = 4;
+        expect(await add()).toBe(false);
+        expect(runtime.convert).not.toHaveBeenCalled();
+        expect(f.commitHistory).not.toHaveBeenCalled();
+        f.nodeBudget.maximum = 5;
+      }
+      expect(await add()).toBe(true);
+      expect(f.result.current.canonical.liveSceneRef.current.customModels).toHaveLength(multiple ? 4 : 2);
     });
     const { canonical, classifications } = f.result.current;
     const models = canonical.customModels;
-    const actor = models[1];
+    const actor = models.at(-1);
+    if (multiple) {
+      expect(models.map(model => model.modelId)).toEqual([f.desk.id, f.desk.id, f.desk.id, f.actor.id]);
+      expect(new Set(models.map(model => model.id)).size).toBe(4);
+      expect(models.slice(0, 3).map(model => model.name)).toEqual(["의자 1", "의자 2", "의자 3"]);
+      expect(models[1]?.position).toEqual([expect.closeTo(1.4), expect.closeTo(0.3), expect.closeTo(1.2)]);
+      expect(models[2]?.position).toEqual([expect.closeTo(2.3), expect.closeTo(0.45), expect.closeTo(1.4)]);
+      expect(runtime.admit.mock.calls.map(([args]) => args.cumulativeUsedBytes)).toEqual([0, f.desk.byteSize]);
+      expect(f.refs.attachmentByStorageModelIdRef.current.size).toBe(2);
+      expect(f.refs.storageModelIdByAttachmentIdRef.current.size).toBe(2);
+      expect(fallback ? runtime.prepare : runtime.getStored).toHaveBeenCalledTimes(2);
+    }
     expect(classifications).toEqual(new Map([[f.desk.id, "prop"], [f.actor.id, "character"]]));
     expect(models[0]?.scale).toEqual([0.74, 0.74, 0.74]);
     expect(models[0]?.position[1]).toBeCloseTo(0.2775);
@@ -672,12 +695,16 @@ describe("모델 가져오기의 실제 정본 게시", () => {
     expect(f.commitHistory).not.toHaveBeenCalled();
   });
 
-  it.each([false, true])("두 번째 인물의 배율 한도 초과 시 첫 소품·분류·이력을 모두 게시하지 않는다 (메모리 대체 %s)", async fallback => {
-    const f = await pairFixture(fallback);
+  const failures = propLayouts.flatMap(item => [false, true].map(stale => ({ ...item, stale })));
+  it.each(failures)("배율 초과나 인물 이동 시 전부 취소한다 (임시 $fallback, 추가 $multiple, 이동 $stale)", async ({ fallback, multiple, stale }) => {
+    const f = await pairFixture(fallback), heightMeters = stale ? 1 : 0.0001;
     await act(async () => {
       expect(await f.result.current.actions.importModelFiles([f.deskFile, f.file], f.record.rights, undefined, undefined, [
-        { classification: "prop" }, { classification: "character", heightMeters: 0.0001 },
-      ])).toBe(false);
+        { classification: "prop" },
+        multiple ? { classification: "prop", position: [1, 0, 0], heightMeters: 1, additionalPlacements: [
+          { position: [2, 0, 0], rotationYRadians: 0, heightMeters },
+        ] } : { classification: "character", heightMeters },
+      ], undefined, undefined, stale ? () => runtime.admit.mock.calls.length < 2 : undefined)).toBe(false);
     });
     expect(f.commitHistory).not.toHaveBeenCalled();
     expect(f.result.current.classifications.size).toBe(0);
@@ -685,7 +712,7 @@ describe("모델 가져오기의 실제 정본 게시", () => {
     expect(f.result.current.canonical.liveSceneRef.current).toBe(f.before);
     expect(f.deskEntry.dispose).toHaveBeenCalledOnce();
     expect(f.actorEntry.dispose).toHaveBeenCalledOnce();
-    expect(f.reportError).toHaveBeenLastCalledWith(expect.stringContaining("배율"));
+    expect(f.reportError).toHaveBeenLastCalledWith(expect.stringContaining(stale ? "인물이나 가구" : "배율"));
   });
 
   it("기기 한도를 넘는 VRM은 메모리에 원본을 읽기 전에 거절한다", async () => {

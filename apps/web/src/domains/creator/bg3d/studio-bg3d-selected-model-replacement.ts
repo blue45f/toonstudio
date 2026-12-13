@@ -191,7 +191,12 @@ function rejectReplacement(): never {
 /** 실제 삭제 명령은 호출하지 않는다. 저장 원본·첨부·이력은 그대로 두고 교체 후 장면 예산만 계산한다. */
 export function stageImportScene(
   ctx: ImportContext, replacement: StudioStageReplacement | undefined, placements: StudioBg3dImportPlacements,
+  placementIsCurrent?: () => boolean,
 ) {
+  if (placementIsCurrent && !placementIsCurrent()) {
+    throw new StudioBg3dModelPlacementAdmissionError("cached-record-mismatch",
+      "인물이나 가구가 바뀌었어요. 새 위치를 확인하고 가구를 다시 맞춰 주세요.");
+  }
   const scene = ctx.physicsRuntimeSourceRef.current;
   if (!replacement) return scene;
   const { targets } = replacement;

@@ -41,7 +41,10 @@ for (const entry of STUDIO_STAGE_TRIPO_SET_PACK) indexEntry(entry, "environment"
 for (const entry of STUDIO_STAGE_MESHY_PROP_PACK) indexEntry(entry, "prop", entry.id);
 for (const profile of ["desktop", "mobile"] as const) {
   for (const model of WEBTOON_STAGE_CAST) indexEntry(webtoonStageModel(model, profile), "character");
-  for (const model of WEBTOON_STAGE_PROPS) indexEntry(webtoonStageModel(model, profile), "environment");
+  for (const model of WEBTOON_STAGE_PROPS) {
+    const kind = model === "linden-stool" || model === "linden-tea" ? "prop" : "environment";
+    indexEntry(webtoonStageModel(model, profile), kind);
+  }
 }
 
 /** 보관함의 모델 ID와 배치된 개체 ID를 구분한다. 파일 해시가 있으면 표시명만으로 다른 소품을 연결하지 않는다. */

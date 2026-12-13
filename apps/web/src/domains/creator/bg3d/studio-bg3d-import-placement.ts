@@ -1,5 +1,5 @@
 import { resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import { createBgCustomModelInstance, type BgCustomModelInstance } from "../studio-background-3d-model";
 import type {
   StudioGeneric3dClassification,
   StudioGeneric3dSourceFormat,
@@ -11,6 +11,7 @@ import {
 } from "../studio-generic-3d-workflow-metadata";
 import type { Bg3dModelUploadSource } from "./bg3d-model-library";
 import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
+import { applyStudioBg3dImageCharacterDefaults, readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
 import type { StudioBg3dImportFile, StudioBg3dImportPlanItem } from "./studio-bg3d-model-import";
 import {
   measureStudioBg3dPlacementAsset,
@@ -28,6 +29,12 @@ import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
 import { buildStageHandFingerJointOverrides, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 
+interface AdditionalPropPlacement {
+  readonly position: readonly [number, number, number];
+  readonly rotationYRadians: number;
+  readonly heightMeters: number;
+}
+
 /** 파일별 초기 배치. 위치는 모델 원점이 아니라 바닥 중앙이 닿을 장면 좌표다. */
 export interface StudioBg3dImportPlacement {
   readonly classification?: StudioGeneric3dClassification;
@@ -38,12 +45,55 @@ export interface StudioBg3dImportPlacement {
   readonly relaxedHands?: boolean;
   readonly poseId?: string;
   readonly label?: string;
+  /** 같은 GLB 소품의 추가 위치. 첨부나 복원용 문서에는 기록하지 않는다. */
+  readonly additionalPlacements?: readonly AdditionalPropPlacement[];
 }
 
 export type StudioBg3dImportPlacements = readonly (StudioBg3dImportPlacement | undefined)[];
 
 function validCoordinate(value: number): boolean {
   return Number.isFinite(value) && Math.abs(value) <= 10_000;
+}
+
+function validPosition(value: unknown): value is readonly [number, number, number] {
+  return Array.isArray(value) && value.length === 3
+    && validCoordinate(value[0]) && validCoordinate(value[1]) && validCoordinate(value[2]);
+}
+
+/** 요청자가 전달한 좌표 배열을 디코드 대기 중 바꾸더라도 이미 검사한 자리만 배치한다. */
+function copyPropPlacements(placement: StudioBg3dImportPlacement | undefined, format: string | undefined): StudioBg3dImportPlacement | undefined {
+  if (!placement || placement.additionalPlacements === undefined) return placement;
+  const extra = placement.additionalPlacements;
+  if (format !== "glb" || placement.classification !== "prop" || placement.relaxedPose || placement.poseId
+    || placement.relaxedHands || !validPosition(placement.position) || placement.heightMeters === undefined
+    || !validCoordinate(placement.heightMeters) || placement.heightMeters <= 0
+    || (placement.rotationYRadians !== undefined && !validCoordinate(placement.rotationYRadians))
+    || !Array.isArray(extra) || extra.length < 1 || extra.length > 2) {
+    throw new StudioBg3dModelMetricPolicyError();
+  }
+  const copies: AdditionalPropPlacement[] = [];
+  for (const item of extra) {
+    if (!item || !validPosition(item.position) || !validCoordinate(item.rotationYRadians)
+      || !validCoordinate(item.heightMeters) || item.heightMeters <= 0
+      || Object.keys(item).some(key => !["position", "rotationYRadians", "heightMeters"].includes(key))) {
+      throw new StudioBg3dModelMetricPolicyError();
+    }
+    copies.push({ position: [...item.position], rotationYRadians: item.rotationYRadians, heightMeters: item.heightMeters });
+  }
+  return { ...placement, position: [...placement.position], additionalPlacements: copies };
+}
+
+export function snapshotStudioBg3dImportPlacements(
+  placements: StudioBg3dImportPlacements, formats: readonly string[],
+): StudioBg3dImportPlacements {
+  return placements.map((placement, index) => copyPropPlacements(placement, formats[index]));
+}
+
+/** 노드는 자리마다 계산하고 가져오기·해시·첨부 예산은 원본 단위를 유지한다. */
+export function studioBg3dExtraPropCount(placements: StudioBg3dImportPlacements, replacing: boolean) {
+  const count = placements.reduce((total, item) => total + (item?.additionalPlacements?.length ?? 0), 0);
+  if (replacing && count) throw new StudioBg3dModelMetricPolicyError();
+  return count;
 }
 
 /** 일반 가져오기 플래너보다 먼저 읽는 VRM 원본에도 기기와 문서의 용량 한도를 적용한다. */
@@ -89,7 +139,7 @@ export function planStudioBg3dImportPlacements(
     if ((classification !== undefined && !normalizeStudioGeneric3dClassification(classification))
       || (vrm && classification !== undefined && classification !== "character")
       || (heightMeters !== undefined && (!validCoordinate(heightMeters) || heightMeters <= 0))
-      || (position !== undefined && (!Array.isArray(position) || position.length !== 3 || !position.every(validCoordinate)))
+      || (position !== undefined && !validPosition(position))
       || (rotationYRadians !== undefined && !Number.isFinite(rotationYRadians))
       || (relaxedPose !== undefined && typeof relaxedPose !== "boolean")
       || (relaxedHands !== undefined && (typeof relaxedHands !== "boolean" || !vrm || !poseId))
@@ -99,6 +149,7 @@ export function planStudioBg3dImportPlacements(
       throw new StudioBg3dModelMetricPolicyError();
     }
     byFile.set(file, {
+      ...(options?.additionalPlacements !== undefined && { additionalPlacements: options.additionalPlacements }),
       classification: vrm ? "character" : classification,
       heightMeters,
       position: position && [...position],
@@ -111,7 +162,7 @@ export function planStudioBg3dImportPlacements(
   }
   const placements = items.map(({ primary }) => byFile.get(primary));
   if (placements.filter(Boolean).length !== byFile.size) throw new Error("import-placement-unmatched");
-  return placements;
+  return snapshotStudioBg3dImportPlacements(placements, items.map(item => item.format));
 }
 
 /**
@@ -157,18 +208,36 @@ export function studioBg3dImportedWorkflowMaps(
   return { importedFormats, importedClassifications };
 }
 
+type PlacementCache = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizationScale" | "joints">;
+
+/** 한 번 검사한 원본의 경계와 바닥 중심을 공유하되 선택·편집 대상은 각각 새로 만든다. */
+export function createStudioBg3dImportedInstances(
+  modelId: string, existingCount: number, scale: [number, number, number], cached: PlacementCache,
+  mount: StudioBg3dCatalogMount | undefined, placement: StudioBg3dImportPlacement | undefined,
+): BgCustomModelInstance[] {
+  const extra = placement?.additionalPlacements;
+  if (extra && readStudioBg3dImageCharacterSource(cached.root)) throw new StudioBg3dModelMetricPolicyError();
+  const bounds = extra && measureStudioBg3dPlacementAsset(cached.root);
+  return [placement, ...(extra ?? [])].map((target, offset) => {
+    const instance = createBgCustomModelInstance(modelId, existingCount + offset, scale);
+    const placed = placeStudioBg3dImportedModel(instance, cached, mount, target, bounds);
+    return extra ? placed : applyStudioBg3dImageCharacterDefaults(placed, cached.root);
+  });
+}
+
 /** 공유 캐시와 이전 선택을 건드리지 않고 가져오기 한 건에 포함할 최종 인스턴스를 만든다. */
 export function placeStudioBg3dImportedModel(
   instance: BgCustomModelInstance,
-  cached: Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizationScale" | "joints">,
+  cached: PlacementCache,
   mount: StudioBg3dCatalogMount | undefined,
   placement: StudioBg3dImportPlacement | undefined,
+  bounds?: ReturnType<typeof measureStudioBg3dPlacementAsset>,
 ): BgCustomModelInstance {
   if (!placement || (placement.classification !== "character" && !placement.position
     && placement.rotationYRadians === undefined && placement.heightMeters === undefined)) {
     return mount ? placeStudioBg3dCatalogFurniture(instance, cached, mount) : instance;
   }
-  const { size, localInsertionPoint: [x, y, z] } = measureStudioBg3dPlacementAsset(cached.root);
+  const { size, localInsertionPoint: [x, y, z] } = bounds ?? measureStudioBg3dPlacementAsset(cached.root);
   const scale = placement.heightMeters === undefined
     ? resolveStudioBg3dMetricInstanceScale("authored-metres", cached)[0]
     : placement.heightMeters / size[1];

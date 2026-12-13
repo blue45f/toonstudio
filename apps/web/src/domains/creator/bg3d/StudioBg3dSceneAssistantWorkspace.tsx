@@ -513,15 +513,13 @@ export function StudioBg3dSceneAssistantWorkspace({
     onOpenProfessional(tab);
   };
   let stepContent: ReactNode;
-  const canSpawnStageCatalog = typeof h.importMarketplaceModelFiles === "function"
-    || typeof h.addComposite === "function";
+  const canSpawnStageCatalog = typeof h.importMarketplaceModelFiles === "function" || typeof h.addComposite === "function";
   const spawnCast = async (label: string, insert: () => Promise<boolean>, autoFrame = true) => {
     if (busy) return;
     setPlacementError(null);
     setPreparingModel(label);
     try {
-      const placed = await insert();
-      if (!placed) {
+      if (!await insert()) {
         setPlacementError(bt("배치하지 못했어요. 저장 공간과 모델 상태를 확인해 주세요.", "Couldn’t add the model. Check storage and model availability."));
         return;
       }
@@ -568,6 +566,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         objectCount={objectCount}
         placementActive={placementActive}
         busy={busy}
+        onAddFurniture={(label, models, isCurrent) => void spawnCast(label, () => importStageActors(h, models, undefined, isCurrent), false)}
         onReturnToChoose={returnToChoose}
       />
     );
@@ -723,7 +722,7 @@ export function StudioBg3dSceneAssistantWorkspace({
           <StudioBg3dAssistantHostReadinessBanner host={h} hasDraftScene={hasScene} />
           <Bg3dCharacterHandoffNotice busy={busy} />
           <StudioStageCharacterCapture h={h} busy={busy} />
-          {step === "choose" && placementError && !h.error ? <p role="alert" className="scene-assistant__notice">{placementError}</p> : null}
+          {(step === "choose" || step === "arrange") && placementError && !h.error ? <p role="alert" className="scene-assistant__notice">{placementError}</p> : null}
           {preparingModel && <p role="status" className="scene-assistant__notice">
             {bt(`${preparingModel} 배치 준비 중…`, `Preparing ${preparingModel} for placement…`)}
           </p>}

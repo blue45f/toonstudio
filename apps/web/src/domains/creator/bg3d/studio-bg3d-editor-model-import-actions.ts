@@ -1,7 +1,6 @@
-import { applyStudioBg3dImageCharacterDefaults, readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
+import { readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
 import { StudioBg3dPersonalMaterialSourceInUseError } from "./studio-bg3d-model-delete-receipt";
 import {
-  createBgCustomModelInstance,
   StudioBg3dThreeOperationError,
   type BgCustomModelInstance,
 } from "../studio-background-3d-model";
@@ -70,7 +69,8 @@ import { StudioBg3dModelMetricPolicyError } from "./studio-bg3d-model-metric-pol
 import { beginCurrentStudioBg3dSkpImportRun } from "./studio-bg3d-skp-import-run-loader";
 import { deleteStudioBg3dModelCacheVariants, deleteStudioBg3dOwnedModelCacheEntry, isStudioBg3dOwnedModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 import {
-  assertStudioBg3dVrmUploadBudget, placeStudioBg3dImportedModel, planStudioBg3dImportPlacements, studioBg3dImportedWorkflowMaps,
+  assertStudioBg3dVrmUploadBudget, createStudioBg3dImportedInstances, planStudioBg3dImportPlacements,
+  studioBg3dExtraPropCount, studioBg3dImportedWorkflowMaps,
   studioBg3dUniqueImportIndexes, type StudioBg3dImportPlacement, type StudioBg3dImportPlacements,
 } from "./studio-bg3d-import-placement";
 import { prepareStageModelFilesWithVrmSupport } from "./studio-stage-actor-spawner";
@@ -177,6 +177,7 @@ export interface StudioBg3dModelImportActions {
     requestedPlacements?: readonly StudioBg3dImportPlacement[],
     initialCamera?: StudioStageInitialCamera,
     replacement?: StudioStageReplacement,
+    placementIsCurrent?: () => boolean,
   ) => Promise<boolean>;
   readonly handleUploadModelFiles: (
     event: ChangeEvent<HTMLInputElement>,
@@ -251,6 +252,7 @@ export function createStudioBg3dModelImportActions(
     requestedPlacements?: readonly StudioBg3dImportPlacement[],
     initialCamera?: StudioStageInitialCamera,
     replacement?: StudioStageReplacement,
+    placementIsCurrent?: () => boolean,
   ): Promise<boolean> {
     if (rawFiles.length === 0 || signal?.aborted || isSceneEditBlocked?.() || isMaterialBackendCurrent?.() === false) return false;
     if (placementSessionRef.current.phase === "preview") cancelCustomModelPlacement();
@@ -341,8 +343,9 @@ export function createStudioBg3dModelImportActions(
       assertImportCurrent();
       const importPlan = modelImportRuntime.planStudioBg3dModelImports(files, { profile: policy.profile });
       plannedPlacements = planStudioBg3dImportPlacements(files, vrmFiles, importPlan.items, requestedPlacements);
-      if (replacement) stageImportScene(ctx, replacement, plannedPlacements);
-      if (!canAdmitSceneNodes(Math.max(0, importPlan.items.length - (replacement?.targets.length ?? 0)))) {
+      const extraNodes = studioBg3dExtraPropCount(plannedPlacements, Boolean(replacement));
+      if (replacement || placementIsCurrent) stageImportScene(ctx, replacement, plannedPlacements, placementIsCurrent);
+      if (!canAdmitSceneNodes(Math.max(0, importPlan.items.length + extraNodes - (replacement?.targets.length ?? 0)))) {
         throw new modelImportRuntime.StudioBg3dModelImportError("node-budget-exceeded");
       }
       const hasSelectedMtl = [...importPlan.resources.keys()].some((path) =>
@@ -425,7 +428,7 @@ export function createStudioBg3dModelImportActions(
             STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
             liveScene.document.budgets.complexity.maxNodes,
           );
-          if (liveScene.primitives.length + liveModels.length > nodeLimit - placementRecords.length) {
+          if (liveScene.primitives.length + liveModels.length > nodeLimit - placementRecords.length - extraNodes) {
             throw new loadedModelImportRuntime.StudioBg3dModelImportError("node-budget-exceeded");
           }
           assertStudioBg3dModelAttachmentAdmission({
@@ -480,16 +483,16 @@ export function createStudioBg3dModelImportActions(
               mount ??= "floor";
               attachment = bindStudioBg3dImageCharacterScale(nextAttachmentByStorageId, record.id, attachment);
             }
-            const instance = createBgCustomModelInstance(record.id, liveModels.length + index,
-              resolveStudioBg3dMetricPlacementScale(sourceFormat === "skp" || imageSource ? attachment : {}, cached));
-            const placedRaw = linkStudioBg3dSkpPlacement(
-              applyStudioBg3dImageCharacterDefaults(placeStudioBg3dImportedModel(instance, cached, mount, placement), cached.root),
-              plannedSkpSourcePaths[index] == null ? null : { contentHash: record.contentHash, name: record.name },
+            const scale = resolveStudioBg3dMetricPlacementScale(sourceFormat === "skp" || imageSource ? attachment : {}, cached);
+            const instances = createStudioBg3dImportedInstances(
+              record.id, liveModels.length + stagedPlacements.length, scale, cached, mount, placement,
             );
-            stagedPlacements.push(nameNewStudioBg3dCustomModel(placedRaw, placement?.label ?? record.name, {
-              primitives: liveScene.primitives,
-              customModels: [...liveModels, ...stagedPlacements],
-            }));
+            const skpSource = plannedSkpSourcePaths[index] == null ? null : { contentHash: record.contentHash, name: record.name };
+            for (const instance of instances) {
+              stagedPlacements.push(nameNewStudioBg3dCustomModel(linkStudioBg3dSkpPlacement(instance, skpSource), placement?.label ?? record.name, {
+                primitives: liveScene.primitives, customModels: [...liveModels, ...stagedPlacements],
+              }));
+            }
             if (!countedHashes.has(record.contentHash)) {
               countedHashes.add(record.contentHash);
               cumulativeUsedBytes += record.byteSize;
@@ -503,7 +506,7 @@ export function createStudioBg3dModelImportActions(
             nextAttachmentByStorageId,
             nextStorageIdByAttachment,
             assertBindingsCurrent,
-            placements: stagedPlacements,
+            placements: stagedPlacements, records: bindings.map(({ record }) => record),
           };
         },
         ({
@@ -511,11 +514,11 @@ export function createStudioBg3dModelImportActions(
           nextAttachmentByStorageId,
           nextStorageIdByAttachment,
           assertBindingsCurrent,
-          placements,
+          placements, records,
         }) => {
           if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError();
           assertBindingsCurrent();
-          const current = stageImportScene(ctx, replacement, plannedPlacements);
+          const current = stageImportScene(ctx, replacement, plannedPlacements, placementIsCurrent);
           const nodeLimit = Math.min(
             STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
             current.document.budgets.complexity.maxNodes,
@@ -523,8 +526,8 @@ export function createStudioBg3dModelImportActions(
           if (current.primitives.length + current.customModels.length > nodeLimit - placements.length) {
             throw new loadedModelImportRuntime.StudioBg3dModelImportError("node-budget-exceeded");
           }
-          const candidateAttachments = placements.map((placement) => {
-            const attachment = nextAttachmentByStorageId.get(placement.modelId);
+          const candidateAttachments = records.map(({ id }) => {
+            const attachment = nextAttachmentByStorageId.get(id);
             if (!attachment) throw new Error("attachment-binding");
             return attachment;
           });
@@ -545,7 +548,7 @@ export function createStudioBg3dModelImportActions(
           }
           setModelLibrary(libraryEntries);
           const { importedFormats, importedClassifications } = studioBg3dImportedWorkflowMaps(
-            placements.map(({ modelId }) => ({ id: modelId })), nextAttachmentByStorageId, plannedSourceFormats,
+            records, nextAttachmentByStorageId, plannedSourceFormats,
           );
           setGenericModelSourceFormats(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedFormats));
           if (importedClassifications.size) {
@@ -580,7 +583,7 @@ export function createStudioBg3dModelImportActions(
         importSignal: importController.signal,
         plannedSourceFormats,
         plannedPlacements,
-        initialCamera, replacement,
+        initialCamera, replacement, placementIsCurrent,
         catalogMount,
         isImportCurrent,
         uploadOwnedCacheEntries,
