@@ -41,6 +41,9 @@ describe("목적별 메뉴 검색", () => {
     ["콘티 쓰기", "/studio/story-tools"], ["말풍선", "/studio/comic"],
     ["ㅁ ㅍ ㅅ", "/studio/comic"], ["ㅂㄹㅅ", "/studio/assets/brushes/new"],
     ["원고 가져오기", "/studio/import"], ["speech bubble", "/studio/comic"],
+    ["연재 관리", "/production"], ["회차 마감", "/production"], ["마감", "/production"],
+    ["팀 검수", "/production"], ["작품 운영", "/production"], ["deadline", "/production"],
+    ["게시 정보 파일", "/publish"], ["독자 반응", "/studio/growth"], ["연재 캘린더", "/calendar"],
     ["내보내기", "/studio/publish"], ["Ｅｘｐｏｒｔ", "/studio/publish"],
     ["/studio?view=archived", "/studio?view=archived"],
   ])("%s 검색은 작업을 수행할 수 있는 %s로 곧바로 이어진다", (query, destination) => {

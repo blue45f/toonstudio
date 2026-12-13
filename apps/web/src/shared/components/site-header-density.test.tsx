@@ -149,14 +149,14 @@ describe("단일 창작 헤더", () => {
     expect(container.querySelector(".public-site-journey")).toBeNull();
     expect(within(header).queryByRole("navigation", { name: "제작 기능 바로가기" })).toBeNull();
     // 머리줄 1차 링크는 넷(내 작업·가상 스튜디오·작품 찾기·배우기)이다. 소재 찾기·커뮤니티는 전체 메뉴 시트와 ⌘K에서 연다.
-    // 협업(/production, /team/people, /collaborate)은 내 작업 패널의 "함께 만들기" 묶음에서 1클릭으로 닿는다.
+    // 협업(/production, /team/people, /collaborate)은 내 작업 패널의 "연재·협업" 묶음에서 1클릭으로 닿는다.
     // 2026-12-02 가상 스튜디오 승격: 진입이 어렵다는 지적으로 내 작업 다음 1차 축에 둔다.
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a[data-navigation-entry]")).map((link) => link.dataset.navigationEntry))
       .toEqual(["studio", "virtual-studio", "explore", "learn"]);
     expect(within(navigation).getAllByRole("link").map((link) => link.getAttribute("href")))
       .toEqual([
         "/studio", "/studio", "/create", "/studio/easy-comic", "/studio/comic", "/studio/assets/characters/new", "/studio/poser", "/studio/bg3d", "/studio/motion-webtoon", "/studio/storyworld",
-        "/production", "/team/people", "/collaborate",
+        "/production", "/studio/publish", "/publish", "/studio/growth", "/team/people", "/collaborate",
         "/studio/space",
         "/discover", "/explore", "/ranking", "/calendar",
         "/learn", "/studio/manual", "/research", "/about/technology", "/integrations", "/devices", "/learn/classroom", "/guide",
@@ -168,11 +168,11 @@ describe("단일 창작 헤더", () => {
     for (const name of [/^소재 찾기/u, /^커뮤니티/u]) {
       expect(within(navigation).queryByRole("link", { name })).toBeNull();
     }
-    // 협업은 1차 축이 아니라 내 작업 패널의 "함께 만들기" 묶음이다.
+    // 협업은 1차 축이 아니라 내 작업 패널의 "연재·협업" 묶음이다.
     expect(within(navigation).queryByRole("link", { name: "협업" })).toBeNull();
-    const together = within(navigation).getByRole("list", { name: "함께 만들기" });
+    const together = within(navigation).getByRole("list", { name: "연재·협업" });
     expect(Array.from(together.querySelectorAll("a")).map((link) => link.getAttribute("href")))
-      .toEqual(["/production", "/team/people", "/collaborate"]);
+      .toEqual(["/production", "/studio/publish", "/publish", "/studio/growth", "/team/people", "/collaborate"]);
     // 가벼운 즐길 거리(운세)는 주 메뉴가 아니라 전체 메뉴·푸터에서 찾는다.
     expect(within(navigation).queryByRole("link", { name: "운세" })).toBeNull();
     expect(within(header).getByRole("link", { name: "작품 시작하기" }).getAttribute("href"))
@@ -209,6 +209,7 @@ describe("단일 창작 헤더", () => {
     expect(betaTrigger.closest("a")).toBeNull();
     expect(betaTrigger.getAttribute("aria-expanded")).toBe("false");
     const brand = within(header).getByRole("link", { name: /^Toon\s*Studio/u });
+    expect(brand.textContent).toContain("웹툰 제작과 연재 관리");
     expect(brand.textContent).not.toContain("BETA");
     expect(brand.getAttribute("href")).toBe("/");
     const descriptionId = brand.getAttribute("aria-describedby");
@@ -363,7 +364,7 @@ describe("단일 창작 헤더", () => {
     // 가상 스튜디오는 2026-12-02부터 독립 1차 축이라 그 자체가 현재 축이다.
     ["/studio/space", "가상 스튜디오", ["내 작업", "작품 찾기", "배우기"]],
     ["/studio/p/project-1/space", "가상 스튜디오", ["내 작업", "작품 찾기", "배우기"]],
-    // 협업은 내 작업 구역의 "함께 만들기" 묶음이라 1차 메뉴에서는 내 작업이 현재 축이다.
+    // 협업은 내 작업 구역의 "연재·협업" 묶음이라 1차 메뉴에서는 내 작업이 현재 축이다.
     ["/production/projects/demo/overview", "내 작업", ["가상 스튜디오", "작품 찾기", "배우기"]],
     ["/collaborate", "내 작업", ["가상 스튜디오", "작품 찾기", "배우기"]],
     ["/studio/assets/characters/new", "내 작업", ["가상 스튜디오", "작품 찾기", "배우기"]],
@@ -406,12 +407,12 @@ describe("단일 창작 헤더", () => {
       .toBe("/studio");
     expect(within(navigation).getByRole("link", { name: /^Virtual studio/u }).getAttribute("href"))
       .toBe("/studio/space");
-    expect(within(navigation).getByRole("list", { name: "Make together" })).toBeTruthy();
+    expect(within(navigation).getByRole("list", { name: "Series & team" })).toBeTruthy();
     expect(within(navigation).getByRole("link", { name: "Learn" }).getAttribute("aria-haspopup"))
       .toBe("true");
   });
 
-  it("영문 협업 구역에서는 내 작업이 현재 축이고 협업은 함께 만들기 묶음 안에서 현재 위치가 된다", () => {
+  it("영문 협업 구역에서는 내 작업이 현재 축이고 협업은 연재·협업 묶음 안에서 현재 위치가 된다", () => {
     useI18n.getState().setLang("en");
     render(<HeaderWithAppearance pathname="/production" />);
 
@@ -419,7 +420,7 @@ describe("단일 창작 헤더", () => {
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a[data-navigation-entry]")).map((link) => link.dataset.navigationEntry))
       .toEqual(["studio", "virtual-studio", "explore", "learn"]);
     expect(within(navigation).getByRole("link", { name: "My work" }).getAttribute("aria-current")).toBe("true");
-    const together = within(navigation).getByRole("list", { name: "Make together" });
+    const together = within(navigation).getByRole("list", { name: "Series & team" });
     expect(together.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/production");
   });
 

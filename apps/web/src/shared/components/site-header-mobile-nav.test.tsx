@@ -159,6 +159,8 @@ describe("모바일 전체 메뉴", () => {
     ["/market", "자료·성장", "/sitemap/grow"],
     ["/team/people", "함께 보기", "/sitemap/connect"],
     ["/studio/publish", "연재·내보내기", "/sitemap/publish"],
+    ["/production", "연재·내보내기", "/sitemap/publish"],
+    ["/publish", "연재·내보내기", "/sitemap/publish"],
   ])("%s에서 현재 목적 하나를 강조하고 해당 기능 페이지를 연다", (pathname, groupLabel, href) => {
     render(menu(true, vi.fn(), pathname));
     const dialog = screen.getByRole("dialog");

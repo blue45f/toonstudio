@@ -233,7 +233,7 @@ export function SiteMenuDestinations({
           </div>
           <div className="site-menu-prompts" role="group" aria-label={bt("작업명으로 찾기", "Find by task")}>
             {([
-              ["콘티 쓰기", "Storyboard"], ["말풍선", "Speech bubble"], ["브러시", "Brush"], ["내보내기", "Export"],
+              ["콘티 쓰기", "Storyboard"], ["말풍선", "Speech bubble"], ["브러시", "Brush"], ["마감", "Deadline"], ["내보내기", "Export"],
             ] as const).map(([ko, en]) => (
               <button key={en} type="button" onClick={() => {
                 updateSearch(locale === "ko" ? ko : en);

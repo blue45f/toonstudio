@@ -91,6 +91,9 @@ describe("메뉴와 명령 팔레트의 목적지 일치", () => {
 
   it.each([
     ["콘티 쓰기", "/studio/story-tools"], ["원고 가져오기", "/studio/import"],
+    ["연재 관리", "/production"], ["회차 마감", "/production"], ["마감", "/production"],
+    ["팀 검수", "/production"], ["작품 운영", "/production"], ["deadline", "/production"],
+    ["게시 정보 파일", "/publish"], ["독자 반응", "/studio/growth"], ["연재 캘린더", "/calendar"],
     ["내보내기", "/studio/publish"], ["말풍선", "/studio/comic"],
     ["내 프로젝트", "/studio"], ["배우기", "/learn"], ["리서치", "/research"],
     ["제작 관리", "/production"], ["검수", "/studio/publish"], ["갤러리", "/showcase"],
