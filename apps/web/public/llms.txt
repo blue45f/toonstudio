@@ -1,18 +1,19 @@
 # 툰스튜디오
 
-> 기획부터 연재까지 대본·콘티·전문 2D 작화·3D 캐릭터와 배경·소재·클라우드 파일·일정·협업·검수·게시 준비를 한 작품 프로젝트에서 이어 가는 브라우저 웹툰 작업실입니다.
+> 첫 컷부터 연재까지. 웹툰을 그리고 팀과 원고를 검수하며 다음 화 마감까지 챙기는 브라우저 웹툰 작업실.
 
 ## 핵심 제작 흐름
 
-- [새 작품 시작](https://www.toonstudio.cloud/studio/new): 아이디어·대본·기존 원고·팀 프로젝트에서 알맞은 작업공간 시작
+- [새 작품 만들기](https://www.toonstudio.cloud/create)에서 그림과 이야기 중에 시작할 방법을 고릅니다.
+- [내 홈](https://www.toonstudio.cloud/home)에서 작품을 고르고 그리던 원고로 돌아갑니다.
 - [기획실](https://www.toonstudio.cloud/story-lab): 작품 설정·캐릭터·세계관·시즌·회차·대본 정리
 - [2D 스튜디오](https://www.toonstudio.cloud/studio): 브러시·레이어·선택·보정·컷·말풍선·식자·세로 웹툰 편집
 - [3D 배경 스튜디오](https://www.toonstudio.cloud/studio/bg3d): 웹툰 배경·소품·재질·카메라 장면 제작
 - [캐릭터 제작](https://www.toonstudio.cloud/studio/character): 캐릭터 체형·표정·포즈·의상과 웹툰용 출력 제작
 - [작품 소재](https://www.toonstudio.cloud/studio/assets): 브러시·배경·캐릭터·3D·폰트·오디오와 사용 권리 관리
 - [프로젝트 센터](https://www.toonstudio.cloud/studio/projects): 최근 작업·공유 프로젝트·버전·복구 가능한 초안 확인
-- [제작·협업](https://www.toonstudio.cloud/production): 회차·역할·담당자·일정·인수인계·검수·권리와 진행 상태 운영
-- [검토·연재 준비](https://www.toonstudio.cloud/studio/publish): 검수본·승인본·규격·권리·모바일 미리보기와 게시본 생성
+- [연재 관리](https://www.toonstudio.cloud/production)에서 회차별 마감, 담당자와 수정 요청을 확인합니다.
+- [검수·내보내기](https://www.toonstudio.cloud/studio/publish)에서 휴대폰으로 읽을 때의 흐름을 미리 보고 규격에 맞는 원고 파일을 준비합니다.
 - [창작 마켓](https://www.toonstudio.cloud/market): Studio에서 바로 사용할 소재 탐색·배포·라이선스 확인
 - [함께 만들기](https://www.toonstudio.cloud/collaborate): 역할·작업 범위·마감·완료 기준을 바탕으로 팀원과 외부 작업자 연결
 - [배우기](https://www.toonstudio.cloud/learn): 현재 제작 단계와 막힌 문제에서 기능·예제·복구 경로 검색

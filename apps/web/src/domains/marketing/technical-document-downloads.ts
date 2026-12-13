@@ -303,8 +303,8 @@ export function buildStudioTourDocument(locale: TechnicalDocumentLocale): Downlo
       title: locale === "ko" ? "작업실 화면 구성 둘러보기" : "Studio screen tour",
       lead:
         locale === "ko"
-          ? "기획부터 연재까지, 한 프로젝트에서. 예시 편집기의 다섯 영역을 번호 순서대로 설명하고, 각 영역에서 바로 열 수 있는 실제 작업공간을 건다."
-          : "From planning to publishing, in one project. Five areas of the example editor, in order, each linked to the real workspace it opens.",
+          ? "첫 컷부터 연재까지. 그림에 표시된 번호를 따라 작업실의 다섯 영역을 살펴보세요. 각 설명에서 해당 도구를 바로 열 수 있어요."
+          : "From sketch to series. Follow the five numbered areas of the studio and open each tool from its guide.",
       paragraphs: [],
       bullets: [],
       tables: [],

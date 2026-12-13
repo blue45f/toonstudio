@@ -6,6 +6,7 @@ import { useStudioQuickStartLink } from "@/domains/creator/public/studio-quick-s
 import { useAtelierMotion } from "@/shared/components/site-experience/use-atelier-motion";
 import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
+import { PRODUCT_IDENTITY } from "@/shared/lib/product-identity";
 import Link from "@/shared/navigation/router-link";
 
 import { HomeNowCard } from "../HomeNowCard";
@@ -235,9 +236,9 @@ export function HomeSceneReelHero() {
         <div className="home-reel__copy">
           {/* 라틴 문자 제목은 한글보다 글자 폭이 넓어 두 줄을 지키도록 크기를 따로 잡는다(CSS data-script). */}
           <h1 id="creator-hero-title" className="home-reel__title" data-script={bi("hangul", "latin")}>
-            <span className="home-reel__line"><span>{bi("첫 컷부터", "From sketch")}</span></span>{" "}
+            <span className="home-reel__line"><span>{bi(PRODUCT_IDENTITY.ko.headline[0], PRODUCT_IDENTITY.en.headline[0])}</span></span>{" "}
             <span className="home-reel__line home-reel__line--accent"><span>
-              {bi("연재까지.", "to series.")}
+              {bi(PRODUCT_IDENTITY.ko.headline[1], PRODUCT_IDENTITY.en.headline[1])}
               <svg className="home-reel__strokes" viewBox="0 0 72 62" aria-hidden="true" focusable="false">
                 <path d="M4 48Q13 22 17 5L25 0Q26 11 4 48Z" />
                 <path d="M11 51C27 32 44 13 61 6L57 18Q38 28 11 51Z" />
