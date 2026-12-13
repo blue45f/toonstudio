@@ -93,7 +93,7 @@ describe("Studio collaboration route gateways", () => {
       expect(database.kvGet).toHaveBeenCalledWith("studio-production-command-center-v1", scopeKey);
       expect(server.loadWorkspace).not.toHaveBeenCalled();
     }
-    expect(screen.getByRole("heading", { name: "검토 및 승인" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "검수와 수정" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /^검토$/u }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "원고 열기" }).getAttribute("href")).toBe(editorHref);
     expect(screen.queryByRole("button", { name: "리뷰가 연결된 Studio 열기" })).toBeNull();

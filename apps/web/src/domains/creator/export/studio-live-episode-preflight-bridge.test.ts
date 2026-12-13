@@ -346,8 +346,8 @@ describe("실원고 6대 출고 게이트 브리지 (studio-live-episode-preflig
   });
 });
 
-describe("StudioWave100MasterCockpitCard 1-클릭 실원고 6대 출고 게이트 UI", () => {
-  it("19. 기존 Wave 100 PASS 배지를 유지하고 44px 터치 타깃의 실원고 점검 버튼을 렌더링한다", () => {
+describe("StudioWave100MasterCockpitCard 예시 출고 점검 UI", () => {
+  it("19. 예시 배지와 44px 터치 타깃의 예시 점검 버튼을 렌더링한다", () => {
     render(
       createElement(StudioWave100MasterCockpitCard, {
         seriesTitle: "황녀의 검",
@@ -356,10 +356,10 @@ describe("StudioWave100MasterCockpitCard 1-클릭 실원고 6대 출고 게이�
     );
 
     expect(screen.getByTestId("wave100-master-status-badge").textContent).toContain(
-      "출고 준비 완료",
+      "예시 기준 충족",
     );
     const btn = screen.getByTestId("wave100-run-live-preflight-btn");
-    expect(btn.textContent).toContain("실원고 6대 출고 게이트 점검");
+    expect(btn.textContent).toContain("예시 출고 점검");
     expect(btn.className).toContain("min-h-11");
     expect(btn.className).not.toContain("transition-all");
     expect(btn.className).toContain("motion-reduce:transition-none");
@@ -380,8 +380,9 @@ describe("StudioWave100MasterCockpitCard 1-클릭 실원고 6대 출고 게이�
     });
 
     const passportEl = screen.getByTestId("wave100-live-passport-hash");
-    expect(passportEl.textContent).toMatch(/출고 진위 확인: [0-9a-f]{12} \(검증 완료\)/);
-    expect(screen.getByTestId("wave100-live-preflight-summary").textContent).toContain("6/6 통과");
+    expect(passportEl.textContent).toMatch(/예시 기록 해시: [0-9a-f]{12} \(검증 완료\)/);
+    expect(screen.getByTestId("wave100-live-preflight-summary").textContent).toContain("예시 결과: 6/6 통과");
+    expect(screen.queryByText(/실원고|출고 준비 완료|출고 진위 확인/u)).toBeNull();
   });
 
   it("21. 점진 노출 details 안에 6개 게이트 개별 행과 105종 라이브 엔진 수를 표시한다", async () => {

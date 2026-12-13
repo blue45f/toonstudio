@@ -44,4 +44,30 @@ describe("suggested balloon reading order", () => {
     expect(manifest.summaryEn).not.toMatch(/rights cleared/i);
     expect(manifest.records[0]?.sourceTaskId).toBeNull();
   });
+
+  it("reports the catalog task for the generating provider without inventing a legacy task ID", () => {
+    const { records } = buildStudioStageMcpRightsBomManifest([
+      "tripo-stage-pocha-street-tent",
+      "meshy-prop-fantasy-longsword",
+      "tripo-stage-convenience-store",
+    ]);
+
+    expect(records).toMatchObject([
+      {
+        assetId: "tripo-stage-pocha-street-tent",
+        providerId: "tripo-3d",
+        sourceTaskId: "01a26d93-9b27-76c0-8893-42d908223bb3",
+      },
+      {
+        assetId: "meshy-prop-fantasy-longsword",
+        providerId: "meshy-3d",
+        sourceTaskId: "01a23a98-7435-7023-9fec-1690d0d88eac",
+      },
+      {
+        assetId: "tripo-stage-convenience-store",
+        providerId: "tripo-3d",
+        sourceTaskId: null,
+      },
+    ]);
+  });
 });

@@ -39,11 +39,11 @@ function gateStatusBadgeClass(status: LivePreflightGateStatus): string {
 }
 
 /**
- * Wave 99–100 + 실원고 6대 출고 게이트 통합 거버넌스 콕핏 카드.
+ * 일부 검사가 고정 예시 데이터를 쓰는 출고 점검 카드.
  *
  * - 기본 렌더는 정적 번들 영향 0.0 KiB를 유지하며 기존 Wave 100 거버넌스 요약과 호환된다.
- * - "실원고 6대 출고 게이트 점검" 버튼 클릭 시 Wave 142·144·150·154·160·161 실전 엔진을
- *   동적 `import(...)`로 병렬 실행해 실데이터 통과 수와 SHA-256 출고 여권을 즉시 표시한다.
+ * - "예시 출고 점검" 버튼 클릭 시 Wave 142·144·150·154·160·161 실전 엔진을
+ *   동적 `import(...)`로 병렬 실행해 예시 결과와 기록의 SHA-256 검증 상태를 표시한다.
  */
 export function StudioWave100MasterCockpitCard({
   seriesTitle = "내 연재작",
@@ -101,7 +101,7 @@ export function StudioWave100MasterCockpitCard({
         const message =
           error instanceof Error && error.message.trim().length > 0
             ? error.message
-            : "실원고 출고 게이트를 불러오지 못했어요.";
+            : "예시 출고 점검을 불러오지 못했어요.";
         setPreflightErrorKo(`출고 점검 오류: ${message}`);
         setIsRunningPreflight(false);
       });
@@ -110,13 +110,13 @@ export function StudioWave100MasterCockpitCard({
   return (
     <section
       data-testid="studio-wave100-master-cockpit-card"
-      aria-label="출고 전 6가지 종합 점검"
+      aria-label="예시 출고 점검"
       className="flex flex-col gap-2.5 rounded-2xl border border-accent/40 bg-card p-3 text-fg [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-bold">
           <Award className="size-4 shrink-0 text-accent" aria-hidden="true" />
-          <span>출고 전 6가지 종합 점검 (AI 고지 · 복구 · 창작 건강)</span>
+          <span>예시 출고 점검 (AI 고지 · 복구 · 창작 건강)</span>
         </div>
         <span
           data-testid="wave100-master-status-badge"
@@ -132,18 +132,18 @@ export function StudioWave100MasterCockpitCard({
           )}
           <span>
             {proof.grandMasteryPassed
-              ? "출고 준비 완료"
+              ? "예시 기준 충족"
               : `보류 ${proof.blockers.length}건`}
           </span>
         </span>
       </div>
 
-      <p className="text-xs text-fg-2">{proof.euAiActSummary}</p>
+      <p className="text-xs text-fg-2">일부 항목은 예시 데이터를 사용해요. 이 결과로 실제 원고나 내보낸 파일의 상태, 공개 승인 여부를 확인할 수 없어요.</p>
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-2.5 py-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-xs font-bold text-fg">
-            출고 전 6가지 종합 점검 (화면 화질 · 소재 권리 · 제작 공정 · 접근성 · 기기 메모리 · 다국어)
+            예시 출고 점검 (화면 화질 · 소재 권리 · 제작 공정 · 접근성 · 기기 메모리 · 다국어)
           </span>
           <span
             data-testid="wave100-live-preflight-summary"
@@ -152,10 +152,10 @@ export function StudioWave100MasterCockpitCard({
             className="text-xs text-fg-2 tabular-nums"
           >
             {isRunningPreflight
-              ? "실제 원고를 6가지 항목으로 점검하고 있어요…"
+              ? "예시를 6가지 항목으로 점검하고 있어요…"
               : activeLiveSnapshot
-                ? `${activeLiveSnapshot.passCount}/${activeLiveSnapshot.totalGates} 통과 · ${activeLiveSnapshot.headlineKo}`
-                : `현재 묶음(${pack.name}) 기준으로 출고 점검과 진위 확인 기록을 바로 검증해요.`}
+                ? `예시 결과: ${activeLiveSnapshot.passCount}/${activeLiveSnapshot.totalGates} 통과`
+                : `현재 묶음(${pack.name})의 예시로 출고 점검을 살펴봐요.`}
           </span>
         </div>
 
@@ -171,7 +171,7 @@ export function StudioWave100MasterCockpitCard({
           ) : (
             <Play className="size-3.5 shrink-0" aria-hidden="true" />
           )}
-          <span>{isRunningPreflight ? "점검 중…" : "실원고 6대 출고 게이트 점검"}</span>
+          <span>{isRunningPreflight ? "점검 중…" : "예시 출고 점검"}</span>
         </button>
       </div>
 
@@ -204,7 +204,7 @@ export function StudioWave100MasterCockpitCard({
                 <ShieldAlert className="size-3.5 shrink-0" aria-hidden="true" />
               )}
               <span>
-                {`${activeLiveSnapshot.passCount}/${activeLiveSnapshot.totalGates} 통과`}
+                {`예시 ${activeLiveSnapshot.passCount}/${activeLiveSnapshot.totalGates} 통과`}
                 {activeLiveSnapshot.failCount > 0 ? ` · 차단 ${activeLiveSnapshot.failCount}건` : ""}
                 {activeLiveSnapshot.warnCount > 0 ? ` · 주의 ${activeLiveSnapshot.warnCount}건` : ""}
               </span>
@@ -214,7 +214,7 @@ export function StudioWave100MasterCockpitCard({
               data-testid="wave100-live-passport-hash"
               className="font-mono text-xs text-fg-2"
             >
-              {`출고 진위 확인: ${activeLiveSnapshot.passportShortHash} (${activeLiveSnapshot.passportVerified ? "검증 완료" : "검증 실패"})`}
+              {`예시 기록 해시: ${activeLiveSnapshot.passportShortHash} (${activeLiveSnapshot.passportVerified ? "검증 완료" : "검증 실패"})`}
             </span>
           </div>
 
