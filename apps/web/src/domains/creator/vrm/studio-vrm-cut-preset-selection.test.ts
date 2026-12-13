@@ -1,7 +1,11 @@
+import { Euler, Quaternion } from "three";
 import { describe, expect, it } from "vitest";
 
 import { readStudioVrmCutPresetSelection } from "./studio-vrm-cut-preset-selection";
-import { buildVrmPoseDataUrlMetadata, stripFingerBones, type FullVrmState } from "./studio-vrm-poser-utils";
+import {
+  buildFullVrmStateFromSharedDataUrl, buildVrmPoseDataUrlMetadata, createFullStateLoadHandlers,
+  readStudioVrmSharedPoseForPlayback, stripFingerBones, type FullVrmState,
+} from "./studio-vrm-poser-utils";
 import {
   createDefaultStudioVrmSceneDocument, normalizeStudioVrmSceneDocument,
   parseStudioVrmSceneDocument, serializeStudioVrmSceneDocument,
@@ -53,6 +57,54 @@ describe("캔버스 원고의 포즈·표정 선택 복원", () => {
     const src = legacyCut({ modelId: "local-1", poseId: "custom-1" });
     expect(readStudioVrmCutPresetSelection({ scene: attached, src }, "local-1")?.poseId).toBe("custom-1");
     expect(readStudioVrmCutPresetSelection({ scene: attached, src }, "local-2")).toBeUndefined();
+  });
+
+  it("PNG 원본으로 프리셋을 대조하고 다시 열기와 공유 포즈 적용에서만 팔과 손목의 제어축을 복원한다", () => {
+    const bones = {
+      ...scene.pose.bones,
+      leftHand: { rotation: [0.52, -0.33, 0.27] as const },
+      rightLowerArm: { rotation: [-0.48, 0.61, 0.17] as const },
+    };
+    const cut = { ...scene, pose: { ...scene.pose, bones } };
+    const src = legacyCut({ bones, customColors: { Head: "#abcdef" } });
+    expect(readStudioVrmCutPresetSelection({ scene: cut, src }, "alicia")).toEqual(selection);
+    const opened = readStudioVrmSharedPoseForPlayback(src);
+    if (!opened) throw new Error("PNG 자세를 복원하지 못했습니다.");
+    for (const name of ["leftHand", "rightLowerArm"] as const) {
+      const rotation = opened.bones[name]?.rotation;
+      if (!rotation) throw new Error("복원한 관절이 없습니다. " + name);
+      const [x, y, z] = bones[name].rotation;
+      const baked = new Quaternion().setFromEuler(new Euler(x, y, z, "XYZ"));
+      const restored = new Quaternion().setFromEuler(new Euler(...rotation, "YXZ"));
+      expect(restored.angleTo(baked)).toBeLessThan(1e-6);
+    }
+    expect(opened.bones.spine).toEqual(bones.spine);
+    expect(opened.fingerOverrides).toEqual(scene.pose.fingerOverrides);
+    expect(opened.expressionWeights).toEqual(scene.expressions);
+    expect(buildFullVrmStateFromSharedDataUrl(src)?.bones).toEqual(bones);
+
+    const applied: FullVrmState[] = [];
+    const colors: Record<string, string>[] = [];
+    const handlers = createFullStateLoadHandlers({
+      savedFullStates: { local: opened },
+      vrmRef: { current: null },
+      commitFullStateRestore: (state) => { applied.push(state); },
+      setCustomColors: (value) => colors.push(value),
+    });
+    expect(handlers.handleSelectSharedPose({ dataUrl: src })).toBe(true);
+    expect(handlers.handleLoadFullLocal("local")).toBe(true);
+    expect(handlers.handlePasteFullStateFromParsed(opened)).toBe(true);
+    expect(applied).toEqual([opened, opened, opened]);
+    expect(colors).toEqual([{ Head: "#abcdef" }]);
+  });
+
+  it("방향 목표가 섞인 편집 자세를 중복 변환하지 않고 잘못된 PNG는 거부한다", () => {
+    const bones = {
+      rightUpperArm: { direction: { sideX: 0.1, y: -0.4 } },
+      leftHand: { rotation: [0.52, -0.33, 0.27] as const },
+    };
+    expect(readStudioVrmSharedPoseForPlayback(legacyCut({ bones }))?.bones).toEqual(bones);
+    expect(readStudioVrmSharedPoseForPlayback(raster + "#%zz")).toBeNull();
   });
 
   it("원고와 다른 모델·관절·표정의 PNG 또는 손상된 메타데이터를 선택 상태로 사용하지 않는다", () => {

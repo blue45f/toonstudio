@@ -10,6 +10,7 @@ import {
 import { resolveStudioVrmFingerAuthority } from "../vrm/studio-vrm-auto-grip-authority";
 import { areStudioVrmLinkedExpressionsApplied } from "../vrm/studio-vrm-linked-appearance-check";
 import { parseAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+import { restoreStudioVrmBakedPose } from "../vrm/studio-vrm-pose-bake";
 import {
   applyBodyScale,
   applyExpressionWeightsToVrm,
@@ -19,7 +20,6 @@ import {
   applyVrmMaterialFx,
   refineVrmGripFingerWrap,
   type FingerRotationMap,
-  type PoseBoneMap,
   type VrmMaterialFx,
 } from "../vrm/studio-vrm-poser-utils";
 import {
@@ -403,7 +403,7 @@ export function applyStudioBg3dLinkedCharacterState(
   const [stageX, stageY, stageZ] = source.stageTransform.position;
   const poseApplied = applyPoseToVrm(
     vrm,
-    scene.pose.bones as PoseBoneMap,
+    restoreStudioVrmBakedPose(scene.pose.bones),
     stageY,
     {
       ...scene.pose.translations,
