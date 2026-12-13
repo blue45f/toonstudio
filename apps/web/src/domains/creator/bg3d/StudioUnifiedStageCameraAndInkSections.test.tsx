@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { Bone, BoxGeometry, Group, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from "three";
+import { Bone, BoxGeometry, Group, Mesh, PerspectiveCamera, Quaternion, Scene, Skeleton, SkinnedMesh, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
+import { StageDialoguePairBoundary } from "./StageDialoguePairBoundary";
+import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
+import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { StudioUnifiedStageShotSection } from "./StudioUnifiedStageCameraAndInkSections";
 import { planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
 import { CAMERA_PRESETS } from "./studio-bg3d-editor-derivations";
@@ -66,7 +69,7 @@ function addEyes(root: Group, height: number) {
   return { left, right };
 }
 
-function setup(changes: Partial<Host> = {}) {
+function stageHost(changes: Partial<Host>) {
   const update = vi.fn<NonNullable<Host["updateCustomModelPose"]>>();
   const morph = vi.fn();
   const h: Host = {
@@ -80,6 +83,11 @@ function setup(changes: Partial<Host> = {}) {
     updateCustomModelPose: update, updateCustomModelMorph: morph,
     ...changes,
   };
+  return { h, update, morph };
+}
+
+function setup(changes: Partial<Host> = {}) {
+  const { h, update, morph } = stageHost(changes);
   render(<MemoryRouter><ShotSection h={h} /></MemoryRouter>);
   const result = () => {
     expect(update).toHaveBeenCalledTimes(1);
@@ -111,7 +119,149 @@ function direction(pose: StudioBg3dPoseLayer, yaw = 0) {
   return forward.applyAxisAngle(new Vector3(0, 1, 0), yaw);
 }
 
+function ArrangePair({ h }: { h: Host }) {
+  const dialoguePair = useStageDialoguePair(h);
+  return <StudioStageDialoguePairPicker dialoguePair={dialoguePair} busy={false} arrange />;
+}
+
+function switchableStage(h: Host, mode: "arrange" | "shot", cut = "scene") {
+  return (
+    <MemoryRouter>
+      <StageDialoguePairBoundary key={cut}>
+        {mode === "arrange" ? <ArrangePair h={h} /> : <ShotSection h={h} />}
+      </StageDialoguePairBoundary>
+    </MemoryRouter>
+  );
+}
+
+describe("장면 도우미와 정밀 편집의 시선 상대", () => {
+  const guest = {
+    ...listener, id: "third", name: "조연", position: [2, 0, 4] as [number, number, number],
+  };
+  const second = () => screen.getByRole("combobox", { name: "두 번째 대화 인물" });
+  const selectedName = () => within(second()).getByRole("option", { selected: true }).textContent;
+  const choose = (name: string) => {
+    const value = within(second()).getByRole("option", { name }).getAttribute("value");
+    fireEvent.change(second(), { target: { value } });
+  };
+
+  it("도우미에서 지정한 상대를 바라보고 정밀 편집에서 바꾼 배역도 같은 컷에서만 유지한다", () => {
+    const { h, update } = stageHost({ customModels: [speaker, listener, guest] });
+    const { rerender } = render(switchableStage(h, "arrange"));
+    expect(selectedName()).toBe(listener.name);
+    choose(guest.name);
+    rerender(switchableStage(h, "shot"));
+    expect(selectedName()).toBe(guest.name);
+    fireEvent.click(screen.getByTestId("unified-gaze-partner-btn"));
+    expect(update).toHaveBeenCalledTimes(1);
+    const call = update.mock.calls[0];
+    if (!call) throw new Error("시선 명령이 없습니다.");
+    const plan = planBgCustomModelPoseUpdate([speaker, listener, guest], ...call);
+    const pose = plan?.customModels[0]?.pose;
+    if (!pose) throw new Error("시선이 저장되지 않았습니다.");
+    expect(direction(pose).angleTo(new Vector3(2, 0, 4))).toBeLessThan(0.004);
+    expect(plan?.customModels[1]).toBe(listener);
+    expect(plan?.customModels[2]).toBe(guest);
+    choose(listener.name);
+    rerender(switchableStage({ ...h, selectedCustomModel: guest, selectedIds: new Set([guest.id]) }, "arrange"));
+    expect(selectedName()).toBe(listener.name);
+    choose(guest.name);
+    rerender(switchableStage(h, "shot", "other-cut"));
+    expect(selectedName()).toBe(listener.name);
+  });
+
+  it("바라보기를 확정한 상대가 교체되면 다른 사람에게 자동으로 향하지 않는다", () => {
+    const { h, update } = stageHost({ customModels: [speaker, listener, guest] });
+    const { rerender } = render(switchableStage(h, "shot"));
+    fireEvent.click(screen.getByTestId("unified-gaze-partner-btn"));
+    expect(update).toHaveBeenCalledTimes(1);
+    const changed = { ...h, customModels: [speaker, guest] };
+    rerender(switchableStage(changed, "arrange"));
+    expect(selectedName()).toBe("인물 선택");
+    rerender(switchableStage(changed, "shot"));
+    const button = screen.getByTestId("unified-gaze-partner-btn");
+    expect(button).toHaveProperty("disabled", true);
+    fireEvent.click(button);
+    expect(update).toHaveBeenCalledTimes(1);
+    choose(guest.name);
+    expect(button).toHaveProperty("disabled", false);
+  });
+
+  it("거절된 시선 명령은 자동 선택 상태를 고정하지 않는다", () => {
+    const { h } = stageHost({ customModels: [speaker, listener, guest], updateCustomModelPose: () => false });
+    const { rerender } = render(switchableStage(h, "shot"));
+    fireEvent.click(screen.getByTestId("unified-gaze-partner-btn"));
+    rerender(switchableStage({ ...h, customModels: [speaker, guest] }, "arrange"));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByText(/화자 · 조연/)).toBeTruthy();
+  });
+});
+
+function gazeRig() {
+  const root = new Group(), skin = new SkinnedMesh();
+  const chest = new Bone(), neck = new Bone(), head = new Bone();
+  chest.name = "Chest";
+  neck.name = "Neck";
+  head.name = "Head";
+  chest.position.y = 1.53;
+  root.add(chest, skin);
+  chest.add(neck);
+  neck.add(head);
+  skin.bind(new Skeleton([chest, neck, head]));
+  const controller = createStudioBg3dThreePoseController(root);
+  const facing = (pose: StudioBg3dPoseLayer) => {
+    controller.applyFromRestPose(pose);
+    root.updateMatrixWorld(true);
+    return new Vector3(0, 0, 1).transformDirection(head.matrixWorld);
+  };
+  return { joints: controller.joints, facing };
+}
+
 describe("웹툰 컷의 인물 시선", () => {
+  it.each(["camera", "partner"] as const)("강도 50%를 유지하고 가슴 회전과 함께 실제 머리 본을 목표에 맞춘다 (%s)", mode => {
+    const { joints, facing } = gazeRig();
+    const chest = { jointKey: "skin-0:joint-0", rotationOffset: [0, Math.sin(0.17), 0, Math.cos(0.17)] as const };
+    const actor = { ...speaker, pose: { ...speaker.pose, weight: 0.5, joints: [...manual, chest] } };
+    const { result } = setup({
+      selectedCustomModel: actor, customModels: [actor, listener], selectedModelJoints: joints,
+      sceneBaseDocument: { camera: { position: [1.1, 2.15, 2] } },
+    });
+    fireEvent.click(screen.getByTestId("unified-gaze-" + mode + "-btn"));
+    const pose = result();
+    expect(pose.weight).toBe(0.5);
+    expect(pose.joints).toContainEqual(chest);
+    const target = mode === "camera" ? new Vector3(1.1, 2.15 - 1.53, 2) : new Vector3(-2, 0, 4);
+    expect(facing(pose).angleTo(target)).toBeLessThan(0.004);
+  });
+
+  it.each([{ weight: 0.5, expected: 82 }, { weight: 0.05, expected: 18 }])(
+    "옆을 볼 때 목과 머리의 회전 한계를 지키고 낮은 강도에서도 반대쪽으로 뒤집지 않는다 (%#)",
+    ({ weight, expected }) => {
+      const { joints, facing } = gazeRig();
+      const actor = { ...speaker, pose: { ...speaker.pose, weight } };
+      const { result } = setup({
+        selectedCustomModel: actor, customModels: [actor, listener], selectedModelJoints: joints,
+        sceneBaseDocument: { camera: { position: [2, 1.53, 0] } },
+      });
+      fireEvent.click(screen.getByTestId("unified-gaze-camera-btn"));
+      const pose = result();
+      expect(pose.weight).toBe(weight);
+      const direction = facing(pose);
+      expect(Math.atan2(direction.x, direction.z) * 180 / Math.PI).toBeCloseTo(expected, 2);
+    },
+  );
+
+  it.each([
+    { position: [0.01, 1.53, 0.01] as const },
+    { position: [0, 2.5, 0] as const },
+    { position: [0.001, 1.53, -2] as const },
+  ])("너무 가깝거나 수직 위·몸통 뒤인 목표는 시선을 바꾸지 않고 안내한다 (%#)", ({ position }) => {
+    const { update } = setup({ sceneBaseDocument: { camera: { position } } });
+    fireEvent.click(screen.getByTestId("unified-gaze-camera-btn"));
+    expect(update).not.toHaveBeenCalled();
+    expect(screen.getByText(/시선을 바꾸지 않았어요/).getAttribute("role")).toBe("status");
+  });
+
   it("실제 두 머리 위치와 부모 회전으로 옆에 앉은 상대를 보며 선택한 인물의 시선만 한 번 기록한다", () => {
     const root = rig(0, 0, 1.8);
     const parent = new Group();

@@ -16,12 +16,13 @@ import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
 
 import type { ReactNode, RefObject } from "react";
 
-import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
+import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { StudioWebXrSessionState } from "../studio-webxr-session";
 import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
+import { StageDialoguePairBoundary } from "./StageDialoguePairBoundary";
 import { StudioStageFramingTraceBoundary } from "./StudioStageFramingTrace";
 import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInteractionBoundary";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
@@ -107,6 +108,7 @@ interface StudioBg3dEditorModalProps {
 export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProps) {
   "use no memo";
   const inRouter = useInRouterContext();
+  const bt = useBilingual("StudioBg3dEditorModal");
   const {
     open,
     webXrRendererLifetimeRetained,
@@ -511,7 +513,8 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
             {isBatchRenderingShots ? (
               <>
                 <span data-testid="bg3d-batch-progress" className="text-xs font-semibold tabular-nums text-fg" role="status" aria-live="polite">
-                  {shotBatchProgress?.stage === "render"
+                  {shotBatchProgress?.stage === "contact" ? bt("모아보기", "Overview")
+                    : shotBatchProgress?.stage === "render"
                     ? translateCurrentStaticSourceText(
                         "domains.creator.bg3d.StudioBg3dEditorModal",
                         "ko",
@@ -527,6 +530,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
                 <button
                   ref={batchCancel}
                   data-testid="bg3d-batch-cancel"
+                  data-bg3d-initial-focus="true"
                   type="button"
                   className={studioBg3dClassNames(
                     STUDIO_BG3D_CONTROL_BUTTON,
@@ -534,7 +538,8 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
                   )}
                   onClick={() => shotBatchAbortRef.current?.abort()}
                 >
-                  <X size={14} aria-hidden />
+                  <X size={14} aria-hidden className="hidden sm:inline" />
+                  <span aria-hidden="true" className="sm:hidden">{bt("취소", "Cancel")}</span>
                   <span className="sr-only sm:not-sr-only">{translateCurrentStaticSourceText(
                     "domains.creator.bg3d.StudioBg3dEditorModal",
                     "ko",
@@ -543,38 +548,40 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
                 </button>
               </>
             ) : null}
-            <button
-              type="button"
-              aria-label={translateCurrentStaticSourceText(
-                "domains.creator.bg3d.StudioBg3dEditorModal",
-                "ko",
-                "닫기",
-              )}
-              data-bg3d-initial-focus="true"
-              title={isCapturing || deletingModelId !== null
-                ? translateCurrentStaticSourceText(
-                    "domains.creator.bg3d.StudioBg3dEditorModal",
-                    "ko",
-                    "진행 중인 작업이 끝난 뒤 닫을 수 있어요",
-                  )
-                : webXrSessionState.status !== "idle" && webXrSessionState.status !== "error"
+            {!isBatchRenderingShots && (
+              <button
+                type="button"
+                aria-label={translateCurrentStaticSourceText(
+                  "domains.creator.bg3d.StudioBg3dEditorModal",
+                  "ko",
+                  "닫기",
+                )}
+                data-bg3d-initial-focus="true"
+                title={isCapturing || deletingModelId !== null
                   ? translateCurrentStaticSourceText(
                       "domains.creator.bg3d.StudioBg3dEditorModal",
                       "ko",
-                      "AR·VR 미리보기를 종료하고 닫기",
+                      "진행 중인 작업이 끝난 뒤 닫을 수 있어요",
                     )
-                  : translateCurrentStaticSourceText(
-                      "domains.creator.bg3d.StudioBg3dEditorModal",
-                      "ko",
-                      "닫기 (Esc)",
-                    )}
-              className={STUDIO_BG3D_ICON_BUTTON}
-              disabled={isCapturing}
-              aria-disabled={deletingModelId !== null || undefined}
-              onClick={requestUserClose}
-            >
-              <X size={17} aria-hidden />
-            </button>
+                  : webXrSessionState.status !== "idle" && webXrSessionState.status !== "error"
+                    ? translateCurrentStaticSourceText(
+                        "domains.creator.bg3d.StudioBg3dEditorModal",
+                        "ko",
+                        "AR·VR 미리보기를 종료하고 닫기",
+                      )
+                    : translateCurrentStaticSourceText(
+                        "domains.creator.bg3d.StudioBg3dEditorModal",
+                        "ko",
+                        "닫기 (Esc)",
+                      )}
+                className={STUDIO_BG3D_ICON_BUTTON}
+                disabled={isCapturing}
+                aria-disabled={deletingModelId !== null || undefined}
+                onClick={requestUserClose}
+              >
+                <X size={17} aria-hidden />
+              </button>
+            )}
           </div>
         </header>
         <div id="bg3d-motion-guide-region" hidden={!guideOpen}
@@ -638,6 +645,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
         <StudioStageFramingTraceBoundary enabled={experienceMode === "simple" && !storyBlocked}>
         <StudioBg3dCaptureInteractionBoundary busy={isCapturing}
           previewCapture={previewCaptureOwner} destructiveBusy={deletingModelId !== null}>
+          <StageDialoguePairBoundary key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
           {experienceMode === "simple" ? (
             <StudioBg3dSceneAssistantWorkspace
               h={h as unknown as StudioBg3dSceneAssistantHost}
@@ -713,6 +721,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
               }
             />
           )}
+          </StageDialoguePairBoundary>
           {viewportMount && createPortal(<StudioBg3dEditorViewport h={h} simplified={experienceMode === "simple"} />, viewportMount)}
         </StudioBg3dCaptureInteractionBoundary>
         </StudioStageFramingTraceBoundary>

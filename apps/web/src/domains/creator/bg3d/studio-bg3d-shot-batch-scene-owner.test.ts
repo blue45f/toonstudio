@@ -4,7 +4,8 @@ import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fi
 import { createStudioBg3dShotBatchExportRunner, type StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
 import { createStudioBg3dShotBatchRecoveryStore } from "./studio-bg3d-shot-batch-recovery-store";
 import { createStudioBg3dShotBatchSceneOwner } from "./studio-bg3d-shot-batch-scene-owner";
-import { createStageFramingExport, projectMarkedFraming } from "./studio-stage-framing-export";
+import { createStageFramingExport, markedFramingOverviewLayout, projectMarkedFraming } from "./studio-stage-framing-export";
+import { resolveStudioBg3dShotContactSheetLayout } from "./studio-bg3d-shot-contact-sheet-contract";
 import {
   acquireStudioBg3dSharedCharacterCaptureAuthorityLease,
   studioBg3dCapturedCharacterDigest,
@@ -132,6 +133,67 @@ describe("도우미의 표시한 구도 렌더", () => {
     expect(advanced.shotBatchIncludeLayeredPsd && advanced.shotBatchIncludeContactSheet).toBe(true);
     expect(advanced.setShotBatchRecoverySummary).not.toHaveBeenCalled();
     expect(JSON.stringify(original)).toBe(before);
+  });
+
+  it("세로 두 컷을 빈 행 없이 모으고 혼합 비율과 최대 컷 수도 워커의 픽셀 예산 안에 맞춘다", () => {
+    const portrait = { width: 1215, height: 2160 };
+    const wide = { width: 2160, height: 1215 };
+    expect(markedFramingOverviewLayout([portrait])).toBeUndefined();
+    const layout = (images: typeof portrait[]) =>
+      resolveStudioBg3dShotContactSheetLayout(images.length, markedFramingOverviewLayout(images));
+    expect(layout([portrait, portrait])).toMatchObject({
+      columns: 2, rows: 1, cellWidth: 432, cellHeight: 768, sheetWidth: 928, sheetHeight: 856,
+    });
+    expect(layout([wide, wide, wide])).toMatchObject({ columns: 3, rows: 1, cellWidth: 768, cellHeight: 432 });
+    const mixed = layout([wide, portrait]);
+    expect(mixed.cellWidth).toBe(mixed.cellHeight);
+    for (let count = 2; count <= 64; count++) {
+      const { sheetCount, capacity } = layout(Array.from({ length: count }, (_, i) => i % 2 ? wide : portrait));
+      expect(sheetCount * capacity).toBeGreaterThanOrEqual(count);
+      expect(capacity).toBeLessThanOrEqual(12);
+    }
+  });
+
+  it("표시한 두 컷의 색상 패스만 한 번 요청하고 ZIP에 포함된 모아보기 상태를 확인한다", async () => {
+    const { context } = fixture();
+    const ids = ["portrait", "wide"];
+    const start = vi.fn((options: StudioBg3dShotBatchExportRunContext) => async () => {
+      expect(options.shotBatchSelectedIds).toEqual(ids);
+      expect(options.selectedShotBatchPasses).toEqual(["beauty"]);
+      expect(options.shotBatchIncludeContactSheet).toBe(true);
+      expect(options.shotBatchIncludeLayeredPsd).toBe(false);
+      options.setShotBatchRecoverySummary({
+        mode: "memory", completedShots: 2, totalShots: 2, downloadRequested: true, contactSheet: "included",
+      });
+    });
+    const save = createStageFramingExport(context, start);
+    await expect(save(ids, { includeContactSheet: true })).resolves.toBe("requested-with-overview");
+    expect(start).toHaveBeenCalledOnce();
+    expect(context.shotBatchIncludeContactSheet).toBe(false);
+    expect(context.setShotBatchRecoverySummary).not.toHaveBeenCalled();
+  });
+
+  it("기기 제한·용량 초과로 모아보기만 빠진 결과와 실제 취소를 구별한다", async () => {
+    const { context } = fixture();
+    const ids = ["portrait", "wide"];
+    const include = { includeContactSheet: true };
+    for (const contactSheet of ["budget", "source-unavailable", "unavailable", "worker-failed"] as const) {
+      const save = createStageFramingExport(context, options => async () => {
+        options.setShotBatchRecoverySummary({
+          mode: "memory", completedShots: 2, totalShots: 2, downloadRequested: true, contactSheet,
+        });
+      });
+      await expect(save(ids, include)).resolves.toBe(contactSheet === "budget" ? "overview-too-large" : "overview-omitted");
+    }
+    const stopped = createStageFramingExport(context, options => async () => {
+      options.setShotBatchRecoverySummary({ mode: "memory", completedShots: 2, totalShots: 2 });
+    });
+    await expect(stopped(ids, include)).resolves.toBe("stopped");
+    const solo = createStageFramingExport(context, options => async () => {
+      expect(options.shotBatchIncludeContactSheet).toBe(false);
+      options.setShotBatchRecoverySummary({ mode: "memory", completedShots: 1, totalShots: 1, downloadRequested: true });
+    });
+    await expect(solo(["portrait"], include)).resolves.toBe("requested");
   });
 
   it("구도 이름이 같아도 유효한 카메라와 순서만 허용하고 누락·중복·빈 선택은 거부한다", async () => {

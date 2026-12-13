@@ -76,6 +76,7 @@ export function StudioUnifiedStageShotSection({
 }: StageCameraSectionProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
+  const [gazeFailure, setGazeFailure] = useState<string | null>(null);
   useEffect(() => {
     getSharedShaderPipelinePrewarmer().scheduleIdlePrewarm();
   }, []);
@@ -95,6 +96,12 @@ export function StudioUnifiedStageShotSection({
 
   const focus = stageGazeActors(h, subjects);
   const stagingBlocked = busy || stageGazeBlocked(h);
+  const gazeScope = JSON.stringify([focus?.actor.key, focus?.partner?.key]);
+  const lookAt = (mode: ComicPanelBeatPreset["gazeTargetMode"], poseId?: string) => {
+    const applied = applyStageCharacterGaze(h, dialoguePair, mode, poseId);
+    const requested = focus?.canLook && (mode === "camera" || mode === "partner" && focus.partner);
+    setGazeFailure(requested && !applied ? gazeScope : null);
+  };
 
   const applyComicPanelBeat = (beat: ComicPanelBeatPreset) => {
     if (stagingBlocked) return;
@@ -106,7 +113,7 @@ export function StudioUnifiedStageShotSection({
       h.resetTwoPointPerspective?.();
     }
 
-    applyStageCharacterGaze(h, dialoguePair, beat.gazeTargetMode, beat.suggestedPoseId);
+    lookAt(beat.gazeTargetMode, beat.suggestedPoseId);
     setActiveBeatId(beat.id);
   };
 
@@ -159,7 +166,7 @@ export function StudioUnifiedStageShotSection({
             type="button"
             disabled={stagingBlocked || !focus?.canLook}
             data-testid="unified-gaze-camera-btn"
-            onClick={() => applyStageCharacterGaze(h, dialoguePair, "camera")}
+            onClick={() => lookAt("camera")}
             className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg disabled:opacity-45 [word-break:keep-all]"
           >
             <Eye size={12} aria-hidden />
@@ -169,13 +176,20 @@ export function StudioUnifiedStageShotSection({
             type="button"
             disabled={stagingBlocked || !focus?.canLook || !focus.partner}
             data-testid="unified-gaze-partner-btn"
-            onClick={() => applyStageCharacterGaze(h, dialoguePair, "partner")}
+            title={focus?.partner?.label}
+            onClick={() => lookAt("partner")}
             className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg disabled:opacity-45 [word-break:keep-all]"
           >
             <Eye size={12} aria-hidden />
             {bt("상대 인물 바라보기", "Look at Partner")}
           </button>
         </div>
+        {gazeFailure === gazeScope && (
+          <p role="status" className="mt-1.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+            {bt("시선을 바꾸지 않았어요. 인물 앞에 상대나 카메라를 조금 떨어뜨려 놓아 주세요.",
+              "Gaze unchanged. Place the partner or camera a little way in front of the actor.")}
+          </p>
+        )}
         {actorA?.status === "ready" && actorB?.status === "ready" && cameraPosition ? (
           <StageDialogueAxisGuard
             key={JSON.stringify([h.cutWorkId, h.cutDocumentKey, actorA.key, actorB.key])}

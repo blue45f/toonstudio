@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { BoxGeometry, Mesh } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resolveStageDialogueSequence } from "./studio-bg3d-camera-composition";
 import {
   applyStudioBg3dShot, captureStudioBg3dShot, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults,
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS, type StudioBg3dShot,
@@ -11,6 +13,7 @@ import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
 import type { StageFramingExportHost } from "./StudioStageFramingExport";
 import type { StageFramingExportOutcome } from "./studio-stage-framing-export";
 import { resolveStageCast } from "./studio-stage-dialogue-pair";
+import { appendStageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import type { StageCameraLensState } from "./studio-unified-stage-inspector-types";
 
@@ -197,6 +200,49 @@ describe("표시한 구도 PNG 저장", () => {
     fireEvent.click(marks());
   }
 
+  it("임시 원본으로 찍은 세 컷을 다른 기기에서 순서대로 복원하고 원본이 달라지면 내보내기를 멈춘다", async () => {
+    const hash = "sha256:" + "a".repeat(64);
+    const models = (modelId: string) => ["a", "b", "c"].map(id => ({ id, modelId }));
+    const customModels = models("temporary");
+    const objects = new Map(customModels.map(({ id }, index) => {
+      const mesh = new Mesh(new BoxGeometry(0.5, 1.8, 0.5));
+      mesh.position.set(index - 1, 0.9, id === "b" ? -3 : 0);
+      return [id, mesh] as const;
+    }));
+    const source = {
+      customModels, genericModelClassifications: new Map([["temporary", "character"]]),
+      attachmentByStorageModelIdRef: { current: new Map([["temporary", { hash }]]) },
+      primitiveObjectsRef: { current: objects }, sceneBaseDocument: defaults,
+    };
+    const { actors } = resolveStageCast(source);
+    const actorKeys = [actors[2].key, actors[0].key] as const;
+    const sequence = resolveStageDialogueSequence(source, resolveStageCast(source, actorKeys));
+    if (!sequence) throw new Error("대화 카메라를 만들지 못했어요.");
+    const saved = appendStageDialogueSequence(defaults, { ...sequence, labels: ["둘", "다은", "주연"] });
+    if (!saved?.shots) throw new Error("대화 세 컷을 저장하지 못했어요.");
+    expect(saved.shots.map(shot => shot.dialogue?.actorKeys)).toEqual([actorKeys, actorKeys, actorKeys]);
+
+    const exportMarkedFramingAsZip = save();
+    const current = {
+      customModels: models("restored").reverse(), genericModelClassifications: new Map([["restored", "character"]]),
+      attachmentByStorageModelIdRef: { current: new Map([["restored", { hash }]]) },
+      modelLibrary: [{ id: "restored", contentHash: hash }], exportMarkedFramingAsZip,
+    };
+    const choose = vi.fn();
+    const pair = { cast: resolveStageCast(current), choose, selection: undefined, keys: undefined, remember: vi.fn() };
+    const { onApplied, refresh } = setup([...saved.shots], pair, current);
+    fireEvent.click(cards()[1]);
+    expect(choose).toHaveBeenCalledExactlyOnceWith(actorKeys);
+    expect(onApplied).toHaveBeenCalledWith(expect.objectContaining({ choice: "speakerB" }));
+    mark(0, 1, 2);
+    await act(async () => { fireEvent.click(exportButton()); });
+    expect(exportMarkedFramingAsZip).toHaveBeenCalledExactlyOnceWith(saved.shots.map(shot => shot.id));
+    current.attachmentByStorageModelIdRef.current.set("restored", { hash: "sha256:" + "b".repeat(64) });
+    refresh();
+    expect(exportButton()).toHaveProperty("disabled", true);
+    expect(screen.getByText(/대화 컷의 두 인물/u)).toBeDefined();
+  });
+
   it("같은 이름이어도 표시한 컷만 목록 순으로 번호를 붙이고 완료 전에는 저장하지 않는다", async () => {
     const exportMarkedFramingAsZip = save();
     const { h, onApplied } = setup([first, lighting, second, { ...third, name: first.name }], undefined, { exportMarkedFramingAsZip });
@@ -223,12 +269,58 @@ describe("표시한 구도 PNG 저장", () => {
     expect(screen.queryByTestId("stage-framing-export")).toBeNull();
   });
 
+  it("컷을 두 장 이상 표시한 경우에만 모아보기를 선택하고 표시를 바꾸면 다시 끈다", async () => {
+    const exportMarkedFramingAsZip = save().mockResolvedValueOnce("requested-with-overview");
+    const { h, refresh } = setup([first, second, third], undefined, { exportMarkedFramingAsZip });
+    const overview = () => screen.getByRole("checkbox", { name: "컷 모아보기 PNG 포함" });
+    mark(2, 0);
+    expect(overview()).toHaveProperty("checked", false);
+    const label = overview().closest("label");
+    if (!label) throw new Error("체크 상자 전체를 누를 수 있는 이름표가 필요해요.");
+    expect(label.className).toContain("min-h-11");
+    fireEvent.click(label);
+    expect(overview()).toHaveProperty("checked", true);
+    refresh(true);
+    expect(overview()).toHaveProperty("disabled", true);
+    refresh();
+    await act(async () => { fireEvent.click(exportButton()); });
+    expect(exportMarkedFramingAsZip).toHaveBeenCalledExactlyOnceWith([first.id, third.id], { includeContactSheet: true });
+    expect(screen.getByText(/2컷과 모아보기 PNG가 든 ZIP/u)).toBeDefined();
+    expect(h.applySavedShot).not.toHaveBeenCalled();
+    expect(h.updateCameraLens).not.toHaveBeenCalled();
+
+    mark(0, 1);
+    expect(overview()).toHaveProperty("checked", false);
+    expect(screen.queryByText(/다운로드를 요청/u)).toBeNull();
+    await act(async () => { fireEvent.click(exportButton()); });
+    expect(exportMarkedFramingAsZip).toHaveBeenLastCalledWith([second.id, third.id]);
+  });
+
+  it("모아보기만 빠진 ZIP과 촬영 실패를 구분하고 재시도할 때 선택한 컷을 유지한다", async () => {
+    const exportMarkedFramingAsZip = save().mockResolvedValueOnce("overview-too-large")
+      .mockResolvedValueOnce("overview-omitted").mockResolvedValueOnce("stopped");
+    setup([first, second], undefined, { exportMarkedFramingAsZip });
+    mark(0, 1);
+    const overview = screen.getByRole("checkbox", { name: "컷 모아보기 PNG 포함" });
+    fireEvent.click(overview);
+    await act(async () => { fireEvent.click(exportButton()); });
+    expect(screen.getByText(/용량 제한으로 모아보기를 빼고 2컷 ZIP/u)).toBeDefined();
+    await act(async () => { fireEvent.click(exportButton()); });
+    expect(screen.getByText(/모아보기를 만들 수 없어 2컷/u)).toBeDefined();
+    fireEvent.click(overview);
+    expect(screen.queryByText(/모아보기를 만들 수 없어/u)).toBeNull();
+    await act(async () => { fireEvent.click(exportButton()); });
+    expect(exportMarkedFramingAsZip).toHaveBeenLastCalledWith([first.id, second.id]);
+    expect(screen.getByText(/저장을 마치지 못했어요/u)).toBeDefined();
+  });
+
   it("구도가 한 장일 때도 저장하고 취소 뒤 같은 표시로 다시 요청한다", async () => {
     let settle: ((value: StageFramingExportOutcome) => void) | undefined;
     const exportMarkedFramingAsZip = save().mockImplementationOnce(() => new Promise(resolve => { settle = resolve; }));
     const { refresh } = setup([first], undefined, { exportMarkedFramingAsZip });
     expect(screen.queryByTestId("stage-framing-next")).toBeNull();
     mark(0);
+    expect(screen.queryByRole("checkbox", { name: "컷 모아보기 PNG 포함" })).toBeNull();
     act(() => exportButton().focus());
     fireEvent.click(exportButton());
     fireEvent.click(exportButton());
@@ -448,8 +540,18 @@ describe("저장한 구도 표시와 순환", () => {
     });
     models[1].id = "replacement";
     fireEvent.click(previous());
-    expect(choose).toHaveBeenCalledOnce();
+    expect(choose).toHaveBeenCalledTimes(2);
+    expect(choose).toHaveBeenLastCalledWith(actorKeys);
+    expect(resolveStageCast(castHost, actorKeys)).toMatchObject({ stale: true, pair: [] });
+    expect(request).toHaveBeenCalledOnce();
     expect(onApplied).toHaveBeenLastCalledWith();
     expect(screen.getByRole("status").textContent).toContain("카메라만");
+    models[1].id = "b";
+    h.readyCloneIds = new Set(["a"]);
+    fireEvent.click(next());
+    expect(request).toHaveBeenCalledOnce();
+    h.readyCloneIds = new Set(["a", "b"]);
+    fireEvent.click(next());
+    expect(request).toHaveBeenCalledTimes(2);
   });
 });

@@ -270,6 +270,11 @@ describe("BG3D modal compositor boundary", () => {
     const cancel = screen.getByTestId("bg3d-batch-cancel");
     expect(document.activeElement).toBe(cancel);
     expect(cancel.closest("[inert]")).toBeNull();
+    // 작은 화면에서도 진행 중인 내보내기를 멈추는 동작과 모달을 닫는 동작을 혼동하지 않는다.
+    expect(cancel).toBe(screen.getByRole("button", { name: "일괄 렌더 취소" }));
+    expect(cancel.querySelector('span[aria-hidden="true"]')?.textContent).toBe("취소");
+    expect(screen.queryByRole("button", { name: /^닫기$/ })).toBeNull();
+    expect(screen.getByRole("dialog").querySelectorAll("[data-bg3d-initial-focus]")).toHaveLength(1);
     expect(cancel.className).toContain("min-w-11");
     expect(cancel.className).toContain("min-h-11");
     expect(screen.getByTestId("bg3d-batch-progress").textContent).toContain("1/3");
@@ -279,6 +284,7 @@ describe("BG3D modal compositor boundary", () => {
     expect(controller.signal.aborted).toBe(true);
     view.rerender(createElement(StudioBg3dEditorModal, { h: host() }));
     expect(screen.queryByTestId("bg3d-batch-cancel")).toBeNull();
+    expect(screen.getByRole("button", { name: /^닫기$/ }).getAttribute("data-bg3d-initial-focus")).toBe("true");
     expect(screen.getByTestId("bg3d-open-hybrid-dcc-link")).toBeDefined();
   });
 

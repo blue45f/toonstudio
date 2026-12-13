@@ -1,5 +1,6 @@
 import { flushSync } from "react-dom";
 import { captureStudioBg3dFramedBatchShot } from "./studio-bg3d-framed-batch-capture";
+import { markedFramingOverviewLayout } from "./studio-stage-framing-export";
 import { STUDIO_BG3D_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { createStudioBg3dShotBatchSceneOwner, type StudioBg3dShotBatchSceneOwnerPorts } from "./studio-bg3d-shot-batch-scene-owner";
 import type { CaptureState } from "./StudioBackground3DTypes";
@@ -93,6 +94,7 @@ export interface StudioBg3dShotBatchRecoverySummary {
   readonly totalShots: number;
   readonly mode: "durable" | "memory";
   readonly downloadRequested?: boolean;
+  readonly contactSheet?: "included" | StudioBg3dShotBatchContactSheetFallback;
   readonly degradedReason?: StudioBg3dShotBatchRecoverySession["degradedReason"];
 }
 
@@ -797,22 +799,17 @@ export function createStudioBg3dShotBatchExportRunner(
           `${image.shotId}:${image.pass ?? image.output ?? "beauty"}`,
           image,
         ] as const));
-        const contactSources = batchPlan.shots.map((shot): StudioBg3dShotContactSheetImage | null => {
+        const contactSources: StudioBg3dShotContactSheetImage[] = [];
+        for (const shot of batchPlan.shots) {
           for (const pass of STUDIO_BG3D_SHOT_CONTACT_SHEET_PASS_PRIORITY) {
             const image = imageByKey.get(`${shot.shotId}:${pass}`);
-            if (image) {
-              return {
-                shotId: image.shotId,
-                shotName: image.shotName,
-                width: image.width,
-                height: image.height,
-                png: image.png,
-              };
-            }
+            if (!image) continue;
+            const { shotId, shotName, width, height, png } = image;
+            contactSources.push({ shotId, shotName, width, height, png });
+            break;
           }
-          return null;
-        });
-        if (contactSources.some((source) => source === null)) {
+        }
+        if (contactSources.length !== batchPlan.shots.length) {
           contactSheetFallback = "source-unavailable";
         } else if (typeof Worker !== "function") {
           contactSheetFallback = "unavailable";
@@ -825,8 +822,9 @@ export function createStudioBg3dShotBatchExportRunner(
           });
           try {
             const result = await buildStudioBg3dShotContactSheetsInWorker(
-              contactSources as StudioBg3dShotContactSheetImage[],
+              contactSources,
               {
+                layout: ctx.markedFramingExport ? markedFramingOverviewLayout(contactSources) : undefined,
                 signal: controller.signal,
                 timeoutMs: 120_000,
                 onProgress: (progress) => setShotBatchProgress({
@@ -912,6 +910,7 @@ export function createStudioBg3dShotBatchExportRunner(
             totalShots: batchPlan.shots.length,
             mode: recoverySession.mode,
             downloadRequested: true,
+            contactSheet: contactSheets.length ? "included" : contactSheetFallback,
             degradedReason: recoverySession.degradedReason,
           });
         }
