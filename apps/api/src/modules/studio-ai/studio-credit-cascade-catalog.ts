@@ -53,6 +53,10 @@ const MAX_ERROR_SCAN_CHARS = 8_192;
 
 const GEMINI_FREE_CHAT_MODELS = new Set([
   "gemini-3.8-flash",
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemma-4-31b-it",
+  "gemma-4-26b-a4b-it",
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
 ]);
@@ -309,17 +313,17 @@ export function resolveCreditCascadeCloudPools(
     "ANTHROPIC_MODEL",
     "CLAUDE_MODEL",
   ]).toLowerCase();
-  const explicitAnthropicAllowlist = (env.STUDIO_AI_PREMIUM_ALLOWED_MODELS ?? "")
+  const rawAnthropicAllowlist = env.STUDIO_AI_PREMIUM_ALLOWED_MODELS?.trim() ?? "";
+  const explicitAnthropicAllowlist = rawAnthropicAllowlist
     .split(",")
     .map((value) => value.trim().toLowerCase())
     .filter(isStudioAiPremiumModelId);
-  const anthropicAllowlist = explicitAnthropicAllowlist.length > 0
+  const anthropicAllowlist = rawAnthropicAllowlist.length > 0
     ? new Set(explicitAnthropicAllowlist)
     : DEFAULT_ANTHROPIC_CREDIT_ALLOWED_MODELS;
   const anthropicModel = rawAnthropicModel || DEFAULT_STUDIO_AI_PREMIUM_MODEL;
   const anthropicModelAllowed =
-    rawAnthropicModel.length === 0
-    || (isStudioAiPremiumModelId(rawAnthropicModel) && anthropicAllowlist.has(rawAnthropicModel));
+    isStudioAiPremiumModelId(anthropicModel) && anthropicAllowlist.has(anthropicModel);
 
   const openaiHasKey = readFirstEnv(env, [
     "STUDIO_AI_FREE_OPENAI_API_KEY",

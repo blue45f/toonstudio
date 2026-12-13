@@ -14,8 +14,12 @@ const searchBudget = productionObservation ? createProductionSearchBudget() : un
 const pageObservations = new WeakMap();
 await mkdir(output, { recursive: true });
 const groupDir = path.join(root, 'apps/web/src/app/routes/groups');
-// These legacy entrypoints were observed redirecting into the excluded editor.
-const studioAliases = new Set(['/make', '/brush-lab', '/creator-hub', '/music', '/publishing', '/shaper']);
+// These legacy entrypoints redirect into the excluded editor. Verify their destinations
+// with a local guest in verify-public-site-experience.mjs rather than opening Studio in production.
+const studioAliases = new Set([
+  '/make', '/brush-lab', '/creator-hub', '/music', '/publishing', '/shaper',
+  '/ai', '/canvas', '/draw-app', '/manual', '/motion-webtoon',
+]);
 const concrete = new Set(['/', '/learn', '/learn/glossary', '/learn/studio', '/admin']);
 const deferred = [];
 const excluded = [];

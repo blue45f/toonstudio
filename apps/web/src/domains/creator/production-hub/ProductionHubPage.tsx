@@ -163,7 +163,7 @@ function ProjectError({ message, refreshing, onRefresh }: { readonly message: st
                 <RefreshCw className="size-4" aria-hidden="true" />
                 {bt("다시 불러오기", "Retry")}
               </button>
-              <Link className={buttonClass({ variant: "outline", className: "min-h-11" })} to="/production">{bt("제작 관리 홈", "Production home")}</Link>
+              <Link className={buttonClass({ variant: "outline", className: "min-h-11" })} to="/production">{bt("연재 관리", "Manage series")}</Link>
               <Link className={buttonClass({ variant: "ghost", className: "min-h-11" })} to="/production/projects/sample-project/overview">{bt("샘플 프로젝트 보기", "Open the sample project")}</Link>
             </div>
           </div>

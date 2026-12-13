@@ -164,7 +164,7 @@ export function AboutPage() {
   const role = searchParams.get("role");
   const activeRoleHref = parseAboutRoleParam(role?.trim() === "/studio/new" ? "/create" : role, AUDIENCE_HREFS);
 
-  useDocumentTitle(bi("ToonStudio 서비스 소개 · 웹툰 제작을 잇는 작업실", "About ToonStudio · A connected webtoon production studio"));
+  useDocumentTitle(bi("서비스 소개 · 첫 컷부터 연재까지", "About · From sketch to series"));
 
   const updateResourceQuery = (nextValue: string) => {
     const cleaned = nextValue.slice(0, 80);

@@ -110,6 +110,27 @@ describe("buildGoogleFlowProductionPack", () => {
     expect(pack.ingredients.some((item) => item.kind === "character" && item.label.includes("카엘"))).toBe(true);
     expect(pack.ingredients.some((item) => item.kind === "environment")).toBe(true);
 
+    // Every ingredient ID remains unique even when both speaker and foreground panels co-exist on different cuts
+    const uniqueCutProject = makeProject(2, {
+      panels: [
+        makePanel(0, { foregroundSrc: SAMPLE_PNG, description: "다른 컷 전경 인물" }),
+        makePanel(1, { foregroundSrc: SAMPLE_PNG, description: "화자 연결 컷" }),
+      ],
+      voiceStudio: {
+        version: 1,
+        captionMode: "scene",
+        speakers: [
+          { id: "spk-1", name: "서린", gender: "female", voiceKey: "ko-kr-female-1", presetId: "calm", rate: 1, pitch: 1, volume: 1 },
+        ],
+        clips: [
+          { id: "clip-1", speakerId: "spk-1", panelId: "cut-2", text: "대사", startSec: 0, durationSec: 2 },
+        ],
+        pronunciations: [],
+      },
+    });
+    const uniqueIds = buildGoogleFlowProductionPack(uniqueCutProject).ingredients.map((item) => item.id);
+    expect(new Set(uniqueIds).size).toBe(uniqueIds.length);
+
     // Shot 1 gets opening hook and VFX cue; Shot 2 reflects custom keyframed camera
     expect(pack.shots[0]?.hookRole).toBe("opening-hook");
     expect(pack.shots[0]?.veoPrompt).toContain("Opening Hook Direction");

@@ -153,7 +153,7 @@ export function ProductionProjectHeader({
           <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Link className="inline-flex min-h-11 min-w-11 items-center px-1 font-semibold text-accent hover:underline" to="/production">
-              {bt("제작 관리", "Production")}
+              {bt("연재 관리", "Manage series")}
             </Link>
             <ChevronRight className="size-3.5 text-fg-3" aria-hidden="true" />
             {isDemo ? <ProductionSampleBadge label={bt("샘플 프로젝트", "Sample project")} /> : null}

@@ -62,7 +62,7 @@ export const CREATOR_JOURNEY_STAGES: readonly CreatorJourneyStage[] = Object.fre
     stageNumber: 3, stepCode: "03", stageId: "collaborate", circleBadge: "③",
     badgeKo: "분업·협업", badgeEn: "Collaborate",
     shortLabelKo: "분업·협업", shortLabelEn: "Collaborate",
-    subtitleKo: "제작 관리·팀·커뮤니티", subtitleEn: "Production, teams & community",
+    subtitleKo: "연재 관리·팀·커뮤니티", subtitleEn: "Series, teams & community",
     primaryHref: "/production", accentTone: "collab",
   },
   {

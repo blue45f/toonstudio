@@ -10,6 +10,7 @@ import {
   STUDIO_STAGE_CROSS_MCP_QUICK_CARDS,
   STUDIO_STAGE_GENRE_STARTER_BUNDLES,
   STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_TRIPO_SET_EXTRAS,
   STUDIO_STAGE_TRIPO_SET_PACK,
 } from "./studio-stage-mcp-asset-packs";
 
@@ -25,9 +26,21 @@ function resolveRepoRoot(): string {
 describe("studio-stage-mcp-asset-packs", () => {
   const repoRoot = resolveRepoRoot();
 
-  it("verifies all 6 Tripo H3.1/P2.0 stage sets and 24 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
-    expect(STUDIO_STAGE_TRIPO_SET_PACK).toHaveLength(6);
-    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(24);
+  it("verifies all 12 Tripo stage sets and 27 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
+    expect(STUDIO_STAGE_TRIPO_SET_PACK).toHaveLength(12);
+    expect(STUDIO_STAGE_TRIPO_SET_EXTRAS).toHaveLength(6);
+    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(27);
+
+    const tripoTaskIds = new Set<string>();
+    const tripoModelIds = new Set<string>();
+    for (const extra of STUDIO_STAGE_TRIPO_SET_EXTRAS) {
+      expect(extra.tripoTaskId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(extra.tripoModelId).toMatch(/^[0-9a-f-]{36}$/);
+      tripoTaskIds.add(extra.tripoTaskId!);
+      tripoModelIds.add(extra.tripoModelId!);
+    }
+    expect(tripoTaskIds.size).toBe(STUDIO_STAGE_TRIPO_SET_EXTRAS.length);
+    expect(tripoModelIds.size).toBe(STUDIO_STAGE_TRIPO_SET_EXTRAS.length);
 
     for (const entry of [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK]) {
       expect(entry.kind).toBe("stage-prop");
@@ -46,7 +59,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
   });
 
-  it("attaches humanoid/surface/floor socket bindings to all 24 Meshy props and deduplicates genre starter bundles with zero orphan props", () => {
+  it("attaches humanoid/surface/floor socket bindings to all 27 Meshy props and deduplicates genre starter bundles with zero orphan props", () => {
     const taskIds = new Set<string>();
     for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
       expect(prop.meshyTaskId).toMatch(/^[0-9a-f-]{36}$/);
@@ -57,10 +70,13 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
     expect(taskIds.size).toBe(STUDIO_STAGE_MESHY_PROP_PACK.length);
 
-    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(12);
+    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(18);
     const bundledIds = new Set(STUDIO_STAGE_GENRE_STARTER_BUNDLES.flatMap((bundle) => bundle.assetIds));
     for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
       expect(bundledIds.has(prop.id)).toBe(true);
+    }
+    for (const stage of STUDIO_STAGE_TRIPO_SET_EXTRAS) {
+      expect(bundledIds.has(stage.id)).toBe(true);
     }
     const fullPlan = resolveGenreStarterBundleSpawnPlan("rofan-knight-oath", []);
     expect(fullPlan.map((item) => item.id)).toEqual([
@@ -217,11 +233,83 @@ describe("studio-stage-mcp-asset-packs", () => {
     expect(handheldAndBackBudget.totalTriangles).toBe(65_474);
     expect(handheldAndBackBudget.grade).toBe("optimal");
 
+    const pochaNightPlan = resolveGenreStarterBundleSpawnPlan("korean-pocha-night", []);
+    expect(pochaNightPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-pocha-street-tent",
+      "meshy-prop-korean-pocha-table",
+      "meshy-prop-street-vending-machine",
+      "meshy-prop-fantasy-lantern",
+    ]);
+
+    const hanokMurimPlan = resolveGenreStarterBundleSpawnPlan("hanok-murim-pavilion", [
+      "tripo-stage-hanok-daecheong-pavilion",
+      "meshy-prop-katana-sheathed",
+    ]);
+    expect(hanokMurimPlan.map((item) => item.id)).toEqual([
+      "meshy-prop-hanok-tea-tray",
+      "meshy-prop-murim-jade-scroll",
+    ]);
+
+    const hunterRaidPlan = resolveGenreStarterBundleSpawnPlan("hunter-dungeon-raid", []);
+    expect(hunterRaidPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-dungeon-boss-altar",
+      "meshy-prop-fantasy-longsword",
+      "meshy-prop-heater-shield",
+      "meshy-prop-fantasy-lantern",
+    ]);
+
+    const medicalVipPlan = resolveGenreStarterBundleSpawnPlan("medical-drama-vip-ward", [
+      "meshy-prop-open-laptop",
+    ]);
+    expect(medicalVipPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-vip-hospital-ward",
+      "meshy-prop-handheld-smartphone",
+      "meshy-prop-iced-coffee-cup",
+    ]);
+
+    const oktapPlan = resolveGenreStarterBundleSpawnPlan("seoul-oktap-starlight", []);
+    expect(oktapPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-seoul-rooftop-oktap",
+      "meshy-prop-korean-pocha-table",
+      "meshy-prop-electric-guitar",
+      "meshy-prop-fantasy-lantern",
+    ]);
+
+    const courtroomPlan = resolveGenreStarterBundleSpawnPlan("legal-thriller-courtroom", [
+      "tripo-stage-supreme-courtroom",
+    ]);
+    expect(courtroomPlan.map((item) => item.id)).toEqual([
+      "meshy-prop-open-laptop",
+      "meshy-prop-atelier-desk-lamp",
+      "meshy-prop-handheld-smartphone",
+    ]);
+
+    const tripoExtrasBudget = evaluateStudioStageMcpPackBudget([
+      "tripo-stage-pocha-street-tent",
+      "tripo-stage-hanok-daecheong-pavilion",
+      "tripo-stage-dungeon-boss-altar",
+      "tripo-stage-vip-hospital-ward",
+      "tripo-stage-seoul-rooftop-oktap",
+      "tripo-stage-supreme-courtroom",
+    ]);
+    expect(tripoExtrasBudget.selectedCount).toBe(6);
+    expect(tripoExtrasBudget.totalTriangles).toBe(100_397);
+    expect(tripoExtrasBudget.grade).toBe("balanced");
+
+    const koreanPropsBudget = evaluateStudioStageMcpPackBudget([
+      "meshy-prop-korean-pocha-table",
+      "meshy-prop-hanok-tea-tray",
+      "meshy-prop-murim-jade-scroll",
+    ]);
+    expect(koreanPropsBudget.selectedCount).toBe(3);
+    expect(koreanPropsBudget.totalTriangles).toBe(42_823);
+    expect(koreanPropsBudget.grade).toBe("optimal");
+
     expect(resolveGenreStarterBundleSpawnPlan("unknown-bundle", [])).toEqual([]);
   });
 
   it("exposes cross-MCP workflow presets linking Tripo Studio and Meshy AI pipelines", () => {
-    expect(STUDIO_STAGE_CROSS_MCP_QUICK_CARDS.length).toBeGreaterThanOrEqual(3);
+    expect(STUDIO_STAGE_CROSS_MCP_QUICK_CARDS.length).toBeGreaterThanOrEqual(5);
     for (const card of STUDIO_STAGE_CROSS_MCP_QUICK_CARDS) {
       expect(card.titleKo.length).toBeGreaterThan(2);
       expect(card.zeroCreditTagKo.length).toBeGreaterThan(2);

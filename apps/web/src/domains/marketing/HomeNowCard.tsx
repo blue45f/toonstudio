@@ -6,32 +6,20 @@ import {
   listProductionProjects,
   type ProductionProjectSummary,
 } from "@/domains/creator/public/production-projects";
-import { useTabManuscript } from "@/domains/creator/public/manuscript-return";
+import { useNextProductionRelease } from "@/domains/creator/public/production-calendar";
+import { useTabManuscriptDetails } from "@/domains/creator/public/manuscript-return";
 import { deriveNowCard } from "@/shared/components/layout/now-card-model";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import Link from "@/shared/navigation/router-link";
-
-/** 오늘 자정 기준 D-day — 마감 규칙(③)의 daysUntil은 표면이 오늘 기준으로 계산해 넘긴다(now-card-model 계약). */
-function daysUntil(iso: string): number {
-  const target = new Date(iso);
-  const now = new Date();
-  const dayStart = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  return Math.round((dayStart(target) - dayStart(now)) / 86_400_000);
-}
 
 function episodesHref(project: ProductionProjectSummary): string {
   return `/production/projects/${encodeURIComponent(project.projectId)}/episodes`;
 }
 
 /**
- * 사이트 홈(/) 첫 화면의 창작 이어하기 (BLUEPRINT §3.2 확산, S3-5).
- *
- * 이 탭에서 열었던 활성 원고를 먼저 안내한다. 마감 안내가 있으면 마감을 우선한다.
- * 직접 연 문서도, 진행 중인 회차도 없으면 첫 방문자용 기본 동작을 유지한다.
- * 작품 목록은 연재 센터 현황과 같은 권위(listProductionProjects)로 읽고, 우선순위는 공용
- * 순수 함수(deriveNowCard)가 정한다. 정렬은 연재 센터 현황과 같은 기준(밀린 작품 먼저,
- * 다음 발행이 가까운 순)이라 두 표면이 같은 작품을 "다음"으로 지목한다.
+ * 계정이 일치할 때만 연재 정보를 보여 준다. 빈 프로젝트가 작업 중인 회차를 가리지 않는다.
+ * 같은 탭에서 연 원고와 공개 일정을 구분하고, 공개일 알림은 작품의 일정표로 연결한다.
  */
 export function HomeNowCard() {
   const contextId = useId();
@@ -40,7 +28,7 @@ export function HomeNowCard() {
   const userId = useApp((state) => state.userId);
   const authenticatedUserId = ready && status === "authenticated" ? data.user.id : null;
   const ownerId = authenticatedUserId && authenticatedUserId === userId ? authenticatedUserId : null;
-  const localHref = useTabManuscript(
+  const manuscript = useTabManuscriptDetails(
     userId,
     ready && (ownerId !== null || (status === "unauthenticated" && userId === null)),
   );
@@ -68,55 +56,57 @@ export function HomeNowCard() {
     };
   }, [ownerId]);
 
+  const nextRelease = useNextProductionRelease(projects, bi("ko-KR", "en-US"));
   const nowCard = useMemo(() => {
     if (!projects) return null;
-    const sorted = [...projects].sort((a, b) => {
-      const overdueOrder = Number(b.overdueTaskCount > 0) - Number(a.overdueTaskCount > 0);
-      if (overdueOrder !== 0) return overdueOrder;
-      const aNext = a.nextReleaseAt ? new Date(a.nextReleaseAt).getTime() : Number.POSITIVE_INFINITY;
-      const bNext = b.nextReleaseAt ? new Date(b.nextReleaseAt).getTime() : Number.POSITIVE_INFINITY;
-      if (aNext !== bNext) return aNext - bNext;
+    const active = projects.filter((project) => project.activeEpisodeCount > 0 || project.overdueTaskCount > 0);
+    const top = active.sort((a, b) => {
+      const priority = Number(b.overdueTaskCount > 0) - Number(a.overdueTaskCount > 0);
+      if (priority) return priority;
+      const byRelease = Number(b === nextRelease?.project) - Number(a === nextRelease?.project);
+      if (byRelease) return byRelease;
       return a.title.localeCompare(b.title);
-    });
-    const top = sorted[0];
-    const nearestRelease = sorted
-      .filter((project) => project.nextReleaseAt)
-      .sort((a, b) => new Date(a.nextReleaseAt ?? "").getTime() - new Date(b.nextReleaseAt ?? "").getTime())[0];
-    const nearestReleaseAt = nearestRelease?.nextReleaseAt ?? null;
-    return deriveNowCard({
-      // ② 진행 중 회차 — 진행 중이거나 밀린 작업이 있는 작품이 있을 때만.
-      resume: top && (top.activeEpisodeCount > 0 || top.overdueTaskCount > 0)
-        ? {
-            href: episodesHref(top),
-            projectTitle: top.title,
-            summary: bi(
-              `${top.title}: 진행 중 회차 ${top.activeEpisodeCount}개, 준비된 회차 ${top.readyBufferCount}개${top.overdueTaskCount > 0 ? `, 밀린 작업 ${top.overdueTaskCount}개` : ""}`,
-              `${top.title} · ${top.activeEpisodeCount} episode(s) in progress · ${top.readyBufferCount} ready${top.overdueTaskCount > 0 ? ` · ${top.overdueTaskCount} overdue task(s)` : ""}`,
-            ),
-          }
-        : null,
-      // ③ 가장 가까운 다음 발행 — 창(3일) 판정은 모델이 한다.
-      deadline: nearestRelease && nearestReleaseAt
-        ? {
-            href: episodesHref(nearestRelease),
-            label: bi(`${nearestRelease.title} 다음 발행`, `Next release of ${nearestRelease.title}`),
-            daysUntil: daysUntil(nearestReleaseAt),
-          }
-        : null,
+    })[0];
+    const selected = deriveNowCard({
+      resume: top ? {
+        href: episodesHref(top),
+        projectTitle: top.title,
+        summary: [
+          top.title,
+          top.activeEpisodeCount ? bi(`제작 중 ${top.activeEpisodeCount}편`, `${top.activeEpisodeCount} in progress`) : null,
+          top.readyBufferCount ? bi(`비축분 ${top.readyBufferCount}편`, `${top.readyBufferCount} in reserve`) : null,
+          top.overdueTaskCount ? bi(`마감 지난 일 ${top.overdueTaskCount}건`, `${top.overdueTaskCount} overdue`) : null,
+        ].filter(Boolean).join(" · "),
+      } : null,
+      deadline: nextRelease ? {
+        href: `/production/projects/${encodeURIComponent(nextRelease.project.projectId)}/schedule`,
+        label: nextRelease.project.title,
+        daysUntil: nextRelease.daysUntil,
+      } : null,
       hasProject: projects.length > 0,
       startHref: "/create",
       allClearHref: top ? episodesHref(top) : "/home",
     }, bi);
-  }, [projects, bi]);
+    if (selected?.ruleId !== "deadline" || !nextRelease) return selected;
+    const { day, clock } = nextRelease.slot;
+    const date = clock ? `${day} ${clock} KST` : day;
+    return {
+      ...selected,
+      reason: bi(`${nextRelease.project.title} · ${date} 공개 예정`, `${nextRelease.project.title} · Releases ${date}`),
+    };
+  }, [projects, nextRelease, bi]);
 
-  const card = localHref && nowCard?.ruleId !== "deadline" ? {
+  const team = ready && status === "authenticated" && ownerId !== null
+    && nowCard && (nowCard.ruleId === "resume" || nowCard.ruleId === "deadline") ? nowCard : null;
+  // 늦게 도착한 공개 일정 때문에 방금 누르려던 원고의 목적지가 바뀌지 않게 한다.
+  const card = manuscript ? {
     ruleId: "document",
     tone: "primary",
-    href: localHref,
-    actionLabel: bi("원고 이어서 열기", "Resume manuscript"),
-    reason: bi("이 탭에서 마지막으로 연 문서", "Last document opened in this tab"),
-  } : ready && status === "authenticated" && ownerId !== null
-    && nowCard && (nowCard.ruleId === "resume" || nowCard.ruleId === "deadline") ? nowCard : null;
+    href: manuscript.href,
+    actionLabel: bi("원고 이어하기", "Resume manuscript"),
+    reason: manuscript.title,
+  } : team;
+  const reminder = manuscript && team?.ruleId === "deadline" ? team : null;
   if (!card) return null;
   const Icon = card.ruleId === "deadline" ? CalendarClock : BookOpen;
   return (
@@ -129,6 +119,18 @@ export function HomeNowCard() {
         </span>
         <ArrowRight size={20} aria-hidden="true" />
       </Link>
+      {reminder ? (
+        <Link
+          className="home-reel__release"
+          href={reminder.href}
+          aria-labelledby={`${contextId}-schedule`}
+          aria-describedby={`${contextId}-release`}
+        >
+          <CalendarClock size={18} aria-hidden="true" />
+          <span id={`${contextId}-release`}>{reminder.reason}</span>
+          <strong id={`${contextId}-schedule`}>{reminder.actionLabel}</strong>
+        </Link>
+      ) : null}
     </div>
   );
 }

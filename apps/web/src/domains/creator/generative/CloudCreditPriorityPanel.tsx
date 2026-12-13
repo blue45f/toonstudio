@@ -24,6 +24,7 @@ import { SHOWCASE_PROMO_PATH } from "../publishing/showcase-links";
 import {
   downloadGenerativeHandoffJson,
   planGenerativeMediaRoute,
+  type GenerativeMediaRouteInput,
   type GenerativeRoutingTier,
   type GenerativeTierStatus,
 } from "./cloud-credit-media-adapter";
@@ -52,6 +53,8 @@ const TIER_ICONS = {
 } as const;
 
 export interface CloudCreditPriorityPanelProps {
+  readonly manuscriptVisibility: NonNullable<GenerativeMediaRouteInput["manuscriptVisibility"]>;
+  readonly onPublicationChange?: (published: boolean) => void;
   readonly kind: InferenceKind;
   readonly prompt: string;
   readonly negative: string;
@@ -69,6 +72,7 @@ function tierStatusBadgeClass(status: GenerativeTierStatus): string {
     case "standby":
       return "border-good/45 bg-good/12 text-fg";
     case "exhausted":
+    case "privacy-blocked":
       return "border-warn/50 bg-warn/15 text-fg";
     case "unconfigured":
     case "setup-required":
@@ -80,7 +84,7 @@ function tierCardClass(status: GenerativeTierStatus, isActive: boolean): string 
   if (isActive && status === "active") {
     return "border-accent bg-accent-soft/75";
   }
-  if (status === "exhausted") {
+  if (status === "exhausted" || status === "privacy-blocked") {
     return "border-warn/45 bg-warn/8";
   }
   if (isActive && status === "setup-required") {
@@ -97,6 +101,8 @@ function tierCardClass(status: GenerativeTierStatus, isActive: boolean): string 
  * 원클릭 프롬프트 팩 복사, JSON 핸드오프 저장, 크레딧 소진 시뮬레이션을 제공한다.
  */
 export function CloudCreditPriorityPanel({
+  manuscriptVisibility,
+  onPublicationChange,
   kind,
   prompt,
   negative,
@@ -119,6 +125,7 @@ export function CloudCreditPriorityPanel({
   const plan = useMemo(
     () =>
       planGenerativeMediaRoute({
+        manuscriptVisibility,
         kind,
         prompt,
         negative,
@@ -129,9 +136,10 @@ export function CloudCreditPriorityPanel({
         exhaustedTiers,
         managedRuntimeReady,
       }),
-    [aspect, effectiveHasUserKey, exhaustedTiers, frames, kind, managedRuntimeReady, negative, prompt, strength],
+    [aspect, effectiveHasUserKey, exhaustedTiers, frames, kind, managedRuntimeReady, manuscriptVisibility, negative, prompt, strength],
   );
 
+  const privacyBlocked = plan.payload.targetId === "privacy-blocked";
   const isCopied = copiedPayloadText === plan.payload.copyablePrompt;
   const simulationOverrideCount = (simulatedUserKey !== null ? 1 : 0) + exhaustedTiers.length;
 
@@ -147,6 +155,7 @@ export function CloudCreditPriorityPanel({
   };
 
   const handleCopyPrompt = async () => {
+    if (privacyBlocked) return;
     setCopyFailed(false);
     const ok = await copyText(plan.payload.copyablePrompt);
     if (ok) {
@@ -158,6 +167,7 @@ export function CloudCreditPriorityPanel({
   };
 
   const handleDownloadHandoff = () => {
+    if (privacyBlocked) return;
     const filename = downloadGenerativeHandoffJson(plan);
     setDownloadedName(filename);
   };
@@ -191,8 +201,8 @@ export function CloudCreditPriorityPanel({
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2 sm:text-sm sm:leading-6">
             {bt(
-              "1순위 사용자 키 → 2순위 무료·구독 크레딧(Google Flow·Veo·Cloudflare·Meshy) → 3순위 로컬 GPU 순으로 자동 이어져요.",
-              "Runs in strict order: Tier 1 personal key → Tier 2 free/credit pools (Google Flow, Veo, Cloudflare, Meshy) → Tier 3 local GPU.",
+              "개인 키, 무료·구독 크레딧, GPU 순으로 사용 가능한 경로를 보여 줘요. 원고를 자동 전송하지 않아요.",
+              "Check your personal key, free or subscription credits, then GPU availability. Nothing is sent automatically.",
             )}
           </p>
         </div>
@@ -215,7 +225,7 @@ export function CloudCreditPriorityPanel({
           const Icon = TIER_ICONS[tierItem.tier];
           const isActive = plan.activeTier === tierItem.tier;
           const isNeutralSurface =
-            !isActive && tierItem.status !== "exhausted" && tierItem.status !== "setup-required";
+            !isActive && tierItem.status !== "exhausted" && tierItem.status !== "setup-required" && tierItem.status !== "privacy-blocked";
           return (
             <li
               key={tierItem.tier}
@@ -264,44 +274,63 @@ export function CloudCreditPriorityPanel({
         })}
       </ol>
 
+      {onPublicationChange ? (
+        <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold leading-5 text-fg">
+          <input
+            type="checkbox"
+            className="size-5 shrink-0 accent-accent"
+            checked={manuscriptVisibility === "published"}
+            onChange={(event) => onPublicationChange(event.currentTarget.checked)}
+          />
+          {bt("현재 원고와 프롬프트가 모두 이미 공개된 자료임을 확인합니다.", "I confirm that the current manuscript and prompts are already public.")}
+        </label>
+      ) : null}
+
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-        <button
-          type="button"
-          className={PRIMARY_ACTION}
-          onClick={() => void handleCopyPrompt()}
-        >
-          {isCopied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-          {isCopied ? bt("프롬프트 복사됨", "Prompt copied") : bt("프롬프트 팩 복사", "Copy prompt pack")}
-        </button>
+        {privacyBlocked ? (
+          <p className="text-sm leading-5 text-fg-2">
+            {bt("원고 보호 중에는 외부 링크, 프롬프트 복사, JSON 저장을 사용할 수 없어요.", "Manuscript protection disables external links, prompt copying and JSON export.")}
+          </p>
+        ) : (
+          <>
+            <button
+              type="button"
+              className={PRIMARY_ACTION}
+              onClick={() => void handleCopyPrompt()}
+            >
+              {isCopied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+              {isCopied ? bt("프롬프트 복사됨", "Prompt copied") : bt("프롬프트 팩 복사", "Copy prompt pack")}
+            </button>
 
-        <button
-          type="button"
-          className={SECONDARY_ACTION}
-          onClick={handleDownloadHandoff}
-        >
-          <Download size={14} aria-hidden="true" />
-          {bt("JSON 핸드오프 저장", "Save JSON handoff")}
-        </button>
+            <button
+              type="button"
+              className={SECONDARY_ACTION}
+              onClick={handleDownloadHandoff}
+            >
+              <Download size={14} aria-hidden="true" />
+              {bt("JSON 핸드오프 저장", "Save JSON handoff")}
+            </button>
 
-        <a
-          href={plan.payload.externalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(SECONDARY_ACTION, "border-accent/40 text-accent hover:bg-accent-soft")}
-        >
-          {bt(plan.payload.externalLabel.ko, plan.payload.externalLabel.en)}
-          <ExternalLink size={14} aria-hidden="true" />
-        </a>
-
-        <a
-          href="https://www.canva.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={SECONDARY_ACTION}
-        >
-          {bt("Canva 열기", "Open Canva")}
-          <ExternalLink size={14} aria-hidden="true" />
-        </a>
+            <a
+              href={plan.payload.externalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(SECONDARY_ACTION, "border-accent/40 text-accent hover:bg-accent-soft")}
+            >
+              {bt(plan.payload.externalLabel.ko, plan.payload.externalLabel.en)}
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+            <a
+              href="https://www.canva.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={SECONDARY_ACTION}
+            >
+              {bt("Canva 열기", "Open Canva")}
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          </>
+        )}
 
         <Link href={AI_SETTINGS_HREF} className={SECONDARY_ACTION}>
           <SlidersHorizontal size={14} aria-hidden="true" />
@@ -314,7 +343,7 @@ export function CloudCreditPriorityPanel({
         </Link>
       </div>
 
-      {copyFailed || downloadedName ? (
+      {!privacyBlocked && (copyFailed || downloadedName) ? (
         <p role="status" aria-live="polite" className="mt-2 text-xs leading-5 text-fg-2">
           {copyFailed
             ? bt("클립보드 복사 권한을 확인한 뒤 아래 프롬프트 미리보기에서 직접 복사해 주세요.", "Allow clipboard access or copy directly from the prompt preview below.")
@@ -409,7 +438,9 @@ export function CloudCreditPriorityPanel({
         <details className="ink-frame group rounded-2xl border border-line bg-panel/70 px-3.5 py-1">
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-bold text-fg sm:text-sm">
             <span className="flex min-w-0 items-center gap-2">
-              <span>{bt("프롬프트 미리보기 · 로컬 GPU VRAM 사양", "Prompt preview & local GPU VRAM")}</span>
+              <span>{privacyBlocked
+                ? bt("로컬 GPU VRAM 사양", "Local GPU VRAM")
+                : bt("프롬프트 미리보기 · 로컬 GPU VRAM 사양", "Prompt preview & local GPU VRAM")}</span>
               <span className="inline-flex min-h-6 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-card px-2 text-[11px] font-bold tabular-nums text-fg-2">
                 {bt(`권장 ${plan.recommendedVramGb}GB`, `${plan.recommendedVramGb}GB rec.`)}
               </span>
@@ -422,14 +453,16 @@ export function CloudCreditPriorityPanel({
           </summary>
 
           <div className="grid gap-3 pb-3 pt-1">
-            <div>
-              <p className="text-xs font-bold text-fg">
-                {bt(plan.payload.title.ko, plan.payload.title.en)}
-              </p>
-              <pre className="mt-1.5 max-h-48 overflow-auto overscroll-contain whitespace-pre-wrap break-words rounded-xl border border-line bg-card p-3 font-mono text-[11px] leading-5 text-fg-2">
-                {plan.payload.copyablePrompt}
-              </pre>
-            </div>
+            {!privacyBlocked ? (
+              <div>
+                <p className="text-xs font-bold text-fg">
+                  {bt(plan.payload.title.ko, plan.payload.title.en)}
+                </p>
+                <pre className="mt-1.5 max-h-48 overflow-auto overscroll-contain whitespace-pre-wrap break-words rounded-xl border border-line bg-card p-3 font-mono text-[11px] leading-5 text-fg-2">
+                  {plan.payload.copyablePrompt}
+                </pre>
+              </div>
+            ) : null}
 
             <div>
               <p className="text-xs font-bold text-fg">

@@ -14,6 +14,7 @@ describe("cloud-credit-media-adapter", () => {
     expect(GENERATIVE_TIER_ORDER).toEqual(["user-key", "cloud-free-credit", "local-gpu"]);
 
     const tier1Plan = planGenerativeMediaRoute({
+      manuscriptVisibility: "published",
       kind: "image-to-video",
       prompt: "주인공이 바람에 머리카락을 날리며 미소 지어요.",
       negative: "배경 왜곡",
@@ -33,6 +34,7 @@ describe("cloud-credit-media-adapter", () => {
     expect(tier1Plan.tiers[0].providers).toEqual(["Google Veo API", "OpenAI Sora"]);
 
     const tier2Plan = planGenerativeMediaRoute({
+      manuscriptVisibility: "published",
       kind: "image-to-video",
       prompt: "주인공이 바람에 머리카락을 날리며 미소 지어요.",
       negative: "",
@@ -49,6 +51,7 @@ describe("cloud-credit-media-adapter", () => {
     expect(tier2Plan.tiers.map((item) => item.status)).toEqual(["exhausted", "active", "standby"]);
 
     const tier3ReadyPlan = planGenerativeMediaRoute({
+      manuscriptVisibility: "published",
       kind: "image-to-video",
       prompt: "주인공이 바람에 머리카락을 날리며 미소 지어요.",
       negative: "",
@@ -69,6 +72,7 @@ describe("cloud-credit-media-adapter", () => {
 
   it("unblocks creators without personal keys or local GPU by prioritizing Tier 2 free credit pools", () => {
     const videoPlan = planGenerativeMediaRoute({
+      manuscriptVisibility: "published",
       kind: "image-to-video",
       prompt: "   ",
       negative: "깜빡임 과다",
@@ -97,6 +101,7 @@ describe("cloud-credit-media-adapter", () => {
 
   it("builds mode-specific BYOK, free pool, and payload packs for render-to-2d and image-to-3d", () => {
     const render2d = planGenerativeMediaRoute({
+      manuscriptVisibility: "published",
       kind: "render-to-2d",
       prompt: "깔끔한 웹툰 선화",
       negative: "과도한 광택",
@@ -119,6 +124,7 @@ describe("cloud-credit-media-adapter", () => {
     expect(render2d.recommendedVramGb).toBe(8);
 
     const mesh3d = planGenerativeMediaRoute({
+      manuscriptVisibility: "published",
       kind: "image-to-3d",
       prompt: "정면 캐릭터 실루엣 유지",
       negative: "비대칭 누락",
@@ -143,6 +149,7 @@ describe("cloud-credit-media-adapter", () => {
 
   it("keeps paidOverageBlocked true even when all tiers are exhausted and exposes 8/12/24GB VRAM table", () => {
     const exhaustedAll = planGenerativeMediaRoute({
+      manuscriptVisibility: "published",
       kind: "image-to-3d",
       prompt: "캐릭터 메시",
       negative: "",
@@ -167,6 +174,7 @@ describe("cloud-credit-media-adapter", () => {
 
   it("serializes and downloads JSON handoff packs and detects configured user API keys cleanly", () => {
     const plan = planGenerativeMediaRoute({
+      manuscriptVisibility: "published",
       kind: "image-to-video",
       prompt: "컷 연출 테스트",
       negative: "",
@@ -196,7 +204,61 @@ describe("cloud-credit-media-adapter", () => {
         { enabled: true, apiKey: "", apiKeys: [{ enabled: true, apiKey: "profile-key" }] },
       ]),
     ).toBe(true);
+    expect(
+      hasConfiguredUserApiKey(
+        [{ enabled: true, apiKey: "sk-ant-chat", provider: "anthropic", id: "anthropic-1" }],
+        "image-to-video",
+      ),
+    ).toBe(false);
+    expect(
+      hasConfiguredUserApiKey(
+        [{ enabled: true, apiKey: "msy_test", provider: "meshy" }],
+        "image-to-3d",
+      ),
+    ).toBe(true);
+
+    const protectedUnpublished = planGenerativeMediaRoute({
+      kind: "image-to-video",
+      prompt: "미공개 원고 액션 컷",
+      negative: "",
+      aspect: "portrait",
+      frames: 49,
+      strength: 0.45,
+      hasUserApiKey: false,
+      managedRuntimeReady: true,
+      manuscriptVisibility: "unpublished",
+    });
+    expect(protectedUnpublished.activeTier).toBe("local-gpu");
+    expect(protectedUnpublished.tiers[1].status).toBe("privacy-blocked");
+    expect(protectedUnpublished.payload.externalUrl).toBe("");
+    expect(protectedUnpublished.payload.structuredPayload.privacyBlocked).toBe(true);
   });
+
+  it.each(["image-to-video", "render-to-2d", "image-to-3d"] as const)(
+    "%s에서 공개 확인이 없으면 개인 키 유무와 소진에 관계없이 외부 전달용 원고를 만들지 않는다",
+    (kind) => {
+      const input = {
+        kind, prompt: "미공개 결말", negative: "비공개 설정", aspect: "portrait",
+        frames: 49, strength: 0.45, managedRuntimeReady: false,
+      } as const;
+      for (const plan of [
+        planGenerativeMediaRoute({ ...input, hasUserApiKey: false }),
+        planGenerativeMediaRoute({ ...input, hasUserApiKey: true, manuscriptVisibility: "unpublished" }),
+        planGenerativeMediaRoute({ ...input, hasUserApiKey: true, exhaustedTiers: ["user-key"] }),
+      ]) {
+        expect(plan.activeTier).toBe(plan.tiers[0].status === "active" ? "user-key" : "local-gpu");
+        expect(plan.tiers[1].status).toBe("privacy-blocked");
+        expect(plan.tiers[1].externalUrl).toBeUndefined();
+        expect(plan.payload.externalUrl).toBe("");
+        expect(plan.payload.copyablePrompt).toBe("");
+        expect(JSON.stringify(plan)).not.toContain(input.prompt);
+        expect(JSON.stringify(plan)).not.toContain(input.negative);
+        expect(plan.payload.structuredPayload).toEqual({ privacyBlocked: true });
+        expect(() => buildGenerativeHandoffJson(plan)).toThrow(/원고/u);
+        expect(() => downloadGenerativeHandoffJson(plan)).toThrow(/원고/u);
+      }
+    },
+  );
 
   it("triggers a JSON file download when running in a DOM environment", () => {
     const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:handoff-json");
@@ -215,6 +277,7 @@ describe("cloud-credit-media-adapter", () => {
 
     try {
       const plan = planGenerativeMediaRoute({
+        manuscriptVisibility: "published",
         kind: "render-to-2d",
         prompt: "웹툰 셀 채색",
         negative: "",

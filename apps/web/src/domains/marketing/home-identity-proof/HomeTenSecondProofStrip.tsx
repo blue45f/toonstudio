@@ -1,6 +1,8 @@
-import { Eraser, Hand, PenLine } from "lucide-react";
+import { ChevronDown, Download, Eraser, Hand, PenLine, Undo2 } from "lucide-react";
 import {
+  useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -14,6 +16,7 @@ import {
   createSampleDemoStroke,
   loadHomeDemoStrokes,
   MAX_DEMO_STROKES,
+  mergeStrokesById,
   MAX_POINTS_PER_STROKE,
   probeHomeDemoPersistence,
   saveHomeDemoStrokes,
@@ -23,6 +26,7 @@ import {
 } from "./home-demo-persistence";
 import {
   capturePointerSafely,
+  homeSketchPng,
   PAD_HEIGHT,
   PAD_WIDTH,
   renderStrokesToCanvas,
@@ -57,50 +61,102 @@ export function HomeTenSecondProofStrip() {
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [touchDrawArmed, setTouchDrawArmed] = useState<boolean>(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const paletteId = useId();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const paletteTrigger = useRef<HTMLButtonElement>(null);
   const swatchRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const clearRef = useRef<HTMLButtonElement>(null);
   const pointerIdRef = useRef<number | null>(null);
   const activePointsRef = useRef<SketchPoint[]>([]);
   const saveSeqRef = useRef<number>(0);
+
+  const pendingInk = useRef<readonly SketchStroke[]>([]);
+  const writeTask = useRef<Promise<boolean> | null>(null);
+  const exportSeq = useRef(0);
+  const [exportState, setExportState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [cleared, setCleared] = useState<readonly SketchStroke[] | null>(null);
+
+  const persistStrokes = useCallback((next: readonly SketchStroke[]) => {
+    const seq = ++saveSeqRef.current;
+    const write = () => next.length ? saveHomeDemoStrokes(next) : clearHomeDemoStrokes();
+    // 지우기와 재실행을 포함한 쓰기 순서를 지킨다. 오래된 응답이 안내를 뒤집지 않게 한다.
+    const task = writeTask.current ? writeTask.current.then(write, write) : write();
+    writeTask.current = task;
+    void task.then((ok) => {
+      if (seq !== saveSeqRef.current) return;
+      writeTask.current = null;
+      setSavedFlag(ok && next.length > 0);
+      setSaveFailed(!ok);
+    });
+  }, []);
 
   useEffect(() => {
     let active = true;
     void probeHomeDemoPersistence().then(async (probe) => {
       if (!active) return;
       if (!probe.supported) {
+        pendingInk.current = [];
         setPersistenceState("no");
         return;
       }
       const restored = await loadHomeDemoStrokes();
       if (!active) return;
-      setStrokes((current) => (current.length > 0 ? current : restored));
-      setSavedFlag(restored.length > 0);
+      const early = pendingInk.current;
+      pendingInk.current = [];
+      const merged = mergeStrokesById(restored, early);
+      setStrokes(merged);
+      setSavedFlag(early.length === 0 && restored.length > 0);
       setSaveFailed(false);
       setPersistenceState("yes");
+      if (early.length) persistStrokes(merged);
     });
     return () => {
       active = false;
+      saveSeqRef.current++;
+      exportSeq.current++;
+      if (pendingInk.current.length) void saveHomeDemoStrokes(pendingInk.current);
     };
-  }, []);
+  }, [persistStrokes]);
 
   useEffect(() => {
-    renderStrokesToCanvas(canvasRef.current, strokes, [], activePigment);
+    renderStrokesToCanvas(canvasRef.current, strokes, activePointsRef.current, activePigment);
   }, [activePigment, strokes]);
 
-  const persistStrokes = (nextStrokes: readonly SketchStroke[]) => {
-    if (persistenceState !== "yes") return;
-    const seq = ++saveSeqRef.current;
-    const operation = nextStrokes.length > 0 ? saveHomeDemoStrokes(nextStrokes) : clearHomeDemoStrokes();
-    void operation.then((ok) => {
-      if (seq !== saveSeqRef.current) return;
-      setSavedFlag(ok && nextStrokes.length > 0);
-      setSaveFailed(!ok);
-    });
+  const applyStrokes = (next: readonly SketchStroke[]) => {
+    exportSeq.current++;
+    setExportState("idle");
+    if (next.length) setCleared(null);
+    setStrokes(next);
+    setSavedFlag(false);
+    setSaveFailed(false);
+    if (persistenceState === "pending") pendingInk.current = next;
+    if (persistenceState === "yes") persistStrokes(next);
   };
 
-  const applyStrokes = (nextStrokes: readonly SketchStroke[]) => {
-    setStrokes(nextStrokes);
-    setSaveFailed(false);
-    persistStrokes(nextStrokes);
+  const downloadInk = async () => {
+    const source = canvasRef.current;
+    if (!source || strokes.length === 0 || exportState === "saving") return;
+    const seq = ++exportSeq.current;
+    setExportState("saving");
+    try {
+      const blob = await homeSketchPng(source, strokes);
+      if (exportSeq.current !== seq || !source.isConnected) return;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      try {
+        link.href = url;
+        link.download = "toonstudio-sketch.png";
+        link.hidden = true;
+        document.body.appendChild(link);
+        link.click();
+        setExportState("saved");
+      } finally {
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+    } catch {
+      if (exportSeq.current === seq) setExportState("error");
+    }
   };
 
   const commitNewStroke = (points: readonly SketchPoint[]) => {
@@ -122,6 +178,12 @@ export function HomeTenSecondProofStrip() {
   };
 
   const handleSwatchKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setPaletteOpen(false);
+      paletteTrigger.current?.focus({ preventScroll: true });
+      return;
+    }
     const currentIndex = PIGMENT_SWATCHES.findIndex((item) => item.id === activePigment);
     const count = PIGMENT_SWATCHES.length;
     let nextIndex: number | null = null;
@@ -177,16 +239,27 @@ export function HomeTenSecondProofStrip() {
     pointerIdRef.current = null;
     activePointsRef.current = [];
     setSavedFlag(false);
+    if (strokes.length) setCleared(strokes);
     applyStrokes([]);
+  };
+
+  const restore = () => {
+    if (!cleared) return;
+    applyStrokes(mergeStrokesById(cleared, strokes));
+    clearRef.current?.focus({ preventScroll: true });
   };
 
   const statusText = saveFailed
     ? bi("이 브라우저에 저장하지 못했어요", "Couldn't save in this browser")
+    : persistenceState === "pending"
+      ? bi("저장 공간을 확인하고 있어요. 지금 그려도 돼요.", "Checking storage. You can start drawing.")
     : persistenceState === "no"
       ? bi("이 브라우저에는 남지 않아요. 가볍게 그려 보세요.", "This browser won't keep it. Just give it a try.")
       : savedFlag
         ? bi("이 브라우저에 남았어요. 새로고침해도 그대로예요.", "Kept in this browser, even after a reload.")
-        : bi("그린 선은 이 브라우저에 바로 남아요.", "Your lines stay in this browser as you draw.");
+        : strokes.length > 0
+          ? bi("그린 선을 저장하는 중이에요.", "Saving your sketch.")
+          : bi("이 연습장은 지금 쓰는 브라우저에 저장돼요.", "This sketch pad saves in your browser.");
 
   return (
     <div
@@ -197,7 +270,26 @@ export function HomeTenSecondProofStrip() {
       data-active-pigment={activePigment}
       data-touch-draw={touchDrawArmed ? "armed" : "idle"}
     >
+      <button
+        ref={paletteTrigger}
+        type="button"
+        className="hip-swatch hip-palette min-h-11"
+        aria-expanded={paletteOpen}
+        aria-controls={paletteId}
+        onClick={() => setPaletteOpen((open) => !open)}
+      >
+        <span aria-hidden="true" className="hip-palette__inks">
+          {PIGMENT_SWATCHES.map(({ id }) => (
+            <span key={id} className="hip-swatch-dot" data-pigment={id} data-selected={activePigment === id} />
+          ))}
+        </span>
+        <span>{bi("잉크 색", "Ink color")}</span>
+        {PIGMENT_SWATCHES.map(({ id, ko, en }) => activePigment === id && <strong key={id}>{bi(ko, en)}</strong>)}
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
       <div
+        id={paletteId}
+        hidden={!paletteOpen}
         className="hip-swatches"
         role="group"
         aria-label={bi("브러시 잉크 색상", "Brush ink color")}
@@ -212,6 +304,7 @@ export function HomeTenSecondProofStrip() {
             className="hip-swatch min-h-11"
             data-pigment={swatch.id}
             aria-pressed={activePigment === swatch.id}
+            tabIndex={activePigment === swatch.id ? 0 : -1}
             onKeyDown={handleSwatchKeyDown}
             onClick={() => setActivePigment(swatch.id)}
           >
@@ -227,8 +320,8 @@ export function HomeTenSecondProofStrip() {
           role="img"
           className="hip-pad-canvas"
           data-touch-draw={touchDrawArmed ? "armed" : undefined}
-          width={PAD_WIDTH}
-          height={PAD_HEIGHT}
+          width={PAD_WIDTH * 3}
+          height={PAD_HEIGHT * 3}
           aria-label={bi("10초 체험용 스케치 패드", "Sketch pad for a quick try")}
           onPointerDown={handlePadPointerDown}
           onPointerMove={handlePadPointerMove}
@@ -260,15 +353,45 @@ export function HomeTenSecondProofStrip() {
             {bi("그리기 끝내기", "Done drawing")}
           </button>
         )}
+        {cleared && (
+          <button type="button" className="hip-pad-action min-h-11" onClick={restore}>
+            <Undo2 size={16} aria-hidden="true" />
+            {bi("지우기 취소", "Undo clear")}
+          </button>
+        )}
         <button type="button" className="hip-pad-action hip-pad-action--sample min-h-11" onClick={handleAddSampleStroke}>
           <PenLine size={16} aria-hidden="true" />
           {bi("예시 선 긋기", "Add a sample line")}
         </button>
-        <button type="button" className="hip-pad-action min-h-11" aria-disabled={strokes.length === 0 && !saveFailed} onClick={handleClearPad}>
-          <Eraser size={16} aria-hidden="true" />
-          {bi("지우기", "Clear")}
-        </button>
+        {(strokes.length > 0 || cleared || saveFailed) && (
+          <button ref={clearRef} type="button" className="hip-pad-action min-h-11" aria-disabled={strokes.length === 0 && !saveFailed} onClick={handleClearPad}>
+            <Eraser size={16} aria-hidden="true" />
+            {bi("지우기", "Clear")}
+          </button>
+        )}
+        {strokes.length > 0 && (
+          <button
+            type="button"
+            className="hip-pad-action hip-pad-action--save min-h-11"
+            aria-busy={exportState === "saving"}
+            aria-disabled={exportState === "saving"}
+            onClick={() => { void downloadInk(); }}
+          >
+            <Download size={16} aria-hidden="true" />
+            {bi("투명 PNG 받기", "Download PNG")}
+          </button>
+        )}
       </div>
+      {exportState === "saved" && (
+        <p className="hip-pad-meta" role="status">
+          {bi("종이 없이 선만 담았어요. 원고에 PNG를 불러와 겹쳐 보세요.", "Just your lines, no paper. Import the PNG as an overlay on your page.")}
+        </p>
+      )}
+      {exportState === "error" && (
+        <p className="hip-pad-meta hip-pad-error" role="alert">
+          {bi("파일을 만들지 못했어요. 그린 선은 그대로예요.", "The PNG couldn't be created. Your drawing is still here.")}
+        </p>
+      )}
     </div>
   );
 }

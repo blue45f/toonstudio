@@ -5,6 +5,7 @@ import { BrowserRouter, useLocation } from "react-router-dom";
 
 import { ErrorBoundary } from "../app/errors/error-boundary";
 
+import { afterPublicFirstPaint } from "./after-public-first-paint";
 import { AppShell } from "./AppShell";
 import { isImmersiveMobileRoute } from "./routes/immersive-mobile-route";
 import { installRoutePreloadIntent } from "./routes/route-preload-intent";
@@ -68,9 +69,9 @@ const BrowserCompatibilityBridge = lazy(() =>
   })),
 );
 const BetaOpenEventGate = lazy(() =>
-  import("@/domains/marketing/events/BetaOpenEventGate").then((mod) => ({
+  afterPublicFirstPaint(() => import("@/domains/marketing/events/BetaOpenEventGate").then((mod) => ({
     default: mod.BetaOpenEventGate,
-  })),
+  }))),
 );
 const StudioBetaNoticeGate = lazy(() =>
   import("@/domains/creator/StudioBetaNoticeGate").then((mod) => ({
@@ -258,6 +259,13 @@ function AppRuntime() {
   const isolatedChrome = studioImmersive || adminChrome || READER_PATTERN.test(pathname);
   const isHomePage = pathname === "/" || pathname === "";
   const publicExperience = isPublicCreativeRoute(pathname);
+  // 첫 방문에는 복귀시킬 3D 작업이 없다. 첫 작업실 진입과 동시에 호스트를 붙인 뒤에는
+  // 다른 화면으로 가도 유지해 캔버스와 진행 중인 WebXR 정리가 끊기지 않게 한다.
+  const inStudio = isStudioRoutePathname(pathname);
+  const [studioVisited, setStudioVisited] = useState(inStudio);
+  useEffect(() => {
+    if (inStudio) setStudioVisited(true);
+  }, [inStudio]);
 
   // Catalog refresh is unrelated to manuscript creation, review or local recovery.
   useKmasEntryMerge(!adminChrome && /^\/(?:discover|search|ranking|title|genre|tag|platforms|recommendations)(?:\/|$)/u.test(pathname));
@@ -311,18 +319,22 @@ function AppRuntime() {
         }
         chromeOverlay={
           <>
-            <ErrorBoundary resetKey={pathname}>
-              <Suspense fallback={null}>
-                <StudioBg3dRetainedOwnerHost />
-              </Suspense>
-            </ErrorBoundary>
+            {inStudio || studioVisited ? (
+              <ErrorBoundary resetKey={pathname}>
+                <Suspense fallback={null}>
+                  <StudioBg3dRetainedOwnerHost />
+                </Suspense>
+              </ErrorBoundary>
+            ) : null}
             {!isolatedChrome ? (
               <>
                 <DeferredBackToTop />
                 <DeskCloudHost />
-                <Suspense fallback={null}>
-                  <BetaOpenEventGate pathname={pathname} />
-                </Suspense>
+                {publicExperience && !isHomePage ? (
+                  <Suspense fallback={null}>
+                    <BetaOpenEventGate pathname={pathname} />
+                  </Suspense>
+                ) : null}
               </>
             ) : null}
             {!adminChrome ? (

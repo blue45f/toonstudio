@@ -38,6 +38,20 @@ afterEach(() => {
 });
 
 describe("탐색 허브 작품 우선 배치", () => {
+  it("기억에 남은 컷 안내에서 내 이야기 질문으로 곧바로 이동한다", async () => {
+    page();
+    const guide = document.getElementById("discover-story-guide");
+    const details = guide?.closest("details");
+    expect(details?.open).toBe(false);
+    const disclosure = details?.querySelector("summary");
+    if (!disclosure) throw new Error("장면 안내가 없습니다.");
+    expect(disclosure.textContent).toContain("어떤 컷에서 손이 멈췄나요?");
+    fireEvent.click(disclosure);
+    const start = await screen.findByRole("link", { name: "내 이야기 시작하기" });
+    expect(start.getAttribute("href")).toBe("/create?intent=my-story");
+    expect(guide?.contains(start)).toBe(true);
+  });
+
   it.each([
     ["loading", null, true, null, "true"],
     ["error", null, false, "offline", "false"],

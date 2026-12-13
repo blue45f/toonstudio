@@ -116,8 +116,6 @@
 }
 @media (max-width: 390px) {
   [data-studio-illustrated-workspace] .workspace-current-work--hero { padding: 1rem; }
-  [data-studio-illustrated-workspace] .workspace-current-actions { align-items: stretch; }
-  [data-studio-illustrated-workspace] .workspace-current-actions > a { flex: 1 1 100%; min-height: 44px; }
 }
 @media (forced-colors: active) {
   [data-studio-illustrated-workspace] { --workspace-illustrated-panel: Canvas; --workspace-illustrated-line: CanvasText; }

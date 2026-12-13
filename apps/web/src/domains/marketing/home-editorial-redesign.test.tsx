@@ -113,13 +113,15 @@ describe("공개 홈 네 밴드 재구성 회귀 계약", () => {
   });
 });
 
-it("제품 미리보기는 편집기 실제 화면을 잘라 낸 조각만, 설치·동작 없이 지연 표시한다", () => {
+it("제품 미리보기는 편집기 실제 화면을 지연 표시하고 시연은 사용자가 선택한다", () => {
   const source = readFileSync(BAND_TSX[2], "utf8");
   const paths = [...source.matchAll(/image: "([^"]+\.webp)"/gu)].map((match) => match[1]);
   expect(paths).toEqual(["proof-draw.webp", "proof-review.webp", "proof-export.webp"]);
   for (const path of paths) expect(existsSync(`apps/web/public/brand/home/${path}`)).toBe(true);
   // 예제 원고에서 찍은 화면이라는 것을 화면에 밝힌다.
-  expect(source).toContain("툰스튜디오 편집기 화면 일부(예제 원고)");
+  expect(source).toContain("예제 원고를 편집하는 모습이에요.");
+  expect(source).toContain('aria-describedby="home-proof-caption"');
+  expect(source).toContain('aria-haspopup="dialog"');
   expect(source).toContain('width={width} height={height} loading="lazy" decoding="async"');
   // 장식 번호("01 / 02 / 03")는 쓰지 않는다. 순서는 <ol>이 맡는다.
   expect(source).not.toMatch(/padStart\(2/u);

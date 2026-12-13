@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useApp } from "@/shared/lib/store";
 
 import { ProductionLandingPage } from "./ProductionLandingPage";
+import type { ProductionPersonalInboxItem } from "./production-dashboard-api";
 import {
   buildProductionPortfolioCsv,
   escapeProductionLandingCsvCell,
@@ -72,7 +73,7 @@ vi.mock("./production-dashboard-api", async (importOriginal) => {
       items: Array.from({ length: 9 }, (_, index) => ({
         bucket: "inProgress", projectId: "proj-risk", projectTitle: "위험 프로젝트",
         taskId: "change-" + index, taskTitle: "수정할 컷 " + (index + 1), processKey: "line-art",
-        status: "in-progress", dueAt: null, estimateHours: null, episodeId: "ep-1",
+        status: "in-progress", dueAt: null, estimateHours: 2, episodeId: "ep-1",
       })),
       counts: { dueToday: 0, inProgress: 9, review: 0, ready: 0, waitingInput: 0, blockingOthers: 0 },
     }),
@@ -115,8 +116,8 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
     const task = {
       bucket: "dueToday", projectId: "p-1", projectTitle: "내 원고", taskId: "line-1",
       taskTitle: "1화 선화", processKey: "line-art", status: "in-progress", dueAt: null,
-      estimateHours: null, episodeId: "ep-1",
-    } as const;
+      estimateHours: 2, episodeId: "ep-1",
+    } satisfies ProductionPersonalInboxItem;
     const csv = buildProductionPortfolioCsv(
       [
         {
@@ -159,7 +160,8 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText("안정 프로젝트")).toBeTruthy();
+    const work = await screen.findByRole("article", { name: "안정 프로젝트" });
+    expect(work.querySelector("h3")?.textContent).toBe("안정 프로젝트");
     expect((await screen.findByTestId("review-queue-projects")).textContent).toBe("proj-ok");
 
     expect(screen.queryByText("수정할 컷 9")).toBeNull();
@@ -175,7 +177,8 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
     if (!risk) throw new Error("확인 필요 필터가 없습니다");
     fireEvent.click(risk);
     expect(risk.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.queryByText("안정 프로젝트")).toBeNull();
+    expect(screen.queryByRole("article", { name: "안정 프로젝트" })).toBeNull();
+    expect(screen.queryAllByText("안정 프로젝트")).toHaveLength(0);
     expect(screen.getByTestId("review-queue-projects").textContent).toBe("proj-risk");
     expect(screen.getByText("수정할 컷 8")).toBeTruthy();
     expect(screen.queryByText("수정할 컷 9")).toBeNull();

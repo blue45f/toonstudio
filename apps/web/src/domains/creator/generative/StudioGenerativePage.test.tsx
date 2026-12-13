@@ -135,6 +135,40 @@ afterEach(() => {
 });
 
 describe("StudioGenerativePage", () => {
+  it("생성 화면에서 현재 입력의 공개 확인이 있어야 무료 풀을 열고 입력·계정 변경 시 즉시 잠근다", async () => {
+    mocks.status.mockResolvedValue({ configured: false, capabilities: [] });
+    const page = renderRoutedPage("/studio/generate?view=media&manuscriptVisibility=published");
+    const panel = page.container.querySelector("[data-generative-cloud-priority]");
+    const tier = () => panel?.getAttribute("data-generative-cloud-priority");
+    expect(tier()).toBe("local-gpu");
+    expect(panel?.querySelector('a[href^="https:"]')).toBeNull();
+    const confirmation = () => screen.getByRole<HTMLInputElement>("checkbox", { name: /이미 공개/u });
+    fireEvent.click(confirmation());
+    expect(tier()).toBe("cloud-free-credit");
+    expect(screen.getByRole("link", { name: /flow.google.com 열기/u })).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "연출·표현 설명" }), { target: { value: "비공개 연출" } });
+    expect(tier()).toBe("local-gpu");
+    expect(confirmation().checked).toBe(false);
+    fireEvent.click(confirmation());
+    const avoid = screen.getByRole("textbox", { name: /피하고 싶은 표현/u });
+    fireEvent.change(avoid, { target: { value: "공개 전 설정" } });
+    fireEvent.change(avoid, { target: { value: "" } });
+    expect(tier()).toBe("local-gpu");
+    fireEvent.click(confirmation());
+    fireEvent.change(screen.getByLabelText("만화 컷 · 구도 이미지 선택"), {
+      target: { files: [new File(["png"], "panel.png", { type: "image/png" })] },
+    });
+    expect(tier()).toBe("local-gpu");
+    await screen.findByAltText("변환 입력 미리보기");
+    expect(confirmation().checked).toBe(false);
+    fireEvent.click(confirmation());
+    expect(tier()).toBe("cloud-free-credit");
+    mocks.actorId = "다른 계정";
+    page.refresh();
+    expect(tier()).toBe("local-gpu");
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
   it("미디어 주소로 바로 열면 서버 상태를 즉시 한 번 확인한다", async () => {
     mocks.status.mockResolvedValue({ configured: true, capabilities: [{ kind: "image-to-video", ready: true, missing: [] }] });
     renderRoutedPage("/studio/generate?view=media");

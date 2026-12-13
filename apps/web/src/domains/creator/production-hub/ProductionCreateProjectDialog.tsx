@@ -127,15 +127,15 @@ export function ProductionCreateProjectDialog({ actorId, onClose }: {
   };
   const linkedPath = selected?.linkedProjectId
     ? "/production/projects/" + encodeURIComponent(selected.linkedProjectId) + "/settings" : null;
-  return <ProductionWorkspaceDialog title={bt("제작 프로젝트 만들기", "Create a production project")}
-    description={bt("저장된 내 작품을 제작 관리에 연결해요. 생성 후 설정에서 실제 참여자와 담당 공정을 배정할 수 있어요.",
-      "Connect a saved work to production management, then assign real people and production roles in settings.")}
+  return <ProductionWorkspaceDialog title={bt("내 작품 연결하기", "Connect my work")}
+    description={bt("계정에 저장한 작품을 고르세요. 제작 프로젝트를 만들면 설정에서 팀원과 맡을 일을 정할 수 있어요.",
+      "Choose a work saved to your account. Once you create the project, assign team members and tasks in Settings.")}
     onClose={onClose} busy={busy} dirty={!pending && Boolean(workId)}>
     {loading ? <p role="status">{bt("저장된 내 작품을 불러오고 있어요.", "Loading your saved works.")}</p> : null}
     {loadError ? <div role="alert"><p>{loadError}</p><button type="button" className={buttonClass({ variant: "outline" })}
       onClick={() => setReload((value) => value + 1)}>{bt("작품 다시 불러오기", "Reload works")}</button></div> : null}
     {!loading && !loadError && !works.length ? <div className="space-y-3">
-      <p>{bt("먼저 내 작품을 서버에 저장해 주세요.", "Save a work to the server first.")}</p>
+      <p>{bt("계정에 저장한 작품이 없어요. 이 기기에서 그리던 원고는 내 작품에서 열어 계정에 저장해 주세요.", "No works saved to your account yet. Open a local manuscript in My works and save it to your account first.")}</p>
       <Link className={buttonClass({ variant: "outline" })} to="/studio">{bt("내 작품 열기", "Open my works")}</Link>
     </div> : null}
     {!loading && !loadError && works.length ? <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>

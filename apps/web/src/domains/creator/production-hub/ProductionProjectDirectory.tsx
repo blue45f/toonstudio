@@ -165,7 +165,7 @@ export function ProductionProjectDirectory() {
     <div data-creator-workflow="production-home" data-route-ready="production-project-directory" className="min-h-dvh bg-canvas text-fg">
       <div className="mx-auto max-w-[76rem] px-4 py-5 pb-24 sm:px-6 lg:px-8">
         <header className="creator-workflow-intro mb-4 rounded-2xl border border-line bg-panel p-4 sm:mb-6 sm:p-6">
-          <Link className={buttonClass({ variant: "ghost", size: "sm", className: "-ml-2 min-h-11 gap-2" })} to="/production"><ArrowLeft className="size-4" aria-hidden="true" />{bt("제작 관리 홈", "Production home")}</Link>
+          <Link className={buttonClass({ variant: "ghost", size: "sm", className: "-ml-2 min-h-11 gap-2" })} to="/production"><ArrowLeft className="size-4" aria-hidden="true" />{bt("연재 관리", "Manage series")}</Link>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">{bt("제작 프로젝트", "Production projects")}</h1>
           <p className="mt-1 max-w-xl text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{bt("현재 계정으로 열 수 있는 프로젝트를 찾고 개요로 이동하세요.", "Find a project this account can access and open its overview.")}</p>
         </header>

@@ -157,6 +157,7 @@ jobs:
             apps/web/src/app/RouteScrollRestoration.fragment.test.tsx \
             apps/web/src/app/public-site-storage.test.ts \
             apps/web/src/app/public-site-wiring.test.ts \
+            apps/web/src/app/after-public-first-paint.test.ts \
             apps/web/src/shared/components/public-site-pathways.test.ts \
             apps/web/src/shared/components/public-site-experience.test.tsx \
             apps/web/src/domains/catalog/SearchPage.navigation.test.tsx \
@@ -185,10 +186,27 @@ jobs:
           pnpm exec vitest run \
             apps/web/src/domains/legal/WebtoonWorkflowPage.export.test.tsx \
             apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx \
+            apps/web/src/app/routes/route-titles.test.ts \
+            apps/web/src/domains/marketing/features-overview-data.test.ts \
+            apps/web/src/domains/marketing/FeaturesOverviewPage.test.tsx \
+            apps/web/src/domains/marketing/FeaturesOverviewPage.export.test.tsx \
+            apps/web/src/domains/marketing/ReferenceCreatorDashboard.test.tsx \
+            apps/web/src/domains/marketing/HomeNowCard.test.tsx \
+            apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.test.tsx \
+            apps/web/src/domains/creator/studio-shell/manuscript-return.test.tsx \
+            apps/web/src/domains/marketing/home-bands/HomeTourDialog.test.tsx \
+            apps/web/src/domains/catalog/DiscoverHubPage.layout.test.tsx \
+            apps/web/src/app/serif-webfont.test.ts \
+            apps/web/src/app/public-site-wiring.test.ts \
+            apps/web/src/domains/marketing/home-editorial-redesign.test.tsx \
+            apps/web/src/domains/marketing/events/beta-open-event-gate-policy.test.ts \
             apps/web/src/domains/creator/workspace/StudioWorkspacePage.continuity.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionLandingOverview.test.tsx \
             apps/web/src/domains/creator/production-hub/production-format.test.ts \
             apps/web/src/domains/creator/production-hub/ProductionHubPage.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionCreateProjectDialog.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionEpisodeRoomPage.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionEpisodeRoomPage.export.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionPortfolioLanding.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionLandingPage.export.test.tsx \
             apps/web/src/domains/creator/production-hub/collab-notification-model.test.ts \

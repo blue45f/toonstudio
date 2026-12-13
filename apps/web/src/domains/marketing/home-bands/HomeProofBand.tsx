@@ -1,10 +1,11 @@
-import { ClipboardCheck, FileOutput, Globe2, HardDrive, Layers, PenLine } from "lucide-react";
-import type { CSSProperties } from "react";
+import { ClipboardCheck, FileOutput, Globe2, HardDrive, Layers, PenLine, Play } from "lucide-react";
+import { type CSSProperties, useRef } from "react";
 
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { HomeProofId } from "./home-bands-content";
 import { HOME_PROOFS } from "./home-bands-content";
+import { HOME_DEMOS, type OpenHomeDemo } from "./home-tour-scenes";
 import { HomeTourDialog } from "./HomeTourDialog";
 import { useHomeBandReveal } from "./use-home-band-reveal";
 
@@ -28,6 +29,7 @@ const PRODUCT_STEPS = [
 /** C 밴드 — 실제 작업 화면과 사용 전에 알아둘 세 가지. */
 export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boolean }) {
   const bi = useBilingualLocalizer("domains.marketing.HomeBands");
+  const showDemo = useRef<OpenHomeDemo>(null);
   const { ref, state } = useHomeBandReveal<HTMLElement>(motionAllowed);
 
   return (
@@ -36,22 +38,44 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
         <h2 id="home-proof-title" className="hb-title">
           <span className="hb-line"><span>{bi("웹툰은 이렇게 완성돼요", "See how a webtoon comes together")}</span></span>
         </h2>
-        <HomeTourDialog />
+        <HomeTourDialog openerRef={showDemo} />
       </div>
-      <p className="hb-product-caption">{bi("툰스튜디오 편집기 화면 일부(예제 원고)", "Parts of the ToonStudio editor (sample pages)")}</p>
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 예시 목록을 키보드로 가로 스크롤하려면 목록 자체에 초점이 필요하다. */}
-      <ol className="hb-product-steps" data-home-product-steps tabIndex={0} aria-labelledby="home-proof-title">
-        {PRODUCT_STEPS.map(({ id, image, width, height, icon: Icon, ko, en }) => (
-          <li key={id} className="hb-product-step" data-home-product-step={id}>
-            <span className="hb-product-shot">
-              <img src={`/brand/home/${image}`} alt="" width={width} height={height} loading="lazy" decoding="async" />
-            </span>
-            <span className="hb-product-step-label">
-              <Icon size={18} aria-hidden="true" />
-              <strong>{bi(ko, en)}</strong>
-            </span>
-          </li>
-        ))}
+      <p className="hb-product-caption" id="home-proof-caption">
+        {bi("예제 원고를 편집하는 모습이에요. 장면을 눌러 보세요.", "Pick a clip to see how we edited the sample pages.")}
+      </p>
+      <ol
+        className="hb-product-steps"
+        data-home-product-steps
+        aria-labelledby="home-proof-title"
+        aria-describedby="home-proof-caption"
+        tabIndex={0}
+      >
+        {PRODUCT_STEPS.map(({ id, image, width, height, icon: Icon, ko, en }) => {
+          const clip = HOME_DEMOS[id];
+          const seconds = clip.end - clip.start;
+          return (
+            <li key={id} className="hb-product-step" data-home-product-step={id}>
+              <button
+                type="button"
+                className="hb-product-demo"
+                aria-haspopup="dialog"
+                aria-label={bi(`${ko} 시연 ${seconds}초`, `${en} demo, ${seconds} seconds`)}
+                onClick={(event) => showDemo.current?.(clip, event.currentTarget)}
+              >
+                <span className="hb-product-shot">
+                  <img src={`/brand/home/${image}`} alt="" width={width} height={height} loading="lazy" decoding="async" />
+                  <span aria-hidden="true" className="hb-product-play">
+                    <Play size={14} fill="currentColor" />{seconds}{bi("초", "s")}
+                  </span>
+                </span>
+                <span className="hb-product-step-label">
+                  <Icon size={18} aria-hidden="true" />
+                  <strong>{bi(ko, en)}</strong>
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ol>
       <ul className="hb-proof-list">
         {HOME_PROOFS.map((proof, index) => {

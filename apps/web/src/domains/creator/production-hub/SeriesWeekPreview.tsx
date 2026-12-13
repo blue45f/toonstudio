@@ -1,4 +1,6 @@
-import { BookOpen, CheckCheck, MessageSquareText } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCheck, MessageSquareText } from "lucide-react";
+import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import { Link } from "react-router-dom";
 import { useId, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -24,46 +26,72 @@ const EPISODES = [
   },
 ] as const;
 
-/** 소개용 연재 예시. 작품 목록과 별개로 두고 방문자의 선택을 저장하거나 서버에 보내지 않는다. */
-export function SeriesWeekPreview() {
+/** 실습 화면은 실제 예시 팀의 작업과 일치시킨다. 단계 이름은 관찰할 주제이며 완료 상태를 대신하지 않는다. */
+const TEAM_LESSONS = [
+  {
+    id: "first", episode: "episode-11", icon: CheckCheck,
+    ko: ["11화", "공개", "공개 전 점검", "지난 화에서 원고와 크레딧을 어떻게 확인했는지 살펴보세요."],
+    en: ["Ep 11", "Release", "Final checks", "See how the team checked the pages and credits before release."],
+  },
+  {
+    id: "current", episode: "episode-12", icon: MessageSquareText,
+    ko: ["12화", "작화", "돌아온 봉투", "봉투의 문양이 잘 보이나요? 고칠 곳에 핀을 꽂고 의견을 남겨 보세요."],
+    en: ["Ep 12", "Art", "The returned envelope", "Can you see the seal? Pin a note where the art needs work."],
+  },
+  {
+    id: "next", episode: "episode-13", icon: BookOpen,
+    ko: ["13화", "대본", "보낸 적 없는 편지", "해온에게 편지를 보낸 사람은 누구일까요? 다음 화 대본을 살펴보세요."],
+    en: ["Ep 13", "Script", "The unsent letter", "Who sent Haeon the letter? Look at the script for the next episode."],
+  },
+] as const;
+
+type DemoSeries = Pick<ProductionProjectAggregate, "projectId" | "coverImageUrl" | "title" | "episodes">;
+
+/** 소개는 항구 이야기로, 연재 실습은 예시 팀의 회차로 안내한다. 실제 작품을 이곳에 섞지 않는다. */
+export function SeriesWeekPreview({ demo }: { readonly demo?: DemoSeries }) {
   const bt = useBilingual("SeriesWeekPreview");
-  const [active, setActive] = useState<(typeof EPISODES)[number]>(EPISODES[1]);
+  const team = demo?.projectId === "sample-project" ? demo : null;
+  const [selected, setSelected] = useState<(typeof EPISODES)[number]["id"]>("current");
+  const entries = team ? TEAM_LESSONS : EPISODES;
+  const active = entries.find((item) => item.id === selected) ?? entries[1];
   const [missing, setMissing] = useState<ReadonlySet<string>>(() => new Set());
   const saveData = useSaveData();
   const caption = useId();
   const detail = useId();
-  const selected = active.id;
+  const episodeId = "episode" in active ? active.episode : null;
+  const canOpen = team && episodeId && team.episodes.some((item) => item.episodeId === episodeId);
+  const image = "art" in active ? `/brand/ink-tide/${active.art}-small.jpg` : team?.coverImageUrl;
   const Mark = active.icon;
-  const showArt = !saveData && !missing.has(selected);
+  const showArt = !saveData && image && !missing.has(image);
   return (
-    <figure className="series-week" aria-labelledby={caption} data-week-example={selected}>
+    <figure className="series-week" aria-labelledby={caption} data-week-example={selected} data-week-team={team ? "sample" : undefined}>
       <figcaption id={caption}>
-        <strong>{bt("갈매기가 훔친 원고", "The Gull and the Missing Page")}</strong>
-        <span>{bt("연재 예시", "Example series")}</span>
+        <strong>{team?.title ?? bt("갈매기가 훔친 원고", "The Gull and the Missing Page")}</strong>
+        <span>{team ? bt("연재 예시 · 실습", "Practice series") : bt("연재 예시", "Example series")}</span>
       </figcaption>
-      {showArt ? (
+      {showArt && image ? (
         <div className="series-week__art">
           <img
-            key={active.art}
-            src={`/brand/ink-tide/${active.art}-small.jpg`}
+            key={image}
+            src={image}
             alt=""
             width={768}
-            height={512}
+            height={team ? 1024 : 512}
             loading="lazy"
             decoding="async"
             draggable={false}
-            onError={() => setMissing((before) => new Set(before).add(selected))}
+            onError={() => setMissing((before) => new Set(before).add(image))}
           />
         </div>
       ) : null}
       <div className="series-week__issues" role="group" aria-label={bt("회차별 작업 예시", "Sample work by episode")}>
-        {EPISODES.map((episode) => (
+        {entries.map((episode) => (
           <button
             type="button"
             key={episode.id}
-            aria-pressed={episode === active}
+            aria-pressed={episode.id === selected}
             aria-controls={detail}
-            onClick={() => setActive(episode)}
+            onClick={() => setSelected(episode.id)}
           >
             <strong>{bt(episode.ko[0], episode.en[0])}</strong>
             <span>{bt(episode.ko[1], episode.en[1])}</span>
@@ -74,6 +102,12 @@ export function SeriesWeekPreview() {
         <strong><Mark size={18} aria-hidden="true" />{bt(active.ko[2], active.en[2])}</strong>
         <p>{bt(active.ko[3], active.en[3])}</p>
       </div>
+      {canOpen && episodeId ? (
+        <Link className="series-week__open" to={`/production/projects/sample-project/episodes/${episodeId}`}>
+          {bt(`${active.ko[0]} 열기`, `Open ${active.en[0]}`)}
+          <ArrowRight size={17} aria-hidden="true" />
+        </Link>
+      ) : null}
     </figure>
   );
 }

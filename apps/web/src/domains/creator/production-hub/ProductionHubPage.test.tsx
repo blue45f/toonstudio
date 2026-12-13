@@ -37,9 +37,15 @@ describe("webtoon production collaboration UI", () => {
     await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("연재 관리");
     const week = screen.getByRole("figure", { name: /연재 예시/u });
-    expect(within(week).getByRole("status").textContent).toContain("금요일 마감");
-    fireEvent.click(within(week).getByRole("button", { name: /3화/u }));
-    expect(within(week).getByRole("status").textContent).toContain("다음 주");
+    expect(week.textContent).toContain("밤의 우편배달부");
+    expect(week.textContent).not.toContain("갈매기가 훔친 원고");
+    expect(within(week).getByRole("button", { name: /12화/u }).getAttribute("aria-pressed")).toBe("true");
+    for (const [number, title] of [[12, "돌아온 봉투"], [13, "보낸 적 없는 편지"], [11, "공개 전 점검"]] as const) {
+      fireEvent.click(within(week).getByRole("button", { name: new RegExp(`^${number}화`, "u") }));
+      expect(within(week).getByRole("status").textContent).toContain(title);
+      const openEpisode = within(week).getByRole("link", { name: `${number}화 열기` });
+      expect(openEpisode.getAttribute("href")).toBe(`/production/projects/sample-project/episodes/episode-${number}`);
+    }
     // 생성형 히어로 그림과 장식 머리표("ToonStudio / 웹툰 제작 관리") 없이 제목이 첫 글이다.
     expect(document.querySelector('img[src*="workflow-20260928"]')).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).closest("header")?.textContent).not.toContain("ToonStudio");
@@ -98,14 +104,14 @@ describe("webtoon production collaboration UI", () => {
       ]));
   });
 
-  it("shows a helpful sign-in and sample guidance notice when a guest clicks Create production project", async () => {
+  it("shows sign-in and a sample without connecting a guest manuscript", async () => {
     await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
-    const createBtn = screen.getByRole("button", { name: "제작 프로젝트 만들기" });
+    const createBtn = screen.getByRole("button", { name: "내 작품 연결하기" });
     expect(screen.queryByTestId("production-guest-create-notice")).toBeNull();
     fireEvent.click(createBtn);
     const notice = screen.getByTestId("production-guest-create-notice");
     expect(notice.textContent).toContain("로그인이 필요해요");
-    expect(within(notice).getByRole("button", { name: "로그인하고 만들기" })).toBeTruthy();
+    expect(within(notice).getByRole("button", { name: "로그인하기" })).toBeTruthy();
     expect(within(notice).getByRole("link", { name: "샘플로 먼저 체험하기" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/overview");
   });
@@ -386,14 +392,14 @@ describe("webtoon production collaboration UI", () => {
     );
     const editor = await screen.findByRole("textbox", { name: "회차 제목" });
     fireEvent.keyDown(editor, { key: "k", metaKey: true });
-    expect(screen.queryByRole("dialog", { name: "제작 관리 빠른 이동" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "연재 관리 빠른 이동" })).toBeNull();
     fireEvent.keyDown(window, { key: "k", metaKey: true });
-    expect(screen.getByRole("dialog", { name: "제작 관리 빠른 이동" })).toBeTruthy();
-    const search = screen.getByRole("textbox", { name: "제작 관리 메뉴, 회차, 작업 검색" });
+    expect(screen.getByRole("dialog", { name: "연재 관리 빠른 이동" })).toBeTruthy();
+    const search = screen.getByRole("textbox", { name: "연재 관리 메뉴, 회차, 작업 검색" });
     fireEvent.change(search, { target: { value: "일정" } });
     expect(screen.getByRole("option", { name: /일정/u })).toBeTruthy();
     fireEvent.keyDown(search, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "제작 관리 빠른 이동" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "연재 관리 빠른 이동" })).toBeNull();
   });
 
   it("renders visual review controls and records an eligible production-lane decision", async () => {

@@ -42,7 +42,7 @@ export const GENVAS_POSE_PRESETS: readonly GenvasPosePresetDescriptor[] = Object
     recommendedCameraAngle: "low-angle",
     skeletonControlPrompt:
       "dynamic diagonal leap, torso twist, foreground weapon foreshortening, speed lines",
-    foreshorteningGuide: "전경 손·무기를 1.35배 과장 투시하고 대각선 동세선으로 스크롤 낙차 극대화",
+    foreshorteningGuide: "전경 손·무기를 1.35배 과장 투시하고 대각선 동세선으로 스크롤 낙차 강조",
   },
   {
     id: "pose-over-shoulder-confront",
@@ -322,7 +322,7 @@ export function decomposeCutIntoProductionLayers(
 
   const lensDescriptionKo =
     lensFocalLengthMm === 85
-      ? "85mm 망원 인물 렌즈 (배경 아웃포커싱 · 표정 밀도 극대화)"
+      ? "85mm 망원 인물 렌즈 (배경 아웃포커싱 · 표정 집중)"
       : lensFocalLengthMm === 50
         ? "50mm 표준 렌즈 (자연스러운 상반신 대화·시선 교환)"
         : lensFocalLengthMm === 18

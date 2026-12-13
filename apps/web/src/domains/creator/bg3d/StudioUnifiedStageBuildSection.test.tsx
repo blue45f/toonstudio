@@ -353,4 +353,44 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     ]);
     expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 9종");
   });
+
+  it("renders newly added Korean Tripo Studio stage sets and spawns hunter/oktap genre bundles cleanly", async () => {
+    const onNotice = vi.fn();
+    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
+
+    render(
+      <StudioUnifiedStageBuildSection
+        h={{ addSceneTemplate: () => true }}
+        busy={false}
+        onNotice={onNotice}
+        onSpawnProp={onSpawnProp}
+        onOpenFilePicker={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("unified-tripo-item-tripo-stage-pocha-street-tent").textContent).toContain(
+      "심야 포장마차 천막 세트",
+    );
+    expect(screen.getByTestId("unified-tripo-item-tripo-stage-supreme-courtroom").textContent).toContain(
+      "현대 법정 재판석·증인석",
+    );
+
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-hunter-dungeon-raid"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
+    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
+      "tripo-stage-dungeon-boss-altar",
+      "meshy-prop-fantasy-longsword",
+      "meshy-prop-heater-shield",
+      "meshy-prop-fantasy-lantern",
+    ]);
+
+    // Deduplicates shared lantern when spawning seoul-oktap-starlight next
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-seoul-oktap-starlight"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("7종 배치"));
+    expect(onSpawnProp.mock.calls.slice(4).map((call) => call[0].id)).toEqual([
+      "tripo-stage-seoul-rooftop-oktap",
+      "meshy-prop-korean-pocha-table",
+      "meshy-prop-electric-guitar",
+    ]);
+  });
 });

@@ -77,6 +77,15 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("저장 작품에서 시작하는 실제 Production 생성 UI", () => {
+  it("계정에 저장된 작품이 없으면 목록으로 안내하고 아무것도 만들지 않는다", async () => {
+    io.list.mockResolvedValue([]);
+    show();
+    const library = await screen.findByRole("link", { name: "내 작품 열기" });
+    expect(library.getAttribute("href")).toBe("/studio");
+    expect(screen.queryByRole("button", { name: "제작 프로젝트 생성" })).toBeNull();
+    expect(io.post).not.toHaveBeenCalled();
+  });
+
   it("자기 작품·제목·모델을 명시하고 정확 ACK 뒤에만 settings로 이동한다", async () => {
     show(); await selectOwn();
     expect(io.list).toHaveBeenCalledWith({ userId: "actor", sort: "recent" }, expect.any(AbortSignal));

@@ -37,6 +37,7 @@ describe("ProductionEpisodeRoomPage deep-link & CSV export", () => {
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain("'=샘플작품");
     expect(csv).toContain("인계준비도:88");
+    expect(csv).toContain("연습용 선택(승인 기준에 반영되지 않음)");
   });
 
   it("hydrates redline and gate selection from URL and exports episode CSV", async () => {
@@ -60,6 +61,7 @@ describe("ProductionEpisodeRoomPage deep-link & CSV export", () => {
 
     const lightingBtn = await screen.findByTestId("episode-room-rea-layer-lighting-continuity");
     const dualBtn = screen.getByTestId("episode-room-rea-gate-pd-art-dual-signoff");
+    expect(lightingBtn.closest("details")?.open).toBe(true);
     expect(lightingBtn.getAttribute("aria-pressed")).toBe("true");
     expect(dualBtn.getAttribute("aria-pressed")).toBe("true");
 

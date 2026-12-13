@@ -56,7 +56,7 @@ export function ProductionSampleJourneyGuide({ location }: { readonly location: 
           </Link>
         ) : (
           <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} to="/production">
-            {bt("체험 끝 · 제작 관리 홈", "Done · Production home")}
+            {bt("체험 끝 · 연재 관리", "Done · Manage series")}
           </Link>
         )}
       </div>

@@ -22,6 +22,7 @@ import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../im
 import { localSpatialImage } from "../spatial-reader/spatial-book";
 import { hasConfiguredUserApiKey } from "./cloud-credit-media-adapter";
 import { CloudCreditPriorityPanel } from "./CloudCreditPriorityPanel";
+import { useCreditManuscriptVisibility } from "./useCreditManuscriptVisibility";
 import { GeneratedClipEditor, type IncomingGeneratedVideo } from "./GeneratedClipEditor";
 import { creativeVideoStorySources, type GeneratedVideoStorySource } from "./generated-video-batch";
 import { GeneratedVideoProviderPanel } from "./GeneratedVideoProviderPanel";
@@ -119,12 +120,12 @@ export function StudioGenerativePage() {
     setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", nextWorkspace); return next; }, { replace: true });
   };
   const { configuration: userAiConfiguration } = useUserAi();
-  const hasUserApiKey = hasConfiguredUserApiKey(userAiConfiguration.connections);
   const inference = useMediaInference(workspace === "media");
   const [kind, setKind] = useState<InferenceKind>(() => parseGenerativeKindParam(searchParams.get("mode")));
   const routeKind = parseGenerativeKindParam(searchParams.get("mode"));
   const [lastRouteKind, setLastRouteKind] = useState(routeKind);
   if (routeKind !== lastRouteKind) { setLastRouteKind(routeKind); setKind(routeKind); }
+  const hasUserApiKey = hasConfiguredUserApiKey(userAiConfiguration.connections, kind);
   const mode = generativeMode(kind);
   const [preparedImage, setImage] = useState<PreparedInputImage | null>(null);
   const [imageReading, setImageReading] = useState(false);
@@ -141,6 +142,9 @@ export function StudioGenerativePage() {
   const mediaProject = { ownerId: actorId ?? "local", projectId: searchParams.get("id") ?? searchParams.get("projectId") ?? "local" };
   const mediaScope = JSON.stringify([mediaProject.ownerId, mediaProject.projectId, authGeneration]);
   const image = preparedImage?.scope === mediaScope ? preparedImage : null;
+  const { manuscriptVisibility, onPublicationChange } = useCreditManuscriptVisibility(
+    workspace === "media" && !imageReading ? { mediaScope, kind, imageRevision: image?.revision, glb, prompt, negative } : null,
+  );
   const [motionPreparation, setMotionPreparation] = useState<(MotionWorkflowRequest & { readonly ownerId: string; readonly projectId: string; readonly scope: string }) | undefined>();
   const currentMotionPreparation = motionPreparation?.scope === mediaScope ? motionPreparation : undefined;
   const [preparedShots, setPreparedShots] = useState<{ scope: string; sources: readonly GeneratedVideoStorySource[] } | null>(null);
@@ -409,6 +413,8 @@ export function StudioGenerativePage() {
         <GenerativeModePicker selected={kind} readinessOf={readinessOf} disabled={inference.busy || active} onSelect={chooseMode} />
 
         <CloudCreditPriorityPanel
+          manuscriptVisibility={manuscriptVisibility}
+          onPublicationChange={onPublicationChange}
           kind={kind}
           prompt={prompt}
           negative={negative}
