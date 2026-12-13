@@ -6,6 +6,7 @@ import {
 } from "./creator-marketplace-social-client";
 
 import { CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE } from "@/shared/lib/creator-marketplace-social-contract";
+import { CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE } from "@/shared/lib/creator-marketplace-review-curation-contract";
 import { CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE } from "@/shared/lib/creator-marketplace-review-photo-contract";
 
 const mocks = vi.hoisted(() => ({
@@ -18,7 +19,7 @@ vi.mock("@/platform/api", () => ({ api: { get: mocks.get, put: mocks.put }, toAp
 
 const resourceId = "11111111-1111-4111-8111-111111111111";
 
-function page(verifiedPurchase?: unknown) {
+function page(verifiedPurchase?: unknown, curation?: unknown) {
   return {
     resourceId, publisherId: "publisher-one", packageId: "official/3d-asset/room", resourceVersion: "2.0.0",
     comments: [],
@@ -30,6 +31,7 @@ function page(verifiedPurchase?: unknown) {
       helpfulCount: 0, helpfulByViewer: false, isMine: false, canDelete: false,
       createdAt: "2026-12-01T00:00:00.000Z",
       ...(verifiedPurchase === undefined ? {} : { verifiedPurchase }),
+      ...(curation === undefined ? {} : { curation }),
     }],
     stats: { average: 5, totalCount: 1, recommendPercentage: 100, distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 1 } },
     viewer: {
@@ -43,15 +45,25 @@ function page(verifiedPurchase?: unknown) {
 describe("마켓 소셜 클라이언트의 구매 인증 호환", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("GET의 표준 Accept만 확장하고 구형 서버 응답도 읽는다", async () => {
+  it("GET에서 후기 배치·사진·구매 인증을 요청하고 선택 필드가 없는 응답도 읽는다", async () => {
     mocks.get.mockResolvedValue(page());
     const signal = new AbortController().signal;
     const result = await getCreatorMarketplaceSocialPage(resourceId, signal);
-    expect(mocks.get).toHaveBeenCalledWith(`/creator/marketplace/resources/${resourceId}/social`, {
+    expect(mocks.get).toHaveBeenCalledExactlyOnceWith(`/creator/marketplace/resources/${resourceId}/social`, {
       signal,
-      headers: { Accept: `${CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json` },
+      headers: { Accept: `${CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json` },
     });
     expect(result.reviews[0]).not.toHaveProperty("verifiedPurchase");
+    expect(result.reviews[0]).not.toHaveProperty("curation");
+  });
+
+  it("공개 배치 정보와 구매 인증을 함께 읽고 운영자 전용 사유가 섞인 응답은 거절한다", async () => {
+    const curation = { placement: "featured", revision: 2 };
+    mocks.get.mockResolvedValueOnce(page(true, curation));
+    const result = await getCreatorMarketplaceSocialPage(resourceId);
+    expect(result.reviews[0]).toMatchObject({ verifiedPurchase: true, curation });
+    mocks.get.mockResolvedValueOnce(page(true, { ...curation, reason: "운영자용" }));
+    await expect(getCreatorMarketplaceSocialPage(resourceId)).rejects.toThrow("마켓 댓글과 리뷰를 불러오지 못했어요.");
   });
 
   it.each([true, false])("서버 인증 값 %s를 수정 없이 읽는다", async (verifiedPurchase) => {

@@ -200,6 +200,7 @@ export function BrandFilmPage() {
     name: copy.pageTitle,
     description: copy.metaDescription,
     thumbnailUrl: BRAND_FILM_POSTER,
+    uploadDate: CREATOR_FILM.uploadDate,
     contentUrl: `${SITE_URL}${CREATOR_FILM.src}`,
     embedUrl: `${SITE_URL}/brand-film#creator-film`,
     duration: `PT${CREATOR_FILM.duration}S`,

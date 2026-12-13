@@ -185,10 +185,17 @@ jobs:
           pnpm exec vitest run \
             apps/web/src/domains/legal/WebtoonWorkflowPage.export.test.tsx \
             apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx \
+            apps/web/src/domains/marketing/ReferenceCreatorDashboard.test.tsx \
+            apps/web/src/domains/marketing/HomeNowCard.test.tsx \
+            apps/web/src/domains/marketing/home-bands/HomeTourDialog.test.tsx \
+            apps/web/src/domains/marketing/events/beta-open-event-gate-policy.test.ts \
             apps/web/src/domains/creator/workspace/StudioWorkspacePage.continuity.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionLandingOverview.test.tsx \
             apps/web/src/domains/creator/production-hub/production-format.test.ts \
             apps/web/src/domains/creator/production-hub/ProductionHubPage.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionCreateProjectDialog.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionEpisodeRoomPage.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionEpisodeRoomPage.export.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionPortfolioLanding.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionLandingPage.export.test.tsx \
             apps/web/src/domains/creator/production-hub/collab-notification-model.test.ts \

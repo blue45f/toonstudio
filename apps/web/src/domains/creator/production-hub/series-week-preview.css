@@ -37,6 +37,26 @@
   object-position: 50% 39%;
 }
 .series-week[data-week-example="next"] img { object-position: 50% 24%; }
+.series-week[data-week-team] .series-week__art img { object-position: 50% 32%; }
+.series-week[data-week-team][data-week-example="first"] img { object-position: 50% 75%; }
+.series-week[data-week-team][data-week-example="next"] img { object-position: 50% 0%; }
+.series-week__open {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  gap: .5rem;
+  justify-self: start;
+  color: var(--folio-ink);
+  font-size: .9375rem;
+  font-weight: 760;
+  text-decoration: underline;
+  text-decoration-color: var(--week-ink);
+  text-underline-offset: .24em;
+  text-decoration-thickness: 2px;
+}
+.series-week__open:focus-visible { outline: 2px solid var(--folio-ink); outline-offset: 3px; }
+.series-week__open:hover { text-decoration-thickness: 3px; }
+.series-week__open svg { color: var(--week-ink); }
 .series-week__issues {
   position: relative;
   display: grid;
@@ -89,6 +109,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .series-week__issues::after { transition: translate 270ms var(--folio-ease); }
   .series-week__art img { animation: series-week-page 330ms var(--folio-ease) both; }
+  .series-week[data-week-team] .series-week__art img { transition: object-position 380ms var(--folio-ease); }
 }
 @keyframes series-week-page {
   from { transform: translateY(2%) scale(1.04); }

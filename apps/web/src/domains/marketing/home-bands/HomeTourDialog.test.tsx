@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { HomeProofBand } from "./HomeProofBand";
 import { HomeTourDialog } from "./HomeTourDialog";
 
 const original = useI18n.getState().lang;
@@ -17,9 +18,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function showPlayer() {
-  render(<HomeTourDialog />);
-  const trigger = screen.getByRole("button", { name: /시연 영상 보기|Watch demo/u });
+function showPlayer(demo?: string) {
+  render(demo ? <HomeProofBand motionAllowed={false} /> : <HomeTourDialog />);
+  const trigger = screen.getByRole("button", { name: demo ?? /시연 영상 보기|Watch demo/u });
   const modal = document.querySelector("dialog");
   if (!modal) throw new Error("시연 창이 없습니다.");
   expect(document.querySelector("video, track")).toBeNull();
@@ -56,6 +57,35 @@ describe("시연 영상", () => {
     fireEvent.click(screen.getByRole("button", { name: "영상 닫기" }));
     expect(document.querySelector("video, track")).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it.each([
+    { label: "원고 그리기 시연 11초", start: 119, end: 130 },
+    { label: "팀과 검수하기 시연 9초", start: 449, end: 458 },
+    { label: "완성본 내보내기 시연 10초", start: 535, end: 545 },
+  ])("$label 그림을 선택하면 해당 장면만 재생한 뒤 누른 그림으로 돌아간다", ({ label, start, end }) => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    const { trigger, video } = showPlayer(label);
+    expect(play).not.toHaveBeenCalled();
+    fireEvent.loadedMetadata(video);
+    expect(play).toHaveBeenCalledOnce();
+    expect(video.currentTime).toBe(start);
+    video.currentTime = end;
+    fireEvent.timeUpdate(video);
+    expect(pause).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "영상 닫기" }));
+    expect(document.activeElement).toBe(trigger);
+    expect(document.querySelector("video, track")).toBeNull();
+  });
+
+  it("영상을 읽는 중 다른 장면을 누르면 먼저 누른 그림으로 되감기지 않는다", () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const { video } = showPlayer("팀과 검수하기 시연 9초");
+    fireEvent.click(screen.getByRole("button", { name: /3D 구도/u }));
+    fireEvent.loadedMetadata(video);
+    expect(play).toHaveBeenCalledOnce();
+    expect(video.currentTime).toBe(247);
   });
 
   it("영어 자막과 불러오기 실패 안내를 제공한다", () => {

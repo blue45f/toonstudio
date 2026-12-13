@@ -49,6 +49,7 @@ const CONSUMERS = [
   "components/hero-banner-static.tsx",
   "components/title-fan-works.tsx",
   "../app/errors/error-boundary.tsx",
+  "../app/errors/RuntimeRecoveryPanel.tsx",
   "../app/errors/browser-compat/browser-compat-modal.tsx",
   "../app/errors/browser-compat/browser-compat-modal-content.tsx",
   "../platform/integrations/deskcloud/NativeFeedback.tsx",

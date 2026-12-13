@@ -20,7 +20,7 @@ export const creatorMarketplaceReviewCurations = pgTable("creator_marketplace_re
   check("market_review_curation_revision_check", sql`${table.revision} >= 1`),
   check("market_review_curation_reason_check", sql`char_length(${table.reason}) between 1 and 1000 and ${table.reason} !~ '^[[:space:]]*$'`),
   check("market_review_curation_actor_check", sql`char_length(${table.updatedBy}) between 1 and 200`),
-]);
+]).enableRLS();
 
 /** 계정/후기 FK를 두지 않아 삭제가 감사 이력을 소거하거나 변경하지 않는다. */
 export const creatorMarketplaceReviewCurationAudits = pgTable("creator_marketplace_review_curation_audit", {
@@ -43,6 +43,6 @@ export const creatorMarketplaceReviewCurationAudits = pgTable("creator_marketpla
   check("market_review_curation_audit_scope_check", sql`char_length(${table.reviewId}) between 1 and 200 and ${table.titleId} like 'toonspectrum:market-package:%'`),
   check("market_review_curation_audit_reason_check", sql`char_length(${table.reason}) between 1 and 1000 and ${table.reason} !~ '^[[:space:]]*$'`),
   check("market_review_curation_audit_actor_check", sql`char_length(${table.actorId}) between 1 and 200`),
-]);
+]).enableRLS();
 
 export type MarketplaceReviewCurationRow = typeof creatorMarketplaceReviewCurations.$inferSelect;

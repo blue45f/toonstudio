@@ -253,7 +253,7 @@ describe("공개 홈 — 로그인한 사람의 이어서 하기 한 줄", () =>
     const card = line.closest<HTMLElement>("[data-now-card]");
     expect(card?.getAttribute("data-now-card")).toBe("resume");
     if (!card) throw new Error("이어하기 줄이 필요합니다.");
-    expect(within(card).getByText(/별빛 항해자: 진행 중 회차 2개/u)).toBeTruthy();
+    expect(within(card).getByText(/별빛 항해자 · 제작 중 2편/u)).toBeTruthy();
     expect(line.getAttribute("href")).toBe("/production/projects/project-1/episodes");
     expect(document.getElementById(line.getAttribute("aria-describedby") ?? "")?.textContent).toMatch(/별빛 항해자/u);
     const hero = screen.getByRole("region", { name: HERO_NAME });
@@ -263,14 +263,40 @@ describe("공개 홈 — 로그인한 사람의 이어서 하기 한 줄", () =>
     expect(listProjects).toHaveBeenCalledTimes(1);
   });
 
-  it("3일 안의 마감은 알리고, 작품이 없거나 할 일을 마친 상태는 덧붙이지 않는다", async () => {
+  it("지난 공개일은 다음 화를 가리지 않고, 제목에 맞는 일정표를 연다", async () => {
+    useApp.setState({ userId: "user-1", sessionToken: "token" });
+    listProjects.mockResolvedValue({ projects: [
+      projectSummary({ activeEpisodeCount: 0, nextReleaseAt: "2021-04-04T12:00:00Z" }),
+      projectSummary({ projectId: "episode/a", title: "바닷가", activeEpisodeCount: 0,
+        nextReleaseAt: new Date(Date.now() + 86_400_000).toISOString() }),
+    ] });
+    await dashboard("ko", signedIn);
+    const link = await screen.findByRole("link", { name: "일정 확인하기" });
+    expect(link.getAttribute("href")).toBe("/production/projects/episode%2Fa/schedule");
+    expect(link.textContent).toContain("바닷가");
+  });
+
+  it("먼저 만든 빈 작품보다 지금 그리는 작품을 다시 연다", async () => {
+    useApp.setState({ userId: "user-1", sessionToken: "token" });
+    listProjects.mockResolvedValue({ projects: [
+      projectSummary({ title: "가", activeEpisodeCount: 0, nextReleaseAt: null }),
+      projectSummary({ projectId: "work-2", title: "파도", activeEpisodeCount: 2 }),
+    ] });
+    await dashboard("ko", signedIn);
+    const link = await screen.findByRole("link", { name: "이어서 작업" });
+    expect(link.getAttribute("href")).toBe("/production/projects/work-2/episodes");
+    expect(link.textContent).toContain("파도");
+  });
+
+  it("3일 안의 공개는 알리고, 작품이 없거나 할 일을 마친 상태는 덧붙이지 않는다", async () => {
     useApp.setState({ userId: "user-1", sessionToken: "token" });
     listProjects.mockResolvedValue({ projects: [projectSummary({ activeEpisodeCount: 0, nextReleaseAt: new Date(Date.now() + 86_400_000).toISOString() })] });
     await dashboard("ko", signedIn);
     const deadline = document.querySelector<HTMLElement>("[data-now-card]");
     expect(deadline?.getAttribute("data-now-card")).toBe("deadline");
     if (!deadline) throw new Error("마감 줄이 필요합니다.");
-    expect(within(deadline).getByRole("link", { name: /일정 확인하기/u }).getAttribute("href")).toBe("/production/projects/project-1/episodes");
+    expect(within(deadline).getByRole("link", { name: /일정 확인하기/u }).getAttribute("href")).toBe("/production/projects/project-1/schedule");
+    expect(deadline.textContent).toMatch(/별빛 항해자 · .+ KST 공개 예정/u);
 
     for (const projects of [[], [projectSummary({ activeEpisodeCount: 0 })]]) {
       cleanup();

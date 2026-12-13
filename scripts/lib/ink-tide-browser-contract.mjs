@@ -5,18 +5,21 @@ import { expect } from "@playwright/test";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
 async function reviewSample(page, label, png) {
-  if (process.env.GITHUB_HEAD_REF !== "codex/serial-workflow-proof" || process.env.GITHUB_EVENT_NAME !== "pull_request" || process.env.GITHUB_ACTIONS !== "true") return;
-  if (!/^(?:(?:cover|first|length|series|desk|about|strip|panel|story|finish)-(?:1440|375))$/u.test(label)) return;
+  if (process.env.GITHUB_HEAD_REF !== "codex/from-panel-to-series" || process.env.GITHUB_EVENT_NAME !== "pull_request" || process.env.GITHUB_ACTIONS !== "true") return;
+  if (!/^(?:(?:length|series|desk|home|handoff|strip)-(?:1440|375))$/u.test(label)) return;
   if (process.env.GITHUB_REPOSITORY !== "blue45f/toonstudio") return;
   const url = new URL(page.url());
   if (url.hash || url.origin !== "http://127.0.0.1:5281") return;
   const matches = (name) => label.startsWith(name + "-");
-  const cover = ["cover", "first", "panel", "story", "finish"].some(matches) && url.pathname === "/" && !url.search;
-  const work = matches("desk") && url.pathname === "/home" && /^\?project=[\w-]+$/u.test(url.search);
-  const length = matches("length") && /^\/studio\/p\/[\w-]+\/export$/u.test(url.pathname) && !url.search;
-  const intro = !url.search && ((matches("about") && url.pathname === "/about") ||
-    (matches("strip") && url.pathname === "/about/studio") || (matches("series") && url.pathname === "/production"));
-  if (!(cover || work || length || intro)) return;
+  const work = url.pathname === "/home" && ((matches("desk") && /^\?project=[\w-]+$/u.test(url.search)) ||
+    (matches("home") && !url.search));
+  const length = matches("length") && /^\/studio\/p\/[\w-]+\/export$/u.test(url.pathname) &&
+    ["", "?view=preflight"].includes(url.search);
+  const correction = matches("handoff") && url.pathname === "/production/projects/sample-project/episodes/episode-12" &&
+    ["", "?redline=balloon-tail-lead"].includes(url.search);
+  const intro = !url.search && ((matches("strip") && url.pathname === "/about/studio") ||
+    (matches("series") && url.pathname === "/production"));
+  if (!(work || length || correction || intro)) return;
   if (!await page.evaluate(() => {
     const guest = JSON.parse(localStorage.getItem("toonstudio-guest-session-v1") ?? "null");
     return guest?.id === "guest_folio" && !document.querySelector("input[type=password], [data-account-id]");
@@ -81,8 +84,8 @@ async function measure(page, section, output, label, controls) {
     });
     return { width: innerWidth, height: innerHeight, viewport, overflow: Math.max(0, document.documentElement.scrollWidth - viewport), actions };
   }, controls);
-  const sample = await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
-  await reviewSample(page, label, sample);
+  const image = await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
+  await reviewSample(page, label, image);
   await writeFile(`${output}/folio-${label}.json`, JSON.stringify(report, null, 2));
   console.log(`UI ${label} ${JSON.stringify(report)}`);
   assert.equal(report.overflow, 0, label + " 가로 넘침");
@@ -90,6 +93,23 @@ async function measure(page, section, output, label, controls) {
   for (const action of report.actions) {
     assert(!action.edge && action.width >= 44 && action.height >= 44, label + " 버튼 가장자리·크기");
     if (action.contrast !== null) assert(action.contrast >= 4.5, label + " 단색 버튼 대비 " + action.contrast);
+  }
+}
+
+async function checkShelfActions(scope, width) {
+  const actions = scope.locator(".workspace-current-actions a");
+  await expect(actions).toHaveCount(2);
+  await expect(actions.last()).toHaveAttribute("href", "/studio");
+  if (width <= 760) {
+    const [first, last] = await actions.evaluateAll((links) =>
+      links.map((item) => item.getBoundingClientRect().toJSON()));
+    assert(last.top >= first.bottom, "작은 화면의 내 작품 전체는 첫 작업 아래에 있어야 한다");
+  }
+  for (const link of await actions.all()) {
+    await link.evaluate((item) => item.scrollIntoView({ block: "center", behavior: "instant" }));
+    await link.click({ trial: true, timeout: 5000 });
+    await link.focus();
+    await expect(link).toBeFocused();
   }
 }
 
@@ -248,9 +268,6 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       const hero = await open("/", ".home-reel");
       await measure(page, hero, output, `cover-${width}`, ".home-reel__start, [data-scene-tab]");
       await firstPageResources(page, output, `cover-${width}`, true);
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-      const first = await page.screenshot({ path: `${output}/first-${width}.png`, scale: "css", animations: "disabled" });
-      await reviewSample(page, `first-${width}`, first);
       // 키보드로 고른 첫 링크는 다른 페이지로 이동하기 전에 한 번만 준비한다.
       const browse = hero.locator(".home-reel__browse");
       await browse.focus();
@@ -261,6 +278,7 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       assert.equal(new URL(page.url()).pathname, "/");
       const home = await open("/home", "[data-manuscript-shelf=empty]");
       await measure(page, home, output, `home-${width}`, ".workspace-current-actions a");
+      await checkShelfActions(home, width);
       await home.locator("[data-tour-target=continue]").click();
       const choices = page.getByTestId("create-start-persona-guide");
       await expect(choices).toBeVisible({ timeout: 25000 });
@@ -325,6 +343,7 @@ export async function assertFolioJourney({ browser, origin, output, check, width
         await expect(link).toBeFocused();
         await expect(link.locator(".studio-strip__art svg")).toBeVisible();
       }
+      await expect(page.locator("#beta-open-gate-title")).toHaveCount(0);
       await measure(page, strip, output, `strip-${width}`, ".studio-strip__link");
       await links.last().press("Enter");
       await expect(page).toHaveURL(origin + "/production");
@@ -337,8 +356,36 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await page.locator('#workflow-stage-7 a[href="/production"]').press("Enter");
       const series = page.locator(".production-front-intro");
       await expect(series.locator(".series-week")).toBeVisible({ timeout: 30000 });
-      await measure(page, series, output, `series-${width}`, ".series-week button, .production-front-actions > a, .production-front-actions > button");
+      await measure(page, series, output, `series-${width}`, ".series-week button, .series-week__open, .production-front-actions > a, .production-front-actions > button");
       await expect(series.locator('.production-front-actions a[href="/create"]')).toBeVisible();
+    });
+    await check(`실습 팀의 선택 회차와 교정 그림, 인계 기준 확인 ${width}`, async () => {
+      const sample = await open("/production", '.series-week[data-week-team="sample"]');
+      await expect(sample).toContainText("밤의 우편배달부");
+      const selected = sample.locator(".series-week__open");
+      for (const [index, episode] of [[0, 11], [2, 13], [1, 12]]) {
+        await sample.locator(".series-week__issues button").nth(index).press("Enter");
+        await expect(selected).toHaveAttribute("href", `/production/projects/sample-project/episodes/episode-${episode}`);
+        await expect(selected).toContainText(`${episode}화 열기`);
+      }
+      await selected.press("Enter");
+      await expect(page.locator('[data-route-ready="production-episode"] h1').filter({ hasText: "12화 · 돌아온 봉투" })).toBeVisible({ timeout: 30000 });
+      const example = page.getByTestId("episode-room-rea-redline-bar");
+      await expect(example).toHaveJSProperty("open", false);
+      await expect(example.locator("image")).toHaveCount(0);
+      await example.locator("summary").press("Enter");
+      await expect(example).toHaveJSProperty("open", true);
+      const art = example.locator("svg[data-lesson]");
+      await expect(art).toBeVisible();
+      for (const lesson of ["balloon-tail-lead", "lighting-continuity", "anatomical-pose-fix"]) {
+        const choice = example.getByTestId("episode-room-rea-layer-" + lesson);
+        await choice.press("Enter");
+        await expect(choice).toHaveAttribute("aria-pressed", "true");
+        await expect(art).toHaveAttribute("data-lesson", lesson);
+        if (lesson === "balloon-tail-lead") await measure(page, example, output, `handoff-${width}`, "button, summary");
+      }
+      await example.locator("summary").press("Enter");
+      await expect(example).toHaveJSProperty("open", false);
     });
     await check(`수업 실습 값 전달과 초기화 ${width}`, async () => {
       const lesson = await open("/learn", ".learn-classroom-feature");
@@ -452,6 +499,7 @@ export async function assertFolioJourney({ browser, origin, output, check, width
         await expect(desk.locator(`a[data-work-link="${step}"]`)).toHaveAttribute("href", path);
       }
       await measure(page, desk, output, `desk-${width}`, ".workspace-current-actions a, .workspace-worklinks a");
+      await checkShelfActions(desk, width);
     });
     await check(`검토 예시에서 말풍선 위치 변경과 원고 복귀 ${width}`, async () => {
       assert.ok(projectPath, "새 원고의 프로젝트가 필요함");
