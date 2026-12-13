@@ -196,10 +196,33 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     expect(document.activeElement).toBe(clearBtn);
   });
 
+  it("화면을 다시 열면 직전 지우기를 기다린다. 다음 저장소의 원고는 건드리지 않는다", async () => {
+    stubMockCanvasContext();
+    const old = persistence.createSampleDemoStroke(0, "ink");
+    expect(await saveHomeDemoStrokes([old])).toBe(true);
+    const first = render(<HomeTenSecondProofStrip />);
+    await waitFor(() => expect(strokeCount()).toBe("1"));
+    let finish!: (ok: boolean) => void;
+    vi.spyOn(persistence, "saveHomeDemoStrokes").mockImplementationOnce(
+      () => new Promise<boolean>((resolve) => { finish = resolve; }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "예시 선 긋기" }));
+    fireEvent.click(screen.getByRole("button", { name: "지우기" }));
+    first.unmount();
+    const returned = loadHomeDemoStrokes();
+
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const other = persistence.createSampleDemoStroke(1, "ink");
+    expect(await saveHomeDemoStrokes([other])).toBe(true);
+    finish(true);
+    expect(await returned).toEqual([]);
+    expect(await loadHomeDemoStrokes()).toEqual([other]);
+  });
+
   it("저장 확인 중 그은 선과 원래 있던 선을 합쳐 남긴다", async () => {
     stubMockCanvasContext();
     const existing = persistence.createSampleDemoStroke(0, "ink");
-    await saveHomeDemoStrokes([existing]);
+    expect(await saveHomeDemoStrokes([existing])).toBe(true);
     let finish: ((result: persistence.HomeDemoPersistenceProbeResult) => void) | undefined;
     vi.spyOn(persistence, "probeHomeDemoPersistence").mockImplementationOnce(
       () => new Promise((resolve) => { finish = resolve; }),

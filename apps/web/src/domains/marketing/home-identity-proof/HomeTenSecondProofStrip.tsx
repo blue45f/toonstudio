@@ -14,6 +14,7 @@ import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import {
   clearHomeDemoStrokes,
   createSampleDemoStroke,
+  enqueueHomeDemoWrite,
   loadHomeDemoStrokes,
   MAX_DEMO_STROKES,
   mergeStrokesById,
@@ -71,19 +72,16 @@ export function HomeTenSecondProofStrip() {
   const operation = useRef({ write: 0, download: 0 });
 
   const pendingInk = useRef<readonly SketchStroke[]>([]);
-  const writeTask = useRef<Promise<boolean> | null>(null);
   const [exportState, setExportState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [cleared, setCleared] = useState<readonly SketchStroke[] | null>(null);
 
   const persistStrokes = useCallback((next: readonly SketchStroke[]) => {
     const seq = ++operation.current.write;
-    const write = () => next.length ? saveHomeDemoStrokes(next) : clearHomeDemoStrokes();
-    // 지우기와 재실행을 포함한 쓰기 순서를 지킨다. 오래된 응답이 안내를 뒤집지 않게 한다.
-    const task = writeTask.current ? writeTask.current.then(write, write) : write();
-    writeTask.current = task;
+    const task = enqueueHomeDemoWrite((factory) =>
+      next.length ? saveHomeDemoStrokes(next, factory) : clearHomeDemoStrokes(factory),
+    );
     void task.then((ok) => {
       if (seq !== operation.current.write) return;
-      writeTask.current = null;
       setSavedFlag(ok && next.length > 0);
       setSaveFailed(!ok);
     });
@@ -114,7 +112,8 @@ export function HomeTenSecondProofStrip() {
       active = false;
       current.write++;
       current.download++;
-      if (pendingInk.current.length) void saveHomeDemoStrokes(pendingInk.current);
+      const unsaved = pendingInk.current;
+      if (unsaved.length) void enqueueHomeDemoWrite((factory) => saveHomeDemoStrokes(unsaved, factory));
     };
   }, [persistStrokes]);
 

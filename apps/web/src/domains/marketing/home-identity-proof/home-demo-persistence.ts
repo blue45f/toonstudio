@@ -193,9 +193,33 @@ export function mergeStrokesById(
   return [...merged.values()].slice(-MAX_DEMO_STROKES);
 }
 
+// 같은 탭에서 연습장을 닫았다 바로 열어도 앞선 지우기·저장이 끝난 다음 읽는다.
+// 작업을 시작한 저장소를 기억해 다른 화면의 저장소에는 쓰지 않는다.
+const pendingWrites = new WeakMap<IDBFactory, Promise<boolean>>();
+
+export function enqueueHomeDemoWrite(write: (factory: IDBFactory) => Promise<boolean>): Promise<boolean> {
+  const factory = getIndexedDbFactory();
+  if (!factory) return Promise.resolve(false);
+  const previous = pendingWrites.get(factory);
+  const run = async () => {
+    try {
+      return await write(factory);
+    } catch {
+      return false;
+    }
+  };
+  const next = previous ? previous.then(run) : run();
+  pendingWrites.set(factory, next);
+  void next.then(() => {
+    if (pendingWrites.get(factory) === next) pendingWrites.delete(factory);
+  });
+  return next;
+}
+
 export async function loadHomeDemoStrokes(): Promise<readonly SketchStroke[]> {
   const factory = getIndexedDbFactory();
   if (!factory) return [];
+  await pendingWrites.get(factory);
   let db: IDBDatabase | null = null;
   try {
     db = await openHomeDemoDatabase(factory);
@@ -208,8 +232,10 @@ export async function loadHomeDemoStrokes(): Promise<readonly SketchStroke[]> {
   }
 }
 
-export async function saveHomeDemoStrokes(strokes: readonly SketchStroke[]): Promise<boolean> {
-  const factory = getIndexedDbFactory();
+export async function saveHomeDemoStrokes(
+  strokes: readonly SketchStroke[],
+  factory = getIndexedDbFactory(),
+): Promise<boolean> {
   if (!factory) return false;
   const sanitizedIncoming = normalizeDemoStrokes(strokes);
   let db: IDBDatabase | null = null;
@@ -245,8 +271,7 @@ export async function saveHomeDemoStrokes(strokes: readonly SketchStroke[]): Pro
   }
 }
 
-export async function clearHomeDemoStrokes(): Promise<boolean> {
-  const factory = getIndexedDbFactory();
+export async function clearHomeDemoStrokes(factory = getIndexedDbFactory()): Promise<boolean> {
   if (!factory) return false;
   let db: IDBDatabase | null = null;
   try {
