@@ -1,12 +1,12 @@
 import { Layers2, X } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type PropsWithChildren } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type PropsWithChildren } from "react";
 import { createPortal } from "react-dom";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { STUDIO_BG3D_CAPTURE_ASPECT_EPSILON, type StudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
 import { STUDIO_BG3D_SHOT_THUMBNAIL_SIZE, type StudioBg3dShotThumbnail } from "./studio-bg3d-shot-thumbnail-cache";
-import { ActiveFrame, type StageFramingSlot } from "./studio-stage-framing-slot";
+import { ActiveColorCanvas, ActiveFrame, type StageFramingSlot } from "./studio-stage-framing-slot";
 import { hasSavedFraming } from "./useStageFramingNavigation";
 import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -24,20 +24,35 @@ interface TraceControls {
   readonly canShow: (source: { readonly id: string; readonly previewKey: string; readonly image: StudioBg3dShotThumbnail }) => boolean;
 }
 
+const RegisterColorCanvas = createContext<((canvas: HTMLCanvasElement | null) => void) | null>(null);
 const RegisterFrame = createContext<((slot: StageFramingSlot | null) => void) | null>(null);
 
 /** 편집기별로 도우미와 별도 포털에 있는 주 뷰의 DOM만 연결한다. 촬영 중에는 연결하지 않는다. */
 export function StudioStageFramingTraceBoundary({ enabled, children }: PropsWithChildren<{ readonly enabled: boolean }>) {
   const [slot, register] = useState<StageFramingSlot | null>(null);
+  const [canvas, registerCanvas] = useState<HTMLCanvasElement | null>(null);
   return (
     <RegisterFrame.Provider value={enabled ? register : null}>
-      <ActiveFrame.Provider value={enabled ? slot : null}>{children}</ActiveFrame.Provider>
+      <RegisterColorCanvas.Provider value={enabled ? registerCanvas : null}>
+        <ActiveColorCanvas.Provider value={enabled ? canvas : null}>
+          <ActiveFrame.Provider value={enabled ? slot : null}>{children}</ActiveFrame.Provider>
+        </ActiveColorCanvas.Provider>
+      </RegisterColorCanvas.Provider>
     </RegisterFrame.Provider>
   );
 }
 
 /** 기존 안전 프레임과 같은 CSS 좌표를 쓴다. 카메라가 돌아가도 영역이 같으면 기준 이미지는 유지한다. */
-export function StudioStageFramingTraceFrame({ frame }: { readonly frame: StudioBg3dCaptureFrame }) {
+export function StudioStageFramingTraceFrame({ frame, colorCanvas }: {
+  readonly frame: StudioBg3dCaptureFrame;
+  readonly colorCanvas?: HTMLCanvasElement | null;
+}) {
+  const registerCanvas = useContext(RegisterColorCanvas);
+  useLayoutEffect(() => {
+    if (!registerCanvas || !colorCanvas) return;
+    registerCanvas(colorCanvas);
+    return () => registerCanvas(null);
+  }, [registerCanvas, colorCanvas]);
   const register = useContext(RegisterFrame);
   const { x, y, width, height, aspectRatio, followsViewport } = frame;
   const setFrame = useCallback((element: HTMLDivElement | null) => {

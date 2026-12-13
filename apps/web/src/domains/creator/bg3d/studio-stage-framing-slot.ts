@@ -10,3 +10,6 @@ export interface StageFramingSlot {
 }
 
 export const ActiveFrame = createContext<StageFramingSlot | null>(null);
+
+/** 비교 프레임이 그대로인 채 렌더러가 교체되거나 선화 모드로 바뀌어도 원래 컷을 유지한다. */
+export const ActiveColorCanvas = createContext<HTMLCanvasElement | null>(null);

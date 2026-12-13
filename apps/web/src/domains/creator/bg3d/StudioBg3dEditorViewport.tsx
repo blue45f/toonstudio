@@ -315,7 +315,10 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
 
                 {simplified && open && !immersiveSceneActive && !effectiveIsQuadView && !isCapturing
                 && !isBatchRenderingShots && !isRestoringScene && !h.hideCompositionGuides && viewportBoxSize && ltCaptureSafeFrame ? (
-                  <StudioStageFramingTraceFrame frame={ltCaptureSafeFrame} />
+                  <StudioStageFramingTraceFrame frame={ltCaptureSafeFrame}
+                    colorCanvas={!lineArtPreview && !h.recoveryQuality?.active && engineRuntime.plan.status === "available"
+                      && engineRuntime.canvasStage === "rendered" && modelRenderer?.isWebGLRenderer
+                      ? modelRenderer.domElement : null} />
                 ) : null}
 
                 {!immersiveSceneActive

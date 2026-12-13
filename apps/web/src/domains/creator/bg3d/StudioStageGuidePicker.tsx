@@ -3,7 +3,8 @@ import { useContext, useId, useState } from "react";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { STUDIO_BG3D_COMPOSITION_GUIDE_MODES, type StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-guide";
 import { StudioStageDialogueGuides } from "./StudioStageDialogueGuides";
-import { ActiveFrame } from "./studio-stage-framing-slot";
+import { StudioStageValuePreview } from "./StudioStageValuePreview";
+import { ActiveColorCanvas, ActiveFrame } from "./studio-stage-framing-slot";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -25,6 +26,7 @@ export function StudioStageGuidePicker({ active, busy, onChange }: Props) {
   const bt = useBilingual("StudioStageGuidePicker");
   const title = useId();
   const frame = useContext(ActiveFrame);
+  const canvas = useContext(ActiveColorCanvas);
   const [dialogue, setDialogue] = useState(false);
   const area = frame && !busy && frame.width >= 110 && frame.height >= 100 ? frame : null;
   if (dialogue && !area) setDialogue(false);
@@ -54,6 +56,9 @@ export function StudioStageGuidePicker({ active, busy, onChange }: Props) {
           );
         })}
       </div>
+      {!busy && frame && canvas && frame.element.parentElement?.contains(canvas) && (
+        <StudioStageValuePreview canvas={canvas} />
+      )}
       {area && <StudioStageDialogueGuides frame={area} enabled={dialogue} onChange={setDialogue} />}
     </section>
   );
