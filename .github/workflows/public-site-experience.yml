@@ -249,6 +249,7 @@ jobs:
             apps/web/src/domains/creator/export/CreateStartPage.test.tsx \
             apps/web/src/domains/marketing/home-bands/HomeTourDialog.test.tsx \
             apps/web/src/domains/catalog/DiscoverHubPage.layout.test.tsx \
+            apps/web/src/domains/catalog/NightMailExcerpt.test.tsx \
             apps/web/src/app/serif-webfont.test.ts \
             apps/web/src/app/public-site-wiring.test.ts \
             apps/web/src/domains/marketing/home-editorial-redesign.test.tsx \

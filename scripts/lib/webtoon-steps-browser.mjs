@@ -173,3 +173,26 @@ export async function checkEpisodeReport({ page, open, measure, output, width })
   await report.getByRole("link", { name: "13화로 돌아가기" }).press("Enter");
   await expect(page.locator('[data-sample-episode="episode-13"]')).toBeVisible({ timeout: 30000 });
 }
+
+/** 공개 작품과 구분한 예고편을 읽고 같은 팀의 열두 번째 화에서 검수를 연습한다. */
+export async function checkNightMailReader({ page, open, measure, output, width }) {
+  const story = await open("/discover", "details.night-mail");
+  const handle = story.locator("summary");
+  const panels = story.locator("figure");
+  await expect(story.locator("img")).toHaveCount(0);
+  await handle.press("Enter");
+  await expect(panels).toHaveCount(3);
+  await expect(panels.nth(1)).toContainText("보낸 사람도");
+  const review = story.getByRole("link", { name: "12화 검수 연습하기" });
+  await expect(review).toHaveAttribute("href", "/production/projects/sample-project/episodes/episode-12");
+  await expect(story.locator("img")).toHaveCount(3);
+  await measure(page, story, output, `night-mail-${width}`, "summary, a, button");
+  await review.press("Escape");
+  await expect(handle).toBeFocused();
+  await expect(panels).toHaveCount(0);
+  await handle.press("Enter");
+  await review.press("Enter");
+  await expect(page.locator("#production-sample-journey-title")).toHaveText("밤의 우편배달부 · 12화", { timeout: 30000 });
+  await page.goBack();
+  await expect(page.locator("#discover-title")).toBeVisible({ timeout: 25000 });
+}

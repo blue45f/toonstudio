@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
-import { checkDrawingDesk, checkEpisodeReport, checkFileChoice, checkSeriesReturn, checkWebtoonSteps } from "./webtoon-steps-browser.mjs";
+import { checkDrawingDesk, checkEpisodeReport, checkFileChoice, checkNightMailReader, checkSeriesReturn, checkWebtoonSteps } from "./webtoon-steps-browser.mjs";
 import { checkPublicOpening } from "./public-opening-browser-contract.mjs";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
@@ -329,6 +329,8 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await page.waitForLoadState("load");
       await firstPageResources(page, output, `discover-${width}`, false);
     });
+    await check(`세 컷 읽기와 같은 회차의 검수 실습, 접은 뒤 키보드 복귀 ${width}`, () =>
+      checkNightMailReader({ page, open, measure, output, width }));
     await check(`작품을 읽다 떠오른 장면에서 내 이야기 질문으로 바로 가기 ${width}`, async () => {
       await open("/discover", "#discover-title");
       const guide = page.locator("#discover-story-guide");
