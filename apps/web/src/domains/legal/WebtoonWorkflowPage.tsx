@@ -184,58 +184,23 @@ export function WebtoonWorkflowPage() {
       <Container size="wide" className={INTRO_PAGE}>
         <HeroBlock
           eyebrow={bi("제작 흐름 · 기획부터 연재까지", "WORKFLOW · IDEA TO RELEASE")}
-          title={bi("웹툰은 한 번에 그려지지 않습니다.", "A webtoon is not drawn in a single step.")}
-          lede={bi("기획에서 연재 운영까지 일곱 단계로 나뉩니다. 지금 있는 단계를 골라 바로 시작할 수 있습니다.", "Seven stages from planning to release. Pick the one you are in and start there.")}
+          title={bi("한 화를 만들고, 다음 화를 준비해요.", "Make an episode. Plan the next.")}
+          lede={bi("지금 할 일을 고르면 예시와 함께 필요한 도구를 볼 수 있어요.", "Pick a step to see an example and open the tools you need.")}
           actions={(
             <IntroActions
               primary={{ href: "/story-lab", label: bi("기획부터 시작하기", "Start with planning") }}
-              secondary={{ href: "/studio/new", label: bi("새 작품 만들기", "Create a new work"), icon: Palette }}
+              secondary={{ href: "/create", label: bi("새 작품 만들기", "Create a new work"), icon: Palette }}
             />
           )}
         />
 
         <AboutSectionNav variant="compact" className="mt-4" />
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
-          <label className="relative flex min-w-[200px] flex-1 items-center">
-            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
-            <input
-              type="search"
-              data-testid="workflow-search"
-              value={query}
-              onChange={(event) => updateQuery(event.target.value)}
-              placeholder={bi("역할·인수인계 검색 (스토리, 콘티, 작화, 편집…)", "Filter role handoffs")}
-              aria-label={bi("제작 과정 인수인계 검색", "Filter workflow handoffs")}
-              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
-            />
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="workflow-copy-link"
-              onClick={() => void handleCopyLink()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-            >
-              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-              {copiedLink ? bi("주소 복사됨", "Link copied") : bi("제작 과정 주소 복사", "Copy workflow link")}
-            </button>
-            <button
-              type="button"
-              data-testid="workflow-export-csv"
-              onClick={handleExportCsv}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-            >
-              <Download size={14} aria-hidden="true" />
-              {bi("7단계 공정 CSV", "Export 7-stage CSV")}
-            </button>
-          </div>
-        </div>
-
         <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="workflow-all-stages-title">
           <IntroSectionHeading
             id="workflow-all-stages-title"
             eyebrow={bi("웹툰 7단계 제작 흐름", "THE SEVEN-STAGE FLOW")}
-            title={bi("기획에서 연재 운영까지, 단계를 누르면 자세히 볼 수 있습니다.", "From planning to release. Tap a stage.")}
+            title={bi("어디까지 만들었나요?", "Where are you in the story?")}
           />
           <IntroTabs
             tabs={tabs}
@@ -260,10 +225,53 @@ export function WebtoonWorkflowPage() {
         <section className={INTRO_SECTION} aria-labelledby="workflow-handoff-title">
           <IntroSectionHeading
             id="workflow-handoff-title"
-            eyebrow={bi("역할 분업 협업", "WHEN ROLES ARE SEPARATE")}
-            title={bi("스토리와 그림 담당이 달라도 흐름은 이어집니다.", "The flow continues even when story and art are different people.")}
+            eyebrow={bi("팀 작업", "WORKING TOGETHER")}
+            title={bi("다음 사람에게 무엇을 건넬까요?", "What does your teammate need next?")}
           />
-          <IntroStepStrip steps={handoffs} label={bi("역할별 인수인계", "Role handoffs")} className="mt-5" />
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
+            <label className="relative flex min-w-[200px] flex-1 items-center">
+              <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+              <input
+                type="search"
+                data-testid="workflow-search"
+                value={query}
+                onChange={(event) => updateQuery(event.target.value)}
+                placeholder={bi("역할로 찾기 (콘티, 작화, 편집 등)", "Filter role handoffs")}
+                aria-label={bi("제작 과정 인수인계 검색", "Filter workflow handoffs")}
+                className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="workflow-copy-link"
+                onClick={() => void handleCopyLink()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+              >
+                {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                {copiedLink ? bi("주소 복사됨", "Link copied") : bi("제작 과정 주소 복사", "Copy workflow link")}
+              </button>
+              <button
+                type="button"
+                data-testid="workflow-export-csv"
+                onClick={handleExportCsv}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
+              >
+                <Download size={14} aria-hidden="true" />
+                {bi("제작 단계 표 받기 (CSV)", "Export 7-stage CSV")}
+              </button>
+            </div>
+          </div>
+          {handoffs.length > 0 ? (
+            <IntroStepStrip steps={handoffs} label={bi("역할별 인수인계", "Role handoffs")} className="mt-5" />
+          ) : (
+            <div role="status" className="mt-5 flex flex-wrap items-center gap-3 text-sm text-fg-2">
+              {bi("일치하는 역할이 없어요.", "No roles match your search.")}
+              <button type="button" className={buttonClass({ variant: "quiet", className: "min-h-11" })} onClick={() => updateQuery("")}>
+                {bi("모든 역할 보기", "Show all roles")}
+              </button>
+            </div>
+          )
           <IntroNote
             icon={Save}
             className="mt-5"
@@ -273,7 +281,7 @@ export function WebtoonWorkflowPage() {
               </Link>
             )}
           >
-            {bi("마지막 행동은 '게시'가 아니라 '안전하게 남기기'입니다. 저장이 기본이고, 공개는 그다음에 고르는 단계입니다.", "The last action is safe keeping, not mandatory publishing. Saving is the default; publishing is an optional next step.")}
+            {bi("저장하거나 파일로 내보내도 작품은 공개되지 않아요. 공개할 때는 연재할 곳에서 원고를 직접 올려 주세요.", "Saving and exporting keep your pages private. Upload the files to your chosen platform when you’re ready to publish.")}
           </IntroNote>
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1" aria-label={bi("더 알아보기", "Learn more")}>
             {MORE_LINKS.map((link) => {
