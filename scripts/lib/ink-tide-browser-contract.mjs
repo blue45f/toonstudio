@@ -456,7 +456,24 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       const map = panel.locator(".studio-export-page-map");
       await expect(map).toBeVisible();
       await expect(map.locator("figcaption b")).toHaveText(/\d+ × \d+ px/u);
-      await expect(map.locator("button[aria-pressed=true]")).toHaveCount(1);
+      await expect(map.locator(".studio-reading-window > svg")).toBeVisible();
+      const strip = map.locator(".studio-export-map-strip");
+      if (await strip.count()) {
+        await expect(strip.locator("button[aria-pressed=true]")).toHaveCount(1);
+      } else {
+        await expect(map.getByRole("button", { name: /페이지 규격 확인/u })).toHaveCount(0);
+      }
+      const slider = map.getByRole("slider", { name: "원고에서 볼 위치" });
+      if (await slider.count()) {
+        const viewport = map.locator("[data-reading-viewport]");
+        const first = await viewport.getAttribute("viewBox");
+        await slider.press("End");
+        await expect(slider).toHaveAttribute("aria-valuetext", /100%/u);
+        await expect(viewport).not.toHaveAttribute("viewBox", first);
+        await slider.press("Home");
+        await expect(viewport).toHaveAttribute("viewBox", first);
+      }
+      assert(await map.evaluate((node) => node.scrollWidth <= node.clientWidth + 1), "출력 순서 가로 넘침");
       await map.screenshot({ scale: "css", path: `${output}/folio-page-map-${width}.png`, animations: "disabled" });
       const afterExport = panel.getByTestId("studio-export-next-episode");
       await measure(page, afterExport, output, `next-episode-${width}`, "a");

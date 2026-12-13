@@ -210,6 +210,8 @@ describe("StudioExportPanel", () => {
     expect(screen.getByTestId("studio-export-scope-recommended").textContent).toContain("가로 폭 800 px 고정");
     expect(screen.getByTestId("studio-export-scope-estimate").textContent).toContain("사전 추정치");
     const diagram = screen.getByRole("figure", { name: "출력 순서 미리보기" });
+    expect(screen.getByText("한 화면에 들어와요")).toBeTruthy();
+    expect(screen.queryByRole("slider", { name: "원고에서 볼 위치" })).toBeNull();
     const layout = screen.getByText("1페이지 · 1컷 배치");
     fireEvent.click(layout);
     const preview = screen.getByRole("region", { name: "컷 배치 확대" });
@@ -226,18 +228,34 @@ describe("StudioExportPanel", () => {
     expect(preview.scrollTop).toBe(0);
     expect(fit.getAttribute("data-fit")).toBe("page");
     fireEvent.click(screen.getByRole("button", { name: "2페이지 규격 확인" }));
-    expect(screen.queryByRole("region", { name: "컷 배치 확대" })).toBeNull();
+    expect(screen.queryByText("1페이지 · 1컷 배치")).toBeNull();
+    expect(diagram.querySelector("details[open]")).toBeNull();
     expect(diagram.textContent).toContain("1080 × 4800 px");
     expect(screen.getByTestId("studio-export-mixed-widths").textContent).toContain("페이지마다 폭이 달라요");
     expect(screen.getByTestId("studio-export-scope-total-px").textContent).not.toContain("720 ×");
     expect(screen.getByText("2페이지 · 2컷 배치")).toBeTruthy();
+    const phone = screen.getByRole("region", { name: "휴대폰 비율로 보기" });
+    const scroll = screen.getByRole("slider", { name: "원고에서 볼 위치" });
+    expect(scroll.getAttribute("aria-valuetext")).toBe("원고의 0~49% · 1컷");
+    const windowSvg = phone.querySelector("[data-reading-viewport]");
+    const before = windowSvg?.getAttribute("viewBox");
+    expect(before).toMatch(/^0 0 1080 /u);
+    expect(windowSvg?.querySelector("path")?.getAttribute("d")).toContain("M760 24h280");
+    const beforeLink = screen.getByTestId("studio-export-finalize-link").getAttribute("href");
+    fireEvent.change(scroll, { target: { value: "1000" } });
+    expect(scroll.getAttribute("aria-valuetext")).toBe("원고의 51~100% · 1컷");
+    expect(windowSvg?.getAttribute("viewBox")).not.toBe(before);
+    expect(phone.innerHTML).not.toContain("edge-cut");
+    expect(screen.getByTestId("studio-export-finalize-link").getAttribute("href")).toBe(beforeLink);
 
     // 비순차·중복 입력("3, 1, 3") 시 원고 순서(1 → 3)로 정렬된 출력 순서를 알리고 핸드오프 URL과 일치시킨다.
     fireEvent.click(screen.getByTestId("studio-export-scope-select-custom"));
     fireEvent.change(screen.getByTestId("studio-export-scope-page-input"), { target: { value: "2" } });
     expect(screen.getByTestId("studio-export-scope-actual").textContent).toContain("2페이지 1,080 × 4,800 px");
     expect(screen.queryByTestId("studio-export-mixed-widths")).toBeNull();
-    expect(screen.getByTestId("studio-export-finalize-link").getAttribute("href")).toContain("exportScale=1");
+    expect(diagram.querySelector(".studio-export-map-strip")).toBeNull();
+    const selectedLink = screen.getByTestId("studio-export-finalize-link").getAttribute("href");
+    expect(new URL(selectedLink ?? "", "https://example.test").searchParams.get("exportScale")).toBe("1");
     fireEvent.change(screen.getByTestId("studio-export-scope-page-input"), {
       target: { value: "3, 1, 3" },
     });
@@ -246,6 +264,7 @@ describe("StudioExportPanel", () => {
     );
     expect(screen.getByTestId("studio-export-scope-reorder-note")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "2페이지 규격 확인" })).toBeNull();
+    expect(screen.queryByRole("slider", { name: "원고에서 볼 위치" })).toBeNull();
     expect(screen.getByRole("button", { name: "1페이지 규격 확인" }).getAttribute("aria-pressed")).toBe("true");
 
     // 형식 JPG + 플랫폼 권장 폭(800px, 1.111×) 적용
