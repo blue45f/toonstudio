@@ -98,7 +98,8 @@ describe("Avatar Forge v4 product integration boundary", () => {
     expect(linkedCut).toContain("h.handleLinkedCutInsert({ source: scene, pixels })");
     expect(bindings).toContain("handleLinkedCutInsert: handleInsertFrame,");
     const place = section(character, "h.handleInsertForBackground((src: string) => {", "})");
-    expect(place).toContain("if (cast && !destination) onOpenBackground(src, undefined, cast);");
+    expect(character).toMatch(/const stageCast = cast && !destination \? groundSeatedStageLead\(cast, h\.vrm\?\.scene\) : undefined;\s*return h\.handleInsertForBackground/u);
+    expect(place).toContain("if (stageCast) onOpenBackground(src, undefined, stageCast);");
     expect(place).toContain("else onOpenBackground(src, destination);");
     expect(bindings).toMatch(/handleInsertForBackground:.*=> handleInsertFrame\(undefined, onAccepted\)/u);
   });
