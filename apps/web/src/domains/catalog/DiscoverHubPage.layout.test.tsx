@@ -103,6 +103,11 @@ describe("탐색 허브 작품 우선 배치", () => {
   it("검색과 API 실패가 연재 트랙보다 먼저 나오고 재시도를 보존한다", async () => {
     page();
     const retry = await screen.findByRole("button", { name: "추천 재시도" });
+    const preview = screen.getByRole("group", { name: "예시 웹툰 미리보기" });
+    expect(retry.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(preview.querySelector("img")).toBeNull();
+    expect(screen.queryByTestId("discover-taste-onboarding-prompt")).toBeNull();
+    expect(screen.queryByRole("group", { name: "지금 기분 선택" })).toBeNull();
     expect(screen.getByRole("search").compareDocumentPosition(retry) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByText("더 많은 탐색 도구"));
     expect(retry.compareDocumentPosition(await screen.findByRole("tablist")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

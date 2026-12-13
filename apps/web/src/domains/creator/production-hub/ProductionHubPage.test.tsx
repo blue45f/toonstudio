@@ -50,7 +50,9 @@ describe("webtoon production collaboration UI", () => {
       const openEpisode = within(week).getByRole("link", { name: `${number}화 열기` });
       expect(openEpisode.getAttribute("href")).toBe(`/production/projects/sample-project/episodes/episode-${number}`);
     }
-    fireEvent.error(week.querySelector("img")!);
+    const thumbnail = week.querySelector("img");
+    if (!thumbnail) throw new Error("회차 목록에 미리보기 그림이 필요해요.");
+    fireEvent.error(thumbnail);
     expect(week.querySelector("img")?.getAttribute("src")).toBe(cover);
     expect(within(week).getByRole("link", { name: "11화 열기" })).toBeTruthy();
     // 생성형 히어로 그림과 장식 머리표("ToonStudio / 웹툰 제작 관리") 없이 제목이 첫 글이다.

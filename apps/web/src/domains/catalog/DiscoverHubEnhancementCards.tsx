@@ -73,19 +73,19 @@ export function DiscoverTasteOnboardingBanner({
     <aside
       aria-label={bt("5문항 취향 테스트 안내", "5-question taste onboarding")}
       data-testid="discover-taste-onboarding-prompt"
-      className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-fg"
+      className="flex flex-wrap items-center justify-between gap-3 border-y border-line py-4 text-fg"
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_17rem]">
         <p className="text-sm font-semibold text-fg [word-break:keep-all]">
           {bt(
-            "30초 5문항 취향 테스트로 맞춤 작품을 바로 받아보세요",
-            "Get instant tailored picks with a 30-second 5-question taste test",
+            "어떤 이야기가 취향에 맞을까요?",
+            "What kind of story would you enjoy?",
           )}
         </p>
         <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
           {bt(
-            "선호 장르·전개 속도·분위기만 고르면 18개 플랫폼 통합 추천이 즉시 맞춰져요.",
-            "Pick your favorite genres, pacing, and mood to tune recommendations across 18 platforms.",
+            "장르와 분위기 등 다섯 가지 질문에 답하면 어울리는 작품을 추천해요.",
+            "Answer five questions about genre, mood and pacing to get recommendations.",
           )}
         </p>
       </div>
@@ -135,14 +135,14 @@ export function DiscoverTagTriggerFinderCard() {
           onClick={() => setFacetStripOpen((prev) => !prev)}
           className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <span>{bt("18종 장르 스펙트럼 · 탐색 바로가기", "18-genre spectrum · Quick discover facets")}</span>
+          <span>{bt("장르별로 찾기", "Browse by genre")}</span>
           <span className="text-xs text-fg-3">
             {facetStripOpen ? bt("접기", "Hide") : bt("탐색·추천·차트·컷츠", "Explore · Picks · Charts · Cuts")}
           </span>
         </button>
         {facetStripOpen ? (
           <div className="mt-3 border-t border-line pt-3">
-            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("스펙트럼 탐색 바를 여는 중…", "Opening spectrum facet bar…")}</p>}>
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("장르 목록을 여는 중…", "Loading genres…")}</p>}>
               <LazyDiscoverFacetTabStrip />
             </Suspense>
           </div>

@@ -5,8 +5,8 @@ import { Link } from "react-router-dom";
 
 import { productionEpisodeRoomPath } from "./production-project-surfaces";
 import { PRODUCTION_SAMPLE_EPISODE_ID, PRODUCTION_SAMPLE_PROJECT_ID } from "./production-sample-journey";
-import { sampleEpisodeScene } from "./sample-episode-lesson";
 
+import { nightMailScene } from "@/shared/components/site-experience/night-mail-art";
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useSaveData } from "@/shared/lib/use-save-data";
@@ -22,7 +22,7 @@ export function SampleEpisodeBrief({ episode, plan, compare }: SampleEpisodeBrie
   const bt = useBilingual("SampleEpisodeBrief");
   const episodeId = episode.episodeId;
   const script = episodeId === "episode-13";
-  const scene = sampleEpisodeScene(episodeId);
+  const scene = nightMailScene(episodeId);
   const saveData = useSaveData();
   const [failedScene, setFailedScene] = useState<string>();
   const checks = [
@@ -38,18 +38,16 @@ export function SampleEpisodeBrief({ episode, plan, compare }: SampleEpisodeBrie
       className="grid min-w-0 items-center gap-5 border-y border-line py-5 sm:grid-cols-[minmax(10rem,1fr)_2fr] sm:gap-8"
     >
       <div className="aspect-[43/20] w-full overflow-hidden rounded-sm [&_.workflow-illustration]:h-full [&_.workflow-illustration]:w-full">
-        {!saveData && scene && scene !== failedScene ? (
+        {!saveData && scene && scene.src !== failedScene ? (
           <img
-            src={scene}
-            alt={script
-              ? bt("뜯어 본 편지에 푸른 잉크가 번지며 밤의 서울이 나타난다.", "Blue ink spreads across the open letter, revealing Seoul at night.")
-              : bt("비가 갠 골목, 우편함에 꽂힌 편지의 초승달 봉인이 빛난다.", "In a rain-washed alley, a crescent seal glows on the letter in the mailbox.")}
-            width={946}
-            height={440}
+            src={scene.src}
+            alt={bt(scene.alt[0], scene.alt[1])}
+            width={scene.width}
+            height={scene.height}
             className="block size-full object-cover"
             loading="lazy"
             decoding="async"
-            onError={() => setFailedScene(scene)}
+            onError={() => setFailedScene(scene.src)}
           />
         ) : (
           <WorkflowIllustration kind={script ? "storyboard" : "publish"} decorative />

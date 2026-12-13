@@ -54,6 +54,7 @@ import {
 import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { DiscoverQuickMatches } from "./DiscoverQuickMatches";
 import { DiscoverSpotlight } from "./DiscoverSpotlight";
+import { NightMailExcerpt } from "./NightMailExcerpt";
 import {
   DISCOVER_HOME_SNAPSHOT_URL,
   pickDiscoverSpotlight,
@@ -151,7 +152,7 @@ const SERIALIZATION_TRACK_EN: Readonly<
   },
   "cuts-short": {
     label: "Short-form Cuts & Trailers",
-    description: "Find your next favorite story in under a minute with vertical Cuts and motion trailers.",
+    description: "Browse short clips and trailers to find a story.",
     secondaryLabel: "Open Cuts Feed",
   },
 };
@@ -194,14 +195,14 @@ const DESTINATIONS: readonly DiscoverDestination[] = [
   { href: "/recommend", icon: Heart, title: ["맞춤 추천", "Recommendations"], body: ["내 평가와 선호 장르를 반영한 추천", "Picks from your ratings and favorite genres"] },
   { href: "/ranking", icon: TrendingUp, title: ["통합 랭킹", "Rankings"], body: ["인기·급상승·평점 등 여러 신호로 비교", "Compare popularity, momentum and ratings"] },
   { href: "/calendar", icon: CalendarDays, title: ["연재 캘린더", "Release calendar"], body: ["요일별로 업데이트되는 작품 확인", "See which stories update on each day"] },
-  { href: "/random", icon: Shuffle, title: ["랜덤 발견", "Random discovery"], body: ["고르기 어려울 때 한 편씩 미리 보기", "Preview one pick at a time when choosing is hard"] },
-  { href: "/compare", icon: Swords, title: ["두 작품 비교", "Compare two"], body: ["고민되는 두 작품의 지표와 제공처 비교", "Compare signals and availability for two stories"] },
+  { href: "/random", icon: Shuffle, title: ["무작위 작품", "Random story"], body: ["고르기 어려울 때 한 편씩 미리 보기", "Preview one pick at a time when choosing is hard"] },
+  { href: "/compare", icon: Swords, title: ["두 작품 비교", "Compare two"], body: ["두 작품의 연재 요일과 읽을 곳 비교", "Compare release days and where to read"] },
   { href: "/library", icon: Library, title: ["내 서재", "My library"], body: ["저장·평가·읽기 상태로 돌아가기", "Return to saved, rated and in-progress stories"] },
   { href: "/cuts", icon: Clapperboard, title: ["숏폼 컷츠", "Short-form Cuts"], body: ["짧은 세로형 클립으로 명장면 미리 보기", "Preview iconic scenes in vertical short clips"] },
   { href: "/character-chat", icon: MessageCircle, title: ["캐릭터 토크", "Character Talk"], body: ["작가가 승인한 설정으로 작품 속 인물과 대화", "Chat with characters using author-approved canon"] },
   // 탐색에서 이어지는 다음 행동 — 작품을 보고 난 뒤 이야기를 나누거나, 내 장면의 참고자료를 찾는다.
   { href: "/community", icon: MessagesSquare, title: ["작품 이야기 나누기", "Talk about stories"], body: ["작품·작가·팬카페 커뮤니티에서 감상 나누기", "Share impressions in story, creator and fan cafe communities"] },
-  { href: "/research", icon: Telescope, title: ["참고자료 찾기", "Find references"], body: ["내 장면에 필요한 레퍼런스·3D 재료·폰트", "References, 3D materials and fonts for your scenes"], highlight: true },
+  { href: "/research", icon: Telescope, title: ["참고자료 찾기", "Find references"], body: ["다음 컷에 쓸 사진, 3D 소재, 글꼴", "Images, 3D assets and fonts for your next panel"], highlight: true },
   { href: "/create", icon: NotebookPen, title: ["내 작품 만들기", "Create your own story"], body: ["새 원고에서 나의 이야기 시작하기", "Start your own story in a new manuscript"] },
   { href: "/studio/growth-ip#rights", icon: Globe2, title: ["IP 확장 · 3컷 파일럿", "IP expansion & 3-cut pilot"], body: ["내 작품의 2차 판권·시즌 펀딩·QR 굿즈 기획", "Plan secondary IP rights, season funding and QR goods"] },
 ];
@@ -289,6 +290,12 @@ export function DiscoverHubPage() {
   const ratedTitleCount = useApp((state) => Object.keys(state.ratings).length);
   // 대표 작품이 없는 상태에는 가짜 표지나 빈 카드를 만들지 않는다.
   const showSpotlight = !query.trim() && (home.loading || (home.data != null && pickDiscoverSpotlight(home.data) != null));
+  // 추천이 비었을 때 같은 오류를 두 번 띄우거나 빈 목록에 취향 선택을 권하지 않는다.
+  const hasStories = Boolean(home.data && (
+    home.data.spotlight?.id || [
+      home.data.featured, home.data.todayReleases, home.data.topRated, home.data.waitFree, home.data.newest,
+    ].some((titles) => titles?.some((title) => title.id?.trim()))
+  ));
   const quickReturnModel = useMemo(() => {
     const hasHistory = hydrated && recentlyViewedIds.length > 0;
     if (hasHistory) {
@@ -321,7 +328,7 @@ export function DiscoverHubPage() {
     [home.data, query],
   );
 
-  useDocumentTitle(bt("작품 탐색", "Discover"));
+  useDocumentTitle(bt("작품 찾기", "Discover"));
 
   const updateDiscoverQuery = (nextValue: string) => {
     setQuery(nextValue);
@@ -455,7 +462,6 @@ export function DiscoverHubPage() {
           <DiscoverQuickMatches matches={localMatches} query={query} loading={home.loading} unavailable={Boolean(home.error)} />
         ) : (
           <>
-            <DiscoverTasteOnboardingBanner hydrated={hydrated} ratedTitleCount={ratedTitleCount} />
             {!quickReturnModel.hasHistory && quickReturnModel.featuredPicks.length > 0 ? (
               <section
                 aria-label={bt("지금 바로 시작할 인기작", "Popular picks to start now")}
@@ -489,15 +495,21 @@ export function DiscoverHubPage() {
               <Suspense fallback={<p role="status">{bt("추천 작품을 불러오는 중", "Loading story picks")}</p>}>
                 <LazyDiscoverShelves snapshot={home.data} loading={home.loading} error={home.error} onRetry={home.reload} />
               </Suspense>
-              <Suspense fallback={null}>
-                <LazyDiscoverMoodTempoCurator snapshot={home.data} loading={home.loading} />
-              </Suspense>
+              {hasStories ? (
+                <>
+                  <DiscoverTasteOnboardingBanner hydrated={hydrated} ratedTitleCount={ratedTitleCount} />
+                  <Suspense fallback={null}>
+                    <LazyDiscoverMoodTempoCurator snapshot={home.data} loading={home.loading} />
+                  </Suspense>
+                </>
+              ) : null}
             </div>
           </>
         )}
       </section>
 
-      {!localMatches && <div className="mt-8">
+      {!localMatches && <div className="mt-8 space-y-4">
+        <NightMailExcerpt />
         <PageMotionExplainerBanner
           id="discover-story-guide"
           locale={bt("ko", "en") === "en" ? "en" : "ko"}

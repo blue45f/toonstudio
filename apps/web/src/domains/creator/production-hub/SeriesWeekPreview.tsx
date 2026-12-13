@@ -3,8 +3,7 @@ import type { ProductionProjectAggregate } from "@toonstudio/core/production";
 import { Link } from "react-router-dom";
 import { useId, useState } from "react";
 
-import { sampleEpisodeScene } from "./sample-episode-lesson";
-
+import { nightMailScene } from "@/shared/components/site-experience/night-mail-art";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useSaveData } from "@/shared/lib/use-save-data";
 
@@ -72,9 +71,9 @@ export function SeriesWeekPreview({ demo, sampleEpisode, onSampleEpisode }: Seri
   const detail = useId();
   const episodeId = "episode" in active ? active.episode : null;
   const canOpen = team && episodeId && team.episodes.some((item) => item.episodeId === episodeId);
-  const scene = team && episodeId ? sampleEpisodeScene(episodeId) : undefined;
-  const selectedScene = scene && !missing.has(scene) ? scene : undefined;
-  const image = "art" in active ? `/brand/ink-tide/${active.art}-small.jpg` : selectedScene ?? team?.coverImageUrl;
+  const scene = team && episodeId ? nightMailScene(episodeId) : undefined;
+  const selectedScene = scene && !missing.has(scene.src) ? scene : undefined;
+  const image = "art" in active ? `/brand/ink-tide/${active.art}-small.jpg` : selectedScene?.src ?? team?.coverImageUrl;
   const Mark = active.icon;
   const showArt = !saveData && image && !missing.has(image);
   return (
@@ -89,8 +88,8 @@ export function SeriesWeekPreview({ demo, sampleEpisode, onSampleEpisode }: Seri
             key={image}
             src={image}
             alt=""
-            width={selectedScene ? 946 : 768}
-            height={selectedScene ? 440 : team ? 1024 : 512}
+            width={selectedScene?.width ?? 768}
+            height={selectedScene?.height ?? (team ? 1024 : 512)}
             loading="lazy"
             decoding="async"
             draggable={false}
