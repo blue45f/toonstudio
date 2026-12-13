@@ -4,11 +4,12 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { ProductionEpisodeRoomPage } from "./ProductionEpisodeRoomPage";
+import { sampleLessonForEpisode } from "./SampleEpisodeBrief";
 import { useI18n } from "@/shared/lib/i18n";
 
-function renderEpisodeRoom(number = 12) {
+function renderEpisodeRoom(number = 12, search = "") {
   return render(
-    <MemoryRouter initialEntries={[`/production/projects/sample-project/episodes/episode-${number}`]}>
+    <MemoryRouter initialEntries={[`/production/projects/sample-project/episodes/episode-${number}${search}`]}>
       <Routes>
         <Route
           path="/production/projects/:projectId/episodes/:episodeId"
@@ -36,6 +37,39 @@ describe("ProductionEpisodeRoomPage REA Redline & Handoff Workbench", () => {
   ])("선택한 $number화의 제목으로 원고를 연다", async ({ number, title }) => {
     renderEpisodeRoom(number);
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: `밤의 우편배달부 · ${number}화` })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "공개 준비" }).getAttribute("href")).toBe("#production-episode-qc");
+    if (number === 12) {
+      expect(screen.getByText("예시 원고·코멘트")).toBeTruthy();
+      return;
+    }
+    expect(screen.queryByText("예시 원고·코멘트")).toBeNull();
+    expect(screen.queryByTestId("episode-room-rea-redline-bar")).toBeNull();
+    const sample = document.querySelector<HTMLElement>(`[data-sample-episode="episode-${number}"]`)!;
+    const lesson = within(sample);
+    expect(lesson.getByRole("link", { name: "12화 검수하기" }).getAttribute("href"))
+      .toBe("/production/projects/sample-project/episodes/episode-12");
+    if (number === 11) {
+      expect(lesson.getByText("11화 공개 기록")).toBeTruthy();
+      expect(lesson.getAllByText("완료")).toHaveLength(3);
+    } else {
+      expect(lesson.getByText("봉투 안쪽에서 아직 쓰이지 않은 잉크가 번진다.")).toBeTruthy();
+      fireEvent.click(lesson.getByText("이어지는 사건"));
+      expect(lesson.getByText(/미래의 자신이 편지를 보냈다는 가설/u).closest("details")?.open).toBe(true);
+    }
+  });
+
+  it("비교 원화가 없는 예시에서는 직접 12화 비교 링크를 고를 수 있다", async () => {
+    renderEpisodeRoom(13, "?roomView=compare");
+    const compare = await screen.findByRole("link", { name: "12화 버전 비교" });
+    expect(compare.getAttribute("href")).toBe("/production/projects/sample-project/episodes/episode-12?roomView=compare");
+    expect(screen.queryByText("예시 원고·코멘트")).toBeNull();
+  });
+
+  it("실제 작품의 같은 번호는 실습 화면으로 바꾸지 않는다", () => {
+    expect(sampleLessonForEpisode(false, "sample-project", "episode-13")).toBeNull();
+    expect(sampleLessonForEpisode(true, "my-project", "episode-11")).toBeNull();
+    expect(sampleLessonForEpisode(true, "sample-project", "episode-12")).toBeNull();
   });
 
   it("keeps practice below the review, then shows each correction and handoff choice", async () => {

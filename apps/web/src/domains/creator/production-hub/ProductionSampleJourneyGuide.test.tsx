@@ -20,7 +20,7 @@ function renderGuide(location: ProductionSampleLocation) {
 describe("ProductionSampleJourneyGuide", () => {
   it("labels the sample as example data that stays in this browser", () => {
     renderGuide("overview");
-    expect(screen.getByRole("heading", { name: "밤의 우편배달부 12화로 협업 흐름 체험하기" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "밤의 우편배달부 · 함께 만드는 순서" })).toBeTruthy();
     expect(screen.getByText("샘플 프로젝트")).toBeTruthy();
     expect(screen.getByText(/사람, 일정, 원고는 모두 예시예요/u)).toBeTruthy();
     expect(screen.getByText(/새로고침하면 처음 상태로 돌아가요/u)).toBeTruthy();
@@ -42,13 +42,24 @@ describe("ProductionSampleJourneyGuide", () => {
       "/production/projects/sample-project/settings",
     ]);
     expect(steps[1]?.getAttribute("aria-current")).toBe("step");
-    expect(screen.getByRole("link", { name: /다음:\s*회차 룸/u }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: /다음 · 12화 검수/u }).getAttribute("href"))
       .toBe("/production/projects/sample-project/episodes/episode-12");
+  });
+
+  it.each([11, 12, 13])("예시 %i화의 안내와 현재 위치 링크는 같은 회차를 가리킨다", (number) => {
+    render(<MemoryRouter>
+      <ProductionSampleJourneyGuide location="episode-room" episodeId={`episode-${number}`} />
+    </MemoryRouter>);
+    expect(screen.getByRole("heading", { name: `밤의 우편배달부 · ${number}화` })).toBeTruthy();
+    fireEvent.click(screen.getByText("체험 순서 보기"));
+    const current = screen.getByRole("list", { name: "체험 순서" }).querySelector('[aria-current="step"]');
+    expect(current?.getAttribute("href")).toBe(`/production/projects/sample-project/episodes/episode-${number}`);
+    expect(current?.textContent).toContain(`${number}화`);
   });
 
   it("starts from the first step outside the tour and ends at the production home", () => {
     const view = renderGuide("planning");
-    expect(screen.getByRole("link", { name: /체험 시작\s*개요/u }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: /체험 시작 · 개요/u }).getAttribute("href"))
       .toBe("/production/projects/sample-project/overview");
     view.unmount();
     renderGuide("settings");

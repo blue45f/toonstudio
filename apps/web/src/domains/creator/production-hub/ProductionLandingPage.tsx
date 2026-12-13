@@ -425,7 +425,7 @@ export function ProductionLandingPage() {
 
 function SeriesHome({ userId }: { readonly userId: string | null }) {
   const t = useT();
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash, state } = useLocation();
   const navigate = useNavigate();
   const directoryMode = trimTrailingSlashes(pathname) === "/production/projects";
   const hasCollabDeepLink = /(?:^|[?&])(?:cut|revision|episode)=/u.test(search);
@@ -562,16 +562,16 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           </IntroHeading>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">
             {bt(
-              "이번 화는 누가 어디까지 그렸을까요? 회차별 마감을 정하고 고칠 컷에 의견을 남겨 보세요.",
-              "See who’s working on each episode, set deadlines and mark the panels that need changes.",
+              "회차마다 담당자와 마감을 정해요. 고칠 컷에 의견을 남기고 다음 공개일을 챙기세요.",
+              "Assign each episode, set a deadline, mark the panels to revise and plan your next release.",
             )}
           </p>
           <div className="production-front-actions mt-7 flex flex-wrap gap-3">
             <Link className={buttonClass({ size: "lg", className: "min-h-12 w-full gap-2 sm:w-auto" })} to={`${SAMPLE_BASE}/overview`}>
-              {bt("샘플 프로젝트로 체험하기", "Try the sample project")} <ArrowRight className="size-4" aria-hidden="true" />
+              {bt("예시 작품 둘러보기", "Explore the sample series")} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <Link className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11" })} to="/create">
-              {bt("작품 시작하기", "Start a work")}
+              {bt("새 작품 시작하기", "Start a new work")}
             </Link>
             {!userId && (
               <button
@@ -609,17 +609,29 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
                   to={`${SAMPLE_BASE}/overview`}
                   className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 px-3.5 text-xs" })}
                 >
-                  {bt("샘플로 먼저 체험하기", "Try sample first")}
+                  {bt("예시 작품 먼저 보기", "See the sample first")}
                 </Link>
               </div>
             </div>
           ) : null}
           <p className="mt-4 flex items-center gap-2 text-xs text-fg-3 [word-break:keep-all]">
             <Info className="size-3.5 shrink-0" aria-hidden="true" />
-            {bt("로그인 없이 보는 예시예요. 바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요.", "A sample without sign-in. Changes last in this tab and reset on reload.")}
+            {bt("예시 작품은 로그인 없이 열 수 있어요. 연습한 내용은 새로고침하면 사라져요.", "Open the sample without signing in. Practice edits reset on reload.")}
           </p>
         </div>
-        <SeriesWeekPreview demo={demoAggregate} />
+        <SeriesWeekPreview
+          demo={demoAggregate}
+          sampleEpisode={new URLSearchParams(search).get("sampleEpisode")}
+          onSampleEpisode={(episode) => {
+            const query = new URLSearchParams(search);
+            if (episode === "episode-12") query.delete("sampleEpisode");
+            else query.set("sampleEpisode", episode);
+            const updated = query.toString();
+            if (updated !== search.slice(1)) {
+              void navigate({ pathname, search: updated, hash }, { replace: true, preventScrollReset: true, state });
+            }
+          }}
+        />
       </div>
     </header>
   );

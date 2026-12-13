@@ -19,6 +19,7 @@ import { EpisodeCorrectionExample } from "./EpisodeCorrectionExample";
 import { ProductionEpisodeReviewRoom } from "./ProductionEpisodeReviewRoom";
 import { ProductionProjectHeader } from "./ProductionProjectHeader";
 import { ProductionSampleJourneyGuide } from "./ProductionSampleJourneyGuide";
+import { SampleEpisodeBrief, sampleLessonForEpisode } from "./SampleEpisodeBrief";
 import { ProductionVisualPlanningWorkspace } from "./ProductionVisualPlanningWorkspace";
 import {
   getStudioProjectByWork,
@@ -280,6 +281,7 @@ export function ProductionEpisodeRoomPage() {
   const plan = [...aggregate.episodePlans]
     .filter((entry) => entry.episodeId === episode.episodeId)
     .sort((left, right) => right.revision - left.revision)[0] ?? null;
+  const sampleLesson = sampleLessonForEpisode(project.isDemo, aggregate.projectId, episode.episodeId);
   const episodeNumber = /^episode-([1-9]\d{0,4})$/u.exec(episode.episodeId)?.[1];
   const episodeTitle = plan
     ? bt(`${plan.episodeNumber}화 · ${plan.title}`, `Ep. ${plan.episodeNumber} · ${plan.title}`)
@@ -319,7 +321,7 @@ export function ProductionEpisodeRoomPage() {
     { label: bt("콘티", "Storyboard"), done: episode.thumbnailLockApproved, active: episode.state.includes("thumbnail"), href: productionSurfacePath(aggregate.projectId, "production", `boardEpisode=${encodeURIComponent(episode.episodeId)}`) },
     { label: bt("최종 원고", "Final art"), done: Boolean(episode.visualRevisionRef) && episode.thumbnailLockApproved, active: episode.state === "final-art-production", href: productionSurfacePath(aggregate.projectId, "manuscripts", `episode=${encodeURIComponent(episode.episodeId)}`) },
     { label: bt("최종 검수", "Final proof"), done: episode.jointProofApproved, active: episode.state === "joint-proof", href: buildProductionReviewDeepLinkPath({ projectId: aggregate.projectId, episodeId: episode.episodeId }) },
-    { label: bt("공개 준비", "Ready"), done: episode.state === "published", active: episode.state === "publish-ready", href: "/studio/publish" },
+    { label: bt("공개 준비", "Ready"), done: episode.state === "published", active: episode.state === "publish-ready", href: "#production-episode-qc" },
   ];
   const flowProgressSteps = flowSteps.map((step) => ({
     label: step.label,
@@ -372,7 +374,7 @@ export function ProductionEpisodeRoomPage() {
       <ProductionProjectHeader aggregate={aggregate} access={project.access} roleLens={roleLens} onRoleLensChange={setRoleLens} saveState={project.saveState} isDemo={project.isDemo} />
       <div className="border-b border-line bg-card px-4 py-4 sm:px-6">
         <div className={cn("mx-auto min-w-0 max-w-full", LAYOUT_TOKENS.width.app)}>
-          {project.isDemo ? <ProductionSampleJourneyGuide location="episode-room" /> : null}
+          {project.isDemo ? <ProductionSampleJourneyGuide location="episode-room" episodeId={episode.episodeId} /> : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <Link
@@ -382,7 +384,7 @@ export function ProductionEpisodeRoomPage() {
                 <ArrowLeft className="size-3.5" aria-hidden="true" />
                 {bt("회차 목록", "Episodes")}
               </Link>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{bt("회차 룸", "Episode room")}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{bt("회차 작업", "Episode workspace")}</p>
               <h1 className="mt-0.5 truncate text-2xl font-semibold tracking-tight text-fg">{episodeTitle}</h1>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -419,7 +421,7 @@ export function ProductionEpisodeRoomPage() {
               ariaLabel={bt("회차 진행 단계", "Episode stages")}
               steps={flowProgressSteps}
               nextAction={nextFlowStep ? { label: nextFlowStep.label, href: nextFlowStep.href } : null}
-              nextPrefix={bt("다음 행동", "Next step")}
+              nextPrefix={bt("다음 작업", "Next step")}
               allDoneLabel={bt("모든 단계를 마쳤어요", "All stages are complete")}
               className="min-w-0 max-w-full [&_ol]:max-w-full [&_ol]:snap-x [&_ol]:snap-mandatory [&_ol>li]:shrink-0 [&_ol>li]:snap-start"
             />
@@ -434,36 +436,44 @@ export function ProductionEpisodeRoomPage() {
           </div>
         ) : null}
 
-        <ProductionEpisodeReviewRoom
-          aggregate={aggregate}
-          episodeId={episode.episodeId}
-          isDemo={project.isDemo}
-          canEdit={project.access.edit}
-          roleLens={roleLens}
-          viewerAssignmentId={viewerAssignment?.id ?? null}
-          onApproveLane={approveLane}
-          compareProcesses={compareProcesses}
-          resolveCompareImageUrl={resolveCompareImageUrl}
-          previousEpisodePages={previousEpisodePages}
-          compareLoadState={compareLoadState}
-        />
+        {sampleLesson ? (
+          <SampleEpisodeBrief key={sampleLesson} episode={episode} plan={plan} compare={searchParams.get("roomView") === "compare"} />
+        ) : (
+          <ProductionEpisodeReviewRoom
+            aggregate={aggregate}
+            episodeId={episode.episodeId}
+            isDemo={project.isDemo}
+            canEdit={project.access.edit}
+            roleLens={roleLens}
+            viewerAssignmentId={viewerAssignment?.id ?? null}
+            onApproveLane={approveLane}
+            compareProcesses={compareProcesses}
+            resolveCompareImageUrl={resolveCompareImageUrl}
+            previousEpisodePages={previousEpisodePages}
+            compareLoadState={compareLoadState}
+          />
+        )}
 
-        <ProductionEpisodeQcChecklist aggregate={aggregate} episodeId={episode.episodeId} />
+        <div id="production-episode-qc" tabIndex={-1} className="scroll-mt-24">
+          <ProductionEpisodeQcChecklist aggregate={aggregate} episodeId={episode.episodeId} />
+        </div>
 
-        <EpisodeCorrectionExample
-          key={episode.episodeId}
-          layer={redlineLayer}
-          gate={handoffGate}
-          onLayer={selectRedlineLayer}
-          onGate={selectHandoffGate}
-          initiallyOpen={searchParams.has("redline") || searchParams.has("gate")}
-        />
+        {!sampleLesson && (
+          <EpisodeCorrectionExample
+            key={episode.episodeId}
+            layer={redlineLayer}
+            gate={handoffGate}
+            onLayer={selectRedlineLayer}
+            onGate={selectHandoffGate}
+            initiallyOpen={searchParams.has("redline") || searchParams.has("gate")}
+          />
+        )}
 
         <section className="rounded-2xl border border-line bg-card p-4" aria-label={bt("이 회차의 협업 알림", "Collaboration alerts for this episode")}>
           <ProductionCollabInboxSection aggregate={aggregate} actorId={actorId} episodeId={episode.episodeId} />
         </section>
 
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div id="production-episode-questions" tabIndex={-1} className="grid scroll-mt-24 gap-4 xl:grid-cols-3">
           <ProductionSectionCard
             title={bt("질문·결정", "Questions & decisions")}
             description={bt("장면과 컷에 붙은 협업 질문이에요. 진행을 막는 질문은 답이 기록될 때까지 다음 공정을 잠가요.", "Questions pinned to scenes and cuts. Blocking questions lock the next step until answered.")}

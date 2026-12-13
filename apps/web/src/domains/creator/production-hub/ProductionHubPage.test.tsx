@@ -42,6 +42,7 @@ describe("webtoon production collaboration UI", () => {
     expect(within(week).getByRole("button", { name: /12화/u }).getAttribute("aria-pressed")).toBe("true");
     for (const [number, title] of [[12, "돌아온 봉투"], [13, "보낸 적 없는 편지"], [11, "공개 전 점검"]] as const) {
       fireEvent.click(within(week).getByRole("button", { name: new RegExp(`^${number}화`, "u") }));
+      expect(await within(week).findByText(title)).toBeTruthy();
       expect(within(week).getByRole("status").textContent).toContain(title);
       const openEpisode = within(week).getByRole("link", { name: `${number}화 열기` });
       expect(openEpisode.getAttribute("href")).toBe(`/production/projects/sample-project/episodes/episode-${number}`);
@@ -49,14 +50,14 @@ describe("webtoon production collaboration UI", () => {
     // 생성형 히어로 그림과 장식 머리표("ToonStudio / 웹툰 제작 관리") 없이 제목이 첫 글이다.
     expect(document.querySelector('img[src*="workflow-20260928"]')).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).closest("header")?.textContent).not.toContain("ToonStudio");
-    expect(screen.getByRole("link", { name: /샘플 프로젝트로 체험하기/u }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: /예시 작품 둘러보기/u }).getAttribute("href"))
       .toBe("/production/projects/sample-project/overview");
-    const primary = screen.getByRole("link", { name: /샘플 프로젝트로 체험하기/u });
+    const primary = screen.getByRole("link", { name: /예시 작품 둘러보기/u });
     const hero = primary.closest("header");
     expect(hero).not.toBeNull();
     expect(within(hero as HTMLElement).getAllByRole("link")[0]).toBe(primary);
     expect(within(hero as HTMLElement).queryByRole("link", { name: "사람·권한" })).toBeNull();
-    expect(screen.getByText(/바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요/u)).toBeTruthy();
+    expect(screen.getByText(/연습한 내용은 새로고침하면 사라져요/u)).toBeTruthy();
     // 샘플은 샘플이라고 표시하고, 근거 없는 숫자 대신 실제로 따라갈 흐름을 보여 준다.
     expect(screen.getAllByText("예시 데이터").length).toBeGreaterThan(0);
     const flow = screen.getByRole("heading", { name: "어떤 작업을 해 볼까요?" }).closest("section");
@@ -112,7 +113,7 @@ describe("webtoon production collaboration UI", () => {
     const notice = screen.getByTestId("production-guest-create-notice");
     expect(notice.textContent).toContain("로그인이 필요해요");
     expect(within(notice).getByRole("button", { name: "로그인하기" })).toBeTruthy();
-    expect(within(notice).getByRole("link", { name: "샘플로 먼저 체험하기" }).getAttribute("href"))
+    expect(within(notice).getByRole("link", { name: "예시 작품 먼저 보기" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/overview");
   });
 
