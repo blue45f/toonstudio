@@ -409,7 +409,8 @@ describe("Studio BG3D professional workspace layout", () => {
 
     // 4. 연출·조명 도구 드로어(180도 리버스샷, 포즈 전이, 손그림 LT, 광원 스위치보드)
     fireEvent.click(screen.getByTestId("studio-bg3d-pro-staging-btn"));
-    const drawer = await screen.findByTestId("studio-bg3d-pro-staging-drawer");
+    // 연출 도구를 처음 여는 시점에 지연 로드되는 모듈이 준비될 때까지 기다린다.
+    const drawer = await screen.findByTestId("studio-bg3d-pro-staging-drawer", {}, { timeout: 5_000 });
     expect(drawer).toBeTruthy();
 
     fireEvent.click(within(drawer).getByTestId("bg3d-pro-shot-shot-ots-b-to-a"));
