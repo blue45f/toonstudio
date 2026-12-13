@@ -143,7 +143,7 @@ export function StudioGenerativePage() {
   const mediaScope = JSON.stringify([mediaProject.ownerId, mediaProject.projectId, authGeneration]);
   const image = preparedImage?.scope === mediaScope ? preparedImage : null;
   const { manuscriptVisibility, onPublicationChange } = useCreditManuscriptVisibility(
-    workspace === "media" && !imageReading ? { mediaScope, kind, imageRevision: image?.revision, glb, prompt, negative } : null,
+    workspace === "media" && !imageReading ? { mediaScope, kind, aspect, frames, strength, imageRevision: image?.revision, glb, prompt, negative } : null,
   );
   const [motionPreparation, setMotionPreparation] = useState<(MotionWorkflowRequest & { readonly ownerId: string; readonly projectId: string; readonly scope: string }) | undefined>();
   const currentMotionPreparation = motionPreparation?.scope === mediaScope ? motionPreparation : undefined;

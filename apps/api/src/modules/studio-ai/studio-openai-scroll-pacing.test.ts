@@ -164,8 +164,8 @@ describe("스크롤 호흡 감사 응답 계약", () => {
       choices: [{ message: { content: JSON.stringify(data) } }], usage: { total_tokens: 32 },
     }));
     const response = await new StudioOpenAiCreativeAssistService().assistWithZeroBillCascade("user:free-scroll", {
-      mode, inputText: "[1컷] 바이올린 현이 끊긴다.\n[2컷] 수리를 마친 악기를 돌려준다.",
-    }, { env: { STUDIO_AI_FREE_GITHUB_MODELS_API_KEY: "test-placeholder", STUDIO_AI_FREE_GITHUB_MODELS_CONFIRMED: "true", STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true" }, fetchImpl });
+      mode, dataClass: "public", inputText: "[1컷] 바이올린 현이 끊긴다.\n[2컷] 수리를 마친 악기를 돌려준다.",
+    }, { env: { STUDIO_AI_FREE_GROQ_API_KEY: "fixture-groq", STUDIO_AI_FREE_GROQ_CONFIRMED: "true" }, fetchImpl });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(response).toMatchObject({
       providerTier: "cloud-free", result: { mode, data: { cliffhangerScore: null, beatPacing: data.beatPacing } },

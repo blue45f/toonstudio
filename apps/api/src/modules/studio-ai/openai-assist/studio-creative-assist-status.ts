@@ -1,25 +1,12 @@
-import { HttpException } from "@nestjs/common";
-
-import {
-  ClaudeCreativeAssistBudgetGuard,
-  resolveClaudeCreativeAssistModel,
-  tryClaudeCreativeAssist,
-} from "./studio-claude-creative-assist";
+import { resolveClaudeCreativeAssistModel } from "./studio-claude-creative-assist";
 import { resolveStudioAiPremiumConfig } from "../studio-ai-premium-config";
 import {
   DEFAULT_OPENAI_MODEL,
   resolveStudioOpenAiCreativeConfig,
   type EnvLike,
 } from "./studio-openai-guardrails";
-import {
-  MODE_JSON_SCHEMAS,
-  STUDIO_OPENAI_MODE_DESCRIPTORS,
-} from "./studio-openai-prompt-catalog";
+import { STUDIO_OPENAI_MODE_DESCRIPTORS } from "./studio-openai-prompt-catalog";
 import type { ZeroBillFreeQuotaStatusReport } from "../studio-free-ai-zero-bill-router";
-import type {
-  OpenAiAssistStructuredResult,
-  StudioOpenAiAssistMode,
-} from "../studio-openai-creative-assist.dto";
 
 export function buildStudioCreativeAssistStatus(
   env: EnvLike,
@@ -68,69 +55,5 @@ export function buildStudioCreativeAssistStatus(
         : config.configured
           ? "서버 로컬 환경변수(OPENAI_API_KEY)가 설정되어 있어요. 응답 저장 비활성화(store: false)로 요청하며, 계정 잔액과 자동 충전 설정은 별도로 확인해야 해요."
           : "현재 서버 로컬 환경변수에 ANTHROPIC_API_KEY 또는 OPENAI_API_KEY가 설정되어 있지 않아요. 키 없이도 기획·편집·내보내기와 로컬 창작 코치는 그대로 작동해요.",
-  };
-}
-
-export interface ClaudePrimaryAssistAttemptInput {
-  readonly actorIdentifier: string;
-  readonly mode: StudioOpenAiAssistMode;
-  readonly systemInstruction: string;
-  readonly userPrompt: string;
-  readonly maxOutputTokens: number;
-  readonly piiRedactedCount: number;
-  readonly dailyLimit: number;
-  readonly quota: { readonly remainingDaily: number; readonly release: () => void };
-  readonly parse: (raw: string) => OpenAiAssistStructuredResult;
-  readonly env: EnvLike;
-  readonly fetchImpl?: typeof fetch;
-  readonly signal?: AbortSignal;
-  readonly nowMs?: number;
-  readonly budgetGuard: ClaudeCreativeAssistBudgetGuard;
-}
-
-export async function runClaudePrimaryAssistAttempt(input: ClaudePrimaryAssistAttemptInput) {
-  const claudeResult = await tryClaudeCreativeAssist(
-    {
-      actorIdentifier: input.actorIdentifier,
-      systemInstruction: input.systemInstruction,
-      userPrompt: input.userPrompt,
-      schemaSpec: MODE_JSON_SCHEMAS[input.mode],
-      maxOutputTokens: input.maxOutputTokens,
-      parse: input.parse,
-    },
-    {
-      env: input.env,
-      fetchImpl: input.fetchImpl,
-      signal: input.signal,
-      nowMs: input.nowMs,
-      budgetGuard: input.budgetGuard,
-    },
-  );
-  if (!claudeResult.ok && claudeResult.aborted) {
-    input.quota.release();
-    throw new HttpException(
-      { code: "CLIENT_ABORTED", message: "요청이 취소되었어요." },
-      499,
-    );
-  }
-  if (!claudeResult.ok) return null;
-  return {
-    provider: claudeResult.provider,
-    providerTier: "cloud-free" as const,
-    providerBilledUsd: null,
-    model: claudeResult.model,
-    result: claudeResult.structured,
-    costGuaranteedZeroUsd: 0 as const,
-    paidBillingBlocked: true as const,
-    privacy: {
-      storeData: false as const,
-      piiRedactedCount: input.piiRedactedCount,
-    },
-    quota: {
-      remainingDaily: input.quota.remainingDaily,
-      dailyLimit: input.dailyLimit,
-    },
-    usage: claudeResult.usage,
-    attempts: [],
   };
 }

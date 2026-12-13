@@ -1,3 +1,4 @@
+import { containsSensitiveAiText } from "@toonstudio/contracts/studio-ai-transmission-policy";
 import { buildLocalWorkflowMacro } from "@toonstudio/contracts/studio-assist-local-macro";
 import { buildLocalDialogueLayout, buildLocalScriptCuts } from "@toonstudio/contracts/studio-assist-local-script";
 import { MODE_OUTPUT_SCHEMAS, validateAssistModeStructuredOutput } from "@toonstudio/contracts/studio-openai-assist-result";
@@ -222,6 +223,7 @@ export interface FreeAiSafetyGaugeSummary {
 
 export interface FreeAiZeroBillAssistInput {
   readonly mode: FreeAiZeroBillModeId;
+  readonly manuscriptVisibility?: "unpublished" | "published";
   readonly inputText: string;
   readonly projectTitle?: string;
   readonly genreOrTone?: string;
@@ -671,6 +673,9 @@ export async function runFreeAiZeroBillAssist(
   } = {},
 ): Promise<FreeAiZeroBillAssistResponse> {
   const masked = maskAssistInput(input);
+  if ([masked.inputText, masked.projectTitle, masked.genreOrTone].some(containsSensitiveAiText)) {
+    throw new Error("원고와 작품 정보에서 개인정보와 인증정보를 지운 뒤 다시 시도해 주세요.");
+  }
   if (masked.inputText.length < 2) {
     return buildLocalZeroCostAssistResult(
       { ...input, inputText: "장면 초안" },
@@ -709,6 +714,7 @@ export async function runFreeAiZeroBillAssist(
           ...(masked.projectTitle ? { projectTitle: masked.projectTitle.slice(0, 120) } : {}),
           ...(masked.genreOrTone ? { genreOrTone: masked.genreOrTone.slice(0, 80) } : {}),
           ...(input.targetPlatform ? { targetPlatform: input.targetPlatform } : {}),
+          dataClass: input.manuscriptVisibility === "published" && masked.redactedCount === 0 ? "public" : "unknown",
           allowZeroBillCascade: true,
         }),
         signal: options.signal,

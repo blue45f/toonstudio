@@ -134,12 +134,12 @@ export class StudioFreeAiZeroBillRouter {
   getFreeQuotaStatus(
     env: EnvLike = process.env,
     nowMs = Date.now(),
-    consent: StudioAiTransmissionConsent = {},
+    consent: StudioAiTransmissionConsent & Pick<ZeroBillCascadeRequest, "allowTrainingProviders"> = {},
   ): ZeroBillFreeQuotaStatusReport {
     const cutoff = parseSafetyCutoffRatio(env);
     const today = utcDayString(nowMs);
     const nextResetUtcIso = new Date(nextUtcMidnightMs(nowMs)).toISOString();
-    const allowTraining = zeroBillTrainingProvidersAllowed(env);
+    const allowTraining = zeroBillTrainingProvidersAllowed(env, consent.allowTrainingProviders);
     const resolved = resolveZeroBillFreeProviders(env);
 
     const providers: ZeroBillProviderQuotaStatus[] = resolved.map((spec) => {

@@ -27,6 +27,7 @@ import {
 } from "@/shared/ai/free-ai-zero-bill-cascade";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -79,6 +80,7 @@ export function StudioFreeAiAssistWorkbench({
   fetchImpl,
 }: StudioFreeAiAssistWorkbenchProps) {
   const bt = useBilingual("studio.freeAiWorkbench");
+  const authGeneration = useApp((state) => state.authGeneration);
   const [quota, setQuota] = useState<FreeAiQuotaStatusSnapshot>(() =>
     createOfflineZeroBillQuotaSnapshot(),
   );
@@ -156,6 +158,17 @@ export function StudioFreeAiAssistWorkbench({
     return resolveProjectStoryBibleContext(window.localStorage, projectId, inputText);
   }, [projectId, inputText]);
 
+  const promptToSend = projectId && autoContextEnabled && storyBibleContext.matchedItems.length > 0
+    ? composePromptWithStoryBible(inputText, storyBibleContext.matchedItems, WORKBENCH_INPUT_MAX_LENGTH)
+    : inputText;
+  // 화면에서 확인한 원고와 실제로 첨부되는 문맥이 모두 일치할 때만 외부 처리를 허용한다.
+  const publicationScope = JSON.stringify([
+    authGeneration, projectId, projectTitle, selectedMode, autoContextEnabled, inputText, promptToSend,
+  ]);
+  const [confirmedScope, setConfirmedScope] = useState<string | null>(null);
+  const published = confirmedScope === publicationScope;
+  if (confirmedScope !== null && !published) setConfirmedScope(null);
+
   const updateMode = (mode: FreeAiZeroBillModeId, changes: Partial<ModeWorkspace>) => {
     setWorkspaces((previous) => ({ ...previous, [mode]: { ...previous[mode], ...changes } }));
   };
@@ -166,14 +179,11 @@ export function StudioFreeAiAssistWorkbench({
     if (jobs.has(mode)) return;
     const controller = new AbortController();
     jobs.set(mode, controller);
-    const promptToSend = projectId && autoContextEnabled && storyBibleContext.matchedItems.length > 0
-      ? composePromptWithStoryBible(inputText, storyBibleContext.matchedItems, WORKBENCH_INPUT_MAX_LENGTH)
-      : inputText;
     updateMode(mode, { running: true, statusMessage: null });
     setProjectApplyNotice(null);
     try {
       const response = await runFreeAiZeroBillAssist(
-        { mode, inputText: promptToSend, projectTitle },
+        { mode, inputText: promptToSend, projectTitle, manuscriptVisibility: published ? "published" : "unpublished" },
         { fetchImpl, signal: controller.signal },
       );
       if (jobs.get(mode) === controller) {
@@ -473,6 +483,18 @@ export function StudioFreeAiAssistWorkbench({
             onChange={(draft) => updateMode("export-preflight-coach", { draft })}
           />
         )}
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs leading-5 text-fg [word-break:keep-all]">
+          <input
+            type="checkbox"
+            className="size-5 shrink-0 accent-accent"
+            checked={published}
+            onChange={(event) => setConfirmedScope(event.currentTarget.checked ? publicationScope : null)}
+          />
+          {bt(
+            "원고·작품명·첨부 설정이 모두 공개됐으며 Cloudflare 또는 Groq로 전송해도 됩니다. 선택하지 않으면 툰스튜디오 서버에서 처리해요.",
+            "I confirm the draft, title and attached notes are public and may be sent to Cloudflare or Groq. Leave unchecked to use ToonStudio’s server only.",
+          )}
+        </label>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
