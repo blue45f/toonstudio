@@ -21,6 +21,7 @@ import {
 import "../ai/studio-free-image-layer-edit-i18n";
 import { requestStudioShadingAssistOpen, studioShadingAssistRouteNoticeKey } from "../shading/studio-shading-assist-open-request";
 import "../shading/studio-shading-depth-i18n";
+import { setStudioDocument3dTool, studioDocumentWorkspaceToLegacySurface } from "../studio-document-workspace";
 import { studioModeHandoffsFor, executeStudioModeHandoff } from "../studio-mode-handoff";
 import { studioProjectFormatProfile } from "../studio-project-format-catalog";
 import type { StudioWorkspaceMode } from "../studio-project-definition";
@@ -290,9 +291,14 @@ export function StudioModeExperienceBoundary({
   }, [documentId, projectId, revision]);
 
   function switchWorkspace(nextWorkspace: StudioDocumentWorkspace) {
+    if (workspace === nextWorkspace) return;
     const search = new URLSearchParams(location.search);
     search.set("workspace", nextWorkspace);
-    navigate(`${location.pathname}?${search.toString()}`, { replace: false });
+    setStudioDocument3dTool(search, studioDocumentWorkspaceToLegacySurface(nextWorkspace, search));
+    navigate(
+      { pathname: location.pathname, search: search.toString(), hash: location.hash },
+      { state: location.state },
+    );
   }
 
   if (!context) return <>{children}</>;
@@ -321,7 +327,7 @@ export function StudioModeExperienceBoundary({
         data-studio-mode-experience="true"
       >
         <summary
-          className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full border border-line-strong bg-card/95 px-3 py-2 text-xs font-bold text-fg shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+          className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-line-strong bg-card/95 px-3 py-2 text-xs font-bold text-fg shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           aria-label={locale === "ko" ? `${experienceLabel} 제작 모드 열기` : `Open ${experienceLabel} production mode`}
         >
           <span className="grid size-6 place-items-center rounded-full bg-accent-soft text-accent">
@@ -368,7 +374,7 @@ export function StudioModeExperienceBoundary({
                     aria-pressed={workspace === item}
                     onClick={() => switchWorkspace(item)}
                     className={cn(
-                      "min-h-8 rounded-full border px-2.5 text-xs font-bold",
+                      "min-h-11 rounded border px-2.5 text-xs font-bold",
                       workspace === item
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -406,7 +412,7 @@ export function StudioModeExperienceBoundary({
                         ? (locale === "ko" ? "이 작업에 맞는 AI 도구를 열었어요." : "Opened the AI tool for this task.")
                         : (locale === "ko" ? "AI 메뉴에서 해당 작업을 이어서 선택하세요." : "Continue from the AI menu and choose the matching action."));
                     }}
-                    className="min-h-8 rounded-full border border-line bg-panel px-2.5 text-xs font-bold text-fg-2 hover:border-accent/45 hover:bg-accent-soft/50"
+                    className="min-h-11 rounded border border-line bg-panel px-2.5 text-xs font-bold text-fg-2 hover:border-accent/45 hover:bg-accent-soft/50"
                   >
                     <Compass size={10} className="mr-1 inline text-accent" aria-hidden="true" />
                     {(AI_ACTION_LABELS[actionId] ?? { ko: actionId, en: actionId })[locale]}
@@ -460,7 +466,7 @@ export function StudioModeExperienceBoundary({
                           setNotice(error instanceof Error ? error.message : (locale === "ko" ? "이어 만들기를 시작하지 못했어요." : "Could not continue production."));
                         }
                       }}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-accent/35 bg-accent-soft/40 px-3 text-xs font-bold text-fg hover:bg-accent-soft"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded border border-accent/35 bg-accent-soft/40 px-3 text-xs font-bold text-fg hover:bg-accent-soft"
                     >
                       {handoff.label[locale]}
                       <ArrowRight size={12} aria-hidden="true" />

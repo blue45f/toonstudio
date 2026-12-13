@@ -1,11 +1,14 @@
-import { ArrowRight, BookOpen, Brush, ClipboardCheck, FileOutput, PanelsTopLeft, Workflow, type LucideIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { useAtelierMotion } from "@/shared/components/site-experience/use-atelier-motion";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
 import { IntroPrimaryLink, IntroSecondaryLink, IntroSectionHeading } from "./public/intro-primitives";
 import { StudioIntroProof } from "./studio-intro-proof/StudioIntroProof";
+import { StudioFlowPanel, type StudioFlowScene } from "./StudioFlowPanel";
+import "./studio-episode-strip.css";
 
 const SCOPE = "domains.marketing.StudioIntroNarrative";
 
@@ -16,8 +19,7 @@ interface NarrativeCopy {
 }
 
 interface FlowStep {
-  readonly id: string;
-  readonly icon: LucideIcon;
+  readonly id: StudioFlowScene;
   readonly href: string;
   readonly ko: NarrativeCopy;
   readonly en: NarrativeCopy;
@@ -25,34 +27,34 @@ interface FlowStep {
 
 const FLOW_STEPS: readonly FlowStep[] = [
   {
-    id: "plan", icon: BookOpen, href: "/story-lab",
-    ko: { title: "기획·대본", body: "세계관과 인물, 회차별 대본을 한 프로젝트에 모아 둬요.", action: "기획 시작" },
-    en: { title: "Plan and script", body: "Keep your world, characters, seasons, and episode scripts in one project.", action: "Start planning" },
+    id: "plan", href: "/story-lab",
+    ko: { title: "기획·대본", body: "마감 직전, 갈매기가 작가의 원고를 물고 달아나요.", action: "이야기 구상하기" },
+    en: { title: "Plan and script", body: "Just before the deadline, a gull steals the artist’s page.", action: "Plan a story" },
   },
   {
-    id: "storyboard", icon: PanelsTopLeft, href: "/studio/new",
-    ko: { title: "콘티·컷 구성", body: "대본을 컷으로 나누고 세로 스크롤 호흡에 맞춰 배치해요.", action: "콘티 만들기" },
-    en: { title: "Storyboard and panels", body: "Break the script into panels and pace them for vertical scroll.", action: "Create a storyboard" },
+    id: "storyboard", href: "/create?intent=my-story",
+    ko: { title: "콘티", body: "달리는 발, 놀란 눈, 날아가는 원고를 세 컷으로 나눠요.", action: "콘티 시작하기" },
+    en: { title: "Storyboard", body: "Three panels. Running feet, startled eyes, a page in flight.", action: "Start a storyboard" },
   },
   {
-    id: "create", icon: Brush, href: "/studio",
-    ko: { title: "2D·3D 제작", body: "선화와 채색, 식자부터 3D 포즈와 카메라 구도까지 한 작업대에서 그려요.", action: "작업실 열기" },
-    en: { title: "Create in 2D and 3D", body: "Draw line art, color, and lettering alongside 3D poses and camera framing.", action: "Open the studio" },
+    id: "create", href: "/studio",
+    ko: { title: "작화", body: "항구의 구도를 잡고 하늘을 가로지르는 갈매기를 그려요.", action: "내 작업 열기" },
+    en: { title: "Draw", body: "Frame the harbor and draw the gull gliding across the sky.", action: "Open my work" },
   },
   {
-    id: "collaborate", icon: Workflow, href: "/production",
-    ko: { title: "일정·협업", body: "담당자와 마감, 수정 인계를 실제 원고 파일에 바로 묶어 둬요.", action: "제작 흐름 보기" },
-    en: { title: "Schedule and collaborate", body: "Tie owners, deadlines, and handoffs directly to the live manuscript files.", action: "Open production" },
+    id: "review", href: "/production/projects/sample-project/review",
+    ko: { title: "팀 검수", body: "‘원고가 더 잘 보이게.’ 마지막 컷에 표시를 남겨요.", action: "검수 예시 보기" },
+    en: { title: "Team review", body: "Mark the last panel with a note. “Make the page easier to see.”", action: "Try sample review" },
   },
   {
-    id: "review", icon: ClipboardCheck, href: "/production/projects/sample-project/review",
-    ko: { title: "검토·승인", body: "검수본 위에 바로 피드백을 남기고 수정본과 최종 승인본을 구분해요.", action: "샘플 검토 체험" },
-    en: { title: "Review and approve", body: "Leave pinned notes on a review build and keep revisions separate from approved cuts.", action: "Try sample review" },
+    id: "publish", href: "/studio/publish",
+    ko: { title: "내보내기", body: "휴대폰 화면에서 원고가 잘 보이면 파일로 저장해요.", action: "검수·내보내기 열기" },
+    en: { title: "Export", body: "Check the last panel on a phone, then save the episode as a file.", action: "Review and export" },
   },
   {
-    id: "publish", icon: FileOutput, href: "/studio/publish",
-    ko: { title: "연재·배포", body: "플랫폼 규격과 소재 권리를 점검한 뒤 모바일 화면으로 마지막 확인을 해요.", action: "연재 준비" },
-    en: { title: "Publish and deliver", body: "Verify platform specs and asset rights, then check mobile legibility before release.", action: "Prepare to publish" },
+    id: "collaborate", href: "/production",
+    ko: { title: "다음 화", body: "이번 화 검수를 마쳤어요. 다음 화 마감은 금요일이에요.", action: "연재 관리 열기" },
+    en: { title: "Next episode", body: "This episode has passed review. The next one is due Friday.", action: "Manage series" },
   },
 ];
 
@@ -92,27 +94,40 @@ export function StudioIntroHeroStage({
 /** 제작 흐름 6단계. 단계마다 할 일 한 줄과 여는 화면 하나. 순서는 목록(ol)이 말한다. */
 export function StudioIntroFlow() {
   const bi = useBilingualLocalizer(SCOPE);
+  const { motionAllowed, saveData } = useAtelierMotion({ honorDefaultCalm: false });
   return (
     <section id="creator-flow" className="cf-shell mt-14 sm:mt-20" aria-labelledby="creator-process-title">
       <IntroSectionHeading
         id="creator-process-title"
-        title={bi("앞 단계의 작업이 다음 단계로 바로 넘어가요.", "Each stage hands off directly to the next.")}
-        body={bi("프로젝트 하나에 지금 할 일과 다음 단계가 이어져 있어요.", "One project keeps your current task and the next stage lined up.")}
+        title={bi("갈매기가 훔친 원고", "The Gull and the Missing Page")}
+        body={bi("한 줄짜리 이야기가 연재작이 되는 과정을 여섯 컷으로 따라가 보세요.", "Follow one idea through six panels, from a single line to an ongoing series.")}
       />
-      <ol className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {FLOW_STEPS.map((step) => {
-          const Icon = step.icon;
+      <ol className="studio-strip" data-motion-enabled={motionAllowed && !saveData}>
+        {FLOW_STEPS.map((step, index) => {
           const copy = bi(step.ko, step.en);
+          const id = `creator-step-${step.id}`;
           return (
-            <li key={step.id} className="grid min-w-0 gap-3 rounded-xl border border-line bg-card p-4">
-              <div className="flex items-center gap-2">
-                <Icon size={17} className="text-fg-2" aria-hidden="true" />
-                <h3 className="min-w-0 break-keep text-base font-bold text-fg">{copy.title}</h3>
-              </div>
-              <p className="break-keep text-sm leading-6 text-fg-2">{copy.body}</p>
-              <Link href={step.href} className="mt-auto inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-fg-2 hover:text-fg hover:underline">
-                {copy.action}
-                <ArrowRight size={14} aria-hidden="true" />
+            <li key={step.id} data-step={step.id}>
+              <Link
+                href={step.href}
+                prefetch={false}
+                className="studio-strip__link"
+                aria-labelledby={`${id}-title ${id}-action`}
+                aria-describedby={`${id}-story`}
+              >
+                <div className="studio-strip__art">
+                  <StudioFlowPanel scene={step.id} />
+                </div>
+                <div className="studio-strip__words">
+                  <h3 id={`${id}-title`}>
+                    <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                    {copy.title}
+                  </h3>
+                  <p id={`${id}-story`}>{copy.body}</p>
+                  <span id={`${id}-action`} className="studio-strip__action">
+                    {copy.action}<ArrowRight size={16} aria-hidden="true" />
+                  </span>
+                </div>
               </Link>
             </li>
           );
@@ -129,8 +144,8 @@ export function StudioIntroBridge() {
     <section id="creator-bridge" className="cf-shell mt-14 sm:mt-20" aria-labelledby="creator-bridge-title">
       <IntroSectionHeading
         id="creator-bridge-title"
-        title={bi("2D 원고와 3D 장면, 팀 검수까지 한 작품 안에서.", "2D pages, 3D sets, and review under one work.")}
-        body={bi("프로그램마다 파일을 내보내고 다시 열지 않아도 돼요. 같은 회차와 컷 위에서 작업을 이어 가요.", "No exporting and re-importing across apps. Keep working on the same episode and panels.")}
+        title={bi("원고를 펼치면 무엇이 보일까요?", "What’s on the drawing desk?")}
+        body={bi("작업실 그림에서 번호를 고르면 그 도구로 이동해요.", "Choose a number on the studio illustration to open the tool.")}
       />
       <div className="mt-6">
         <StudioIntroProof />
@@ -149,13 +164,13 @@ export function StudioIntroClosing() {
     <section className="cf-shell mt-14 sm:mt-20" aria-labelledby="creator-closing-title">
       <div className="rounded-2xl border border-line bg-panel px-6 py-10 sm:px-10 sm:py-12">
         <h2 id="creator-closing-title" tabIndex={-1} className="max-w-3xl text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-          {bi("작품을 시작할 때부터 독자에게 공개할 때까지.", "From the moment a work begins to the moment readers see it.")}
+          {bi("당신의 첫 컷은 어떤 장면인가요?", "What happens in your first panel?")}
         </h2>
         <p className="mt-3 max-w-[38rem] break-keep text-base leading-7 text-fg-2">
-          {bi("대본, 2D 작화, 3D 배경, 팀 검수, 연재 내보내기까지 프로젝트 하나에서 마무리해요.", "Finish scripts, 2D art, 3D sets, team review and episode export inside one project.")}
+          {bi("빈 원고에 그림을 그리거나 한 줄짜리 이야기로 콘티를 시작해 보세요.", "Start drawing on a blank page or turn one line of dialogue into a storyboard.")}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <IntroPrimaryLink href="/studio/new">{bi("새 작품 시작하기", "Start a new work")}</IntroPrimaryLink>
+          <IntroPrimaryLink href="/create">{bi("새 작품 시작하기", "Start a new work")}</IntroPrimaryLink>
           <IntroSecondaryLink href="/production/projects/sample-project/overview">{bi("샘플 제작 흐름 보기", "See a sample workflow")}</IntroSecondaryLink>
         </div>
       </div>

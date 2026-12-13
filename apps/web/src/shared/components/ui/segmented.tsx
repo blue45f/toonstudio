@@ -3,7 +3,7 @@ import { useId, useRef } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
-import { UNDERLINE_TAB_LIST_CLASS, underlineTabTriggerClass } from "./segmented-underline-style";
+import { UNDERLINE_INK_CLASS, UNDERLINE_TAB_LIST_CLASS, underlineTabTriggerClass } from "./segmented-underline-style";
 import { useUnderlineTrack } from "./segmented-underline-track";
 import "./segmented-underline.css";
 
@@ -106,7 +106,6 @@ export function Segmented<T extends string>({
   );
 }
 
-const UNDERLINE_INK_CLASS = "pointer-events-none absolute inset-x-2 bottom-0 h-0.5 rounded-xs bg-accent";
 const UNDERLINE_INK_TRANSITION = { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const };
 
 /** 현재 탭 아래 2px 강조선. 같은 줄 안에서 옮겨 갈 때만 미끄러지고, 모션 감소에서는 그 자리에 그린다. */

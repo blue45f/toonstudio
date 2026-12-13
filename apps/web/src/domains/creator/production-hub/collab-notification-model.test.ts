@@ -98,6 +98,9 @@ describe("collab-notification-model", () => {
     expect(filterCollabInbox(items, "mention")).toHaveLength(1);
     const read = markCollabInboxRead(items, "collab-notif:m");
     expect(filterCollabInbox(read, "unread")).toHaveLength(1);
+    const filtered = markAllCollabInboxRead(items, new Set(["collab-notif:r"]));
+    expect([...collabInboxReadIds(filtered)]).toEqual(["collab-notif:r"]);
+    expect(filterCollabInbox(filtered, "unread").map((item) => item.id)).toEqual(["collab-notif:m"]);
     expect(collabInboxReadIds(markAllCollabInboxRead(items)).size).toBe(2);
   });
 

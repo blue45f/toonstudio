@@ -35,7 +35,11 @@ afterEach(() => {
 describe("webtoon production collaboration UI", () => {
   it("leads first-time visitors into the sample flow without fake metrics", async () => {
     await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("웹툰 팀 제작 관리");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("연재 관리");
+    const week = screen.getByRole("figure", { name: /연재 예시/u });
+    expect(within(week).getByRole("status").textContent).toContain("금요일 마감");
+    fireEvent.click(within(week).getByRole("button", { name: /3화/u }));
+    expect(within(week).getByRole("status").textContent).toContain("다음 주");
     // 생성형 히어로 그림과 장식 머리표("ToonStudio / 웹툰 제작 관리") 없이 제목이 첫 글이다.
     expect(document.querySelector('img[src*="workflow-20260928"]')).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).closest("header")?.textContent).not.toContain("ToonStudio");
@@ -470,6 +474,44 @@ describe("webtoon production collaboration UI", () => {
     fireEvent.click(within(episode13).getByRole("button", { name: "표준 공정 구성" }));
     await waitFor(() => expect(screen.getByText("이 브라우저에 반영됨")).toBeTruthy());
     await waitFor(() => expect(within(screen.getByRole("article", { name: "13화 연재 운영" })).queryByText("표준 공정 8개 미등록")).toBeNull());
+  });
+
+  it("keeps unsaved deadlines when filtering and returns to the same episode from its room", async () => {
+    await renderProduction(
+      <MemoryRouter initialEntries={["/production/projects/sample-project/episodes?episodeView=all&episodeFocus=episode-12"]}>
+        <Routes>
+          <Route path="/production/projects/:projectId/episodes" element={<ProductionProjectPage surface="episodes" />} />
+          <Route path="/production/projects/:projectId/episodes/:episodeId" element={<ProductionEpisodeRoomPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const nav = () => {
+      const header = screen.getByRole("heading", { name: "연재·회차 운영실" }).closest("header");
+      if (!header) throw new Error("회차 선택 영역이 없습니다.");
+      return within(header);
+    };
+    fireEvent.change(screen.getByRole("combobox", { name: /내 역할/u }), { target: { value: "producer" } });
+    const deadline = "2026-10-02T18:00";
+    fireEvent.change(screen.getByLabelText("13화 게시 마감"), { target: { value: deadline } });
+    fireEvent.click(nav().getByRole("button", { name: /내 역할 기준/u }));
+    expect(screen.queryByLabelText("13화 게시 마감")).toBeNull();
+    fireEvent.click(nav().getByRole("button", { name: /전체/u }));
+    expect((screen.getByLabelText("13화 게시 마감") as HTMLInputElement).value).toBe(deadline);
+    fireEvent.change(nav().getByRole("combobox", { name: "회차 선택" }), { target: { value: "episode-13" } });
+    expect(nav().getByRole("link", { name: "원고" }).getAttribute("href"))
+      .toBe("/production/projects/sample-project/manuscripts?episode=episode-13");
+    expect(nav().getByRole("link", { name: "검수" }).getAttribute("href"))
+      .toBe("/production/projects/sample-project/review?episode=episode-13");
+    fireEvent.click(nav().getByRole("button", { name: "운영 상세" }));
+    expect(document.activeElement).toBe(screen.getByRole("article", { name: "13화 연재 운영" }));
+    fireEvent.click(nav().getByRole("link", { name: "회차 룸" }));
+    await settleProductionSurfaces();
+    const back = await screen.findByRole("link", { name: "회차 목록" });
+    expect(back.getAttribute("href")).toBe("/production/projects/sample-project/episodes?episodeFocus=episode-13&episodeView=all");
+    fireEvent.click(back);
+    await settleProductionSurfaces();
+    expect((nav().getByRole("combobox", { name: "회차 선택" }) as HTMLSelectElement).value).toBe("episode-13");
+    expect(nav().getByRole("button", { name: /전체/u }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("hides experimental division and plaza disclosures on overview and scopes them with sample badges to production/handoff", async () => {

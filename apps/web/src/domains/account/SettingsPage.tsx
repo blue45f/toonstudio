@@ -8,12 +8,13 @@ import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs
 
 // account·settings·userProfile 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./account-i18n";
+import "./settings-workspace.css";
 import { AccountMergeSettings } from "./AccountMergeSettings";
 import { ConnectedAccountsSettings } from "./ConnectedAccountsSettings";
 import { SettingsOverview } from "./SettingsOverview";
 import { SettingsAdvancedGroup } from "./SettingsAdvancedGroup";
 import { Choice, Row, SETTINGS_HASH_TABS, SETTINGS_TAB_PREFIX, SETTINGS_TABS, SavedToast, SettingsSearchAndRelatedPanel, useStateOnceHydrated } from "./SettingsPageSubSections";
-import { initialSettingsAdvancedOpen, saveSettingsAdvancedOpen, settingsAdvancedGroup, toggleSettingsAdvancedGroup } from "./settings-surface-tiers";
+import { initialSettingsAdvancedOpen, saveSettingsAdvancedOpen, settingsAdvancedGroup, settingsDeepLinkGroup, toggleSettingsAdvancedGroup } from "./settings-surface-tiers";
 import { DeleteAccountSection } from "./DeleteAccountSection";
 import { NextgenLabSettingsSection } from "./NextgenLabSettingsSection";
 import { LibraryBackupImport } from "./LibraryBackupImport";
@@ -67,7 +68,8 @@ export function SettingsPage() {
   const [searchesCleared, setSearchesCleared] = useState(false);
   const [dataReset, setDataReset] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const linkCopied = copyState === "copied";
   const linkCopiedTimer = useRef<number | undefined>(undefined);
   const t = useT();
   const { regionPreferences, regionStatus, regionMessage, retryRegionSync, changeRegionPreference } = useRegionSettingsSync({ lang, setLang, userId });
@@ -96,44 +98,35 @@ export function SettingsPage() {
   const { value: activeTab, select: selectTab, isMounted } = useSiteTabs({ ids: SETTINGS_TABS, fallback: "display", param: "view", serializeFallback: true });
   const { openAnchor } = useSiteTabAnchors(SETTINGS_HASH_TABS, activeTab, selectTab);
   const [showAll, setShowAll] = useState(false);
-  const [audioOpen, setAudioOpen] = useState(() => location.hash === "#settings-voice");
+  const [audioOpen, setAudioOpen] = useState(() => location.hash === "#settings-voice" || location.hash === "#settings-sound");
   const [engineOpen, setEngineOpen] = useState(() => location.hash === "#settings-wasm64");
+  const [focusAnchor, setFocusAnchor] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (location.hash === "#settings-voice") setAudioOpen(true);
-    if (location.hash === "#settings-wasm64") setEngineOpen(true);
-  }, [location.hash]);
+  const prepareAnchor = useCallback((anchor: string) => {
+    if (!SETTINGS_HASH_TABS[anchor]) return;
+    setShowAll(false);
+    if (anchor === "#settings-voice" || anchor === "#settings-sound") setAudioOpen(true);
+    if (anchor === "#settings-wasm64") setEngineOpen(true);
+    setFocusAnchor(anchor);
+  }, []);
 
-  const handleOpenAnchor = useCallback(
-    (anchor: string) => {
-      setShowAll(false);
-      if (anchor === "#settings-voice") setAudioOpen(true);
-      if (anchor === "#settings-wasm64") setEngineOpen(true);
-      openAnchor(anchor);
-      if (anchor === "#settings-voice" || anchor === "#settings-wasm64") {
-        requestAnimationFrame(() => {
-          document.getElementById(anchor.slice(1))?.scrollIntoView?.({ block: "start", behavior: "auto" });
-        });
-      }
-    },
-    [openAnchor],
-  );
+  const handleOpenAnchor = useCallback((anchor: string) => {
+    prepareAnchor(anchor);
+    openAnchor(anchor);
+  }, [openAnchor, prepareAnchor]);
 
   const copyCurrentSectionLink = useCallback(async () => {
     const shareUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
-    const writeText = navigator.clipboard?.writeText;
-    if (typeof writeText !== "function") {
-      setLinkCopied(false);
-      return;
-    }
+    window.clearTimeout(linkCopiedTimer.current);
     try {
-      await writeText.call(navigator.clipboard, shareUrl);
-      setLinkCopied(true);
-      window.clearTimeout(linkCopiedTimer.current);
-      linkCopiedTimer.current = window.setTimeout(() => setLinkCopied(false), 2200);
+      if (typeof navigator.clipboard?.writeText === "function") {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopyState("copied");
+      } else setCopyState("failed");
     } catch {
-      setLinkCopied(false);
+      setCopyState("failed");
     }
+    linkCopiedTimer.current = window.setTimeout(() => setCopyState("idle"), 3000);
   }, [location.hash, location.pathname, location.search]);
 
   const previousOverview = useRef(overview);
@@ -152,12 +145,28 @@ export function SettingsPage() {
     try {
       return initialSettingsAdvancedOpen(
         typeof window === "undefined" ? null : window.localStorage,
-        typeof window === "undefined" ? "" : window.location.hash,
+        location.hash,
       );
     } catch {
       return [];
     }
   });
+  useEffect(() => {
+    prepareAnchor(location.hash);
+    const group = settingsDeepLinkGroup(location.hash);
+    if (group) setAdvancedOpen((open) => open.includes(group) ? open : [...open, group]);
+  }, [location.hash, prepareAnchor]);
+
+  useEffect(() => {
+    if (!focusAnchor || overview || SETTINGS_HASH_TABS[focusAnchor] !== activeTab) return;
+    const target = document.getElementById(focusAnchor.slice(1));
+    if (!target || target.closest("[hidden]")) return;
+    // 대상 영역만 선택한다. 초기화·탈퇴·계정 연결 등 내부 동작은 사용자가 직접 시작해야 한다.
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    setFocusAnchor(null);
+  }, [activeTab, advancedOpen, audioOpen, engineOpen, focusAnchor, overview]);
+
   const displayAdvancedMeta = settingsAdvancedGroup("display-advanced");
   const dataAdvancedMeta = settingsAdvancedGroup("data-advanced");
   const accountAdvancedMeta = settingsAdvancedGroup("account-advanced");
@@ -272,27 +281,26 @@ export function SettingsPage() {
   };
 
   return (
-    <Container size="default" className="py-6 sm:py-14">
-      <div className="max-w-3xl">
+    <Container size="default" className="settings-workspace py-5 sm:py-8">
+      <div className="settings-workspace-heading">
       <SitePageHeader
         surface="plain"
-        className="mb-6"
+        className="settings-title"
         icon={Settings}
         title={t("settings.title")}
         titleId="settings-page-title"
         description={overview ? bi("바꾸려는 항목을 고르세요.", "Choose what you want to change.") : t("settings.subtitle")}
       />
 
-      {overview ? <SettingsOverview items={tabs} /> : null}
       <SettingsSearchAndRelatedPanel
         advancedOpen={advancedOpen}
         toggleAdvancedGroup={toggleAdvancedGroup}
         openAnchor={handleOpenAnchor}
       />
       </div>
-
+      {overview ? <SettingsOverview items={tabs} /> : null}
       <div hidden={overview}>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="settings-page-actions mb-4 flex flex-wrap items-center gap-2">
         <Link
           to={`${location.pathname}?${(() => { const next = new URLSearchParams(location.search); next.set("view", "overview"); return next.toString(); })()}`}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg [word-break:keep-all] motion-reduce:transition-none"
@@ -317,14 +325,35 @@ export function SettingsPage() {
           type="button"
           data-testid="settings-copy-section-link"
           onClick={copyCurrentSectionLink}
+          aria-live="polite"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card/70 px-4 text-sm font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg [word-break:keep-all] motion-reduce:transition-none"
         >
           {linkCopied ? <Check size={15} className="text-good" aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
           {linkCopied ? bi("탭 주소 복사됨", "Tab link copied") : bi("현재 탭 주소 복사", "Copy tab link")}
         </button>
+        {copyState === "failed" && (
+          <p role="status" className="settings-copy-error">
+            {bi("주소를 복사할 수 없어요. 브라우저 주소창에서 복사해 주세요.", "Copy failed. Copy the link from your address bar.")}
+          </p>
+        )}
       </div>
       {/* 직접 주소·검색·앵커가 선택한 설정 영역만 연다. 전체 보기를 켜면 다섯 영역을 한 화면에 모아 본다. */}
-      <div className="md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:items-start md:gap-5 lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="settings-page-body md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:items-start md:gap-5 lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-6"
+        onKeyDownCapture={(event) => {
+          if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+            !["ArrowDown", "ArrowUp"].includes(event.key) || !(event.target instanceof HTMLButtonElement)) return;
+          const buttonId = event.target.id;
+          const index = SETTINGS_TABS.findIndex((id) => `settings-tab-${id}` === buttonId);
+          if (index < 0) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const offset = event.key === "ArrowDown" ? 1 : -1;
+          const next = SETTINGS_TABS[(index + offset + SETTINGS_TABS.length) % SETTINGS_TABS.length];
+          if (!next) return;
+          selectNavTab(next);
+          document.getElementById(`settings-tab-${next}`)?.focus();
+        }}
+      >
       <SectionNav
         mode="tabs"
         className="mb-6 md:sticky md:top-[5.5rem] md:mb-0 md:flex md:flex-col md:gap-1 md:overflow-visible md:rounded-xl md:border md:border-line md:bg-panel md:p-2.5 lg:mb-0 [&_button]:md:min-h-11 [&_button]:md:w-full [&_button]:md:flex-row [&_button]:md:justify-start [&_button]:md:rounded-lg [&_button]:md:px-2.5 [&_button]:md:py-1.5 [&_button]:md:text-left"
@@ -334,16 +363,12 @@ export function SettingsPage() {
         label={bi("설정 영역", "Settings areas")}
         idPrefix={SETTINGS_TAB_PREFIX}
       />
-      <div className="min-w-0 max-w-3xl">
+      <div className="settings-panels min-w-0">
 
       <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="display" active={showAll || activeTab === "display"} mounted={showAll || isMounted("display")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
       <RevealOnScroll variant="fade">
       <div id="settings-display" className="scroll-mt-28">
         <section className="relative mb-5 overflow-hidden rounded-2xl bg-raised/55 p-5" aria-labelledby="appearance-heading">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--spectrum-pigment-draw)] via-[var(--spectrum-pigment-character)] to-[var(--spectrum-pigment-3d)] opacity-85"
-          />
           <h2 id="appearance-heading" className="mb-4 text-base font-semibold [word-break:keep-all]">
             {lang.startsWith("ko") ? "디자인 테마" : "Design themes"}
           </h2>
@@ -380,7 +405,9 @@ export function SettingsPage() {
         onToggle={() => setAudioOpen((prev) => !prev)}
       >
         <div className="space-y-4 py-3">
-          <StudioInteractionSfxSettingsSection />
+          <div id="settings-sound" className="scroll-mt-28">
+            <StudioInteractionSfxSettingsSection />
+          </div>
           <div id="settings-voice" className="scroll-mt-28">
             <VoiceGuideSettingsSection />
           </div>
@@ -577,7 +604,7 @@ export function SettingsPage() {
               open={advancedOpen.includes(dataAdvancedMeta.id)}
               onToggle={() => toggleAdvancedGroup(dataAdvancedMeta.id)}
             >
-              <section className="px-0" aria-label={bi(...dataAdvancedMeta.title)}>
+              <section id="settings-history" className="scroll-mt-28 px-0" aria-label={bi(...dataAdvancedMeta.title)}>
           <Row
             icon={Clock}
             title={t("settings.data.recent")}
@@ -716,7 +743,7 @@ export function SettingsPage() {
           </SettingsAdvancedGroup>
         ) : null}
         {/* 탈퇴는 프로필 편집(/me)에서 분리해 계정 목적지에 모은다. */}
-        <div className="mt-6">
+        <div id="settings-account-delete" className="mt-6 scroll-mt-28" role="group" aria-label={bi("계정 탈퇴 안내", "Account deletion information")}>
           <DeleteAccountSection
             userId={typeof userId === "string" && userId ? userId : null}
           />

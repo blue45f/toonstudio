@@ -1,19 +1,15 @@
 /* 제작 정문의 안내와 샘플 체험만 소유한다. 실제 프로젝트·원고·검수 화면은 바꾸지 않는다. */
 [data-creator-workflow="production-home"] .production-front-intro {
   padding: 20px;
-  border-radius: 18px;
-  border-color: var(--color-line);
-  background-color: var(--color-panel);
-  background-image: linear-gradient(
-    118deg,
-    color-mix(in oklch, var(--spectrum-pigment-collab, var(--color-cool, var(--color-accent))) 7%, transparent),
-    transparent 52%
-  );
-  box-shadow: inset 0 1.5px 0 var(--spectrum-pigment-collab, var(--color-cool, var(--color-accent)));
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--folio-rule);
+  background: var(--folio-paper);
+  box-shadow: none;
 }
 .production-front-intro > span[aria-hidden] { display: none; }
-[data-creator-workflow="production-home"] .production-front-intro > .grid { gap: 24px; margin-top: 0; }
-[data-creator-workflow="production-home"] .production-front-intro :is(h1, h2) { margin-top: 12px; font-size: clamp(1.75rem, 3.5vw, 2.75rem); line-height: 1.2; letter-spacing: -.035em; }
+[data-creator-workflow="production-home"] .production-front-intro > .grid { gap: clamp(2rem, 4.75vw, 4rem); margin-top: 0; grid-template-columns: minmax(0, 1fr); }
+[data-creator-workflow="production-home"] .production-front-intro :is(h1, h2) { margin-top: 12px; font-size: clamp(2.25rem, 4.5vw, 4.25rem); line-height: 1.12; letter-spacing: -.058em; font-weight: 820; }
 [data-creator-workflow="production-home"] .production-front-intro p { line-height: 1.65; }
 .production-front-actions { margin-top: 20px; }
 .production-front-actions > a { min-height: 48px; }
@@ -61,11 +57,12 @@
   }
 }
 @media (min-width: 1024px) {
-  [data-creator-workflow="production-home"] .production-front-intro { padding: 32px; }
+  [data-creator-workflow="production-home"] .production-front-intro { padding: 32px 0; }
+  [data-creator-workflow="production-home"] .production-front-intro > .grid { grid-template-columns: minmax(0, 1fr) minmax(0, .95fr); }
   .production-front-intro > .grid > div:last-child { padding-bottom: 0; }
 }
 @media (max-width: 639px) {
-  [data-creator-workflow="production-home"] .production-front-intro { padding: 16px; }
+  [data-creator-workflow="production-home"] .production-front-intro { padding: 16px 0; }
   .production-front-actions { display: grid; gap: 6px; }
   .production-front-actions > a:nth-child(2) { justify-self: start; padding-inline: 0; border-color: transparent; background: transparent; }
   .production-front-intro > .grid > div:last-child { padding-bottom: 0; }
@@ -94,4 +91,154 @@
     background: Canvas;
     color: Highlight;
   }
+}
+
+[data-creator-workflow="production-home"] .production-front-intro > .grid > div:first-child > p {
+  max-inline-size: 32em;
+  text-wrap: pretty;
+  word-break: keep-all;
+}
+[data-creator-workflow="production-home"] .production-front-intro :is(h1, h2)::after {
+  content: "";
+  display: inline-block;
+  block-size: .73em;
+  inline-size: .11em;
+  transform: skewX(-23deg);
+  background: var(--folio-signal);
+  margin-inline-start: .26em;
+}
+.production-series-list {
+  display: grid;
+  gap: 1rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23.5rem), 1fr));
+}
+.series-work {
+  container-type: inline-size;
+  min-inline-size: 0;
+  border-block-start: 2px solid var(--folio-ink);
+  padding-block: .35rem;
+  font-family: var(--folio-face);
+  font-variant-numeric: tabular-nums;
+  background: var(--color-card);
+}
+.series-work[data-attention="true"] { border-block-start-color: var(--folio-signal); }
+.series-work__title { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.series-work__title h3 {
+  min-inline-size: 0;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 750;
+  letter-spacing: -.025em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.series-work a {
+  min-block-size: 2.75rem;
+  display: flex;
+  gap: .35rem;
+  align-items: center;
+  color: var(--folio-action);
+  text-decoration: none;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.series-work__title a { flex: none; }
+.series-work a:is(:focus-visible, :hover) { text-decoration: underline; text-underline-offset: .24em; }
+.series-work a:focus-visible { outline: 2px solid var(--folio-ink); outline-offset: -2px; }
+.series-work .series-work__details { display: flex; flex-wrap: wrap; gap: .12rem .9rem; font-size: .8125rem; color: var(--folio-muted); line-height: 1.6; }
+.series-work__links { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: .375rem; margin-block-start: .75rem; }
+.series-work__links a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  gap: .25rem .425rem;
+  padding: .75rem .6rem;
+  background: var(--color-panel);
+  min-inline-size: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.series-work__links a:nth-child(2) { color: var(--folio-review); }
+.series-work__links a:nth-child(3) { color: var(--folio-series); }
+.series-work__links a strong { grid-column: 1 / -1; color: var(--folio-ink); font-size: 1rem; font-weight: 740; }
+@container (max-width: 24rem) {
+  .series-work__links a { justify-items: start; grid-template-columns: 1fr; padding: .55rem .5rem; font-size: .8125rem; }
+  .series-work__links a strong { font-size: .9rem; }
+}
+@container (max-width: 17rem) {
+  .series-work__links { grid-template-columns: 1fr; }
+  .series-work__links a { grid-template-columns: auto 1fr auto; }
+  .series-work__links a strong { grid-column: auto; }
+}
+@media (forced-colors: active) {
+  .series-work__links a { border: 1px solid LinkText; }
+}
+
+/* 한 작품을 한 번씩만 세고, 색을 읽지 않아도 버튼에서 상태와 작품 수를 확인한다. */
+.series-filters { container-type: inline-size; }
+.series-filters__choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+}
+.series-filters__choices button {
+  min-block-size: 3rem;
+  min-inline-size: 0;
+  padding: .6rem .75rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem .5rem;
+  color: var(--folio-ink);
+  border: 1px solid var(--folio-rule);
+  background: var(--folio-paper);
+  border-radius: .55rem;
+  font-size: .925rem;
+  line-height: 1.35;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.series-filters__choices button strong { font-variant-numeric: tabular-nums; }
+.series-filters__choices button[aria-pressed="true"] {
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  box-shadow: inset 0 -3px 0 color-mix(in oklch, currentColor 34%, transparent);
+}
+.series-filters__choices button:focus-visible { outline: 2px solid var(--folio-ink); outline-offset: 2px; }
+.series-filters__choices button:is(:hover, :focus-visible) span { text-decoration: underline; text-underline-offset: .25em; }
+.series-filters__bar {
+  margin-block-start: .75rem;
+  display: flex;
+  block-size: .5rem;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--folio-rule);
+}
+.series-filters__bar > span { flex-basis: 0; background: var(--folio-review); }
+.series-filters__bar [data-health="risk"] {
+  background-color: var(--folio-signal);
+  background-image: repeating-linear-gradient(-55deg, transparent 0 5px, color-mix(in oklch, var(--folio-ink) 30%, transparent) 5px 7px);
+}
+@container (max-width: 30rem) {
+  .series-filters__choices { gap: .35rem; }
+  .series-filters__choices button {
+    padding: .625rem .3rem;
+    font-size: .82rem;
+    flex-direction: column;
+    align-content: center;
+  }
+  .series-filters__choices button strong { font-size: 1rem; }
+}
+@container (max-width: 16rem) {
+  .series-filters__choices { grid-template-columns: minmax(0, 1fr); }
+  .series-filters__choices button { flex-direction: row; }
+}
+@media (forced-colors: active) {
+  .series-filters__bar { display: none; }
+  .series-filters__choices button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -4px; }
+  .series-filters__choices button:focus-visible { outline: 2px dashed ButtonText; outline-offset: 2px; }
 }

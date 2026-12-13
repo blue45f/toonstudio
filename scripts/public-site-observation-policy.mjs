@@ -14,6 +14,24 @@ export function buildObservationKey({ sha, pullRequest, now = Date.now() }) {
   return `public-site-observation-v1-${pullRequest ? `pr-${pullRequest}` : 'direct'}-${sha}-${Math.floor(now / 3_600_000)}`;
 }
 
+// 로그에는 경로나 문구 대신 고정된 분류와 숫자만 남긴다. 한 화면에 여러 이유가 있을 수 있다.
+export function publicReviewSignals(result) {
+  if (result.observation !== 'needs-review') return [];
+  const signals = new Set();
+  if (result.errors.length) signals.add('page-error');
+  if (result.view?.overflow > 2) signals.add('overflow');
+  if (result.status >= 400) signals.add('document-response');
+  if (result.loadPolicyDeferred) signals.add('search-deferred');
+  if (result.searchRequestFailures) signals.add('search-failed');
+  for (const { path, status, type } of result.apiFailures) {
+    const group = path.startsWith('/api/') ? 'api'
+      : ['image', 'script', 'stylesheet', 'font', 'media'].includes(type) ? type : 'other';
+    const code = Number.isInteger(status) && status >= 400 && status < 600 ? status : 'unknown';
+    signals.add(group + '-' + code);
+  }
+  return [...signals].sort();
+}
+
 export function isProductionObservation(base) {
   return ['www.toonstudio.cloud', 'toonstudio.cloud'].includes(new URL(base).hostname);
 }

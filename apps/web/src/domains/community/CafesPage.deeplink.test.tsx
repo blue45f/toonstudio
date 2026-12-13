@@ -36,6 +36,24 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("CafesPage URL 딥링크 동기화·활성 필터 칩·링크 복사", () => {
+  it("공유 주소에서 복귀 정보를 제외하고 초기화 후에는 원래 복귀 정보만 남긴다", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(
+      <MemoryRouter initialEntries={["/community/cafes?from=studio&sort=recent&q=ink#result"]}>
+        <CafesPage />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+    await screen.findByText("조건에 맞는 커뮤니티가 없어요.");
+    fireEvent.click(screen.getByTestId("cafes-copy-filter-link"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText.mock.calls[0]?.[0]).toBe(`${window.location.origin}/community/cafes?sort=recent&q=ink`);
+    fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
+    expect(screen.getByTestId("cafes-location").textContent).toBe("/community/cafes?from=studio");
+    expect(screen.getByLabelText<HTMLInputElement>("커뮤니티 검색").value).toBe("");
+  });
+
   it("?sort=&kind=&genre= URL 파라미터를 API 호출과 칩에 복원하고 원클릭 해제 및 링크 복사를 지원한다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });

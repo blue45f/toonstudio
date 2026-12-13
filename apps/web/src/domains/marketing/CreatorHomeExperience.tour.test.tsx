@@ -49,11 +49,11 @@ describe("/about/studio 소개 서사", () => {
     expect(root?.classList.contains("creator-experience")).toBe(false);
     expect(root?.classList.contains("creator-flagship")).toBe(false);
     expect(document.querySelector("[data-reference-dashboard]")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("한 프로젝트에서 기획부터 연재까지.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("첫 컷부터 연재까지.");
     // 탭으로 나누지 않고 한 번에 읽히는 서사다.
     expect(screen.queryByRole("tablist")).toBeNull();
     const hero = document.querySelector(".cf-hero");
-    expect(hrefs(hero ?? document)).toEqual(["/studio/new", "/studio"]);
+    expect(hrefs(hero ?? document)).toEqual(["/create", "/studio"]);
     // 히어로는 평평한 면 하나다. 생성형 배경 그림·캡션·영상이 없다.
     expect(hero?.querySelectorAll("img, video, figcaption")).toHaveLength(0);
   });
@@ -70,6 +70,17 @@ describe("/about/studio 소개 서사", () => {
     expect(document.getElementById("creator-closing-title")).not.toBeNull();
     // 제작 흐름 단계 카드 6개.
     expect(document.querySelectorAll("#creator-flow ol > li")).toHaveLength(6);
+    const storyLinks = [...document.querySelectorAll<HTMLAnchorElement>("#creator-flow ol > li > a")];
+    expect(storyLinks.map((link) => link.getAttribute("href"))).toEqual([
+      "/story-lab", "/create?intent=my-story", "/studio",
+      "/production/projects/sample-project/review", "/studio/publish", "/production",
+    ]);
+    for (const link of storyLinks) {
+      expect(link.querySelector('.studio-strip__art svg[aria-hidden="true"]')).not.toBeNull();
+      expect(link.querySelector("h3")?.textContent?.trim()).toBeTruthy();
+      const story = link.getAttribute("aria-describedby");
+      expect(document.getElementById(story ?? "")?.textContent?.trim()).toBeTruthy();
+    }
     // 기능 브리지 5개는 선 아이콘과 글로만 그린다(생성형 썸네일 없음). 흐름·마감에도 그림·영상이 없다.
     expect(document.querySelectorAll("#creator-bridge li")).toHaveLength(5);
     expect(document.querySelectorAll("#creator-bridge img, #creator-flow img, #creator-flow video")).toHaveLength(0);
@@ -130,6 +141,10 @@ describe("/about/studio 소개 서사", () => {
       expect(nav?.querySelector(`a[href="${destination.href}"]`)?.textContent).toContain(destination.label.ko);
     }
     expect(document.querySelectorAll("#creator-toolkit-title")).toHaveLength(1);
+    const recent = document.querySelector("#creator-start .cf-intent-recent");
+    expect(recent?.querySelector("a")?.getAttribute("href")).toBe("/home");
+    expect(recent?.querySelectorAll("a")).toHaveLength(1);
+    expect(recent?.textContent).not.toContain("원고 이어 그리기");
   });
 
   it("재료·협업·도움 섹션은 세 입구와 더 깊이 읽을 소개 페이지를 건다", async () => {
@@ -156,7 +171,7 @@ describe("/about/studio 소개 서사", () => {
   it("영어 선택 시 제목·마감 카피·영역 설명을 영어로 보여 준다", async () => {
     useI18n.setState({ lang: "en" });
     await renderAt("/about/studio");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("From planning to publishing, in one project.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("From sketch to series.");
     const tour = document.querySelector("#creator-tour") as HTMLElement;
     expect(within(tour).getByRole("heading", { level: 3 }).textContent).toBe(STUDIO_REGIONS[0]?.en.title);
     expect(document.querySelector('[data-home-view="introduction"]')?.getAttribute("lang")).toBe("en");

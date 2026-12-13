@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -82,6 +82,38 @@ afterEach(() => {
   takeStudioShadingAssistRequest();
   window.localStorage.clear();
   cleanup();
+});
+
+function WorkspaceLocation() {
+  const { pathname, search, hash, state } = useLocation();
+  return <output data-testid="mode-route" data-state={JSON.stringify(state)}>{pathname}{search}{hash}</output>;
+}
+
+it("같은 문서에서 검토로 바꾸면 컷·언어·버전·방과 원래 위치를 유지하고 3D 전용 옵션만 걷어 낸다", () => {
+  const project = createStudioProject(window.localStorage, { title: "항구", kind: "three-d" });
+  const doc = createStudioProjectDocument(window.localStorage, project.id, { title: "부두", kind: "three-d" });
+  const pathname = `/studio/p/${project.id}/d/${doc.id}`;
+  const entry = {
+    pathname,
+    search: "?workspace=3d&tool3d=dcc&dcc=scene&focus=cut%3A2&room=desk&language=ko&version=v3",
+    hash: "#page-2",
+    state: { from: "manuscript" },
+  };
+  render(
+    <MemoryRouter initialEntries={[entry]}>
+      <WorkspaceLocation />
+      <StudioModeExperienceBoundary projectId={project.id} documentId={doc.id} workspace="3d" locale="ko">
+        <div />
+      </StudioModeExperienceBoundary>
+    </MemoryRouter>,
+  );
+  const trigger = document.querySelector('[data-studio-mode-experience] summary');
+  if (!trigger) throw new Error("제작 모드 메뉴가 없어요.");
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole("button", { name: "검토", pressed: false }));
+  const route = screen.getByTestId("mode-route");
+  expect(route.textContent).toBe(`${pathname}?workspace=review&focus=cut%3A2&room=desk&language=ko&version=v3#page-2`);
+  expect(route.getAttribute("data-state")).toBe(JSON.stringify(entry.state));
 });
 
 describe("모드 패널 AI 액션 → 그림 레이어 AI 편집", () => {

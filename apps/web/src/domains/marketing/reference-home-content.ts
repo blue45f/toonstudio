@@ -46,7 +46,7 @@ export const SERVICE_FLOW = [
   { id: "home", href: "/", ko: "홈", en: "Home" },
   { id: "about", href: "/about", ko: "서비스 소개", en: "About" },
   { id: "tour", href: "/product-tour", ko: "9분 18초 제품 투어", en: "9-minute 18-second tour" },
-  { id: "start", href: "/studio/new", ko: "첫 작품 시작", en: "Start creating" },
+  { id: "start", href: "/create", ko: "첫 작품 시작", en: "Start creating" },
 ] as const satisfies readonly (HomeLink & { readonly id: string })[];
 
 export type ServiceFlowStep = (typeof SERVICE_FLOW)[number]["id"];

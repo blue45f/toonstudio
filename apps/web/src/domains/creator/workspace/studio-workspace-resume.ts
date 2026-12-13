@@ -25,7 +25,11 @@ export function readWorkspaceResume(
     }, setItem: () => { throw new Error("Read-only resume adapter."); }, removeItem: () => { throw new Error("Read-only resume adapter."); } };
     const documents = readStudioProjectDocuments(observed, project.id).documents;
     const remembered = project.lastOpenedDocumentId;
-    if (remembered && !documents.some((item) => item.id === remembered && item.status === "active")) {
+    if (readFailed) throw new Error("Manuscript metadata could not be read.");
+    const unavailable = remembered
+      ? !documents.some((item) => item.id === remembered && item.status === "active")
+      : documents.length > 0 && !documents.some((item) => item.status === "active");
+    if (unavailable) {
       return Object.freeze({ status: "unavailable", target: Object.freeze({
         href: studioProjectSectionHref(project.id, "production", "documents"),
         documentId: remembered, summary: null, exact: false,

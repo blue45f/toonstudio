@@ -11,7 +11,6 @@ import type { CreatorMarketplaceCloudLibraryItem } from "@/shared/lib/creator-ma
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { getProductionPersonalInbox } from "@/domains/creator/public/production-projects";
 import { useApp, useHydrated } from "@/shared/lib/store";
-import { listCreatorMarketplaceCloudLibrary } from "@/platform/creator-marketplace-client";
 
 const TITLE_CHUNK_SIZE = 80;
 
@@ -61,6 +60,8 @@ function productionNotification(
 
 
 async function listMarketUpdates(signal: AbortSignal): Promise<readonly CreatorMarketplaceCloudLibraryItem[]> {
+  // 방문자 화면에서는 소재함을 읽지 않는다. 모듈을 기다리던 중 계정이 바뀌면 아래 반복문에 진입하지 않는다.
+  const { listCreatorMarketplaceCloudLibrary } = await import("@/platform/creator-marketplace-client");
   const updates: CreatorMarketplaceCloudLibraryItem[] = [];
   const seen = new Set<string>();
   let cursor: string | undefined;

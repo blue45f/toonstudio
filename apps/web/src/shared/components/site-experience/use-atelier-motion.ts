@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useSiteExperience } from "./site-experience-context";
+import { useSaveData } from "@/shared/lib/use-save-data";
+
+export { prefersSaveData } from "@/shared/lib/use-save-data";
 
 export interface AtelierMotionOptions {
   /**
@@ -7,13 +10,6 @@ export interface AtelierMotionOptions {
    * 운영체제의 모션 감소 설정은 언제나 따른다. 화면의 주 내용인 연출에만 쓴다.
    */
   readonly honorDefaultCalm?: boolean;
-}
-
-/** 데이터 절약을 켠 방문자(Save-Data)인지. 지원하지 않는 브라우저는 false다. */
-function prefersSaveData() {
-  if (typeof navigator === "undefined") return false;
-  const connection = (navigator as Navigator & { readonly connection?: { readonly saveData?: boolean } }).connection;
-  return connection?.saveData === true;
 }
 
 /**
@@ -27,7 +23,7 @@ export function useAtelierMotion(options?: AtelierMotionOptions) {
   const [foreground, setForeground] = useState(() => typeof document !== "undefined" && document.visibilityState !== "hidden");
   const [reduced, setReduced] = useState(() => typeof window === "undefined" || typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [paused, setPaused] = useState(false);
-  const [saveData] = useState(prefersSaveData);
+  const saveData = useSaveData();
   useEffect(() => {
     const host = hostRef.current;
     if (!host || typeof IntersectionObserver === "undefined") return;

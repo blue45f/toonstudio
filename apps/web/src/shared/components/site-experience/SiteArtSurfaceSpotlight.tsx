@@ -6,12 +6,8 @@ import { useI18n } from "@/shared/lib/i18n";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 import Link from "@/shared/navigation/router-link";
 
-import {
-  getSiteArtCard,
-  type SiteArtCardId,
-  type SiteArtInteractiveLens,
-  resolveSiteArtCardForPath,
-} from "./site-art-ui-pack";
+import { SITE_ART_LINKS, siteArtCardIdForPath } from "./site-art-links";
+import type { SiteArtCardId, SiteArtInteractiveLens } from "./site-art-ui-pack";
 import { useRegisterInlineNextLinks, useSiteNextLinksSnapshot } from "./site-next-links-store";
 import "./site-art-ui.css";
 
@@ -37,11 +33,11 @@ export function SiteArtSurfaceSpotlight({ cardId, pathname, className = "" }: Si
   const isEn = !lang.toLowerCase().startsWith("ko");
   const headingId = useId();
   const currentPath = trimTrailingSlashes(pathname ?? location.pathname) || "/";
-  const card = cardId ? getSiteArtCard(cardId) : resolveSiteArtCardForPath(currentPath);
-  const links = card.lenses.filter((lens, index, all) =>
+  const id = cardId ?? siteArtCardIdForPath(currentPath);
+  const links = SITE_ART_LINKS[id].filter((lens, index, all) =>
     lens.ctaHref !== currentPath && all.findIndex((other) => other.ctaHref === lens.ctaHref) === index);
   useRegisterInlineNextLinks(
-    `spotlight:${card.cardId}`,
+    `spotlight:${id}`,
     links.map((lens) => ({ href: lens.ctaHref, ko: lens.ctaLabel.ko, en: lens.ctaLabel.en })),
   );
   const { hostCount } = useSiteNextLinksSnapshot();
@@ -51,7 +47,7 @@ export function SiteArtSurfaceSpotlight({ cardId, pathname, className = "" }: Si
     <nav
       className={`site-shortcuts ${className}`.trim()}
       aria-labelledby={headingId}
-      data-site-shortcuts={card.cardId}
+      data-site-shortcuts={id}
       data-own-control-size="true"
     >
       <h2 id={headingId} className="site-shortcuts__title">{isEn ? "Next" : "다음 작업"}</h2>

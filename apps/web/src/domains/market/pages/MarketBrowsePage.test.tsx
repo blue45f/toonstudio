@@ -105,6 +105,22 @@ describe("MarketBrowsePage", () => {
   });
 
 
+  it("빠른 조건과 보조 정렬을 바꿔도 검색어와 목록 배치는 그대로 둔다", () => {
+    render(<MemoryRouter initialEntries={["/market/browse?q=ink&kind=brush&layout=list&displaySort=nameAsc"]}>
+      <MarketBrowsePage /><LocationProbe />
+    </MemoryRouter>);
+    const group = screen.getByRole("group", { name: "이용 조건 빠른 선택" });
+    const commercial = within(group).getByRole("button", { name: "상업 연재 가능" });
+    fireEvent.click(commercial);
+    fireEvent.click(within(group).getByRole("button", { name: "AI 미포함 공개" }));
+    expect(commercial.getAttribute("aria-pressed")).toBe("true");
+    expect(useResources).toHaveBeenLastCalledWith(expect.objectContaining({ commercial: true, containsAi: false, search: "ink" }));
+    fireEvent.click(within(group).getByRole("button", { name: "보조 정렬 해제" }));
+    fireEvent.click(commercial);
+    const params = new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "");
+    expect(Object.fromEntries(params)).toEqual({ q: "ink", kind: "brush", layout: "list", containsAi: "false" });
+  });
+
   it.each(["nameAsc", "nameDesc", "priceAsc", "priceDesc", "reviewCount", "helpfulCount"] as const)("검색어 없이도 %s 정렬을 전체 목록 요청에 전달한다", (sort) => {
     render(
       <MemoryRouter initialEntries={[`/market/browse?kind=3d-asset&license=cc0-1.0&sort=${sort}`]}>

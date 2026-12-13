@@ -407,9 +407,9 @@ export function buildCliCreditCascadeReport(input = {}) {
       envVar: "MESHY_API_KEY",
       status: meshyConfigured ? MASK_SET : MASK_MISSING,
       ready: meshyConfigured,
-      noteKo: meshyConfigured
-        ? "MESHY_API_KEY(<SET>)가 감지되어 Meshy MCP · 3D 생성 크레딧 워크플로 준비가 완료되었습니다."
-        : "MESHY_API_KEY가 <MISSING>입니다. Meshy 3D 생성을 쓰려면 환경변수를 설정한 뒤 `toonstudio mcp` 설정을 연결하세요.",
+      accountVerified: false,
+      availableCredits: null,
+      noteKo: "키 설정만 점검했습니다. 실제 Meshy 잔액은 `toonstudio design-tools --check meshy`로 확인하세요.",
     },
     googleFlow: {
       id: "google-flow",
@@ -417,11 +417,12 @@ export function buildCliCreditCascadeReport(input = {}) {
       envStatus: Object.fromEntries(googleFlowEnvKeys.map((key) => [key, maskKey(key)])),
       geminiCliInstalled,
       gflowCliInstalled,
+      readinessScope: "local-configuration",
       status: googleFlowReady ? MASK_SET : MASK_MISSING,
       ready: googleFlowReady,
-      noteKo: googleFlowReady
-        ? "Google Gemini/Flow 자격증명 또는 gflow/gemini CLI가 준비되어 스토리보드·영상 프로토타입 연동이 가능합니다."
-        : "Google Flow / Gemini 키 및 gflow·gemini CLI가 <MISSING> 상태입니다. GEMINI_API_KEY 또는 `gflow`/`gemini` CLI를 준비하세요.",
+      accountVerified: false,
+      availableCredits: null,
+      noteKo: "설치와 환경 설정만 점검했습니다. 로그인과 잔액 확인 위치는 `toonstudio design-tools --check flow`에서 확인하세요.",
     },
   };
 

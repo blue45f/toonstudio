@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { SiteArtwork } from "./SiteArtwork";
@@ -61,7 +61,7 @@ describe("공통 브랜드 아트의 테마 경계", () => {
     expect(result.container.querySelector("img")?.getAttribute("alt")).toBe("");
   });
 
-  it("공통 배경은 vivid 모드의 starlight에서만 새 아트를 사용하고 calm·고대비·비활성 편집기에는 생성하지 않는다", () => {
+  it("공통 배경은 vivid 모드의 starlight에서만 새 아트를 사용하고 calm·고대비·비활성 편집기에는 생성하지 않는다", async () => {
     useTheme.setState({ resolvedTheme: "starlight" });
     localStorage.removeItem("toonstudio:site-experience:v1");
     const calmResult = render(<SiteExperienceFrame enabled><main>차분한 페이지</main></SiteExperienceFrame>);
@@ -70,11 +70,13 @@ describe("공통 브랜드 아트의 테마 경계", () => {
 
     localStorage.setItem("toonstudio:site-experience:v1", "vivid");
     const result = render(<SiteExperienceFrame enabled><main>페이지 내용</main></SiteExperienceFrame>);
+    expect(screen.getByText("페이지 내용")).toBeTruthy();
+    await waitFor(() => expect(result.container.querySelector(".site-theme-scene")).not.toBeNull());
     const scene = result.container.querySelector(".site-theme-scene");
     expect(scene?.getAttribute("src")).toBe("/brand/illustrated-20260928/hero.webp");
     expect(scene?.closest("[aria-hidden=true]")).not.toBeNull();
     act(() => useTheme.setState({ resolvedTheme: "light" }));
-    expect(result.container.querySelector(".site-theme-scene")?.getAttribute("src")).toBe("/brand/theme-scenes/paper-studio.svg");
+    await waitFor(() => expect(result.container.querySelector(".site-theme-scene")?.getAttribute("src")).toBe("/brand/theme-scenes/paper-studio.svg"));
     act(() => useTheme.setState({ resolvedTheme: "contrast" }));
     expect(result.container.querySelector(".site-theme-scene")).toBeNull();
     result.rerender(<SiteExperienceFrame enabled={false}><main>원고 내용</main></SiteExperienceFrame>);

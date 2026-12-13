@@ -9,7 +9,7 @@ import {
 } from "@toonstudio/core/production";
 import { ArrowLeft, Compass, Download, Layers3, Link2, ListPlus, PenLine } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import { ProductionClarificationAnswer } from "./ProductionClarificationAnswer";
 import { ProductionCollabInboxSection } from "./ProductionCollabInboxSection";
@@ -67,6 +67,8 @@ import {
 } from "./production-labels";
 import { createProductionTaskDraft } from "./production-workboard-model";
 import { productionSurfacePath } from "./production-project-surfaces";
+import { buildProductionReviewDeepLinkPath } from "./production-review-deep-link-model";
+import { episodeListPath } from "./production-work-focus";
 import { ProductionAvatar, ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./production-ui";
 import { usePreferredRoleLens } from "./use-preferred-role-lens";
 import { useProductionProjectSession } from "./use-production-project-session";
@@ -129,6 +131,7 @@ function RoomState({ children, kind }: { readonly children: ReactNode; readonly 
 export function ProductionEpisodeRoomPage() {
   const params = useParams<{ projectId: string; episodeId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { state: listState } = useLocation();
   const actorId = useApp((state) => state.userId);
   const { ready: authReady } = useSession();
   const project = useProductionProjectSession(params.projectId, actorId, productionDemoAdapter, { authReady });
@@ -159,7 +162,7 @@ export function ProductionEpisodeRoomPage() {
         else next.set("redline", nextLayer);
         return next;
       },
-      { replace: true },
+      { replace: true, state: listState },
     );
   };
 
@@ -173,7 +176,7 @@ export function ProductionEpisodeRoomPage() {
         else next.set("gate", nextGate);
         return next;
       },
-      { replace: true },
+      { replace: true, state: listState },
     );
   };
 
@@ -341,7 +344,7 @@ export function ProductionEpisodeRoomPage() {
     { label: bt("인계", "Handoff"), done: Boolean(episode.activeHandoffId), active: episode.state === "art-clarification", href: productionSurfacePath(aggregate.projectId, "handoff") },
     { label: bt("콘티", "Storyboard"), done: episode.thumbnailLockApproved, active: episode.state.includes("thumbnail"), href: productionSurfacePath(aggregate.projectId, "production", `boardEpisode=${encodeURIComponent(episode.episodeId)}`) },
     { label: bt("최종 원고", "Final art"), done: Boolean(episode.visualRevisionRef) && episode.thumbnailLockApproved, active: episode.state === "final-art-production", href: productionSurfacePath(aggregate.projectId, "manuscripts", `episode=${encodeURIComponent(episode.episodeId)}`) },
-    { label: bt("최종 검수", "Final proof"), done: episode.jointProofApproved, active: episode.state === "joint-proof", href: productionSurfacePath(aggregate.projectId, "review") },
+    { label: bt("최종 검수", "Final proof"), done: episode.jointProofApproved, active: episode.state === "joint-proof", href: buildProductionReviewDeepLinkPath({ projectId: aggregate.projectId, episodeId: episode.episodeId }) },
     { label: bt("공개 준비", "Ready"), done: episode.state === "published", active: episode.state === "publish-ready", href: "/studio/publish" },
   ];
   const flowProgressSteps = flowSteps.map((step) => ({
@@ -398,7 +401,10 @@ export function ProductionEpisodeRoomPage() {
           {project.isDemo ? <ProductionSampleJourneyGuide location="episode-room" /> : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <Link className="inline-flex min-h-11 min-w-11 items-center gap-1 text-xs font-semibold text-fg-3 hover:text-accent" to={productionSurfacePath(aggregate.projectId, "episodes")}>
+              <Link
+                className="inline-flex min-h-11 min-w-11 items-center gap-1 text-xs font-semibold text-fg-3 hover:text-accent"
+                to={episodeListPath(aggregate.projectId, episode.episodeId, listState, episode.state === "published" || episode.state === "cancelled")}
+              >
                 <ArrowLeft className="size-3.5" aria-hidden="true" />
                 {bt("회차 목록", "Episodes")}
               </Link>

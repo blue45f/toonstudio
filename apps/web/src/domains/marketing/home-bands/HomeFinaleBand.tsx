@@ -30,8 +30,8 @@ export function HomeFinaleBand({ motionAllowed }: { readonly motionAllowed: bool
       </div>
       <div className="hb-finale-copy">
         <h2 id="home-finale-title" className="hb-title hb-title--finale">
-          <span className="hb-line"><span>{bi("오늘, 첫 컷을", "Draw your first panel")}</span></span>
-          <span className="hb-line hb-line--accent"><span>{bi("그려 보세요.", "today.")}</span></span>
+          <span className="hb-line"><span>{bi("첫 컷에", "What goes in")}</span></span>{" "}
+          <span className="hb-line hb-line--accent"><span>{bi("무얼 담을까요?", "your first panel?")}</span></span>
         </h2>
         <div className="hb-finale-actions hb-rise">
           <Link

@@ -213,6 +213,12 @@ export function useStudioAutoColorWorkflow(input: WorkflowInput) {
     const hints = nextInput.getHints();
     const recipe = studioAutoColorWorkflowRecipe(nextInput.selection, nextInput.externalSeeds ?? hints.seeds, hints.revision);
     const basis = nextInput.port.begin(recipe, owned.current);
+    // A successful application can publish UI state before the same document commit
+    // reaches this port. A real input change is still rejected, as is any newer
+    // projection whose ownership snapshot no longer matches.
+    const ownProjectionPending = owned.current !== null
+      && nextInput.port.isOwnCommitProjectionPending?.(owned.current) === true;
+    if (!basis && ownProjectionPending && sameInput(previous, current)) return;
     if (!basis && (owned.current || stateRef.current.automatic || stateRef.current.running || reviewRef.current)) {
       invalidate(true);
       nextInput.onDisarm();

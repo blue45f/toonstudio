@@ -192,17 +192,31 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
 
       <div className="learn-step-content">
         <section hidden={step !== "goal"} aria-labelledby={`${id}-goal`}>
-          <h2 id={`${id}-goal`} ref={step === "goal" ? stepHeadingRef : undefined} tabIndex={-1} className="learn-step-heading">{t("이번에 만들 결과", "What you will make")}</h2>
-          <div className="learn-step-outcome">
-            <strong>{meta.outcome}</strong>
-            <div className="learn-step-actions"><button type="button" className="learn-primary" onClick={(event) => goToStep("practice", event.currentTarget)}>{t("한 과제 시작", "Start the task")} →</button></div>
+          <div className="learn-goal-layout">
+            <div>
+              <h2 id={`${id}-goal`} ref={step === "goal" ? stepHeadingRef : undefined} tabIndex={-1} className="learn-step-heading">{t("이번에 만들 결과", "What you will make")}</h2>
+              <div className="learn-step-outcome">
+                <strong>{meta.outcome}</strong>
+                <div className="learn-step-actions"><button type="button" className="learn-primary" onClick={(event) => goToStep("practice", event.currentTarget)}>{t("한 과제 시작", "Start the task")} →</button></div>
+              </div>
+              <h3>{t("오늘의 한 과제", "Today's one task")}</h3>
+              <p className="learn-step-task">{lesson.task}</p>
+            </div>
+            <figure className="learn-goal-diagram">
+              <LessonDiagram kind={lesson.lab} value={LAB_CONFIGS[lesson.lab].initial} frame={100} />
+              <figcaption>{t("학습용 개념도 · 다음 단계에서 직접 조절할 수 있어요.", "Learning diagram · Adjust the example in the next step.")}</figcaption>
+              <button
+                className="learn-goal-lab"
+                type="button"
+                onClick={(event) => {
+                  setExampleOpen(true);
+                  goToStep("practice", event.currentTarget, "lab");
+                }}
+              >
+                {t("예제 조절하기", "Adjust the example")}
+              </button>
+            </figure>
           </div>
-          <h3>{t("오늘의 한 과제", "Today's one task")}</h3>
-          <p className="learn-step-task">{lesson.task}</p>
-          <figure className="learn-goal-diagram">
-            <LessonDiagram kind={lesson.lab} value={LAB_CONFIGS[lesson.lab].initial} frame={100} />
-            <figcaption>{t("학습용 개념도 · 다음 단계에서 직접 조절할 수 있어요.", "Learning diagram · Adjust the example in the next step.")}</figcaption>
-          </figure>
         </section>
 
         <section hidden={step !== "practice"} aria-labelledby={`${id}-task-heading`}>
@@ -213,8 +227,11 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
             <p>{t("종이나 평소 쓰는 도구로 해도 괜찮아요.", "Use paper or your usual tools.")}</p>
             <div className="learn-actions">
               <a className="learn-primary" href={mission ? buildStudioPracticeUrl(mission) : "/studio"} target="_blank" rel="noopener noreferrer" onClick={() => practice.startMission(lesson.id)}>{t("스튜디오에서 실습하기", "Practice in Studio")} <span aria-hidden="true">↗</span></a>
+              <button type="button" className="learn-secondary" onClick={(event) => goToStep("check", event.currentTarget)}>
+                {t("실습 후 자가 확인", "Review your practice")} →
+              </button>
             </div>
-            <p className="learn-small">{r44LearnStatusText("r44cat1.learn.learnContent.missionIdleNote", "새 탭에서 열려요. 기존 작업을 자동 변경하지 않아요.")} {t("실습 결과를 자동 채점하지 않아요.", "Practice is not automatically graded.")}</p>
+            <p className="learn-small">{r44LearnStatusText("r44cat1.learn.learnContent.missionIdleNote", "새 탭에서 열려요. 기존 작업을 자동 변경하지 않아요.")} {t("이 탭으로 돌아와 직접 결과를 확인하세요.", "Return to this tab to review your work.")} {t("실습 결과를 자동 채점하지 않아요.", "Practice is not automatically graded.")}</p>
           </div>
           <details className="learn-lesson-disclosure" open={exampleOpen} onToggle={(event) => setExampleOpen(event.currentTarget.open)}>
             <summary onClick={(event) => { event.preventDefault(); setExampleOpen(!exampleOpen); }}>{t("예제 움직여 보며 이해하기", "Explore the interactive example")}</summary>
@@ -224,7 +241,9 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
           </details>
           <details className="learn-lesson-disclosure"><summary>{t("실습에 필요한 자료 찾기", "Find references for your task")}</summary><p>{t("장면에 필요한 자료를 출처와 함께 모을 수 있어요.", "Collect references for your scene together with their sources.")}</p><Link className="learn-secondary" to="/research">{t("장면 자료 찾기", "Find scene references")} →</Link></details>
           <aside className="learn-caution"><h3>{t("이것만 주의하세요", "Keep this in mind")}</h3><p>{lesson.mistake}</p></aside>
-          <div className="learn-step-actions"><button type="button" className="learn-primary" onClick={(event) => goToStep("check", event.currentTarget)}>{t("실습 후 자가 확인", "Review your practice")} →</button><button type="button" className="learn-secondary" onClick={(event) => goToStep("goal", event.currentTarget)}>{t("목표 다시 보기", "Review the goal")}</button></div>
+          <div className="learn-step-actions">
+            <button type="button" className="learn-secondary" onClick={(event) => goToStep("goal", event.currentTarget)}>{t("목표 다시 보기", "Review the goal")}</button>
+          </div>
         </section>
 
         <section hidden={step !== "check"} aria-labelledby={`${id}-check-heading`}>

@@ -21,6 +21,25 @@ afterEach(() => {
 });
 
 describe("학습 홈 탭 구성", () => {
+  it("첫 세 컷 예제에서 간격을 바꿔 실습으로 이어 가고 초기화하면 원래 주소를 쓴다", () => {
+    const { container } = renderHome();
+    const feature = screen.getByRole("region", { name: LESSONS[0].title });
+    const preview = within(feature);
+    const start = preview.getByRole("link", { name: "시작하기" }).getAttribute("href");
+    const slider = preview.getByRole("slider", { name: "컷 사이 간격" });
+    const art = container.querySelector(".learn-pacing-strip img");
+    if (!art) throw new Error("첫 수업에 원고 예시가 필요합니다.");
+    fireEvent.change(slider, { target: { value: "49" } });
+    expect(preview.getByRole("link", { name: "이 설정으로 실습" }).getAttribute("href"))
+      .toBe(`${start}&lesson-step=practice&labValue=49&labFrame=100`);
+    expect(preview.getByText(`0/${LESSONS.length}`)).toBeTruthy();
+    fireEvent.error(art);
+    expect(preview.getByRole("img", { name: /컷 사이의 호흡/u })).toBeTruthy();
+    expect((slider as HTMLInputElement).value).toBe("49");
+    fireEvent.click(preview.getByRole("button", { name: "실습 예제 초기화" }));
+    expect(preview.getByRole("link", { name: "시작하기" }).getAttribute("href")).toBe(start);
+  });
+
   it("문장 연습은 펼칠 때 열리고 다시 접어도 작성한 원고를 유지한다", async () => {
     renderHome();
     const entry = screen.getByText(/문장 연습 · 글쓰기/u, { selector: "summary" });

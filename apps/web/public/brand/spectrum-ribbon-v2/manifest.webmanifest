@@ -1,7 +1,7 @@
 {
   "name": "툰스튜디오 · ToonStudio",
   "short_name": "툰스튜디오",
-  "description": "기획부터 연재까지. 대본·콘티·2D·3D·소재·파일·협업·검수를 하나의 프로젝트에서 연결하는 올인원 웹툰 제작 스튜디오.",
+  "description": "첫 컷부터 연재까지. 웹툰을 그리고 팀과 원고를 검수하며 다음 화 마감까지 챙기는 브라우저 웹툰 작업실.",
   "lang": "ko-KR",
   "categories": ["productivity", "graphics_design", "entertainment"],
   "id": "/",
@@ -67,10 +67,10 @@
   ],
   "shortcuts": [
     {
-      "name": "새 작품 시작",
+      "name": "새 작품 만들기",
       "short_name": "새 작품",
-      "description": "아이디어·대본·기존 원고에서 새 웹툰 프로젝트 시작",
-      "url": "/studio/new",
+      "description": "그림과 이야기 중에서 시작할 방법 고르기",
+      "url": "/create",
       "icons": [
         {
           "src": "/brand/spectrum-ribbon-v2/icon-192.png",
@@ -80,10 +80,23 @@
       ]
     },
     {
-      "name": "2D 스튜디오",
-      "short_name": "2D 작업",
-      "description": "브러시·레이어·컷·말풍선으로 웹툰 원고 제작",
+      "name": "내 작업",
+      "short_name": "내 작업",
+      "description": "작품을 고르고 원고 이어 그리기",
       "url": "/studio",
+      "icons": [
+        {
+          "src": "/brand/spectrum-ribbon-v2/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "연재 관리",
+      "short_name": "연재 관리",
+      "description": "회차별 마감, 담당자와 수정 요청 확인하기",
+      "url": "/production",
       "icons": [
         {
           "src": "/brand/spectrum-ribbon-v2/icon-192.png",
@@ -106,9 +119,9 @@
       ]
     },
     {
-      "name": "검토·연재 준비",
-      "short_name": "연재 준비",
-      "description": "승인본의 규격·권리를 검사하고 게시본 준비",
+      "name": "검수·내보내기",
+      "short_name": "내보내기",
+      "description": "휴대폰에서 읽을 흐름과 규격을 확인하고 원고 내보내기",
       "url": "/studio/publish",
       "icons": [
         {

@@ -72,32 +72,12 @@
 .workspace-personal-studio-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-top:.2rem}
 .workspace-personal-studio-actions>a:not(.workspace-primary){display:inline-flex;min-height:2.75rem;align-items:center;color:var(--color-fg-2);font-size:.8rem;font-weight:700}
 .workspace-personal-studio-actions>a:not(.workspace-primary):hover{color:var(--color-accent)}
-.workspace-home-layout .workspace-link-list{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin-top:.1rem}
-.workspace-home-layout .workspace-link-list>a{
-  display:grid;
-  min-height:8rem;
-  grid-template-columns:auto minmax(0,1fr) auto;
-  align-items:start;
-  gap:.8rem;
-  border:1px solid var(--color-line);
-  border-radius:1rem;
-  padding:1rem;
-  background:linear-gradient(145deg,color-mix(in srgb,var(--color-panel) 97%,transparent),color-mix(in srgb,var(--color-card) 96%,transparent));
-  transition:transform .18s ease,border-color .18s ease,background .18s ease;
-}
-.workspace-home-layout .workspace-link-list>a:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--color-accent) 45%,var(--color-line));background:color-mix(in srgb,var(--color-accent) 7%,var(--color-panel))}
-.workspace-home-layout .workspace-link-list>a>svg:first-child{display:grid;width:2.35rem;height:2.35rem;padding:.55rem;border-radius:.75rem;background:var(--color-accent-soft);color:var(--color-accent)}
-.workspace-home-layout .workspace-link-list>a>svg:last-child{margin-top:.2rem;color:var(--color-fg-3)}
-.workspace-home-layout .workspace-link-list strong{font-size:.78rem;font-weight:900}
-.workspace-home-layout .workspace-link-list small{margin-top:.3rem;font-size:0.75rem;line-height:1.55}
 .workspace-shell[data-workspace-surface="home"] .workspace-recent{max-width:1180px;margin:1.4rem auto 0;padding-top:1.35rem}
 @keyframes workspace-home-character-idle{0%,100%{translate:-50% 0}50%{translate:-50% -.3rem}}
 @media(max-width:1050px){
   .workspace-home-layout>.workspace-list-view{grid-template-columns:1fr}
   .workspace-current-work--hero,.workspace-personal-studio-card{min-height:0}
   .workspace-personal-studio-card{grid-template-columns:minmax(13rem,.82fr) minmax(0,1.18fr);grid-template-rows:none}
-  .workspace-home-layout .workspace-link-list{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .workspace-home-layout .workspace-link-list>a:last-child:nth-child(odd){grid-column:1/-1}
 }
 @media(max-width:760px){
   .workspace-shell[data-workspace-surface="home"] .workspace-main{padding-top:1.15rem}
@@ -105,20 +85,14 @@
   .workspace-current-work--hero h2{font-size:2.15rem}
   .workspace-personal-studio-card{display:grid;grid-template-columns:1fr;grid-template-rows:13.5rem auto;border-radius:1.35rem}
   .workspace-personal-studio-copy{padding:1rem 1.05rem 1.15rem}
-  .workspace-home-layout .workspace-link-list{grid-template-columns:1fr}
-  .workspace-home-layout .workspace-link-list>a,.workspace-home-layout .workspace-link-list>a:last-child:nth-child(odd){grid-column:auto;min-height:6.3rem}
   .workspace-current-actions,.workspace-personal-studio-actions{align-items:stretch;flex-direction:column}
   .workspace-current-actions>a,.workspace-personal-studio-actions>a{width:100%;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){
   .workspace-personal-studio-character{animation:none}
-  .workspace-home-layout .workspace-link-list>a{transition:none}
-  .workspace-home-layout .workspace-link-list>a:hover{transform:none}
 }
 
-/* Three-band home (BLUEPRINT §3.3, S3-6): band 1 spans the list grid and
-   stacks NowCard + hero; the collaboration queue sits below recent works;
-   the demoted virtual-studio card follows the bands with plain spacing. */
+/* 작업 원고와 최근 작품 뒤에 가상 스튜디오를 둔다. */
 .workspace-home-band--now{grid-column:1/-1;display:grid;gap:1.1rem;align-content:start}
 .workspace-home-band--collab{margin-top:1.4rem}
 .workspace-shell[data-workspace-surface="home"] .workspace-personal-studio-card{margin-top:1.4rem}

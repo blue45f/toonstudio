@@ -19,7 +19,7 @@ describe("brand film public page contracts", () => {
     expect(source).toContain('canonicalPath: "/brand-film"');
     expect(source).toContain('"@type": "VideoObject"');
     expect(source).toContain('data-brand-film="remotion"');
-    expect(source).toContain('href="/studio/new"');
+    expect(source).toContain('href="/create"');
     expect(source).toContain('href="/showcase/promo"');
   });
 

@@ -13,10 +13,10 @@ describe("product identity", () => {
       expect(copy.seoTitle.length).toBeGreaterThan(10);
       expect(copy.seoDescription.length).toBeGreaterThan(40);
     }
-    expect(PRODUCT_IDENTITY.ko.headline.join(" ")).toBe("기획부터 연재까지, 한 프로젝트에서.");
-    expect(PRODUCT_IDENTITY.en.headline.join(" ")).toBe("From planning to publishing, in one project.");
-    expect(PRODUCT_IDENTITY.ko.seoTitle).toBe("툰스튜디오 · 브라우저에서 그리는 웹툰 작업실");
-    expect(PRODUCT_IDENTITY.en.seoTitle).toBe("ToonStudio · A webtoon studio in your browser");
+    expect(PRODUCT_IDENTITY.ko.headline.join(" ")).toBe("첫 컷부터 연재까지.");
+    expect(PRODUCT_IDENTITY.en.headline.join(" ")).toBe("From sketch to series.");
+    expect(PRODUCT_IDENTITY.ko.seoTitle).toBe("툰스튜디오 · 웹툰 제작과 연재 관리");
+    expect(PRODUCT_IDENTITY.en.seoTitle).toBe("ToonStudio · Create webtoons and manage your series");
   });
 
   it("keeps hype and unproven real-time claims out of the identity copy", () => {
@@ -39,6 +39,9 @@ describe("product identity", () => {
     expect(new Set(PRODUCT_START_DESTINATIONS.map((destination) => destination.href)).size).toBe(
       PRODUCT_START_DESTINATIONS.length,
     );
+    expect(PRODUCT_START_DESTINATIONS.map((destination) => destination.href)).toEqual([
+      "/story-lab", "/create", "/studio/bg3d", "/studio/assets", "/production", "/studio/publish",
+    ]);
     for (const destination of PRODUCT_START_DESTINATIONS) {
       expect(destination.href).toMatch(/^\//u);
       expect(destination.label.ko.length).toBeGreaterThan(0);

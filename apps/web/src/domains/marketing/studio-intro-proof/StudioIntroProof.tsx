@@ -21,7 +21,7 @@ interface BridgeSpot {
 const BRIDGE_SPOTS: readonly BridgeSpot[] = [
   { spot: "brush", href: "/studio/canvas", label: { ko: "전문 2D 드로잉", en: "2D drawing" }, side: "left", slotY: 120 },
   { spot: "model", href: "/studio/assets/characters/new", label: { ko: "3D 캐릭터·배경", en: "3D cast & sets" }, side: "left", slotY: 290 },
-  { spot: "review", href: "/production", label: { ko: "협업·제작 관리", en: "Production" }, side: "right", slotY: 392 },
+  { spot: "review", href: "/production", label: { ko: "연재 관리", en: "Manage series" }, side: "right", slotY: 392 },
   { spot: "space", href: "/studio/space", label: { ko: "가상 스튜디오", en: "Virtual studio" }, side: "left", slotY: 432 },
   { spot: "assist", href: "/studio/ai-lab", label: { ko: "AI 보조", en: "AI assist" }, side: "right", slotY: 204 },
 ];

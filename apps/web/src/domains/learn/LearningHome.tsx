@@ -3,7 +3,6 @@ import {
   ArrowRight,
   BookOpen,
   ChevronDown,
-  Clock3,
   GraduationCap,
   Library,
   PenTool,
@@ -24,7 +23,6 @@ import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs
 import { PageIntro } from "@/shared/components/page-intro";
 import { RevealOnScroll } from "@/shared/components/reveal-on-scroll";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
-import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { useT } from "@/shared/lib/i18n";
 import { defineBilingualText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { LEARN_CURRICULUM_ROADMAP_TRACKS } from "@/shared/navigation/webtoon-platform-router-ux-model";
@@ -32,7 +30,7 @@ import { LEARN_CURRICULUM_ROADMAP_TRACKS } from "@/shared/navigation/webtoon-pla
 import { LESSONS, TERMS } from "./learning-content";
 import { LearningBottleneckSprintBar } from "./LearningBottleneckSprintBar";
 import { PathCard, SkillCard } from "./LearningHomeCards";
-import { learningLessonVisual } from "./learning-lesson-visual";
+import { LearningFeaturedLesson } from "./LearningFeaturedLesson";
 import { LEVEL_LABELS, STATUS_LABELS } from "./learning-home-constants";
 import { LearningLibrarySection, LearningPlanDisclosure } from "./LearningHomePanels";
 import { LearningProcessStudy } from "./LearningProcessStudy";
@@ -265,26 +263,13 @@ export function LearningHome() {
         <SiteTabPanel idPrefix={LEARN_TAB_PREFIX} id="today" active={activeTab === "today"} mounted={isMounted("today")} className="learn-hub-panel">
           <div className={activeTab === "today" ? "ink-cascade" : undefined}>
             <section className="learn-classroom-session" aria-labelledby="learn-session-title">
-              <article className="learn-classroom-feature">
-                <div className="learn-classroom-feature-copy">
-                  <div className="learn-classroom-meta">
-                    <span className={`learn-status learn-status-${nextLessonState}`}>{STATUS_LABELS[nextLessonState]}</span>
-                    <span className="tabular-nums"><Clock3 size={14} aria-hidden="true" />약 {nextLesson.minutes}분</span>
-                  </div>
-                  <h2 id="learn-session-title">{nextLesson.title}</h2>
-                  <p className="learn-card-outcome"><strong>완성할 것</strong><span>{getLessonMeta(nextLesson.id).outcome}</span></p>
-                  <div className="learn-classroom-actions">
-                    <Link className="learn-primary ink-arrow" to={lessonUrlInPath(nextLesson.id, recommendedPath.id)}>
-                      {nextLessonState === "completed" ? "복습하기" : nextLessonState === "in-progress" ? "계속하기" : "시작하기"}
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </Link>
-                    <Link className="learn-classroom-path-link ink-arrow" to={pathUrl(recommendedPath.id)}>
-                      경로 보기<ArrowRight size={15} aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
-                <WorkflowIllustration kind={learningLessonVisual(nextLesson.id)} decorative priority className="learn-classroom-feature-visual" sizes="(min-width: 768px) 38vw, calc(100vw - 40px)" />
-              </article>
+              <LearningFeaturedLesson
+                key={nextLesson.id}
+                lesson={nextLesson}
+                status={nextLessonState}
+                href={lessonUrlInPath(nextLesson.id, recommendedPath.id)}
+                pathHref={pathUrl(recommendedPath.id)}
+              />
 
               <details className="learn-library-details border-b border-line">
                 <summary><span>{t(CHANGE_GOAL_LABEL)}</span><ChevronDown size={15} aria-hidden="true" /></summary>
@@ -578,7 +563,11 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
                 const meta = getLessonMeta(lesson.id);
                 const state = getLessonState(store.progress, lesson.id);
                 return (
-                  <li key={lesson.id} className={`is-${state}${stats.completed < stats.total && lesson.id === nextLesson.id ? " is-current" : ""}`}>
+                  <li
+                    key={lesson.id}
+                    className={`is-${state}${stats.completed < stats.total && lesson.id === nextLesson.id ? " is-current" : ""}`}
+                    aria-current={stats.completed < stats.total && lesson.id === nextLesson.id ? "step" : undefined}
+                  >
                     <span className="learn-path-step tabular-nums">{String(index + 1).padStart(2, "0")}</span>
                     <div>
                       <div className="learn-card-chips"><span>{STATUS_LABELS[state]}</span><span>{LEVEL_LABELS[meta.level]}</span><span className="tabular-nums">약 {lesson.minutes}분</span></div>

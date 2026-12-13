@@ -6,6 +6,7 @@ import {
   listProductionProjects,
   type ProductionProjectSummary,
 } from "@/domains/creator/public/production-projects";
+import { useTabManuscript } from "@/domains/creator/public/manuscript-return";
 import { deriveNowCard } from "@/shared/components/layout/now-card-model";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
@@ -26,8 +27,8 @@ function episodesHref(project: ProductionProjectSummary): string {
 /**
  * 사이트 홈(/) 첫 화면의 창작 이어하기 (BLUEPRINT §3.2 확산, S3-5).
  *
- * 로그인했고 실제로 이어 할 회차나 3일 안의 마감이 있을 때만 첫 화면의 주 행동으로 보인다.
- * 게스트·작품 없음·모두 끝남·목록 실패에서는 아무것도 그리지 않는다(홈은 누구에게나 같은 무대다).
+ * 이 탭에서 열었던 활성 원고를 먼저 안내한다. 마감 안내가 있으면 마감을 우선한다.
+ * 직접 연 문서도, 진행 중인 회차도 없으면 첫 방문자용 기본 동작을 유지한다.
  * 작품 목록은 연재 센터 현황과 같은 권위(listProductionProjects)로 읽고, 우선순위는 공용
  * 순수 함수(deriveNowCard)가 정한다. 정렬은 연재 센터 현황과 같은 기준(밀린 작품 먼저,
  * 다음 발행이 가까운 순)이라 두 표면이 같은 작품을 "다음"으로 지목한다.
@@ -39,6 +40,10 @@ export function HomeNowCard() {
   const userId = useApp((state) => state.userId);
   const authenticatedUserId = ready && status === "authenticated" ? data.user.id : null;
   const ownerId = authenticatedUserId && authenticatedUserId === userId ? authenticatedUserId : null;
+  const localHref = useTabManuscript(
+    userId,
+    ready && (ownerId !== null || (status === "unauthenticated" && userId === null)),
+  );
   const [projectList, setProjectList] = useState<{
     readonly ownerId: string;
     readonly projects: readonly ProductionProjectSummary[];
@@ -104,16 +109,23 @@ export function HomeNowCard() {
     }, bi);
   }, [projects, bi]);
 
-  if (!ready || status !== "authenticated" || ownerId === null) return null;
-  if (!nowCard || (nowCard.ruleId !== "resume" && nowCard.ruleId !== "deadline")) return null;
-  const Icon = nowCard.ruleId === "deadline" ? CalendarClock : BookOpen;
+  const card = localHref && nowCard?.ruleId !== "deadline" ? {
+    ruleId: "document",
+    tone: "primary",
+    href: localHref,
+    actionLabel: bi("원고 이어서 열기", "Resume manuscript"),
+    reason: bi("이 탭에서 마지막으로 연 문서", "Last document opened in this tab"),
+  } : ready && status === "authenticated" && ownerId !== null
+    && nowCard && (nowCard.ruleId === "resume" || nowCard.ruleId === "deadline") ? nowCard : null;
+  if (!card) return null;
+  const Icon = card.ruleId === "deadline" ? CalendarClock : BookOpen;
   return (
-    <div className="home-reel__resume" data-now-card={nowCard.ruleId} data-tone={nowCard.tone}>
-      <Link className="home-reel__resume-link" href={nowCard.href} aria-labelledby={`${contextId}-action`} aria-describedby={contextId}>
+    <div className="home-reel__resume" data-now-card={card.ruleId} data-tone={card.tone}>
+      <Link className="home-reel__resume-link" href={card.href} aria-labelledby={`${contextId}-action`} aria-describedby={contextId}>
         <span className="home-reel__resume-icon"><Icon size={21} aria-hidden="true" /></span>
         <span className="home-reel__resume-copy">
-          <strong id={`${contextId}-action`}>{nowCard.actionLabel}</strong>
-          <span id={contextId}>{nowCard.reason}</span>
+          <strong id={`${contextId}-action`}>{card.actionLabel}</strong>
+          <span id={contextId}>{card.reason}</span>
         </span>
         <ArrowRight size={20} aria-hidden="true" />
       </Link>

@@ -4,8 +4,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface InfiniteScrollFooterProps {
-  /** `useInfiniteScrollSentinel`이 반환하는 센티넬 콜백 ref */
-  readonly sentinelRef: (node: HTMLDivElement | null) => void;
+  /** 자동으로 다음 묶음을 읽을 때만 관찰한다. null이면 같은 버튼으로 직접 더 볼 수 있다. */
+  readonly sentinelRef: ((node: HTMLDivElement | null) => void) | null;
   /** 추가 배치 존재 여부 */
   readonly hasMore: boolean;
   /** 추가 배치를 불러오는 중인지 여부 */

@@ -1,5 +1,5 @@
 import { Award, BookOpen, Compass, Play } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import { LESSONS, TERMS } from "./learning-content";
@@ -8,6 +8,7 @@ import { glossaryInitial, GLOSSARY_INITIALS } from "./learning-glossary-index";
 import { DIRECTION_MODES } from "./direction/direction-lab-registry";
 import { LAB_CONFIGS } from "./learning-lab-state";
 import { CourseProgressRing, ThreeCutStoryboardDiagram } from "./LearnVisualDiagrams";
+import { GlossaryFramingStudy } from "./GlossaryFramingStudy";
 import { LessonSession } from "./LessonSession";
 import { useLearningProgress, type LearningStore } from "./use-learning-progress";
 import { learnStatusText } from "./learn-status-i18n";
@@ -48,8 +49,32 @@ function LessonCard({ lesson, store, index }: { lesson: Lesson; store: LearningS
   );
 }
 
-function Curriculum({ store }: { store: LearningStore }) {
+/** 주소 갱신이 끝나기 전에 다음 조건을 눌러도 앞서 쓴 검색어를 보존한다. */
+function useLearningFilters(section: "curriculum" | "glossary") {
   const [params, setParams] = useSearchParams();
+  const pending = useRef<{ base: URLSearchParams; next: URLSearchParams } | null>(null);
+
+  function setFilter(key: "q" | "track" | "category" | "initial" | "saved", value: string) {
+    // 뒤로 가기·링크 이동 후에는 새 주소의 조건으로 시작한다.
+    const updated = new URLSearchParams(pending.current?.base === params ? pending.current.next : params);
+    if (section === "glossary") updated.delete("term");
+    if (value) updated.set(key, value);
+    else updated.delete(key);
+    pending.current = { base: params, next: updated };
+    setParams(updated, { replace: key === "q" });
+  }
+
+  function resetFilters() {
+    const next = new URLSearchParams();
+    pending.current = { base: params, next };
+    setParams(next);
+  }
+
+  return { params, setFilter, resetFilters };
+}
+
+function Curriculum({ store }: { store: LearningStore }) {
+  const { params, setFilter, resetFilters } = useLearningFilters("curriculum");
   const query = (params.get("q") ?? "").slice(0, 200);
   const track = ["foundation", "studio"].includes(params.get("track") ?? "") ? params.get("track") : "all";
   const filtered = LESSONS.filter((lesson) => (
@@ -112,22 +137,13 @@ function Curriculum({ store }: { store: LearningStore }) {
               maxLength={200}
               value={query}
               placeholder="콘티, 채색, 말풍선…"
-              onChange={(event) => {
-                const updated = new URLSearchParams(params);
-                if (event.currentTarget.value) updated.set("q", event.currentTarget.value);
-                else updated.delete("q");
-                setParams(updated, { replace: true });
-              }}
+              onChange={(event) => setFilter("q", event.currentTarget.value)}
             />
           </label>
           <label>학습 과정
             <select
               value={track ?? "all"}
-              onChange={(event) => {
-                const updated = new URLSearchParams(params);
-                updated.set("track", event.currentTarget.value);
-                setParams(updated);
-              }}
+              onChange={(event) => setFilter("track", event.currentTarget.value)}
             >
               <option value="all">전체 과정</option>
               <option value="foundation">제작 기초</option>
@@ -138,7 +154,7 @@ function Curriculum({ store }: { store: LearningStore }) {
         <p className="learn-small" role="status">검색 결과 {filtered.length}개</p>
         {filtered.length
           ? <div className="learn-card-grid">{filtered.map((lesson) => <LessonCard key={lesson.id} lesson={lesson} store={store} index={LESSONS.indexOf(lesson)} />)}</div>
-          : <div className="learn-empty"><h3>{learnStatusText("learn.status.content.lessonsEmpty", "일치하는 강좌가 없어요.")}</h3><p>다른 키워드 또는 전체 과정을 선택해 보세요.</p><button type="button" onClick={() => setParams({})}>검색 초기화</button></div>}
+          : <div className="learn-empty"><h3>{learnStatusText("learn.status.content.lessonsEmpty", "일치하는 강좌가 없어요.")}</h3><p>다른 키워드 또는 전체 과정을 선택해 보세요.</p><button type="button" onClick={resetFilters}>검색 초기화</button></div>}
       </section>
       <section className="learn-banner">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -165,7 +181,7 @@ function LessonDetail({ store }: { store: LearningStore }) {
 }
 
 function Glossary({ store }: { store: LearningStore }) {
-  const [params, setParams] = useSearchParams();
+  const { params, setFilter, resetFilters } = useLearningFilters("glossary");
   const location = useLocation();
   const [visibleLimit, setVisibleLimit] = useState(INITIAL_VISIBLE);
   const query = (params.get("q") ?? "").slice(0, 200);
@@ -190,14 +206,6 @@ function Glossary({ store }: { store: LearningStore }) {
   const windowedVisible = autoExpand ? visible : visible.slice(0, visibleLimit);
   const remainingTerms = Math.max(0, visible.length - windowedVisible.length);
 
-  function setFilter(key: string, value: string, replace = false) {
-    const updated = new URLSearchParams(params);
-    updated.delete("term");
-    if (value) updated.set(key, value);
-    else updated.delete(key);
-    setParams(updated, { replace });
-  }
-
   return (
     <>
       <header className="learn-lesson-header">
@@ -207,7 +215,7 @@ function Glossary({ store }: { store: LearningStore }) {
       </header>
       <div className="learn-filters">
         <label className="learn-search-label" htmlFor="learn-term-search">용어 검색
-          <input id="learn-term-search" type="search" maxLength={200} value={query} placeholder="소실점, clipping, 밑색…" onChange={(event) => setFilter("q", event.currentTarget.value, true)} />
+          <input id="learn-term-search" type="search" maxLength={200} value={query} placeholder="소실점, clipping, 밑색…" onChange={(event) => setFilter("q", event.currentTarget.value)} />
         </label>
         <label>분류
           <select value={category ?? "all"} onChange={(event) => setFilter("category", event.currentTarget.value)}>
@@ -240,6 +248,7 @@ function Glossary({ store }: { store: LearningStore }) {
                 <h2><Link to={termUrl(term.id)}>{term.name}</Link></h2>
                 <p className="learn-english">{term.english}{term.aliases.length ? ` · ${term.aliases.join(" / ")}` : ""}</p>
                 <p>{term.definition}</p>
+                {visible.length === 1 ? <GlossaryFramingStudy term={term.id} /> : null}
                 <details open={selected === term.id}>
                   <summary>예시와 주의점 읽기</summary>
                   <h3>이렇게 사용해요</h3><p>{term.example}</p>
@@ -272,7 +281,7 @@ function Glossary({ store }: { store: LearningStore }) {
         <div className="learn-empty">
           <h2>{selected ? learnStatusText("learn.status.content.termNotFound", "해당 용어를 찾을 수 없어요.") : learnStatusText("learn.status.content.termEmpty", "조건에 맞는 용어가 없어요.")}</h2>
           <p>검색어와 분류를 바꾸거나 저장한 용어 필터를 해제해 보세요.</p>
-          <button type="button" onClick={() => setParams({})}>전체 용어 보기</button>
+          <button type="button" onClick={resetFilters}>전체 용어 보기</button>
         </div>
       )}
       <p className="learn-small">용어는 제작 맥락에서 풀어쓴 설명이에요. 도구별 기능과 메뉴 이름은 달라질 수 있어요.</p>
