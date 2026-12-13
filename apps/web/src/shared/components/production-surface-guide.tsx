@@ -16,31 +16,31 @@ export function ProductionSurfaceGuide({ surface }: { surface: ProductionSurface
   const isHub = surface === "hub";
   const counterpartHref = PRODUCTION_SURFACE_ROLES[PRODUCTION_SURFACE_ROLES[surface].counterpart].href;
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg-2">
+    <div className="mb-5 grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 border-y border-line px-1 py-3 text-sm text-fg-2 [word-break:keep-all] lg:grid-cols-[auto_auto_1fr_auto] lg:gap-x-3">
       <Info size={15} className="shrink-0 text-accent" aria-hidden="true" />
-      <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
+      <span className="font-semibold text-fg">
         {isHub
-          ? bt("정본 · 제작 운영", "Canonical · Production operations")
-          : bt("에디터 협업", "Editor-side collaboration")}
+          ? bt("연재 관리", "Manage series")
+          : bt("원고 협업", "Draft collaboration")}
       </span>
-      <p className="min-w-0 flex-1 leading-relaxed">
+      <p className="col-span-2 min-w-0 leading-relaxed lg:col-span-1">
         {isHub
           ? bt(
-              "프로젝트 제작 운영은 여기가 정본이에요. 공정 보드·일정·인계·검수를 프로젝트 단위로 끝내는 화면이에요.",
-              "This is the canonical home of project production operations — process board, schedule, handoffs and reviews, per project.",
+              "이번 화에 남은 일을 나누고 다음 화 마감을 정하세요.",
+              "Divide the remaining work and set the next episode’s deadline.",
             )
           : bt(
-              "여기는 편집 중인 작품의 작업·검토·버전·공유를 다루는 화면이에요. 역할·공정 보드 진입은 장기적으로 제작 허브로 모아 가요.",
-              "This is where you handle tasks, reviews, versions and sharing for the work you are editing. Role and process-board entry points will converge into the Production hub over time.",
+              "수정 의견을 확인하고 팀에 보낼 원고를 고르세요.",
+              "Check the feedback and choose a version to share with your team.",
             )}
       </p>
       <Link
         href={counterpartHref}
-        className="inline-flex shrink-0 items-center gap-1 font-semibold text-accent hover:underline"
+        className="col-span-2 inline-flex min-h-11 items-center justify-self-start gap-1 font-semibold text-accent hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:col-span-1"
       >
         {isHub
-          ? bt("에디터 곁 검토·버전·공유는 스튜디오 제작에서", "For editor-side reviews, versions and sharing, open Studio production")
-          : bt("프로젝트 제작 운영은 정본인 제작 허브에서", "For project production operations, open the canonical Production hub")}
+          ? bt("원고 협업 열기", "Work on a draft")
+          : bt("연재 관리 열기", "Manage series")}
         <ArrowRight size={14} aria-hidden="true" />
       </Link>
     </div>

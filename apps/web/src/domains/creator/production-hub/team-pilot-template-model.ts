@@ -100,7 +100,7 @@ export const PILOT_STEP_DEFINITIONS: readonly PilotStepDefinition[] = Object.fre
       en: "The joined creator actually produces and submits the pilot episode's target cuts. This creates something real to review.",
     },
     successSignal: {
-      ko: "공정 보드에 파일럿 회차의 제출물이 목표 컷 수만큼 쌓여 있어요.",
+      ko: "제작 보드에 파일럿 회차의 제출물이 목표 컷 수만큼 쌓여 있어요.",
       en: "The process board holds submissions for the pilot episode up to the target cut count.",
     },
   },

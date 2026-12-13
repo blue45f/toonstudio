@@ -2,7 +2,7 @@
  * 제작 프로젝트의 탭(화면) 정보 구조.
  *
  * 각 화면은 한 줄 설명과 "다음 단계" 행동 하나를 가진다. 다음 단계는 제작 흐름
- * (개요 → 공정 보드 → 회차 룸 → 원고 비교 → 검수 → 게시)으로 자연스럽게 이어지도록 고른다.
+ * (개요 → 제작 보드 → 회차 룸 → 원고 비교 → 검수 → 게시)으로 자연스럽게 이어지도록 고른다.
  *
  * 프로젝트 메뉴의 현재 구성은 아래 `PRODUCTION_NAV_MODEL`(개요 고정 + 일곱 단계 그룹 + 관리)이
  * 정본이다. `core`·`moreGroup` 분류와 `PRODUCTION_CORE_SURFACES`·`PRODUCTION_MORE_*` 는 이전
@@ -96,35 +96,35 @@ const SURFACE_CONTENT: Readonly<Record<ProductionProjectSurface, SurfaceContent>
     icon: LayoutDashboard,
     label: { ko: "개요", en: "Overview" },
     description: { ko: "진행률, 마감 임박 회차, 내 할 일, 최근 피드백을 모아 봐요.", en: "Progress, upcoming episodes, your tasks and recent feedback at a glance." },
-    next: { label: { ko: "공정 보드 열기", en: "Open the board" }, target: { kind: "surface", surface: "production" } },
+    next: { label: { ko: "제작 보드 열기", en: "Open the board" }, target: { kind: "surface", surface: "production" } },
   },
   production: {
     core: true,
     icon: Kanban,
-    label: { ko: "공정 보드", en: "Board" },
-    description: { ko: "콘티부터 식자까지 공정마다 담당, 마감, 상태를 옮기며 관리해요.", en: "Move work through each process with owners, due dates and status." },
+    label: { ko: "제작 보드", en: "Board" },
+    description: { ko: "콘티부터 말풍선까지, 누가 언제까지 마칠지 정하세요.", en: "Assign the work and set due dates, from storyboards to lettering." },
     next: { label: { ko: "회차 룸에서 원고 보기", en: "Open the episode room" }, target: { kind: "episode-room" } },
   },
   episodes: {
     core: true,
     icon: PanelTopOpen,
     label: { ko: "회차", en: "Episodes" },
-    description: { ko: "회차별 공정 진행, 게시 마감, 남은 작업량을 비교해요.", en: "Compare process progress, release dates and remaining work per episode." },
+    description: { ko: "회차별로 마감까지 남은 시간과 할 일을 비교하세요.", en: "Compare process progress, release dates and remaining work per episode." },
     next: { label: { ko: "가장 급한 회차 룸", en: "Most urgent episode room" }, target: { kind: "episode-room" } },
   },
   manuscripts: {
     core: true,
     icon: Layers3,
     label: { ko: "원고·버전", en: "Manuscripts" },
-    description: { ko: "공정별 원고의 최신본과 최종본을 관리하고, 버전을 비교하고 공유해요.", en: "Latest and final versions, comparisons and sharing for every process." },
+    description: { ko: "원고를 나란히 비교하고 팀에 보낼 버전을 고르세요.", en: "Latest and final versions, comparisons and sharing for every process." },
     next: { label: { ko: "검수로 이동", en: "Go to review" }, target: { kind: "surface", surface: "review" } },
   },
   review: {
     core: true,
     icon: ClipboardCheck,
     label: { ko: "검수", en: "Review" },
-    description: { ko: "원고 위 핀 코멘트, 역할별 승인, 게시를 막는 수정 요청을 확인해요.", en: "Pinned comments, approvals per role and changes that block publishing." },
-    next: { label: { ko: "게시 센터로 이동", en: "Go to the publish center" }, target: { kind: "path", path: "/studio/publish" } },
+    description: { ko: "고칠 컷과 아직 받지 못한 승인을 확인하세요.", en: "Pinned comments, approvals per role and changes that block publishing." },
+    next: { label: { ko: "회차 게시 설정", en: "Episode publishing settings" }, target: { kind: "path", path: "/studio/publish" } },
   },
   activity: {
     core: false,
@@ -270,7 +270,7 @@ const EPISODE_STAGE_CONTENT: Readonly<Record<EpisodeStageId, Omit<EpisodeStageDe
     storyboard: {
       label: { ko: "콘티", en: "Storyboard" },
       primaryAction: {
-        label: { ko: "공정 보드 열기", en: "Open the board" },
+        label: { ko: "제작 보드 열기", en: "Open the board" },
         target: { kind: "surface", surface: "production" },
       },
     },
@@ -298,7 +298,7 @@ const EPISODE_STAGE_CONTENT: Readonly<Record<EpisodeStageId, Omit<EpisodeStageDe
     publish: {
       label: { ko: "게시", en: "Publish" },
       primaryAction: {
-        label: { ko: "게시 명령 센터 열기", en: "Open the publish center" },
+        label: { ko: "회차 게시 설정", en: "Episode publishing settings" },
         target: { kind: "path", path: "/studio/publish" },
       },
     },
