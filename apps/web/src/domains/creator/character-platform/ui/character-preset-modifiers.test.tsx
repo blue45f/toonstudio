@@ -90,11 +90,15 @@ describe("작업실 프리셋 반전과 시선 이력", () => {
     } else expect(document.pose).toEqual(normal);
     const saved = serializeCharacterDocumentV3(document);
     expect(serializeCharacterDocumentV3(parseCharacterDocumentV3(JSON.parse(saved)))).toBe(saved);
+    const label = current().binding.history.recentLabels[0];
+    expect(label).toBeTruthy();
     act(() => current().binding.undo());
+    expect(current().binding.history.redoLabel).toBe(label);
     expect(current().authoring.snapshot.document.pose).toEqual(initial.pose);
     expect(settings.setGazeMode).toHaveBeenLastCalledWith("world");
     expect(settings.setGazeOffset).toHaveBeenLastCalledWith(settings.gazeOffset);
     act(() => current().binding.redo());
+    expect(current().binding.history.redoLabel).toBeNull();
     expect(current().authoring.snapshot.document.pose).toEqual(document.pose);
     expect(settings.setGazeMode).toHaveBeenLastCalledWith("cam");
     expect(settings.setGazeOffset).toHaveBeenLastCalledWith({ yawDeg: mirrorPose ? -4 : 4, pitchDeg: 2 });

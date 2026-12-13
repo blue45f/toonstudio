@@ -56,6 +56,11 @@ const SWATCHES: readonly { readonly key: keyof CharacterRecipeColors; readonly l
 
 const SAVED_NOTICE_MS = 3200;
 
+const HISTORY_TEXT = defineBilingualMap("CharacterShaperSummaryBar", {
+  undo: { ko: "실행 취소", en: "Undo" },
+  redo: { ko: "다시 실행", en: "Redo" },
+});
+
 const COMPARE_TEXT = defineBilingualMap("CharacterShaperSummaryBar", {
   label: { ko: "기준 상태와 비교 (누르고 있기)", en: "Hold to compare with opening state" },
   hint: { ko: "누르고 있는 동안 열었을 때 상태를 보여줘요", en: "Hold to see how the character looked when you opened it." },
@@ -127,7 +132,8 @@ export function CharacterShaperSummaryBar({
   const slotLabel = (slot: CharacterSlotKind) => binding.catalog.slots.find((meta) => meta.id === slot)?.label ?? slot;
   const changedTitle = changedCount > 0 ? `변경된 슬롯: ${changedSlots.map(slotLabel).join(", ")}` : r3c04StatusText("studio.r3c04Status.shaper.summaryBar.noChangedSlots", "아직 바꾼 슬롯이 없어요");
   const styleText = summary.style.trim().length > 0 ? summary.style : "직접 조합";
-  const recentLabel = binding.history.recentLabels[0] ?? null;
+  const undoLabel = binding.history.canUndo ? binding.history.recentLabels[0] : null;
+  const redoLabel = binding.history.canRedo ? binding.history.redoLabel : null;
   const previewActive = binding.previewEntryId != null;
   // 비교 중 기준 상태가 호스트에 반영되어 변경 수가 0이 돼도 손을 떼는 입력을 받아야 한다.
   const canCompare = binding.compareActive || (changedCount > 0 && binding.busyReason === null && !previewActive);
@@ -349,9 +355,9 @@ export function CharacterShaperSummaryBar({
     <div role="group" aria-label="편집 기록" className="flex shrink-0 items-center gap-1">
       <button
         type="button"
-        aria-label="실행 취소"
+        aria-label={t(HISTORY_TEXT.undo)}
         aria-keyshortcuts="Meta+Z Control+Z"
-        title={recentLabel && binding.history.canUndo ? `실행 취소: ${recentLabel} (⌘Z)` : "실행 취소 (⌘Z)"}
+        title={`${t(HISTORY_TEXT.undo)}${undoLabel ? " · " + undoLabel : ""} (⌘Z)`}
         disabled={!binding.history.canUndo}
         onClick={() => binding.undo()}
         className={ICON_BUTTON}
@@ -360,9 +366,9 @@ export function CharacterShaperSummaryBar({
       </button>
       <button
         type="button"
-        aria-label="다시 실행"
+        aria-label={t(HISTORY_TEXT.redo)}
         aria-keyshortcuts="Meta+Shift+Z Control+Shift+Z"
-        title="다시 실행 (⇧⌘Z)"
+        title={`${t(HISTORY_TEXT.redo)}${redoLabel ? " · " + redoLabel : ""} (⇧⌘Z)`}
         disabled={!binding.history.canRedo}
         onClick={() => binding.redo()}
         className={ICON_BUTTON}

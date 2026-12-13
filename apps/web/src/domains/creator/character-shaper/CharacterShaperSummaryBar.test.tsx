@@ -167,6 +167,27 @@ describe("CharacterShaperSummaryBar", () => {
     expect((screen.getByRole("button", { name: "다시 실행" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it.each([1440, 375])("%spx에서 최근 편집과 다시 실행할 포즈를 구별하고 잠기면 제목을 비운다", width => {
+    installMatchMedia(width, 812, width === 375);
+    const history = {
+      canUndo: true, canRedo: true, length: 1, recentLabels: ["손 포즈: 브이"], redoLabel: "반가운 인사 · 상체",
+    };
+    const binding = makeBinding({ history });
+    const host = baseHost();
+    const view = render(<Harness binding={binding} host={host} onSaved={vi.fn()} />);
+    const undo = screen.getByRole("button", { name: "실행 취소" });
+    const redo = screen.getByRole("button", { name: "다시 실행" });
+    expect(undo.title).toContain("손 포즈: 브이");
+    expect(redo.title).toContain("반가운 인사 · 상체");
+    expect(redo.title).not.toContain("손 포즈: 브이");
+    fireEvent.click(redo);
+    expect(binding.redo).toHaveBeenCalledTimes(1);
+    const locked = makeBinding({ history: { ...history, canRedo: false } });
+    view.rerender(<Harness binding={locked} host={host} onSaved={vi.fn()} />);
+    expect(redo).toHaveProperty("disabled", true);
+    expect(redo.title).toBe("다시 실행 (⇧⌘Z)");
+  });
+
   it("holds to compare with pointer and keyboard", () => {
     const binding = makeBinding();
     render(<Harness binding={binding} host={baseHost()} onSaved={vi.fn()} />);

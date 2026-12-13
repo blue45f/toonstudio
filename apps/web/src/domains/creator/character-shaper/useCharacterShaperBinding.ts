@@ -1037,7 +1037,7 @@ export function useCharacterShaperBinding(
     snapshot,
     recipe,
     baselineRecipe,
-    history: history.state,
+    history: previewEntryId ? { ...history.state, redoLabel: null } : history.state,
     busyReason,
     handSide: session.handSide,
     compareActive,

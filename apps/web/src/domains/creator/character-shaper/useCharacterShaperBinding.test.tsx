@@ -406,13 +406,10 @@ describe("useCharacterShaperBinding", () => {
     const fake = createFakeHost();
     const { result } = renderBinding(fake);
 
-    act(() => {
-      result.current.preview?.(entryOf("eyes:romance-sparkle"));
-    });
+    const eyes = entryOf("eyes:romance-sparkle");
+    act(() => { result.current.preview?.(eyes); });
     const writesAfterPreview = fake.calls.forge.length;
-    act(() => {
-      result.current.commitPreview?.(entryOf("eyes:romance-sparkle"));
-    });
+    act(() => { result.current.commitPreview?.(eyes); });
 
     expect(fake.calls.forge).toHaveLength(writesAfterPreview);
     expect(result.current.previewEntryId).toBeNull();
@@ -420,9 +417,12 @@ describe("useCharacterShaperBinding", () => {
     expect(result.current.history.recentLabels[0]).toBe("눈: 순정 반짝");
     expect(result.current.history.length).toBe(1);
 
-    act(() => {
-      result.current.undo();
-    });
+    act(() => result.current.undo());
+    expect(result.current.history.redoLabel).toBe("눈: 순정 반짝");
+    act(() => { result.current.preview?.(eyes); });
+    expect(result.current.history.redoLabel).toBeNull();
+    act(() => result.current.redo());
+    expect(result.current.history.redoLabel).toBe("눈: 순정 반짝");
     expect(result.current.recipe.slots.eyes).toBe("eyes:original");
   });
 

@@ -151,7 +151,11 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
   return {
     ...runtime, recipe, snapshot, busyReason, compareActive, previewEntryId,
     baselineRecipe: characterDocumentRecipe(baseline.current?.owner === authoring.authority ? baseline.current.document : document, runtime.handSide),
-    history: { canUndo: authoring.snapshot.canUndo, canRedo: authoring.snapshot.canRedo, length: authoring.snapshot.historyLength, recentLabels: authoring.snapshot.recentLabels },
+    history: {
+      canUndo: authoring.snapshot.canUndo, canRedo: authoring.snapshot.canRedo,
+      length: authoring.snapshot.historyLength, recentLabels: authoring.snapshot.recentLabels,
+      redoLabel: authoring.snapshot.previewDocument ? null : authoring.snapshot.redoLabel,
+    },
     plan: planEntry, commit: (entry, options) => execute(planEntry(entry, options), undefined, options?.gazeEdit),
     preview: (entry) => execute(planEntry(entry), `shaper.preview/${entry.id}`), cancelPreview,
     commitPreview: (entry, options) => {

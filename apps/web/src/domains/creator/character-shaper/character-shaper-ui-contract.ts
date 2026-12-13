@@ -43,6 +43,8 @@ export interface CharacterShaperHistoryState {
   readonly canRedo: boolean;
   /** Labels of the last few committed steps, newest first (for the summary bar tooltip). */
   readonly recentLabels: readonly string[];
+  /** 다음에 다시 실행할 명령 이름. 문서 미리보기 중에는 숨긴다. */
+  readonly redoLabel?: string | null;
   readonly length: number;
 }
 
