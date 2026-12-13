@@ -50,8 +50,12 @@ const MIX_SPEC_A = new Float32Array(8);
 const MIX_SPEC_B = new Float32Array(8);
 const MIX_OUT_P3 = new Float32Array(3);
 
-function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
+function clamp01(v: number): number { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+function linToSrgb8(c: number): number {
+  const x = clamp01(c);
+  const s = x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1.0 / 2.4) - 0.055;
+  return Math.max(0, Math.min(255, Math.round(s * 255.0)));
 }
 
 function oklabToDisplayP3Into(L: number, a: number, b: number, out3: Float32Array): boolean {
@@ -80,16 +84,44 @@ export function softCompressOklabToLinearDisplayP3Into(L: number, a: number, b: 
     if (oklabToDisplayP3Into(L, dirA * mid, dirB * mid, out3)) lo = mid;
     else hi = mid;
   }
-  const cMax = Math.max(1e-5, lo);
-  const knee = 0.88 * cMax;
+  const cMax = Math.max(1e-5, lo), knee = 0.88 * cMax;
   let cMapped = chroma;
   if (chroma > knee) {
-    const span = Math.max(1e-5, cMax - knee);
-    const excess = chroma - knee;
+    const span = Math.max(1e-5, cMax - knee), excess = chroma - knee;
     cMapped = knee + span * (excess / (excess + span));
   }
   oklabToDisplayP3Into(L, dirA * cMapped, dirB * cMapped, out3);
   out3[0] = clamp01(out3[0] ?? 0); out3[1] = clamp01(out3[1] ?? 0); out3[2] = clamp01(out3[2] ?? 0);
+}
+
+export function mixKubelkaMunkPigmentRgba8Into(
+  baseR: number, baseG: number, baseB: number, baseA: number,
+  wetR: number, wetG: number, wetB: number, wetA: number,
+  outBytes: Uint8Array, outOffset: number,
+): void {
+  const bLinR = SRGB8_TO_LIN[baseR & 255] ?? 0, bLinG = SRGB8_TO_LIN[baseG & 255] ?? 0, bLinB = SRGB8_TO_LIN[baseB & 255] ?? 0;
+  const wLinR = SRGB8_TO_LIN[wetR & 255] ?? 0, wLinG = SRGB8_TO_LIN[wetG & 255] ?? 0, wLinB = SRGB8_TO_LIN[wetB & 255] ?? 0;
+  for (let i = 0; i < 8; i += 1) {
+    const br = BASIS_R[i] ?? 0, bg = BASIS_G[i] ?? 0, bb = BASIS_B[i] ?? 0;
+    MIX_SPEC_A[i] = Math.max(KM_FLOOR, Math.min(1, bLinR * br + bLinG * bg + bLinB * bb));
+    MIX_SPEC_B[i] = Math.max(KM_FLOOR, Math.min(1, wLinR * br + wLinG * bg + wLinB * bb));
+  }
+  const t = clamp01(wetA / Math.max(1, baseA + wetA));
+  const cA = Math.pow(1.0 - t, 1.35) * Math.max(KM_FLOOR, 0.2126 * bLinR + 0.7152 * bLinG + 0.0722 * bLinB);
+  const cB = Math.pow(t, 1.35) * Math.max(KM_FLOOR, 0.2126 * wLinR + 0.7152 * wLinG + 0.0722 * wLinB);
+  const inv = 1.0 / Math.max(1e-6, cA + cB);
+  let linR = 0, linG = 0, linB = 0;
+  for (let i = 0; i < 8; i += 1) {
+    const rA = MIX_SPEC_A[i] ?? KM_FLOOR, rB = MIX_SPEC_B[i] ?? KM_FLOOR;
+    const dA = 1.0 - rA, dB = 1.0 - rB;
+    const q = Math.max(0, (((dA * dA) / (2.0 * rA)) * cA + ((dB * dB) / (2.0 * rB)) * cB) * inv);
+    const rMix = 1.0 / (1.0 + q + Math.sqrt(q * q + 2.0 * q));
+    linR += (REC_R[i] ?? 0) * rMix; linG += (REC_G[i] ?? 0) * rMix; linB += (REC_B[i] ?? 0) * rMix;
+  }
+  outBytes[outOffset] = linToSrgb8(linR);
+  outBytes[outOffset + 1] = linToSrgb8(linG);
+  outBytes[outOffset + 2] = linToSrgb8(linB);
+  outBytes[outOffset + 3] = Math.min(255, baseA + wetA - Math.trunc((baseA * wetA) / 255));
 }
 
 export function evaluateKubelkaMunk8DisplayP3Into(
@@ -108,7 +140,6 @@ export function evaluateKubelkaMunk8DisplayP3Into(
     );
     return;
   }
-
   for (let i = 0; i < 8; i += 1) {
     const br = BASIS_R[i] ?? 0, bg = BASIS_G[i] ?? 0, bb = BASIS_B[i] ?? 0;
     const ra = baseLinR * br + baseLinG * bg + baseLinB * bb;
@@ -116,25 +147,18 @@ export function evaluateKubelkaMunk8DisplayP3Into(
     MIX_SPEC_A[i] = ra < KM_FLOOR ? KM_FLOOR : ra > 1 ? 1 : ra;
     MIX_SPEC_B[i] = rb < KM_FLOOR ? KM_FLOOR : rb > 1 ? 1 : rb;
   }
-
   const t = clamp01(pigAlpha01);
-  const lumA = Math.max(KM_FLOOR, 0.2126 * baseLinR + 0.7152 * baseLinG + 0.0722 * baseLinB);
-  const lumB = Math.max(KM_FLOOR, 0.2126 * pigLinR + 0.7152 * pigLinG + 0.0722 * pigLinB);
-  const cA = Math.pow(1.0 - t, gamma) * lumA;
-  const cB = Math.pow(t, gamma) * lumB;
+  const cA = Math.pow(1.0 - t, gamma) * Math.max(KM_FLOOR, 0.2126 * baseLinR + 0.7152 * baseLinG + 0.0722 * baseLinB);
+  const cB = Math.pow(t, gamma) * Math.max(KM_FLOOR, 0.2126 * pigLinR + 0.7152 * pigLinG + 0.0722 * pigLinB);
   const invSum = 1.0 / Math.max(1e-6, cA + cB);
-
   let linR = 0, linG = 0, linB = 0;
   for (let i = 0; i < 8; i += 1) {
     const rA = MIX_SPEC_A[i] ?? KM_FLOOR, rB = MIX_SPEC_B[i] ?? KM_FLOOR;
     const dA = 1.0 - rA, dB = 1.0 - rB;
     const q = Math.max(0, (((dA * dA) / (2.0 * rA)) * cA + ((dB * dB) / (2.0 * rB)) * cB) * invSum);
     const rMix = 1.0 / (1.0 + q + Math.sqrt(q * q + 2.0 * q));
-    linR += (REC_R[i] ?? 0) * rMix;
-    linG += (REC_G[i] ?? 0) * rMix;
-    linB += (REC_B[i] ?? 0) * rMix;
+    linR += (REC_R[i] ?? 0) * rMix; linG += (REC_G[i] ?? 0) * rMix; linB += (REC_B[i] ?? 0) * rMix;
   }
-
   linR = clamp01(linR); linG = clamp01(linG); linB = clamp01(linB);
   const l = Math.cbrt(Math.max(0, 0.41222147 * linR + 0.53633254 * linG + 0.05144599 * linB));
   const m = Math.cbrt(Math.max(0, 0.21190350 * linR + 0.68069955 * linG + 0.10739696 * linB));
@@ -253,8 +277,7 @@ export class StudioWebGpuSpectralTileDispatcher {
     let cachedPacked = -1, cachedR = 0, cachedG = 0, cachedB = 0;
 
     for (let w = 0; w < count; w += 1) {
-      const logicalTile = workgroupLogicalTiles[w] ?? 0;
-      const subXY = workgroupSubtilePackedXY[w] ?? 0;
+      const logicalTile = workgroupLogicalTiles[w] ?? 0, subXY = workgroupSubtilePackedXY[w] ?? 0;
       const subX = subXY & 7, subY = (subXY >>> 3) & 7;
       const atlasX = workgroupAtlasOriginX[w] ?? 0, atlasY = workgroupAtlasOriginY[w] ?? 0;
 
@@ -271,8 +294,7 @@ export class StudioWebGpuSpectralTileDispatcher {
       for (let row = 0; row < WGSL_SUBTILE_DIM_PX; row += 1) {
         const srcRowOffset = ((tileStartPxY + row) * COW_TILE_DIM_PX + tileStartPxX) * 4;
         const dstRowOffset = stagingBase + row * 64;
-        const outY = atlasY + row;
-        const yInBounds = outY < this.atlasHeightPx;
+        const outY = atlasY + row, yInBounds = outY < this.atlasHeightPx;
 
         for (let col = 0; col < WGSL_SUBTILE_DIM_PX; col += 1) {
           const sOff = srcRowOffset + col * 4, dOff = dstRowOffset + col * 4;
@@ -286,10 +308,8 @@ export class StudioWebGpuSpectralTileDispatcher {
           if (yInBounds && outX < this.atlasWidthPx) {
             const aIdx = (outY * this.atlasWidthPx + outX) * 4;
             if (pa === 0) {
-              this.atlasRgbaF32[aIdx] = subP3R;
-              this.atlasRgbaF32[aIdx + 1] = subP3G;
-              this.atlasRgbaF32[aIdx + 2] = subP3B;
-              this.atlasRgbaF32[aIdx + 3] = 1.0;
+              this.atlasRgbaF32[aIdx] = subP3R; this.atlasRgbaF32[aIdx + 1] = subP3G;
+              this.atlasRgbaF32[aIdx + 2] = subP3B; this.atlasRgbaF32[aIdx + 3] = 1.0;
             } else {
               const packed = (pr | (pg << 8) | (pb << 16) | (pa << 24)) >>> 0;
               if (packed !== cachedPacked) {
@@ -299,14 +319,10 @@ export class StudioWebGpuSpectralTileDispatcher {
                   pa / 255.0, this.concentrationGamma, MIX_OUT_P3,
                 );
                 cachedPacked = packed;
-                cachedR = MIX_OUT_P3[0] ?? 0;
-                cachedG = MIX_OUT_P3[1] ?? 0;
-                cachedB = MIX_OUT_P3[2] ?? 0;
+                cachedR = MIX_OUT_P3[0] ?? 0; cachedG = MIX_OUT_P3[1] ?? 0; cachedB = MIX_OUT_P3[2] ?? 0;
               }
-              this.atlasRgbaF32[aIdx] = cachedR;
-              this.atlasRgbaF32[aIdx + 1] = cachedG;
-              this.atlasRgbaF32[aIdx + 2] = cachedB;
-              this.atlasRgbaF32[aIdx + 3] = 1.0;
+              this.atlasRgbaF32[aIdx] = cachedR; this.atlasRgbaF32[aIdx + 1] = cachedG;
+              this.atlasRgbaF32[aIdx + 2] = cachedB; this.atlasRgbaF32[aIdx + 3] = 1.0;
             }
           }
         }
@@ -318,8 +334,7 @@ export class StudioWebGpuSpectralTileDispatcher {
     this.uniformU32[2] = 0xfff4f8fa;
     this.uniformF32[3] = this.concentrationGamma;
 
-    const worklistBytes = (count * 16 + 63) & ~63;
-    const stagingBytes = count * 1024;
+    const worklistBytes = (count * 16 + 63) & ~63, stagingBytes = count * 1024;
     this.backend.writeAlignedBuffer(this.uniformBuffer, 0, this.uniformU32, 0, 64);
     this.backend.writeAlignedBuffer(this.worklistBuffer, 0, this.worklistU32, 0, worklistBytes);
     this.backend.writeAlignedBuffer(this.pigmentStagingBuffer, 0, this.pigmentStagingBytes, 0, stagingBytes);
@@ -335,10 +350,8 @@ export class StudioWebGpuSpectralTileDispatcher {
   public resetAtlasToCleanPaperSubstrate(): void {
     const pr = this.substrateP3R, pg = this.substrateP3G, pb = this.substrateP3B;
     for (let i = 0; i < this.atlasRgbaF32.length; i += 4) {
-      this.atlasRgbaF32[i] = pr;
-      this.atlasRgbaF32[i + 1] = pg;
-      this.atlasRgbaF32[i + 2] = pb;
-      this.atlasRgbaF32[i + 3] = 1.0;
+      this.atlasRgbaF32[i] = pr; this.atlasRgbaF32[i + 1] = pg;
+      this.atlasRgbaF32[i + 2] = pb; this.atlasRgbaF32[i + 3] = 1.0;
     }
   }
 

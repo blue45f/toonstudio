@@ -22,9 +22,14 @@ const PATHS = {
   tsCowStore: "apps/web/src/domains/creator/extreme-input-pipeline/studio-cow-tile-snapshot-store.ts",
   tsOpfsCheckpointer: "apps/web/src/domains/creator/extreme-input-pipeline/studio-sqlite-opfs-cow-checkpointer.ts",
   tsClientTransport: "apps/web/src/domains/creator/extreme-input-pipeline/studio-client-dual-transport-adapter.ts",
+  tsHlcCodec: "apps/web/src/domains/creator/extreme-input-pipeline/studio-hlc-planar-stroke-codec.ts",
   tsOrchestrator: "apps/web/src/domains/creator/extreme-input-pipeline/studio-spsc-worker-input-orchestrator.ts",
   tsWgslDispatcher: "apps/web/src/domains/creator/extreme-input-pipeline/studio-webgpu-spectral-tile-dispatcher.ts",
   tsRenderLoop: "apps/web/src/domains/creator/extreme-input-pipeline/studio-offscreen-wgsl-cow-render-loop.ts",
+  tsFallbackBackend: "apps/web/src/domains/creator/extreme-input-pipeline/studio-offscreen-canvas2d-fallback-backend.ts",
+  tsWebGpuBackend: "apps/web/src/domains/creator/extreme-input-pipeline/studio-browser-webgpu-offscreen-backend.ts",
+  tsCanvasWorker: "apps/web/src/domains/creator/extreme-input-pipeline/studio-extreme-canvas.worker.ts",
+  tsHostBridge: "apps/web/src/domains/creator/extreme-input-pipeline/studio-extreme-offscreen-host-bridge.ts",
   selfVerifier: "scripts/verify-studio-offscreen-wgsl-cow-render-loop.mjs",
 };
 const FORBIDDEN_NAME_REGEX = /(?:^|[-_/])(wave|track|phase|sprint|nextgen|v[1-9]|\d{8})(?:[-_/.]|$)/i;

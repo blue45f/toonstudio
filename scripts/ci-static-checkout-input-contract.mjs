@@ -127,7 +127,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 74);
+  assert.equal(stageSet.size, 75);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
@@ -209,7 +209,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   const isOriginalInput = (shard, path) => !isStageInput(shard, path) && !heroSet.has(path)
     && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path);
   assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 91, 0, 3, 7]);
-  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 134, 0, 73, 7]);
+  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 134, 0, 78, 7]);
   const declarations = [...expandStageCheckoutInputs(staticJob).matchAll(/\$\{\{ matrix\.shard == '([^']+)' && '([^']+)' \|\| '' \}\}/gu)];
   assert.match(staticJob, /persist-credentials: false/u);
   assert.match(staticJob, /sparse-checkout-cone-mode: false/u);
@@ -234,7 +234,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assert.equal(existing.length, 157, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
   assert.equal(new Set(existing.map((match) => match[2])).size, 152, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
   assert.equal(declarations.length, 157 + stageInputs.length);
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 211, "hero 9종과 Erika·Sendagaya_Shibu는 기존 검사와 공유합니다.");
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 216, "hero 9종과 Erika·Sendagaya_Shibu는 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }
