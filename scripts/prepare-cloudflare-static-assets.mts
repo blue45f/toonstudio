@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/// <reference types="node" />
 
 import { createHash } from "node:crypto";
 import {
@@ -8,6 +9,7 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   statSync,
@@ -162,6 +164,30 @@ async function runBoundedPool<T>(
   }));
 }
 
+// Cloudflare는 들여쓰기와 헤더 이름을 포함해 한 줄에 2,000자까지 허용한다.
+// https://developers.cloudflare.com/workers/static-assets/headers/
+function prepareStaticHeaders(distDirectory: string): void {
+  const file = resolve(distDirectory, "_headers");
+  if (!existsSync(file)) return;
+  const original = readFileSync(file, "utf8");
+  const limit = 2000;
+  const prepared = original.split("\n").map((line, index) => {
+    if (line.length <= limit) return line;
+    // 운영 정적 문서는 HTTPS 전용이다. CSP 호스트는 스킴 생략 시 문서의 스킴을 따른다.
+    // https://www.w3.org/TR/CSP3/#match-url-to-source-expression
+    const compact = /^\s*Content-Security-Policy:/iu.test(line)
+      ? line.split(";").map((directive) => /^\s*connect-src\s/iu.test(directive)
+        ? directive.replace(/ https:\/\/(?=(?:\*\.)?[a-z0-9-]+\.)/giu, " ")
+        : directive).join(";")
+      : line;
+    if (compact.length > limit) {
+      throw new Error(`_headers ${index + 1}행이 ${limit}자를 넘습니다. 응답 정책을 검토하고 다시 빌드하세요.`);
+    }
+    return compact;
+  }).join("\n");
+  if (prepared !== original) writeFileSync(file, prepared, "utf8");
+}
+
 export async function prepareCloudflareStaticAssets(
   distDirectory = resolve(process.cwd(), "dist"),
   options: PrepareStaticAssetsOptions = {},
@@ -170,6 +196,7 @@ export async function prepareCloudflareStaticAssets(
     throw new Error(`Cloudflare asset directory does not exist: ${distDirectory}`);
   }
 
+  prepareStaticHeaders(distDirectory);
   const oversizedFiles = walkFiles(distDirectory)
     .map((path) => ({
       path,

@@ -43,6 +43,37 @@ afterEach(() => {
   }
 });
 
+describe("Cloudflare 정적 응답 헤더", () => {
+  it("운영 HTTPS 문서에서 같은 연결 대상과 스크립트 해시를 유지하며 줄 길이를 지킨다", async () => {
+    const dist = temporaryDist();
+    const file = join(dist, "_headers");
+    const original = readFileSync("apps/web/public/_headers", "utf8");
+    writeFileSync(file, original);
+    await prepareCloudflareStaticAssets(dist);
+    const prepared = readFileSync(file, "utf8");
+    for (const line of prepared.split("\n")) expect(line.length).toBeLessThanOrEqual(2000);
+    // HTTPS 문서의 호스트 표현식에 생략된 스킴을 복원해 전체 파일을 비교한다.
+    const expanded = prepared.replace(/\bconnect-src [^;\n]+/gu, (directive) =>
+      directive.replace(/ (?![a-z]+:)(?=[a-z0-9*][.\w-]*\.)/giu, " https://"));
+    expect(expanded).toBe(original);
+    await prepareCloudflareStaticAssets(dist);
+    expect(readFileSync(file, "utf8")).toBe(prepared);
+  });
+
+  it("한도를 초과한 규칙은 자르지 않고 배포 준비를 중지한다", async () => {
+    const dist = temporaryDist();
+    const file = join(dist, "_headers");
+    const line = "  X-Example: ".padEnd(2000, "a");
+    writeFileSync(file, line);
+    await prepareCloudflareStaticAssets(dist);
+    expect(readFileSync(file, "utf8")).toBe(line);
+    const invalid = line + "\n  Content-Security-Policy: connect-src " + "wss://realtime.example.org ".repeat(80);
+    writeFileSync(file, invalid);
+    await expect(prepareCloudflareStaticAssets(dist)).rejects.toThrow(/_headers.*2행.*2000/u);
+    expect(readFileSync(file, "utf8")).toBe(invalid);
+  });
+});
+
 describe("Cloudflare static large asset preparation", () => {
   it("creates bounded Brotli and gzip sidecars for reviewed large assets", async () => {
     const dist = temporaryDist();
