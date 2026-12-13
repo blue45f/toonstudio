@@ -127,13 +127,26 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
       expect(createHash("sha256").update(content).digest("hex")).toBe(asset.sha256);
       return "/assets/3d/" + asset.file;
     });
-    expect(diskRoot3dGlbs).toHaveLength(80);
+    const hair: { assets: { id: string; file: string; thumbnail: string; thumbnailSha256: string; sha256: string; bytes: number }[] } =
+      JSON.parse(fs.readFileSync(path.join(WEB_PUBLIC_DIR, "assets/3d/hair-accessory-manifest.json"), "utf8"));
+    expect(hair.assets.map(asset => asset.id)).toEqual(["petalHairClip"]);
+    const hairUrls = hair.assets.map(asset => {
+      expect(asset.file).toBe("petal_hair_clip.glb");
+      expect(asset.thumbnail).toBe("petal_hair_clip.webp");
+      const content = fs.readFileSync(path.join(WEB_PUBLIC_DIR, "assets/3d", asset.file));
+      const preview = fs.readFileSync(path.join(WEB_PUBLIC_DIR, "assets/3d", asset.thumbnail));
+      expect(content.byteLength).toBe(asset.bytes);
+      expect(createHash("sha256").update(content).digest("hex")).toBe(asset.sha256);
+      expect(createHash("sha256").update(preview).digest("hex")).toBe(asset.thumbnailSha256);
+      return "/assets/3d/" + asset.file;
+    });
+    expect(diskRoot3dGlbs).toHaveLength(81);
 
     const catalogRoot3dGlbs = [...originalSceneProps, ...originalHandWearProps]
       .map((entry) => entry.glbUrl)
       .sort();
     expect(catalogRoot3dGlbs).toHaveLength(68);
-    expect([...catalogRoot3dGlbs, ...wearableUrls].sort()).toEqual(diskRoot3dGlbs);
+    expect([...catalogRoot3dGlbs, ...wearableUrls, ...hairUrls].sort()).toEqual(diskRoot3dGlbs);
 
     for (const entry of STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG) {
       expect(findStudioBg3dEssentialAsset(entry.id)).toBe(entry);

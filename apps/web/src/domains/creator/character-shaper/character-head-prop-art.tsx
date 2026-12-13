@@ -1,3 +1,4 @@
+import { PETAL_HAIR_CLIP_PREVIEW_URL } from "../vrm/studio-vrm-prop-assets";
 import type { ReactNode } from "react";
 
 const INK = "currentColor";
@@ -166,6 +167,8 @@ export function headPropOverlay(propId: string, fill: string, ink: string, shade
           <circle cx={54} cy={28} fill={shade} r={2.2} />
         </>
       );
+    case "petalHairClip":
+      return <image height={15} href={PETAL_HAIR_CLIP_PREVIEW_URL} transform="rotate(-10 53 33)" width={20} x={43} y={26} />;
     case "hairpin":
       return inkedStroke("M26 34 L38 30 M27 37 L39 33", fill, 2.5);
     case "headband":

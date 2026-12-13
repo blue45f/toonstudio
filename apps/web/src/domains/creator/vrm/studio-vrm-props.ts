@@ -183,7 +183,6 @@ const VRM_PROP_BASES = [
   { id: "lollipop", label: "막대사탕", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0.02, 0.02], defaultRotationDeg: [0, 0, -40], defaultScale: 0.9, defaultColor: "#f472b6", hint: "귀여운 일상 컷." },
   { id: "plate", label: "접시", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, 0.02, 0.03], defaultRotationDeg: [70, 0, 0], defaultScale: 1, defaultColor: "#f8fafc", hint: "요리·카페 컷." },
   { id: "gun", label: "권총", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0.01, 0.02], defaultRotationDeg: [0, 0, -90], defaultScale: 0.95, defaultColor: "#374151", hint: "액션·스릴러 컷." },
-  // 추가 머리 소품
   { id: "catEars", label: "고양이 귀", category: "head", defaultBone: "head", defaultPosition: [0, 0.1, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#f5c6a0", hint: "코스프레·귀여운 컷." },
   { id: "elfEars", label: "엘프 귀", category: "head", defaultBone: "head", defaultPosition: [0, 0.03, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#f5c6a0", hint: "엘프·요정 컷. 머리 양옆에서 뒤로 살짝 뻗은 뾰족 귀." },
   { id: "horns", label: "뿔", category: "head", defaultBone: "head", defaultPosition: [0, 0.1, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#2b2b2b", hint: "악마·판타지." },
@@ -192,8 +191,8 @@ const VRM_PROP_BASES = [
   { id: "beanie", label: "비니", category: "head", defaultBone: "head", defaultPosition: [0, 0.09, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#334155", hint: "겨울·캐주얼." },
   { id: "earmuffs", label: "귀마개", category: "head", defaultBone: "head", defaultPosition: [0, 0.05, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#e11d48", hint: "겨울 컷." },
   { id: "hairpin", label: "머리핀", category: "head", defaultBone: "head", defaultPosition: [0.06, 0.08, 0.02], defaultRotationDeg: [0, 20, 15], defaultScale: 1, defaultColor: "#fbbf24", hint: "포인트 장식." },
+  { id: "petalHairClip", label: "동백 머리핀", category: "head", defaultBone: "head", defaultPosition: [0.065, 0.125, 0.065], defaultRotationDeg: [0, 45, 10], defaultScale: 1, defaultColor: "#d74658", hint: "관자놀이에 꽂는 동백 머리핀. 꽃잎 색을 바꿀 수 있어요." },
   { id: "goggles", label: "고글", category: "head", defaultBone: "head", defaultPosition: [0, 0.06, 0.06], defaultRotationDeg: [-15, 0, 0], defaultScale: 1, defaultColor: "#1e293b", hint: "이마에 올린 고글." },
-  // 추가 몸 소품
   { id: "guitar", label: "기타", category: "body", defaultBone: "chest", defaultPosition: [0.05, -0.1, 0.08], defaultRotationDeg: [10, 0, -25], defaultScale: 1, defaultColor: "#a67c4a", hint: "밴드·거리 연주." },
   { id: "quiver", label: "화살통", category: "body", defaultBone: "chest", defaultPosition: [-0.1, -0.05, -0.08], defaultRotationDeg: [0, 0, 15], defaultScale: 1, defaultColor: "#5a4632", hint: "궁수·판타지." },
   { id: "nameTag", label: "명찰", category: "body", defaultBone: "chest", defaultPosition: [0.09, 0.05, 0.09], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#f8fafc", hint: "학교·회사 컷." },
@@ -465,6 +464,7 @@ const PROP_PROFILES: Record<OriginalVrmPropId, PropProfile> = {
   eyepatch: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("eyeDistance", 0.064, 0.72, 1.4), wearSocket: "face" },
   beanie: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("head", 0.18, 0.72, 1.45) },
   earmuffs: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("head", 0.18, 0.72, 1.45) },
+  petalHairClip: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("head", 0.20, 0.7, 1.4) },
   hairpin: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("head", 0.18, 0.7, 1.4) },
   goggles: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("eyeDistance", 0.064, 0.72, 1.45), wearSocket: "face" },
   guitar: { anchors: [anchor("surface", "surface", [0, 0.08, 0])], fit: fit("shoulder", 0.32, 0.68, 1.55) },

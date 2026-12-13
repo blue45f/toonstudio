@@ -37,6 +37,9 @@ jobs:
       # 파일별 조건식을 반복하지 않고 3D 회귀가 읽는 경로만 최초 체크아웃에 전달한다.
       STUDIO_STAGE_PATHS: |-
         /apps/web/public/assets/3d/tripo-prop-manifest.json
+        /apps/web/public/assets/3d/hair-accessory-manifest.json
+        /apps/web/public/assets/3d/petal_hair_clip.glb
+        /apps/web/public/assets/3d/petal_hair_clip.webp
         /apps/web/public/assets/3d/webtoon-scenes/webtoon-scene-manifest.json
         /apps/web/public/assets/3d/webtoon-scenes/*.webp
         /apps/web/public/assets/3d/webtoon-scenes/catalog/*.webp

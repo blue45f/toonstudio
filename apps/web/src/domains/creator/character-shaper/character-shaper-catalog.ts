@@ -12,6 +12,7 @@
 import { EXPRESSION_PRESETS, EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
 import { DEFAULT_AVATAR_FORGE_STATE } from "../vrm/studio-vrm-avatar-forge";
 import { STUDIO_VRM_PROPORTION_PRESETS } from "../vrm/studio-vrm-proportion-core";
+import { isCurrentStudioVrmPropSelectable } from "../vrm/studio-vrm-prop-quality-policy";
 import { ORIGINAL_VRM_PROPS } from "../vrm/studio-vrm-props";
 import { WARDROBE_ITEMS } from "../vrm/studio-vrm-wardrobe";
 
@@ -568,10 +569,7 @@ function buildGarmentEntries(slot: GarmentSlotKind): CharacterSlotEntry[] {
 /** Ear props are owned by the ears slot so the two slots never fight over one prop. */
 const EAR_PROP_IDS = new Set(EARS.flatMap((seed) => (seed.propId ? [seed.propId] : [])));
 
-/**
- * Wearable head / body props, listed by original prop ID: recipes persist these entry IDs, and the
- * binding picks the current revision. `blender_*` is prop-panel gear; ear props belong to the ears slot.
- */
+/** 액세서리 레시피는 원본 ID를 저장한다. 귀 소품은 귀 슬롯에서 관리한다. */
 function isAccessoryProp(prop: PropDef): boolean {
   return (prop.category === "head" || prop.category === "body")
     && !prop.id.startsWith("blender_")
@@ -833,9 +831,11 @@ function buildHandPoseEntries(): CharacterSlotEntry[] {
   }));
 }
 
-/* -------------------------------------------------------------------------- */
-/* Catalog                                                                     */
-/* -------------------------------------------------------------------------- */
+const registeredAccessories = Object.freeze(buildAccessoryEntries());
+const registeredEars = Object.freeze(buildEarEntries());
+function selectablePropEntry({ apply }: CharacterSlotEntry): boolean {
+  return (apply.kind !== "prop" && apply.kind !== "ears") || !apply.propId || isCurrentStudioVrmPropSelectable(apply.propId);
+}
 
 const ENTRIES_BY_SLOT: Readonly<Record<CharacterSlotKind, readonly CharacterSlotEntry[]>> = Object.freeze({
   "face-shape": Object.freeze(buildFaceShapeEntries()),
@@ -843,13 +843,13 @@ const ENTRIES_BY_SLOT: Readonly<Record<CharacterSlotKind, readonly CharacterSlot
   irises: Object.freeze(buildIrisEntries()),
   nose: Object.freeze(buildNoseEntries()),
   mouth: Object.freeze(buildMouthEntries()),
-  ears: Object.freeze(buildEarEntries()),
+  ears: Object.freeze(registeredEars.filter(selectablePropEntry)),
   hair: Object.freeze(buildHairEntries()),
   body: Object.freeze(buildBodyEntries()),
   top: Object.freeze(buildGarmentEntries("top")),
   bottom: Object.freeze(buildGarmentEntries("bottom")),
   shoes: Object.freeze(buildGarmentEntries("shoes")),
-  accessory: Object.freeze(buildAccessoryEntries()),
+  accessory: Object.freeze(registeredAccessories.filter(selectablePropEntry)),
   expression: Object.freeze(buildExpressionEntries()),
   pose: Object.freeze(buildPoseEntries()),
   "hand-pose": Object.freeze(buildHandPoseEntries()),
@@ -862,7 +862,7 @@ export const CHARACTER_SLOT_CATALOG: CharacterSlotCatalog = Object.freeze({
 });
 
 const ENTRY_BY_ID = new Map<string, CharacterSlotEntry>();
-for (const item of CHARACTER_SLOT_CATALOG.entries) {
+for (const item of [...CHARACTER_SLOT_CATALOG.entries, ...registeredAccessories, ...registeredEars]) {
   if (!ENTRY_BY_ID.has(item.id)) ENTRY_BY_ID.set(item.id, item);
 }
 

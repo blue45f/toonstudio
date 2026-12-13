@@ -15,7 +15,8 @@ import {
   PRIMITIVE_DEFS,
   type BgPrimitiveKind,
 } from "./studio-background-3d-metadata";
-import { isAiGeneratedVrmPropId } from "./vrm/studio-vrm-prop-assets";
+import { isCurrentStudioVrmPropSelectable } from "./vrm/studio-vrm-prop-quality-policy";
+import { isAiGeneratedVrmPropId, PETAL_HAIR_CLIP_PREVIEW_URL } from "./vrm/studio-vrm-prop-assets";
 import {
   PROP_CATEGORY_LABELS,
   VRM_PROPS,
@@ -239,7 +240,7 @@ function buildCatalog(): readonly StudioObjectInsertItem[] {
   const props = VRM_PROPS.map((prop) => {
     const family = PROP_FAMILY[prop.category];
     const assetUrl = prop.geometrySource.kind === "gltf" ? prop.geometrySource.url : undefined;
-    const thumbnailUrl = assetUrl?.startsWith("/assets/3d/refined-v8/")
+    const thumbnailUrl = prop.id === "petalHairClip" ? PETAL_HAIR_CLIP_PREVIEW_URL : assetUrl?.startsWith("/assets/3d/refined-v8/")
       ? `/assets/3d/refined-v8/thumbnails/${assetUrl.slice("/assets/3d/refined-v8/".length, -".glb".length)}.png`
       : undefined;
     return Object.freeze({
@@ -435,10 +436,14 @@ function registeredObjectInsertItems(): readonly StudioObjectInsertItem[] {
   return cachedCatalog;
 }
 
+function isSelectableInsertItem(item: StudioObjectInsertItem): boolean {
+  return item.kind !== "vrm-prop" || isCurrentStudioVrmPropSelectable(item.sourceId);
+}
+
 let manuscriptCatalog: readonly StudioObjectInsertItem[] | null = null;
 
 export function listStudioObjectInsertItems(): readonly StudioObjectInsertItem[] {
-  manuscriptCatalog ??= Object.freeze(registeredObjectInsertItems().filter((item) => !item.blockout));
+  manuscriptCatalog ??= Object.freeze(registeredObjectInsertItems().filter((item) => !item.blockout && isSelectableInsertItem(item)));
   return manuscriptCatalog;
 }
 
@@ -493,7 +498,7 @@ export function filterStudioObjectInsertItems(input: {
   );
   const out: StudioObjectInsertItem[] = [];
   const candidates = /kenney|blockout|블록아웃/u.test(normalized)
-    ? registeredObjectInsertItems()
+    ? registeredObjectInsertItems().filter(isSelectableInsertItem)
     : listStudioObjectInsertItems();
   for (const item of candidates) {
     if (family && item.family !== family) continue;

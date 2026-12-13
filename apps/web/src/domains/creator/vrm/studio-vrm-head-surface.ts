@@ -53,6 +53,28 @@ const RIM_SECTORS = 32;
 /** 비녀를 꽂는 뒤통수 높이: 눈높이에서 정수리까지 거리의 비율. 실측과 배치가 같은 값을 쓴다. */
 const REAR_SURFACE_HEIGHT = 0.05;
 const MAX_REAR_DEPTH_RATIO = 1.2;
+const CLIP_HEIGHT_ABOVE_EYES = 0.48;
+const MAX_TEMPLE_RADIUS_RATIO = 1.4;
+
+/** 관자놀이 대각선의 좁은 띠에서 잰 바깥 반경. 주변 모발 한 가닥이 접점을 밀어내지 않게 한다. */
+function nativeTempleRadius(points: readonly THREE.Vector3[], eyeY: number, top: number, width: number): number {
+  const height = eyeY + (top - eyeY) * CLIP_HEIGHT_ABOVE_EYES;
+  const near: number[] = [];
+  const adjacent: number[] = [];
+  for (const point of points) {
+    if (point.x <= 0 || point.z <= 0) continue;
+    const dy = Math.abs(point.y - height) / (top - eyeY);
+    const lateral = Math.abs(point.x - point.z) * Math.SQRT1_2 / width;
+    if (dy > 0.22 || lateral > 0.14) continue;
+    const band = dy <= 0.15 && lateral <= 0.10 ? near : adjacent;
+    band.push((point.x + point.z) * Math.SQRT1_2);
+  }
+  // 관자놀이의 정점이 드문 모델에서만 인접한 표면을 함께 측정한다.
+  const radii = near.length >= 6 ? near : near.concat(adjacent);
+  if (near.length === 0 || radii.length < 6) return 0;
+  const radius = quantile(radii, 0.90);
+  return radius > width * 0.16 && radius < top * MAX_TEMPLE_RADIUS_RATIO ? radius : 0;
+}
 
 function nativeBeanieDepth(hair: readonly THREE.Vector3[], crown: number, width: number): number {
   const depths = hair.filter((point) => point.y >= crown * 0.65 && point.y <= crown * 0.78 && Math.abs(point.x) < width * 0.28)
@@ -124,6 +146,8 @@ export function measuredHeadSocketFields(socket: VrmPropFaceSocket | undefined):
       && Math.abs(socket.beanieRimDepth) <= crown * MAX_BEANIE_DEPTH_RATIO ? { beanieRimDepth: socket.beanieRimDepth } : {}),
     ...(socket.rearSurfaceDepth !== undefined && Number.isFinite(socket.rearSurfaceDepth) && socket.rearSurfaceDepth < 0
       && socket.rearSurfaceDepth > -crown * MAX_REAR_DEPTH_RATIO ? { rearSurfaceDepth: socket.rearSurfaceDepth } : {}),
+    ...(socket.templeSurfaceRadius !== undefined && Number.isFinite(socket.templeSurfaceRadius) && socket.templeSurfaceRadius > 0
+      && socket.templeSurfaceRadius < crown * MAX_TEMPLE_RADIUS_RATIO ? { templeSurfaceRadius: socket.templeSurfaceRadius } : {}),
     ...(socket.hairClearanceRequired ? { hairClearanceRequired: true } : {}),
   };
 }
@@ -225,6 +249,7 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
   const beanieRimLift = nativeHairRimLift("beanie", hairPoints, faceSocket, width, Math.abs(worldScale.x));
   const beanieRimDepth = nativeBeanieDepth(hairPoints, top, width);
   const rearSurfaceDepth = nativeRearSurfaceDepth(points, eyeY, top, width);
+  const templeSurfaceRadius = Math.max(nativeTempleRadius(skinPoints, eyeY, top, width), nativeTempleRadius(hairPoints, eyeY, top, width));
   return {
     head: width * Math.abs(worldScale.x),
     eyeDistance: eyeDistance * Math.abs(worldScale.x),
@@ -234,6 +259,7 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
       ...(beretRimLift > 0 ? { beretRimLift } : {}),
       ...(beanieRimLift > 0 ? { beanieRimLift } : {}),
       ...(beanieRimDepth !== 0 ? { beanieRimDepth } : {}),
+      ...(templeSurfaceRadius > 0 ? { templeSurfaceRadius } : {}),
       ...(rearSurfaceDepth !== 0 ? { rearSurfaceDepth } : {}),
     },
   };
@@ -269,6 +295,12 @@ export function studioVrmHeadwearSurfaceSocket(
     case "earmuffs": position = [0, face.y + 0.008, 0]; break;
     case "elfEars": position = [0, face.y - 0.008, 0]; break;
     case "ribbon": position = [-face.z * 1.2, crown * 0.812, 0]; break;
+    case "petalHairClip": {
+      // 원점이 집게 뒷면 중앙이라 1mm만 묻는다. 꽃 정면의 45° 회전은 소품 정의가 맡는다.
+      const contact = ((socket.templeSurfaceRadius ?? face.z) - 0.001) * Math.SQRT1_2;
+      position = [contact, aboveEyes(CLIP_HEIGHT_ABOVE_EYES), contact];
+      break;
+    }
     case "hairpin": position = [face.z * 0.75, crown * 0.72, face.z * 0.32]; break;
     case "crown": position = [0, crown * 0.72, 0]; break;
     case "surgicalCap": position = [0, crown * 0.56, 0]; break;

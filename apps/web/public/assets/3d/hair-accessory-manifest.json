@@ -1,0 +1,56 @@
+{
+  "schema": "studio-hair-accessories",
+  "status": "current",
+  "createdAt": "2026-12-13",
+  "rights": {
+    "owner": "ToonStudio 저장소 권리자(저장소 LICENSE 참고)",
+    "basis": "생성 계정의 Meshy 유료 플랜 약관을 적용한다.",
+    "license": "LicenseRef-ToonStudio-Proprietary",
+    "aiGenerated": true,
+    "commercialUse": true,
+    "attributionRequired": false,
+    "thirdPartyRedistribution": false,
+    "aiTraining": false,
+    "notCc0": true
+  },
+  "generator": "Meshy MCP · text-to-image, image-to-3d (meshy-t2.5, meshy-7)",
+  "units": "m",
+  "upAxis": "+Y",
+  "forwardAxis": "+Z",
+  "processing": "집게 뒷면의 중앙에 원점을 맞추고 모발을 따라 휘도록 다듬었다. 꽃잎 경계에서 면을 나눠 유약 명암을 정점에 기록했다. 잎과 금속, 진주는 원본 색을 유지한다.",
+  "assets": [
+    {
+      "id": "petalHairClip",
+      "label": "동백 머리핀",
+      "file": "petal_hair_clip.glb",
+      "sha256": "5b9435d98d32e24e0473703432d01a24825916977b141842b9d9a681e95e6b28",
+      "sourceSha256": "1f89fcf30730fb0c95b53ae3bb2ac085bf7da61bbea0fbbe28a502d722fd27ad",
+      "bytes": 423156,
+      "thumbnail": "petal_hair_clip.webp",
+      "thumbnailSha256": "f81110364ebbbac197e61dd4229e2cdd493bf477fdc1bef4a9af4c5afdb1df7d",
+      "bounds": {
+        "min": [
+          -0.0325,
+          -0.018393,
+          -0.003102
+        ],
+        "max": [
+          0.0325,
+          0.018393,
+          0.009169
+        ]
+      },
+      "contactAnchor": [
+        0,
+        0,
+        0
+      ],
+      "slot": "head",
+      "defaultColor": "#d74658",
+      "tintableMaterial": "Camellia Petals",
+      "triangles": 9132,
+      "drawCalls": 2,
+      "textureSize": 512
+    }
+  ]
+}

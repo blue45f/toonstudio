@@ -349,10 +349,19 @@ describe("character shaper catalog — runtime coverage", () => {
     expect(findCharacterSlotEntry("top:blazer")?.apply).toEqual({ kind: "wardrobe", slot: "outer", itemId: "blazer", color: "#2b3a5e" });
   });
 
-  it("offers procedural head and body props as accessories, leaving ear props to the ears slot", () => {
+  it("신규 선택에 허용한 머리·몸 소품을 액세서리에, 귀 소품은 귀 슬롯에 둔다", () => {
     const accessories = listCharacterSlotEntries("accessory");
     const ids = accessories.map((item) => item.id.slice("accessory:".length));
-    expect(ids).toEqual(expect.arrayContaining(["glasses", "cap", "backpack", "cape", "stethoscope"]));
+    expect(ids).toEqual(expect.arrayContaining(["glasses", "cap", "backpack", "petalHairClip", "stethoscope"]));
+    for (const id of ["cape", "scarf", "shoulderbag"]) {
+      const entryId = `accessory:${id}`;
+      expect(ids).not.toContain(id);
+      expect(CHARACTER_SLOT_CATALOG.entries.some((item) => item.id === entryId)).toBe(false);
+      expect(searchCharacterSlotEntries("accessory", id).some((item) => item.id === entryId)).toBe(false);
+      expect(findCharacterSlotEntry(entryId)?.apply).toEqual({ kind: "prop", propId: id });
+    }
+    expect(searchCharacterSlotEntries("accessory", "camellia", "romance").map((item) => item.id)).toEqual(["accessory:petalHairClip"]);
+    expect(searchCharacterSlotEntries("accessory", "머리핀").map((item) => item.id)).toContain("accessory:hairpin");
     expect(ids).not.toContain("catEars");
     expect(ids).not.toContain("elfEars");
     expect(ids.some((id) => id.startsWith("blender_"))).toBe(false);

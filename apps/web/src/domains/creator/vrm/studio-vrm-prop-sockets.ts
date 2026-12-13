@@ -22,6 +22,8 @@ export interface VrmPropFaceSocket extends VrmPropHandSocket {
   beanieRimDepth?: number;
   /** 눈높이 바로 위 뒤통수 표면(헤어 포함)의 실측 깊이. 얼굴 방향이 양수라 음수다. */
   rearSurfaceDepth?: number;
+  /** 눈 위 관자놀이까지의 실측 반경(머리 본 로컬 m, 얼굴 정면에서 +X로 45°). */
+  templeSurfaceRadius?: number;
   hairClearanceRequired?: boolean;
 }
 

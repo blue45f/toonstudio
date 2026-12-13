@@ -197,10 +197,12 @@ describe("CharacterSlotPreview", () => {
     expect(seen.size).toBe(glyphs.length);
 
     const propIds = ["cap", "beret", "beanie", "surgicalCap", "glasses", "sunglasses", "goggles", "eyepatch", "headphones", "earmuffs",
-      "catEars", "elfEars", "horns", "halo", "crown", "flowerCrown", "ribbon", "hairpin", "headband", "faceMask", "choker",
+      "catEars", "elfEars", "horns", "halo", "crown", "flowerCrown", "ribbon", "hairpin", "petalHairClip", "headband", "faceMask", "choker",
       "gat", "binyeo", "tiara", "strawHat", "gradCap", "bunnyEars", "mystery"];
     const headSeen = new Set(propIds.map((propId) => markup({ kind: "prop", propId, category: "head", color: "#d8a657" })));
     expect(headSeen.size).toBe(propIds.length);
+    expect(markup({ kind: "prop", propId: "petalHairClip", category: "head", color: "#d74658" }))
+      .toContain('href="/assets/3d/petal_hair_clip.webp"');
     const bodyIds = ["cape", "backpack", "shoulderbag", "wings", "backwing", "apron", "belt", "holster", "stethoscope", "idBadge", "nameTag",
       "scarf", "gloves", "guitar", "quiver", "tail", "mystery"];
     const bodySeen = new Set(bodyIds.map((propId) => markup({ kind: "prop", propId, category: "body", color: "#5b6ee1" })));

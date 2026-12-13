@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
 import {
-  Bone, BufferGeometry, Float32BufferAttribute, Group, MeshBasicMaterial,
+  Bone, BufferGeometry, Euler, Float32BufferAttribute, Group, MathUtils, MeshBasicMaterial,
   Quaternion, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -323,6 +323,46 @@ describe("Tripo 머리 소품의 눈높이 비율 자리와 비녀의 뒤통수 
       const invalid = { ...metrics, faceSocket: { ...face, rearSurfaceDepth } };
       expect(sanitizeVrmPropRigMetrics(invalid).faceSocket.rearSurfaceDepth, String(rearSurfaceDepth)).toBeUndefined();
       expect(sanitizeVrmPropRigMetrics(invalid).faceSocket).toMatchObject({ surfaceCrownHeight: crown });
+    }
+  });
+});
+
+describe("동백 머리핀의 관자놀이 접촉", () => {
+  it.each([
+    ["sample.vrm", "1"], ["Sendagaya_Shibu.vrm", "0"],
+  ])("%s에서 뒤 집게는 실제 표면에 닿고 꽃잎은 정면 바깥을 향한다", async (name, version) => {
+    const vrm = await fixture(name);
+    expect(vrm.meta.metaVersion).toBe(version);
+    const metrics = measureVrmPropRigMetrics(vrm);
+    const face = metrics.faceSocket;
+    const radius = face.templeSurfaceRadius!;
+    expect(radius).toBeGreaterThan(metrics.head * 0.16);
+    const definition = propDefById("petalHairClip")!;
+    const instance = createPropInstance(definition.id)!;
+    const attachment = resolvePropAttachment(definition, instance, metrics);
+    const toFacing = new Quaternion(...face.rotationQuaternion).invert();
+    const point = new Vector3(...attachment.position).applyQuaternion(toFacing);
+    const eye = new Vector3(...face.position).applyQuaternion(toFacing);
+    expect(point.x).toBeCloseTo(point.z, 5);
+    expect(point.x).toBeGreaterThan(0);
+    expect(Math.hypot(point.x, point.z)).toBeCloseTo(radius - 0.001, 5);
+    expect(point.y).toBeCloseTo(eye.y + (face.surfaceCrownHeight! - eye.y) * 0.48, 5);
+    const [x, y, z] = attachment.rotationDeg;
+    const outward = new Vector3(0, 0, 1).applyEuler(new Euler(MathUtils.degToRad(x), MathUtils.degToRad(y), MathUtils.degToRad(z)))
+      .applyQuaternion(toFacing);
+    expect(outward.dot(new Vector3(Math.SQRT1_2, 0, Math.SQRT1_2))).toBeCloseTo(1, 5);
+    const scaled = scaleVrmPropRigMetrics(metrics, { height: 1.12, width: 1.05 });
+    expect(resolvePropAttachment(definition, instance, scaled).socketPosition).toEqual(attachment.socketPosition);
+    expect(studioVrmHeadwearSurfaceSocket(definition.id, "neck", face)).toBeNull();
+  });
+
+  it("관자놀이 실측이 없거나 손상되면 얼굴 깊이를 사용한다", async () => {
+    const metrics = measureVrmPropRigMetrics(await fixture("sample.vrm"));
+    for (const templeSurfaceRadius of [undefined, Number.NaN, -0.03, 0.8]) {
+      const { faceSocket } = sanitizeVrmPropRigMetrics({ ...metrics, faceSocket: { ...metrics.faceSocket, templeSurfaceRadius } });
+      expect(faceSocket.templeSurfaceRadius).toBeUndefined();
+      const position = studioVrmHeadwearSurfaceSocket("petalHairClip", "head", faceSocket)!.position;
+      expect(Math.hypot(position[0], position[2])).toBeCloseTo(Math.abs(faceSocket.position[2]) - 0.001, 5);
     }
   });
 });
