@@ -131,7 +131,7 @@ describe("선택한 캐릭터의 실제 조절 범위", () => {
   });
 
   it("빈 표정이나 거부된 갱신을 성공 처리하지 않고 조절하는 부위 외에는 유지한다", () => {
-    const update = vi.fn((id: string, patch: (layer: StudioBg3dMorphLayer) => StudioBg3dMorphLayer) => {
+    const update = vi.fn<NonNullable<StudioUnifiedStageHostLike["updateCustomModelMorph"]>>((id, patch) => {
       expect(id).toBe(actor.id);
       expect(patch(currentMorph)).toEqual({ ...currentMorph, targets: currentMorph.targets.slice(0, 2) });
       return false;

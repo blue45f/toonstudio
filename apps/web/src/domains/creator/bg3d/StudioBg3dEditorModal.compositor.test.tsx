@@ -20,6 +20,7 @@ import { STUDIO_BG3D_SHOT_BATCH_PASS_LABELS } from "./studio-bg3d-shot-batch-pas
 import type { StudioBg3dEditorModalHost } from "./StudioBg3dEditorModal";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dSceneOutlinerController } from "./studio-bg3d-scene-outliner-controller";
+import type { StudioBg3dShotBatchProgress } from "./studio-bg3d-shot-batch-export-run";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", () => ({}));
 vi.mock("./StudioBg3dEditorViewport", () => ({ StudioBg3dEditorViewport: () => <canvas data-testid="shared-viewport-canvas" /> }));
@@ -263,9 +264,8 @@ describe("BG3D modal compositor boundary", () => {
 
   it("컷 렌더 중 잠긴 작업 영역 밖에서 진행률을 읽고 키보드로 취소할 수 있다", () => {
     const controller = new AbortController();
-    const h = host({ isCapturing: true, isBatchRenderingShots: true,
-      shotBatchProgress: { stage: "render", completed: 1, total: 3, label: "둘째 컷" },
-      shotBatchAbortRef: { current: controller } });
+    const shotBatchProgress: StudioBg3dShotBatchProgress = { stage: "render", completed: 1, total: 3, label: "둘째 컷" };
+    const h = host({ isCapturing: true, isBatchRenderingShots: true, shotBatchProgress, shotBatchAbortRef: { current: controller } });
     const view = renderModal(h);
     const cancel = screen.getByTestId("bg3d-batch-cancel");
     expect(document.activeElement).toBe(cancel);

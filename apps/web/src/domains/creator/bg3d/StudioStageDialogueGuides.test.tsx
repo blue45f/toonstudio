@@ -27,7 +27,7 @@ function setup(compare = false) {
           {state.open && <StudioStageGuidePicker key={state.scope} active="none" busy={state.busy} onChange={onChange} />}
           <input aria-label="다른 입력" />
           {compare && <StudioStageFramingTrace ratio={state.ratio} canShow={() => true} cards={[{
-            shot: { id: "speaker", name: "화자", camera: { fovDegrees: 30 } }, label: "화자", cache: undefined,
+            shot: { id: "speaker", name: "화자", camera: { fovDegrees: 30 } }, label: "화자", cache: undefined, previewKey: "speaker",
             image: { shotId: "speaker", url: "blob:speaker", width: 144, height: 256, stale: false, byteLength: 300 },
           }]} />}
         </div>

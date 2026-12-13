@@ -124,7 +124,7 @@ it.each([
     expect(fixed.getAttribute(key).array).toEqual(original.getAttribute(key).array);
   }
   const normals = original.getAttribute("normal").array;
-  expect(fixed.getAttribute("normal").array.every((value, i) =>
+  expect(fixed.getAttribute("normal").array.every((value: number, i: number) =>
     value === (i < bodyVertices * 3 ? -normals[i] : normals[i]))).toBe(true);
   expect(repairStudioVrmBlazerSurface(root, { contentHash })).toBe(false);
   expect(mesh.geometry).toBe(fixed);

@@ -372,7 +372,7 @@ export async function importStageActors(
       ...(licenseName === "paid-api-commercial" || (entry.kind === "vrm-character" && poseId) ? { label: entry.labelKo } : {}),
     };
   });
-  const guards: [] | [StudioStageReplacement] | [undefined, () => boolean] = replacement
+  const guards: [replacement?: StudioStageReplacement, placementIsCurrent?: () => boolean] = replacement
     ? [replacement] : placementIsCurrent ? [undefined, placementIsCurrent] : [];
   const imported = await host.importMarketplaceModelFiles(files, {
     status: licenseName === "CC0-1.0" ? "public-domain" : "licensed",

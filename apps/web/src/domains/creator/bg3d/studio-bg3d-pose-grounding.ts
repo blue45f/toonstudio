@@ -28,8 +28,9 @@ function collectSoleVertices(mesh: SkinnedMesh) {
   const vertices: number[] = [];
   const influences = new Set<Object3D>();
   for (let index = 0; index < count; index++) {
-    joints.fromBufferAttribute(indices, index);
-    blend.fromBufferAttribute(weights, index);
+    // 분리형과 인터리브형 속성 모두 정규화와 정점 간격을 반영한 성분을 읽는다.
+    joints.set(indices.getX(index), indices.getY(index), indices.getZ(index), indices.getW(index));
+    blend.set(weights.getX(index), weights.getY(index), weights.getZ(index), weights.getW(index));
     let contact = false;
     for (let slot = 0; slot < 4; slot++) {
       if (blend.getComponent(slot) > 0 && feet.has(joints.getComponent(slot))) contact = true;

@@ -157,6 +157,12 @@ function readComposition(h: Host) {
   return { framing, fit, camera: initialCamera() };
 }
 
+interface DialogueFrameShot {
+  readonly camera: StudioBg3dCameraSettings;
+  readonly usedFullBodyFallback: boolean;
+  readonly visibility?: ReturnType<ReturnType<typeof createDialogueVisibilityCheck>>["visibility"];
+}
+
 function dialogueComposer(
   h: Host, subjects: Subjects, setup: NonNullable<ReturnType<typeof readComposition>>,
   mode: StageDialogueShot | "handsA" | "handsB" | "sequence",
@@ -172,11 +178,12 @@ function dialogueComposer(
   if (!frame) return null;
   const inspect = sequence ? createDialogueVisibilityCheck(h, subjects.actors, [a, b], frame.position) : null;
   const frameShot = (view: StudioBg3dCameraSettings, bounds: StudioBg3dWorldBounds, padding: number,
-    faces: readonly Measurement[], usedFullBodyFallback = false) => {
+    faces: readonly Measurement[], usedFullBodyFallback = false): DialogueFrameShot | null => {
     const original = fit(view, bounds, padding);
     if (!original) return null;
-    const checked = inspect?.(original, faces, position => fit({ ...view, position }, bounds, padding));
-    return { camera: original, usedFullBodyFallback, ...checked };
+    if (!inspect) return { camera: original, usedFullBodyFallback };
+    const checked = inspect(original, faces, position => fit({ ...view, position }, bounds, padding));
+    return { ...checked, usedFullBodyFallback };
   };
   const compose = (composition: StageDialogueShot | "handsA" | "handsB") => {
     const firstSpeaks = composition === "speakerA" || composition === "handsA";
@@ -208,7 +215,7 @@ export function resolveStageDialogueSequence(h: Host, subjects: Subjects) {
   const ordered = [both, aFirst ? a : b, aFirst ? b : a] as const;
   return {
     cameras: [ordered[0].camera, ordered[1].camera, ordered[2].camera],
-    visibility: ordered.map(entry => entry.visibility),
+    visibility: ordered.map(entry => entry.visibility ?? "unknown"),
     actorKeys: [first.key, second.key],
     firstOnLeft: aFirst === firstOnLeft,
   } as const;

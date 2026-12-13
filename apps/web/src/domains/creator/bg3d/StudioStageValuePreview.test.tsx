@@ -30,7 +30,7 @@ function setup() {
       <StudioStageFramingTraceBoundary enabled={state.enabled}>
         {state.framing && <StudioStageGuidePicker key={state.scope} busy={state.busy} active="none" onChange={onChange} />}
         <StudioStageFramingTrace ratio={9 / 16} canShow={() => true} cards={[{
-          shot: { id: "portrait", name: "표정", camera: { fovDegrees: 30 } }, label: "표정", cache: undefined,
+          shot: { id: "portrait", name: "표정", camera: { fovDegrees: 30 } }, label: "표정", cache: undefined, previewKey: "portrait",
           image: { shotId: "portrait", url: "blob:portrait", width: 144, height: 256, stale: false, byteLength: 500 },
         }]} />
         {createPortal(<StudioStageFramingTraceFrame frame={frame} colorCanvas={state.colorCanvas} />, host)}

@@ -1,7 +1,7 @@
 import { Bone, BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector3, type Object3D } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession, studioShared3dCharacterStageTransformHash } from "../studio-shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
 import {
@@ -127,7 +127,11 @@ describe("대화 세 컷 얼굴 가림 검사", () => {
     const result = sequence(cast);
     expect(result.visibility[2]).toBe("adjusted");
     assertFace(result.cameras[2], a.eye, 9 / 16, body, false);
-    expect(sequence({ ...cast, sharedCharacters: [{ ...linked, placementHash: "moved" }] }).cameras).toEqual(baseline.cameras);
+    const movedHash = studioShared3dCharacterStageTransformHash({
+      ...linked.stageTransform, position: [midpoint.x + 1, midpoint.y, midpoint.z],
+    });
+    expect(movedHash).not.toBe(linked.placementHash);
+    expect(sequence({ ...cast, sharedCharacters: [{ ...linked, placementHash: movedHash }] }).cameras).toEqual(baseline.cameras);
   });
 
   it("뒤에 있는 벽, 보조 표시, 숨긴 그룹과 유리창에는 카메라를 옮기지 않는다", () => {

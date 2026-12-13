@@ -562,7 +562,7 @@ export const STUDIO_STAGE_ACTING_POSE_PRESETS: readonly StudioStageActingPosePre
   },
 ]);
 
-export const STUDIO_STAGE_EXPRESSION_PRESETS: readonly StudioStageExpressionPreset[] = Object.freeze([
+export const STUDIO_STAGE_EXPRESSION_PRESETS = Object.freeze<readonly StudioStageExpressionPreset[]>([
   {
     id: "neutral",
     labelKo: "평온·기본",

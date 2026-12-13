@@ -60,6 +60,15 @@ function validPosition(value: unknown): value is readonly [number, number, numbe
     && validCoordinate(value[0]) && validCoordinate(value[1]) && validCoordinate(value[2]);
 }
 
+function copyAdditionalProp(item: AdditionalPropPlacement): AdditionalPropPlacement {
+  if (!item || !validPosition(item.position) || !validCoordinate(item.rotationYRadians)
+    || !validCoordinate(item.heightMeters) || item.heightMeters <= 0
+    || Object.keys(item).some(key => !["position", "rotationYRadians", "heightMeters"].includes(key))) {
+    throw new StudioBg3dModelMetricPolicyError();
+  }
+  return { position: [...item.position], rotationYRadians: item.rotationYRadians, heightMeters: item.heightMeters };
+}
+
 /** 요청자가 전달한 좌표 배열을 디코드 대기 중 바꾸더라도 이미 검사한 자리만 배치한다. */
 function copyPropPlacements(placement: StudioBg3dImportPlacement | undefined, format: string | undefined): StudioBg3dImportPlacement | undefined {
   if (!placement || placement.additionalPlacements === undefined) return placement;
@@ -71,16 +80,7 @@ function copyPropPlacements(placement: StudioBg3dImportPlacement | undefined, fo
     || !Array.isArray(extra) || extra.length < 1 || extra.length > 2) {
     throw new StudioBg3dModelMetricPolicyError();
   }
-  const copies: AdditionalPropPlacement[] = [];
-  for (const item of extra) {
-    if (!item || !validPosition(item.position) || !validCoordinate(item.rotationYRadians)
-      || !validCoordinate(item.heightMeters) || item.heightMeters <= 0
-      || Object.keys(item).some(key => !["position", "rotationYRadians", "heightMeters"].includes(key))) {
-      throw new StudioBg3dModelMetricPolicyError();
-    }
-    copies.push({ position: [...item.position], rotationYRadians: item.rotationYRadians, heightMeters: item.heightMeters });
-  }
-  return { ...placement, position: [...placement.position], additionalPlacements: copies };
+  return { ...placement, position: [...placement.position], additionalPlacements: Array.from(extra, copyAdditionalProp) };
 }
 
 export function snapshotStudioBg3dImportPlacements(

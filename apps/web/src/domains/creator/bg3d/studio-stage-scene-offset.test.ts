@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
 import { describe, expect, it } from "vitest";
 
 import type { StageSpawnSpec, StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
@@ -49,7 +49,7 @@ describe("한 장면을 추가할 때 기존 캐릭터와 배경의 간격", () 
     const group = planWebtoonStageScene(WEBTOON_STAGE_SCENES[0]!, "desktop", true);
     const first = group.map(({ entry, positionOffset }) => ({ id: entry.id, position: positionOffset }));
     const objects = new Map(group.map(({ entry, positionOffset, rotationYRadians, footprintMeters }) => {
-      const mesh = new Mesh(new BoxGeometry(footprintMeters[0], 1, footprintMeters[1]));
+      const mesh = new Mesh(new BoxGeometry(footprintMeters[0], 1, footprintMeters[1]), new MeshBasicMaterial());
       mesh.position.fromArray(positionOffset);
       mesh.rotation.y = rotationYRadians;
       return [entry.id, mesh] as const;
@@ -65,7 +65,7 @@ describe("한 장면을 추가할 때 기존 캐릭터와 배경의 간격", () 
 
   it("원본의 상위 그룹 변환과 새 모델의 회전을 실제 차지하는 폭에 반영한다", () => {
     const group = new Group();
-    const desk = new Mesh(new BoxGeometry(2, 1, 1));
+    const desk = new Mesh(new BoxGeometry(2, 1, 1), new MeshBasicMaterial());
     group.position.set(0.4, 0, 0);
     group.scale.setScalar(2);
     group.add(desk);
