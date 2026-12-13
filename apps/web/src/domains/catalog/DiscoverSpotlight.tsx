@@ -267,7 +267,7 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
         <Link href={`/title/${active.slug}`} className="discover-room-cover"
           aria-label={bt(`${active.title} 표지로 작품 열기`, `Open ${active.title} from the cover`)}>
           <Poster
-            key={active.id}
+            key={active.slug}
             title={active}
             priority
             zoomEnter={safeIndex === 0}
@@ -278,7 +278,7 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
         <span aria-hidden="true" className="discover-spotlight-scrim" />
         <span aria-hidden="true" className="discover-spotlight__specular-glow" />
         <div className="discover-spotlight-copy">
-          <div key={`copy-${active.id}`} className="ink-cascade flex w-full flex-col items-start">
+          <div key={`copy-${active.slug}`} className="ink-cascade flex w-full flex-col items-start">
             <div className="discover-spotlight-topline">
               <p className="discover-spotlight-kicker">
                 <span className="font-display tabular-nums text-fg-3">
@@ -354,7 +354,11 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
           </div>
         </div>
       </div>
-      {more.length > 0 ? (
+      {!snapshot && loading ? (
+        <div className="discover-spotlight-more" aria-hidden="true">
+          <span className="skeleton block h-12" />
+        </div>
+      ) : more.length > 0 ? (
         <details className="discover-spotlight-more">
           <summary>
             {bt("함께 추천하는 작품", "More story picks")}

@@ -493,7 +493,7 @@ export function DiscoverHubPage() {
               </section>
             ) : null}
             <div className="flex min-w-0 flex-col gap-8">
-              <Suspense fallback={<p role="status">{bt("추천 작품을 불러오는 중", "Loading story picks")}</p>}>
+              <Suspense fallback={<p className="h-[30rem]" role="status">{bt("추천 작품을 불러오는 중", "Loading story picks")}</p>}>
                 <LazyDiscoverShelves snapshot={home.data} loading={home.loading} error={home.error} onRetry={home.reload} />
                 {hasStories ? (
                   <DiscoverBelowFold reserve="h-[30rem]">
