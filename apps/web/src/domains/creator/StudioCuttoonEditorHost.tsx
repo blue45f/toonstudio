@@ -5098,7 +5098,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const sharedAssetContentInFlightRef = useRef(new Set<string>());
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [poserVrmOpen, setPoserVrmOpen] = useState(false);
-  // 캐릭터 셰이퍼 — 같은 VRM 런타임 위의 프리셋 우선 작업실(`/studio/character`).
+  // 캐릭터 작업실과 관절 편집기는 같은 VRM 원본을 편집한다.
   const [characterShaperOpen, setCharacterShaperOpen] = useState(false);
   // 3D 데생 인형(마네킹) — VRM과 달리 외부 모델 없이 파라메트릭 인형을 포즈해 캡처한다.
   const [mannequinPoserOpen, setMannequinPoserOpen] = useState(false);
@@ -5108,7 +5108,18 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [poserSeedPropId, setPoserSeedPropId] = useState<string | null>(null);
   const [bg3dOpen, setBg3dOpen] = useState(false);
   const [bg3dMarketplaceModelId, setBg3dMarketplaceModelId] = useState<string | null>(null);
+  // 뒤로 가기나 작업실 전환으로 닫히면 레이어 편집 대상과 일회용 소품을 함께 놓아준다.
+  // 같은 캐릭터에서 관절 편집기로 전환하는 동안은 대상 원본을 유지한다.
+  useEffect(() => {
+    if (characterShaperOpen || poserVrmOpen) return;
+    setPoserInitialDataUrl(undefined);
+    setPoserInitialElementId(undefined);
+    setPoserSeedPropId(null);
+  }, [characterShaperOpen, poserVrmOpen]);
   function openCharacterShaperFromMenu() {
+    setPoserInitialDataUrl(undefined);
+    setPoserInitialElementId(undefined);
+    setPoserSeedPropId(null);
     setCharacterShaperOpen(true);
   }
   function openBackground3dFromMenu() {
@@ -5608,6 +5619,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     // interactive 3D surface before paint, otherwise two GPU scenes and two focus traps coexist.
     setBg3dOpen(false);
     setPoserVrmOpen(false);
+    setCharacterShaperOpen(false);
     setMannequinPoserOpen(false);
     setQuickStartOpen(false);
     setQuickComicOpen(false);

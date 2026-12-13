@@ -18,6 +18,24 @@ const routedBg3dEntry = readFileSync(
 );
 
 describe("Studio 3D entry continuity boundary", () => {
+  it("뒤로 가기와 새 캐릭터 만들기에서 이전 원고의 편집 대상을 끝낸다", () => {
+    const start = host.indexOf("if (characterShaperOpen || poserVrmOpen) return;");
+    const end = host.indexOf("}, [characterShaperOpen, poserVrmOpen]);", start);
+    const open = host.indexOf("function openCharacterShaperFromMenu()");
+    expect(start).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(start);
+    expect(open).toBeGreaterThan(end);
+    const closeBoth = host.slice(start, end);
+    const newActor = host.slice(open, host.indexOf("setCharacterShaperOpen(true)", open));
+    for (const path of [closeBoth, newActor]) {
+      expect(path).toContain("setPoserInitialDataUrl(undefined)");
+      expect(path).toContain("setPoserInitialElementId(undefined)");
+      expect(path).toContain("setPoserSeedPropId(null)");
+    }
+    const handoff = host.slice(host.lastIndexOf("setBg3dOpen(false)", host.indexOf("}, [hybridDccRouteRequested]);")));
+    expect(handoff.slice(0, handoff.indexOf("}, [hybridDccRouteRequested]);"))).toContain("setCharacterShaperOpen(false)");
+  });
+
   it("keeps seeded asset insertion on the routed open-edge path", () => {
     const start = host.indexOf("function openStudioObjectInsert(");
     const end = host.indexOf("function clearStudioObjectInsertSeeds()", start);
