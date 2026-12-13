@@ -168,6 +168,8 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
         },
       ],
       selectedIds: new Set(["actor-1"]),
+      genericModelClassifications: new Map([["m-1", "character"]]),
+      sceneBaseDocument: { camera: { position: [0.1, 1.8, 3] as const } },
       selectedCustomModel: {
         id: "actor-1",
         modelId: "m-1",
