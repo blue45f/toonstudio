@@ -72,6 +72,7 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
     const locked = !key || row === null || row?.canUse === false || model.locked === true || model.visible === false
       || kind === "environment" || !!invalidProp || conflict
       || !!host.failedCloneIds?.has(model.id) || host.readyCloneIds?.has(model.id) === false;
-    return { kind, locked, meshyAssetId: invalidProp || row === null ? undefined : identity?.meshyAssetId };
+    const contentHash = hash && /^[a-f0-9]{64}$/u.test(hash) ? `sha256:${hash}` : undefined;
+    return { kind, locked, contentHash, meshyAssetId: invalidProp || row === null ? undefined : identity?.meshyAssetId };
   };
 }

@@ -66,10 +66,11 @@ export function hasStagePlacement(actor: Partial<Pick<LinkedActor, "elementId" |
     && placement.position.every(Number.isFinite) && Number.isFinite(placement.rotationY);
 }
 
-function modelSubject(h: StageDialogueHost, model: StudioStageModel, locked = false): StageDialogueActor {
+function modelSubject(h: StageDialogueHost, model: StudioStageModel, locked = false, contentHash?: string): StageDialogueActor {
   return {
     id: `model:${model.id}`,
-    key: JSON.stringify(["model", model.id, model.modelId]),
+    // 원고를 다른 기기에 복구하면 저장소 ID는 달라진다. 같은 원본을 쓴 두 배역은 장면의 노드 ID로 구분한다.
+    key: JSON.stringify(contentHash ? ["model", model.id, "content", contentHash] : ["model", model.id, model.modelId]),
     label: model.name?.trim() || model.id,
     position: model.position ?? [0, 0, 0],
     height: 1.7 * Math.abs(model.scale?.[1] ?? 1),
@@ -88,13 +89,13 @@ export function resolveStageCameraSubjects(
   selection?: StageDialogueSelection,
   models = h.customModels ?? [],
 ) {
-  const identify = !cast && models.length ? createStageModelResolver(h) : undefined;
+  const identify = (cast ?? models).length ? createStageModelResolver(h) : undefined;
   const actors: StageDialogueActor[] = [];
   for (const model of cast ?? models) {
     if (!model.id.trim() || model.visible === false || (model.position && !model.position.every(Number.isFinite))) continue;
     const identity = identify?.(model);
     if (cast || (identity?.kind === "character" && model.modelId?.trim())) {
-      actors.push(modelSubject(h, model, identity?.locked));
+      actors.push(modelSubject(h, model, cast ? false : identity?.locked, identity?.contentHash));
     }
   }
   for (const linked of h.sharedCharacters ?? []) {
@@ -117,7 +118,7 @@ export function resolveStageCameraSubjects(
   const selectedId = h.effectiveSelectedSharedCharacterElementId ?? h.effectiveSelectedSharedCharacter?.elementId;
   const selectedModel = h.selectedCustomModel ?? models.find(model => h.selectedIds?.has(model.id));
   const active = selectedModel
-    ? actors.find(actor => actor.model?.id === selectedModel.id) ?? modelSubject(h, selectedModel)
+    ? actors.find(actor => actor.model?.id === selectedModel.id) ?? modelSubject(h, selectedModel, false, identify?.(selectedModel).contentHash)
     : h.selectedPrimitive || h.selectedIds?.size
       ? undefined
       : actors.find(actor => actor.linked && actor.linked.elementId === selectedId);
