@@ -574,6 +574,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   } else if (step === "frame") {
     stepContent = (
       <StudioBg3dAssistantFrameStep
+        lightingHost={h}
         dialogueControls={<><StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair} /><StudioStageSavedFraming {...cameraControls} dialoguePair={dialoguePair} /></>}
         guideControls={h.setCompositionGuideMode && (
           <StudioStageGuidePicker active={h.compositionGuideMode ?? "none"} busy={busy}

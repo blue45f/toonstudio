@@ -1,3 +1,5 @@
+"use no memo";
+// 조명 평면도가 읽는 편집기 호스트는 카메라가 바뀌어도 같은 참조를 유지한다.
 import { Camera, Check, Moon, ScanLine, Compass, Sun, Sunset } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -8,6 +10,8 @@ import {
   type StudioBg3dWebtoonAtmospherePreset,
   type StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
+import { StudioStageLightingPlan } from "./StudioStageLightingPlan";
+import type { StageLightHost } from "./studio-stage-light-plan";
 import { STUDIO_BG3D_ASSISTANT_CAMERA_PRESETS } from "./studio-bg3d-scene-assistant";
 
 const ASSISTANT_QUICK_MOOD_IDS: readonly StudioBg3dWebtoonAtmospherePresetId[] = Object.freeze([
@@ -41,6 +45,7 @@ export interface StudioBg3dAssistantFrameStepProps {
   readonly guideControls?: ReactNode;
   readonly dialogueControls?: ReactNode;
   readonly backdropControls?: ReactNode;
+  readonly lightingHost?: StageLightHost;
   readonly activeCameraPreset: string;
   readonly activeAtmosphereId?: StudioBg3dWebtoonAtmospherePresetId | null;
   readonly lineArtPreview: boolean;
@@ -58,6 +63,7 @@ export interface StudioBg3dAssistantFrameStepProps {
 export function StudioBg3dAssistantFrameStep({
   activeCameraPreset,
   backdropControls,
+  lightingHost,
   aspectControls,
   guideControls,
   dialogueControls,
@@ -156,6 +162,9 @@ export function StudioBg3dAssistantFrameStep({
               );
             })}
           </div>
+          {lightingHost?.sceneBaseDocument?.lighting && !lightingHost.immersiveSceneActive && (
+            <StudioStageLightingPlan h={lightingHost} />
+          )}
         </section>
       ) : null}
 
