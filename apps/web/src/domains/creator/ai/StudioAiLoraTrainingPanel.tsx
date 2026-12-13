@@ -15,12 +15,13 @@
  * 그대로 담당한다.
  */
 
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ImagePlus, Layers, Loader2, Play, Compass, TriangleAlert, X } from "lucide-react";
 
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { STUDIO_LORA_TRAINING_COPY } from "./studio-lora-training-i18n";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { saveAcceptedIllustrationGeneration } from "../illustration/illustration-fal-receipts";
@@ -38,7 +39,11 @@ import {
   type StudioArtistLineWeight, type StudioArtistPaletteMood, type StudioArtistShadingMode, type StudioLoraJobKind,
 } from "./studio-lora-training";
 
-const ReceiptPanel = lazy(() => import("../illustration/IllustrationReceiptPanel").then(module => ({ default: module.IllustrationReceiptPanel })));
+const ReceiptPanel = lazyRetry(
+  () =>
+    import("../illustration/IllustrationReceiptPanel").then(module => ({ default: module.IllustrationReceiptPanel })),
+  "IllustrationReceiptPanel",
+);
 
 function text(source: string): string {
   return translateCurrentStaticSourceText("domains.creator.ai.StudioAiLoraTrainingPanel", "ko", source);

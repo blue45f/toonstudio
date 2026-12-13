@@ -25,7 +25,8 @@ export type StudioDrawingClaritySession = Pick<StudioCuttoonEditorViewSession,
 
 function hasVisibleDialog() {
   return Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"],dialog[open]'))
-    .some((node) => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== "hidden");
+    .some((node) => !node.closest("[hidden],[inert]") && node.getClientRects().length > 0
+      && getComputedStyle(node).visibility !== "hidden");
 }
 
 /** 원고는 작업 단계와 저장된 배치에 관계없이 같은 셸을 사용한다. 열린 패널만 화면 크기별로 기억한다. */
@@ -53,7 +54,8 @@ export function StudioDrawingClarityProvider({
   const active = available && !s.canvasOnlyMode && (!s.mobileImmersive || s.isMobile);
   const workspace = s.workspaceState.activeWorkspaceId;
   const opened = openedByBucket[viewportBucket];
-  const panel = active && opened?.owner === owner && opened.workspace === workspace ? opened.panel : null;
+  const panelRequest = active && opened?.owner === owner && opened.workspace === workspace ? opened : null;
+  const panel = panelRequest?.panel ?? null;
   const close = useCallback((options?: { readonly preserveFocus?: boolean }) => {
     setOpenedByBucket((previous) => (previous[viewportBucket] === null ? previous : { ...previous, [viewportBucket]: null }));
     if (options?.preserveFocus) return;
@@ -105,34 +107,54 @@ export function StudioDrawingClarityProvider({
   }, [reveal]);
 
   useEffect(() => {
-    if (!panel) return;
-    const targetId = `studio-drawing-clarity-panel-${panel}`;
+    // 펜 도구가 먼저 연 패널도 사용자가 다시 요청하면 새 단추에서 제목으로 이동한다.
+    if (!panelRequest) return;
+    const targetId = `studio-drawing-clarity-panel-${panelRequest.panel}`;
     const opener = triggerRef.current;
-    const movedOutside = (pane: HTMLElement | null, el: Element | null) =>
+    const movedOutside = (pane: HTMLElement | null, el: EventTarget | null) =>
       el instanceof HTMLElement && el !== document.body && el !== document.documentElement && el !== opener && !pane?.contains(el);
-    const focus = (deferred: boolean) => {
+    const pending = new AbortController();
+    let frame: number | undefined;
+    const observer = new MutationObserver(() => focus(true));
+    const stop = () => {
+      observer.disconnect();
+      pending.abort();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
+    function focus(deferred: boolean) {
       const pane = document.getElementById(targetId);
-      if (pane && document.activeElement instanceof Node && pane.contains(document.activeElement)) return true;
-      if (deferred && movedOutside(pane, document.activeElement)) return true;
+      if (pane?.contains(document.activeElement) || (deferred && movedOutside(pane, document.activeElement))) return stop();
       const target = pane?.querySelector<HTMLElement>("[data-clarity-pane-heading]");
-      if (!target) return false;
-      if (!hasVisibleDialog()) target.focus({ preventScroll: true });
-      return true;
-    };
-    const observer = focus(false) ? null : new MutationObserver(() => { if (focus(true)) observer?.disconnect(); });
-    observer?.observe(document.body, { childList: true, subtree: true });
-    const cancelDeferred = (event: FocusEvent) => {
-      if (movedOutside(document.getElementById(targetId), event.target as Element | null)) observer?.disconnect();
-    };
-    if (observer) document.addEventListener("focusin", cancelDeferred, true);
+      if (!target || target.closest("[hidden],[inert]")) return;
+      if (hasVisibleDialog()) return stop();
+      observer.disconnect();
+      target.focus({ preventScroll: true });
+      // 지연 로드된 제목이 붙은 직후에는 브라우저가 열기 단추로 초점을 돌릴 수 있다.
+      // 다음 화면에서 한 번만 확인하고, 그 사이 사용자가 이동하거나 입력했다면 양보한다.
+      if (!pending.signal.aborted) frame = requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if ((active === opener || active === document.body) && !hasVisibleDialog()) {
+          document.getElementById(targetId)?.querySelector<HTMLElement>("[data-clarity-pane-heading]")?.focus({ preventScroll: true });
+        }
+        stop();
+      });
+    }
+    const options = { capture: true, signal: pending.signal };
+    document.addEventListener("focusin", (event) => {
+      if (movedOutside(document.getElementById(targetId), event.target)) stop();
+    }, options);
+    document.addEventListener("keydown", stop, options);
+    document.addEventListener("pointerdown", stop, options);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "inert"] });
+    focus(false);
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || isImeKeyboardEvent(event) || hasVisibleDialog() || document.querySelector('[data-studio-main-menu-panel="true"]')) return;
       event.preventDefault(); event.stopPropagation(); close();
     };
     // 문서 팝오버가 먼저 Escape를 처리하고, 남은 입력만 배경 패널을 닫는다.
     window.addEventListener("keydown", escape);
-    return () => { observer?.disconnect(); if (observer) document.removeEventListener("focusin", cancelDeferred, true); window.removeEventListener("keydown", escape); };
-  }, [panel, close]);
+    return () => { stop(); window.removeEventListener("keydown", escape); };
+  }, [panelRequest, close]);
 
   return <DrawingClarityContext.Provider value={{ active, available, presentation: editorPresentation, selectionHost, setSelectionHost, panel, open, reveal, close, chooseSimple, showSavedLayout }}>{children}</DrawingClarityContext.Provider>;
 }

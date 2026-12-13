@@ -8,462 +8,116 @@
  *   100% 하위 호환 편집을 보장한다.
  */
 import { ChevronDown } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import type { El, ImageEl } from "../studio-element-model";
-import type { ReactNode } from "react";
 
-interface DeferredLegacyProps {
-  readonly selected: ImageEl;
-  readonly onPatch: (patch: Partial<El>) => void;
-}
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-const StudioImageFilterPanel = lazy(() =>
-  import("../StudioImageFilterPanel").then((mod) => ({ default: mod.StudioImageFilterPanel })),
+const StudioImageFilterPanel = lazyRetry(
+  () => import("../StudioImageFilterPanel").then((mod) => ({ default: mod.StudioImageFilterPanel })),
+  "StudioImageFilterPanel",
 );
 
-const StudioColorBalanceSection = lazy(async () => {
-  const [panelMod, colorBalance] = await Promise.all([
-    import("../StudioColorBalancePanel"),
-    import("../studio-color-balance"),
-  ]);
-  const Panel = panelMod.StudioColorBalancePanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = colorBalance.normalizeColorBalance(selected.colorBalance);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ colorBalance: colorBalance.normalizeColorBalance({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(balance) => onPatch({ colorBalance: balance } as Partial<El>)}
-        onReset={() => onPatch({ colorBalance: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioColorBalanceSection = lazyRetry(
+  () => import("../StudioColorBalancePanel").then((mod) => ({ default: mod.StudioColorBalanceSection })),
+  "StudioColorBalanceSection",
+);
 
-const StudioChannelMixerSection = lazy(async () => {
-  const [panelMod, channelMixer] = await Promise.all([
-    import("../StudioChannelMixerPanel"),
-    import("../studio-channel-mixer"),
-  ]);
-  const Panel = panelMod.StudioChannelMixerPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = channelMixer.normalizeChannelMixer(selected.channelMixer);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ channelMixer: channelMixer.normalizeChannelMixer({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(mixer) => onPatch({ channelMixer: mixer } as Partial<El>)}
-        onReset={() => onPatch({ channelMixer: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioChannelMixerSection = lazyRetry(
+  () => import("../StudioChannelMixerPanel").then((mod) => ({ default: mod.StudioChannelMixerSection })),
+  "StudioChannelMixerSection",
+);
 
-const StudioSelectiveHslSection = lazy(async () => {
-  const [panelMod, selectiveHsl] = await Promise.all([
-    import("../StudioSelectiveHslPanel"),
-    import("../studio-selective-hsl"),
-  ]);
-  const Panel = panelMod.StudioSelectiveHslPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = selectiveHsl.normalizeSelectiveHsl(selected.selectiveHsl);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ selectiveHsl: selectiveHsl.normalizeSelectiveHsl({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ selectiveHsl: v } as Partial<El>)}
-        onReset={() => onPatch({ selectiveHsl: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioSelectiveHslSection = lazyRetry(
+  () => import("../StudioSelectiveHslPanel").then((mod) => ({ default: mod.StudioSelectiveHslSection })),
+  "StudioSelectiveHslSection",
+);
 
-const StudioVibranceSection = lazy(async () => {
-  const [panelMod, vibrance] = await Promise.all([
-    import("../StudioVibrancePanel"),
-    import("../studio-vibrance"),
-  ]);
-  const Panel = panelMod.StudioVibrancePanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = vibrance.normalizeVibrance(selected.vibrance);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ vibrance: vibrance.normalizeVibrance({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ vibrance: v } as Partial<El>)}
-        onReset={() => onPatch({ vibrance: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioVibranceSection = lazyRetry(
+  () => import("../StudioVibrancePanel").then((mod) => ({ default: mod.StudioVibranceSection })),
+  "StudioVibranceSection",
+);
 
-const StudioPhotoFilterSection = lazy(async () => {
-  const [panelMod, photoFilter] = await Promise.all([
-    import("../StudioPhotoFilterPanel"),
-    import("../studio-photo-filter"),
-  ]);
-  const Panel = panelMod.StudioPhotoFilterPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = photoFilter.normalizePhotoFilter(selected.photoFilter);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ photoFilter: photoFilter.normalizePhotoFilter({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ photoFilter: v } as Partial<El>)}
-        onReset={() => onPatch({ photoFilter: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioPhotoFilterSection = lazyRetry(
+  () => import("../StudioPhotoFilterPanel").then((mod) => ({ default: mod.StudioPhotoFilterSection })),
+  "StudioPhotoFilterSection",
+);
 
-const StudioColorToAlphaSection = lazy(async () => {
-  const [panelMod, colorToAlpha] = await Promise.all([
-    import("../StudioColorToAlphaPanel"),
-    import("../studio-color-to-alpha"),
-  ]);
-  const Panel = panelMod.StudioColorToAlphaPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = colorToAlpha.normalizeColorToAlpha(selected.colorToAlpha);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ colorToAlpha: colorToAlpha.normalizeColorToAlpha({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ colorToAlpha: v } as Partial<El>)}
-        onReset={() => onPatch({ colorToAlpha: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioColorToAlphaSection = lazyRetry(
+  () => import("../StudioColorToAlphaPanel").then((mod) => ({ default: mod.StudioColorToAlphaSection })),
+  "StudioColorToAlphaSection",
+);
 
-const StudioGradientMapSection = lazy(async () => {
-  const [panelMod, gradientMap] = await Promise.all([
-    import("../StudioGradientMapPanel"),
-    import("../studio-gradient-map"),
-  ]);
-  const Panel = panelMod.StudioGradientMapPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = gradientMap.normalizeGradientMap(selected.gradientMap);
-    return (
-      <Panel
-        value={value}
-        onChange={(map) => onPatch({ gradientMap: map })}
-        canReset={selected.gradientMap != null}
-        onReset={() => onPatch({ gradientMap: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioGradientMapSection = lazyRetry(
+  () => import("../StudioGradientMapPanel").then((mod) => ({ default: mod.StudioGradientMapSection })),
+  "StudioGradientMapSection",
+);
 
-const StudioClaritySection = lazy(async () => {
-  const [panelMod, clarity] = await Promise.all([
-    import("../StudioClarityPanel"),
-    import("../studio-clarity"),
-  ]);
-  const Panel = panelMod.StudioClarityPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = clarity.normalizeClarity(selected.clarity);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ clarity: clarity.normalizeClarity({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ clarity: v } as Partial<El>)}
-        onReset={() => onPatch({ clarity: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioClaritySection = lazyRetry(
+  () => import("../StudioClarityPanel").then((mod) => ({ default: mod.StudioClaritySection })),
+  "StudioClaritySection",
+);
 
-const StudioShadowHighlightSection = lazy(async () => {
-  const [panelMod, shadowHighlight] = await Promise.all([
-    import("../StudioShadowHighlightPanel"),
-    import("../studio-shadow-highlight"),
-  ]);
-  const Panel = panelMod.StudioShadowHighlightPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = shadowHighlight.normalizeShadowHighlight(selected.shadowHighlight);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ shadowHighlight: shadowHighlight.normalizeShadowHighlight({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ shadowHighlight: v } as Partial<El>)}
-        onReset={() => onPatch({ shadowHighlight: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioShadowHighlightSection = lazyRetry(
+  () => import("../StudioShadowHighlightPanel").then((mod) => ({ default: mod.StudioShadowHighlightSection })),
+  "StudioShadowHighlightSection",
+);
 
-const StudioGlowSection = lazy(async () => {
-  const [panelMod, glow] = await Promise.all([
-    import("../StudioGlowPanel"),
-    import("../studio-glow"),
-  ]);
-  const Panel = panelMod.StudioGlowPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = glow.normalizeGlow(selected.glow);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ glow: glow.normalizeGlow({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ glow: v } as Partial<El>)}
-        onReset={() => onPatch({ glow: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioGlowSection = lazyRetry(
+  () => import("../StudioGlowPanel").then((mod) => ({ default: mod.StudioGlowSection })),
+  "StudioGlowSection",
+);
 
-const StudioOutlineSection = lazy(async () => {
-  const [panelMod, outline] = await Promise.all([
-    import("../StudioOutlinePanel"),
-    import("../studio-outline"),
-  ]);
-  const Panel = panelMod.StudioOutlinePanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = outline.normalizeOutline(selected.outline);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ outline: outline.normalizeOutline({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ outline: v } as Partial<El>)}
-        onReset={() => onPatch({ outline: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioOutlineSection = lazyRetry(
+  () => import("../StudioOutlinePanel").then((mod) => ({ default: mod.StudioOutlineSection })),
+  "StudioOutlineSection",
+);
 
-const StudioHalftoneSection = lazy(async () => {
-  const [panelMod, halftone] = await Promise.all([
-    import("../StudioHalftonePanel"),
-    import("../studio-halftone"),
-  ]);
-  const Panel = panelMod.StudioHalftonePanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = halftone.normalizeHalftone(selected.halftone);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ halftone: halftone.normalizeHalftone({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ halftone: v } as Partial<El>)}
-        onReset={() => onPatch({ halftone: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioHalftoneSection = lazyRetry(
+  () => import("../StudioHalftonePanel").then((mod) => ({ default: mod.StudioHalftoneSection })),
+  "StudioHalftoneSection",
+);
 
-const StudioGrainSection = lazy(async () => {
-  const [panelMod, grain] = await Promise.all([
-    import("../StudioGrainPanel"),
-    import("../studio-grain"),
-  ]);
-  const Panel = panelMod.StudioGrainPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = grain.normalizeGrain(selected.grain);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ grain: grain.normalizeGrain({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ grain: v } as Partial<El>)}
-        onReset={() => onPatch({ grain: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioGrainSection = lazyRetry(
+  () => import("../StudioGrainPanel").then((mod) => ({ default: mod.StudioGrainSection })),
+  "StudioGrainSection",
+);
 
-const StudioInkWashSection = lazy(async () => {
-  const [panelMod, inkWash] = await Promise.all([
-    import("../StudioInkWashPanel"),
-    import("../brush/studio-ink-wash"),
-  ]);
-  const Panel = panelMod.StudioInkWashPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = inkWash.normalizeInkWash(selected.inkWash);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) => {
-          const next = inkWash.normalizeInkWash({ ...value, ...patch });
-          onPatch({
-            inkWash: inkWash.isIdentityInkWash(next) ? undefined : next,
-          } as Partial<El>);
-        }}
-        onApplyPreset={(v) =>
-          onPatch({ inkWash: inkWash.isIdentityInkWash(v) ? undefined : v } as Partial<El>)
-        }
-        onReset={() => onPatch({ inkWash: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioInkWashSection = lazyRetry(
+  () => import("../StudioInkWashPanel").then((mod) => ({ default: mod.StudioInkWashSection })),
+  "StudioInkWashSection",
+);
 
-const StudioBlurSection = lazy(async () => {
-  const [panelMod, blur] = await Promise.all([
-    import("../StudioBlurPanel"),
-    import("../studio-blur"),
-  ]);
-  const Panel = panelMod.StudioBlurPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = blur.normalizeBlurFx(selected.blurFx);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ blurFx: blur.normalizeBlurFx({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ blurFx: v } as Partial<El>)}
-        onReset={() => onPatch({ blurFx: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioBlurSection = lazyRetry(
+  () => import("../StudioBlurPanel").then((mod) => ({ default: mod.StudioBlurSection })),
+  "StudioBlurSection",
+);
 
-const StudioDistortSection = lazy(async () => {
-  const [panelMod, distort] = await Promise.all([
-    import("../StudioDistortPanel"),
-    import("../studio-distort"),
-  ]);
-  const Panel = panelMod.StudioDistortPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = distort.normalizeDistort(selected.distort);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ distort: distort.normalizeDistort({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ distort: v } as Partial<El>)}
-        onReset={() => onPatch({ distort: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioDistortSection = lazyRetry(
+  () => import("../StudioDistortPanel").then((mod) => ({ default: mod.StudioDistortSection })),
+  "StudioDistortSection",
+);
 
-const StudioStylizeSection = lazy(async () => {
-  const [panelMod, stylize] = await Promise.all([
-    import("../StudioStylizePanel"),
-    import("../studio-stylize"),
-  ]);
-  const Panel = panelMod.StudioStylizePanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = stylize.normalizeStylize(selected.stylize);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ stylize: stylize.normalizeStylize({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ stylize: v } as Partial<El>)}
-        onReset={() => onPatch({ stylize: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioStylizeSection = lazyRetry(
+  () => import("../StudioStylizePanel").then((mod) => ({ default: mod.StudioStylizeSection })),
+  "StudioStylizeSection",
+);
 
-const StudioLightSection = lazy(async () => {
-  const [panelMod, light] = await Promise.all([
-    import("../StudioLightPanel"),
-    import("../studio-light"),
-  ]);
-  const Panel = panelMod.StudioLightPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = light.normalizeLight(selected.light);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ light: light.normalizeLight({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ light: v } as Partial<El>)}
-        onReset={() => onPatch({ light: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioLightSection = lazyRetry(
+  () => import("../StudioLightPanel").then((mod) => ({ default: mod.StudioLightSection })),
+  "StudioLightSection",
+);
 
-const StudioDetailSection = lazy(async () => {
-  const [panelMod, detail] = await Promise.all([
-    import("../StudioDetailPanel"),
-    import("../studio-detail"),
-  ]);
-  const Panel = panelMod.StudioDetailPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = detail.normalizeDetail(selected.detail);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ detail: detail.normalizeDetail({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ detail: v } as Partial<El>)}
-        onReset={() => onPatch({ detail: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioDetailSection = lazyRetry(
+  () => import("../StudioDetailPanel").then((mod) => ({ default: mod.StudioDetailSection })),
+  "StudioDetailSection",
+);
 
-const StudioSketchSection = lazy(async () => {
-  const [panelMod, sketch] = await Promise.all([
-    import("../StudioSketchPanel"),
-    import("../studio-sketch"),
-  ]);
-  const Panel = panelMod.StudioSketchPanel;
-  function Section({ selected, onPatch }: DeferredLegacyProps) {
-    const value = sketch.normalizeSketch(selected.sketch);
-    return (
-      <Panel
-        value={value}
-        onPatch={(patch) =>
-          onPatch({ sketch: sketch.normalizeSketch({ ...value, ...patch }) } as Partial<El>)
-        }
-        onApplyPreset={(v) => onPatch({ sketch: v } as Partial<El>)}
-        onReset={() => onPatch({ sketch: undefined } as Partial<El>)}
-      />
-    );
-  }
-  return { default: Section };
-});
+const StudioSketchSection = lazyRetry(
+  () => import("../StudioSketchPanel").then((mod) => ({ default: mod.StudioSketchSection })),
+  "StudioSketchSection",
+);
 
 function hasLegacyValue(value: unknown): boolean {
   if (value == null || value === false) return false;

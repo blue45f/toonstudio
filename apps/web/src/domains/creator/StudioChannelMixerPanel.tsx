@@ -7,6 +7,7 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import {
   CHANNEL_MIXER_CONST_RANGE,
   CHANNEL_MIXER_GAIN_RANGE,
@@ -14,6 +15,7 @@ import {
   isIdentityChannelMixer,
   type ChannelMixer,
   type MixerChannel,
+  normalizeChannelMixer,
 } from "./studio-channel-mixer";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -141,5 +143,16 @@ export function StudioChannelMixerPanel({
         </div>
       ))}
     </div>
+  );
+}
+
+export function StudioChannelMixerSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="channelMixer"
+      panel={StudioChannelMixerPanel}
+      normalize={normalizeChannelMixer}
+    />
   );
 }

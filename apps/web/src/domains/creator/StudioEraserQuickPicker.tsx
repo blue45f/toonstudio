@@ -6,7 +6,7 @@ import {
   STUDIO_FOCUS_RING,
 } from "./studio-panel-ui";
 
-import { lazy, Suspense, useState, type ReactElement } from "react";
+import { Suspense, useState, type ReactElement } from "react";
 
 import {
   DEFAULT_STUDIO_ADVANCED_ERASER_SETTINGS,
@@ -17,10 +17,12 @@ import {
   type VectorEraserVisualMode,
 } from "./components/StudioVisualControlGlyphs";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
-const StudioEraserAdvancedSection = lazy(() =>
-  import("./brush/StudioEraserAdvancedSection").then((m) => ({ default: m.StudioEraserAdvancedSection })),
+const StudioEraserAdvancedSection = lazyRetry(
+  () => import("./brush/StudioEraserAdvancedSection").then((m) => ({ default: m.StudioEraserAdvancedSection })),
+  "StudioEraserAdvancedSection",
 );
 
 export type StudioEraserQuickPickerId = StudioEraserPresetId;

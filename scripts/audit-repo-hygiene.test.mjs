@@ -176,6 +176,55 @@ test("죽은 고아 스크립트(깨진 임포트·원샷 패처·구 src 경로
   );
 });
 
+test("생성 코드 템플릿과 주석 속 임포트는 무시하고 실제로 깨진 상대 임포트만 보고한다", async () => {
+  await withTempRepo(
+    {
+      "scripts/generate-clip.mjs": [
+        "const source = `",
+        "import type { Clip } from '../clip-types';",
+        "`;",
+        "/*",
+        "export { encode } from './example.mjs';",
+        "*/",
+        'import "./missing.mjs";',
+      ].join("\n"),
+    },
+    async (root) => {
+      const report = await auditRepoHygiene({ root });
+      assert.deepEqual(report.orphanScripts.deadOrphanScripts, [
+        { file: "scripts/generate-clip.mjs", reasons: ["깨진 상대 임포트(./missing.mjs)"] },
+      ]);
+    },
+  );
+});
+
+test("점이 든 TypeScript 모듈은 실제 소스를 찾고 누락된 모듈과 명시한 확장자 오류는 차단한다", async () => {
+  await withTempRepo(
+    {
+      "scripts/check.mts": [
+        "import { Store } from '../apps/store.repository';",
+        "import type {",
+        "  Request,",
+        "} from '../apps/task.worker';",
+      ].join("\n"),
+      "apps/store.repository.ts": "export class Store {}\n",
+      "apps/task.worker.ts": "export type Request = string;\n",
+      "scripts/broken.mts": [
+        "export { run } from '../apps/missing.worker';",
+        "import '../apps/missing.ts';",
+      ].join("\n"),
+      "apps/missing.ts.ts": "export {};\n",
+    },
+    async (root) => {
+      const report = await auditRepoHygiene({ root });
+      assert.deepEqual(report.orphanScripts.unreferencedTopLevelScripts, ["scripts/check.mts"]);
+      assert.deepEqual(report.orphanScripts.deadOrphanScripts, [
+        { file: "scripts/broken.mts", reasons: ["깨진 상대 임포트(../apps/missing.worker, ../apps/missing.ts)"] },
+      ]);
+    },
+  );
+});
+
 test("항상 참·assertion 0개·빈 블록·.only·디버그 프로브 테스트를 정확히 탐지한다", async () => {
   await withTempRepo(
     {

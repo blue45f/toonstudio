@@ -8,6 +8,7 @@
 import { RotateCcw } from "lucide-react";
 
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import { StudioPanelChip, StudioSliderRow } from "./studio-panel-ui";
 import {
   SKETCH_DETAIL_RANGE,
@@ -17,6 +18,7 @@ import {
   isIdentitySketch,
   type Sketch,
   type SketchType,
+  normalizeSketch,
 } from "./studio-sketch";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -100,5 +102,16 @@ export function StudioSketchPanel({
         ))}
       </div>
     </div>
+  );
+}
+
+export function StudioSketchSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="sketch"
+      panel={StudioSketchPanel}
+      normalize={normalizeSketch}
+    />
   );
 }

@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Star } from "lucide-react";
 
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { loadStudioFalApiKey } from "../ai/studio-lora-fal";
 import { IllustrationTrainedModelSelector } from "./IllustrationTrainedModelSelector";
 import {
@@ -25,7 +26,11 @@ import {
 import { useIllustrationToolRunner, type IllustrationRunnerProps } from "./use-illustration-tool-runner";
 import { useIllustrationShadingPreview } from "./use-illustration-shading-preview";
 
-const TrainingPanel = lazy(() => import("../ai/StudioAiLoraTrainingPanel").then((module) => ({ default: module.StudioAiLoraTrainingPanel })));
+const TrainingPanel = lazyRetry(
+  () =>
+    import("../ai/StudioAiLoraTrainingPanel").then((module) => ({ default: module.StudioAiLoraTrainingPanel })),
+  "IllustrationToolsTrainingPanel",
+);
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 interface Props extends IllustrationRunnerProps {

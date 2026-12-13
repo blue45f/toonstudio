@@ -1,7 +1,7 @@
 {
   "schemaVersion": "toonstudio.script-catalog.v1",
   "status": "current",
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-12-12",
   "policy": {
     "packageScriptsEntrypoint": "pnpm run scripts:help",
     "integrityGate": "pnpm run check:package-scripts-catalog",
@@ -174,6 +174,12 @@
       "category": "test-qa",
       "status": "active",
       "purpose": "멀티 라우트 시각·접근성·카피 UX 자동 감사 하니스"
+    },
+    {
+      "path": "scripts/footage/",
+      "category": "docs-harness",
+      "status": "active",
+      "purpose": "제품 화면을 촬영해 소개 영상과 포스터를 인코딩하고 장면별 매니페스트와 모듈을 생성한다."
     },
     {
       "path": "scripts/local-fullstack/",

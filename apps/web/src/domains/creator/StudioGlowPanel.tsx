@@ -7,6 +7,7 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import {
   GLOW_PRESETS,
   GLOW_SIZE_RANGE,
@@ -14,6 +15,7 @@ import {
   GLOW_THRESHOLD_RANGE,
   isIdentityGlow,
   type Glow,
+  normalizeGlow,
 } from "./studio-glow";
 import { StudioPanelChip, StudioSliderRow, StudioToggleChip, PANEL_LABEL_ROW } from "./studio-panel-ui";
 
@@ -120,5 +122,16 @@ export function StudioGlowPanel({
         </span>
       </label>
     </div>
+  );
+}
+
+export function StudioGlowSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="glow"
+      panel={StudioGlowPanel}
+      normalize={normalizeGlow}
+    />
   );
 }

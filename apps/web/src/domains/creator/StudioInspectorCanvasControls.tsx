@@ -6,7 +6,7 @@
  */
 
 import { Droplets } from "lucide-react";
-import { lazy, Suspense, useId, useSyncExternalStore } from "react";
+import { Suspense, useId, useSyncExternalStore } from "react";
 
 import { BG_PRESETS, CANVAS_W } from "./studio-assets";
 import { GRADIENT_PRESETS, gradientToBgGrad } from "./studio-gradients";
@@ -26,14 +26,16 @@ import type { MagicResizePreset, MagicResizeStrategy } from "./studio-magic-resi
 import type { StudioTemplateGutterUnavailableReason } from "./studio-template-gutter-layout";
 
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "./studio-panel-status-i18n-r3c06";
 import { cn } from "@/shared/lib/utils";
 
 import "./localization/studio-panel-labels-i18n";
 
-const StudioShiftDrawingSection = lazy(() =>
-  import("./page/StudioShiftDrawingSection").then((m) => ({ default: m.StudioShiftDrawingSection })),
+const StudioShiftDrawingSection = lazyRetry(
+  () => import("./page/StudioShiftDrawingSection").then((m) => ({ default: m.StudioShiftDrawingSection })),
+  "StudioShiftDrawingSection",
 );
 
 export interface StudioInspectorUserGuide {

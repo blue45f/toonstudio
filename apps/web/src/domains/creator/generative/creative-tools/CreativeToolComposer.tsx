@@ -1,8 +1,9 @@
 import { ImagePlus, LoaderCircle, Play, X } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type Ref } from "react";
+import { Suspense, useCallback, useEffect, useId, useRef, useState, type Ref } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { CreativeMaskEditor } from "./CreativeMaskEditor";
 import { CreativeVideoMaskEditor } from "./CreativeVideoMaskEditor";
@@ -14,9 +15,19 @@ import type { CreativeTool } from "./creative-tool-catalog";
 import { CREATIVE_PROMPT_LIMIT, creativeReferenceAccept, creativeReferenceLimit, creativeReferenceRole, DEFAULT_CREATIVE_OPTIONS } from "./creative-tool-options";
 import { prepareCreativeToolRequest } from "./creative-tool-request";
 
-const CreativePanorama = lazy(() => import("./CreativePanorama").then(({ CreativePanorama }) => ({ default: CreativePanorama })));
-const CreativeClayRenderer = lazy(() => import("./CreativeClayRenderer").then(({ CreativeClayRenderer }) => ({ default: CreativeClayRenderer })));
-const CreativeDubbingSource = lazy(() => import("./CreativeDubbingSource").then(({ CreativeDubbingSource }) => ({ default: CreativeDubbingSource })));
+const CreativePanorama = lazyRetry(
+  () => import("./CreativePanorama").then(({ CreativePanorama }) => ({ default: CreativePanorama })),
+  "CreativePanorama",
+);
+const CreativeClayRenderer = lazyRetry(
+  () => import("./CreativeClayRenderer").then(({ CreativeClayRenderer }) => ({ default: CreativeClayRenderer })),
+  "CreativeClayRenderer",
+);
+const CreativeDubbingSource = lazyRetry(
+  () =>
+    import("./CreativeDubbingSource").then(({ CreativeDubbingSource }) => ({ default: CreativeDubbingSource })),
+  "CreativeDubbingSource",
+);
 
 interface Props {
   readonly projectId?: string | undefined;

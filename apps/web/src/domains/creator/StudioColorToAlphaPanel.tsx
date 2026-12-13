@@ -7,11 +7,13 @@
  */
 import { Pipette, RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import {
   COLOR_TO_ALPHA_PRESETS,
   COLOR_TO_ALPHA_STRENGTH_RANGE,
   isIdentityColorToAlpha,
   type ColorToAlpha,
+  normalizeColorToAlpha,
 } from "./studio-color-to-alpha";
 import { StudioSliderRow, StudioSwatchChip } from "./studio-panel-ui";
 
@@ -128,5 +130,16 @@ export function StudioColorToAlphaPanel({
         앤티앨리어싱이 자연스럽게 유지돼요. 흰 종이 배경을 지울 때 특히 좋아요.
       </p>
     </div>
+  );
+}
+
+export function StudioColorToAlphaSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="colorToAlpha"
+      panel={StudioColorToAlphaPanel}
+      normalize={normalizeColorToAlpha}
+    />
   );
 }

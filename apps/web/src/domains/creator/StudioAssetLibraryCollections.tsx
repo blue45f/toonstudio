@@ -1,13 +1,18 @@
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 
 import { StudioLocalAssetManager } from "./StudioLocalAssetManager";
 import { StudioSceneAssetLibrary } from "./StudioSceneAssetLibrary";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
 import type { StudioAsset } from "./studio-asset-library";
 import type { StudioUnifiedAssetItem } from "./studio-unified-asset-catalog";
 
-const LazyCc0Library = lazy(() => import("./StudioCc0AssetLibraryPanel").then((module) => ({ default: module.StudioCc0AssetLibraryPanel })));
+const LazyCc0Library = lazyRetry(
+  () => import("./StudioCc0AssetLibraryPanel").then((module) => ({ default: module.StudioCc0AssetLibraryPanel })),
+  "StudioAssetLibraryCc0Panel",
+);
 const CONTROL = "min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const VIEWS = [
   { id: "explore", label: "삽입 탐색" },

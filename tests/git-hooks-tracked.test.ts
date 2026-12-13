@@ -5,7 +5,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = path.resolve(import.meta.dirname, "..");
-const HOOKS = ["pre-commit", "pre-push", "commit-msg"] as const;
+const HOOKS = ["pre-commit", "pre-push", "prepare-commit-msg", "commit-msg"] as const;
 
 /**
  * The git hooks are run straight from the tracked .husky/ directory (core.hooksPath=.husky, set
@@ -33,14 +33,13 @@ describe("tracked git hooks", () => {
     }
   });
 
-  it("are what prepare points core.hooksPath at", () => {
+  it("prepare는 훅 설정이 성공한 뒤 원고 그림을 생성하며 두 스크립트를 모두 Git에서 추적한다", () => {
     const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as {
       scripts: Record<string, string>;
     };
-    expect(pkg.scripts.prepare).toBe("node scripts/prepare-git-hooks.mjs");
-
-    const prepare = readFileSync(path.join(root, "scripts", "prepare-git-hooks.mjs"), "utf8");
-    expect(prepare).toContain('execFileSync(huskyBinary, [], { stdio: "inherit" });');
-    expect(prepare).toContain('execFileSync("git", ["config", "core.hooksPath", ".husky"], {');
+    // core.hooksPath 설정과 사용자 지정 훅 보존은 scripts/prepare-git-hooks.test.mjs에서 실제 Git 저장소로 검증한다.
+    const scripts = ["scripts/prepare-git-hooks.mjs", "scripts/generate-manuscript-cards.mjs"];
+    expect(pkg.scripts.prepare.split(/\s*&&\s*/u)).toEqual(scripts.map((script) => `node ${script}`));
+    execFileSync("git", ["ls-files", "--error-unmatch", "--", ...scripts], { cwd: root });
   });
 });

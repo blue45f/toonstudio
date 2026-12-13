@@ -8,6 +8,7 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import {
   GRAIN_AMOUNT_RANGE,
   GRAIN_CHROMA_RANGE,
@@ -17,6 +18,7 @@ import {
   isIdentityGrain,
   type Grain,
   type GrainType,
+  normalizeGrain,
 } from "./studio-grain";
 import { PANEL_LABEL_ROW, PANEL_READOUT_CLASS, StudioPanelChip, StudioSliderRow } from "./studio-panel-ui";
 
@@ -129,5 +131,16 @@ export function StudioGrainPanel({
         </span>
       </div>
     </div>
+  );
+}
+
+export function StudioGrainSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="grain"
+      panel={StudioGrainPanel}
+      normalize={normalizeGrain}
+    />
   );
 }

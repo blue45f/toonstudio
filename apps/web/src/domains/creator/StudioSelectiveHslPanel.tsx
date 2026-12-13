@@ -9,6 +9,7 @@
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import {
   HSL_BAND_CENTER,
   HSL_BANDS,
@@ -18,6 +19,7 @@ import {
   type BandAdjust,
   type HslBand,
   type SelectiveHsl,
+  normalizeSelectiveHsl,
 } from "./studio-selective-hsl";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -153,5 +155,16 @@ export function StudioSelectiveHslPanel({
         })}
       </div>
     </div>
+  );
+}
+
+export function StudioSelectiveHslSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="selectiveHsl"
+      panel={StudioSelectiveHslPanel}
+      normalize={normalizeSelectiveHsl}
+    />
   );
 }
