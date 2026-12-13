@@ -10,8 +10,28 @@ import {
   isCreatorResourceSearch,
   isProductionObservation,
   PRODUCTION_SEARCH_POLICY,
+  publicReviewSignals,
   retryAfterDelayMs,
 } from './public-site-observation-policy.mjs';
+
+test('화면 확인 사유는 본문·요청 주소를 제외하고 한 화면에서 중복을 제거한다', () => {
+  const result = {
+    observation: 'needs-review', errors: ['hidden example'], view: { overflow: 3 }, status: 503,
+    loadPolicyDeferred: { reason: 'hidden example' }, searchRequestFailures: 1,
+    apiFailures: [
+      { path: '/api/items/hidden', type: 'fetch', status: 503 },
+      { path: '/api/items/hidden-b', type: 'fetch', status: 503 },
+      { path: '/cover/hidden', type: 'image', status: 404 },
+      { path: '/hidden', type: 'hidden', status: 'hidden' },
+    ],
+  };
+  assert.deepEqual(publicReviewSignals(result), [
+    'api-503', 'document-response', 'image-404', 'other-unknown', 'overflow', 'page-error', 'search-deferred', 'search-failed',
+  ]);
+  assert.equal(result.observation, 'needs-review');
+  assert.deepEqual(publicReviewSignals({ ...result, observation: 'redirected-needs-review' }), []);
+  assert.deepEqual(publicReviewSignals({ ...result, observation: 'rendered' }), []);
+});
 
 test('같은 PR·SHA·시간 구간만 재사용하고 다음 구간과 다른 변경은 새로 관측한다', () => {
   const input = { sha: 'a'.repeat(40), pullRequest: 2830, now: Date.UTC(2026, 10, 19, 1, 5) };

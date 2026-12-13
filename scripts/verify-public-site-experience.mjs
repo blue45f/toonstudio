@@ -53,6 +53,16 @@ try {
       await expect.poll(async () => Math.abs(await page.evaluate(() => window.scrollY) - position), { timeout: 8000 }).toBeLessThan(25);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     });
+    await check(`세부 화면을 직접 열면 선택한 도구와 본문을 표시 ${width}`, async () => {
+      // 전체 순회에서 간헐적으로 본문을 찾지 못한 주소를 입력이나 제출 없이 별도로 확인한다.
+      await page.goto(`${origin}/fortune/compatibility`, { waitUntil: 'domcontentloaded' });
+      const main = page.locator('#main-content');
+      await expect(main).toBeVisible({ timeout: 15000 });
+      await expect(main.getByRole('heading', { name: '인연 궁합', exact: true }).first()).toBeVisible({ timeout: 15000 });
+      assert.equal(new URL(page.url()).pathname, '/fortune/compatibility');
+      await page.evaluate(() => document.fonts.ready);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    });
     await check(`single current navigation stays visible ${width}`, async () => {
       if (width < 768) {
         await page.goto(`${origin}/community`, { waitUntil: 'domcontentloaded' });
