@@ -61,6 +61,62 @@ describe("머리핀 뒷면과 현재 헤어의 접촉", () => {
     expect(measureStudioVrmTempleContact(scene, origin, identity, 1, Array(121).fill(petal)).distance).toBe(0);
   });
 
+  it("두 본 가중치와 활성 모프의 접촉 결과가 Three.js와 같고 각 본 행렬을 한 번만 곱한다", () => {
+    const template = surface((x) => 0.003 + x * 0.15);
+    const geometry = template.geometry;
+    const vertices = geometry.getAttribute("position");
+    const joints: number[] = [], weights: number[] = [], offsets: number[] = [];
+    for (let i = 0; i < vertices.count; i++) {
+      const w = vertices.getX(i) > 0 ? 0.75 : 0.35;
+      joints.push(0, 1, 0, 0); weights.push(w, 1 - w, 0, 0); offsets.push(0, 0, 0.004);
+    }
+    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(joints, 4));
+    geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(weights, 4));
+    geometry.morphTargetsRelative = true;
+    geometry.morphAttributes.position = [new THREE.Float32BufferAttribute(offsets, 3)];
+    const mesh = new THREE.SkinnedMesh(geometry, template.material);
+    if (!mesh.morphTargetInfluences) throw new Error("모프를 초기화할 수 없습니다.");
+    mesh.morphTargetInfluences[0] = 0.6;
+    const a = new THREE.Bone(), b = new THREE.Bone();
+    mesh.add(a, b);
+    mesh.bind(new THREE.Skeleton([a, b]));
+    a.position.z = 0.002;
+    b.rotation.y = 0.09;
+    mesh.position.x = 0.006;
+    const scene = new THREE.Group().add(mesh);
+    scene.updateMatrixWorld(true);
+
+    const baked = surface(() => 0);
+    const bakedVertices = baked.geometry.getAttribute("position");
+    const point = new THREE.Vector3();
+    for (let i = 0; i < vertices.count; i++) {
+      mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld);
+      bakedVertices.setXYZ(i, point.x, point.y, point.z);
+    }
+    const expected = measureStudioVrmTempleContact(baked, origin, identity, 1, [petal]);
+    const multiply = vi.spyOn(THREE.Matrix4.prototype, "multiplyMatrices");
+    const actual = measureStudioVrmTempleContact(scene, origin, identity, 1, [petal]);
+    const skinProducts = multiply.mock.calls.filter(([left, right]) =>
+      mesh.skeleton.bones.some((bone, i) => left === bone.matrixWorld && right === mesh.skeleton.boneInverses[i]));
+    multiply.mockRestore();
+    expect(expected.distance).toBeGreaterThan(0);
+    expect(actual.distance).toBeCloseTo(expected.distance, 7);
+    expect(actual.tilt.angleTo(expected.tilt)).toBeLessThan(1e-6);
+    expect(skinProducts).toHaveLength(2);
+
+    geometry.getAttribute("skinIndex").setY(0, 9);
+    expect(measureStudioVrmTempleContact(scene, origin, identity, 1, [petal]).distance).toBe(0);
+  });
+
+  it("서로 다른 메시가 정점 번호를 공유해도 현재 메시의 안팎 판정을 따로 계산한다", () => {
+    const outside = surface(() => 0.02);
+    outside.position.x = 0.5;
+    const crossing = surface(() => 0.004);
+    // 평면의 네 꼭짓점은 모두 측정 범위 밖이지만 두 삼각형 내부가 집게를 받친다.
+    const scene = new THREE.Group().add(outside, crossing);
+    expect(measureStudioVrmTempleContact(scene, origin, identity, 1, [petal]).distance).toBeCloseTo(0.0034, 6);
+  });
+
   it("매 프레임 정점을 다시 읽지 않고 실제 헤어가 교체될 때 접점을 갱신한다", () => {
     const scene = new THREE.Group(), head = new THREE.Group(), asset = new THREE.Group();
     const native = surface(() => 0.002);

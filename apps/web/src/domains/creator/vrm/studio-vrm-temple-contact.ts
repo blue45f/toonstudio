@@ -17,6 +17,8 @@ const MAX_CORRECTION = 0.012;
 const MAX_PROBES = 120;
 const MAX_PROBE_TESTS = 400_000;
 const FORWARD = new THREE.Vector3(0, 0, 1);
+const CLIP_PLANES = 0b11_1111;
+const VERTEX_READY = 1 << 6;
 
 interface TempleContactFit {
   distance: number;
@@ -41,6 +43,7 @@ function flowerContactPoints(asset: THREE.Object3D): THREE.Vector3[] {
     if (!attribute || attribute.itemSize < 3 || attribute.count > MAX_VERTICES) { invalid = true; return; }
     const matrix = toAsset.clone().multiply(mesh.matrixWorld);
     const index = geometry.index;
+    const visited = index ? new Uint8Array(attribute.count) : null;
     const groups = Array.isArray(mesh.material) ? geometry.groups : [{ start: 0, count: index?.count ?? attribute.count, materialIndex: 0 }];
     for (const group of groups) {
       if (!tintable[group.materialIndex ?? 0]) continue;
@@ -50,6 +53,10 @@ function flowerContactPoints(asset: THREE.Object3D): THREE.Vector3[] {
       for (let i = group.start; i < end; i++) {
         const vertex = index ? index.getX(i) : i;
         if (!Number.isInteger(vertex) || vertex < 0 || vertex >= attribute.count) { invalid = true; return; }
+        if (visited) {
+          if (visited[vertex]) continue;
+          visited[vertex] = 1;
+        }
         position.fromBufferAttribute(attribute, vertex).applyMatrix4(matrix);
         if (!Number.isFinite(position.lengthSq()) || points.size > MAX_PROBES) { invalid = true; return; }
         const key = `${Math.floor(position.x / PROBE_CELL)},${Math.floor(position.y / PROBE_CELL)}`;
@@ -68,11 +75,63 @@ function surfaceMaterial(mesh: THREE.Mesh, material: THREE.Material): boolean {
   return kind === "hair" || kind === "skin" || kind === "face" || kind === "body";
 }
 
+interface TempleVertexBuffer {
+  positions: Float32Array;
+  clipCodes: Uint8Array;
+}
+
+/** 측정 시점의 본 행렬은 표면의 모든 정점에서 같다. Three.js와 같은 순서로 모프·본 가중치·바인드 역행렬을 적용한다. */
+function skinnedTempleVertexReader(mesh: THREE.SkinnedMesh, matrix: THREE.Matrix4) {
+  const geometry = mesh.geometry;
+  const position = geometry.getAttribute("position");
+  const indices = geometry.getAttribute("skinIndex"), weights = geometry.getAttribute("skinWeight");
+  if (!mesh.skeleton || !indices || !weights || indices.itemSize !== 4 || weights.itemSize !== 4
+    || indices.count < position.count || weights.count < position.count) return null;
+  const hasMorph = mesh.morphTargetInfluences?.some(Boolean);
+  const standardSkinning = mesh.getVertexPosition === THREE.SkinnedMesh.prototype.getVertexPosition
+    && mesh.applyBoneTransform === THREE.SkinnedMesh.prototype.applyBoneTransform;
+  const bindToClip = matrix.clone().multiply(mesh.bindMatrixInverse);
+  const boneMatrices: THREE.Matrix4[] = [], rigidMatrices: THREE.Matrix4[] = [];
+  const bound = new THREE.Vector4(), transformed = new THREE.Vector4();
+  return (i: number, point: THREE.Vector3): boolean => {
+    if (!hasMorph && weights.getX(i) === 1 && weights.getY(i) === 0 && weights.getZ(i) === 0 && weights.getW(i) === 0) {
+      const bone = indices.getX(i);
+      const node = mesh.skeleton.bones[bone], inverse = mesh.skeleton.boneInverses[bone];
+      if (!node || !inverse) return false;
+      const rigid = rigidMatrices[bone] ??= bindToClip.clone().multiply(node.matrixWorld).multiply(inverse).multiply(mesh.bindMatrix);
+      point.fromBufferAttribute(position, i).applyMatrix4(rigid);
+      return true;
+    }
+    if (standardSkinning) {
+      if (hasMorph) THREE.Mesh.prototype.getVertexPosition.call(mesh, i, point);
+      else point.fromBufferAttribute(position, i);
+      bound.set(point.x, point.y, point.z, 1).applyMatrix4(mesh.bindMatrix);
+      point.set(0, 0, 0);
+    }
+    for (let slot = 0; slot < 4; slot++) {
+      const weight = weights.getComponent(i, slot);
+      if (!Number.isFinite(weight) || weight < 0) return false;
+      if (weight === 0) continue;
+      const bone = indices.getComponent(i, slot);
+      const node = mesh.skeleton.bones[bone], inverse = mesh.skeleton.boneInverses[bone];
+      if (!node || !inverse) return false;
+      if (standardSkinning) {
+        const transform = boneMatrices[bone] ??= new THREE.Matrix4().multiplyMatrices(node.matrixWorld, inverse);
+        point.addScaledVector(transformed.copy(bound).applyMatrix4(transform), weight);
+      }
+    }
+    if (standardSkinning) point.applyMatrix4(mesh.bindMatrixInverse);
+    else mesh.getVertexPosition(i, point);
+    point.applyMatrix4(matrix);
+    return true;
+  };
+}
+
 /**
  * 보이는 정점의 현재 스키닝·모프를 한 번 적용해 핀 로컬 공간으로 옮긴다. 각 탐침의 앞쪽 삼각형과
  * 만나는 실제 깊이를 보간한다. 모델 전체에 탐침 수만큼 스킨 레이캐스트하는 비용을 피한다.
  */
-function sampleTempleMesh(mesh: THREE.Mesh, toClip: THREE.Matrix4, probes: SurfaceProbe[], scale: number, budget: { probeTests: number; triangles: number }): boolean {
+function sampleTempleMesh(mesh: THREE.Mesh, toClip: THREE.Matrix4, probes: SurfaceProbe[], scale: number, buffer: TempleVertexBuffer, budget: { probeTests: number; triangles: number }): boolean {
   const geometry = mesh.geometry;
   const position = geometry.getAttribute("position");
   const index = geometry.getIndex();
@@ -85,45 +144,37 @@ function sampleTempleMesh(mesh: THREE.Mesh, toClip: THREE.Matrix4, probes: Surfa
   const surfaces = materials.map((material) => surfaceMaterial(mesh, material));
   const groups = Array.isArray(mesh.material) ? geometry.groups : [{ start: 0, count, materialIndex: 0 }];
   const matrix = toClip.clone().multiply(mesh.matrixWorld);
-  const vertices = new Float32Array(position.count * 3);
-  const loaded = new Uint8Array(position.count);
+  const { positions: vertices, clipCodes } = buffer;
+  clipCodes.fill(0, 0, position.count);
+  const width = 0.04 * scale, height = 0.023 * scale;
   const point = new THREE.Vector3();
   const skinned = mesh as THREE.SkinnedMesh;
-  const indices = geometry.getAttribute("skinIndex"), weights = geometry.getAttribute("skinWeight");
-  if (skinned.isSkinnedMesh && (!skinned.skeleton || !indices || !weights || indices.count < position.count || weights.count < position.count)) return false;
+  const readSkin = skinned.isSkinnedMesh ? skinnedTempleVertexReader(skinned, matrix) : null;
+  if (skinned.isSkinnedMesh && !readSkin) return false;
   if (geometry.morphAttributes.position?.some((attr) => attr.itemSize < 3 || attr.count < position.count)) return false;
-  const singleBone = skinned.isSkinnedMesh && indices && weights && !mesh.morphTargetInfluences?.some(Boolean);
-  const toBone = singleBone ? matrix.clone().multiply(skinned.bindMatrixInverse) : null;
-  const transforms: THREE.Matrix4[] = [];
   function vertex(offset: number): number {
     const i = index ? index.getX(offset) : offset;
     if (!Number.isInteger(i) || i < 0 || i >= position.count) return -1;
-    if (!loaded[i]) {
-      // 머리 본 한 개에 고정된 모발은 같은 네 행렬을 정점마다 다시 곱하지 않는다.
-      if (toBone && weights.getX(i) === 1 && weights.getY(i) === 0 && weights.getZ(i) === 0 && weights.getW(i) === 0) {
-        const bone = indices.getX(i);
-        if (!skinned.skeleton.bones[bone] || !skinned.skeleton.boneInverses[bone]) return -1;
-        const transform = transforms[bone] ??= toBone.clone().multiply(skinned.skeleton.bones[bone]!.matrixWorld)
-          .multiply(skinned.skeleton.boneInverses[bone]!).multiply(skinned.bindMatrix);
-        point.fromBufferAttribute(position, i).applyMatrix4(transform);
-      } else {
-        if (skinned.isSkinnedMesh) {
-          for (let slot = 0; slot < 4; slot++) {
-            const weight = weights.getComponent(i, slot);
-            const bone = indices.getComponent(i, slot);
-            if (!Number.isFinite(weight) || weight < 0 || (weight > 0 && (!skinned.skeleton.bones[bone] || !skinned.skeleton.boneInverses[bone]))) return -1;
-          }
-        }
-        mesh.getVertexPosition(i, point).applyMatrix4(matrix);
-      }
+    if (!clipCodes[i]) {
+      if (readSkin) {
+        if (!readSkin(i, point)) return -1;
+      } else mesh.getVertexPosition(i, point).applyMatrix4(matrix);
       if (!Number.isFinite(point.lengthSq())) return -1;
-      point.toArray(vertices, 3 * i);
-      loaded[i] = 1;
+      const offset = 3 * i;
+      point.toArray(vertices, offset);
+      // 삼각형 보간에 쓰는 반올림된 좌표로 여섯 경계면 바깥쪽을 기록한다.
+      const x = vertices[offset]!, y = vertices[offset + 1]!, z = vertices[offset + 2]!;
+      let outside = 0;
+      if (x < -width) outside |= 1;
+      if (x > width) outside |= 2;
+      if (y < -height) outside |= 4;
+      if (y > height) outside |= 8;
+      if (z < -0.03) outside |= 16;
+      if (z > 0.03) outside |= 32;
+      clipCodes[i] = outside | VERTEX_READY;
     }
-    return 3 * i;
+    return i;
   }
-  const width = 0.04 * scale;
-  const height = 0.023 * scale;
   for (const group of groups) {
     if (!surfaces[group.materialIndex ?? 0]) continue;
     if (!Number.isInteger(group.start) || group.start < 0 || !Number.isInteger(group.count) || group.count < 0
@@ -132,16 +183,16 @@ function sampleTempleMesh(mesh: THREE.Mesh, toClip: THREE.Matrix4, probes: Surfa
     budget.triangles += Math.max(0, Math.floor((stop - first) / 3));
     if (budget.triangles > MAX_TRIANGLES) return false;
     for (let i = first; i + 2 < stop; i += 3) {
-      const a = vertex(i), b = vertex(i + 1), c = vertex(i + 2);
-      if (a < 0 || b < 0 || c < 0) return false;
+      const ai = vertex(i), bi = vertex(i + 1), ci = vertex(i + 2);
+      if (ai < 0 || bi < 0 || ci < 0) return false;
+      // 세 꼭짓점이 같은 경계면 밖에 있는 삼각형만 제외한다. 큰 삼각형이 탐침을 가로지를 수 있다.
+      if ((clipCodes[ai]! & clipCodes[bi]! & clipCodes[ci]! & CLIP_PLANES) !== 0) continue;
+      const a = 3 * ai, b = 3 * bi, c = 3 * ci;
       const ax = vertices[a]!, bx = vertices[b]!, cx = vertices[c]!;
       const minX = Math.min(ax, bx, cx), maxX = Math.max(ax, bx, cx);
-      if (minX > width || maxX < -width) continue;
       const ay = vertices[a + 1]!, by = vertices[b + 1]!, cy = vertices[c + 1]!;
       const minY = Math.min(ay, by, cy), maxY = Math.max(ay, by, cy);
-      if (minY > height || maxY < -height) continue;
       const az = vertices[a + 2]!, bz = vertices[b + 2]!, cz = vertices[c + 2]!;
-      if (Math.max(az, bz, cz) < -0.03 || Math.min(az, bz, cz) > 0.03) continue;
       const dx1 = bx - ax, dx2 = cx - ax, dy1 = by - ay, dy2 = cy - ay;
       const determinant = dx1 * dy2 - dx2 * dy1;
       if (Math.abs(determinant) < 1e-12) continue;
@@ -171,7 +222,7 @@ export function measureStudioVrmTempleContact(
     .map((position) => ({ position, surfaceZ: -Infinity }));
   const toClip = new THREE.Matrix4().makeRotationFromQuaternion(rotation).setPosition(socket).invert();
   const meshes: THREE.Mesh[] = [];
-  let vertices = 0, triangles = 0;
+  let vertices = 0, triangles = 0, largestMesh = 0;
   scene.updateWorldMatrix(true, true);
   scene.traverseVisible((node) => {
     const mesh = node as THREE.Mesh;
@@ -181,6 +232,7 @@ export function measureStudioVrmTempleContact(
     if (!materials.some((material) => surfaceMaterial(mesh, material))) return;
     const count = mesh.geometry.getAttribute("position")?.count ?? 0;
     if (!count) return;
+    largestMesh = Math.max(largestMesh, count);
     // VRM0가 여러 프리미티브에 같은 위치 버퍼를 참조시켜도 본 프리미티브의 인덱스만 읽는다.
     const references = mesh.geometry.index?.count ?? count;
     vertices += Math.min(count, references); triangles += references / 3;
@@ -189,7 +241,9 @@ export function measureStudioVrmTempleContact(
   });
   if (vertices > MAX_VERTICES || triangles > MAX_TRIANGLES) return fit;
   const budget = { probeTests: 0, triangles: 0 };
-  for (const mesh of meshes) if (!sampleTempleMesh(mesh, toClip, probes, scale, budget)) return fit;
+  // 같은 VRM0 위치 버퍼를 참조하는 수십 개 프리미티브도 작업 배열 한 쌍을 돌려 쓴다.
+  const buffer = { positions: new Float32Array(largestMesh * 3), clipCodes: new Uint8Array(largestMesh) };
+  for (const mesh of meshes) if (!sampleTempleMesh(mesh, toClip, probes, scale, buffer, budget)) return fit;
   const center = probes[0]!.surfaceZ;
   const petals = probes.slice(1).filter((p) => Number.isFinite(p.surfaceZ));
   if (!Number.isFinite(center) || !petals.length) return fit;
