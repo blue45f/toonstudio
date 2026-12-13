@@ -143,7 +143,7 @@ async function firstPageResources(page, output, label, home) {
       .filter((item) => item.name.startsWith(location.origin + "/brand/ink-tide/courier"))
       .map((item) => ({ small: item.name.endsWith("-small.jpg"), by: item.initiatorType, kb: Math.round(item.encodedBodySize / 1024), start: Math.round(item.startTime) }));
     const ready = performance.getEntriesByType("navigation")[0];
-    const offRoute = /\/(?:DiscoverRecentShelf|MotionWebtoonPage|PersonalInferencePage|EasyComicStudioPage|StudioManualPage|CreatorAdaptiveOnboardingGate|ActiveProjectContextBridge|SiteThemeAmbientArt|RouteAmbientBackdropLayer)-[\w-]+\.js$/u;
+    const offRoute = /\/(?:register-route-chunk-preloaders|DiscoverRecentShelf|MotionWebtoonPage|PersonalInferencePage|EasyComicStudioPage|StudioManualPage|CreatorAdaptiveOnboardingGate|ActiveProjectContextBridge|SiteThemeAmbientArt|RouteAmbientBackdropLayer)-[\w-]+\.js$/u;
     return {
       paint,
       encodedKB: Math.round(staticFiles.reduce((total, item) => total + item.encodedBodySize, 0) / 1024),
@@ -172,7 +172,7 @@ async function firstPageResources(page, output, label, home) {
   assert.equal(stats.home, home, "홈 초기 파일 범위");
   assert.equal(stats.discover, !home, "탐색 초기 파일 범위");
   assert.equal(stats.cover.length, home ? 1 : 0, "표지 요청 수");
-  assert.equal(stats.idleTools, 0, "기록 없는 첫 화면에서 최근 작품·무관한 편집 도구·계정 안내·선택형 배경을 받지 않음");
+  assert.equal(stats.idleTools, 0, "기록 없는 첫 화면에서 경로 목록·최근 작품·무관한 편집 도구·계정 안내·선택형 배경을 받지 않음");
   if (home) {
     assert.equal(stats.cover[0].by, "link", "홈 첫 표지 우선 요청");
     if (stats.dpr >= 3) assert(stats.cover[0].small, "고밀도 휴대폰에서는 작은 파일 사용");
@@ -211,6 +211,14 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       const hero = await open("/", ".home-reel");
       await measure(page, hero, output, `cover-${width}`, ".home-reel__start, [data-scene-tab]");
       await firstPageResources(page, output, `cover-${width}`, true);
+      // 키보드로 고른 첫 링크는 다른 페이지로 이동하기 전에 한 번만 준비한다.
+      const browse = hero.locator(".home-reel__browse");
+      await browse.focus();
+      await expect(browse).toBeFocused();
+      await expect.poll(() => page.evaluate(() => performance.getEntriesByType("resource")
+        .filter((item) => /\/assets\/DiscoverHubPage-[\w-]+\.js$/u.test(new URL(item.name).pathname)).length),
+      { timeout: 20000 }).toBe(1);
+      assert.equal(new URL(page.url()).pathname, "/");
       const home = await open("/home", "[data-manuscript-shelf=empty]");
       await measure(page, home, output, `home-${width}`, ".workspace-current-actions a");
       await home.locator("[data-tour-target=continue]").click();
@@ -232,6 +240,7 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await expect(notice).toHaveCount(0);
     });
     await check(`탐색에서는 홈 원화를 받지 않음 ${width}`, async () => {
+      await page.mouse.move(0, 0);
       await open("/discover", "#discover-title");
       await page.waitForLoadState("load");
       await firstPageResources(page, output, `discover-${width}`, false);

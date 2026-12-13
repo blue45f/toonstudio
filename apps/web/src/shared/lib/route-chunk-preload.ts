@@ -24,9 +24,18 @@ export function resolveRouteChunkLoader(href: string): RouteChunkLoader | null {
   return matchEntry(href)?.[1] ?? null;
 }
 
+type WithNetworkInformation = Navigator & {
+  readonly connection?: { readonly saveData?: boolean; readonly effectiveType?: string };
+};
+
+export function shouldSkipPreloadForNetwork(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const conn = (navigator as WithNetworkInformation).connection;
+  return conn?.saveData === true || conn?.effectiveType === "slow-2g" || conn?.effectiveType === "2g";
+}
+
 export function preloadRouteChunkForHref(href: string): boolean {
-  const conn = typeof navigator === "undefined" ? undefined : (navigator as unknown as { readonly connection?: { readonly saveData?: boolean; readonly effectiveType?: string } }).connection;
-  if (conn && (conn.saveData === true || conn.effectiveType === "slow-2g" || conn.effectiveType === "2g")) return false;
+  if (shouldSkipPreloadForNetwork()) return false;
   const entry = matchEntry(href);
   if (!entry) return false;
   const [prefix, load] = entry;
