@@ -17,9 +17,17 @@ import {
   formatCreditCascadeSummaryKo,
 } from "./ai-credits-format.mjs";
 import {
+  buildGoogleAiProPerksReport,
+  hasMergedEnvKey,
+  maskMergedEnvStatus,
+  parseDotEnvKeyPresence,
+  readLocalInfraEnvPresence,
+} from "./ai-credits-google-pro.mjs";
+import {
   DEFAULT_COMFYUI_BASE_URL,
   DEFAULT_GPU_BRIDGE_BASE_URL,
   DEFAULT_LOCAL_PROBE_TIMEOUT_MS,
+  DEFAULT_PROBED_CLI_COMMANDS,
   assertLoopbackHttpBaseUrl,
   probeLocalCliAvailability,
   probeLocalComfyUi,
@@ -39,11 +47,15 @@ export {
   DEFAULT_COMFYUI_BASE_URL,
   DEFAULT_GPU_BRIDGE_BASE_URL,
   DEFAULT_LOCAL_PROBE_TIMEOUT_MS,
+  DEFAULT_PROBED_CLI_COMMANDS,
   assertLoopbackHttpBaseUrl,
+  buildGoogleAiProPerksReport,
   formatCliCreditCascadeReport,
+  parseDotEnvKeyPresence,
   probeLocalCliAvailability,
   probeLocalComfyUi,
   probeLocalGpuBridge,
+  readLocalInfraEnvPresence,
 };
 
 export const AI_CREDITS_SCHEMA = "toonstudio.cli.ai-credits/1";
@@ -151,12 +163,12 @@ export const AGENT_CLI_SPECS = Object.freeze([
   Object.freeze({ command: "gemini", labelKo: "Gemini CLI" }),
 ]);
 
-function hasEnvValue(env, key) {
-  return readTrimmedEnv(env, key).length > 0;
+function hasEnvValue(env, key, localEnvPresence) {
+  return hasMergedEnvKey(env, localEnvPresence, key);
 }
 
-function hasAnyEnvValue(env, keys) {
-  return keys.some((key) => hasEnvValue(env, key));
+function hasAnyEnvValue(env, keys, localEnvPresence) {
+  return keys.some((key) => hasEnvValue(env, key, localEnvPresence));
 }
 
 /**
@@ -169,13 +181,17 @@ export function maskEnvStatus(env, key) {
   return hasEnvValue(env, key) ? MASK_SET : MASK_MISSING;
 }
 
-function buildAnthropicWorkspaceHeaderCheck(env) {
+function buildAnthropicWorkspaceHeaderCheck(env, localEnvPresence) {
   const anthropicKey = readTrimmedEnv(env, "ANTHROPIC_API_KEY");
   const orgUserScopedKeyDetected = anthropicKey.startsWith("sk-ant-usr-");
-  const workspaceIdConfigured = hasAnyEnvValue(env, [
-    "ANTHROPIC_WORKSPACE_ID",
-    "STUDIO_AI_ANTHROPIC_WORKSPACE_ID",
-  ]);
+  const workspaceIdConfigured = hasAnyEnvValue(
+    env,
+    [
+      "ANTHROPIC_WORKSPACE_ID",
+      "STUDIO_AI_ANTHROPIC_WORKSPACE_ID",
+    ],
+    localEnvPresence,
+  );
   const workspaceIdStatus = workspaceIdConfigured ? MASK_SET : MASK_MISSING;
   const ready = !orgUserScopedKeyDetected || workspaceIdConfigured;
 
@@ -205,6 +221,8 @@ function buildAnthropicWorkspaceHeaderCheck(env) {
  *
  * @param {{
  *   env?: Record<string, string | undefined>;
+ *   localEnvPresence?: Record<string, true>;
+ *   localEnvIncluded?: boolean;
  *   cliAvailability?: Record<string, { installed: boolean }>;
  *   gpu?: ReturnType<typeof detectLocalGpu> | null;
  *   hardware?: {
@@ -242,15 +260,18 @@ function buildAnthropicWorkspaceHeaderCheck(env) {
  */
 export function buildCliCreditCascadeReport(input = {}) {
   const env = input.env ?? {};
+  const localEnvPresence = input.localEnvPresence ?? {};
+  const localEnvIncluded = Boolean(input.localEnvIncluded ?? Object.keys(localEnvPresence).length > 0);
   const offline = Boolean(input.offline);
   const cliAvailability = input.cliAvailability ?? {};
   const fallbackPlatform = input.platform ?? os.platform();
   const fallbackArch = input.arch ?? os.arch();
+  const maskKey = (key) => maskMergedEnvStatus(env, localEnvPresence, key);
 
   // --- Tier 1: User-Configured API Keys ---
-  const anthropicWorkspaceHeader = buildAnthropicWorkspaceHeaderCheck(env);
+  const anthropicWorkspaceHeader = buildAnthropicWorkspaceHeaderCheck(env, localEnvPresence);
   const tier1KeyChecks = TIER1_USER_KEY_SPECS.map((spec) => {
-    const configured = hasEnvValue(env, spec.envVar);
+    const configured = hasEnvValue(env, spec.envVar, localEnvPresence);
     const workspaceBlocked = spec.envVar === "ANTHROPIC_API_KEY"
       && configured
       && !anthropicWorkspaceHeader.ready;
@@ -293,13 +314,13 @@ export function buildCliCreditCascadeReport(input = {}) {
   const cascadeOrder = TIER2_CASCADE_SPECS.map((spec) => {
     if (spec.subProviders) {
       const subProviders = spec.subProviders.map((sub) => {
-        const configured = hasAnyEnvValue(env, sub.envKeys);
+        const configured = hasAnyEnvValue(env, sub.envKeys, localEnvPresence);
         return {
           id: sub.id,
           provider: sub.provider,
           configured,
           status: configured ? MASK_SET : MASK_MISSING,
-          envStatus: Object.fromEntries(sub.envKeys.map((key) => [key, maskEnvStatus(env, key)])),
+          envStatus: Object.fromEntries(sub.envKeys.map((key) => [key, maskKey(key)])),
         };
       });
       const configuredSubCount = subProviders.filter((sub) => sub.configured).length;
@@ -317,14 +338,16 @@ export function buildCliCreditCascadeReport(input = {}) {
       };
     }
 
-    const tokenConfigured = hasAnyEnvValue(env, spec.envKeys);
-    const accountConfigured = spec.accountEnvKeys ? hasAnyEnvValue(env, spec.accountEnvKeys) : true;
+    const tokenConfigured = hasAnyEnvValue(env, spec.envKeys, localEnvPresence);
+    const accountConfigured = spec.accountEnvKeys
+      ? hasAnyEnvValue(env, spec.accountEnvKeys, localEnvPresence)
+      : true;
     const configured = tokenConfigured && accountConfigured;
     const workspaceBlocked = spec.id === "anthropic-claude" && configured && !anthropicWorkspaceHeader.ready;
     const ready = configured && !workspaceBlocked;
     const envStatus = Object.fromEntries([
-      ...spec.envKeys.map((key) => [key, maskEnvStatus(env, key)]),
-      ...(spec.accountEnvKeys ? spec.accountEnvKeys.map((key) => [key, maskEnvStatus(env, key)]) : []),
+      ...spec.envKeys.map((key) => [key, maskKey(key)]),
+      ...(spec.accountEnvKeys ? spec.accountEnvKeys.map((key) => [key, maskKey(key)]) : []),
     ]);
     const noteKo = spec.accountEnvKeys && tokenConfigured !== accountConfigured
       ? "Cloudflare Workers AI 무료 티어는 API 토큰과 Account ID가 모두 <SET>이어야 활성화됩니다."
@@ -365,16 +388,28 @@ export function buildCliCreditCascadeReport(input = {}) {
     }),
   );
 
-  const meshyConfigured = hasEnvValue(env, "MESHY_API_KEY");
+  const meshyConfigured = hasEnvValue(env, "MESHY_API_KEY", localEnvPresence);
+  const tripoOpenApiKeyConfigured = hasEnvValue(env, "TRIPO_API_KEY", localEnvPresence);
+  const rawTripoApiKey = readTrimmedEnv(env, "TRIPO_API_KEY");
+  const tripoClientIdDetected = rawTripoApiKey.startsWith("tcli_");
+  const tripoKeyFormat = tripoClientIdDetected
+    ? "client-id-tcli"
+    : rawTripoApiKey.startsWith("tsk_")
+      ? "secret-key-tsk"
+      : tripoOpenApiKeyConfigured
+        ? "configured"
+        : "unconfigured";
+  const tripoOpenApiReady = tripoOpenApiKeyConfigured && !tripoClientIdDetected;
   const googleFlowEnvKeys = [
     "GOOGLE_FLOW_API_KEY",
     "GEMINI_API_KEY",
     "GOOGLE_AI_API_KEY",
     "STUDIO_AI_FREE_GEMINI_API_KEY",
   ];
-  const googleFlowKeyConfigured = hasAnyEnvValue(env, googleFlowEnvKeys);
+  const googleFlowKeyConfigured = hasAnyEnvValue(env, googleFlowEnvKeys, localEnvPresence);
   const geminiCliInstalled = Boolean(agentClis.gemini?.installed);
-  const googleFlowReady = googleFlowKeyConfigured || geminiCliInstalled;
+  const gflowCliInstalled = Boolean(cliAvailability.gflow?.installed);
+  const googleFlowReady = googleFlowKeyConfigured || geminiCliInstalled || gflowCliInstalled;
 
   const workflows = {
     meshy: {
@@ -387,11 +422,50 @@ export function buildCliCreditCascadeReport(input = {}) {
       availableCredits: null,
       noteKo: "키 설정만 점검했습니다. 실제 Meshy 잔액은 `toonstudio design-tools --check meshy`로 확인하세요.",
     },
+    tripoStudio: {
+      id: "tripo-studio",
+      labelKo: "Tripo Studio 3D 이중 지갑 워크플로",
+      envVar: "TRIPO_API_KEY",
+      status: tripoOpenApiKeyConfigured ? MASK_SET : MASK_MISSING,
+      ready: tripoOpenApiReady,
+      readinessScope: "local-configuration",
+      accountVerified: false,
+      availableCredits: null,
+      dualWalletSeparated: true,
+      openApiWallet: {
+        walletId: "tripo-developer-openapi",
+        labelKo: "개발자 OpenAPI 지갑 (USD 과금)",
+        envVar: "TRIPO_API_KEY",
+        status: tripoOpenApiKeyConfigured ? MASK_SET : MASK_MISSING,
+        keyFormat: tripoKeyFormat,
+        clientIdDetected: tripoClientIdDetected,
+        balanceEndpoint: "https://openapi.tripo3d.ai/v3/account/balance",
+        checkCommand: "toonstudio design-tools --check tripo",
+        accountVerified: false,
+        availableCredits: null,
+      },
+      studioOAuthWallet: {
+        walletId: "tripo-studio-web-oauth",
+        labelKo: "개인 Tripo Studio 웹 지갑 (OAuth MCP)",
+        mcpUrl: "https://msapi.tripo3d.ai/mcp",
+        skillName: "tripo-studio-mcp",
+        authMethod: "oauth-dcr",
+        balanceVisibility: "web-studio-browser",
+        webStudioUrl: "https://studio.tripo3d.ai/",
+        mcpBalanceToolAvailable: false,
+        accountVerified: false,
+        availableCredits: null,
+      },
+      noteKo: tripoClientIdDetected
+        ? "TRIPO_API_KEY에 OAuth 앱 client_id(tcli_*)가 입력되었습니다. OpenAPI/CLI 잔액 조회 및 호출에는 `https://platform.tripo3d.ai/api-keys`에서 발급한 시크릿 키(tsk_*)가 필요하며, 개인 웹 크레딧 지갑은 OAuth MCP(`https://msapi.tripo3d.ai/mcp`)로 분리 운영됩니다."
+        : "개발자 OpenAPI 키(TRIPO_API_KEY · `toonstudio design-tools --check tripo`)와 개인 웹 OAuth MCP(`https://msapi.tripo3d.ai/mcp` · `tripo-studio-mcp` 스킬)는 지갑이 분리되어 있습니다. 웹 크레딧 잔액은 MCP 조회 API가 없어 `https://studio.tripo3d.ai/` 브라우저에서 직접 확인하세요.",
+    },
     googleFlow: {
       id: "google-flow",
       labelKo: "Google Flow 워크플로",
-      envStatus: Object.fromEntries(googleFlowEnvKeys.map((key) => [key, maskEnvStatus(env, key)])),
+      envStatus: Object.fromEntries(googleFlowEnvKeys.map((key) => [key, maskKey(key)])),
       geminiCliInstalled,
+      gflowCliInstalled,
       readinessScope: "local-configuration",
       status: googleFlowReady ? MASK_SET : MASK_MISSING,
       ready: googleFlowReady,
@@ -513,6 +587,13 @@ export function buildCliCreditCascadeReport(input = {}) {
     agentCliSpecCount: AGENT_CLI_SPECS.length,
   });
 
+  const googleAiProPerks = buildGoogleAiProPerksReport({
+    env,
+    localEnvPresence,
+    cliAvailability,
+    localEnvIncluded,
+  });
+
   return {
     ok: true,
     exitCode: 0,
@@ -521,6 +602,7 @@ export function buildCliCreditCascadeReport(input = {}) {
     secretsMasked: true,
     maskLegend: { set: MASK_SET, missing: MASK_MISSING },
     offline,
+    localEnvIncluded,
     activeRecommendedTier,
     activeRecommendedTierId,
     waterfallSequence: [tier1.id, tier2.id, tier3.id],
@@ -529,6 +611,7 @@ export function buildCliCreditCascadeReport(input = {}) {
     summaryKo,
     tiers: { tier1, tier2, tier3 },
     tierList: [tier1, tier2, tier3],
+    googleAiProPerks,
     nextStepsKo,
   };
 }
@@ -538,8 +621,10 @@ export function buildCliCreditCascadeReport(input = {}) {
  * 3단계 크레딧 소진 워터폴 진단 리포트를 반환한다.
  *
  * @param {{
+ *   cwd?: string;
  *   env?: Record<string, string | undefined>;
  *   offline?: boolean;
+ *   includeLocalEnv?: boolean;
  *   skipGpuSubprocess?: boolean;
  *   platform?: NodeJS.Platform;
  *   arch?: string;
@@ -558,6 +643,9 @@ export function buildCliCreditCascadeReport(input = {}) {
 export async function auditCliCreditCascade(options = {}) {
   const env = options.env ?? process.env;
   const offline = Boolean(options.offline);
+  const includeLocalEnv = Boolean(options.includeLocalEnv);
+  const cwd = options.cwd ?? process.cwd();
+  const localEnvPresence = includeLocalEnv ? readLocalInfraEnvPresence(cwd) : {};
   const platform = options.platform ?? os.platform();
   const arch = options.arch ?? os.arch();
   const timeoutMs = options.timeoutMs ?? DEFAULT_LOCAL_PROBE_TIMEOUT_MS;
@@ -565,7 +653,7 @@ export async function auditCliCreditCascade(options = {}) {
 
   const cliAvailability = options.cliProber
     ? options.cliProber(env)
-    : probeLocalCliAvailability(env, ["claude", "codex", "gemini", "ollama"], { platform });
+    : probeLocalCliAvailability(env, DEFAULT_PROBED_CLI_COMMANDS, { platform });
 
   const gpu = options.gpuDetector
     ? options.gpuDetector()
@@ -588,6 +676,8 @@ export async function auditCliCreditCascade(options = {}) {
 
   return buildCliCreditCascadeReport({
     env,
+    localEnvPresence,
+    localEnvIncluded: includeLocalEnv,
     cliAvailability,
     gpu,
     hardware: {
@@ -610,6 +700,7 @@ export async function auditCliCreditCascade(options = {}) {
  * `toonstudio ai-credits` CLI 핸들러.
  * @param {string[]} argv
  * @param {{
+ *   cwd?: string;
  *   env?: Record<string, string | undefined>;
  *   stdout: (text: string) => void;
  *   stderr: (text: string) => void;
@@ -633,6 +724,7 @@ export async function runAiCreditsCommand(argv, io) {
       strict: true,
       options: {
         offline: { type: "boolean", default: false },
+        "local-env": { type: "boolean", default: false },
         json: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
@@ -648,8 +740,10 @@ export async function runAiCreditsCommand(argv, io) {
   }
 
   const report = await auditCliCreditCascade({
+    cwd: io.cwd,
     env: io.env,
     offline: parsed.values.offline,
+    includeLocalEnv: parsed.values["local-env"],
     gpuDetector: io.gpuDetector,
     cliProber: io.cliProber,
     ollamaProber: io.ollamaProber,

@@ -21,6 +21,14 @@ import {
 export const DEFAULT_COMFYUI_BASE_URL = "http://127.0.0.1:8188";
 export const DEFAULT_GPU_BRIDGE_BASE_URL = `http://${DEFAULT_BRIDGE_HOST}:${DEFAULT_BRIDGE_PORT}`;
 export const DEFAULT_LOCAL_PROBE_TIMEOUT_MS = 800;
+export const DEFAULT_PROBED_CLI_COMMANDS = Object.freeze([
+  "claude",
+  "codex",
+  "gemini",
+  "ollama",
+  "gflow",
+  "gcloud",
+]);
 
 /**
  * 환경변수 값을 앞뒤 공백 없이 문자열로 읽는다(내부 판정 전용, 출력 금지).
@@ -77,7 +85,7 @@ function isExecutableFile(candidatePath) {
  */
 export function probeLocalCliAvailability(
   env = process.env,
-  commands = ["claude", "codex", "gemini", "ollama"],
+  commands = DEFAULT_PROBED_CLI_COMMANDS,
   options = {},
 ) {
   const platform = options.platform ?? process.platform;

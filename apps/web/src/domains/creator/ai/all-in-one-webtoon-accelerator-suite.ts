@@ -293,7 +293,7 @@ export function runGenToonStoryToComicPipeline(
       beatLabelKo: "3컷 [Turn · 침묵 리액션/전환]",
       readingOrderRank: 3,
       cameraFraming: "close-up-reaction",
-      visualActionKo: `말풍선 없이 ${protagonistName}의 표정 클로즈업과 조명 변화로 감정 전환 극대화`,
+      visualActionKo: `말풍선 없이 ${protagonistName}의 표정 클로즈업과 조명 변화로 감정 전달`,
       dialogueLine: "",
       isSilentReactionBeat: true,
       speechBubbleSlot: "none-silent",

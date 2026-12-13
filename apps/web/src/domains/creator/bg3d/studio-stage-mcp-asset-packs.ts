@@ -11,9 +11,11 @@ import {
   type StudioStagePropSocketSpec,
   type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-prop-catalog";
+import { STUDIO_STAGE_TRIPO_SET_EXTRAS } from "./studio-stage-mcp-tripo-set-catalog-extra";
 
 export {
   STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_TRIPO_SET_EXTRAS,
   type StudioStagePropSocketSlot,
   type StudioStagePropSocketSpec,
   type StudioStageVerifiedMcpAssetEntry,
@@ -134,6 +136,7 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
   }),
+  ...STUDIO_STAGE_TRIPO_SET_EXTRAS,
 ]);
 
 export interface StudioStageGenreStarterBundle {
@@ -301,6 +304,84 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
       "meshy-prop-iced-coffee-cup",
     ],
   }),
+  Object.freeze({
+    id: "korean-pocha-night",
+    labelKo: "심야 포장마차 골목",
+    labelEn: "Late-Night Pocha Alley",
+    badgeKo: "포차 천막 + 테이블·자판기·랜턴",
+    badgeEn: "Pocha Tent + Table/Vending/Lantern",
+    assetIds: [
+      "tripo-stage-pocha-street-tent",
+      "meshy-prop-korean-pocha-table",
+      "meshy-prop-street-vending-machine",
+      "meshy-prop-fantasy-lantern",
+    ],
+  }),
+  Object.freeze({
+    id: "hanok-murim-pavilion",
+    labelKo: "한옥 무협 정자 다실",
+    labelEn: "Hanok Murim Pavilion",
+    badgeKo: "한옥 대청마루 + 자개 찻상·비급·카타나",
+    badgeEn: "Hanok Pavilion + Tea/Scroll/Katana",
+    assetIds: [
+      "tripo-stage-hanok-daecheong-pavilion",
+      "meshy-prop-hanok-tea-tray",
+      "meshy-prop-murim-jade-scroll",
+      "meshy-prop-katana-sheathed",
+    ],
+  }),
+  Object.freeze({
+    id: "hunter-dungeon-raid",
+    labelKo: "헌터 보스방 레이드",
+    labelEn: "Hunter Boss Chamber Raid",
+    badgeKo: "던전 제단 + 장검·실드·랜턴",
+    badgeEn: "Boss Altar + Sword/Shield/Lantern",
+    assetIds: [
+      "tripo-stage-dungeon-boss-altar",
+      "meshy-prop-fantasy-longsword",
+      "meshy-prop-heater-shield",
+      "meshy-prop-fantasy-lantern",
+    ],
+  }),
+  Object.freeze({
+    id: "medical-drama-vip-ward",
+    labelKo: "메디컬 드라마 VIP 병실",
+    labelEn: "Medical Drama VIP Ward",
+    badgeKo: "VIP 병실 + 노트북·스마트폰·아이스컵",
+    badgeEn: "VIP Ward + Laptop/Phone/Coffee",
+    assetIds: [
+      "tripo-stage-vip-hospital-ward",
+      "meshy-prop-open-laptop",
+      "meshy-prop-handheld-smartphone",
+      "meshy-prop-iced-coffee-cup",
+    ],
+  }),
+  Object.freeze({
+    id: "seoul-oktap-starlight",
+    labelKo: "서울 옥탑방 별빛 야식",
+    labelEn: "Seoul Rooftop Oktap Night",
+    badgeKo: "옥탑 테라스 + 포차 테이블·기타·랜턴",
+    badgeEn: "Oktap Terrace + Table/Guitar/Lantern",
+    assetIds: [
+      "tripo-stage-seoul-rooftop-oktap",
+      "meshy-prop-korean-pocha-table",
+      "meshy-prop-electric-guitar",
+      "meshy-prop-fantasy-lantern",
+    ],
+  }),
+  Object.freeze({
+    id: "legal-thriller-courtroom",
+    labelKo: "법정 스릴러 최종 변론",
+    labelEn: "Legal Thriller Courtroom",
+    badgeKo: "현대 법정 + 노트북·황동 램프·폰",
+    badgeEn: "Courtroom + Laptop/Lamp/Phone",
+    assetIds: [
+      "tripo-stage-supreme-courtroom",
+      "meshy-prop-open-laptop",
+      "meshy-prop-atelier-desk-lamp",
+      "meshy-prop-handheld-smartphone",
+    ],
+  }),
 ]);
 
 /** 장르 스타터 번들 클릭 시 아직 배치되지 않은 검증 에셋만 추려 중복 없는 스폰 계획을 반환한다. */
@@ -354,6 +435,20 @@ export const STUDIO_STAGE_CROSS_MCP_QUICK_CARDS: readonly StudioStageCrossMcpQui
     titleEn: "Parts & 0cr Seal -> De-lit Retexture",
     zeroCreditTagKo: "최대 128파츠 + 웹툰 평탄 색감",
     summaryKo: "문짝·서랍·무기를 개별 가동 파츠로 나누고 그림자 없는 웹툰 알베도로 재도장",
+  },
+  {
+    id: "oauth-own-model-zero-credit-glb",
+    titleKo: "개인 OAuth 모델 0cr GLB 내보내기 → 바닥 수밀 압축",
+    titleEn: "OAuth 0cr GLB Export -> Y=0 Manifold WebP",
+    zeroCreditTagKo: "Tripo 0cr 내보내기 + GLBForge 100점",
+    summaryKo: "개인 Tripo Studio OAuth 계정의 보유 모델을 0크레딧 GLB로 받아 Blender Y=0 접지와 Meshopt·WebP 압축을 자동 통과",
+  },
+  {
+    id: "quad-architectural-stage-kit",
+    titleKo: "사각 메시 배경 세트(≤20k) + 소켓 소품 경량 조합",
+    titleEn: "Quad Stage Set (<=20k) + Socket Props",
+    zeroCreditTagKo: "150k△ 모바일 예산 최적화",
+    summaryKo: "옥탑방·법정 같은 직선형 배경을 17k 안팎 사각 지오메트리로 경량화하고 손·책상 소켓 소품을 여유롭게 조합",
   },
 ]);
 

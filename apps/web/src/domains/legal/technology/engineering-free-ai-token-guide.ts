@@ -93,8 +93,8 @@ export const FREE_AI_TOKEN_METHODS: readonly FreeAiTokenMethod[] = [
     linkName: "Google AI Studio",
     name: t("Gemini API 무료 티어 (Google AI Studio)", "Gemini API free tier (Google AI Studio)"),
     freeScope: t(
-      "결제를 등록하지 않은 프로젝트는 무료 티어로 동작합니다. 모델별 일일 한도 예시(공식 한도 문서): Gemini 2.5 Flash 10 RPM·250 RPD, Flash-Lite 15 RPM·500 RPD, 3.5 Flash 20 RPD — 임베딩은 100 RPM·1,000 RPD까지입니다.",
-      "Projects without billing run on the free tier. Example daily limits from the official rate-limit doc: Gemini 2.5 Flash 10 RPM / 250 RPD, Flash-Lite 15 RPM / 500 RPD, 3.5 Flash 20 RPD; embeddings reach 100 RPM / 1,000 RPD.",
+      "결제를 등록하지 않은 프로젝트는 무료 티어로 동작합니다. 신규 API 키 기준 `gemini-2.5-flash`는 퇴역해 `gemini-3.5-flash-lite`·`gemini-3.5-flash`·`gemma-4-31b-it` 계열로 전환되며, 공식 문서 예시 기준으로 Flash-Lite(약 15 RPM·500 RPD), 3.5 Flash, 임베딩(100 RPM·1,000 RPD) 등을 제공합니다.",
+      "Projects without billing run on the free tier. For newer API keys, `gemini-2.5-flash` is deprecated in favor of `gemini-3.5-flash-lite`, `gemini-3.5-flash`, and `gemma-4-31b-it`; official rate-limit docs list tiers such as Flash-Lite (~15 RPM / 500 RPD) and embeddings (100 RPM / 1,000 RPD).",
     ),
     limits: t(
       "무료 티어에서는 입력과 출력이 Google 제품 개선에 사용될 수 있다고 공식 문서가 명시합니다(유료 티어는 미사용). EEA, 스위스, 영국 등 일부 지역은 무료 티어가 제공되지 않고, 결제를 켜는 순간 유료 규칙으로 바뀝니다.",
@@ -147,8 +147,8 @@ export const FREE_AI_TOKEN_METHODS: readonly FreeAiTokenMethod[] = [
     linkName: "Cloudflare Workers AI",
     name: t("Cloudflare Workers AI 무료 할당", "Cloudflare Workers AI free allocation"),
     freeScope: t(
-      "무료 플랜에 하루 10,000 뉴런(Neurons) 무료 할당이 포함됩니다(매일 00:00 UTC 초기화). 뉴런은 모델별 단가 단위라, 예컨대 Llama 3.1 8B급이면 무료분으로 대략 3천 토큰 안팎을 처리하는 계산이 공식 요금 문서의 환산 예시입니다. 모델별 한도 예: Llama 3.1 8B 300 RPM·100K TPM.",
-      "The free plan includes 10,000 free Neurons per day (resetting at 00:00 UTC). Neurons are a per-model unit; the official pricing doc's conversion example puts the free amount at roughly 3,000 tokens on a Llama 3.1 8B-class model. Example per-model limit: Llama 3.1 8B at 300 RPM / 100K TPM.",
+      "무료 플랜에 하루 10,000 뉴런(Neurons) 무료 할당이 포함됩니다(매일 00:00 UTC 초기화). 뉴런은 모델별 단가 단위이며 공식 요금 문서 기준 Llama 3 8B는 1M 토큰당 입력 25,608·출력 75,147 뉴런(Llama 3.2 3B는 입력 4,625·출력 30,475 뉴런)이 적용되어, 일 무료 10,000 뉴런만으로 경량 모델 수십만 토큰을 처리할 수 있습니다.",
+      "The free plan includes 10,000 free Neurons per day (resetting at 00:00 UTC). Under official pricing, Llama 3 8B meters 25,608 input / 75,147 output Neurons per 1M tokens (and Llama 3.2 3B 4,625 / 30,475), so 10,000 daily free Neurons cover hundreds of thousands of tokens on lightweight models.",
     ),
     limits: t(
       "무료분의 지연 시간은 유료와 같은 프로덕션 수준이지만, 무료 사용량이 유료 트래픽 뒤로 밀릴 수 있다고 공식 문서가 밝힙니다. 입력·출력은 모델 학습에 쓰이지 않습니다(공식 데이터 문서). 뉴런 단가는 모델마다 달라서 큰 모델은 무료분이 빨리 닳습니다.",
@@ -263,8 +263,8 @@ export const FREE_AI_TOKEN_METHODS: readonly FreeAiTokenMethod[] = [
       "Free models carry a ':free' suffix, and the 'openrouter/free' router model picks among them. Limits are 20 requests per minute and 50 per day, rising to 1,000 per day once you have purchased at least $10 of credits in total (official limits doc).",
     ),
     limits: t(
-      "무료 모델은 여러 사용자가 나눠 쓰는 공용 풀이라 피크 시간에는 429(한도 초과)가 잦습니다. 입력 데이터가 어떻게 처리되는지는 실제 호출되는 하위 제공자마다 다르므로, 민감한 입력이면 데이터 보존 정책이 명시된 제공자만 고르게 설정하십시오.",
-      "Free models run on shared pools, so 429s are common at peak times. How input data is handled depends on the underlying provider actually called; for sensitive input, restrict routing to providers with an explicit data-retention policy.",
+      "무료 모델은 여러 사용자가 나눠 쓰는 공용 풀이라 피크 시간에는 429(한도 초과)가 잦습니다. 일부 무료 하위 제공자는 입력·출력을 학습·로깅에 활용할 수 있으므로 `provider.data_collection: \"deny\"`를 강제하고, 학습 미사용 약관이 확인되지 않으면 미공개 원고·개인정보를 절대 입력하지 마십시오.",
+      "Free models run on shared pools, so 429s are common at peak times. Some free sub-providers may retain or train on prompts/outputs; always enforce `provider.data_collection: \"deny\"` and never send unpublished manuscripts or PII unless explicit no-training terms are verified.",
     ),
     start: t(
       "OpenRouter에 가입하고 API 키를 발급합니다. 무료만 쓸 경우 카드 등록은 필요 없습니다.",

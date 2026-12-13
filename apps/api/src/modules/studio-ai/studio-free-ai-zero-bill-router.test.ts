@@ -246,6 +246,9 @@ describe("StudioFreeAiZeroBillRouter (₩0 Fail-Closed 다중 무료 AI 캐스�
 
     expect(isFreeModelWhitelisted("gemini-free", "gemini-2.5-flash").allowed).toBe(true);
     expect(isFreeModelWhitelisted("gemini-free", "gemini-2.5-flash-lite").allowed).toBe(true);
+    expect(isFreeModelWhitelisted("gemini-free", "gemini-3.5-flash-lite").allowed).toBe(true);
+    expect(isFreeModelWhitelisted("gemini-free", "gemini-3.5-flash").allowed).toBe(true);
+    expect(isFreeModelWhitelisted("gemini-free", "gemma-4-31b-it").allowed).toBe(true);
     expect(isFreeModelWhitelisted("gemini-free", "gemini-2.5-pro")).toEqual({
       allowed: false,
       blockReason: "paid_model_blocked",

@@ -1,4 +1,4 @@
-import { CheckCircle2, Cloud, CloudOff, Link2, Loader2, LogOut, RefreshCw } from "lucide-react";
+import { CheckCircle2, Cloud, CloudOff, HardDrive, Link2, Loader2, LogOut, RefreshCw } from "lucide-react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -105,6 +105,20 @@ export function PersonalCloudConnectionPanel({
                   <p className="mt-1 text-xs leading-5 text-fg-3">
                     {providerDescription(provider, bt)}
                   </p>
+                  {provider === "google-drive" ? (
+                    <p
+                      data-testid="google-drive-ai-pro-storage-badge"
+                      className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg border border-accent/25 bg-accent-soft/60 px-2.5 py-1 text-[11px] font-semibold leading-4 text-accent [word-break:keep-all]"
+                    >
+                      <HardDrive size={13} className="shrink-0" aria-hidden="true" />
+                      <span>
+                        {bt(
+                          "Google AI Pro 구독 스토리지 대용량 .toon · .glb · Flow .mp4 백업 활용",
+                          "Use Google AI Pro subscription storage for large .toon, .glb, and Flow .mp4 backups",
+                        )}
+                      </span>
+                    </p>
+                  ) : null}
                   {connected ? (
                     <div className="mt-3 rounded-lg bg-card/80 px-2.5 py-2">
                       <p className="truncate text-xs font-bold text-fg-2">

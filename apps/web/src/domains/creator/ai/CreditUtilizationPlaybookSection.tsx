@@ -18,6 +18,7 @@ import { useMemo, useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
+import { StudioCreditMaximizerPanel } from "./StudioCreditMaximizerPanel";
 import {
   CREDIT_PLAYBOOK_ANCHOR,
   CREDIT_PLAYBOOK_CATEGORIES,
@@ -405,6 +406,8 @@ export function CreditUtilizationPlaybookSection({
           </Link>
         </div>
       </div>
+
+      <StudioCreditMaximizerPanel className="mt-4" />
     </section>
   );
 }
