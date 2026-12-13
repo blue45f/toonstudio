@@ -1,5 +1,4 @@
-// Bound the wait if the public route never paints its opening content.
-const PUBLIC_FIRST_PAINT_TIMEOUT_MS = 2_000;
+import { SHELL_BOOT_IDLE_TIMEOUT_MS } from "./shell-boot-timing";
 
 let ready: Promise<void> | undefined;
 
@@ -47,7 +46,7 @@ export function afterPublicFirstPaint<T>(start: () => Promise<T>): Promise<T> {
       }
     };
     const observer = new window.MutationObserver(inspect);
-    const timeout = window.setTimeout(finish, PUBLIC_FIRST_PAINT_TIMEOUT_MS);
+    const timeout = window.setTimeout(finish, SHELL_BOOT_IDLE_TIMEOUT_MS);
     for (const event of ["keydown", "pointerdown", "touchstart", "wheel", "online", "offline", "pagehide", "popstate"]) {
       window.addEventListener(event, finish, options);
     }

@@ -7,6 +7,7 @@ import { StudioFreeAiAssistWorkbench } from "./StudioFreeAiAssistWorkbench";
 
 interface PendingRequest {
   readonly mode: string;
+  readonly dataClass: string;
   readonly inputText: string;
   readonly signal: AbortSignal;
   readonly finish: (response: Response) => void;
@@ -16,11 +17,11 @@ function setup(projectTitle?: string) {
   const pending: PendingRequest[] = [];
   const fetchImpl = vi.fn<typeof fetch>((_url, init) => {
     if (init?.method !== "POST") return Promise.resolve(new Response(null, { status: 503 }));
-    const { mode, inputText } = JSON.parse(String(init.body)) as { mode: string; inputText: string };
+    const { mode, inputText, dataClass } = JSON.parse(String(init.body)) as Pick<PendingRequest, "mode" | "inputText" | "dataClass">;
     const signal = init.signal;
     if (!signal) throw new Error("요청에 취소 신호가 없습니다.");
     // 이미 서버에 도착한 응답처럼, 취소 후에도 테스트에서 완료 순서를 지정할 수 있다.
-    return new Promise((finish) => pending.push({ mode, inputText, signal, finish }));
+    return new Promise((finish) => pending.push({ mode, inputText, dataClass, signal, finish }));
   });
   const view = render(<StudioFreeAiAssistWorkbench initialMode="script-to-cuts" fetchImpl={fetchImpl} projectTitle={projectTitle} />);
   return { pending, fetchImpl, view };
@@ -38,6 +39,32 @@ const finish = async (job: PendingRequest) => {
 };
 
 afterEach(cleanup);
+
+it("현재 원고만 공개로 전달하고 수정·모드 전환·작품 변경 시 확인을 취소한다", async () => {
+  const { pending, view, fetchImpl } = setup("밤 기차");
+  const confirmation = () => screen.getByRole<HTMLInputElement>("checkbox", { name: /Cloudflare.*Groq/u });
+  edit("1컷: 열차가 떠난다.");
+  run();
+  expect(pending[0].dataClass).toBe("unknown");
+  await finish(pending[0]);
+  fireEvent.click(confirmation());
+  run();
+  expect(pending[1].dataClass).toBe("public");
+  edit("2컷: 편지가 남는다.");
+  edit("1컷: 열차가 떠난다.");
+  expect(confirmation().checked).toBe(false);
+  await finish(pending[1]);
+  fireEvent.click(confirmation());
+  selectDialogue();
+  selectCuts();
+  expect(confirmation().checked).toBe(false);
+  fireEvent.click(confirmation());
+  view.rerender(<StudioFreeAiAssistWorkbench initialMode="script-to-cuts" fetchImpl={fetchImpl} projectTitle="새벽 기차" />);
+  expect(confirmation().checked).toBe(false);
+  run();
+  expect(pending[2].dataClass).toBe("unknown");
+  await finish(pending[2]);
+});
 
 it("두 원고를 따로 실행하고 늦게 끝난 다른 모드의 결과가 현재 화면이나 복사 내용을 덮지 않는다", async () => {
   const { pending } = setup();

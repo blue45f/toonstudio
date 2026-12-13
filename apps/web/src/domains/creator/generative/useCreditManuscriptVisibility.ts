@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import type { GenerativeMediaRouteInput } from "./cloud-credit-media-adapter";
 
-interface CreditInput extends Pick<GenerativeMediaRouteInput, "kind" | "prompt" | "negative"> {
+interface CreditInput extends Pick<GenerativeMediaRouteInput, "kind" | "prompt" | "negative" | "aspect" | "frames" | "strength"> {
   readonly mediaScope: string;
   readonly imageRevision?: number;
   readonly glb: File | null;
@@ -14,6 +14,9 @@ export function useCreditManuscriptVisibility(input: CreditInput | null) {
   const published = confirmed !== null && input !== null
     && confirmed.mediaScope === input.mediaScope
     && confirmed.kind === input.kind
+    && confirmed.aspect === input.aspect
+    && confirmed.frames === input.frames
+    && confirmed.strength === input.strength
     && confirmed.imageRevision === input.imageRevision
     && confirmed.glb === input.glb
     && confirmed.prompt === input.prompt
@@ -22,6 +25,6 @@ export function useCreditManuscriptVisibility(input: CreditInput | null) {
 
   return {
     manuscriptVisibility: published ? "published" : "unpublished",
-    onPublicationChange: input ? (checked: boolean) => setConfirmed(checked ? input : null) : undefined,
+    onPublicationChange: input ? (checked: boolean) => setConfirmed(checked === true ? input : null) : undefined,
   } as const;
 }

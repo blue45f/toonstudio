@@ -79,10 +79,14 @@ describe("studio-first visual redesign retains real actions", () => {
     fireEvent.click(toggle); expect(toggle.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(toggle); expect(toggle.getAttribute("aria-pressed")).toBe("true");
   });
-  it("keeps one five-destination navigation and a consistent UI brand", () => {
+  it("작업 홈부터 전체 메뉴까지 여섯 곳을 구별하고 원고와 팀 일정을 섞지 않는다", () => {
     render(<MemoryRouter initialEntries={["/team?project=exact"]}><WorkspaceBrand /><WorkspaceSidebar activeId="community" /></MemoryRouter>);
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(5);
+    expect(within(nav).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/home?project=exact", "/studio", "/production", "/discover", "/community", "/sitemap",
+    ]);
+    expect(within(nav).getByRole("link", { name: "연재 관리" }).getAttribute("href")).toBe("/production");
+    expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
     expect(within(nav).getByRole("link", { name: "커뮤니티" }).getAttribute("aria-current")).toBe("page");
     expect(within(nav).getByRole("link", { name: "작업 홈" }).getAttribute("href")).toBe("/home?project=exact");
     expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("href")).toBe("/studio");

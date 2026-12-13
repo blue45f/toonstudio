@@ -157,12 +157,17 @@ export function openRouterRegionForBaseUrl(value: string): AiTransmissionRegion 
   return null;
 }
 
+/** 외부 전달 전에 공통으로 검사한다. 탐지 결과로 원고의 공개 여부를 추정하지 않는다. */
+export function containsSensitiveAiText(value: string): boolean {
+  return redactCreatorSensitiveText(value).redactedCount > 0 || hasCredentialAssignment(value) || PRIVATE_KEY.test(value);
+}
+
 function validateTextData(value: unknown, depth = 0, budget = { characters: 0 }): void {
   if (depth > 24) blocked("전송 본문의 중첩이 너무 깊어 요청을 중단했어요.");
   if (typeof value === "string") {
     budget.characters += value.length;
     if (budget.characters > MAX_TEXT_CHARACTERS) blocked("검토할 텍스트가 너무 길어 요청을 중단했어요.");
-    if (redactCreatorSensitiveText(value).redactedCount > 0 || hasCredentialAssignment(value) || PRIVATE_KEY.test(value)) {
+    if (containsSensitiveAiText(value)) {
       blocked("개인정보 또는 인증정보로 보이는 내용이 있어 전송을 중단했어요. 원문에서 해당 내용을 제거해 주세요.");
     }
   } else if (Array.isArray(value)) {

@@ -21,6 +21,7 @@ import Link from "@/shared/navigation/router-link";
 
 import { aiStudioSurface } from "../ai/ai-studio-hub";
 import { SHOWCASE_PROMO_PATH } from "../publishing/showcase-links";
+import { creditDestinations, type CreditDestination } from "./cloud-credit-destinations";
 import {
   downloadGenerativeHandoffJson,
   planGenerativeMediaRoute,
@@ -116,32 +117,37 @@ export function CloudCreditPriorityPanel({
   const headingId = useId();
   const [simulatedUserKey, setSimulatedUserKey] = useState<boolean | null>(null);
   const [exhaustedTiers, setExhaustedTiers] = useState<readonly GenerativeRoutingTier[]>([]);
-  const [copiedPayloadText, setCopiedPayloadText] = useState<string | null>(null);
-  const [copyFailed, setCopyFailed] = useState(false);
-  const [downloadedName, setDownloadedName] = useState<string | null>(null);
-
-  const effectiveHasUserKey = simulatedUserKey ?? hasUserApiKey;
-
-  const plan = useMemo(
-    () =>
-      planGenerativeMediaRoute({
-        manuscriptVisibility,
-        kind,
-        prompt,
-        negative,
-        aspect,
-        frames,
-        strength,
-        hasUserApiKey: effectiveHasUserKey,
-        exhaustedTiers,
-        managedRuntimeReady,
-      }),
-    [aspect, effectiveHasUserKey, exhaustedTiers, frames, kind, managedRuntimeReady, manuscriptVisibility, negative, prompt, strength],
-  );
-
-  const privacyBlocked = plan.payload.targetId === "privacy-blocked";
-  const isCopied = copiedPayloadText === plan.payload.copyablePrompt;
+  const destinations = creditDestinations(kind);
+  const [provider, setProvider] = useState<CreditDestination["id"]>(destinations[0].id);
   const simulationOverrideCount = (simulatedUserKey !== null ? 1 : 0) + exhaustedTiers.length;
+  const simulation = simulationOverrideCount !== 0;
+  // 입력이 바뀌면 이전에 저장한 확인·복사 상태를 재사용할 수 없다. 상태에는 원문을 남기지 않는다.
+  const { scope, target, request } = useMemo(() => {
+    const choices = creditDestinations(kind);
+    const selected = choices.find((entry) => entry.id === provider) ?? choices[0];
+    return {
+      scope: Symbol(),
+      target: selected,
+      request: { aspect, frames, kind, manuscriptVisibility, negative, prompt, simulation, strength },
+    };
+  }, [aspect, frames, kind, manuscriptVisibility, negative, prompt, provider, simulation, strength]);
+  const [approved, setApproved] = useState<symbol | null>(null);
+  const [copyState, setCopyState] = useState<{ scope: symbol; ok: boolean } | null>(null);
+  const [download, setDownload] = useState<{ scope: symbol; name: string } | null>(null);
+  const confirmed = approved === scope;
+  const effectiveHasUserKey = simulatedUserKey ?? hasUserApiKey;
+  const plan = planGenerativeMediaRoute({
+    ...request,
+    handoffApproval: confirmed ? { provider: target.id, privacyAccepted: true, freeBalanceConfirmed: true } : undefined,
+    hasUserApiKey: effectiveHasUserKey,
+    exhaustedTiers,
+    managedRuntimeReady,
+  });
+
+  const blocked = plan.handoffBlock !== null;
+  const isCopied = confirmed && copyState?.scope === scope && copyState.ok;
+  const copyFailed = confirmed && copyState?.scope === scope && !copyState.ok;
+  const downloadedName = confirmed && download?.scope === scope ? download.name : null;
 
   const toggleExhaustedTier = (tier: GenerativeRoutingTier) => {
     setExhaustedTiers((current) =>
@@ -155,21 +161,15 @@ export function CloudCreditPriorityPanel({
   };
 
   const handleCopyPrompt = async () => {
-    if (privacyBlocked) return;
-    setCopyFailed(false);
+    if (blocked) return;
     const ok = await copyText(plan.payload.copyablePrompt);
-    if (ok) {
-      setCopiedPayloadText(plan.payload.copyablePrompt);
-    } else {
-      setCopiedPayloadText(null);
-      setCopyFailed(true);
-    }
+    setCopyState({ scope, ok });
   };
 
   const handleDownloadHandoff = () => {
-    if (privacyBlocked) return;
+    if (blocked) return;
     const filename = downloadGenerativeHandoffJson(plan);
-    setDownloadedName(filename);
+    setDownload({ scope, name: filename });
   };
 
   return (
@@ -191,8 +191,8 @@ export function CloudCreditPriorityPanel({
           >
             {plan.unblockedWithoutLocalGpu
               ? bt(
-                  `${plan.modeTitle.ko} · 로컬 GPU 없이 바로 시작`,
-                  `${plan.modeTitle.en} · start now without local GPU`,
+                  `${plan.modeTitle.ko} · 외부 서비스 조건 확인`,
+                  `${plan.modeTitle.en} · review external service terms`,
                 )
               : bt(
                   `${plan.modeTitle.ko} · 로컬 GPU 폴백 단계`,
@@ -286,10 +286,53 @@ export function CloudCreditPriorityPanel({
         </label>
       ) : null}
 
+      {plan.handoffBlock === "approval-required" || !blocked ? (
+        <div className="mt-2 grid gap-1 text-sm leading-5 text-fg-2">
+          {destinations.length > 1 ? (
+            <label className="flex flex-wrap items-center gap-2">
+              {bt("전달할 서비스", "Handoff service")}
+              <select
+                className="min-h-11 max-w-full rounded-xl border border-line bg-panel px-3 text-fg"
+                value={target.id}
+                onChange={(event) => {
+                  const next = destinations.find((entry) => entry.id === event.currentTarget.value);
+                  if (next) setProvider(next.id);
+                }}
+              >
+                {destinations.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+              </select>
+            </label>
+          ) : null}
+          <p>{bt(target.notice.ko, target.notice.en)}</p>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-fg">
+            <input
+              type="checkbox"
+              className="size-5 shrink-0 accent-accent"
+              checked={confirmed}
+              onChange={(event) => {
+                setApproved(event.currentTarget.checked ? scope : null);
+                setCopyState(null);
+                setDownload(null);
+              }}
+            />
+            {bt(
+              `${target.name}의 데이터 처리 조건에 동의하며 잔여 크레딧으로 추가 결제 없이 사용할 수 있음을 확인했습니다.`,
+              `I accept ${target.name}’s data terms and have enough credits to proceed without extra charges.`,
+            )}
+          </label>
+        </div>
+      ) : null}
+
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-        {privacyBlocked ? (
+        {blocked ? (
           <p className="text-sm leading-5 text-fg-2">
-            {bt("원고 보호 중에는 외부 링크, 프롬프트 복사, JSON 저장을 사용할 수 없어요.", "Manuscript protection disables external links, prompt copying and JSON export.")}
+            {plan.handoffBlock === "sensitive-input"
+              ? bt("개인정보나 인증정보를 지운 뒤 다시 확인해 주세요.", "Remove personal or credential data and confirm again.")
+              : plan.handoffBlock === "exhausted" || plan.handoffBlock === "simulation"
+                ? bt("크레딧 소진 또는 시뮬레이션 중에는 외부 전달을 중단해요.", "Handoff stops when credits run out or simulation is active.")
+                : plan.handoffBlock === "approval-required"
+                  ? bt("서비스 조건을 확인하면 전달 도구가 열려요.", "Confirm the service terms to enable handoff.")
+                  : bt("원고 보호 중에는 외부 링크, 프롬프트 복사, JSON 저장을 사용할 수 없어요.", "Manuscript protection disables external links, prompt copying and JSON export.")}
           </p>
         ) : (
           <>
@@ -320,15 +363,6 @@ export function CloudCreditPriorityPanel({
               {bt(plan.payload.externalLabel.ko, plan.payload.externalLabel.en)}
               <ExternalLink size={14} aria-hidden="true" />
             </a>
-            <a
-              href="https://www.canva.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={SECONDARY_ACTION}
-            >
-              {bt("Canva 열기", "Open Canva")}
-              <ExternalLink size={14} aria-hidden="true" />
-            </a>
           </>
         )}
 
@@ -343,7 +377,7 @@ export function CloudCreditPriorityPanel({
         </Link>
       </div>
 
-      {!privacyBlocked && (copyFailed || downloadedName) ? (
+      {!blocked && (copyFailed || downloadedName) ? (
         <p role="status" aria-live="polite" className="mt-2 text-xs leading-5 text-fg-2">
           {copyFailed
             ? bt("클립보드 복사 권한을 확인한 뒤 아래 프롬프트 미리보기에서 직접 복사해 주세요.", "Allow clipboard access or copy directly from the prompt preview below.")
@@ -438,7 +472,7 @@ export function CloudCreditPriorityPanel({
         <details className="ink-frame group rounded-2xl border border-line bg-panel/70 px-3.5 py-1">
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-bold text-fg sm:text-sm">
             <span className="flex min-w-0 items-center gap-2">
-              <span>{privacyBlocked
+              <span>{blocked
                 ? bt("로컬 GPU VRAM 사양", "Local GPU VRAM")
                 : bt("프롬프트 미리보기 · 로컬 GPU VRAM 사양", "Prompt preview & local GPU VRAM")}</span>
               <span className="inline-flex min-h-6 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-card px-2 text-[11px] font-bold tabular-nums text-fg-2">
@@ -453,7 +487,7 @@ export function CloudCreditPriorityPanel({
           </summary>
 
           <div className="grid gap-3 pb-3 pt-1">
-            {!privacyBlocked ? (
+            {!blocked ? (
               <div>
                 <p className="text-xs font-bold text-fg">
                   {bt(plan.payload.title.ko, plan.payload.title.en)}

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/// <reference types="node" />
 import { runInNewContext } from "node:vm";
 
 import { afterEach, describe, expect, it } from "vitest";
