@@ -23,6 +23,8 @@ export const MAX_STUDIO_BG3D_UNAPPLIED_DRAFT_ENTRIES = 16;
 const MAX_DRAFT_CHARACTERS: typeof STUDIO_SHARED_3D_MAX_CHARACTERS = 12;
 
 interface DraftSource {
+  readonly sharedStageSessionScopeKey?: string;
+  readonly unappliedDraftOwnerKey?: string;
   readonly cutDocumentKey?: string;
   readonly cutWorkId?: string;
   readonly sharedSceneSession?: StudioShared3dSceneSession;
@@ -51,6 +53,15 @@ const unappliedDraftByScope = new Map<string, StudioBg3dUnappliedDraftEntry>();
 function normalizeDraftScopeKey(scopeKey: string | null | undefined): string | null {
   const trimmed = typeof scopeKey === "string" ? scopeKey.trim() : "";
   return trimmed.length > 0 ? trimmed : null;
+}
+
+/** 저장된 컷의 프로젝트 키는 유지하면서 메모리 초안만 계정·문서·작품별로 나눈다. */
+export function studioBg3dUnappliedDraftScopeKey(source: DraftSource): string | null {
+  const stage = normalizeDraftScopeKey(source.sharedStageSessionScopeKey);
+  if (!stage) return null;
+  const { unappliedDraftOwnerKey, cutWorkId, cutDocumentKey } = source;
+  if (unappliedDraftOwnerKey === undefined && cutWorkId === undefined && cutDocumentKey === undefined) return stage;
+  return JSON.stringify([unappliedDraftOwnerKey, cutWorkId, cutDocumentKey, stage]);
 }
 
 export function readStudioBg3dUnappliedDraft(
@@ -183,10 +194,7 @@ export function resolveStudioBg3dPropsWithUnappliedDraft<T extends Record<string
       restoredDraft: null,
     };
   }
-  const scopeKey = typeof props.sharedStageSessionScopeKey === "string"
-    ? props.sharedStageSessionScopeKey
-    : null;
-  const current = readStudioBg3dUnappliedDraft(scopeKey);
+  const current = readStudioBg3dUnappliedDraft(studioBg3dUnappliedDraftScopeKey(props));
   const restoredDraft = snapshot === undefined || snapshot === current ? current : null;
   const shared = restoredDraft?.cast ? restoreCast(props, restoredDraft.cast) : undefined;
   if (!restoredDraft || shared === null) {
@@ -212,7 +220,6 @@ export interface StudioBg3dUnappliedDraftHostSnapshot extends DraftSource {
   readonly openedUnappliedDraft?: StudioBg3dUnappliedDraftEntry | null;
   readonly draftSourceSession?: StudioShared3dSceneSession;
   readonly sharedCharacters?: readonly StudioShared3dCharacterSource[];
-  readonly sharedStageSessionScopeKey?: string;
   readonly primitives?: readonly BgPrimitive[];
   readonly customModels?: readonly BgCustomModelInstance[];
   readonly lineArtPreview?: boolean;
@@ -254,7 +261,7 @@ export function persistStudioBg3dUnappliedDraftFromHost(
 ): "skipped" | "saved" | "blocked" {
   if (!host.unappliedDraftEligible || host.modelRenderer == null || host.isRestoringScene
     || host.sceneRestoreAbortRef?.current || host.sceneRecoveryError) return "skipped";
-  const scopeKey = normalizeDraftScopeKey(host.sharedStageSessionScopeKey);
+  const scopeKey = studioBg3dUnappliedDraftScopeKey(host);
   const { primitives, customModels } = host;
   if (!scopeKey || !host.sceneBaseDocument || !primitives || !customModels) return "skipped";
   const previous = readStudioBg3dUnappliedDraft(scopeKey);

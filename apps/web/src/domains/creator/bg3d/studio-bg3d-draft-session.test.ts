@@ -13,6 +13,7 @@ import {
   readStudioBg3dUnappliedDraft,
   resetStudioBg3dUnappliedDraftsForTests,
   resolveStudioBg3dPropsWithUnappliedDraft,
+  studioBg3dUnappliedDraftScopeKey,
 } from "./studio-bg3d-draft-session";
 import {
   DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, normalizeStudioBg3dGlbAttachment, STUDIO_BG3D_GLB_MIME,
@@ -63,7 +64,7 @@ function castDraft(count = 1) {
     return { ...actor, stageTransform, placementHash: studioShared3dCharacterStageTransformHash(stageTransform) };
   });
   return {
-    session, props, moved,
+    session, props, moved, scopeKey: studioBg3dUnappliedDraftScopeKey(props),
     host: { ...props, unappliedDraftEligible: true, modelRenderer: {}, primitives: [], customModels: [],
       sceneBaseDocument: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, sharedCharacters: moved },
   };
@@ -113,27 +114,27 @@ describe("원고 인물과 장면을 함께 복구하는 미적용 초안", () =
   });
 
   it("빈 장면에서 주연만 옮겨도 남기며, 원래 위치이고 카메라도 그대로이면 초안을 만들지 않는다", () => {
-    const { host, session, props } = castDraft();
+    const { host, session, props, scopeKey } = castDraft();
     const untouched = { ...host, sharedCharacters: session.characters };
     persistStudioBg3dUnappliedDraftFromHost(untouched);
-    expect(readStudioBg3dUnappliedDraft("cast")).toBeNull();
+    expect(readStudioBg3dUnappliedDraft(scopeKey)).toBeNull();
     expect(persistStudioBg3dUnappliedDraftFromHost(host)).toBe("saved");
     expect(resolveStudioBg3dPropsWithUnappliedDraft(props).restoredDraft?.cast?.changes).toHaveLength(1);
     persistStudioBg3dUnappliedDraftFromHost(untouched);
-    expect(readStudioBg3dUnappliedDraft("cast")).toBeNull();
+    expect(readStudioBg3dUnappliedDraft(scopeKey)).toBeNull();
     persistStudioBg3dUnappliedDraftFromHost({ ...untouched,
       viewportApiRef: { current: { readView: () => ({ ...host.sceneBaseDocument.camera, fovDegrees: 35 }) } },
     });
-    expect(readStudioBg3dUnappliedDraft("cast")?.document.camera.fovDegrees).toBe(35);
+    expect(readStudioBg3dUnappliedDraft(scopeKey)?.document.camera.fovDegrees).toBe(35);
   });
 
   it("원고·잠금·원본 세대·초기 배치가 다르면 인물과 모델을 부분 복구하거나 기존 초안을 지우지 않는다", () => {
-    const { session, props, host } = castDraft(2);
+    const { session, props, host, scopeKey } = castDraft(2);
     const [a, b] = session.characters;
     if (!a || !b) throw new Error("원고 인물 누락");
     const { host: modelHost } = prepareModelDraft();
     expect(persistStudioBg3dUnappliedDraftFromHost({ ...modelHost, ...props, sharedCharacters: host.sharedCharacters })).toBe("saved");
-    const original = readStudioBg3dUnappliedDraft("cast");
+    const original = readStudioBg3dUnappliedDraft(scopeKey);
     expect(original?.cast?.changes).toHaveLength(2);
     const transform = { position: [2, 0, 0] as const, rotationY: 0 };
     const changed: StudioShared3dSceneSession[] = [
@@ -154,31 +155,60 @@ describe("원고 인물과 장면을 함께 복구하는 미적용 초안", () =
       expect(persistStudioBg3dUnappliedDraftFromHost({
         ...host, sharedSceneSession, sharedCharacters: sharedSceneSession.characters,
       })).toBe("blocked");
-      clearStudioBg3dUnappliedDraft("cast", rejected.restoredDraft);
-      expect(readStudioBg3dUnappliedDraft("cast")).toBe(original);
+      clearStudioBg3dUnappliedDraft(scopeKey, rejected.restoredDraft);
+      expect(readStudioBg3dUnappliedDraft(scopeKey)).toBe(original);
     }
     expect(resolveStudioBg3dPropsWithUnappliedDraft({ ...props, cutDocumentKey: "other" }).restoredDraft).toBeNull();
     expect(resolveStudioBg3dPropsWithUnappliedDraft(props).restoredDraft).toBe(original);
   });
 
   it("잘못된 새 좌표와 다른 편집기의 늦은 닫기·삽입이 최신 초안을 건드리지 않는다", () => {
-    const { host, moved } = castDraft(2);
+    const { host, moved, scopeKey } = castDraft(2);
     persistStudioBg3dUnappliedDraftFromHost(host);
-    const earlier = readStudioBg3dUnappliedDraft("cast");
+    const earlier = readStudioBg3dUnappliedDraft(scopeKey);
     persistStudioBg3dUnappliedDraftFromHost({ ...host, lineArtPreview: true });
-    const latest = readStudioBg3dUnappliedDraft("cast");
+    const latest = readStudioBg3dUnappliedDraft(scopeKey);
     expect(latest).not.toBe(earlier);
     expect(persistStudioBg3dUnappliedDraftFromHost({ ...host, openedUnappliedDraft: earlier })).toBe("blocked");
     const invalid = moved.map((actor, i) => i ? { ...actor, stageTransform: { ...actor.stageTransform, rotationY: 7 } } : actor);
     expect(persistStudioBg3dUnappliedDraftFromHost({ ...host, sharedCharacters: invalid })).toBe("blocked");
-    clearStudioBg3dUnappliedDraft("cast", earlier);
-    expect(readStudioBg3dUnappliedDraft("cast")).toBe(latest);
-    clearStudioBg3dUnappliedDraft("cast", latest);
-    expect(readStudioBg3dUnappliedDraft("cast")).toBeNull();
+    clearStudioBg3dUnappliedDraft(scopeKey, earlier);
+    expect(readStudioBg3dUnappliedDraft(scopeKey)).toBe(latest);
+    clearStudioBg3dUnappliedDraft(scopeKey, latest);
+    expect(readStudioBg3dUnappliedDraft(scopeKey)).toBeNull();
   });
 });
 
 describe("studio-bg3d-draft-session", () => {
+  it("인물 없이 같은 페이지를 편집해도 다른 계정·작품·문서의 초안을 읽거나 덮거나 지우지 않는다", () => {
+    const { host, draft, scopeKey } = prepareModelDraft();
+    const first = { ...host, unappliedDraftOwnerKey: "artist", cutDocumentKey: "chapter", cutWorkId: "work" };
+    expect(resolveStudioBg3dPropsWithUnappliedDraft(first).restoredDraft).toBeNull();
+    expect(persistStudioBg3dUnappliedDraftFromHost(first)).toBe("saved");
+    const original = resolveStudioBg3dPropsWithUnappliedDraft(first).restoredDraft;
+    expect(original?.lineArtPreview).toBe(true);
+    for (const other of [
+      { ...first, unappliedDraftOwnerKey: "editor" },
+      { ...first, cutDocumentKey: "other-chapter" },
+      { ...first, cutWorkId: "other-work" },
+      { ...first, sharedStageSessionScopeKey: "other-page" },
+    ]) {
+      expect(resolveStudioBg3dPropsWithUnappliedDraft(other).restoredDraft).toBeNull();
+      expect(persistStudioBg3dUnappliedDraftFromHost({ ...other, lineArtPreview: false })).toBe("saved");
+      const current = resolveStudioBg3dPropsWithUnappliedDraft(other).restoredDraft;
+      expect(current?.lineArtPreview).toBe(false);
+      expect(resolveStudioBg3dPropsWithUnappliedDraft(other, original).restoredDraft).toBeNull();
+      expect(persistStudioBg3dUnappliedDraftFromHost({ ...other, openedUnappliedDraft: original })).toBe("blocked");
+      const key = studioBg3dUnappliedDraftScopeKey(other);
+      clearStudioBg3dUnappliedDraft(key, original);
+      expect(readStudioBg3dUnappliedDraft(key)).toBe(current);
+      clearStudioBg3dUnappliedDraft(key, current);
+      expect(resolveStudioBg3dPropsWithUnappliedDraft(other).restoredDraft).toBeNull();
+      expect(resolveStudioBg3dPropsWithUnappliedDraft(first).restoredDraft).toBe(original);
+    }
+    expect(readStudioBg3dUnappliedDraft(scopeKey)).toBe(draft);
+  });
+
   it("2D 원고로 복귀할 때 미적용 insert 초안과 LT 미리보기 상태를 보존하고 재진입 시 동일 참조로 복원한다", () => {
     const scopeKey = "local-dummy-page-1:insert";
     const desk = createPrimitive("box", 0);

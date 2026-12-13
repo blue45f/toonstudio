@@ -15,7 +15,7 @@ import { bakeStudioBg3dTagVisibilityIntoDocument } from "./studio-bg3d-hierarchy
 import { resolveStudioBg3dInsertQualityPlan } from "./studio-bg3d-insert-quality-policy";
 import { studioBg3dLineNeedsDepth, studioBg3dToneNeedsDepth } from "./studio-bg3d-line-output-rules";
 import { persistTemporaryStudioModels, SESSION_MODEL_STORAGE_NOTICE } from "./studio-bg3d-session-model-storage";
-import { clearStudioBg3dUnappliedDraft } from "./studio-bg3d-draft-session";
+import { clearStudioBg3dUnappliedDraft, studioBg3dUnappliedDraftScopeKey } from "./studio-bg3d-draft-session";
 import { recoverStudioBg3dCaptureOrRethrow, resolveEffectiveBg3dLtSettings, resolveStudioBg3dInsertFailureMessage } from "./studio-bg3d-fallback-raster";
 
 export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
@@ -31,7 +31,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
     resolveStudioBg3dMagicSelection, deriveStudioBg3dVanishingPoints,
     isStudioBg3dPhysicsTransientPhase, createStudioBg3dRuntimeSnapshot, normalizeStudioBg3dSceneDocument,
     tryAdaptStudioBg3dRuntimeToDocument, createStudioBg3dLinkedCharacterCapture,
-    loadStudioBg3dBabylonSpecialistEntry, STUDIO_BG3D_LT_INSERT_WORKER_TIMEOUT_MS, sharedStageSessionScopeKey, openedUnappliedDraft,
+    loadStudioBg3dBabylonSpecialistEntry, STUDIO_BG3D_LT_INSERT_WORKER_TIMEOUT_MS, openedUnappliedDraft,
     operation, onClose, onInsert, acquireSharedCharacterCaptureAuthority,
     verifySharedCharacterCaptureAuthority, primitives, selectedIds, lineArtPreview, setLineArtPreview,
     magicLayerEnabled, isCapturing, setIsCapturing, setError, customModels, placementSessionRef,
@@ -45,6 +45,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
     sharedStageUpdateBlockedReason,
   } = readStudioBg3dEditorBindings(R, h);
 
+  const draftScopeKey = studioBg3dUnappliedDraftScopeKey(h);
   let pendingInsertLineOverride: Partial<StudioBg3dSceneDocument["output"]["line"]> | null = null;
   async function handleInsert() {
     const lineOverride = pendingInsertLineOverride;
@@ -511,7 +512,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       }
     }
     setSceneBaseDocument(adapted.document);
-    clearStudioBg3dUnappliedDraft(sharedStageSessionScopeKey, openedUnappliedDraft);
+    clearStudioBg3dUnappliedDraft(draftScopeKey, openedUnappliedDraft);
     invalidateModalAssetSession();
     onClose();
   }

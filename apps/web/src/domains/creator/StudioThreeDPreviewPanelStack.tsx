@@ -81,6 +81,7 @@ export type StudioThreeDPreviewPanelStackProps = Pick<
   | "bg3dSixPassLtUnavailableReason"
   | "bg3dTargetBundleId"
   | "bg3dBatchRecoveryScope"
+  | "studioAuthUserId"
   | "validateRecoveryAccess"
   | "bg3dOpen"
   | "bg3dMarketplaceModelId"
@@ -267,7 +268,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
   bg3dTargetBundleId,
   bg3dOperation,
   bg3dSixPassLtUnavailableReason,
-  bg3dBatchRecoveryScope, cutTeamDocument, cutDocumentKey, cutWorkScope,
+  bg3dBatchRecoveryScope, studioAuthUserId, cutTeamDocument, cutDocumentKey, cutWorkScope,
   validateRecoveryAccess,
   bg3dOpen,
   bg3dMarketplaceModelId = null,
@@ -351,7 +352,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
   const sharedStageCollectionInvalid = !masterEditMode
     && activePageShared3dStage !== undefined
     && !sharedStageCollection;
-  const documentScope = JSON.stringify([cutDocumentKey, cutWorkScope?.workId, cutWorkScope?.actorId, activePageId, currentPageId, masterEditMode]);
+  const documentScope = JSON.stringify([studioAuthUserId, cutDocumentKey, cutWorkScope?.workId, cutWorkScope?.actorId, activePageId, currentPageId, masterEditMode]);
   const stage = useStudioCharacterStageEntry({
     scope: documentScope, page: activePage, currentPageId, enabled: !masterEditMode && !sharedStageCollectionInvalid,
     editedId: poserInitialElementId, shaperOpen: characterShaperOpen, backgroundOpen: bg3dOpen,
@@ -490,7 +491,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
     if (typeof onSeedObjectInsertConsumed === "function") onSeedObjectInsertConsumed();
   };
   const backgroundEditor = !transferFailed && !transferLoading && bg3dOpen ? (
-    <StudioBackground3D
+    <StudioBackground3D key={documentScope} unappliedDraftOwnerKey={documentScope}
       documentCanvasSize={activePage ? studioPageCanvasSize(activePage) : undefined}
       open={bg3dOpen}
       initialDataUrl={bg3dInitialDataUrl}

@@ -27,6 +27,7 @@ interface BackgroundProps {
   sharedSceneSession: StudioShared3dSceneSession;
   sharedStageResolution: StudioShared3dStageResolution;
   sharedStageSessionScopeKey: string;
+  unappliedDraftOwnerKey: string;
   initialScene?: StudioBg3dSceneDocument;
   operation: "insert" | "update";
   onClose: () => void;
@@ -98,6 +99,7 @@ interface HarnessProps {
   initialPage: PageState;
   editedId?: string;
   documentKey?: string;
+  authUserId?: string | null;
   inserted?: string[];
   reject?: boolean;
   delayOpen?: boolean;
@@ -106,7 +108,7 @@ interface HarnessProps {
 }
 
 function Harness({ initialPage, editedId, documentKey = "draft", inserted = ["guest"],
-  reject, delayOpen, forcedClose, master }: HarnessProps) {
+  reject, delayOpen, forcedClose, master, authUserId = null }: HarnessProps) {
   const [page, setPage] = useState(initialPage);
   const [editing, setEditing] = useState(editedId);
   const [shaperOpen, setShaperOpen] = useState(true);
@@ -136,7 +138,7 @@ function Harness({ initialPage, editedId, documentKey = "draft", inserted = ["gu
       <button type="button" onClick={() => setPage({ ...page, elements: page.elements.filter(el => el.id !== scene.id) })}>배경 삭제</button>
       <button type="button" onClick={() => setPage({ ...page, elements: [...page.elements, actor("later")] })}>동일 이미지 복제</button>
       <StudioThreeDPreviewPanelStack
-        activePage={page} currentPageId={page.id} pages={[page]} cutDocumentKey={documentKey} masterEditMode={Boolean(master)}
+        studioAuthUserId={authUserId} activePage={page} currentPageId={page.id} pages={[page]} cutDocumentKey={documentKey} masterEditMode={Boolean(master)}
         elementById={new Map(page.elements.map(el => [el.id, el]))} stableHandlers={handlers}
         characterShaperOpen={shaperOpen && !forcedClose} setCharacterShaperOpen={setShaperOpen}
         poserInitialElementId={editing} setPoserInitialElementId={setEditing} poserInitialDataUrl={undefined}
@@ -318,6 +320,33 @@ describe("원고 캐릭터를 배경 장면으로 전달", () => {
     fireEvent.click(screen.getByText("원고로 돌아가기"));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(ui.background).not.toHaveBeenCalled();
+  });
+
+  it("페이지 ID가 같아도 로그아웃·계정·문서 전환 시 편집기를 분리하고 컷 저장 키는 유지한다", async () => {
+    const page = pageWithCast();
+    const editor = (authUserId: string | null, documentKey = "draft") => (
+      <Harness initialPage={page} authUserId={authUserId} documentKey={documentKey} />
+    );
+    const view = render(editor("first"));
+    await act(async () => { fireEvent.click(screen.getByText("배경 열기")); });
+    const initial = ui.background.mock.lastCall?.[0];
+    if (!initial) throw new Error("배경 편집기가 열리지 않았어요.");
+    const savedKey = JSON.stringify({ pageId: page.id, backgroundBundleId: null, operation: "insert" });
+    expect(initial.sharedStageSessionScopeKey).toBe(savedKey);
+    const owners = new Set([initial.unappliedDraftOwnerKey]);
+    for (const next of [editor(null), editor("second"), editor("first", "another")]) {
+      const oldStage = screen.getByTestId("stage");
+      view.rerender(next);
+      const current = ui.background.mock.lastCall?.[0];
+      expect(current?.sharedStageSessionScopeKey).toBe(savedKey);
+      expect(current?.unappliedDraftOwnerKey).toBeTruthy();
+      if (current) owners.add(current.unappliedDraftOwnerKey);
+      act(initial.onClose);
+      expect(screen.getByTestId("stage")).not.toBe(oldStage);
+    }
+    expect(owners.size).toBe(4);
+    view.rerender(editor("first"));
+    expect(ui.background.mock.lastCall?.[0].unappliedDraftOwnerKey).toBe(initial.unappliedDraftOwnerKey);
   });
 
   it("같은 배경을 다시 열어도 앞선 편집기의 늦은 닫기 요청을 무시한다", async () => {
