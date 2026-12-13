@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { PRODUCT_IDENTITY } from "@/shared/lib/product-identity";
+
 const EXPERIENCE_SOURCE = "apps/web/src/domains/marketing/CreatorHomeExperience.tsx";
 const INTRODUCTION_SOURCE = "apps/web/src/domains/marketing/CreatorStudioIntroduction.tsx";
 const NARRATIVE_SOURCE = "apps/web/src/domains/marketing/StudioIntroNarrative.tsx";
@@ -68,7 +70,7 @@ describe("creator home experience contracts", () => {
     expect(source).toContain('import { useCreatorHomeSectionNavigation } from "./use-creator-home-section-navigation"');
     expect(source).toContain("useCreatorHomeSectionNavigation();");
     // 첫 화면: 한 문장 + 주요 행동 1개(+보조 1개).
-    expect(introduction).toContain('<IntroPrimaryLink href="/studio/new">');
+    expect(introduction).toContain('<IntroPrimaryLink href="/create">');
     expect(introduction).toContain('<IntroSecondaryLink href="/studio" icon={FolderKanban}');
     // 서사 본문(StudioIntroNarrative): 흐름·브리지 섹션 앵커와 마감 제목. 생성형 그림·영상은 쓰지 않는다.
     expect(narrative).toContain('id="creator-flow"');
@@ -79,8 +81,9 @@ describe("creator home experience contracts", () => {
     expect(identity).toContain('href: "/studio/bg3d"');
     expect(identity).toContain('href: "/studio/assets"');
     expect(identity).toContain('href: "/studio/publish"');
-    expect(identity).toContain("기획부터 연재까지");
-    expect(identity).toContain("브라우저에서 그리는 웹툰 작업실");
+    expect(identity).toContain('href: "/production"');
+    expect(identity).toContain("웹툰 제작과 연재 관리");
+    expect(introduction).toContain("PRODUCT_IDENTITY.ko.headline");
     expect(identity).not.toContain("올인원");
     expect(`${source}\n${identity}`).not.toContain("그림은 익숙한 도구에서");
     expect(`${source}\n${identity}`).not.toContain("기존 드로잉 도구 그대로");
@@ -142,9 +145,14 @@ describe("creator home experience contracts", () => {
     const llms = readFileSync(LLMS_SOURCE, "utf8");
     const business = readFileSync(BUSINESS_SOURCE, "utf8");
     const footer = JSON.parse(readFileSync(FOOTER_KO_SOURCE, "utf8")) as Record<string, string>;
-    expect(index).toContain("<title>툰스튜디오 · 브라우저에서 그리는 웹툰 작업실</title>");
-    expect(index).toContain("대본·콘티·전문 2D 작화·3D 캐릭터와 배경");
-    expect(manifest.description).toContain("기획부터 연재까지");
+    expect(index).toContain(`<title>${PRODUCT_IDENTITY.ko.seoTitle}</title>`);
+    expect(index).toContain(PRODUCT_IDENTITY.ko.seoDescription);
+    const slogan = PRODUCT_IDENTITY.ko.headline.join(" ");
+    expect(manifest.description).toContain(slogan);
+    expect(manifest.description).toContain("다음 화 마감");
+    expect(llms).toContain(slogan);
+    expect(llms).toContain("[연재 관리](https://www.toonstudio.cloud/production)");
+    expect(llms).toContain("[검수·내보내기](https://www.toonstudio.cloud/studio/publish)");
     expect(ribbonManifest.description).toBe(manifest.description);
     expect(llms).toContain("브라우저 웹툰 작업실");
     // 문서 제목·공유 카드·설치 정보·푸터는 과장어("올인원", "모든 것을 한곳에서") 없이 같은 약속을 한다.
@@ -152,7 +160,14 @@ describe("creator home experience contracts", () => {
       expect(surface).not.toMatch(/올인원|모든 것을 한곳에서/u);
     }
     expect(business).toContain("웹툰 기획·제작·협업·연재");
-    expect(footer["footer.tagline"]).toBe("기획부터 연재까지, 한 프로젝트에서.");
+    expect(footer["footer.tagline"]).toBe(slogan);
+    for (const lang of ["ko", "en"] as const) {
+      const copy = PRODUCT_IDENTITY[lang];
+      const bundle = JSON.parse(readFileSync(`apps/web/public/i18n/app/footer/${lang}.json`, "utf8"));
+      expect(bundle["footer.tagline"]).toBe(copy.headline.join(" "));
+      expect(bundle["footer.description.primary"]).toBe(copy.description);
+      expect(bundle["footer.description.secondary"]).toBe(copy.promise);
+    }
   });
 
   it("assigns every design theme a distinct local scene instead of recolouring one hero", () => {

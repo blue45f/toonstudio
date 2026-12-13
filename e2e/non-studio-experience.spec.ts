@@ -273,9 +273,9 @@ test("studio introduction keeps its tour, reduced motion and responsive theme bo
   await expect(tour.getByRole("group", { name: "작업실 영역 고르기", exact: true }).getByRole("button")).toHaveCount(5);
   await expect(home.getByRole("tablist")).toHaveCount(0);
   await expect(home.locator('#creator-flow video, section[aria-labelledby="creator-closing-title"] video')).toHaveCount(0);
-  await expect(home.locator('.cf-hero a[href="/studio/new"]')).toBeVisible();
+  await expect(home.locator('.cf-hero a[href="/create"]')).toBeVisible();
   await expect(home.locator('.cf-hero a[href="/studio"]')).toBeVisible();
-  await expect(home.getByRole("heading", { level: 1 })).toHaveText("한 프로젝트에서 기획부터 연재까지.");
+  await expect(home.getByRole("heading", { level: 1 })).toHaveText("첫 컷부터 연재까지.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
   await capturePageEvidence(page, testInfo, "home-320-light");
 

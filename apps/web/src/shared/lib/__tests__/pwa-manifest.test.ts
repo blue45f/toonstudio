@@ -80,15 +80,16 @@ describe("PWA manifest", () => {
     const shortcuts = manifest.shortcuts ?? [];
     const shortcutUrls = shortcuts.map((shortcut) => shortcut.url);
     const requiredCreatorEntries = [
-      "/studio/new",
+      "/create",
       "/studio",
+      "/production",
       "/studio/bg3d",
       "/studio/publish",
     ];
 
     expect(shortcutUrls).toHaveLength(requiredCreatorEntries.length);
     expect(new Set(shortcutUrls).size).toBe(shortcutUrls.length);
-    expect(shortcutUrls).toEqual(expect.arrayContaining(requiredCreatorEntries));
+    expect(shortcutUrls).toEqual(requiredCreatorEntries);
 
     // Use the real router, not the legacy navigation-only metadata. Do not
     // allow a missing destination to pass through the global 404 wildcard.

@@ -59,6 +59,12 @@ describe("StudioExportPanel", () => {
 
   it("출력 단계는 검사나 파일 생성을 실행하지 않고 해당 조작으로만 이동한다", () => {
     renderGuestPanel("export-guide");
+    const next = screen.getByRole("navigation", { name: "다음 화 준비" });
+    expect(Array.from(next.querySelectorAll("a"), (link) => link.getAttribute("href"))).toEqual([
+      "/studio/p/export-guide/story?view=episodes", "/production",
+    ]);
+    expect(screen.getByText("공유용 이미지와 단행본 표지 만들기")).toBeTruthy();
+    expect(screen.getByText("30초 컷츠와 웹용 영상 만들기")).toBeTruthy();
     expect(screen.getByRole("figure", { name: "출력 예시" })).toBeTruthy();
     for (const name of ["① 올릴 곳 선택", "② 현재 상태 검사", "③ 편집기에서 파일 저장"]) {
       const step = screen.getByRole("button", { name });

@@ -18,15 +18,16 @@ const MOBILE_TABS = [
 ];
 const MENU_GROUPS = [
   { id: "discover", label: "작품 찾기", links: ["/discover"] },
-  { id: "create", label: "만들기", links: ["/production"] },
+  { id: "create", label: "만들기", links: ["/studio/comic", "/studio/bg3d"] },
   { id: "grow", label: "자료·성장", links: ["/learn", "/market"] },
-  { id: "publish", label: "연재·내보내기", links: ["/studio/publish"] },
+  { id: "publish", label: "연재·내보내기", links: ["/production", "/studio/publish"] },
   { id: "connect", label: "함께 보기", links: ["/community", "/showcase"] },
   { id: "rest", label: "쉬어가기", links: ["/play"] },
   { id: "personal", label: "내 기록", links: ["/home"] },
 ];
 const ROUTE_MENU_GROUPS = new Map([
   ["/create", "create"], ["/studio", "create"], ["/discover", "discover"],
+  ["/production", "publish"], ["/studio/publish", "publish"],
   ["/research", "grow"], ["/research/assets", "grow"], ["/learn", "grow"],
   ["/market", "grow"], ["/market/browse", "grow"], ["/showcase", "connect"], ["/community", "connect"],
 ]);

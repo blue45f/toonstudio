@@ -250,7 +250,7 @@ export function FeaturesOverviewPage() {
         actions={
           <>
             <StudioFeatureAtlasMenu variant="page" />
-            <Link href="/studio/new" className={buttonClass({ size: "md", className: "min-h-11" })}>
+            <Link href="/create" className={buttonClass({ size: "md", className: "min-h-11" })}>
               {copy.start}
             </Link>
             <Link href="/sitemap" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>

@@ -167,7 +167,7 @@ export function ProductTourPage() {
           <p className="mk-lead">{copy.intro}</p>
           <div className="mk-actions">
             <a className="mk-button mk-button--primary min-h-11" href="#product-tour-video" onClick={watchScene(heroStart)}><CirclePlay size={18} aria-hidden="true" />{copy.watch}</a>
-            <Link className="mk-button min-h-11" href="/studio/new">{copy.start}<ArrowRight size={17} aria-hidden="true" /></Link>
+            <Link className="mk-button min-h-11" href="/create">{copy.start}<ArrowRight size={17} aria-hidden="true" /></Link>
             <button
               type="button"
               data-testid="product-tour-copy-link"

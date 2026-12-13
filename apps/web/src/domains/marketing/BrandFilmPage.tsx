@@ -350,7 +350,7 @@ export function BrandFilmPage() {
             </span>
           </div>
           <div className="mk-actions">
-            <Link href="/studio/new" className="mk-button mk-button--primary min-h-11">
+            <Link href="/create" className="mk-button mk-button--primary min-h-11">
               {copy.start}
               <ArrowRight size={17} aria-hidden="true" />
             </Link>

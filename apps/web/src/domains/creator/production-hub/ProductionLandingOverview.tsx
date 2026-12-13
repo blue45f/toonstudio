@@ -6,6 +6,7 @@ import { formatProductionDay } from "./production-format";
 import { productionSurfacePath } from "./production-project-surfaces";
 import { ProductionPill, type ProductionTone } from "./production-ui";
 import { reviewInboxItemHref } from "./review-request-model";
+import { needsSeriesAttention } from "./series-status";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -47,7 +48,9 @@ export function ProductionLandingOverview({
   const blocked = sum(projects, (project) => project.blockedTaskCount);
   const overdue = sum(projects, (project) => project.overdueTaskCount);
   const critical = sum(projects, (project) => project.criticalRiskCount);
-  const blockedTotal = blocked + overdue + critical;
+  const attention = projects.some(needsSeriesAttention);
+  const lowestScore = projects.filter((project) => project.healthScore < 64)
+    .sort((left, right) => left.healthScore - right.healthScore)[0];
 
   const nextRelease = projects
     .filter((project) => Number.isFinite(Date.parse(project.nextReleaseAt ?? "")))
@@ -56,6 +59,8 @@ export function ProductionLandingOverview({
   const nextBucket = nextAction ? BUCKET_COPY[nextAction.bucket] : null;
   const worstBlocked = projects.filter((project) => project.blockedTaskCount > 0)
     .sort((left, right) => right.blockedTaskCount - left.blockedTaskCount)[0];
+  const mostCritical = projects.filter((project) => project.criticalRiskCount > 0)
+    .sort((left, right) => right.criticalRiskCount - left.criticalRiskCount)[0];
   const mostOverdue = projects.filter((project) => project.overdueTaskCount > 0)
     .sort((left, right) => right.overdueTaskCount - left.overdueTaskCount)[0];
 
@@ -125,19 +130,21 @@ export function ProductionLandingOverview({
               />
               {bt("먼저 할 일", "Up next")}
             </p>
-            <p className="mt-2 text-sm font-semibold text-fg">{bt("지금 급한 일은 없어요", "Nothing urgent right now")}</p>
-            <p className="mt-1 text-xs leading-5 text-fg-2">{bt("새 작업이 배정되면 가장 급한 것부터 여기에 보여요.", "When new work is assigned, the most urgent item shows here first.")}</p>
+            <p className="mt-2 text-sm font-semibold text-fg">{bt("나에게 배정된 일이 없어요", "No tasks assigned to you")}</p>
+            <p className="mt-1 text-xs leading-5 text-fg-2">{attention
+              ? bt("팀에서 확인할 일이 남아 있어요.", "Your team still has items to check.")
+              : bt("작업이 배정되면 마감이 가까운 순서로 보여요.", "New tasks will appear here in deadline order.")}</p>
           </div>
         )}
 
         <div className="pt-3 md:pl-4 md:pt-1">
           <p className="flex items-center gap-2 text-xs font-semibold text-fg-2">
-            {blockedTotal > 0
+            {attention
               ? <AlertTriangle className="size-4 text-bad" aria-hidden="true" />
               : <CheckCircle2 className="size-4 text-good" aria-hidden="true" />}
             {bt("확인할 일", "Needs attention")}
           </p>
-          {blockedTotal > 0 ? (
+          {blocked + overdue + critical > 0 ? (
             <>
               <p className="mt-2 text-sm font-semibold tabular-nums text-fg">
                 {bt(`막힌 작업 ${blocked}건 · 기한 초과 ${overdue}건`, `${blocked} blocked · ${overdue} overdue`)}
@@ -155,6 +162,15 @@ export function ProductionLandingOverview({
                   <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               ) : null}
+              {mostCritical ? (
+                <Link
+                  className="mr-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:underline"
+                  to={productionSurfacePath(mostCritical.projectId, mostCritical.access?.manage ? "control" : "overview")}
+                >
+                  {bt(`${mostCritical.title} 위험 신호 보기`, `See risks for ${mostCritical.title}`)}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              ) : null}
               {mostOverdue ? (
                 <Link
                   className="mr-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:underline"
@@ -165,13 +181,21 @@ export function ProductionLandingOverview({
                 </Link>
               ) : null}
             </>
+          ) : lowestScore ? (
+            <Link
+              className="mt-2 flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline"
+              to={productionSurfacePath(lowestScore.projectId, "overview")}
+            >
+              {bt(`${lowestScore.title} 진행 점수 ${lowestScore.healthScore}점 · 일정 확인`, `Check ${lowestScore.title} · health score ${lowestScore.healthScore}`)}
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
           ) : (
             <>
               <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-fg">
                 <ClipboardList className="size-4 text-fg-3" aria-hidden="true" />
                 {bt("막힌 작업이 없어요", "Nothing is blocked")}
               </p>
-              <p className="mt-1 text-xs leading-5 text-fg-2">{bt("모든 작품이 막힘 없이 진행 중이에요.", "Every project is moving without blockers.")}</p>
+              <p className="mt-1 text-xs leading-5 text-fg-2">{bt("기한이 지난 일이나 중요한 경고가 없어요.", "No past deadlines or critical alerts.")}</p>
             </>
           )}
         </div>

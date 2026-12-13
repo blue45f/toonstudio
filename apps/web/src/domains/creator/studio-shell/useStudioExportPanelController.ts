@@ -356,10 +356,13 @@ export function useStudioExportPanelController(projectId: string, locale: "ko" |
     ],
   );
 
-  const syncReturnStateInHistory = useCallback(() => {
+  const syncReturnStateInHistory = useCallback((recheck = true) => {
     if (typeof window === "undefined") return;
     try {
-      window.history.replaceState(window.history.state, "", returnHref);
+      const destination = new URL(returnHref, window.location.href);
+      // 다음 화를 둘러본 뒤 뒤로 오면 선택만 복구한다. 교정 작업에서 돌아올 때만 다시 검사한다.
+      if (!recheck) destination.searchParams.delete("autoRecheck");
+      window.history.replaceState(window.history.state, "", destination.pathname + destination.search);
     } catch {
       // 격리 테스트 라우터 환경에서는 history replace 실패를 무시한다.
     }

@@ -1,54 +1,47 @@
-import type { ReactElement } from "react";
+import { AlertTriangle, CheckCircle2, Library } from "lucide-react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import type { PortfolioHealthFilter } from "./production-landing-csv";
 
-export function ProductionPortfolioVisualBar({
-  totalCount,
-  blockedOrRiskCount,
-  reviewOrActiveCount,
-  titleKo = "작업 상태 한눈에 보기",
-}: {
+interface SeriesFilterProps {
   readonly totalCount: number;
-  readonly blockedOrRiskCount: number;
-  readonly reviewOrActiveCount: number;
-  readonly titleKo?: string;
-}): ReactElement {
-  const safeTotal = Math.max(1, totalCount);
-  const riskPct = Math.min(100, Math.round((blockedOrRiskCount / safeTotal) * 100));
-  const reviewPct = Math.min(100 - riskPct, Math.round((reviewOrActiveCount / safeTotal) * 100));
-  const readyPct = Math.max(0, 100 - riskPct - reviewPct);
+  readonly attentionCount: number;
+  readonly filter: PortfolioHealthFilter;
+  readonly onSelect: (filter: PortfolioHealthFilter) => void;
+}
 
+/** 막대의 두 구간과 선택 버튼은 같은 작품 수를 사용한다. 한 작품은 한 구간에만 들어간다. */
+export function ProductionPortfolioVisualBar({ totalCount, attentionCount, filter, onSelect }: SeriesFilterProps) {
+  const bt = useBilingual("ProductionPortfolioVisualBar");
+  const total = Math.max(0, totalCount);
+  const attention = Math.min(total, Math.max(0, attentionCount));
+  const rest = total - attention;
+  const categories = [
+    { id: "all", name: bt("전체 작품", "All series"), icon: Library, count: total },
+    { id: "risk", name: bt("확인 필요", "Needs attention"), icon: AlertTriangle, count: attention },
+    { id: "healthy", name: bt("경고 없음", "No alerts"), icon: CheckCircle2, count: rest },
+  ] as const;
   return (
     <div
       data-testid="production-portfolio-visual-bar"
-      className="space-y-2 rounded-xl border border-line bg-panel p-3 [word-break:keep-all]"
+      className="series-filters"
+      role="group"
+      aria-label={bt("작품 상태로 보기", "Filter series by status")}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-fg">{titleKo}</span>
-        <span className="font-mono tabular-nums text-fg-2">
-          안정 {readyPct}% · 진행·검수 {reviewPct}% · 주의 {riskPct}%
-        </span>
+      <div className="series-filters__choices">
+        {categories.map(({ id, name, icon: Icon, count }) => (
+          <button key={id} type="button" aria-pressed={filter === id} data-health={id} onClick={() => onSelect(id)}>
+            <Icon size={17} aria-hidden="true" />
+            <span>{name}</span>
+            <strong>{count}</strong>
+          </button>
+        ))}
       </div>
-      <svg
-        viewBox="0 0 360 16"
-        className="h-3.5 w-full overflow-hidden rounded-full"
-        role="img"
-        aria-label={`${titleKo}: 안정 ${readyPct}%, 진행·검수 ${reviewPct}%, 주의 ${riskPct}%`}
-      >
-        <rect x="0" y="0" width={Math.round((readyPct / 100) * 360)} height="16" fill="var(--color-good)" />
-        <rect
-          x={Math.round((readyPct / 100) * 360)}
-          y="0"
-          width={Math.round((reviewPct / 100) * 360)}
-          height="16"
-          fill="var(--color-accent)"
-        />
-        <rect
-          x={Math.round(((readyPct + reviewPct) / 100) * 360)}
-          y="0"
-          width={Math.max(0, 360 - Math.round(((readyPct + reviewPct) / 100) * 360))}
-          height="16"
-          fill="var(--color-warn)"
-        />
-      </svg>
+      {total > 0 ? (
+        <div className="series-filters__bar" aria-hidden="true">
+          <span data-health="risk" style={{ flexGrow: attention }} />
+          <span data-health="healthy" style={{ flexGrow: rest }} />
+        </div>
+      ) : null}
     </div>
   );
 }

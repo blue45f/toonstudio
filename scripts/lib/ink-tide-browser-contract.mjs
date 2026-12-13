@@ -4,11 +4,13 @@ import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
+// 이 변경안의 공개 예시와 브라우저에서 만든 로컬 원고만 화면 검토에 사용한다.
 async function reviewSample(page, label, png) {
-  if (process.env.GITHUB_HEAD_REF !== "codex/serial-workflow-review" || process.env.GITHUB_EVENT_NAME !== "pull_request" || process.env.GITHUB_ACTIONS !== "true") return;
-  if (!/^(?:(?:cover|series|desk|about|panel|story|finish)-(?:1440|375))$/u.test(label)) return;
+  if (process.env.GITHUB_HEAD_REF !== "codex/episode-studio-identity" || process.env.GITHUB_EVENT_NAME !== "pull_request" || process.env.GITHUB_ACTIONS !== "true") return;
+  if (!/^(?:(?:cover|series|desk|about|strip|panel|story|finish)-(?:1440|375))$/u.test(label)) return;
+  if (process.env.GITHUB_REPOSITORY !== "blue45f/toonstudio") return;
   const url = new URL(page.url());
-  if (url.origin !== "http://127.0.0.1:5281" || !["/", "/about", "/home", "/production"].includes(url.pathname)) return;
+  if (url.search || url.hash || url.origin !== "http://127.0.0.1:5281" || !["/", "/about", "/about/studio", "/home", "/production"].includes(url.pathname)) return;
   if (!await page.evaluate(() => {
     const guest = JSON.parse(localStorage.getItem("toonstudio-guest-session-v1") ?? "null");
     return guest?.id === "guest_folio" && !document.querySelector("input[type=password], [data-account-id]");
@@ -299,6 +301,26 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       }
       await measure(page, week, output, `about-${width}`, "button");
     });
+    await check(`작업실 소개 여섯 컷에서 원고와 팀 일정으로 이동 ${width}`, async () => {
+      const strip = await open("/about/studio", ".studio-strip");
+      const links = strip.locator("a.studio-strip__link");
+      await expect(links).toHaveCount(6);
+      const destinations = [
+        "/story-lab", "/create?intent=my-story", "/studio",
+        "/production/projects/sample-project/review", "/studio/publish", "/production",
+      ];
+      for (const [index, destination] of destinations.entries()) {
+        const link = links.nth(index);
+        await expect(link).toHaveAttribute("href", destination);
+        await link.focus();
+        await expect(link).toBeFocused();
+        await expect(link.locator(".studio-strip__art svg")).toBeVisible();
+      }
+      await measure(page, strip, output, `strip-${width}`, ".studio-strip__link");
+      await links.last().press("Enter");
+      await expect(page).toHaveURL(origin + "/production");
+      await expect(page.locator(".production-front-intro .series-week")).toBeVisible({ timeout: 30000 });
+    });
     await check(`제작 안내에서 검수·내보내기와 연재 관리를 따로 열기 ${width}`, async () => {
       await open("/about/workflow?stage=save", "#workflow-stage-title-save");
       await expect(page.locator('#workflow-stage-6 a[href="/studio/publish"]')).toBeVisible();
@@ -467,6 +489,11 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await expect(map.locator("figcaption b")).toHaveText(/\d+ × \d+ px/u);
       await expect(map.locator("button[aria-pressed=true]")).toHaveCount(1);
       await map.screenshot({ scale: "css", path: `${output}/folio-page-map-${width}.png`, animations: "disabled" });
+      const afterExport = panel.getByTestId("studio-export-next-episode");
+      await measure(page, afterExport, output, `next-episode-${width}`, "a");
+      const nextLinks = afterExport.locator("a");
+      await expect(nextLinks.nth(0)).toHaveAttribute("href", projectPath + "/story?view=episodes");
+      await expect(nextLinks.nth(1)).toHaveAttribute("href", "/production");
     });
     await check(`정적 자원과 화면 예외 ${width}`, async () => assert.deepEqual(errors, []));
   } finally {
