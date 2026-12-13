@@ -5,6 +5,7 @@ import {
   createMarketplaceReviewPhotoIntent, deleteMarketplaceReviewPhotoDraft,
   getMarketplacePhotoReviewPage, uploadMarketplaceReviewPhoto,
 } from "./creator-marketplace-review-photo-client";
+import { CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE } from "@/shared/lib/creator-marketplace-review-curation-contract";
 import { CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE, type CreatorMarketplacePhotoReviewPage } from "@/shared/lib/creator-marketplace-review-photo-contract";
 import { CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE } from "@/shared/lib/creator-marketplace-social-contract";
 
@@ -66,10 +67,15 @@ describe("리뷰 사진 HTTP 계약", () => {
     await expect(deleteMarketplaceReviewPhotoDraft(photoResourceId, photoAttachmentId)).rejects.toThrow();
   });
 
-  it("포토 페이지를 서버 커서로 요청하면서 구매 인증 표현도 유지한다", async () => {
-    const page = await getMarketplacePhotoReviewPage(photoResourceId, "server-cursor");
+  it("포토 페이지에서 후기 배치·사진·구매 인증을 요청하고 서버 커서와 취소 신호를 유지한다", async () => {
+    const signal = new AbortController().signal;
+    const page = await getMarketplacePhotoReviewPage(photoResourceId, "server-cursor", signal);
     expect(page.resourceId).toBe(photoResourceId);
-    expect(mocks.get).toHaveBeenCalledWith(`/creator/marketplace/resources/${photoResourceId}/photo-reviews`, expect.objectContaining({ params: { cursor: "server-cursor", limit: 12 }, headers: { Accept: `${CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json` } }));
+    expect(mocks.get).toHaveBeenCalledExactlyOnceWith(`/creator/marketplace/resources/${photoResourceId}/photo-reviews`, {
+      signal,
+      params: { cursor: "server-cursor", limit: 12 },
+      headers: { Accept: `${CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json` },
+    });
     mocks.get.mockResolvedValue(photoReviewPageFixture({ resourceId: reviewPhotoTestId(2) }));
     await expect(getMarketplacePhotoReviewPage(photoResourceId)).rejects.toThrow();
   });
