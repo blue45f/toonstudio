@@ -1,5 +1,8 @@
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -16,12 +19,16 @@ import {
   withInlineScriptHashes,
 } from "./cloudflare-static-rules.mjs";
 
+function scriptHash(source) {
+  return `'sha256-${createHash("sha256").update(source).digest("base64")}'`;
+}
+
 /** apps/web/index.html JSON-LD 블록의 인라인 해시 (생성기와 같은 방식으로 계산). */
 function jsonLdHash() {
   const html = readFileSync("apps/web/index.html", "utf8");
   const block = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/u);
   if (!block) throw new Error("apps/web/index.html JSON-LD data block is missing");
-  return `'sha256-${createHash("sha256").update(block[1]).digest("base64")}'`;
+  return scriptHash(block[1]);
 }
 
 describe("Cloudflare static response rules", () => {
@@ -73,16 +80,25 @@ describe("Cloudflare static response rules", () => {
     expect(output).toContain(`"X-Test": "kept"`);
   });
 
-  it("keeps only the app JSON-LD inline hash in the global script-src", () => {
+  it("전역 script-src에 JSON-LD와 /studio 프리렌더 해시만 한 번씩 허용한다", () => {
     const policy = JSON.parse(readFileSync("config/http-response-headers.json", "utf8"));
     const injected = withInlineScriptHashes(policy);
+    expect(injected).toEqual(policy);
     const csp = injected.headers
       .find((rule) => rule.source === "/(.*)").headers
       .find((header) => header.key === "Content-Security-Policy").value;
     expect(csp).toContain(`script-src 'self'`);
     expect(csp).toContain(jsonLdHash());
     expect(csp).not.toContain("'unsafe-eval'");
-    // 낡은 인라인 해시는 갈아끼우고 앱 JSON-LD 해시는 살린다.
+    const scriptSrc = csp.split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith("script-src "));
+    const prerender = buildSpeculationRulesJson(STUDIO_PRERENDER_URLS);
+    const prerenderHash = scriptHash(prerender);
+    expect(scriptSrc.split(/\s+/u).filter((token) => token.startsWith("'sha")).sort())
+      .toEqual([jsonLdHash(), prerenderHash].sort());
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    // 낡은 해시를 제거해도 새 해시를 자동으로 승인하지 않는다.
     const stale = withInlineScriptHashes({
       headers: [{
         source: "/(.*)",
@@ -96,6 +112,51 @@ describe("Cloudflare static response rules", () => {
     expect(staleCsp).not.toContain("'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='");
     // 주입은 하지 않는다 — 낡은 해시만 걷어내므로 남은 sha256 토큰이 없어야 한다.
     expect(staleCsp).not.toContain("'sha256-");
+  });
+
+  it.each([
+    ["이전 JSON-LD", (ld, rule) => [ld, rule], true],
+    ["프리렌더 누락", (ld) => [ld], false],
+    ["해시 중복", (ld, rule) => [ld, rule, ld], false],
+    ["미승인 해시 추가", (ld, rule) => [ld, rule, "'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='"], false],
+  ])("두 출력이 일치해도 원본 오류를 감지한다 (%s)", (_name, tokens, changedHtml) => {
+    const root = mkdtempSync(join(tmpdir(), "toonstudio-csp-"));
+    try {
+      for (const dir of ["apps/web/public", "config", "deploy/cloudflare-static/src"]) {
+        mkdirSync(join(root, dir), { recursive: true });
+      }
+      const html = readFileSync("apps/web/index.html", "utf8");
+      const tag = '<script type="application/ld+json">';
+      writeFileSync(join(root, "apps/web/index.html"), changedHtml ? html.replace(tag, tag + " ") : html);
+      const rule = scriptHash(STUDIO_SPECULATION_RULES_JSON);
+      const value = `default-src 'self'; script-src 'self' ${tokens(jsonLdHash(), rule).join(" ")}`;
+      const header = { key: "Content-Security-Policy", value };
+      const policy = { version: 1, headers: [{ source: "/(.*)", headers: [header] }] };
+      writeFileSync(join(root, "config/http-response-headers.json"), JSON.stringify(policy));
+      // 이전 생성기가 낡은 해시를 거른 뒤 양쪽에 똑같이 기록했던 상태를 재현한다.
+      const filtered = withInlineScriptHashes(policy, root);
+      const headers = join(root, "apps/web/public/_headers");
+      const worker = join(root, "deploy/cloudflare-static/src/index.ts");
+      writeFileSync(headers, renderCloudflareHeaders(filtered));
+      writeFileSync(worker, renderCloudflareWorkerSecurityPolicy('"Content-Security-Policy": "",', filtered));
+      expect(verifyCloudflareStaticRules(root)).toEqual([
+        expect.stringContaining("config/http-response-headers.json"),
+      ]);
+
+      // 쓰기 모드에서도 오류를 먼저 보고하고 기존 파일은 보존한다.
+      writeFileSync(headers, "static");
+      writeFileSync(worker, '"Content-Security-Policy": "edge",');
+      const run = spawnSync(process.execPath, [resolve("scripts/cloudflare-static-rules.mjs")], {
+        cwd: root,
+        encoding: "utf8",
+      });
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain("script-src");
+      expect(readFileSync(headers, "utf8")).toBe("static");
+      expect(readFileSync(worker, "utf8")).toBe('"Content-Security-Policy": "edge",');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("keeps static and edge response policy artifacts synchronized", () => {
@@ -122,7 +183,7 @@ describe("Cloudflare static response rules", () => {
   it("allows the injected /studio prerender rule by its hash in every generated policy", () => {
     // 앱이 넣는 규칙 문자열과 생성기의 문자열이 한 글자라도 다르면 CSP 해시가 맞지 않아 규칙이 조용히 막힌다.
     expect(STUDIO_SPECULATION_RULES_JSON).toBe(buildSpeculationRulesJson(STUDIO_PRERENDER_URLS));
-    const hash = `'sha256-${createHash("sha256").update(STUDIO_SPECULATION_RULES_JSON).digest("base64")}'`;
+    const hash = scriptHash(STUDIO_SPECULATION_RULES_JSON);
     const policy = withInlineScriptHashes(JSON.parse(readFileSync("config/http-response-headers.json", "utf8")));
     const rendered = renderCloudflareHeaders(policy);
     expect(rendered).toContain(hash);

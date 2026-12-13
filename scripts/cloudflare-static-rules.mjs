@@ -82,11 +82,8 @@ export const STUDIO_SPECULATION_RULES_JSON = JSON.stringify({
   prerender: [{ source: "list", urls: ["/studio"], eagerness: "moderate" }],
 });
 
-// 전역 script-src의 인라인 해시를 apps/web JSON-LD 해시와 /studio 프리렌더 규칙 해시로 정규화한다.
-// _headers는 경로별 제외가 안 돼 모든 문서에 전역 정책이 함께 강제되므로,
-// 인라인 허용은 해시로만 푼다. 3D 무대(Godot) 임베드가 제거되면서 무대
-// 부트스트랩 해시는 더 이상 주입하지 않고, 낡은 해시는 갈아끼운다.
-export function withInlineScriptHashes(responsePolicy, root = process.cwd()) {
+// 낡은 해시를 제거하기 전에 원본을 검사한다. 필수 해시가 빠져도 두 출력은 서로 일치할 수 있다.
+function inspectInlineScriptHashes(responsePolicy, root) {
   const ldJson = readFileSync(resolve(root, "apps/web/index.html"), "utf8")
     .match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/u);
   if (!ldJson) {
@@ -100,19 +97,30 @@ export function withInlineScriptHashes(responsePolicy, root = process.cwd()) {
     throw new Error(`${RESPONSE_POLICY_PATH} must define ${CONTENT_SECURITY_POLICY_KEY} for /(.*)`);
   }
   const directives = csp.value.split(";").map((directive) => directive.trim());
-  const scriptSrc = directives.find(
-    (directive) => directive === "script-src" || directive.startsWith("script-src "),
-  );
-  if (!scriptSrc) {
-    throw new Error(`${RESPONSE_POLICY_PATH} must define a script-src directive for /(.*)`);
+  const sources = directives.filter((directive) => /^script-src(?:\s|$)/iu.test(directive));
+  if (sources.length !== 1) {
+    throw new Error(`${RESPONSE_POLICY_PATH}의 /(.*)에 script-src 지시문을 하나만 지정하세요.`);
   }
-  const tokens = scriptSrc.split(/\s+/).filter(
-    (token, index) => index === 0 || !token.startsWith("'sha256-") || keep.has(token),
-  );
+  const [scriptSrc] = sources;
+  const original = scriptSrc.split(/\s+/u);
+  const hashes = original.filter((token) => /^'sha(?:256|384|512)-/iu.test(token));
+  const issues = [];
+  if (hashes.length !== keep.size || [...keep].some((hash) => !hashes.includes(hash))) {
+    issues.push(
+      `${RESPONSE_POLICY_PATH}의 script-src에 JSON-LD와 /studio 프리렌더 해시를 각각 한 번만 지정하세요. `
+      + `필요한 해시: ${[...keep].join(" ")}. 검토 후 pnpm run generate:cloudflare-static-rules를 실행하세요.`,
+    );
+  }
+  const tokens = original.filter((token) => !hashes.includes(token) || keep.has(token));
   csp.value = directives
     .map((directive) => directive === scriptSrc ? tokens.join(" ") : directive)
     .join("; ");
-  return policy;
+  return { policy, issues };
+}
+
+// 기존 호출자는 허용되지 않은 해시만 제거한다. 새 해시는 자동으로 승인하지 않는다.
+export function withInlineScriptHashes(responsePolicy, root = process.cwd()) {
+  return inspectInlineScriptHashes(responsePolicy, root).policy;
 }
 
 export function renderCloudflareWorkerSecurityPolicy(source, responsePolicy) {
@@ -142,12 +150,11 @@ export function loadResponseHeaderPolicy(root = process.cwd()) {
 }
 
 export function verifyCloudflareStaticRules(root = process.cwd()) {
-  const policy = withInlineScriptHashes(loadResponseHeaderPolicy(root), root);
+  const { policy, issues } = inspectInlineScriptHashes(loadResponseHeaderPolicy(root), root);
   const expectedHeaders = renderCloudflareHeaders(policy);
   const actualHeaders = readFileSync(resolve(root, CLOUDFLARE_HEADERS_PATH), "utf8");
   const workerSource = readFileSync(resolve(root, CLOUDFLARE_WORKER_PATH), "utf8");
   const expectedWorkerSource = renderCloudflareWorkerSecurityPolicy(workerSource, policy);
-  const issues = [];
   if (actualHeaders !== expectedHeaders) {
     issues.push(
       `${CLOUDFLARE_HEADERS_PATH} is stale; run pnpm run generate:cloudflare-static-rules`,
@@ -168,8 +175,6 @@ if (invoked) {
   const root = process.cwd();
   const headersTarget = resolve(root, CLOUDFLARE_HEADERS_PATH);
   const workerTarget = resolve(root, CLOUDFLARE_WORKER_PATH);
-  const policy = withInlineScriptHashes(loadResponseHeaderPolicy(root), root);
-  const renderedHeaders = renderCloudflareHeaders(policy);
   if (process.argv.includes("--check")) {
     const issues = verifyCloudflareStaticRules(root);
     if (issues.length > 0) {
@@ -178,12 +183,15 @@ if (invoked) {
     }
     console.log("Cloudflare headers and edge worker match the provider-neutral response policy");
   } else {
-    writeFileSync(headersTarget, renderedHeaders);
+    const { policy, issues } = inspectInlineScriptHashes(loadResponseHeaderPolicy(root), root);
+    if (issues.length > 0) {
+      for (const issue of issues) console.error(issue);
+      process.exit(1);
+    }
     const workerSource = readFileSync(workerTarget, "utf8");
-    writeFileSync(
-      workerTarget,
-      renderCloudflareWorkerSecurityPolicy(workerSource, policy),
-    );
+    const renderedWorker = renderCloudflareWorkerSecurityPolicy(workerSource, policy);
+    writeFileSync(headersTarget, renderCloudflareHeaders(policy));
+    writeFileSync(workerTarget, renderedWorker);
     console.log(`wrote ${headersTarget}`);
     console.log(`updated ${workerTarget}`);
   }
