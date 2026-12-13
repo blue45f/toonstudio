@@ -152,7 +152,10 @@ describe("CharacterColorControl", () => {
     render(<CharacterColorControl label="헤어 기본색" value="#1f1a1c" onCommit={onCommit} allowClear />);
 
     const hex = screen.getByLabelText("헤어 기본색 HEX 값");
+    expect(screen.getByLabelText("헤어 기본색 선택")).toBeTruthy();
     fireEvent.change(hex, { target: { value: "a16207" } });
+    expect(screen.getByRole("button", { name: "헤어 기본색 적용" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "헤어 기본색 변경 취소" })).toBeTruthy();
     fireEvent.keyDown(hex, { key: "Enter" });
 
     expect(onCommit).toHaveBeenCalledWith("#a16207");

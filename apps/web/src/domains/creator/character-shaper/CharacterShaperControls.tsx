@@ -342,6 +342,7 @@ export function CharacterColorControl({
 }: CharacterColorControlProps) {
   const generatedId = useId();
   const pickerId = `${generatedId}-color`;
+  const colorName = label.endsWith("색") ? label : `${label} 색`;
   const hexId = `${generatedId}-hex`;
   const errorId = `${generatedId}-error`;
   const [draft, setDraft] = useState<string | null>(null);
@@ -442,7 +443,7 @@ export function CharacterColorControl({
       {hint ? <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{hint}</p> : null}
       <div className="mt-1.5 flex items-center gap-1.5">
         <input id={pickerId} type="color" value={previewColor ?? current ?? "#8a6257"} disabled={disabled}
-          aria-label={`${label} 색 선택`} className={cn("size-11 shrink-0 cursor-pointer rounded-lg border border-line bg-panel p-1 disabled:cursor-not-allowed disabled:opacity-45", STUDIO_FOCUS_RING)}
+          aria-label={`${colorName} 선택`} className={cn("size-11 shrink-0 cursor-pointer rounded-lg border border-line bg-panel p-1 disabled:cursor-not-allowed disabled:opacity-45", STUDIO_FOCUS_RING)}
           onChange={(event) => preview(event.currentTarget.value)} onKeyDown={onInputKeyDown} />
         <input id={hexId} type="text" value={draft ?? (current?.toUpperCase() ?? "")} disabled={disabled}
           maxLength={7} placeholder="#RRGGBB" autoComplete="off" autoCapitalize="characters" spellCheck={false}
@@ -458,8 +459,8 @@ export function CharacterColorControl({
       {draft !== null ? (
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           <span className="min-w-0 flex-1 text-xs text-fg-3 [word-break:keep-all]">색을 확인한 뒤 적용하세요.</span>
-          <button type="button" disabled={disabled} aria-label={`${label} 색 적용`} onClick={commitDraft} className={ACTION_BUTTON}><Check size={14} aria-hidden /></button>
-          <button type="button" aria-label={`${label} 색 변경 취소`} onClick={cancel} className={ACTION_BUTTON}><X size={14} aria-hidden /></button>
+          <button type="button" disabled={disabled} aria-label={`${colorName} 적용`} onClick={commitDraft} className={ACTION_BUTTON}><Check size={14} aria-hidden /></button>
+          <button type="button" aria-label={`${colorName} 변경 취소`} onClick={cancel} className={ACTION_BUTTON}><X size={14} aria-hidden /></button>
         </div>
       ) : null}
       {error ? <p id={errorId} role="status" className="mt-1 text-xs text-warn [word-break:keep-all]">{error}</p> : null}
