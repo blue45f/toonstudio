@@ -52,7 +52,23 @@ export function HeaderPrimaryNavigationEntry({
     if (!open || !focusFirstOnOpenRef.current) return;
     focusFirstOnOpenRef.current = false;
     const trigger = triggerRef.current;
-    if (trigger?.ownerDocument.activeElement === trigger) firstLinkRef.current?.focus({ preventScroll: true });
+    const first = firstLinkRef.current;
+    const ownerWindow = trigger?.ownerDocument.defaultView;
+    if (!trigger || !first || !ownerWindow) return;
+
+    // Some browsers keep the newly opened panel hidden until its transition starts.
+    // Stop retrying if the user tabs away, closes the menu, or leaves the page.
+    const deadline = ownerWindow.performance.now() + 500;
+    let frame = 0;
+    const focusOnceVisible = () => {
+      if (!first.isConnected || trigger.ownerDocument.activeElement !== trigger) return;
+      first.focus({ preventScroll: true });
+      if (trigger.ownerDocument.activeElement === trigger && ownerWindow.performance.now() < deadline) {
+        frame = ownerWindow.requestAnimationFrame(focusOnceVisible);
+      }
+    };
+    focusOnceVisible();
+    return () => ownerWindow.cancelAnimationFrame(frame);
   }, [open]);
 
   function closeFromKeyboard(event: KeyboardEvent<HTMLAnchorElement>) {
