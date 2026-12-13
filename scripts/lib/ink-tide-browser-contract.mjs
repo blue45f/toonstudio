@@ -4,36 +4,6 @@ import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
-// 이 변경안의 공개 예시와 브라우저에서 만든 로컬 원고만 화면 검토에 사용한다.
-async function reviewSample(page, label, png) {
-  if (process.env.GITHUB_HEAD_REF !== "codex/episode-studio-identity" || process.env.GITHUB_EVENT_NAME !== "pull_request" || process.env.GITHUB_ACTIONS !== "true") return;
-  if (!/^(?:(?:cover|series|desk|about|strip|panel|story|finish)-(?:1440|375))$/u.test(label)) return;
-  if (process.env.GITHUB_REPOSITORY !== "blue45f/toonstudio") return;
-  const url = new URL(page.url());
-  if (url.search || url.hash || url.origin !== "http://127.0.0.1:5281" || !["/", "/about", "/about/studio", "/home", "/production"].includes(url.pathname)) return;
-  if (!await page.evaluate(() => {
-    const guest = JSON.parse(localStorage.getItem("toonstudio-guest-session-v1") ?? "null");
-    return guest?.id === "guest_folio" && !document.querySelector("input[type=password], [data-account-id]");
-  })) return;
-  const image = await page.evaluate(async (encoded) => {
-    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 860 / bitmap.width, 1100 / bitmap.height);
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    const context = canvas.getContext("2d");
-    context.imageSmoothingQuality = "high";
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    return canvas.toDataURL("image/webp", .82);
-  }, png.toString("base64"));
-  if (image.length > 120000) return;
-  console.log(`::group::로컬 예시 화면 ${label}`);
-  for (let i = 0; i < image.length; i += 3072) console.log(`SAMPLE ${label} ${image.slice(i, i + 3072)}`);
-  console.log("::endgroup::");
-}
-
 /** 합성 방문자와 로컬 빌드에서만 실행한다. 외부 링크와 생성 도구는 작동시키지 않는다. */
 async function measure(page, section, output, label, controls) {
   await expect(section).toBeVisible({ timeout: 25000 });
@@ -75,8 +45,7 @@ async function measure(page, section, output, label, controls) {
     });
     return { width: innerWidth, height: innerHeight, viewport, overflow: Math.max(0, document.documentElement.scrollWidth - viewport), actions };
   }, controls);
-  const shot = await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
-  await reviewSample(page, label, shot);
+  await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
   await writeFile(`${output}/folio-${label}.json`, JSON.stringify(report, null, 2));
   console.log(`UI ${label} ${JSON.stringify(report)}`);
   assert.equal(report.overflow, 0, label + " 가로 넘침");
