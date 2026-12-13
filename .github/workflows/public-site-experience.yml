@@ -32,6 +32,14 @@ on:
       - 'apps/web/src/domains/marketing/public/workflow-stages.ts'
       - 'apps/web/src/domains/marketing/home-scene-reel/**'
       - 'apps/web/src/domains/creator/production-hub/SeriesWeekPreview.tsx'
+      - 'apps/web/src/domains/creator/production-hub/ProductionEpisode*'
+      - 'apps/web/src/domains/creator/production-hub/*SampleJourneyGuide*'
+      - 'apps/web/src/domains/creator/production-hub/SampleEpisodeBrief.tsx'
+      - 'apps/web/src/domains/creator/production-hub/EpisodeReviewHandoff.tsx'
+      - 'apps/web/src/domains/creator/production-hub/production-episode-qc*'
+      - 'apps/web/src/domains/creator/production-hub/production-publish-qc-link*'
+      - 'apps/web/src/domains/creator/production-hub/production-sample-journey.ts'
+      - 'apps/web/src/domains/creator/studio-router/routes/StudioPublishRoute.tsx'
       - 'apps/web/src/domains/creator/workspace/WorkspaceWorkLinks.tsx'
       - 'scripts/public-site-observation-policy*'
       - 'apps/web/src/shared/components/public-site-*'
@@ -247,6 +255,11 @@ jobs:
             apps/web/src/domains/creator/production-hub/ProductionHubPage.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionCreateProjectDialog.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionEpisodeRoomPage.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionSampleJourneyGuide.test.tsx \
+            apps/web/src/domains/creator/publishing/StudioFileExportChoice.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionEpisodeQcChecklist.test.tsx \
+            apps/web/src/domains/creator/production-hub/production-episode-qc.test.ts \
+            apps/web/src/domains/creator/production-hub/production-publish-qc-link.test.ts \
             apps/web/src/domains/creator/production-hub/ProductionEpisodeRoomPage.export.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionPortfolioLanding.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionLandingPage.export.test.tsx \
