@@ -301,6 +301,32 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
       "meshy-prop-iced-coffee-cup",
     ],
   }),
+  Object.freeze({
+    id: "korean-pocha-night",
+    labelKo: "심야 포장마차 골목",
+    labelEn: "Late-Night Pocha Alley",
+    badgeKo: "편의점 + 포차 테이블·자판기·랜턴",
+    badgeEn: "Store + Pocha Table/Vending/Lantern",
+    assetIds: [
+      "tripo-stage-convenience-store",
+      "meshy-prop-korean-pocha-table",
+      "meshy-prop-street-vending-machine",
+      "meshy-prop-fantasy-lantern",
+    ],
+  }),
+  Object.freeze({
+    id: "hanok-murim-pavilion",
+    labelKo: "한옥 무협 정자 다실",
+    labelEn: "Hanok Murim Pavilion",
+    badgeKo: "안뜰 + 자개 찻상·비급 두루마리·카타나",
+    badgeEn: "Courtyard + Tea Table/Scroll/Katana",
+    assetIds: [
+      "tripo-stage-rofan-courtyard",
+      "meshy-prop-hanok-tea-tray",
+      "meshy-prop-murim-jade-scroll",
+      "meshy-prop-katana-sheathed",
+    ],
+  }),
 ]);
 
 /** 장르 스타터 번들 클릭 시 아직 배치되지 않은 검증 에셋만 추려 중복 없는 스폰 계획을 반환한다. */

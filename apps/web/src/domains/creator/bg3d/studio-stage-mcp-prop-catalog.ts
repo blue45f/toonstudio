@@ -1,10 +1,11 @@
 /**
- * 통합 3D 스테이지용 Meshy AI MCP 검증 웹툰 소품 24종 정적 카탈로그 및 장착 소켓 규격.
+ * 통합 3D 스테이지용 Meshy AI MCP 검증 웹툰 소품 27종 정적 카탈로그 및 장착 소켓 규격.
  *
  * 모든 에셋은 Blender 5.3 형상·바닥(Y=0) 무결성 점검 및 Meshopt + WebP 압축,
  * GLBForge(mobile-hero / desktop-hero 100점) 검증을 통과했다.
  */
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { STUDIO_STAGE_MESHY_KOREAN_PROP_EXTRAS } from "./studio-stage-mcp-prop-catalog-extra";
 
 export type StudioStagePropSocketSlot =
   | "rightHand"
@@ -685,4 +686,5 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
       gripPitchDeg: 22,
     }),
   }),
+  ...STUDIO_STAGE_MESHY_KOREAN_PROP_EXTRAS,
 ]);
