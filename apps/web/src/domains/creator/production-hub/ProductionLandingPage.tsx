@@ -24,6 +24,8 @@ import {
 } from "./production-landing-csv";
 import { formatProductionDay } from "./production-format";
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
+import { SeriesWeekPreview } from "./SeriesWeekPreview";
+import { SeriesWorkRow } from "./SeriesWorkRow";
 import { ProductionLandingOverview } from "./ProductionLandingOverview";
 import { ProductionPortfolioVisualBar } from "./ProductionPortfolioVisualBar";
 import { ProductionCreateProjectEntry } from "./ProductionCreateProjectEntry";
@@ -85,7 +87,7 @@ const FLOW_STEPS: readonly FlowStep[] = [
     id: "board",
     domain: "3d",
     icon: Kanban,
-    title: { ko: "공정 정리", en: "Organize production" },
+    title: { ko: "마감 정하기", en: "Set deadlines" },
     copy: { ko: "담당과 마감을 정하고 진행 상태를 확인하세요.", en: "Set owners and deadlines, then follow progress." },
     href: `${SAMPLE_BASE}/production?boardLayout=process`,
   },
@@ -93,7 +95,7 @@ const FLOW_STEPS: readonly FlowStep[] = [
     id: "room",
     domain: "draw",
     icon: MessageSquareMore,
-    title: { ko: "원고 피드백", en: "Give manuscript feedback" },
+    title: { ko: "수정 요청하기", en: "Request changes" },
     copy: { ko: "원고 위에 수정할 곳을 표시하세요.", en: "Mark the places that need changes on the page." },
     href: `${SAMPLE_BASE}/episodes/episode-12`,
   },
@@ -101,7 +103,7 @@ const FLOW_STEPS: readonly FlowStep[] = [
     id: "approve",
     domain: "market",
     icon: BadgeCheck,
-    title: { ko: "검수·승인", en: "Review and approve" },
+    title: { ko: "검수하고 승인하기", en: "Review and approve" },
     copy: { ko: "수정 요청과 승인 상태를 확인하세요.", en: "Check requested changes and approvals." },
     href: `${SAMPLE_BASE}/review`,
   },
@@ -287,8 +289,8 @@ function PortfolioSection({
     <section className="creator-workflow-panel mt-8 rounded-2xl border border-line bg-card p-4 sm:p-5" aria-labelledby="production-portfolio-title">
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="production-portfolio-title" className="text-base font-semibold text-fg">{bt("내 제작 포트폴리오", "My production portfolio")}</h2>
-          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-2">{bt("작품마다 다음 연재, 막힌 작업, 검수 대기, 담당 없는 작업을 같은 기준으로 비교해요. 위험한 작품이 먼저 보여요.", "Compare upcoming releases, blocked work, pending reviews and unassigned tasks across projects. Riskier projects come first.")}</p>
+          <h2 id="production-portfolio-title" className="text-base font-semibold text-fg">{bt("내 작품과 일정", "My series and schedules")}</h2>
+          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-2">{bt("가까운 공개일과 먼저 확인할 일을 모았어요.", "See upcoming releases and what needs your attention.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => void handleCopyPortfolioUrl()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
@@ -316,17 +318,17 @@ function PortfolioSection({
         </div>
       ) : projects.length > 0 ? (
         <div className="space-y-5">
+          <ProductionLandingOverview projects={projects} inboxItems={inboxItems} />
           <ProductionPortfolioVisualBar
             totalCount={projects.length}
             blockedOrRiskCount={projects.filter((project) => project.healthScore < 64).length}
             reviewOrActiveCount={projects.filter((project) => project.healthScore >= 64).length}
-            titleKo={bt("작품 포트폴리오 건강도 분포", "Portfolio Health Balance")}
+            titleKo={bt("작품별 진행 상태", "Project status")}
           />
-          <ProductionLandingOverview projects={projects} inboxItems={inboxItems} />
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-xs tabular-nums text-fg-2">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <span className="inline-flex items-center gap-1.5">
-                <span>{bt("위험 작품", "At risk")}</span>
+                <span>{bt("확인할 작품", "Needs attention")}</span>
                 <ProductionPill tone={projects.some((project) => project.healthScore < 64) ? "danger" : "success"}>
                   {bt(`${projects.filter((project) => project.healthScore < 64).length}개`, String(projects.filter((project) => project.healthScore < 64).length))}
                 </ProductionPill>
@@ -342,8 +344,8 @@ function PortfolioSection({
               {(
                 [
                   { id: "all" as const, ko: "전체 작품", en: "All projects" },
-                  { id: "risk" as const, ko: "위험 집중", en: "At risk" },
-                  { id: "healthy" as const, ko: "안정 진행", en: "On track" },
+                  { id: "risk" as const, ko: "확인 필요", en: "Needs attention" },
+                  { id: "healthy" as const, ko: "순조로움", en: "On track" },
                 ]
               ).map((item) => (
                 <button
@@ -363,13 +365,21 @@ function PortfolioSection({
               ))}
             </div>
           </div>
+          <div className="production-series-list">
+            {visibleProjects.map((project) => <SeriesWorkRow project={project} key={project.projectId} />)}
+            {visibleProjects.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line p-4 text-xs text-fg-2 md:col-span-2 xl:col-span-3">
+                {bt("이 조건에 맞는 작품이 없어요.", "No series match this filter.")}
+              </p>
+            ) : null}
+          </div>
           <div className="border-t border-line pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-fg">{bt("내 통합 작업함", "My inbox")}</h3>
-                <p className="mt-1 text-xs text-fg-2">{bt("모든 작품의 오늘 제출, 진행 중, 검수, 입력 대기 업무를 급한 순서로 모았어요.", "Due-today, in-progress, review and waiting work from every project, by priority.")}</p>
+                <h3 className="text-sm font-semibold text-fg">{bt("내가 맡은 일", "My tasks")}</h3>
+                <p className="mt-1 text-xs text-fg-2">{bt("마감이 급한 일부터 보여요.", "Urgent tasks come first.")}</p>
               </div>
-              <ProductionPill tone="accent" className="tabular-nums">{bt(`조치 ${inboxItems.length}건`, `${inboxItems.length} items`)}</ProductionPill>
+              <ProductionPill tone="accent" className="tabular-nums">{bt(`전체 ${inboxItems.length}건`, `${inboxItems.length} items`)}</ProductionPill>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
               {inboxItems.slice(0, 8).map((item) => {
@@ -382,7 +392,7 @@ function PortfolioSection({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <ProductionPill tone={bucket.tone}>{bt(bucket.label.ko, bucket.label.en)}</ProductionPill>
-                      <span className="text-xs tabular-nums text-fg-3">{formatProductionDay(item.dueAt, bt("미정", "No date"))}</span>
+                      <span className="text-xs tabular-nums text-fg-3">{formatProductionDay(item.dueAt, bt("미정", "No date"), bt("ko-KR", "en-US"))}</span>
                     </div>
                     <p className="mt-2 line-clamp-2 text-xs font-semibold leading-5 text-fg">{item.taskTitle}</p>
                     <p className="mt-1 truncate text-xs tabular-nums text-fg-3">{item.projectTitle} · {(() => { const processLabel = PRODUCTION_PROCESS_LABELS[canonicalProductionProcessKey(item.processKey)]; return processLabel ? bt(processLabel.ko, processLabel.en) : item.processKey; })()} · {item.estimateHours === null ? bt("예상 시간 미입력", "No estimate") : `${item.estimateHours}h`}</p>
@@ -422,37 +432,6 @@ function PortfolioSection({
             />
             <p className="mt-3 text-xs leading-5 text-fg-3">{bt("읽음 표시는 이 기기에 저장돼요.", "Read marks are stored on this device.")}</p>
           </div>
-          <div className="grid gap-3 border-t border-line pt-4 md:grid-cols-2 xl:grid-cols-3">
-            {visibleProjects.map((project) => {
-              const healthTone: ProductionTone = project.healthScore >= 82 ? "success" : project.healthScore >= 64 ? "warning" : "danger";
-              return (
-                <Link
-                  key={project.projectId}
-                  to={`/production/projects/${encodeURIComponent(project.projectId)}/overview`}
-                  className="group rounded-2xl bg-panel p-4 outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 truncate text-base font-semibold text-fg">{project.title}</p>
-                    <ProductionPill tone={healthTone} className="tabular-nums">{bt(`건강 점수 ${project.healthScore}`, `Health score ${project.healthScore}`)}</ProductionPill>
-                  </div>
-                  <div className="mt-3 grid grid-cols-3 divide-x divide-line border-t border-line pt-3 text-center text-xs tabular-nums">
-                    <div className="px-2"><p className="text-fg-3">{bt("진행 회차", "Active")}</p><p className="mt-1 font-semibold text-fg">{project.activeEpisodeCount}</p></div>
-                    <div className="px-2"><p className="text-fg-3">{bt("막힘·지연", "Blocked")}</p><p className={cn("mt-1 font-semibold", project.blockedTaskCount + project.overdueTaskCount > 0 ? "text-bad" : "text-fg")}>{project.blockedTaskCount + project.overdueTaskCount}</p></div>
-                    <div className="px-2"><p className="text-fg-3">{bt("비축", "Buffer")}</p><p className="mt-1 font-semibold text-fg">{project.readyBufferCount}</p></div>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-line/70 pt-2.5 text-xs text-fg-2">
-                    <span className="tabular-nums">{bt("다음 공개", "Next release")} {formatProductionDay(project.nextReleaseAt, bt("미정", "TBD"))}</span>
-                    <span className="flex items-center gap-1 font-semibold text-accent">{bt("개요 열기", "Open")} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" /></span>
-                  </div>
-                </Link>
-              );
-            })}
-            {visibleProjects.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line p-4 text-xs text-fg-2 md:col-span-2 xl:col-span-3">
-                {bt("선택한 건강 상태 조건에 해당하는 프로젝트가 없어요.", "No projects match the selected health filter.")}
-              </p>
-            ) : null}
-          </div>
         </div>
       ) : (
         <ActionableEmptyState
@@ -469,12 +448,17 @@ function PortfolioSection({
 }
 
 export function ProductionLandingPage() {
+  const userId = useApp((state) => state.userId);
+  // 계정이 바뀌는 순간 이전 작품과 알림의 목록도 함께 닫는다.
+  return <SeriesHome key={userId ? `member-${userId}` : "guest"} userId={userId ?? null} />;
+}
+
+function SeriesHome({ userId }: { readonly userId: string | null }) {
   const t = useT();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const directoryMode = trimTrailingSlashes(pathname) === "/production/projects";
   const hasCollabDeepLink = /(?:^|[?&])(?:cut|revision|episode)=/u.test(search);
-  const userId = useApp((state) => state.userId);
   const bt = useBilingual("ProductionLandingPage");
   const [projects, setProjects] = useState<readonly ProductionProjectSummary[]>([]);
   const [inboxItems, setInboxItems] = useState<readonly ProductionPersonalInboxItem[]>([]);
@@ -599,13 +583,13 @@ export function ProductionLandingPage() {
         <div>
           <IntroHeading className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-fg [text-wrap:balance] [word-break:keep-all] sm:text-5xl">
             {directoryMode
-              ? bt("제작 프로젝트를 찾고 바로 운영하세요", "Find a production project and run it")
-              : bt("웹툰 팀 제작 관리", "Webtoon team production")}
+              ? bt("팀 프로젝트 찾기", "Find a team project")
+              : bt("연재 관리", "Manage series")}
           </IntroHeading>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">
             {bt(
-              "공정을 정리하고, 원고에 피드백을 남기고, 검수하세요. 샘플로 먼저 둘러볼 수 있어요.",
-              "Organize production, give manuscript feedback and review. Explore the sample first.",
+              "이번 화는 누가 어디까지 그렸을까요? 마감을 정하고, 고칠 컷을 짚고, 다음 화를 준비하세요.",
+              "See who’s working on each episode, set deadlines and mark the panels that need changes.",
             )}
           </p>
           <div className="production-front-actions mt-7 flex flex-wrap gap-3">
@@ -615,9 +599,7 @@ export function ProductionLandingPage() {
             <Link className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11" })} to="/create">
               {bt("작품 시작하기", "Start a work")}
             </Link>
-            {userId ? (
-              <ProductionCreateProjectEntry key={userId} actorId={userId} />
-            ) : (
+            {!userId && (
               <button
                 type="button"
                 aria-expanded={guestCreateNoticeOpen}
@@ -663,6 +645,7 @@ export function ProductionLandingPage() {
             {bt("로그인 없이 보는 예시예요. 바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요.", "A sample without sign-in. Changes last in this tab and reset on reload.")}
           </p>
         </div>
+        <SeriesWeekPreview />
       </div>
     </header>
   );
@@ -684,7 +667,10 @@ export function ProductionLandingPage() {
       <div className="mx-auto max-w-[90rem] px-4 py-4 sm:px-6 lg:px-8">
         {userId ? (
           <>
-          <h1 className="text-2xl font-semibold text-fg sm:text-3xl">{bt("제작 프로젝트", "Production projects")}</h1>
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-2xl font-semibold text-fg sm:text-3xl">{bt("연재 관리", "Manage series")}</h1>
+            <ProductionCreateProjectEntry actorId={userId} />
+          </header>
           <PortfolioSection
             projects={projects}
             inboxItems={inboxItems}
@@ -731,7 +717,7 @@ export function ProductionLandingPage() {
               showProjectTitle
               className="mt-6"
             />
-          ) : (
+          ) : !projectsLoading && !projectsError && projects.length === 0 ? (
             <section className="mt-6 space-y-2" aria-label={bt("샘플 검수 대기열 미리보기", "Sample review triage preview")}>
               <div className="flex flex-wrap items-center gap-2 px-1 text-xs text-fg-2 [word-break:keep-all]">
                 <ProductionSampleBadge label={bt("예시 데이터", "Example data")} />
@@ -748,7 +734,7 @@ export function ProductionLandingPage() {
                 showProjectTitle
               />
             </section>
-          )
+          ) : null
         ) : (
           <details
             data-testid="production-guest-review-triage-disclosure"

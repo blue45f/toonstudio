@@ -35,7 +35,11 @@ afterEach(() => {
 describe("webtoon production collaboration UI", () => {
   it("leads first-time visitors into the sample flow without fake metrics", async () => {
     await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("웹툰 팀 제작 관리");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("연재 관리");
+    const week = screen.getByRole("figure", { name: /연재 예시/u });
+    expect(within(week).getByRole("status").textContent).toContain("금요일 마감");
+    fireEvent.click(within(week).getByRole("button", { name: /3화/u }));
+    expect(within(week).getByRole("status").textContent).toContain("다음 주");
     // 생성형 히어로 그림과 장식 머리표("ToonStudio / 웹툰 제작 관리") 없이 제목이 첫 글이다.
     expect(document.querySelector('img[src*="workflow-20260928"]')).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).closest("header")?.textContent).not.toContain("ToonStudio");
