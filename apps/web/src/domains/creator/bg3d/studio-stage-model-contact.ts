@@ -1,16 +1,80 @@
-import { Box3, Matrix4, Object3D, Vector3 } from "three";
+import { Bone, InstancedBufferAttribute, Matrix4, SkinnedMesh, Vector3, type Box3, type InstancedMesh, type Object3D, type Skeleton } from "three";
+
+interface Foot {
+  readonly ankle: Bone;
+  readonly toe: Bone;
+}
+
+interface Feet {
+  readonly left: Foot;
+  readonly right: Foot;
+  readonly ankleOffset: number;
+  readonly toeOffset: number;
+}
 
 interface Footprint {
+  readonly root: Object3D | undefined;
   readonly center: Vector3;
   readonly width: number;
   readonly depth: number;
   readonly height: number;
+  readonly feet: Feet | null;
 }
 
 const footprints = new WeakMap<Object3D, Footprint>();
 
+/** 임의의 Foot 표식은 쓰지 않는다. 양발과 골반이 하나의 스킨에서 같은 다리 계층을 이루어야 한다. */
+function pairedFeet({ bones }: Skeleton) {
+  if (!bones.every(bone => bone instanceof Bone)) return null;
+  const hips = bones.find(bone => bone.name === "Hips" || bone.name === "J_Bip_C_Hips" || /mixamorig:?Hips$/u.test(bone.name));
+  if (!hips) return null;
+  const prefix = hips.name.slice(0, -4);
+  const bip = prefix === "J_Bip_C_";
+  const named = new Map(bones.map(bone => [bone.name, bone]));
+  if (named.size !== bones.length) return null;
+  if (!prefix) {
+    if (bones.length !== 24 || !named.has("Spine02") || !named.has("headfront")) return null;
+  } else if (!named.has(prefix + (bip ? "Spine" : "Spine2"))) return null;
+  const leg = (side: "Left" | "Right") => {
+    const name = bip ? "J_Bip_" + side[0] + "_" : prefix + side;
+    const thigh = named.get(name + (bip ? "UpperLeg" : "UpLeg"));
+    const shin = named.get(name + (bip ? "LowerLeg" : "Leg"));
+    const ankle = named.get(name + "Foot"), toe = named.get(name + "ToeBase");
+    if (!thigh || !shin || !ankle || !toe || thigh.parent !== hips || shin.parent !== thigh
+      || ankle.parent !== shin || toe.parent !== ankle) return null;
+    return { ankle, toe };
+  };
+  const left = leg("Left"), right = leg("Right");
+  return left && right ? { left, right } : null;
+}
+
+/** 복제본을 측정할 때만 스킨을 찾는다. 몸과 옷이 같은 뼈를 쓰는 VRM은 한 사람으로 센다. */
+function measureFeet(root: Object3D, bounds: Box3, scaleY: number): Feet | null {
+  const seen = new Set<Skeleton>();
+  const bones = new Set<Bone>();
+  const actors: { left: Foot; right: Foot }[] = [];
+  root.traverseVisible(node => {
+    if (node instanceof Bone) bones.add(node);
+    if (!(node instanceof SkinnedMesh) || !node.skeleton || seen.has(node.skeleton)) return;
+    seen.add(node.skeleton);
+    const feet = pairedFeet(node.skeleton);
+    if (feet) actors.push(feet);
+  });
+  const actor = actors[0];
+  if (!actor || actors.some(item => item.left.ankle !== actor.left.ankle || item.right.ankle !== actor.right.ankle)) return null;
+  const { left, right } = actor;
+  // 바깥 원본이나 다른 복제본의 뼈를 가리키는 스킨은 추적하지 않는다.
+  if (!bones.has(left.toe) || !bones.has(right.toe)) return null;
+  // 처음부터 한 발을 든 자세라면 아래쪽 발로 양쪽 신발의 밑창 높이를 정한다.
+  const ankle = Math.min(left.ankle.matrixWorld.elements[13], right.ankle.matrixWorld.elements[13]) - bounds.min.y;
+  const toe = Math.min(left.toe.matrixWorld.elements[13], right.toe.matrixWorld.elements[13]) - bounds.min.y;
+  const height = bounds.max.y - bounds.min.y;
+  if (!(ankle >= 0 && ankle < height * 0.2 && toe >= -0.02 && toe < height * 0.15)) return null;
+  return { left, right, ankleOffset: ankle / scaleY, toeOffset: toe / scaleY };
+}
+
 /** 모델 측정에서 이미 얻은 바닥점을 재사용한다. 선택 테두리나 자식 소품은 경계에 넣지 않는다. */
-export function rememberStageModelFootprint(group: Object3D, bounds: Box3): void {
+export function rememberStageModelFootprint(group: Object3D, bounds: Box3, root?: Object3D): void {
   const size = bounds.getSize(new Vector3());
   const matrix = group.matrixWorld;
   const scale = new Vector3().setFromMatrixScale(matrix);
@@ -24,11 +88,57 @@ export function rememberStageModelFootprint(group: Object3D, bounds: Box3): void
   // 연출용 평면에는 발밑의 좁은 면이 필요하다. 회전된 물체의 긴 축은 짧은 축과 구분한다.
   const across = Math.abs(matrix.elements[0]) >= Math.abs(matrix.elements[2]);
   footprints.set(group, {
+    root,
     center,
     width: (across ? size.x : size.z) / scale.x,
     depth: (across ? size.z : size.x) / scale.z,
     height: size.y / scale.y,
+    feet: root ? measureFeet(root, bounds, scale.y) : null,
   });
+}
+
+export function forgetStageModelFootprint(group: Object3D): void {
+  footprints.delete(group);
+}
+
+function contactWeight(lift: number) {
+  if (lift < -0.045 || lift >= 0.12) return 0;
+  const near = 1 - Math.max(0, lift - 0.005) / 0.115;
+  return near * near;
+}
+
+/** null이면 기존 전신 그림자를 쓴다. 0은 발을 들었거나 보이지 않아 이번 발만 생략한다. */
+export function writeStageFootContactMatrix(group: Object3D, side: "left" | "right", matrix: Matrix4): number | null {
+  const footprint = footprints.get(group);
+  if (!footprint?.feet) return null;
+  const { feet } = footprint;
+  const { ankle, toe } = feet[side];
+  if (!group.visible || footprint.root?.visible === false || !ankle.visible || !toe.visible) return 0;
+  // 포즈가 적용된 두 다리의 행렬만 읽는다. 자식 메시나 스킨 정점은 갱신하지 않는다.
+  toe.updateWorldMatrix(true, false);
+  const e = group.matrixWorld.elements;
+  if (!(e[5] > 0 && Math.hypot(e[0], e[2]) > 0 && Math.hypot(e[8], e[10]) > 0)
+    || Math.hypot(e[4], e[6]) > e[5] * 0.02) return 0;
+  const a = ankle.matrixWorld.elements, b = toe.matrixWorld.elements;
+  const heel = contactWeight(a[13] - feet.ankleOffset * e[5]);
+  const front = contactWeight(b[13] - feet.toeOffset * e[5]);
+  const total = heel + front;
+  if (!(total > 1e-6)) return 0;
+  const dx = b[12] - a[12], dz = b[14] - a[14];
+  const length = Math.hypot(dx, dz);
+  const size = Math.hypot(dx, b[13] - a[13], dz);
+  if (!(length > 0.001 && size < 2)) return 0;
+  // 발끝을 들면 뒤꿈치 쪽으로 중심을 옮기고, 닿은 면적에 비례해 길이와 농도를 줄인다.
+  const along = front / total;
+  const width = size * 1.9, depth = size * (1.7 + total * 0.8);
+  const x = dz / length, z = -dx / length;
+  matrix.set(
+    x * width, z * depth, 0, a[12] + dx * along,
+    0, 0, 1, -0.001,
+    z * width, -x * depth, 0, a[14] + dz * along,
+    0, 0, 0, 1,
+  );
+  return total * 0.5;
 }
 
 /** 수직으로 세운 모델의 바닥 그림자만 계산한다. 고정된 방·인물 수에 비례하며 정점 수와 무관하다. */
@@ -36,7 +146,7 @@ export function writeStageContactMatrix(
   group: Object3D, character: boolean, matrix: Matrix4, point: Vector3,
 ): boolean {
   const footprint = footprints.get(group);
-  if (!footprint || !group.visible) return false;
+  if (!footprint || !group.visible || footprint.root?.visible === false) return false;
   group.updateWorldMatrix(true, false);
   const world = group.matrixWorld;
   const e = world.elements;
@@ -57,4 +167,44 @@ export function writeStageContactMatrix(
     0, 0, 0, 1,
   );
   return true;
+}
+
+/** 발별 그림자와 소품 그림자를 한 번에 그린다. 프레임 사이에는 행렬과 색상 버퍼만 갱신한다. */
+export function createStageContactBatch(modelCount: number) {
+  const capacity = modelCount * 2;
+  const colors = new InstancedBufferAttribute(new Float32Array(capacity * 4).fill(1), 4);
+  const matrix = new Matrix4(), point = new Vector3();
+  let colorsChanged = false;
+  function put(mesh: InstancedMesh, index: number, opacity: number) {
+    const alpha = Math.fround(opacity);
+    if (colors.getW(index) !== alpha) {
+      colors.setW(index, alpha);
+      colorsChanged = true;
+    }
+    mesh.setMatrixAt(index, matrix);
+    return index + 1;
+  }
+  function append(mesh: InstancedMesh, index: number, group: Object3D, character: boolean, softOnly: boolean) {
+    if (character) {
+      const left = writeStageFootContactMatrix(group, "left", matrix);
+      if (left !== null) {
+        const strength = softOnly ? 0.53 : 0.4;
+        if (left > 0) index = put(mesh, index, strength * left);
+        const right = writeStageFootContactMatrix(group, "right", matrix);
+        if (right) index = put(mesh, index, strength * right);
+        return index;
+      }
+    }
+    return writeStageContactMatrix(group, character, matrix, point)
+      ? put(mesh, index, softOnly ? 0.31 : 0.16) : index;
+  }
+  function finish(mesh: InstancedMesh, count: number) {
+    mesh.count = count;
+    if (count) mesh.instanceMatrix.needsUpdate = true;
+    if (colorsChanged) {
+      colors.needsUpdate = true;
+      colorsChanged = false;
+    }
+  }
+  return { capacity, colors, append, finish };
 }
