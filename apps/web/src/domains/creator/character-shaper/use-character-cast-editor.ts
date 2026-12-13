@@ -1,32 +1,31 @@
-import { useLayoutEffect, useReducer } from "react";
+import { useRef, useState } from "react";
 
 import type { StudioCharacterShaperDialogProps } from "./character-shaper-ui-contract";
 
-/** 같은 원고의 배치 작업으로 들어가며 포즈 카드 위의 미리보기는 남기지 않는다. */
+/** 배역을 고르는 동안에는 원고를 바꾸지 않는다. 원고나 모델이 달라지면 편집 중인 구성도 닫는다. */
 export function useCharacterCastEditor(
   h: StudioCharacterShaperDialogProps["h"],
   binding: StudioCharacterShaperDialogProps["binding"],
-  reveal: () => void,
 ) {
-  const [request, focusPanel] = useReducer((value: number) => value + 1, 0);
-  const { dialogRef, castSetup } = h;
-  useLayoutEffect(() => {
-    const dialog: unknown = dialogRef?.current;
-    if (!request || !(dialog instanceof HTMLElement)) return;
-    const control = dialog.querySelector<HTMLElement>("[data-character-cast-toggle]");
-    control?.focus({ preventScroll: true });
-    control?.scrollIntoView?.({ block: "center", inline: "nearest" });
-  }, [request, dialogRef]);
-  if (!castSetup || h.status !== "ready" || typeof h.handlePlaceInBackground !== "function") return;
-  const { state, update } = castSetup;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [editing, setEditing] = useState<{ owner?: object; modelId?: string } | null>(null);
+  const setup = h.castSetup;
+  const ready = setup && h.status === "ready" && typeof h.handlePlaceInBackground === "function";
+  const active = ready && editing !== null && editing.owner === setup.owner && editing.modelId === setup.state.leadModelId;
+  if (editing && !active) setEditing(null);
+  if (!ready) return;
+  const blocked = Boolean(binding.busyReason || binding.compareActive || h.isCapturing || h.vrmCreativeReadOnly);
   return {
-    count: state.enabled ? state.actorCount : 0,
-    open() {
-      if (binding.busyReason || binding.compareActive || h.isCapturing) return;
+    count: setup.state.enabled ? setup.state.actorCount : 0,
+    blocked,
+    trigger,
+    active,
+    close: () => setEditing(null),
+    open(button: HTMLButtonElement) {
+      if (blocked) return;
+      trigger.current = button;
       binding.cancelPreview?.();
-      if (!state.enabled) update({ ...state, enabled: true });
-      reveal();
-      focusPanel();
+      setEditing({ owner: setup.owner, modelId: setup.state.leadModelId });
     },
   };
 }

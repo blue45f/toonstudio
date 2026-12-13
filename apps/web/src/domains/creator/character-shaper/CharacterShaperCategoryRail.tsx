@@ -84,7 +84,7 @@ export function CharacterShaperCategoryRail({ activeSlot, onSelectSlot, binding,
  * 부위가 하나뿐인 카테고리(헤어·체형·소품)는 표시하지 않는다.
  */
 export function CharacterShaperSubslotTabs({ activeSlot, onSelectSlot, binding, phone = false, castEditor }: {
-  readonly castEditor?: { readonly count: number; readonly open: () => void };
+  readonly castEditor?: { readonly count: number; readonly open: (trigger: HTMLButtonElement) => void; readonly blocked?: boolean };
   readonly phone?: boolean;
   readonly activeSlot: CharacterSlotKind;
   readonly onSelectSlot: (slot: CharacterSlotKind) => void;
@@ -181,11 +181,11 @@ export function CharacterShaperSubslotTabs({ activeSlot, onSelectSlot, binding, 
       </button>;
     })}
     {activeSlot === "pose" && castEditor && (
-      <button type="button" data-character-cast-trigger="" disabled={locked}
+      <button type="button" data-character-cast-trigger="" aria-haspopup="dialog" disabled={locked || castEditor.blocked}
         aria-label={castEditor.count ? bt(`${castEditor.count}인 배치 편집`, `Edit cast of ${castEditor.count}`)
           : bt("상대역 추가", "Add a partner")}
         title={bt("선택한 캐릭터에 상대역을 더해 새 장면 만들기", "Place the character with a partner in a new scene")}
-        onClick={castEditor.open}>
+        onClick={event => castEditor.open(event.currentTarget)}>
         <Users size={15} aria-hidden />
         {castEditor.count ? bt(`${castEditor.count}인`, `×${castEditor.count}`) : bt("함께", "Cast")}
       </button>

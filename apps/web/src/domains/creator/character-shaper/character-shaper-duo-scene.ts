@@ -1,4 +1,5 @@
 /** 원고 인물의 자세와 새 3D 배경에 배치할 상대역을 한 구성으로 묶는다. */
+import { studioManuscriptPortraitUrl } from "../catalog/studio-manuscript-portrait";
 import { STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES } from "../vrm/studio-vrm-hero-v1-catalog-entries";
 import { isStudioVrmProductionCatalogEntry } from "../vrm/studio-vrm-production-catalog";
 
@@ -114,10 +115,10 @@ export const CHARACTER_SHAPER_DUO_POSE_PACKS: readonly CharacterShaperDuoPosePac
     summaryKo: "응접실 테이블을 사이에 두고 대화하는 로맨스 판타지 2인 구도",
     genre: "fantasy",
     recommendedCameraId: "bust",
-    defaultSpacingMeters: 1.04,
+    defaultSpacingMeters: 1.46,
     actors: [
-      { id: "lead-a", labelKo: "영애 A", role: "primary", modelId: "active", position: [-0.52, 0, 0], rotationY: Math.PI * 0.42, poseId: "xp_chair_sit", expressionId: "smile" },
-      { id: "lead-b", labelKo: "공작 B", role: "partner", modelId: "ts-vrm-hero-v1-rofan-duke", position: [0.52, 0, 0], rotationY: -Math.PI * 0.42, poseId: "chair-seated", expressionId: "neutral" },
+      { id: "lead-a", labelKo: "영애 A", role: "primary", modelId: "active", position: [-0.73, 0, 0], rotationY: Math.PI * 0.42, poseId: "xp_chair_sit", expressionId: "smile" },
+      { id: "lead-b", labelKo: "공작 B", role: "partner", modelId: "ts-vrm-hero-v1-rofan-duke", position: [0.73, 0, 0], rotationY: -Math.PI * 0.42, poseId: "chair-seated", expressionId: "neutral" },
     ],
   },
   {
@@ -145,15 +146,24 @@ export interface CharacterShaperDuoSceneState {
   /** 2인 기본 또는 3인 군상 */
   readonly actorCount: 2 | 3;
   /** 상대역 캐릭터 모델 프리셋 ID */
+  readonly leadModelId?: string;
   readonly partnerModelId: string;
   readonly supportModelId?: string;
+  readonly keepCast?: boolean;
 }
 
 export const DUO_PARTNER_MODEL_OPTIONS = STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES
   .filter(({ id }) => isStudioVrmProductionCatalogEntry(id))
-  .map(({ id, name, thumbnailUrl }) => ({ id, labelKo: name, thumbnailUrl }));
+  .map(({ id, name }) => ({ id, labelKo: name, thumbnailUrl: studioManuscriptPortraitUrl(id) }));
 
-export function createDefaultDuoSceneState(): CharacterShaperDuoSceneState {
+function suggestPartner(pack: CharacterShaperDuoPosePack, lead?: string) {
+  const preferred = pack.actors[1]?.modelId;
+  if (preferred && preferred !== lead) return preferred;
+  return DUO_PARTNER_MODEL_OPTIONS.find(item => item.id !== lead && item.id !== pack.actors[2]?.modelId)?.id
+    ?? "ts-vrm-hero-v1-romance-male";
+}
+
+export function createDefaultDuoSceneState(leadModelId?: string): CharacterShaperDuoSceneState {
   const first = CHARACTER_SHAPER_DUO_POSE_PACKS[0]!;
   return Object.freeze({
     enabled: false,
@@ -161,12 +171,44 @@ export function createDefaultDuoSceneState(): CharacterShaperDuoSceneState {
     spacingMeters: first.defaultSpacingMeters,
     swapped: false,
     actorCount: 2,
-    partnerModelId: first.actors[1]?.modelId ?? "ts-vrm-hero-v1-romance-female",
+    leadModelId,
+    partnerModelId: suggestPartner(first, leadModelId),
   });
 }
 
 export function getDuoPosePackById(id: string): CharacterShaperDuoPosePack {
   return CHARACTER_SHAPER_DUO_POSE_PACKS.find((pack) => pack.id === id) ?? CHARACTER_SHAPER_DUO_POSE_PACKS[0]!;
+}
+
+/** 인물을 직접 고르면 배치만 교체한다. 조연은 두 사람 구도로 돌아가도 같은 편집 안에서 기억한다. */
+export function castForPosePack(
+  current: CharacterShaperDuoSceneState,
+  pack: CharacterShaperDuoPosePack,
+  count: 2 | 3 = pack.actors.length === 3 ? 3 : current.actorCount,
+): CharacterShaperDuoSceneState {
+  // 추천할 때만 주연과 같은 모델을 제외한다. 같은 얼굴로 두 배역을 맡기는 직접 선택은 허용한다.
+  const partnerModelId = current.keepCast ? current.partnerModelId : suggestPartner(pack, current.leadModelId);
+  const choices = [
+    pack.actors[2]?.modelId,
+    "ts-vrm-hero-v1-action-hunter",
+    ...DUO_PARTNER_MODEL_OPTIONS.map(option => option.id),
+  ];
+  const supportModelId = current.keepCast && current.supportModelId && current.supportModelId !== partnerModelId
+    ? current.supportModelId
+    : choices.find(id => id && id !== partnerModelId && id !== current.leadModelId);
+  return {
+    ...current, activePackId: pack.id, actorCount: count, spacingMeters: pack.defaultSpacingMeters,
+    partnerModelId, supportModelId,
+  };
+}
+
+export function changeCastSize(state: CharacterShaperDuoSceneState, count: 2 | 3) {
+  if (count === state.actorCount) return state;
+  const pack = getDuoPosePackById(state.activePackId);
+  if (count === 2 && pack.actors.length === 3) return castForPosePack(state, CHARACTER_SHAPER_DUO_POSE_PACKS[0]!, count);
+  const group = CHARACTER_SHAPER_DUO_POSE_PACKS.find(item => item.actors.length === 3);
+  if (count === 3 && group && pack === CHARACTER_SHAPER_DUO_POSE_PACKS[0]) return castForPosePack(state, group);
+  return { ...castForPosePack(state, pack, count), spacingMeters: state.spacingMeters };
 }
 
 export function resolveDuoSceneActors(state: CharacterShaperDuoSceneState): readonly DuoActorPlacement[] {

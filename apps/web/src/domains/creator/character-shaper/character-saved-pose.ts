@@ -8,6 +8,7 @@ import {
 import { assertCharacterPoseConstraintAdmission } from "../character-platform/runtime/character-pose-constraint-admission";
 import { createCharacterPoseEvaluationVrm } from "../character-platform/runtime/character-pose-preset-document";
 import { isStudioPoseScope } from "../studio-humanoid-bones";
+import { isPoseMixPercent, mixPoseExpression, mixPosePosition } from "../vrm/studio-vrm-pose-mix";
 import { planStudioVrmPoseReuse } from "../vrm/studio-vrm-pose-reuse";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS, normalizeStudioVrmPoseTranslations } from "../vrm/studio-vrm-pose-translations";
 import { applyPoserVisualState } from "../vrm/studio-vrm-poser-utils";
@@ -21,7 +22,7 @@ import type { PoseBoneMap } from "../vrm/studio-vrm-poser-utils";
 export type SavedPoseResult = { readonly ok: true; readonly skipped: number; readonly unchanged?: true }
   | { readonly ok: false; readonly reason: "busy" | "unavailable" | "constraints" | "translations" | "expression" };
 
-export type ApplyCharacterSavedPose = (pose: CustomPose, scope: StudioPoseScope, label: string) => SavedPoseResult;
+export type ApplyCharacterSavedPose = (pose: CustomPose, scope: StudioPoseScope, label: string, percent?: number) => SavedPoseResult;
 
 type Owner = Pick<CharacterAuthoringAuthorityHookResult, "authority" | "snapshot" | "hydrated" | "dispatch">;
 
@@ -41,7 +42,7 @@ export function isCurrentSavedPose(h: StudioVrmPoserHost, pose: CustomPose): boo
 /** 기본 작업실의 실행 취소와 원고는 같은 문서를 읽는다. 실제 모델은 문서 승인 후 런타임이 갱신한다. */
 export function applyCharacterSavedPose(
   h: StudioVrmPoserHost, owner: Owner, supportedExpressions: readonly string[],
-  saved: CustomPose, scope: StudioPoseScope, label: string,
+  saved: CustomPose, scope: StudioPoseScope, label: string, percent = 100,
 ): SavedPoseResult {
   const { document, previewDocument } = owner.authority.getSnapshot();
   const source: unknown = h.vrm;
@@ -51,6 +52,8 @@ export function applyCharacterSavedPose(
     || (h.vrmRef && h.vrmRef.current !== source) || (h.activeModelIdRef && h.activeModelIdRef.current !== h.activeModelId)) {
     return { ok: false, reason: "busy" };
   }
+  if (!isPoseMixPercent(percent)) return { ok: false, reason: "unavailable" };
+  if (!percent) return { ok: true, skipped: 0, unchanged: true };
   try {
     const previous = document.pose;
     const currentBones: PoseBoneMap = Object.fromEntries(Object.entries(characterPoseEulerBones(previous))
@@ -83,19 +86,24 @@ export function applyCharacterSavedPose(
     const skipped = plan.skippedLocked.length + plan.skippedMissing.length + plan.skippedInvalid.length;
     const bones = { ...previous.bones };
     const handPose = { ...document.recipe.handPose };
-    let changed = scope === "full" && previous.root.position.some((value, index) => value !== captured.root.position[index]);
+    const position = scope === "full"
+      ? mixPosePosition(previous.root.position, captured.root.position, percent) : previous.root.position;
+    let changed = previous.root.position.some((value, index) => value !== position[index]);
     for (const name of applied) {
       const rotation = captured.bones[name];
       if (!rotation) return { ok: false, reason: "unavailable" };
       const before = previous.bones[name];
-      if (before && new Quaternion(...before).angleTo(new Quaternion(...rotation)) <= 1e-6) continue;
+      const from = before ? new Quaternion(...before) : new Quaternion();
+      const to = new Quaternion(...rotation);
+      if (before && from.angleTo(to) <= 1e-6) continue;
       changed = true;
-      bones[name] = rotation;
+      bones[name] = percent === 100 ? rotation : from.slerp(to, percent / 100).toArray();
       if (plan.appliedFingerBones.includes(name)) delete handPose[name.startsWith("left") ? "left" : "right"];
     }
     const weights = document.expression.weights;
-    const changeExpression = useExpression && [...Object.keys(weights), ...Object.keys(saved.expressionWeights)]
-      .some(key => (weights[key] ?? 0) !== (saved.expressionWeights[key] ?? 0));
+    const mixed = useExpression ? mixPoseExpression(weights, saved.expressionWeights, percent) : weights;
+    const changeExpression = useExpression && [...Object.keys(weights), ...Object.keys(mixed)]
+      .some(key => (weights[key] ?? 0) !== (mixed[key] ?? 0));
     if (!changed && !changeExpression) return { ok: true, skipped, unchanged: true };
     const slots = { ...document.recipe.slots };
     const body = changed && (scope === "full" || scope === "upper" || scope === "lower");
@@ -104,12 +112,12 @@ export function applyCharacterSavedPose(
     const pose = changed ? {
       ...previous, bones, generationId, solveReceipt: null,
       ...(body ? { source: captured.source, poseId: captured.poseId } : {}),
-      root: scope === "full" ? { ...previous.root, position: captured.root.position } : previous.root,
+      root: scope === "full" ? { ...previous.root, position } : previous.root,
     } : previous;
     assertCharacterPoseConstraintAdmission(source, previous, pose);
     const target = validateCharacterDocumentV3({
       ...document, pose, recipe: { ...document.recipe, slots, handPose },
-      expression: changeExpression ? { ...document.expression, activeEntryId: null, weights: { ...saved.expressionWeights } } : document.expression,
+      expression: changeExpression ? { ...document.expression, activeEntryId: null, weights: mixed } : document.expression,
     });
     const receipt = owner.dispatch({
       commandId: `character.saved-pose/${document.revision}/${generationId}`, label, source: "user",

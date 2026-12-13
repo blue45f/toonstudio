@@ -11,7 +11,7 @@ import "./character-editor-sheet.css";
 
 interface Props {
   readonly id?: string;
-  readonly kind: "more" | "save" | "reset" | "output";
+  readonly kind: "more" | "save" | "reset" | "output" | "cast";
   readonly label: string;
   readonly triggerRef: RefObject<HTMLButtonElement | null>;
   readonly onDismiss: () => void;
@@ -107,7 +107,7 @@ export function CharacterEditorSheet({ id, kind, label, triggerRef, onDismiss, c
       aria-label={label}
       data-studio-vrm-child-tool="true"
       data-character-editor-sheet={kind}
-      data-character-shaper-popover={output ? undefined : kind}
+      data-character-shaper-popover={output || kind === "cast" ? undefined : kind}
       id={output ? undefined : id}
       onCancel={(event) => { event.preventDefault(); event.stopPropagation(); onDismiss(); }}
       className="rounded-2xl border border-line bg-card text-fg shadow-xl"

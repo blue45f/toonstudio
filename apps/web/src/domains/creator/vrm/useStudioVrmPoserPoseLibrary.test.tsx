@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { Euler, Quaternion } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioVrmHandPose } from "./studio-vrm-hand-poses";
@@ -154,6 +155,42 @@ describe("내 포즈와 포즈 클립보드", () => {
     expect(h.setExpressionWeights).not.toHaveBeenCalled();
   });
 
+  it("손을 50% 붙여넣으면 현재 손목과 손가락에서 시작해 잠긴 마디·반대 손을 두고 한 번에 되돌린다", async () => {
+    const { before, h, history } = fixture({ locked: ["rightIndexProximal"] });
+    await h.handleCopyPose();
+    await h.handlePastePose("right-hand", 50);
+    expect(history.current.entries).toHaveLength(2);
+    const next = history.current.entries[1];
+    const wrist = next?.bones.rightHand?.rotation;
+    const start = before.bones.rightHand?.rotation;
+    if (!wrist || !start) throw new Error("손목이 없어요.");
+    const expected = new Quaternion().setFromEuler(new Euler(...start, "YXZ"))
+      .slerp(new Quaternion().setFromEuler(new Euler(...body.rightHand.rotation, "YXZ")), 0.5);
+    expect(new Quaternion().setFromEuler(new Euler(...wrist, "YXZ")).angleTo(expected)).toBeLessThan(1e-6);
+    expect(next.fingerOverrides?.rightIndexProximal).toEqual(before.fingerOverrides?.rightIndexProximal);
+    expect(next.fingerOverrides?.leftMiddleProximal).toEqual(before.fingerOverrides?.leftMiddleProximal);
+    expect(next.fingerOverrides?.rightMiddleProximal).not.toEqual(before.fingerOverrides?.rightMiddleProximal);
+    expect(next.fingerOverrides?.rightMiddleProximal).not.toEqual(hands.rightMiddleProximal);
+    expect(next.expressionWeights).toEqual(before.expressionWeights);
+    expect(next.poseTranslations).toEqual(before.poseTranslations);
+    const undo = stepStudioVrmFullStateHistory(history.current, -1, "target");
+    expect(undo.snapshot).toEqual(before);
+    expect(stepStudioVrmFullStateHistory(undo.history, 1, "target").snapshot).toEqual(next);
+  });
+
+  it("전신 혼합에서 고정한 골반은 유지하고 나머지 위치와 표정은 선택한 비율로 섞는다", async () => {
+    const { before, h, history, clipboard } = fixture({ locked: ["hips"] });
+    clipboard.value = JSON.stringify({ ...saved, bones: { head: body.head } });
+    await h.handlePastePose("full", 50);
+    const next = history.current.entries[1];
+    expect(next?.expressionWeights).toEqual({ sad: 0.5, happy: 0.3 });
+    expect(next?.poseTranslations.root).toEqual(before.poseTranslations.root);
+    expect(next?.poseTranslations.hips).toEqual(before.poseTranslations.hips);
+    expect(next?.poseTranslations.spine).toEqual([0, 0, 0.1]);
+    expect(next?.yOffset).toBe(before.yOffset);
+    expect(h.setActiveExpressionId).toHaveBeenCalledWith("custom");
+  });
+
   it("잠긴 관절과 모델에 없는 관절을 유지하고 표정 유지 옵션을 따른다", () => {
     const { h, history, before, vrm } = fixture({ preserve: true, locked: ["hips", "head", "leftIndexProximal"] });
     vrm.humanoid.getNormalizedBoneNode.mockImplementation(name => name !== "rightHand");
@@ -203,6 +240,49 @@ describe("내 포즈와 포즈 클립보드", () => {
     expect(history.current.entries).toHaveLength(0);
   });
 
+  it("0%와 잘못된 비율은 읽지 않고 같은 요청의 중복 적용을 막는다", async () => {
+    const { h, history } = fixture();
+    const readText = vi.fn(async () => JSON.stringify(saved));
+    vi.stubGlobal("navigator", { clipboard: { readText } });
+    for (const value of [0, -5, 201, 1.5, Number.NaN]) await h.handlePastePose("left-hand", value);
+    expect(readText).not.toHaveBeenCalled();
+    const first = h.handlePastePose("right-hand", 40);
+    const second = h.handlePastePose("left-hand", 50);
+    await Promise.all([first, second]);
+    expect(readText).toHaveBeenCalledOnce();
+    expect(history.current.entries).toHaveLength(2);
+    expect(history.current.entries[1]?.bones.leftHand).toBeUndefined();
+    expect(history.current.entries[1]?.bones.rightHand).toBeDefined();
+  });
+
+  it("정밀 편집을 닫으면 읽기 대기 중인 혼합을 취소하고 새 요청만 적용한다", async () => {
+    const { h, history, clipboard, before } = fixture();
+    clipboard.value = JSON.stringify(saved);
+    const view = render(<StudioVrmPoseClipboard disabled={false} onPaste={h.handlePastePose} onCopy={h.handleCopyPose} />);
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "35" } });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "left-hand" } });
+    const action = screen.getByRole("button", { name: /붙여넣기|Paste/u });
+    fireEvent.click(action);
+    expect(action).toHaveProperty("disabled", true);
+    view.unmount();
+    await h.handlePastePose("right-hand", 25);
+    expect(h.setCustomBones).toHaveBeenCalledOnce();
+    expect(history.current.entries).toHaveLength(2);
+    expect(history.current.entries[1]?.fingerOverrides?.leftIndexProximal).toEqual(before.fingerOverrides?.leftIndexProximal);
+  });
+
+  it("읽기와 임시 저장소 모두 실패해도 다음 요청이 막히지 않는다", async () => {
+    const { h, history } = fixture();
+    const readText = vi.fn().mockRejectedValueOnce(new Error("차단")).mockResolvedValueOnce(JSON.stringify(saved));
+    vi.stubGlobal("navigator", { clipboard: { readText } });
+    vi.stubGlobal("sessionStorage", { getItem: () => { throw new Error("차단"); } });
+    await h.handlePastePose("right-hand", 50);
+    expect(h.notify).toHaveBeenCalledWith(expect.any(String), "error");
+    expect(history.current.entries).toHaveLength(0);
+    await h.handlePastePose("right-hand", 50);
+    expect(history.current.entries).toHaveLength(2);
+  });
+
   it("브라우저가 클립보드를 허용하지 않을 때도 탭 안에서 양손 포즈를 복사한다", async () => {
     const { h, history } = fixture();
     vi.stubGlobal("navigator", {});
@@ -222,15 +302,26 @@ describe("내 포즈와 포즈 클립보드", () => {
     expect(history.current.entries).toHaveLength(0);
   });
 
-  it("선택한 부위를 붙여넣기 명령에 전달하고 인물이 바뀌면 전신으로 돌아간다", () => {
+  it("슬라이더는 적용 전까지 그대로 두고 선택한 부위와 비율은 인물마다 초기화한다", async () => {
     const onCopy = vi.fn();
-    const onPaste = vi.fn();
+    const onPaste = vi.fn(async () => undefined);
     const control = (id: string) => <StudioVrmPoseClipboard key={id} onCopy={onCopy} onPaste={onPaste} disabled={false} />;
     const view = render(control("one"));
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "right-hand" } });
-    fireEvent.click(screen.getByRole("button", { name: /붙여넣기|Paste/u }));
-    expect(onPaste).toHaveBeenCalledWith("right-hand");
+    const slider = screen.getByRole("slider", { name: /복사한 포즈 비율|Copied pose mix/u });
+    expect(slider).toHaveProperty("value", "100");
+    const paste = screen.getByRole("button", { name: /붙여넣기|Paste/u });
+    fireEvent.change(slider, { target: { value: "0" } });
+    expect(paste).toHaveProperty("disabled", true);
+    fireEvent.click(paste);
+    fireEvent.change(slider, { target: { value: "10" } });
+    fireEvent.change(slider, { target: { value: "50" } });
+    expect(onCopy).not.toHaveBeenCalled();
+    expect(onPaste).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(paste); });
+    expect(onPaste).toHaveBeenCalledExactlyOnceWith("right-hand", 50, expect.any(AbortSignal));
     view.rerender(control("two"));
     expect(screen.getByRole("combobox")).toHaveProperty("value", "full");
+    expect(screen.getByRole("slider")).toHaveProperty("value", "100");
   });
 });

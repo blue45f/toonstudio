@@ -13,6 +13,7 @@
  */
 
 import { buildCharacterStageCast, createDefaultDuoSceneState, type CharacterShaperDuoSceneState } from "./character-shaper-duo-scene";
+import { groundSeatedStageLead } from "../bg3d/studio-stage-seat-support";
 import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -239,15 +240,16 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   const modelId = activeModel?.id;
   if (ensemble && (ensemble.scope !== captureScope || ensemble.modelId !== modelId)) setEnsemble(undefined);
   const castSetup = onOpenBackground && outputTarget === "canvas" && !linkedCutCapture && modelId ? {
-    state: ensemble?.scope === captureScope && ensemble.modelId === modelId ? ensemble.state : createDefaultDuoSceneState(),
+    owner: captureScope,
+    state: ensemble?.scope === captureScope && ensemble.modelId === modelId ? ensemble.state : createDefaultDuoSceneState(modelId),
     update: (state: CharacterShaperDuoSceneState) => setEnsemble({ scope: captureScope, modelId, state }),
   } : undefined;
   const cast = castSetup?.state.enabled ? buildCharacterStageCast(castSetup.state) : undefined;
-  const applySavedPose: ApplyCharacterSavedPose = (pose, scope, label) => {
+  const applySavedPose: ApplyCharacterSavedPose = (pose, scope, label, percent) => {
     if (!open || advanced || linkedCutCapture || binding.busyReason || binding.compareActive || binding.previewEntryId) {
       return { ok: false, reason: "busy" };
     }
-    return applyCharacterSavedPose(inputHost, controller.authoring, binding.profile.expressions, pose, scope, label);
+    return applyCharacterSavedPose(inputHost, controller.authoring, binding.profile.expressions, pose, scope, label, percent);
   };
   const [variantRequests] = useState(createCharacterVariantRequests);
   const recallAppearance: RecallSavedAppearance = (name, source, scope) => {
@@ -275,10 +277,13 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     stageDestinations: cast ? [] : stageDestinations,
     handlePlaceInBackground: onOpenBackground && outputTarget === "canvas" && !linkedCutCapture
       && typeof h.handleInsertForBackground === "function"
-      ? (destination?: string) => h.handleInsertForBackground((src: string) => {
-        if (cast && !destination) onOpenBackground(src, undefined, cast);
-        else onOpenBackground(src, destination);
-      })
+      ? (destination?: string) => {
+        const stageCast = cast && !destination ? groundSeatedStageLead(cast, vrm?.scene) : undefined;
+        return h.handleInsertForBackground((src: string) => {
+          if (stageCast) onOpenBackground(src, undefined, stageCast);
+          else onOpenBackground(src, destination);
+        });
+      }
       : undefined,
     thumbnailHair: controller.authoring.hydrated ? thumbnailHair : undefined,
     loadModelFromLibraryEntry: (entry: VrmLibraryEntry) => {

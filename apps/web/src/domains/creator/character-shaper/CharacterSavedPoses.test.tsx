@@ -40,7 +40,7 @@ describe("포즈 다듬기의 내 포즈 목록", () => {
     const apply = screen.getByRole("button", { name: "WAVE 왼손 적용" });
     expect(apply.className).toContain("min-h-11");
     fireEvent.click(apply);
-    expect(h.applyCharacterSavedPose).toHaveBeenCalledWith(h.savedPoses[0], "left-hand", "WAVE · 왼손");
+    expect(h.applyCharacterSavedPose).toHaveBeenCalledWith(h.savedPoses[0], "left-hand", "WAVE · 왼손", 100);
     expect(h.handleCustomPoseSelect).not.toHaveBeenCalled();
     expect(h.handleSavePose).not.toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toContain("적용 완료");
@@ -50,6 +50,28 @@ describe("포즈 다듬기의 내 포즈 목록", () => {
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "right-hand" } });
     expect(screen.getByRole("button", { name: "WAVE 오른손 없음" })).toHaveProperty("disabled", true);
     expect(h.savedPoses.map(item => item.label)).toEqual(["WAVE", "걸음", "시작", "중간", "마지막"]);
+  });
+
+  it("비율만 조절하면 몸과 이력을 그대로 두고 저장한 항목을 골랐을 때만 적용한다", () => {
+    const h = { ...host(), activeModelId: "hero", handleUndo: vi.fn(), setCustomBones: vi.fn() };
+    const view = render(<CharacterSavedPoses h={h} locked={false} />);
+    const slider = () => screen.getByRole("slider", { name: "저장한 포즈 비율" });
+    expect(slider()).toHaveProperty("value", "100");
+    const apply = screen.getByRole("button", { name: "마지막 전신 적용" });
+    fireEvent.change(slider(), { target: { value: "0" } });
+    expect(apply).toHaveProperty("disabled", true);
+    fireEvent.click(apply);
+    fireEvent.change(slider(), { target: { value: "40" } });
+    fireEvent.change(slider(), { target: { value: "50" } });
+    expect(slider().getAttribute("aria-valuetext")).toBe("현재 50% · 저장본 50%");
+    expect(h.applyCharacterSavedPose).not.toHaveBeenCalled();
+    expect(h.handleCustomPoseSelect).not.toHaveBeenCalled();
+    expect(h.handleUndo).not.toHaveBeenCalled();
+    expect(h.setCustomBones).not.toHaveBeenCalled();
+    fireEvent.click(apply);
+    expect(h.applyCharacterSavedPose).toHaveBeenCalledExactlyOnceWith(h.savedPoses.at(-1), "full", "마지막 · 전신 50%", 50);
+    view.rerender(<CharacterSavedPoses h={{ ...h, activeModelId: "other" }} locked={false} />);
+    expect(slider()).toHaveProperty("value", "100");
   });
 
   it("작업실을 닫기 전에 이름 검색만 지우고 조합 중인 한글은 남긴다", () => {
@@ -126,6 +148,9 @@ describe("포즈 다듬기의 내 포즈 목록", () => {
     expect(h.setPreserveExpression).toHaveBeenCalledWith(false);
     fireEvent.change(screen.getByRole("combobox", { name: "Apply to" }), { target: { value: "lower" } });
     fireEvent.click(screen.getByRole("button", { name: "마지막 Apply Lower body" }));
-    expect(h.handleCustomPoseSelect).toHaveBeenCalledWith(h.savedPoses.at(-1), "lower");
+    expect(h.handleCustomPoseSelect).toHaveBeenCalledWith(h.savedPoses.at(-1), "lower", 100);
+    fireEvent.change(screen.getByRole("slider", { name: "Saved pose mix" }), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "마지막 Apply Lower body" }));
+    expect(h.handleCustomPoseSelect).toHaveBeenLastCalledWith(h.savedPoses.at(-1), "lower", 20);
   });
 });

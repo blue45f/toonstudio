@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { isStudioPoseScope, STUDIO_POSE_SCOPES, studioHumanoidBonesForScope } from "../studio-humanoid-bones";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { StudioVrmPoseMix } from "../vrm/StudioVrmPoseMix";
 import { StudioVrmPoseSave } from "../vrm/StudioVrmPoseSave";
 import { filterStudioVrmPosesByQuery } from "../vrm/studio-vrm-poser-ux";
 import { pushCharacterShaperKeyLayer } from "./character-shaper-ui-model";
@@ -33,6 +34,7 @@ function SavedPoseList({ h, locked, poses }: Props & { readonly poses: readonly 
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<StudioPoseScope>("full");
   const [limit, setLimit] = useState(pageSize);
+  const [percent, setPercent] = useState(100);
   const [notice, setNotice] = useState<{ text: string; error: boolean; openLabel?: string } | null>(null);
   const labels: Record<StudioPoseScope, string> = {
     full: bt("전신", "Full body"), upper: bt("상체", "Upper body"), lower: bt("하체", "Lower body"),
@@ -41,7 +43,7 @@ function SavedPoseList({ h, locked, poses }: Props & { readonly poses: readonly 
   const ids = new Set(filterStudioVrmPosesByQuery(poses, query.normalize("NFKC")).map(item => item.id));
   const matches = poses.filter(item => ids.has(item.id)).reverse();
   const apply: ApplyCharacterSavedPose | undefined = h.applyCharacterSavedPose;
-  const select: ((pose: CustomPose, scope: StudioPoseScope) => boolean) | undefined = h.handleCustomPoseSelect;
+  const select: ((pose: CustomPose, scope: StudioPoseScope, percent: number) => boolean) | undefined = h.handleCustomPoseSelect;
   const disabled = locked || (!apply && !select);
   const updateQuery = (value: string) => { setNotice(null); setLimit(pageSize); setQuery(value); };
   const search = useRef<HTMLInputElement>(null);
@@ -58,13 +60,13 @@ function SavedPoseList({ h, locked, poses }: Props & { readonly poses: readonly 
     }, window);
   }, [query]);
   const choose = (pose: CustomPose) => {
-    if (disabled || !canUseCharacterSavedPose(h)) return;
-    const label = `${pose.label} · ${labels[scope]}`;
+    if (disabled || !percent || !canUseCharacterSavedPose(h)) return;
+    const label = `${pose.label} · ${labels[scope]}` + (percent < 100 ? " " + percent + "%" : "");
     let result: SavedPoseResult;
     try {
       if (!isCurrentSavedPose(h, pose)) result = { ok: false, reason: "busy" };
-      else if (apply) result = apply(pose, scope, label);
-      else result = select?.(pose, scope) === true ? { ok: true, skipped: 0 } : { ok: false, reason: "unavailable" };
+      else if (apply) result = apply(pose, scope, label, percent);
+      else result = select?.(pose, scope, percent) === true ? { ok: true, skipped: 0 } : { ok: false, reason: "unavailable" };
     } catch {
       result = { ok: false, reason: "constraints" };
     }
@@ -100,6 +102,8 @@ function SavedPoseList({ h, locked, poses }: Props & { readonly poses: readonly 
         {STUDIO_POSE_SCOPES.map(value => <option key={value} value={value}>{labels[value]}</option>)}
       </select>
     </label>
+    <StudioVrmPoseMix source="saved" percent={percent} disabled={disabled}
+      onChange={value => { setNotice(null); setPercent(value); }} />
     {scope === "full" && typeof h.setPreserveExpression === "function" &&
       <InspectorToggleRow label={bt("현재 표정 유지", "Keep expression")} checked={h.preserveExpression !== false}
         disabled={locked} onToggle={() => { setNotice(null); h.setPreserveExpression(h.preserveExpression === false); }} />}
@@ -111,7 +115,7 @@ function SavedPoseList({ h, locked, poses }: Props & { readonly poses: readonly 
         const available = studioHumanoidBonesForScope(scope).some(name => Boolean(pose.bones[name]));
         return <li key={pose.id} className="min-w-0">
           <button type="button" className={cn(button, "w-full justify-between py-2 text-left")}
-            disabled={disabled || !available} onClick={() => choose(pose)}>
+            disabled={disabled || !percent || !available} onClick={() => choose(pose)}>
             <span className="min-w-0 [overflow-wrap:anywhere]">{pose.label}</span>{" "}
             <span className="max-w-[48%] shrink-0 text-right text-fg-2">
               {available ? bt(`${labels[scope]} 적용`, `Apply ${labels[scope]}`) : bt(`${labels[scope]} 없음`, `No ${labels[scope]}`)}

@@ -1,3 +1,4 @@
+import { Quaternion } from "three";
 import { describe, expect, it } from "vitest";
 
 import { CharacterAuthoringAuthority } from "../character-platform/application/character-authoring-authority";
@@ -41,7 +42,8 @@ function fixture(lockedPoseBones: readonly string[] = [], changes: Partial<Custo
   };
   const snapshot = authority.getSnapshot();
   const owner = { authority, snapshot, hydrated: true, dispatch: authority.dispatch.bind(authority) };
-  const apply = (scope: StudioPoseScope = "full") => applyCharacterSavedPose(h, owner, ["happy"], saved, scope, "작별 인사");
+  const apply = (scope: StudioPoseScope = "full", percent?: number) =>
+    applyCharacterSavedPose(h, owner, ["happy"], saved, scope, "작별 인사", percent);
   return { authority, h, saved, capture, apply, before: snapshot.document };
 }
 
@@ -83,6 +85,35 @@ describe("기본 캐릭터 작업실에서 내 포즈 적용", () => {
     expect(f.authority.getSnapshot().historyLength).toBe(1);
     f.authority.undo();
     expect(f.authority.getSnapshot().document.expression).toEqual(f.before.expression);
+  });
+
+  it("0%는 명령을 만들지 않고 50%는 직전 자세와 목표 사이의 관절·위치·표정을 한 번만 저장한다", () => {
+    const f = fixture(["leftIndexProximal"]);
+    const full = fixture(["leftIndexProximal"]);
+    expect(f.apply("full", 0)).toEqual({ ok: true, skipped: 0, unchanged: true });
+    expect(f.apply("full", Number.NaN).ok).toBe(false);
+    expect(f.authority.getSnapshot().document).toBe(f.before);
+    expect(f.authority.getSnapshot().historyLength).toBe(0);
+    expect(full.apply("full", 100)).toEqual({ ok: true, skipped: 1 });
+    expect(f.apply("full", 50)).toEqual({ ok: true, skipped: 1 });
+    const { document: mixed, historyLength } = f.authority.getSnapshot();
+    expect(historyLength).toBe(1);
+    const target = full.authority.getSnapshot().document.pose;
+    for (const name of ["leftHand", "rightIndexProximal", "leftUpperArm", "rightUpperLeg"]) {
+      const from = new Quaternion(...f.before.pose.bones[name]);
+      const to = new Quaternion(...target.bones[name]);
+      const half = new Quaternion(...mixed.pose.bones[name]);
+      expect(half.angleTo(from)).toBeCloseTo(from.angleTo(to) / 2, 5);
+      expect(half.angleTo(to)).toBeCloseTo(from.angleTo(to) / 2, 5);
+    }
+    expect(mixed.pose.bones.leftIndexProximal).toEqual(f.before.pose.bones.leftIndexProximal);
+    expect(mixed.pose.root.position).toEqual([0.5, 0.2, -1]);
+    expect(mixed.expression.weights.happy).toBeCloseTo(0.35);
+    expect(f.authority.undo()).toBe(true);
+    expect(f.authority.getSnapshot().document.pose).toEqual(f.before.pose);
+    expect(f.authority.getSnapshot().document.expression).toEqual(f.before.expression);
+    expect(f.authority.redo()).toBe(true);
+    expect(f.authority.getSnapshot().document.pose).toEqual(mixed.pose);
   });
 
   it("다른 모델로 전환하거나 같은 ID의 저장 항목이 교체되면 오래된 요청을 취소한다", () => {

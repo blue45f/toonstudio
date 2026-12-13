@@ -25,7 +25,8 @@ export function CharacterShaperPoseSection({
   h,
   binding,
   locked: unavailable,
-}: Pick<CharacterShaperInspectorProps, "h" | "binding"> & { readonly locked: boolean }) {
+  onOpenCast,
+}: Pick<CharacterShaperInspectorProps, "h" | "binding" | "onOpenCast"> & { readonly locked: boolean }) {
   const bt = useBilingual("CharacterPoseIntensity");
   const locked = unavailable || binding.compareActive || Boolean(binding.previewEntryId);
   const turnLabel = bt("몸 방향", "Body rotation");
@@ -156,7 +157,16 @@ export function CharacterShaperPoseSection({
         <CharacterSavedPoses h={h} locked={locked} />
       </Section>
 
-      <CharacterCastSetup h={h} binding={binding} locked={locked} />
+      {onOpenCast ? (
+        <Section title={bt("함께 연기하기", "Stage a scene")}>
+          <button type="button" className={cn(ROW_BUTTON, "w-full")} disabled={locked} aria-haspopup="dialog"
+            onClick={event => onOpenCast(event.currentTarget)}>
+            {h.castSetup?.state.enabled
+              ? bt(h.castSetup.state.actorCount + "인 배치 편집", "Edit cast of " + h.castSetup.state.actorCount)
+              : bt("상대역 추가", "Add a partner")}
+          </button>
+        </Section>
+      ) : <CharacterCastSetup h={h} binding={binding} locked={locked} />}
     </>
   );
 }

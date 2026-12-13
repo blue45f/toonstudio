@@ -1,0 +1,106 @@
+import { Euler, Quaternion } from "three";
+
+import { studioVrmPoseControlOrder } from "./studio-vrm-pose-bake";
+import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
+import { applyPoseToVrm } from "./studio-vrm-poser-utils";
+
+import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import type { planStudioVrmPoseReuse } from "./studio-vrm-pose-reuse";
+import type { FullVrmState, Vec3 } from "./studio-vrm-poser-utils";
+import type { VRM } from "@pixiv/three-vrm";
+
+type Plan = ReturnType<typeof planStudioVrmPoseReuse>;
+type Start = Pick<FullVrmState, "bones" | "fingerOverrides" | "yOffset" | "poseTranslations">;
+
+export function isPoseMixPercent(percent: number): boolean {
+  return Number.isInteger(percent) && percent >= 0 && percent <= 100;
+}
+
+function mixValue(from: number, to: number, factor: number): number {
+  return from + (to - from) * factor;
+}
+
+export function mixPosePosition(from: Vec3, to: Vec3, percent: number): Vec3 {
+  if (percent === 100) return to;
+  if (!percent) return from;
+  const factor = percent / 100;
+  return [
+    mixValue(from[0], to[0], factor),
+    mixValue(from[1], to[1], factor),
+    mixValue(from[2], to[2], factor),
+  ];
+}
+
+/** 저장한 표정에 없는 채널은 현재 값에서 점차 약해진다. */
+export function mixPoseExpression(
+  from: Readonly<Record<string, number>>, to: Readonly<Record<string, number>>, percent: number,
+): Record<string, number> {
+  if (percent === 100) return { ...to };
+  if (!percent) return { ...from };
+  const channels = new Set([...Object.keys(from), ...Object.keys(to)]);
+  return Object.fromEntries([...channels].map(name => [
+    name, mixValue(from[name] ?? 0, to[name] ?? 0, percent / 100),
+  ]));
+}
+
+function localRotation(name: StudioHumanoidBoneName, rotation?: Vec3): Quaternion {
+  return rotation ? new Quaternion().setFromEuler(new Euler(...rotation, studioVrmPoseControlOrder(name))) : new Quaternion();
+}
+
+function mixRotation(name: StudioHumanoidBoneName, from: Quaternion, to: Quaternion, factor: number): Vec3 {
+  const euler = new Euler().setFromQuaternion(from.slerp(to, factor), studioVrmPoseControlOrder(name));
+  return [euler.x, euler.y, euler.z];
+}
+
+/** 방향으로 저장한 팔·다리는 양쪽 자세를 같은 체형의 격리 뼈대에서 풀어 로컬 회전으로 비교한다. */
+function evaluatedRotations(rig: VRM, pose: Start, names: readonly StudioHumanoidBoneName[]) {
+  if (!applyPoseToVrm(rig, pose.bones, pose.yOffset, pose.poseTranslations)) {
+    throw new Error("관절의 방향을 계산하지 못했어요.");
+  }
+  const rotations = new Map<StudioHumanoidBoneName, Quaternion>();
+  for (const name of names) {
+    const node = rig.humanoid.getNormalizedBoneNode(name);
+    if (!node) throw new Error("선택한 관절이 없어요.");
+    rotations.set(name, node.quaternion.clone());
+  }
+  return rotations;
+}
+
+/** 적용이 허용된 관절만 최단 경로로 섞는다. 고정점·잠금과 모델별 손가락 축 보정은 기존 적용 경로가 맡는다. */
+export function mixStudioVrmPosePlan(vrm: VRM, before: Start, plan: Plan, percent: number): Plan {
+  if (percent === 100) return plan;
+  if (!isPoseMixPercent(percent)) throw new RangeError("섞을 포즈 비율은 0~100%로 정해 주세요.");
+  if (!percent) return {
+    ...plan, bones: before.bones, fingerEdits: before.fingerOverrides ?? {},
+    appliedBodyBones: [], appliedFingerBones: [], yOffset: before.yOffset, poseTranslations: before.poseTranslations,
+  };
+  const factor = percent / 100;
+  const bones = { ...plan.bones };
+  const fingerEdits = { ...plan.fingerEdits };
+  const body = plan.appliedBodyBones;
+  const rig = body.some(name => before.bones[name]?.direction || bones[name]?.direction)
+    ? createStudioVrmPoseEvaluationRig(vrm) : null;
+  const start = rig && evaluatedRotations(rig, before, body);
+  const end = rig && evaluatedRotations(rig, plan, body);
+  for (const name of body) {
+    const from = start?.get(name) ?? localRotation(name, before.bones[name]?.rotation);
+    const to = end?.get(name) ?? localRotation(name, bones[name]?.rotation);
+    bones[name] = { rotation: mixRotation(name, from, to, factor) };
+  }
+  for (const name of plan.appliedFingerBones) {
+    const from = localRotation(name, before.fingerOverrides?.[name]);
+    fingerEdits[name] = mixRotation(name, from, localRotation(name, fingerEdits[name]), factor);
+  }
+  const { poseTranslations: a } = before;
+  const { poseTranslations: b } = plan;
+  return {
+    ...plan, bones, fingerEdits,
+    yOffset: mixValue(before.yOffset, plan.yOffset, factor),
+    poseTranslations: {
+      version: 1,
+      root: mixPosePosition(a.root, b.root, percent),
+      hips: mixPosePosition(a.hips, b.hips, percent),
+      spine: mixPosePosition(a.spine, b.spine, percent),
+    },
+  };
+}

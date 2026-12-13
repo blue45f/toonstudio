@@ -45,6 +45,7 @@ import {
   settleVrmPhysics,
   countSpringBoneJoints,
 } from "./studio-vrm-physics";
+import { isPoseMixPercent, mixPoseExpression, mixStudioVrmPosePlan } from "./studio-vrm-pose-mix";
 import { planStudioVrmPoseReuse } from "./studio-vrm-pose-reuse";
 import { cloneStudioVrmPoseTranslations } from "./studio-vrm-pose-translations";
 import { mergeStudioVrmFingerRotationsIntoBones } from "./studio-vrm-poser-helpers";
@@ -190,11 +191,11 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
   } = h;
   const t = useT();
   const bt = useBilingual("StudioVrmPoseReuse");
-  const pasteRequest = useRef(0);
+  const pasteRequest = useRef<{ signal?: AbortSignal } | null>(null);
   // 브라우저의 읽기 권한 창이 떠 있는 동안 다른 캐릭터나 새 편집으로 넘어갈 수 있다.
-  useLayoutEffect(() => () => { pasteRequest.current += 1; }, [
+  useLayoutEffect(() => () => { pasteRequest.current = null; }, [
     open, status, vrm, activeModelId, lockedPoseBones, preserveExpression, broadcastPreviewActive,
-    h.captureVisualAuthorityIdentity, h.poseMaterialRuntimeDisabled,
+    h.captureVisualAuthorityIdentity, h.poseMaterialRuntimeDisabled, activePanelTab,
   ]);
 
   function replaceSavedPoses(next: CustomPose[]): void {
@@ -307,7 +308,8 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     });
   }
 
-  function handleCustomPoseSelect(pose: CustomPose, scope: StudioPoseScope = "full"): boolean {
+  function handleCustomPoseSelect(pose: CustomPose, scope: StudioPoseScope = "full", percent = 100): boolean {
+    if (!isPoseMixPercent(percent) || !percent) return false;
     if (!open || status !== "ready" || !vrm || vrmRef.current !== vrm || broadcastPreviewActive
       || h.poseMaterialRuntimeDisabled || pendingPersistentIkCommandRef.current
       || jointIkTransactionRef.current || !h.persistentIkCaptureIsReady() || !isStudioPoseScope(scope)) {
@@ -316,26 +318,28 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     }
     const before: FullVrmState = captureFullState();
     if (!canRestoreFullVrmHistoryState(before, activeModelId)) return false;
-    const plan = planStudioVrmPoseReuse(pose, scope, {
+    const target = planStudioVrmPoseReuse(pose, scope, {
       currentBones: before.bones, currentFingerEdits: before.fingerOverrides ?? {},
       currentYOffset: before.yOffset, currentTranslations: before.poseTranslations,
       lockedBones: lockedPoseBones,
       isBoneAvailable: (name) => Boolean(vrm.humanoid?.getNormalizedBoneNode(name)),
     });
-    if (!plan.appliedBodyBones.length && !plan.appliedFingerBones.length) {
+    if (!target.appliedBodyBones.length && !target.appliedFingerBones.length) {
       notify?.(bt("적용할 관절이 없어요. 선택한 부위와 관절 잠금을 확인해 주세요.",
         "No joints to apply. Check the selected area and joint locks."), "info");
       return false;
     }
-    const replaceExpression = scope === "full" && !preserveExpression;
+    const plan = mixStudioVrmPosePlan(vrm, before, target, percent);
+    const weights = scope === "full" && !preserveExpression
+      ? mixPoseExpression(before.expressionWeights ?? {}, pose.expressionWeights, percent) : null;
     const after = serializeFullVrmState({
       ...before,
-      poseId: scope === "full" ? pose.id : "manual-pose",
+      poseId: scope === "full" && percent === 100 ? pose.id : "manual-pose",
       bones: plan.bones, fingerOverrides: plan.fingerEdits,
       yOffset: plan.yOffset, poseTranslations: plan.poseTranslations,
-      ...(replaceExpression ? {
-        expressionId: Object.values(pose.expressionWeights).some(weight => weight > 0) ? "custom" : "neutral",
-        expressionWeights: { ...pose.expressionWeights },
+      ...(weights ? {
+        expressionId: Object.values(weights).some(weight => weight > 0) ? "custom" : "neutral",
+        expressionWeights: weights,
       } : {}),
     });
     commitStudioVrmPoseCommand(h, before, after);
@@ -343,7 +347,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
       setCustomYOffset(after.yOffset);
       setPoseTranslations(cloneStudioVrmPoseTranslations(after.poseTranslations));
     }
-    if (replaceExpression) {
+    if (weights) {
       setExpressionWeights(after.expressionWeights);
       setActiveExpressionId(after.expressionId);
     }
@@ -367,10 +371,15 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     }
   }
 
-  async function handlePastePose(scope: StudioPoseScope = "full") {
-    if (broadcastPreviewActive || h.poseMaterialRuntimeDisabled) return;
-    const request = ++pasteRequest.current;
+  async function handlePastePose(scope: StudioPoseScope = "full", percent = 100, signal?: AbortSignal) {
+    if (!open || status !== "ready" || !vrm || vrmRef.current !== vrm || broadcastPreviewActive || h.poseMaterialRuntimeDisabled
+      || (pasteRequest.current && !pasteRequest.current.signal?.aborted) || signal?.aborted
+      || !isStudioPoseScope(scope) || !isPoseMixPercent(percent) || !percent) return;
+    const request = { signal };
+    pasteRequest.current = request;
     const generation = h.fullStateHistoryRef.current.generation;
+    const current = () => request === pasteRequest.current && !signal?.aborted && vrm === vrmRef.current
+      && generation === h.fullStateHistoryRef.current.generation;
     try {
       let jsonStr: string;
       try {
@@ -378,8 +387,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
       } catch {
         jsonStr = sessionStorage.getItem("studio_pose_clipboard") || "";
       }
-      if (request !== pasteRequest.current || vrm !== vrmRef.current
-        || generation !== h.fullStateHistoryRef.current.generation) return;
+      if (!current()) return;
       if (!jsonStr) {
         notify?.(t("studio.vrmPoser.notice.pastePoseEmpty", "클립보드 또는 로컬 저장소에 저장된 포즈 데이터가 없어요."), "error");
         return;
@@ -390,11 +398,17 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
         return;
       }
       const [pose] = parseStudioVrmCustomPoseImport([{ ...parsed, label: "Clipboard" }], () => "manual-pose");
-      if (pose && handleCustomPoseSelect(pose, scope) && !pendingPersistentIkCommandRef.current) {
+      if (!pose) {
+        notify?.(t("studio.vrmPoser.notice.pastePoseInvalid", "올바른 포즈 데이터 형식이 아니에요."), "error");
+        return;
+      }
+      if (handleCustomPoseSelect(pose, scope, percent) && !pendingPersistentIkCommandRef.current) {
         notify?.(t("studio.vrmPoser.notice.pastePoseSuccess", "복사한 포즈를 붙여넣었어요."), "success");
       }
     } catch {
-      notify?.(t("studio.vrmPoser.notice.pastePoseFailed", "포즈 붙여넣기에 실패했어요. 데이터 형식을 확인해 주세요."), "error");
+      if (current()) notify?.(t("studio.vrmPoser.notice.pastePoseFailed", "포즈 붙여넣기에 실패했어요. 데이터 형식을 확인해 주세요."), "error");
+    } finally {
+      if (pasteRequest.current === request) pasteRequest.current = null;
     }
   }
 

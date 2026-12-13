@@ -120,7 +120,7 @@ const MORPH_HINTS: Readonly<Record<AvatarForgeSemanticFaceMorphId, string>> = {
 /* Inspector                                                                   */
 /* -------------------------------------------------------------------------- */
 
-export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onClose }: CharacterShaperInspectorProps) {
+export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onClose, onOpenCast }: CharacterShaperInspectorProps) {
   const bt = useBilingual("CharacterShaperInspector");
   const headingId = useId();
   const [headMixerState, setHeadMixerState] = useState<Studio3dHeadMixerState>(() =>
@@ -534,7 +534,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     );
   };
 
-  const renderPose = () => <CharacterShaperPoseSection h={h} binding={binding} locked={locked} />;
+  const renderPose = () => <CharacterShaperPoseSection h={h} binding={binding} locked={locked} onOpenCast={onOpenCast} />;
 
   const renderHandPose = () => {
     const fingerEdits = (h.fingerEdits ?? {}) as Record<string, readonly number[] | undefined>;

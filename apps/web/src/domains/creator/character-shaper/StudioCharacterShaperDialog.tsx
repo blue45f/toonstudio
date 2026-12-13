@@ -53,6 +53,7 @@ import { CharacterShaperCameraControls } from "./CharacterShaperCameraControls";
 import { useCharacterFrontLight } from "./useCharacterFrontLight";
 import { CharacterShaperGestureGuide } from "./CharacterShaperGestureGuide";
 import { useCharacterShaperGestureGuide } from "./useCharacterShaperGestureGuide";
+import { CharacterCastSheet } from "./CharacterCastSheet";
 import { useCharacterCastEditor } from "./use-character-cast-editor";
 import { CharacterInspectorTabs } from "./CharacterInspectorTabs";
 import { CharacterShaperInspector } from "./CharacterShaperInspector";
@@ -479,10 +480,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const setInspectorOpen = (open: boolean) => {
     if (ui.inspectorOpen !== open) { binding.cancelPreview?.(); setHovered(null); dispatch({ type: "set-inspector", open }); }
   };
-  const castEditor = useCharacterCastEditor(h, binding, () => {
-    if (layout === "mobile") { selectMobileTab("inspector"); changeMobileSheet("full"); }
-    else setInspectorOpen(true);
-  });
+  const castEditor = useCharacterCastEditor(h, binding);
   const presetShelf = status === "loading" ? <ShelfSkeleton /> : status === "empty" || status === "error" ? emptyState : (
     <CharacterShaperShelf
       binding={binding}
@@ -536,6 +534,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const inspector = (
     <CharacterShaperInspector
       h={h}
+      onOpenCast={castEditor?.open}
       binding={binding}
       slot={ui.activeSlot}
       hoveredEntryId={ui.hoveredEntryId}
@@ -795,6 +794,10 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
           <CharacterHairPreviewView.Provider value={characterHairView(detail.presetId ?? h.activeCameraId)}>{middle}</CharacterHairPreviewView.Provider>
         </CharacterHairPreviewColors.Provider>
         {dock}
+        {castEditor?.active && h.castSetup && (
+          <CharacterCastSheet setup={h.castSetup} trigger={castEditor.trigger} binding={binding}
+            locked={castEditor.blocked} onDismiss={castEditor.close} />
+        )}
       </div>
     </div>,
     document.body,

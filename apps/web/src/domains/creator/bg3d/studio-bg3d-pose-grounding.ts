@@ -1,17 +1,18 @@
-import { Group, SkinnedMesh, Vector3, Vector4, type Object3D } from "three";
+import { Group, SkinnedMesh, Vector3, Vector4, type Object3D, type Skeleton } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import type { BgCustomModelInstance } from "../studio-background-3d-model";
-import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 
-type SoleHeight = (model: BgCustomModelInstance) => number;
-const probes = new WeakMap<Object3D, SoleHeight | null>();
+type SoleDelta = (before: BgCustomModelInstance, after: BgCustomModelInstance) => number;
+const probes = new WeakMap<Object3D, SoleDelta | null>();
 const footNames = ["LeftFoot", "LeftToeBase", "RightFoot", "RightToeBase"];
 
-function singleSkin(root: Object3D) {
+function skinnedMeshes(root: Object3D) {
   const skins: SkinnedMesh[] = [];
   root.traverse(node => { if (node instanceof SkinnedMesh) skins.push(node); });
-  return skins.length === 1 ? skins[0] : undefined;
+  return skins;
 }
 
 /** 신발의 실제 정점과 그 정점에 영향을 주는 뼈를 원본마다 한 번만 찾는다. */
@@ -50,27 +51,75 @@ function collectSoleVertices(mesh: SkinnedMesh) {
   return { vertices, influences };
 }
 
-function createSoleHeightProbe(root: Object3D): SoleHeight | null {
-  const skin = singleSkin(root);
-  // 발과 발끝이 별개인 24관절 인물의 접지만 보정한다. 임의 소품 리그는 건드리지 않는다.
-  if (!skin || skin.skeleton.bones.length !== 24) return null;
-  const names = new Set(skin.skeleton.bones.map(bone => bone.name));
-  if (!["Hips", "Spine02", "headfront", "LeftLeg", "RightLeg", ...footNames].every(name => names.has(name))) return null;
+function createSoleHeightProbe(root: Object3D): SoleDelta | null {
+  const skins = skinnedMeshes(root);
+  const skin = skins.length === 1 ? skins[0] : undefined;
+  // 발과 발끝이 별개인 24관절 인물과 자체 웹툰 인물만 자동 접지한다.
+  if (skin) {
+    if (skin.skeleton.bones.length !== 24) return null;
+    const names = new Set(skin.skeleton.bones.map(bone => bone.name));
+    if (!["Hips", "Spine02", "headfront", "LeftLeg", "RightLeg", ...footNames].every(name => names.has(name))) return null;
+    return createPoseDelta(root, skins);
+  }
+  if (!findStageWebtoonSkin(root)) return null;
+  // 포즈 ID는 원고에 남지 않는다. 좌우 허벅지와 무릎의 꺾임으로 착석 진입·해제를 구분한다.
+  const legs = new Map<string, string>();
+  for (const { key, name } of collectStudioBg3dThreeJoints(root)) {
+    if (/^mixamorig:?(Left|Right)(UpLeg|Leg)$/u.test(name)) legs.set(key, name);
+  }
+  const seated = ({ pose }: BgCustomModelInstance) => {
+    if (!pose?.enabled || pose.weight <= 0) return false;
+    const bent = new Set<string>();
+    for (const { jointKey, rotationOffset: [x, , , w] } of pose.joints) {
+      const name = legs.get(jointKey);
+      if (!name) continue;
+      // q와 -q는 같은 회전이다. X축 기준 약 45° 이상 접힌 양쪽 다리만 받는다.
+      const sign = name.endsWith("UpLeg") ? -1 : 1;
+      if (2 * x * w * sign > Math.SQRT1_2) bent.add(name);
+    }
+    return bent.size === 4;
+  };
+  // 서기·표정·손가락 작업에는 복제본을 만들지 않는다.
+  let measure: SoleDelta | null | undefined;
+  return (before, after) => {
+    if (!seated(before) && !seated(after)) return 0;
+    if (measure === undefined) measure = createPoseDelta(root, skins);
+    return measure?.(before, after) ?? 0;
+  };
+}
+
+function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[]): SoleDelta | null {
   // 렌더링 중인 복제본이나 여러 인물이 공유하는 원본에 시험 포즈를 적용하지 않는다.
   const copy = clone(root);
-  const mesh = singleSkin(copy);
-  if (!mesh) return null;
-  const soles = collectSoleVertices(mesh);
-  if (!soles) return null;
+  const copies = skinnedMeshes(copy);
+  if (copies.length !== skins.length) return null;
+  // SkeletonUtils는 옷마다 뼈대를 복제한다. 원래 공유하던 뼈대끼리만 묶어 관절 키와 순서를 유지한다.
+  const skeletons = new Map<Skeleton, Skeleton>();
+  for (const [index, target] of copies.entries()) {
+    const source = skins[index]?.skeleton;
+    if (!source) return null;
+    const shared = skeletons.get(source);
+    if (shared) target.skeleton = shared;
+    else skeletons.set(source, target.skeleton);
+  }
+  const webtoon = skins.length > 1 ? findStageWebtoonSkin(copy) : null;
+  const mesh = skins.length === 1 ? copies[0] : null;
+  const soles = mesh && collectSoleVertices(mesh);
+  if (!soles && !webtoon) return null;
   const controller = createStudioBg3dThreePoseController(copy);
-  const keys = new Set(controller.joints.flatMap(joint => {
-    const bone = mesh.skeleton.bones[joint.jointIndex];
-    return bone && soles.influences.has(bone) ? [joint.key] : [];
-  }));
+  const keys = new Set<string>();
+  for (const { key, jointIndex, name } of controller.joints) {
+    if (webtoon) {
+      if (/^mixamorig:?(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))$/u.test(name)) keys.add(key);
+    } else {
+      const bone = mesh?.skeleton.bones[jointIndex];
+      if (bone && soles?.influences.has(bone)) keys.add(key);
+    }
+  }
   const frame = new Group().add(copy);
   const vertex = new Vector3();
   const heights = new Map<string, number>();
-  return ({ rotation, scale, pose }) => {
+  const measure = ({ rotation, scale, pose }: BgCustomModelInstance) => {
     const active = pose?.enabled && pose.weight > 0 ? pose.joints.filter(joint => keys.has(joint.jointKey)) : [];
     const key = JSON.stringify([rotation, scale, active.length ? pose?.weight : 0, active]);
     const cached = heights.get(key);
@@ -79,16 +128,19 @@ function createSoleHeightProbe(root: Object3D): SoleHeight | null {
     frame.scale.set(...scale);
     controller.applyFromRestPose(pose);
     frame.updateMatrixWorld(true);
-    let min = Infinity;
-    for (const index of soles.vertices) {
-      mesh.getVertexPosition(index, vertex);
-      min = Math.min(min, vertex.applyMatrix4(mesh.matrixWorld).y);
+    let min = webtoon ? measureStageWebtoonSoleY(webtoon) : Infinity;
+    if (mesh && soles) {
+      for (const index of soles.vertices) {
+        mesh.getVertexPosition(index, vertex);
+        min = Math.min(min, vertex.applyMatrix4(mesh.matrixWorld).y);
+      }
     }
     // 손·얼굴만 편집하거나 프리셋을 다시 선택할 때는 스키닝을 반복하지 않는다.
     if (heights.size >= 24) heights.delete(heights.keys().next().value ?? "");
     if (Number.isFinite(min)) heights.set(key, min);
     return min;
   };
+  return (before, after) => measure(before) - measure(after);
 }
 
 /** 원고의 높이를 덮어쓰지 않고 자세가 바꾼 발바닥 높이만 같은 편집에서 상쇄한다. */
@@ -108,7 +160,7 @@ export function groundBgCustomModelPose(
       probes.set(root, measure);
     }
     if (!measure) return next;
-    const delta = measure(previous) - measure(next);
+    const delta = measure(previous, next);
     const [x, y, z] = next.position;
     const height = y + delta;
     if (!Number.isFinite(height) || Math.abs(height) > 10_000 || Math.abs(delta) < 1e-9) return next;

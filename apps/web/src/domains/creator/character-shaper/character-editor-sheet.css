@@ -51,3 +51,13 @@ dialog[data-character-editor-sheet] :is(select, label) { max-width: 100%; }
 @media (pointer: coarse) {
   dialog[data-character-editor-sheet] :is(input[type="text"], input[type="number"]) { font-size: 1rem; }
 }
+
+dialog[data-character-editor-sheet="cast"] {
+  --sheet-gap: clamp(0px, (var(--sheet-height) - 46rem) / 2, 4rem);
+  width: min(44rem, 100% - var(--sheet-left) - var(--sheet-right));
+  margin-inline: auto;
+}
+dialog[data-character-editor-sheet="cast"] > [data-character-editor-scroll] {
+  /* 휴대전화에서는 인물과 배치를 바꾼 뒤에도 두 선택 버튼을 같은 위치에 둔다. */
+  overflow-anchor: none;
+}

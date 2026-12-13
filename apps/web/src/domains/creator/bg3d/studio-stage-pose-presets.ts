@@ -54,6 +54,7 @@ export interface StudioStageActingPosePreset {
   readonly extendedArmRigDeg?: StageJointAngles;
   /** 자체 웹툰 인물의 수평 T자 기준 자세에 맞춘 전신 회전이다. */
   readonly webtoonStandingDeg?: StageJointAngles;
+  readonly webtoonSeatedDeg?: StageJointAngles;
 }
 
 export interface StudioStageBodyPartControlSpec {
@@ -277,6 +278,12 @@ const roomySleeves: StageJointAngles = {
   rightUpperArm: [-7, 7, 68], rightLowerArm: [0, 32, 10], rightHand: [0, -9, 5],
 };
 
+// 앞뒤로 크게 부푼 치마 위에는 팔꿈치를 더 굽혀 손등이 가려지지 않게 둔다.
+const seatedOverSkirt: StageJointAngles = {
+  leftUpperArm: [-13, 2, -78], leftLowerArm: [96.7, -38.1, 72.9], leftHand: [19.2, -6, 3],
+  rightUpperArm: [-13, -2, 78], rightLowerArm: [96.7, 38.1, -72.9], rightHand: [19.2, 6, -3],
+};
+
 // 이 24관절 리그의 위팔은 수평에서 약 68°(A자) 또는 13°(T자) 내려와 있다.
 // 팔꿈치와 손목은 로컬 +Y 방향, 정면(+Z)으로 다리를 들 때의 허벅지 회전은 -X다.
 export const STUDIO_STAGE_ACTING_POSE_PRESETS: readonly StudioStageActingPosePreset[] = Object.freeze([
@@ -416,6 +423,16 @@ export const STUDIO_STAGE_ACTING_POSE_PRESETS: readonly StudioStageActingPosePre
     labelEn: "Seated on Chair",
     summaryKo: "책상 의자·카페 테이블·소파에 앉아 대화하는 착석 포즈",
     summaryEn: "Seated posture for desks, cafe tables, and sofas",
+    // 자체 인물의 무릎은 -X로 굽혀야 정면(+Z)을 향한다.
+    // 골반·허벅지·정강이의 누적 경사를 발목에서 되돌려 두 밑창을 수평으로 둔다.
+    webtoonSeatedDeg: {
+      hips: [4, 0, 0], spine: [-2, 0, 0], chest: [1, 0, 0], head: [-3, 0, 0],
+      // 손바닥이 무릎을 향하도록 회전을 아래팔과 손목으로 나눈다.
+      leftUpperArm: [-12, 2, -78], leftLowerArm: [85.7, -39.7, 51], leftHand: [19.2, -8, -1],
+      rightUpperArm: [-12, -2, 78], rightLowerArm: [85.7, 39.7, -51], rightHand: [19.2, 8, 1],
+      leftUpperLeg: [-87, 0, 2.2], leftLowerLeg: [92, 0, 0], leftFoot: [-9, 4, -2.2],
+      rightUpperLeg: [-87, 0, -2.2], rightLowerLeg: [92, 0, 0], rightFoot: [-9, -4, 2.2],
+    },
     rotationsDeg: {
       hips: [-4, 0, 0],
       spine: [6, 0, 0],
@@ -687,10 +704,13 @@ export function buildStagePoseJointOverrides(
   const { slots, calibrated, extended, webtoon } = resolveStageHumanoidRig(joints);
   const extension = extended ? preset.extendedArmRigDeg : undefined;
   const standing = webtoon ? preset.webtoonStandingDeg : undefined;
+  const seated = webtoon ? preset.webtoonSeatedDeg : undefined;
   const rotations: StageJointAngles = calibrated
     ? { ...preset.rotationsDeg, ...preset.loweredArmRigDeg, ...extension }
     : standing && restSize && restSize[2] > restSize[1] * 0.3
-      ? { ...standing, ...roomySleeves } : standing ?? preset.rotationsDeg;
+      ? { ...standing, ...roomySleeves }
+      : seated && restSize && restSize[2] > restSize[1] * 0.4
+        ? { ...seated, ...seatedOverSkirt } : standing ?? seated ?? preset.rotationsDeg;
   if (extension) adjustLimbContacts(slots, preset.id, rotations);
   // 걷기와 뒷걸음의 지지발은 정강이의 기준 기울기에 맞춰 발끝을 보정한다.
   // 두 리그에서 실측한 기울기 범위 안에서만 보상하고 원본 프리셋은 바꾸지 않는다.
