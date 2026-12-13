@@ -18,8 +18,10 @@ import { GuestMigrationBridge } from "@/domains/auth/components/guest-migration-
 import { AuthSessionProvider } from "@/domains/auth/components/session-provider";
 import {
   activeProjectIdFromLocation,
+  supportsActiveProjectBridge,
   writeActiveProjectContext,
 } from "@/domains/creator/studio-shell/active-project-context";
+import { noteDocumentRoute } from "@/domains/creator/public/manuscript-return";
 import { isStudioWorkspaceRoutePathname } from "@/domains/creator/studio-workspace-route";
 import { isAmbientRouteAllowed } from "@/shared/ambient/ambient-routes";
 import { CommandPaletteHost } from "@/shared/components/command-palette-host";
@@ -29,8 +31,10 @@ import { SiteExperienceFrame } from "@/shared/components/site-experience/SiteExp
 import { supportsSiteExperience } from "@/shared/components/site-experience/site-experience-policy";
 import { WorkspaceAccountContext } from "@/shared/components/workspace/workspace-account-context";
 import { workspaceTaskRoute } from "@/shared/components/workspace/workspace-task-route";
+import { isCreatorOnboardingEntry } from "@/shared/lib/creator-onboarding-entry";
 import { recordCreatorDestination } from "@/shared/lib/creator-continuity-store";
 import { useT } from "@/shared/lib/i18n";
+import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { recordSiteRouteVisit } from "@/shared/lib/site-route-history";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 import Link from "@/shared/navigation/router-link";
@@ -121,6 +125,12 @@ const SiteConnectionNotice = lazy(() =>
 
 function CreatorContinuityTracker() {
   const { pathname, search } = useLocation();
+  const session = useSession();
+  const owner = session.status === "authenticated" ? session.data.user.id || undefined : null;
+  useEffect(() => {
+    // 로그인 응답에 계정이 아직 없을 때는 방문자 원고로 기록하지 않는다.
+    if (session.ready && owner !== undefined) noteDocumentRoute(pathname, owner);
+  }, [pathname, owner, session.ready]);
   useEffect(() => {
     const binding = resolveCampusLocation(pathname, search);
     if (binding?.surface === "protected" || binding?.districtId === "observatory") {
@@ -290,7 +300,7 @@ export function AppShell({
       ) : null}
       <Suspense fallback={null}><PwaConnectionPulse /></Suspense>
       <Suspense fallback={null}>{typeof window !== "undefined" && "launchQueue" in window && <StudioPwaFileNotice />}</Suspense>
-      {showGlobalOverlays && !immersiveVirtualExperience ? (
+      {showGlobalOverlays && !immersiveVirtualExperience && isCreatorOnboardingEntry(pathname, search) ? (
         <Suspense fallback={null}><CreatorAdaptiveOnboardingGate /></Suspense>
       ) : null}
       <RouteScrollRestoration />
@@ -336,7 +346,7 @@ export function AppShell({
             publicCreativeRoute ? "atelier" : publicExperience || undefined
           }
         >
-          {publicCreativeRoute && !/^\/create\/*$/iu.test(pathname) ? (
+          {publicCreativeRoute && supportsActiveProjectBridge(pathname) ? (
             <Suspense fallback={null}><ActiveProjectContextBridge /></Suspense>
           ) : null}
           <WorkspaceAccountContext.Provider value={<AuthMenuShell />}>

@@ -214,8 +214,8 @@ export function IntegrationsGuidePage() {
           </h1>
           <p className="text-sm leading-7 text-fg-2 sm:text-base">
             {ko
-              ? "AI 에이전트(Claude Desktop·Cursor·Antigravity)를 MCP로 연결하고, 에이전트 스킬과 로컬 CLI를 설치하고, 내 PC의 Ollama로 AI를 돌리고, PSD·CLIP·GLB·VRM 파일을 주고받는 방법이에요."
-              : "How to connect AI agents (Claude Desktop, Cursor, Antigravity) over MCP, install the agent skill and local CLI, run AI on your own PC with Ollama, and exchange PSD, CLIP, GLB and VRM files."}
+              ? "작업에 맞는 도구를 고르고 설정 방법과 주고받을 파일을 확인하세요."
+              : "Choose a tool, check its setup, and see which files you can exchange."}
           </p>
         </div>
         <dl className="grid max-w-3xl gap-1 text-sm leading-6 text-fg-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-3">
@@ -225,6 +225,10 @@ export function IntegrationsGuidePage() {
           <dd>{ko ? "npx 설치, 원격 MCP, 다른 PC의 GPU 빌려 쓰기" : "npx install, remote MCP, borrowing another PC's GPU"}</dd>
         </dl>
         <div className="flex flex-wrap items-center gap-2">
+          <Link href="/settings/integrations?view=guide" className="ig-benefits-link">
+            {ko ? "Google Flow · AI Studio 무료 범위 확인" : "Check Google Flow and AI Studio benefits"}
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
           <button
             type="button"
             data-testid="integrations-copy-link"
@@ -252,13 +256,13 @@ export function IntegrationsGuidePage() {
         domain="3d"
         heading={
           ko
-            ? "외부 AI 클라이언트·로컬 GPU·파일 왕복을 3단계로 연결하세요"
-            : "Connect AI clients, local GPU, and file roundtrips in 3 steps"
+            ? "작업에 맞는 연결 방법"
+            : "Find the right connection"
         }
         summary={
           ko
-            ? "복잡한 환경 설정을 외우지 않아도 클라이언트별 MCP 스니펫 복사, 내 PC Ollama 연결, PSD·GLB 왕복 규격을 한 화면에서 순서대로 따라갈 수 있습니다."
-            : "Copy client-ready MCP snippets, pair your local PC Ollama runtime, and inspect PSD/GLB roundtrip rules from one structured screen."
+            ? "AI 도구에 설정을 복사하거나, 내 PC에서 실행하거나, 편집할 파일을 주고받을 수 있어요."
+            : "Copy a setup for your assistant, run it on your computer, or move editable files between tools."
         }
         steps={
           ko

@@ -34,7 +34,7 @@ export const SETTINGS_ADVANCED_GROUPS: readonly SettingsAdvancedGroup[] = [
   {
     id: "data-advanced",
     tab: "data",
-    anchors: ["#settings-data"],
+    anchors: ["#settings-data", "#settings-history"],
     title: ["기록 정리와 초기화", "History cleanup & reset"],
     description: [
       "지우기처럼 가끔만 필요하고, 누르기 전에 한 번 더 확인하는 설정이에요.",
@@ -57,9 +57,8 @@ const GROUP_BY_ID = new Map(SETTINGS_ADVANCED_GROUPS.map((group) => [group.id, g
 
 /**
  * Tier of a single in-page settings section anchor; unlisted anchors are daily.
- * Only the ambient / next-gen sections are advanced as a whole — the data and
- * account sections are daily sections that merely contain an advanced group,
- * so their anchors stay daily and reveal goes through the search mapping below.
+ * A deep link inside a disclosure must open it. The data and account landing
+ * sections still start with everyday controls and their disclosures collapsed.
  */
 export function settingsSectionTier(anchor: string): SettingsSurfaceTier {
   return SETTINGS_ADVANCED_DEEP_LINK_ANCHORS.includes(anchor) ? "advanced" : "daily";
@@ -71,6 +70,7 @@ export function settingsRevealGroupForEntry(entryKey: string): string | null {
     case "ambient":
     case "nextgen":
       return "display-advanced";
+    case "history":
     case "data":
       return "data-advanced";
     case "account":
@@ -88,7 +88,13 @@ export function settingsAdvancedGroup(id: string): SettingsAdvancedGroup | null 
 export const SETTINGS_ADVANCED_DEEP_LINK_ANCHORS: readonly string[] = [
   "#settings-ambient",
   "#settings-nextgen",
+  "#settings-history",
 ];
+
+export function settingsDeepLinkGroup(anchor: string): string | null {
+  if (settingsSectionTier(anchor) !== "advanced") return null;
+  return SETTINGS_ADVANCED_GROUPS.find((group) => group.anchors.includes(anchor))?.id ?? null;
+}
 
 export const SETTINGS_ADVANCED_OPEN_STORAGE_KEY = "toonstudio-settings-advanced-open:v1";
 
@@ -139,9 +145,8 @@ export function initialSettingsAdvancedOpen(
   locationHash: string,
 ): readonly string[] {
   const open = new Set(loadSettingsAdvancedOpen(storage));
-  if (SETTINGS_ADVANCED_DEEP_LINK_ANCHORS.includes(locationHash)) {
-    open.add("display-advanced");
-  }
+  const group = settingsDeepLinkGroup(locationHash);
+  if (group) open.add(group);
   return [...open];
 }
 

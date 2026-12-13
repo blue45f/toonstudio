@@ -126,8 +126,17 @@ describe("site navigation information architecture", () => {
       "/studio/storyworld",
       "/studio/space",
       "/studio/assets",
-      "/production",
     ]);
+    const publish = SITE_NAVIGATION_GROUPS.find((group) => group.id === "publish");
+    expect(publish?.items.map((entry) => [entry.label.ko, entry.href])).toEqual([
+      ["연재 관리", "/production"],
+      ["검수·내보내기", "/studio/publish"],
+      ["게시 정보 파일", "/publish"],
+      ["성장 실험", "/studio/growth"],
+    ]);
+    expect(siteNavigationGroupForPath("/production/projects/series/schedule")?.id).toBe("publish");
+    expect(siteNavigationGroupForPath("/publish")?.id).toBe("publish");
+    expect(siteNavigationGroupForPath("/calendar")?.id).toBe("discover");
     expect(SITE_NAVIGATION_ITEMS.virtualStudio.href).toBe("/studio/space");
   });
 

@@ -7,7 +7,9 @@ import { COMPETITOR_PALETTE_STUDIO_TOOLS, EXISTING_TOOL_COMPETITOR_ALIASES, EXIS
 import { useApp } from "@/shared/lib/store";
 import { r5SharedStatusText } from "../r5-cat1-status-i18n";
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
+import { SITE_TOOL_DESTINATIONS, siteTaskNames } from "./site-tool-catalog";
 import {
+  SITE_NAVIGATION_GROUPS,
   SITE_NAVIGATION_ITEMS,
   resolveNavigationOrder,
   siteNavigationGroupForPath,
@@ -652,27 +654,12 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
   },
 ];
 
-/**
- * 내 작업 첫 화면에서 접어 둔 목록 보기(보관함·휴지통)와 전문 도구를 ⌘K에서도 찾는다.
- * 도구 이름·주소는 스튜디오 경로 정본(studio-route-registry의 STUDIO_DISCOVERY_ROUTE_IDS)과 같다.
- * [주소, 이름, 설명, 영어 이름, 영어 설명, 추가 검색어]
- */
-const STUDIO_TUCKED_PAGES = [
-  ["/studio?view=archived", "내 작업 보관함", "보관해 둔 작품을 다시 꺼내기", "Archived work", "Restore works you archived", "archive 보관"],
-  ["/studio?view=trash", "내 작업 휴지통", "지운 작품을 되살리거나 비우기", "Work trash", "Restore or empty deleted works", "trash delete 삭제"],
-  ["/studio/generate", "생성형 제작", "이미지·영상 생성 실험 도구", "Generative creation", "Image and video generation tools", "generate ai"],
-  ["/studio/ai-lab", "외부 AI 연결", "내 PC나 외부 AI 실행기 연결", "External AI runtime", "Connect a local or external AI runtime", "AI Runtime ai lab"],
-  ["/studio/character-convert", "캐릭터 변환", "캐릭터를 2D와 3D 사이로 옮기기", "Character conversion", "Move a character between 2D and 3D", "character convert 2D 3D"],
-  ["/studio/ecosystem", "제작 생태계", "확장 도구(SDK)와 요금·IP 계약 기록", "Creator ecosystem", "Extension SDK, billing and IP contract records", "ecosystem sdk 확장"],
-  ["/studio/growth-ip", "작가 성장·IP 확장", "작가 성장과 작품 IP 확장 준비", "Creator growth & IP", "Plan creator growth and IP expansion", "growth ip"],
-  ["/studio/environment", "사용 환경 안내", "지금 쓰는 브라우저에서 되는 기능 확인", "Environment guide", "See which features this browser can run", "environment 환경 브라우저"],
-  ["/studio/jobs", "처리 중 작업", "오래 걸리는 작업의 진행 상황", "Production jobs", "Progress of long-running jobs", "jobs queue 대기열"],
-  ["/studio/pdf-workbench", "PDF 워크벤치", "PDF 파일을 열어 다루는 작업대", "PDF workbench", "Open and work with PDF files", "pdf"],
-] as const;
-
 /** 페이지가 전체 메뉴 지도에서 속한 구간 이름. 지도에 없는 페이지는 undefined. */
 function palettePageTrail(href: string, locale: string): string | undefined {
-  const group = siteNavigationGroupForPath(canonicalSitePath(href));
+  const tool = SITE_TOOL_DESTINATIONS.find((entry) => entry.href === href);
+  const group = tool
+    ? SITE_NAVIGATION_GROUPS.find((entry) => entry.id === tool.groupId)
+    : siteNavigationGroupForPath(canonicalSitePath(href));
   return group ? siteNavigationText(group.label, locale) : undefined;
 }
 
@@ -691,7 +678,7 @@ const registryPaths = new Set(navigationDestinations.map((item) => item.href));
  * 같은 목적지의 상대 순서가 달랐다. 큐레이션 항목은 이제 순서가 아니라
  * 아이콘·단축키·검색어 보강만 맡고, 지도에 없는 큐레이션 전용 페이지
  * (장르 탐색·비교·셰이퍼 소개·가이드)는 뒤에 큐레이션 순서 그대로 붙는다.
- * 목적지 집합과 개수는 이전과 같다(레지스트리 37 + 전용 4 = 41).
+ * 제작 도구의 이름과 별칭은 전체 메뉴와 공용으로 관리한다.
  */
 export const PALETTE_PAGES: PalettePage[] = [
   ...resolveNavigationOrder().map((item): PalettePage => {
@@ -705,7 +692,7 @@ export const PALETTE_PAGES: PalettePage[] = [
         icon: item.icon,
         category: "main",
         trail: palettePageTrail(item.href, "ko"),
-        keywords: [item.label.en, item.description.en, item.href, ...(item.id === "all-menu" ? ["전체 기능", "서비스 메뉴", "all tools", "sitemap"] : [])],
+        keywords: [item.label.en, item.description.en, item.href, ...siteTaskNames(item.href), ...(item.id === "all-menu" ? ["전체 기능", "서비스 메뉴", "all tools", "sitemap"] : [])],
       };
     }
     return {
@@ -714,14 +701,24 @@ export const PALETTE_PAGES: PalettePage[] = [
       title: item.label.ko,
       subtitle: item.description.ko,
       trail: palettePageTrail(item.href, "ko"),
-      keywords: [...curated.keywords, curated.title, curated.subtitle, item.label.en, item.description.en],
+      keywords: [...curated.keywords, curated.title, curated.subtitle, item.label.en, item.description.en, item.href, ...siteTaskNames(item.href)],
     };
   }),
   ...CURATED_PALETTE_PAGES.filter((page) => !registryPaths.has(canonicalSitePath(page.href))).map((page) => {
     const href = canonicalSitePath(page.href);
     return { ...page, href, trail: palettePageTrail(href, "ko") };
   }),
-  ...STUDIO_TUCKED_PAGES.map(([href, title, subtitle, titleEn, subtitleEn, extra]): PalettePage => ({ id: `page-studio-tool-${href.replace(/\W+/gu, "-")}`, href, title, subtitle, icon: href.includes("view=") ? Library : Sliders, category: "creator", trail: palettePageTrail(href, "ko"), keywords: [titleEn, subtitleEn, href, ...extra.split(" ")] })),
+  ...SITE_TOOL_DESTINATIONS.filter((item) => !registryPaths.has(item.href) && !curatedByPath.has(item.href))
+    .map((item): PalettePage => ({
+      id: `page-studio-${item.id}`,
+      href: item.href,
+      title: item.label.ko,
+      subtitle: item.description.ko,
+      icon: item.icon,
+      category: "creator",
+      trail: palettePageTrail(item.href, "ko"),
+      keywords: [item.label.en, item.description.en, item.href, ...item.keywords],
+    })),
 ];
 
 const ENGLISH_EXTRA_PAGES: Record<string, { title: string; subtitle: string }> = {
@@ -743,7 +740,7 @@ const ENGLISH_EXTRA_PAGES: Record<string, { title: string; subtitle: string }> =
   "/features": { title: "Features at a glance", subtitle: "Browse every ToonStudio feature by category" },
   "/product-tour": { title: "Full product tour video", subtitle: "Follow the complete production workflow in a 9m 18s tour" },
   "/brand-film": { title: "Brand film", subtitle: "Watch the 24-second brand film for a quick overview" },
-  ...Object.fromEntries(STUDIO_TUCKED_PAGES.map(([href, , , title, subtitle]) => [href, { title, subtitle }])),
+  ...Object.fromEntries(SITE_TOOL_DESTINATIONS.map((item) => [item.href, { title: item.label.en, subtitle: item.description.en }])),
 };
 
 /** 화면 언어가 바뀌어도 두 언어와 기존 메뉴 이름으로 같은 목적지를 찾는다. */

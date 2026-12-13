@@ -88,7 +88,9 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     const menuProgressiveCss = stripComments(readRepo("apps/web/src/shared/components/site-menu-progressive.css"));
 
     expect(mobileShellCss.split("\n").length).toBeLessThanOrEqual(800);
-    expect(mobileShellCss).toMatch(/^\.site-header :is\(\.site-header__search, \.site-header__notifications\) \{ display: none; \}$/mu);
+    expect(mobileShellCss).toContain(".site-header .site-header__notifications { display: none; }");
+    expect(mobileShellCss).toMatch(/@media \(max-width: 1179px\) \{\s*\.site-header \.site-header__search \{ display: none; \}/u);
+    expect(publicShellCss).toMatch(/@media \(width >= 1180px\) \{[^@]*?\.site-header \.site-header__search \{ display: inline-flex; \}/u);
     expect(mobileShellCss).not.toMatch(/\.site-header__ink\s*\{/u);
     // 머리는 불투명 면 하나다(유리·반투명 없음).
     expect(publicShellCss).toMatch(/^\.site-header \{[^}]*background: var\(--color-panel\);/mu);
@@ -118,7 +120,7 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(container.querySelectorAll(".site-purpose-graphic[data-spectrum-domain]")).toHaveLength(7);
   });
 
-  it("공개 홈 CSS는 상단 페이드 마스크·중앙-하단 카피 밸런스·활성 누름 계약을 지키고 보라 색조를 배제한다", () => {
+  it("공개 홈 CSS는 원고의 입체감과 제목 여백을 지키고 모션 감소에서는 원고를 고정한다", () => {
     const reelCss = stripComments(readRepo("apps/web/src/domains/marketing/home-scene-reel/home-scene-reel.css"));
     const stageCss = stripComments(readRepo("apps/web/src/domains/marketing/home-scene-reel/home-scene-stage.css"));
     const bandsCss = stripComments(readRepo("apps/web/src/domains/marketing/home-bands/home-bands.css"));
@@ -126,7 +128,9 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(reelCss).toContain("align-self: center;");
     expect(reelCss).toContain("white-space: nowrap;");
     expect(stageCss).not.toContain("clip-path: inset(6.75rem");
-    expect(stageCss).toContain("mask-image: linear-gradient(to bottom, transparent 0, transparent 4.5rem, black 8.5rem);");
+    expect(stageCss).toMatch(/\.comic-plate \{[^}]*transform-style: preserve-3d;[^}]*rotateX\(var\(--tilt-rx/u);
+    expect(stageCss).toMatch(/@media \(prefers-reduced-motion: reduce\)[^{]*\{\s*\.comic-plate, \.comic-plate__paper \{[^}]*transform: none;/u);
+    expect(stageCss).toContain("object-fit: cover;");
     expect(bandsCss).toContain(".hb-start-card:active { scale: 0.98; }");
     // 실제 화면 조각 위의 색 머리선(::before)과 번호 알약은 장식이라 걷었다. 경계는 선 하나만.
     expect(bandsCss).not.toContain(".hb-product-step::before");

@@ -56,6 +56,7 @@ import {
   type ProjectAction,
 } from "./studio-project-shell-definitions";
 import "./studio-illustrated-project-surfaces.css";
+import "./studio-project-workspace.css";
 
 export type StudioProjectSection = StudioProjectSectionId;
 
@@ -112,7 +113,7 @@ interface ShellEpisodeOption {
   readonly isLatest?: boolean;
 }
 
-function readShellEpisodeOptions(projectId: string): readonly ShellEpisodeOption[] {
+function readShellEpisodeOptions(projectId: string, hasProject: boolean): readonly ShellEpisodeOption[] {
   const byNumber = new Map<number, ShellEpisodeOption>();
   if (typeof window !== "undefined") {
     try {
@@ -131,7 +132,8 @@ function readShellEpisodeOptions(projectId: string): readonly ShellEpisodeOption
       // 읽기 전용 fallback 사용
     }
   }
-  if (byNumber.size < 2) {
+  // 예시 회차는 빈 미리보기에만 쓴다. 작가의 실제 회차에 예시를 덧붙이지 않는다.
+  if (!hasProject && byNumber.size === 0) {
     for (const fallback of [
       { id: `${projectId}-ep-1`, episodeNumber: 1, title: "1화 · 도입" },
       { id: `${projectId}-ep-2`, episodeNumber: 2, title: "2화 · 전개" },
@@ -191,7 +193,11 @@ function InvalidProject() {
   );
 }
 
-export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly section: StudioProjectSection; readonly focusedWorkflow?: ReactNode }) {
+export function StudioProjectShellPage({ section, focusedWorkflow, primaryWorkflow }: {
+  readonly section: StudioProjectSection;
+  readonly focusedWorkflow?: ReactNode;
+  readonly primaryWorkflow?: ReactNode;
+}) {
   const bt = useBilingual("StudioProjectShellPage");
   const { projectId = "" } = useParams<{ projectId: string }>();
   const location = useLocation();
@@ -272,8 +278,8 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
 
   const episodeOptions = useMemo(() => {
     void libraryRevision;
-    return readShellEpisodeOptions(displayProjectId);
-  }, [displayProjectId, libraryRevision]);
+    return readShellEpisodeOptions(displayProjectId, Boolean(projectEntry));
+  }, [displayProjectId, libraryRevision, projectEntry]);
   const urlEpisodeId = new URLSearchParams(location.search).get("episode");
   const [episodeSelection, setEpisodeSelection] = useState<{ readonly projectId: string; readonly episodeId: string } | null>(null);
   const selectedEpisodeId = useMemo(() => {
@@ -354,7 +360,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
         { id: `${displayProjectId}.review`, title: `${displayProjectId} · Review`, href: `/studio/p/${encodeURIComponent(displayProjectId)}/review`, kind: "review", exposure: "private" },
       ]} />
       <header
-        className="rounded-[var(--atelier-radius-outer,14px)] border border-line-strong bg-panel p-3.5 shadow-[var(--atelier-elevation-dock)] sm:px-4 sm:py-3.5"
+        className="studio-project-masthead"
         data-studio-project-simple-header="true"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -376,15 +382,12 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
             <span aria-hidden="true">/</span>
             <span aria-current="page" className="inline-flex min-h-11 shrink-0 items-center px-1.5 font-medium text-fg-2">{bt(definition.label.ko, definition.label.en)}</span>
           </nav>
-          <span className="truncate text-xs text-fg-3">
-            {bt("프로젝트", "Project")} · {displayProjectId}
-          </span>
         </div>
         <div
-          className="mt-2.5 flex flex-wrap items-center gap-3"
+          className="studio-project-identity"
           data-studio-project-header-band="true"
         >
-          <div className="relative aspect-[3/4] w-10 shrink-0 overflow-hidden rounded-lg bg-raised ring-1 ring-inset ring-line/60">
+          <div className="studio-project-miniature">
             {projectEntry ? (
               <StudioProjectCardThumbnail variant="cover" authUserId={authUserId} locale={locale} project={projectEntry} />
             ) : (
@@ -393,15 +396,9 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
               </div>
             )}
           </div>
-          <div className="min-w-44 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <strong className="min-w-0 max-w-full truncate text-base font-semibold tracking-tight text-fg sm:text-lg">
-                {projectTitle}
-              </strong>
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
-                <SectionIcon size={12} aria-hidden="true" />
-                {bt(definition.label.ko, definition.label.en)}
-              </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="studio-project-title" title={projectTitle}>{projectTitle}</h1>
               {projectEntry ? (
                 <span
                   className={cn("inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold", projectStatusChipClasses(projectEntry.status))}
@@ -412,9 +409,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
               ) : null}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="text-sm font-semibold text-fg-2">
-                {bt(definition.title.ko, definition.title.en)}
-              </h1>
+              <p className="sr-only">{bt(definition.title.ko, definition.title.en)}</p>
               {headerFacts ? (
                 <ul
                   className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-fg-3 tabular-nums"
@@ -430,7 +425,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
               ) : null}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="studio-project-utilities">
             {recentProjects.length > 0 ? (
               <details className="group relative" data-studio-project-switcher="true">
                 <summary
@@ -495,13 +490,13 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
         </div>
       </header>
 
-      <div className="mt-2.5 flex flex-col gap-2 md:flex-row md:flex-wrap md:items-start">
+      <div className="studio-project-menu">
         <nav
           aria-label={bt("프로젝트 주요 단계", "Main project stages")}
-          className="w-full min-w-0 overflow-x-auto rounded-[var(--atelier-radius-outer,14px)] border border-line bg-card p-1 md:w-auto md:flex-1"
+          className="studio-project-stages"
           data-studio-project-primary-navigation="true"
         >
-          <div className="flex min-w-0 flex-nowrap gap-1">
+          <div>
             {PRIMARY_SECTIONS.map((id) => {
               const active = id === section;
               return (
@@ -510,10 +505,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
                   href={launchHref(projectSectionHref(displayProjectId, id))}
                   aria-current={active ? "page" : undefined}
                   data-studio-project-primary-section={id}
-                  className={cn(
-                    "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-[var(--atelier-radius-inner,10px)] px-3 text-sm font-semibold transition-colors sm:px-3.5",
-                    active ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
-                  )}
+                  className="studio-project-stage"
                 >
                   {bt(SECTION_DEFINITIONS[id].label.ko, SECTION_DEFINITIONS[id].label.en)}
                 </Link>
@@ -522,7 +514,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
           </div>
         </nav>
 
-        <div className="flex flex-wrap items-start gap-2">
+        <div className="studio-project-more">
         <details open={secondaryNavigationActive || undefined} className={cn("group relative rounded-[var(--atelier-radius-outer,14px)] border bg-card p-1", secondaryNavigationActive ? "border-accent/55" : "border-line")} data-studio-project-secondary-navigation="true">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2.5 rounded-[var(--atelier-radius-inner,10px)] px-3 text-sm font-semibold text-fg-2 hover:bg-raised hover:text-fg">
             <span className="inline-flex items-center gap-1.5"><MoreHorizontal size={15} aria-hidden="true" />{bt("소재·설정", "Assets & settings")}</span>
@@ -673,6 +665,11 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
           <ProjectMoodboard key={displayProjectId} projectId={displayProjectId} />
         </Suspense>
       )}
+      {primaryWorkflow ? (
+        <div className="studio-project-task" data-studio-project-task={section}>
+          {primaryWorkflow}
+        </div>
+      ) : null}
       <StudioProjectDiagnosticsBridge projectId={displayProjectId} />
 
       <StudioJourneyStepBar

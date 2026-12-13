@@ -114,6 +114,8 @@ function downloadMetadataSnapshot(record: CreatorMarketplaceResourceRecord): voi
 
 export interface MarketResourceDetailArticleProps {
   record: CreatorMarketplaceResourceRecord;
+  /** 페이지 머리말에 작품명이 있는 경우 그 요소를 본문의 접근성 이름으로도 쓴다. */
+  headingId?: string;
   relatedItems: readonly CreatorMarketplaceResourceRecord[];
   publisherItems?: readonly CreatorMarketplaceResourceRecord[];
   staleSavedAt: string | null;
@@ -123,6 +125,7 @@ export interface MarketResourceDetailArticleProps {
 /** 로딩이 끝난 단건 리소스 본문 — 상태 분기는 페이지가, 렌더는 이 컴포넌트가 맡는다. */
 export function MarketResourceDetailArticle({
   record,
+  headingId,
   relatedItems,
   publisherItems = [],
   staleSavedAt,
@@ -200,7 +203,7 @@ export function MarketResourceDetailArticle({
 
 
   return (
-    <article className="mt-6">
+    <article className="market-sheet-article mt-6" aria-labelledby={headingId}>
       {staleSavedAt ? (
         <StaleNoticeBar
           savedAt={staleSavedAt}
@@ -231,9 +234,11 @@ export function MarketResourceDetailArticle({
           )}
         </div>
 
-        <h1 className="mt-3 max-w-2xl text-pretty text-2xl font-bold leading-tight text-fg sm:text-3xl">
-          {record.name}
-        </h1>
+        {!headingId && (
+          <h1 className="mt-3 max-w-2xl text-pretty text-2xl font-bold leading-tight text-fg sm:text-3xl">
+            {record.name}
+          </h1>
+        )}
         {record.description ? (
           <p className="mt-2.5 max-w-xl text-pretty font-serif text-sm italic leading-relaxed text-fg sm:text-base">
             {record.description}

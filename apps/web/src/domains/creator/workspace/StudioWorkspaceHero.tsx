@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
+import { TypographicCover } from "@/shared/components/typographic-cover";
 import Link from "@/shared/navigation/router-link";
 import {
   STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT,
@@ -54,50 +55,55 @@ export function StudioWorkspaceHero({
   const completion = useManuscriptCompletion(project?.id ?? null);
   const percent = completion ? Math.round(completion.ratio * 100) : 0;
   const thumbnailUrl = useResolvedStudioProjectThumbnailUrl(project?.thumbnailUrl ?? null);
+  const [missingCover, setMissingCover] = useState<string | null>(null);
+  const activeCount = completion ? completion.total - completion.done : 0;
 
   return (
     <motion.section
       className="workspace-current-work workspace-current-work--hero workspace-hero-cinematic"
+      data-manuscript-shelf={project ? "selected" : "empty"}
       aria-labelledby="workspace-continue-title"
       initial={reducedMotion ? false : { opacity: 0, y: 28 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
     >
-      {thumbnailUrl ? (
-        <div className="workspace-hero-thumbnail" aria-hidden="true">
-          <img
-            src={thumbnailUrl}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={(event) => { event.currentTarget.style.display = "none"; }}
-          />
+      <div className="workspace-folio-lead">
+        <div className="workspace-folio-caption">
+          <p className="workspace-eyebrow">{project ? t("최근 작품 이어하기", "Continue recent work") : t("첫 작품 시작", "Start your first work")}</p>
+          <h2 id="workspace-continue-title" title={project?.title}>{project?.title ?? t("첫 이야기를 시작해 보세요", "Start your first story")}</h2>
+          {project ? (
+            <span className="workspace-hero-stage-chip" data-workspace-stage-chip={project.status}>
+              {project.status === "active"
+                ? t("제작 중", "In production")
+                : project.status === "archived"
+                  ? t("보관됨", "Archived")
+                  : t("휴지통", "Trashed")}
+            </span>
+          ) : null}
         </div>
-      ) : null}
-      <div className="workspace-hero-mesh" aria-hidden="true" />
-      <p className="workspace-eyebrow">{project ? t("최근 작품 이어하기", "Continue recent work") : t("첫 작품 시작", "Start your first work")}</p>
-      {project ? (
-        <span className="workspace-hero-stage-chip" data-workspace-stage-chip={project.status}>
-          {project.status === "active"
-            ? t("제작 중", "In production")
-            : project.status === "archived"
-              ? t("보관됨", "Archived")
-              : t("휴지통", "Trashed")}
-        </span>
-      ) : null}
-      <h2 id="workspace-continue-title">{project?.title ?? t("첫 이야기를 시작해 보세요", "Start your first story")}</h2>
-      <p>{resume?.summary ?? (project
-        ? t("마지막으로 작업하던 컷과 팀 진행 상황을 바로 이어갑니다.", "Pick up right where you left off with your artwork and team.")
-        : t("웹툰·일러스트 형식을 고르면 바로 작업실이 열려요.", "Choose a webtoon or illustration format to open your canvas right away."))}</p>
+        <div className="workspace-folio-print" aria-hidden="true">
+          {project ? (
+            thumbnailUrl && missingCover !== thumbnailUrl
+              ? <img key={thumbnailUrl} src={thumbnailUrl} alt="" decoding="async" onError={() => setMissingCover(thumbnailUrl)} />
+              : <TypographicCover title={project.title} seed={project.id} className="workspace-folio-lettering" />
+          ) : (
+            <img src="/brand/ink-tide/nib-small.jpg" width={768} height={512} alt="" decoding="async" />
+          )}
+        </div>
+      </div>
+      <p className="workspace-folio-summary">{resume?.summary ?? (project
+        ? t("원고 목록에서 작업할 문서를 고르세요.", "Choose a manuscript from this work.")
+        : t("빈 종이에 그리거나 컷을 나눠 시작하세요.", "Start with a blank page or a panel layout."))}</p>
       {completion ? (
         <div className="workspace-hero-progress">
           <div
             className="workspace-hero-progress-track"
-            role="progressbar"
+            role="meter"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}
-            aria-label={t("원고 완성도", "Manuscript completion")}
+            aria-label={t("원고 보관 비율", "Archived manuscripts")}
+            aria-valuetext={t(`총 ${completion.total}개 중 ${completion.done}개 보관`, `${completion.done} of ${completion.total} archived`)}
           >
             <motion.div
               className="workspace-hero-progress-fill origin-left"
@@ -108,8 +114,9 @@ export function StudioWorkspaceHero({
             />
           </div>
           <p className="workspace-hero-progress-label">
-            <span>{t("원고", "Manuscripts")}</span>
-            <strong>{completion.done} / {completion.total} {t("완성", "done")}</strong>
+            <strong>{t("작업 중", "In progress")} {activeCount}</strong>
+            <span>{t("보관", "Archived")} {completion.done}</span>
+            <span>{t("전체 원고", "All manuscripts")} {completion.total}</span>
           </p>
         </div>
       ) : null}

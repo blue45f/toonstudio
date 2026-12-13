@@ -22,9 +22,19 @@ describe("빈 상태에서 다음 행동 찾기", () => {
     expect(screen.queryByRole("img")).toBeNull();
     const image = view.container.querySelector("img");
     if (!image) throw new Error("빈 상태 목적 그림이 없습니다.");
+    const viewport = image.closest(".workflow-illustration__viewport");
+    expect(viewport?.hasAttribute("hidden")).toBe(false);
+    expect(image.getAttribute("alt")).toBe("");
     fireEvent.error(image);
-    fireEvent.error(image);
-    expect(image.hidden).toBe(true);
+    // 실패한 원고 그림은 분리하고 원래 자리만 감춘다. 대체 표시는 장식으로 유지한다.
+    expect(image.isConnected).toBe(false);
+    expect(viewport?.isConnected).toBe(true);
+    expect(viewport?.hasAttribute("hidden")).toBe(true);
+    expect(view.container.querySelector("img")).toBeNull();
+    const fallback = view.container.querySelector(".workflow-illustration__unavailable");
+    expect(fallback?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByRole("heading", { name: props.title })).toBeTruthy();
     expect(screen.getByRole("link", { name: "새 작품" }).getAttribute("href")).toBe("/create");
     expect(screen.getByRole("link", { name: "파일 가져오기" }).getAttribute("href")).toBe("/studio/import");
   });

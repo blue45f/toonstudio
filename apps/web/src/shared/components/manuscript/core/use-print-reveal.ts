@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useSiteExperienceMode } from "@/shared/components/site-experience/use-site-experience-mode";
+import { useSaveData } from "@/shared/lib/use-save-data";
 
 import { PRINT_MOTION_BUDGET_MS } from "./print-motion-tokens";
 import { beginPrintPlayback, claimPrintBudget, endPrintPlayback } from "./print-page-budget";
@@ -39,12 +40,6 @@ function prefersReducedMotion(): boolean {
     || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function prefersSaveData(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const connection = (navigator as Navigator & { readonly connection?: { readonly saveData?: boolean } }).connection;
-  return connection?.saveData === true;
-}
-
 function sessionSeen(key: string | undefined): boolean {
   if (!key || typeof sessionStorage === "undefined") return false;
   try { return sessionStorage.getItem(`${SESSION_PREFIX}${key}`) === "1"; } catch { return false; }
@@ -69,7 +64,7 @@ export function usePrintReveal(options: PrintRevealOptions): PrintReveal {
   const settings = useSiteExperienceMode();
   const [node, setNode] = useState<HTMLElement | null>(null);
   const [reduced, setReduced] = useState(prefersReducedMotion);
-  const [saveData] = useState(prefersSaveData);
+  const saveData = useSaveData();
   const [state, setState] = useState<PrintRevealState>("static");
   const [userHero, setUserHero] = useState(false);
   const [claimHero, setClaimHero] = useState(false);

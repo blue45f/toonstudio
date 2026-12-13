@@ -9,8 +9,9 @@ import {
 } from "./cover-image";
 import { COVER_GRID_SIZES, coverGridPriority, resolveCoverSizes } from "./cover-image-sizing";
 
+const config = vi.hoisted(() => ({ showCovers: true, loading: false, offlineFallback: false }));
 vi.mock("@/platform/environment/use-app-config", () => ({
-  useAppConfig: () => ({ showCovers: true }),
+  useAppConfig: () => config,
 }));
 
 const SRC = "https://example.com/cover.jpg";
@@ -28,11 +29,33 @@ function mockImageState(state: { complete: boolean; naturalWidth: number }) {
 
 afterEach(() => {
   cleanup();
+  config.loading = false;
+  config.offlineFallback = false;
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
 describe("CoverImage (F-B13-1)", () => {
+  it("설정이 준비되기 전과 로컬 대체 화면에서는 표지 중계 요청을 하지 않는다", () => {
+    mockImageState({ complete: false, naturalWidth: 0 });
+    config.loading = true;
+    const src = "https://image-comic.pstatic.net/webtoon/1/cover.jpg";
+    const poster = <CoverImage src={src} priority alt="원본" fallback={<span>작품 이름</span>} />;
+    const view = render(poster);
+    expect(screen.getByText("작품 이름")).toBeTruthy();
+    expect(view.container.querySelector("img")).toBeNull();
+    config.loading = false;
+    config.offlineFallback = true;
+    view.rerender(<CoverImage src={src} priority alt="원본" fallback={<span>작품 이름</span>} />);
+    expect(screen.getByText("작품 이름")).toBeTruthy();
+    expect(view.container.querySelector("img")).toBeNull();
+    view.rerender(<CoverImage src="/brand/ink-tide/courier-small.jpg" alt="원화" />);
+    expect(screen.getByAltText("원화").getAttribute("src")).toBe("/brand/ink-tide/courier-small.jpg");
+    config.offlineFallback = false;
+    view.rerender(poster);
+    expect(screen.getByAltText("원본").getAttribute("src")).toMatch(/^\/api\/cover\?u=/u);
+  });
+
   it("로드 오류가 나면 깨진 이미지 대신 폴백으로 전환한다", () => {
     mockImageState({ complete: false, naturalWidth: 0 });
     renderCover();

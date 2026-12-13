@@ -35,7 +35,12 @@ describe("mobile route density contract", () => {
     expect(researchNavigation).toContain("data-research-task-menu");
     expect(researchNavigation).toContain('aria-label={bt("창작 리서치 메뉴", "Creative research menu")}');
     expect(researchNavigation).toContain("RESOURCE_MENU_GROUPS.map");
-    expect(researchNavigation).toContain("resourceMenuGroupPages(group).map");
+    // 검색할 때는 모든 묶음을 찾고, 지우면 선택한 묶음의 링크로 돌아간다.
+    expect(researchNavigation).toContain("const pages = phrase");
+    expect(researchNavigation).toContain("RESOURCE_PAGES.slice(1).filter");
+    expect(researchNavigation).toContain(": resourceMenuGroupPages(group)");
+    expect(researchNavigation).toContain("pages.map((page)");
+    expect(researchNavigation).toContain("to={page.path}");
     expect(researchNavigation).toContain("grid grid-cols-2");
     expect(researchNavigation).toContain("min-h-11");
     expect(marketHeader).toContain("조건 맞춤");

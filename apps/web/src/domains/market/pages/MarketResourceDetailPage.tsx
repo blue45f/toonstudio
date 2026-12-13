@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, Copy, Download, SearchX } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import { MarketNavHeader } from "../components/MarketNavHeader";
@@ -9,6 +9,9 @@ import { MarketSceneCompletionJourney } from "../components/MarketSceneCompletio
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { useMarketResources } from "../hooks/use-market-resources";
 import { marketResourceJsonLd } from "../models/market-jsonld";
+import { formatMarketPriceKrw } from "../models/market-price";
+import { resolveMarketReturn } from "../models/market-result-navigation";
+import "../components/market-sheets.css";
 import {
   buildMarketResourceDetailCsv,
   downloadMarketResourceDetailCsv,
@@ -39,12 +42,28 @@ export function MarketResourceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const returnTo = resolveMarketReturn(location.state);
   const focusTab = parseMarketDetailFocusParam(searchParams.get("focus"));
   const [copiedLink, setCopiedLink] = useState(false);
   const lang = useI18n((state) => state.lang);
   const isKo = normalizeLocaleCode(lang) === "ko";
   const t = useBilingual("MarketResourceDetailPage");
   const { record, loading, notFound, error, staleSavedAt, reload } = useMarketResourceDetail(id);
+  const showArticle = focusTab === "all" || focusTab === "detail";
+  const termsParams = new URLSearchParams(searchParams);
+  if (!showArticle) termsParams.set("focus", "detail");
+  const termsQuery = termsParams.toString();
+  const termsHref = `${termsQuery ? `?${termsQuery}` : ""}#market-trust-guarantee-heading`;
+  const listedPrice = record?.catalog?.priceKrw;
+
+  useEffect(() => {
+    if (loading || !record?.id || !showArticle || location.hash !== "#market-trust-guarantee-heading") return;
+    // 목록에서 링크를 누른 시점에는 비동기 본문이 없어 브라우저만으로는 대상까지 이동하지 못할 수 있다.
+    const target = document.getElementById("market-trust-guarantee-heading");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: "start" });
+  }, [loading, location.hash, location.key, record?.id, showArticle]);
+
   const metaTitle = record?.name ?? (notFound ? t("리소스를 찾을 수 없어요", "Resource not found") : t("리소스 마켓", "Resource Market"));
   const metaDescription = record?.description?.trim()
     || (record
@@ -94,12 +113,13 @@ export function MarketResourceDetailPage() {
       if (nextFocus === "all") next.delete("focus");
       else next.set("focus", nextFocus);
       return next;
-    }, { replace: true });
+    }, { replace: true, state: location.state, preventScrollReset: true });
   }
 
   async function handleCopyDetailLink() {
     try {
-      await navigator.clipboard?.writeText(
+      if (!navigator.clipboard?.writeText) return;
+      await navigator.clipboard.writeText(
         `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
       );
       setCopiedLink(true);
@@ -121,14 +141,16 @@ export function MarketResourceDetailPage() {
   }
 
   return (
-    <Container size="wide" className="py-7 sm:py-10">
+    <Container size="wide" className="market-sheet-detail py-7 sm:py-10">
       <MarketNavHeader />
       <Link
-        href="/market/browse"
+        href={returnTo}
         className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 transition-colors duration-150 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {t("탐색 결과로 돌아가기", "Back to browse results")}
+        {returnTo.split("?")[0] === "/market"
+          ? t("선택한 소재 목록으로 돌아가기", "Back to selected materials")
+          : t("탐색 결과로 돌아가기", "Back to browse results")}
       </Link>
 
       {loading ? (
@@ -152,7 +174,7 @@ export function MarketResourceDetailPage() {
           className="mt-8"
           title={t("리소스를 찾을 수 없어요", "This resource could not be found")}
           description={t("배포자가 비공개로 전환했거나 주소가 잘못되었을 수 있어요. 마켓에서 비슷한 리소스를 찾아보세요.", "The publisher may have made it private, or the link may be wrong. Try finding a similar resource in the market.")}
-          primary={{ href: "/market/browse", label: t("다른 리소스 찾아보기", "Browse other resources") }}
+          primary={{ href: returnTo, label: t("다른 리소스 찾아보기", "Browse other resources") }}
         />
       ) : error || !record ? (
         <ErrorState
@@ -163,6 +185,16 @@ export function MarketResourceDetailPage() {
         />
       ) : (
         <div className="mt-6 space-y-6">
+          <div className="market-detail-heading">
+            <h1 id="market-detail-name">{record.name}</h1>
+            {typeof listedPrice === "number" && Number.isSafeInteger(listedPrice) && listedPrice >= 0 ? (
+              <span className="market-detail-list-price">
+                <span>{t("표시 가격", "Listed price")}</span>
+                <strong>{listedPrice === 0 ? t("무료", "Free")
+                  : t(formatMarketPriceKrw(listedPrice), `KRW ${listedPrice.toLocaleString("en-US")}`)}</strong>
+              </span>
+            ) : null}
+          </div>
           <div
             data-testid="market-detail-quick-actions"
             role="group"
@@ -174,7 +206,7 @@ export function MarketResourceDetailPage() {
                 {t("이 소재를 내 원고 환경에서 바로 점검하거나 비교해 보세요", "Test or compare this asset directly in your manuscript workflow")}
               </span>
               <Link
-                href="#market-trust-guarantee-heading"
+                {...{ href: termsHref, state: location.state }}
                 className="inline-flex min-h-12 items-center rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-fg"
               >
                 {t("이용 조건 확인", "Check usage terms")}
@@ -288,8 +320,9 @@ export function MarketResourceDetailPage() {
           {focusTab === "all" || focusTab === "fit" ? (
             <MarketProductionFitWorkbench record={record} />
           ) : null}
-          {focusTab === "all" || focusTab === "detail" ? (
+          {showArticle ? (
             <MarketResourceDetailArticle
+              headingId="market-detail-name"
               record={record}
               relatedItems={relatedItems}
               publisherItems={publisherItems}

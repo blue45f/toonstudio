@@ -67,6 +67,21 @@ describe("studio workspace continuity and safe recovery", () => {
     expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("older");
     expect(screen.getByTestId("location").textContent).toBe("/home?project=older");
   });
+  it("선택한 작품에서 회차, 제작 보드, 검수, 내보내기를 바로 열고 팀 목록에는 기기 작품 번호를 넘기지 않는다", () => {
+    render(<App entries={["/home?project=older"]} />);
+    const actions = screen.getByRole("navigation", { name: "빠른 작업" });
+    expect(within(actions).getAllByRole("link").map((item) => item.getAttribute("href"))).toEqual([
+      "/studio/p/older/story?view=episodes", "/studio/p/older/production?view=board",
+      "/studio/p/older/review?view=inbox", "/studio/p/older/export?view=preflight", "/production",
+    ]);
+    const virtual = screen.getByRole("link", { name: /캐릭터 선택/u });
+    expect(actions.compareDocumentPosition(virtual) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector("[data-testid=workspace-home-milestones]")).toBeNull();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "newer" } });
+    expect(within(actions).getByRole("link", { name: /내보내기/u }).getAttribute("href"))
+      .toBe("/studio/p/newer/export?view=preflight");
+  });
+
   it("keeps personal scope only on the unified home destination", () => {
     render(<App entries={["/home?scope=personal"]} />);
     expect(nav("작업 홈").getAttribute("href")).toBe("/home?scope=personal");
@@ -74,6 +89,10 @@ describe("studio workspace continuity and safe recovery", () => {
     expect(nav("작품 찾기").getAttribute("href")).toBe("/discover");
     expect(nav("커뮤니티").getAttribute("href")).toBe("/community");
     expect(screen.getByTestId("location").textContent).toBe("/home?scope=personal");
+    const quick = within(screen.getByRole("navigation", { name: "빠른 작업" }));
+    expect(quick.getAllByRole("link").map((item) => item.getAttribute("href"))).toEqual([
+      "/create?intent=my-story", "/studio/import", "/hub", "/production",
+    ]);
     expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("");
   });
   it("pins an implicit default using replace so Back still returns to the previous destination", async () => {
@@ -104,6 +123,7 @@ describe("studio workspace continuity and safe recovery", () => {
   it("does not expose any artwork action while the library is loading", () => {
     state.loaded = false;
     render(<App entries={["/home?project=older&panel=work"]} />);
+    expect(screen.queryByRole("navigation", { name: "빠른 작업" })).toBeNull();
     expect(document.querySelector('[data-workspace-state="loading"]')?.getAttribute("aria-busy")).toBe("true");
     expect(document.querySelector('a[href^="/studio/p/"]')).toBeNull();
     expect(document.querySelector('a[href="/studio/new"]')).toBeNull();

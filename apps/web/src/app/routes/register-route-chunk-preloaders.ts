@@ -1,7 +1,9 @@
 import { resolveStudioRoute } from "@/domains/creator/studio-router/studio-route-manifest";
+import { waitForRouteIntent } from "./route-preload-intent";
 import {
   preloadRouteChunkForHref,
   registerRouteChunkLoaders,
+  shouldSkipPreloadForNetwork,
   type RouteChunkLoaderEntry,
 } from "@/shared/lib/route-chunk-preload";
 
@@ -56,23 +58,12 @@ function isTestRuntime(): boolean {
   return meta.env?.MODE === "test" || Boolean(meta.env?.VITEST);
 }
 
-function shouldSkipPreloadForNetwork(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const conn = (navigator as unknown as {
-    readonly connection?: { readonly saveData?: boolean; readonly effectiveType?: string };
-  }).connection;
-  return Boolean(conn && (conn.saveData === true || conn.effectiveType === "slow-2g" || conn.effectiveType === "2g"));
-}
-
-/**
- * 유휴 시간에 6단계 창작·가이드·스토리 경로 청크를 분산 예열해 화면 전환 대기 시간을 줄인다.
- * 데이터 절약/저속 연결에서는 자동으로 건너뛴다.
- */
+/** 제작에 들어간 뒤 유휴 시간에 다음 화면을 준비한다. */
 export function scheduleIdleRouteChunkPreload(options?: {
   readonly routes?: readonly string[];
   readonly stepDelayMs?: number;
 }): () => void {
-  if (typeof window === "undefined" || shouldSkipPreloadForNetwork()) return () => undefined;
+  if (typeof window === "undefined" || shouldSkipPreloadForNetwork() || waitForRouteIntent()) return () => undefined;
   const queue = [...(options?.routes ?? IDLE_PRELOAD_PRIORITY_ROUTES)];
   const stepDelayMs = Math.max(0, options?.stepDelayMs ?? 120);
   const idleWin = window as IdleWindowLike;
@@ -81,7 +72,7 @@ export function scheduleIdleRouteChunkPreload(options?: {
   let idleId: number | null = null;
 
   const pumpNext = () => {
-    if (cancelled || queue.length === 0) return;
+    if (cancelled || queue.length === 0 || waitForRouteIntent() || shouldSkipPreloadForNetwork()) return;
     const nextHref = queue.shift();
     // 원고 편집 중에는 게시 의도가 있을 때만 선택적 일정 엔진을 내려받는다.
     const deferPublish = nextHref === "/studio/publish" && resolveStudioRoute(window.location).kind === "editor";
@@ -109,32 +100,6 @@ export function scheduleIdleRouteChunkPreload(options?: {
   };
 }
 
-/**
- * 일반 `<a href="/...">` 요소까지 포괄해 hover/focus 의도 시점에 라우트 청크를 즉시 선로딩한다.
- */
-export function installHoverRouteChunkPreloadDelegation(root: Document | HTMLElement = document): () => void {
-  if (typeof root === "undefined" || typeof root.addEventListener !== "function") {
-    return () => undefined;
-  }
-  const warmed = new Set<string>();
-  const handleEvent = (event: Event) => {
-    if (shouldSkipPreloadForNetwork()) return;
-    const target = event.target as HTMLElement | null;
-    const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
-    if (!anchor) return;
-    const href = anchor.getAttribute("href") ?? "";
-    if (!href.startsWith("/") || href.startsWith("//") || warmed.has(href)) return;
-    if (preloadRouteChunkForHref(href)) warmed.add(href);
-  };
-  root.addEventListener("pointerover", handleEvent, { passive: true });
-  root.addEventListener("focusin", handleEvent, { passive: true });
-  return () => {
-    root.removeEventListener("pointerover", handleEvent);
-    root.removeEventListener("focusin", handleEvent);
-  };
-}
-
 if (typeof window !== "undefined" && typeof document !== "undefined" && !isTestRuntime()) {
-  installHoverRouteChunkPreloadDelegation(document);
   scheduleIdleRouteChunkPreload();
 }

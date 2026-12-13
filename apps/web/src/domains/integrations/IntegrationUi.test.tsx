@@ -3,6 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { workflowManuscriptArtSource } from "@/shared/components/site-experience/workflow-illustration";
+
 import { IntegrationPage } from "./IntegrationUi";
 
 afterEach(cleanup);
@@ -25,7 +27,9 @@ describe("IntegrationPage 헤더 아트 슬롯", () => {
     });
     expect(container.querySelector("figure")).not.toBeNull();
     expect(screen.getByText("게시 센터 연동 아틀리에 일러스트")).toBeTruthy();
-    expect(container.querySelector('img[src*="publish"]')).not.toBeNull();
+    const image = container.querySelector('figure [data-visual-purpose="publish"] img');
+    expect(image?.getAttribute("src")).toBe(workflowManuscriptArtSource("publish", "wide"));
+    expect(image?.getAttribute("alt")?.trim()).toBeTruthy();
   });
 
   it("art를 넘기지 않은 페이지는 아트 없이 헤더만 렌더한다", () => {

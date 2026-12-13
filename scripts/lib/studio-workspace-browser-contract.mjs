@@ -43,6 +43,12 @@ async function assertMobileWorkspaceNavigation(page, home, navigation) {
   await expect(menuPanel).toBeHidden();
   await expect(menuTrigger).toHaveAttribute("aria-expanded", "false");
   await expect(menuTrigger).toBeFocused();
+  // 안내의 위치를 다시 계산해도 방금 닫은 메뉴의 초점을 뺏지 않는다.
+  await page.evaluate(() => new Promise((resolve) => {
+    window.dispatchEvent(new Event("resize"));
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  }));
+  await expect(menuTrigger).toBeFocused();
   await expect(page).toHaveURL(homeUrl.href);
 
   const followAndReturn = async (link, href, destination) => {

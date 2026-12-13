@@ -13,6 +13,7 @@ import {
 } from "./active-project-context";
 import { EXAMPLE_PROJECT_ID } from "../studio-example-project-content";
 import { SAMPLE_PROJECT_ID } from "../studio-sample-manuscript-content";
+import { useProjectReturnHref } from "./use-project-return-href";
 import { useStudioProjectLibrary } from "./useStudioProjectLibrary";
 
 const DISMISS_KEY_PREFIX = "toonstudio:active-project-bridge:dismissed:";
@@ -155,7 +156,11 @@ export function ActiveProjectContextBridge() {
     return () => window.removeEventListener("pageshow", onPageShow);
   }, [dismissed, explicitProjectId, historyKey, navigationType, pathname, selectedProject?.id]);
 
-  if (!supportsActiveProjectBridge(pathname) || !selectedProject || dismissed) return null;
+  const connected = supportsActiveProjectBridge(pathname) && !dismissed;
+  const returnHref = useProjectReturnHref(
+    connected ? selectedProject?.id : undefined, selectedProject?.lastOpenedDocumentId,
+  );
+  if (!connected || !selectedProject) return null;
 
   const contextual = contextualProjectHref(pathname, selectedProject.id);
   const projectHref = `/studio/p/${encodeURIComponent(selectedProject.id)}/overview`;
@@ -201,8 +206,19 @@ export function ActiveProjectContextBridge() {
       data-active-project-context="true"
       data-active-project-variant="chip"
       aria-label={korean ? "현재 작품 연결" : "Current work connection"}
-      className="relative z-30 mx-auto mt-2 flex w-full max-w-[var(--site-content-max,82.5rem)] justify-end px-[var(--site-page-gutter,1rem)]"
+      className="relative z-30 mx-auto mt-2 flex w-full max-w-[var(--site-content-max,82.5rem)] items-center justify-end gap-2 px-[var(--site-page-gutter,1rem)]"
     >
+      {returnHref && (
+        <Link
+          href={returnHref}
+          className="active-manuscript-return"
+          data-active-manuscript-return="true"
+          aria-label={korean ? `${selectedProject.title} 원고로 돌아가기` : `Return to ${selectedProject.title}`}
+        >
+          <ArrowRight size={17} className="rotate-180" aria-hidden="true" />
+          {korean ? "원고로" : "Resume"}
+        </Link>
+      )}
       <details
         key={routeKey}
         ref={detailsRef}

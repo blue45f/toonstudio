@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 
 import { chromium, expect } from "@playwright/test";
+import { assertFolioAccount, assertFolioJourney, assertMobileShell } from "./lib/ink-tide-browser-contract.mjs";
 import { assertStudioWorkspaceHome } from "./lib/studio-workspace-browser-contract.mjs";
-import { assertPublicCreatorHome } from "./lib/public-home-browser-contract.mjs";
+import { assertHomeIllustratedTour, assertPublicCreatorHome, assertPublicHomeStage, assertPublicHomeTitleClearsSheet } from "./lib/public-home-browser-contract.mjs";
 import { assertPublicMobileNavigation } from "./lib/public-navigation-browser-contract.mjs";
 import { installBetaEventDismissal } from "./lib/public-page-event-gate.mjs";
 
@@ -50,6 +51,16 @@ try {
       await page.goBack();
       await expect(page).toHaveURL(/\/learn$/u);
       await expect.poll(async () => Math.abs(await page.evaluate(() => window.scrollY) - position), { timeout: 8000 }).toBeLessThan(25);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    });
+    await check(`세부 화면을 직접 열면 선택한 도구와 본문을 표시 ${width}`, async () => {
+      // 전체 순회에서 간헐적으로 본문을 찾지 못한 주소를 입력이나 제출 없이 별도로 확인한다.
+      await page.goto(`${origin}/fortune/compatibility`, { waitUntil: 'domcontentloaded' });
+      const main = page.locator('#main-content');
+      await expect(main).toBeVisible({ timeout: 15000 });
+      await expect(main.getByRole('heading', { name: '인연 궁합', exact: true }).first()).toBeVisible({ timeout: 15000 });
+      assert.equal(new URL(page.url()).pathname, '/fortune/compatibility');
+      await page.evaluate(() => document.fonts.ready);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     });
     await check(`single current navigation stays visible ${width}`, async () => {
@@ -159,6 +170,18 @@ try {
       await expect(page.locator('main h1')).toHaveCount(1);
       await page.screenshot({ path: `${output}/research-${width}.png`, animations: 'disabled', timeout: 20000 });
     });
+    await check(`home panel selection and captions ${width}`, async () => {
+      const media = [];
+      const observe = (request) => { if (/\.mp4(?:\?|$)/u.test(request.url())) media.push(request.url()); };
+      page.on("request", observe);
+      try {
+        await page.goto(`${origin}/`, { waitUntil: "domcontentloaded" });
+        await expect(page.locator(".comic-plate__art")).toBeVisible({ timeout: 30000 });
+        await assertHomeIllustratedTour(page, { name: String(width), output, videoRequests: media });
+      } finally {
+        page.off("request", observe);
+      }
+    });
     await check(`home start choices lead to drawing, story and team work ${width}`, async () => {
       await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
       const dashboard = page.locator('[data-reference-dashboard="true"]');
@@ -197,6 +220,150 @@ try {
     });
     await context.close();
   }
+  await check("tablet navigation, home, task search and start artwork", async () => {
+    const context = await browser.newContext({ locale: "ko-KR", reducedMotion: "reduce", serviceWorkers: "block" });
+    const page = await context.newPage();
+    await installBetaEventDismissal(page);
+    try {
+      await page.setViewportSize({ width: 820, height: 1024 });
+      await page.goto(`${origin}/`, { waitUntil: "domcontentloaded" });
+      await expect(page.locator(".comic-plate__art")).toBeVisible({ timeout: 30000 });
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [820, 1024, 1179, 1180, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const header = page.locator('[data-site-chrome="header"][data-site-home="true"]');
+        const primary = header.locator(".site-header__primary");
+        const mobile = page.locator('nav.site-bottom-tabs button[data-mobile-tab="all-menu"]');
+        if (width < 1180) {
+          await expect(mobile).toBeVisible();
+          await expect(primary).toBeHidden();
+          await expect(header.locator(".site-header__search")).toBeHidden();
+        } else {
+          await expect(primary).toBeVisible();
+          await expect(header.locator(".site-header__search")).toBeVisible();
+          await expect(mobile).toBeHidden();
+        }
+        await assertPublicHomeStage(page);
+        await assertPublicHomeTitleClearsSheet(page);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `가로 넘침 ${width}`);
+        await page.screenshot({ path: `${output}/navigation-${width}.png`, animations: "disabled" });
+      }
+      await page.setViewportSize({ width: 820, height: 1024 });
+      await page.locator('nav.site-bottom-tabs button[data-mobile-tab="all-menu"]').click();
+      const menu = page.getByRole("dialog", { name: "전체 메뉴" });
+      const search = menu.getByRole("searchbox");
+      await search.fill("ㄴㅂㄴㄱ");
+      await expect(menu.locator('a[href="/studio/publish"]')).toBeVisible();
+      await expect(menu.locator('a[href="/studio/export"]')).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await page.goto(`${origin}/create`, { waitUntil: "domcontentloaded" });
+      const choices = page.getByTestId("create-start-persona-guide");
+      await expect(choices).toBeVisible({ timeout: 30000 });
+      const draw = choices.getByRole("button", { name: "그리기", exact: true });
+      const story = choices.getByRole("link", { name: "이야기부터 쓰기", exact: true });
+      await expect(story).toHaveAttribute("href", "/create?intent=my-story");
+      await expect(draw).toBeEnabled();
+      await expect.poll(() => choices.locator("img").evaluateAll((images) =>
+        images.filter((image) => image.complete && image.naturalWidth > 0).length)).toBe(2);
+      for (const width of [1440, 820, 390, 320]) {
+        await page.setViewportSize({ width, height: width >= 820 ? 900 : 812 });
+        await expect(draw).toBeVisible();
+        await expect(story).toBeVisible();
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `새 작품 가로 넘침 ${width}`);
+        await page.screenshot({ path: `${output}/create-${width}.png`, animations: "disabled" });
+      }
+    } finally {
+      await context.close();
+    }
+  });
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
+    await assertFolioJourney({ browser, origin, output, check, ...viewport });
+    await assertFolioAccount({ browser, origin, output, check, ...viewport });
+  }
+  // 공개 화면 관찰에서는 작업실 경로를 차단한다. 합성 방문자로 연 로컬 빌드에서는
+  // 옛 북마크가 작업실로 넘어가는 첫 주소와 유지해야 하는 작업 조건을 따로 확인한다.
+  for (const width of [1440, 390]) {
+    const context = await browser.newContext({
+      viewport: { width, height: width > 480 ? 1000 : 844 }, locale: "ko-KR",
+      reducedMotion: "reduce", serviceWorkers: "block",
+    });
+    try {
+      for (const [path, target, suffix] of [
+        ["/ai", "/studio/ai-lab", "?view=local#guide"],
+        ["/canvas", "/studio/canvas", "?uiMode=focus&startTool=draw#page-2"],
+        ["/manual", "/studio/manual", "?q=pen#brush"],
+        ["/motion-webtoon", "/studio/motion-webtoon", ""],
+      ]) {
+        await check(`옛 북마크 ${path}에서 작업실로 이동 ${width}`, async () => {
+          const page = await context.newPage();
+          try {
+            const destinations = [];
+            page.on("framenavigated", (frame) => {
+              if (frame !== page.mainFrame()) return;
+              const url = new URL(frame.url());
+              if (url.origin === new URL(origin).origin && url.pathname.startsWith("/studio/")) {
+                destinations.push(url.pathname + url.search + url.hash);
+              }
+            });
+            await page.goto(origin + path + suffix, { waitUntil: "commit" });
+            await expect.poll(() => destinations[0], { timeout: 20000 }).toBe(target + suffix);
+          } finally {
+            await page.close();
+          }
+        });
+      }
+    } finally {
+      await context.close();
+    }
+  }
+  await assertMobileShell({ browser, output, check });
+  await check("휴대폰에서 데이터 절약을 켜고 꺼도 현재 컷과 키보드 초점 유지", async () => {
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 812 }, deviceScaleFactor: 3,
+      locale: "ko-KR", reducedMotion: "reduce", serviceWorkers: "block",
+    });
+    try {
+      await context.addInitScript(() => {
+        const connection = Object.assign(new EventTarget(), { saveData: true, effectiveType: "4g" });
+        Object.defineProperty(navigator, "connection", { value: connection, configurable: true });
+        localStorage.setItem("toonstudio:site-experience:v1", "vivid");
+        localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+      });
+      const page = await context.newPage();
+      await installBetaEventDismissal(page);
+      const art = [];
+      page.on("request", (request) => {
+        const path = new URL(request.url()).pathname;
+        if (/^\/(?:brand\/ink-tide\/|assets\/(?:SiteThemeAmbientArt|RouteAmbientBackdropLayer)-)/u.test(path)) art.push(path);
+      });
+      const save = (enabled) => page.evaluate((value) => {
+        navigator.connection.saveData = value;
+        navigator.connection.dispatchEvent(new Event("change"));
+      }, enabled);
+      await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
+      const hero = page.locator(".home-reel");
+      await expect(hero).toBeVisible({ timeout: 30000 });
+      await assertPublicHomeStage(page);
+      await expect(page.locator("link[data-first-page]")).toHaveCount(0);
+      await expect(page.locator(".site-experience-ambient")).toHaveCount(0);
+      const panel = hero.locator("[data-scene-tab]").nth(1);
+      await panel.press("Enter");
+      await expect(hero).toHaveAttribute("data-reel-scene", "panel");
+      await assertPublicHomeStage(page);
+      assert.deepEqual(art, [], "데이터 절약 중 원화와 장식 요청이 없어야 한다");
+      await save(false);
+      await expect(page.locator(".site-experience-ambient")).toBeAttached({ timeout: 15000 });
+      await expect(hero).toHaveAttribute("data-reel-scene", "panel");
+      await assertPublicHomeStage(page);
+      await expect(hero.locator(".comic-plate__art")).toHaveAttribute("src", "/brand/ink-tide/chase.jpg");
+      await save(true);
+      await expect(page.locator(".site-experience-ambient")).toHaveCount(0);
+      await expect(hero).toHaveAttribute("data-reel-scene", "panel");
+      await assertPublicHomeStage(page);
+      await expect(panel).toBeFocused();
+      await page.screenshot({ path: `${output}/mobile-save-data.png`, animations: "disabled", scale: "css" });
+    } finally { await context.close(); }
+  });
   await check('optional background chunk failure does not erase the public route', async () => {
     const context = await browser.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block' });
     await context.route('**/assets/StudioBg3dRetainedOwnerHost-*.js', (route) => route.abort('failed'));

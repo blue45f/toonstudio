@@ -88,6 +88,38 @@ afterEach(() => {
 });
 
 describe("StudioDocumentWindowHub", () => {
+  it("방향키는 작업공간을 바로 바꾸지 않으며 메뉴의 각 구역으로 초점을 옮길 수 있다", async () => {
+    const { onChangeWorkspace } = renderHub();
+    const trigger = screen.getByRole("button", { name: "1 창 · 작업공간·창 메뉴" });
+    fireEvent.click(trigger);
+    const shortcuts = within(screen.getByRole("navigation", { name: "작업공간 바로가기" }));
+    const current = shortcuts.getByRole("button", { name: "그리기·채색" });
+    await waitFor(() => expect(document.activeElement).toBe(current));
+    fireEvent.keyDown(current, { key: "ArrowRight" });
+    const comic = shortcuts.getByRole("button", { name: "웹툰 편집" });
+    expect(document.activeElement).toBe(comic);
+    fireEvent.keyDown(comic, { key: "Home" });
+    const first = shortcuts.getByRole("button", { name: "콘티" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(shortcuts.getByRole("button", { name: "검토·내보내기" }));
+    expect(onChangeWorkspace).not.toHaveBeenCalled();
+
+    const index = within(screen.getByRole("navigation", { name: "작업공간·창 메뉴" }));
+    for (const name of ["빠른 보조 작업공간", "열린 창", "제작 배치 한 번에 열기", "모든 작업공간"]) {
+      const entry = index.getByRole("button", { name });
+      fireEvent.click(entry);
+      const heading = screen.getByRole("heading", { name });
+      expect(entry.getAttribute("aria-controls")).toBe(heading.id);
+      expect(document.activeElement).toBe(heading);
+    }
+    const [openHere] = screen.getAllByRole("button", { name: "여기서 열기" });
+    if (!openHere) throw new Error("작업공간을 열 수 없어요.");
+    fireEvent.click(openHere);
+    expect(onChangeWorkspace).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it.each([
     ["ko", "1 창 · 작업공간·창 메뉴", "창"],
     ["en", "1 views · Workspaces and windows", "views"],

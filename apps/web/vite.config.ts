@@ -6,13 +6,12 @@ import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, URL } from "node:url";
-
-import { createWebReactCompilerPlugin } from "./vite-react-compiler-filter";
-
 import react from "@vitejs/plugin-react";
 import { build as viteBuild, createLogger, defineConfig, type Logger, type Plugin } from "vite";
 
+import { createWebReactCompilerPlugin } from "./vite-react-compiler-filter";
 import { compactBootstrapAssets } from "./config/compact-bootstrap-assets";
+import { publicEntryHintsPlugin } from "./config/vite-public-entry-hints";
 import { createWebCodeSplittingGroups } from "./config/vite-code-splitting";
 import { pigmentLicenseBoundaryPlugin } from "./config/vite-pigment-license-boundary";
 import { engineeringTalkCiTargetCount } from "./config/vite-engineering-talk-ci-target-count";
@@ -666,6 +665,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
     threeTslVrmCompatPlugin(),
     preferImplementationOverTestModulePlugin(),
     studioCrossOriginIsolationPlugin(),
+    publicEntryHintsPlugin(),
     studioServiceWorkerPlugin(),
     adminQualityEntryPlugin({ repositoryRoot }),
     engineeringTalkCiTargetCount(repositoryRoot),

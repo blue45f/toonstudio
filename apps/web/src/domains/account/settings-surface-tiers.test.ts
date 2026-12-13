@@ -22,9 +22,10 @@ function memoryStorage() {
 }
 
 describe("settings surface tiers", () => {
-  it("classifies only the ambient and next-gen sections as advanced wholes", () => {
+  it("treats destinations inside collapsed groups as advanced, preserving daily landing sections", () => {
     expect(settingsSectionTier("#settings-ambient")).toBe("advanced");
     expect(settingsSectionTier("#settings-nextgen")).toBe("advanced");
+    expect(settingsSectionTier("#settings-history")).toBe("advanced");
     expect(settingsSectionTier("#settings-display")).toBe("daily");
     expect(settingsSectionTier("#settings-data")).toBe("daily");
     expect(settingsSectionTier("#account-security")).toBe("daily");
@@ -44,6 +45,8 @@ describe("settings surface tiers", () => {
     expect(settingsRevealGroupForEntry("ambient")).toBe("display-advanced");
     expect(settingsRevealGroupForEntry("nextgen")).toBe("display-advanced");
     expect(settingsRevealGroupForEntry("data")).toBe("data-advanced");
+    expect(settingsRevealGroupForEntry("history")).toBe("data-advanced");
+    expect(settingsRevealGroupForEntry("deletion")).toBeNull();
     expect(settingsRevealGroupForEntry("account")).toBe("account-advanced");
     expect(settingsRevealGroupForEntry("theme")).toBeNull();
     expect(settingsRevealGroupForEntry("page:/settings/ai")).toBeNull();
@@ -65,6 +68,8 @@ describe("settings surface tiers", () => {
     expect(initialSettingsAdvancedOpen(storage, "#settings-nextgen")).toEqual([
       "display-advanced",
     ]);
+    expect(initialSettingsAdvancedOpen(storage, "#settings-history")).toEqual(["data-advanced"]);
+    expect(initialSettingsAdvancedOpen(storage, "#settings-account-delete")).toEqual([]);
     expect(initialSettingsAdvancedOpen(storage, "#settings-data")).toEqual([]);
   });
 

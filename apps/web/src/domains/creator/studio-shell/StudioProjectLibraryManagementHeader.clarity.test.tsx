@@ -40,6 +40,34 @@ afterEach(() => {
 });
 
 describe("작업 홈의 첫 행동과 상태 안내", () => {
+  it("첫 작업 예시 그림을 불러오지 못해도 개인 원고로 표시하지 않고 그리기와 가져오기를 유지한다", () => {
+    showHeader("/studio", true);
+    const first = screen.getByRole("region", { name: "첫 원고를 펼쳐요" });
+    const image = first.querySelector('img[src="/brand/ink-tide/chase.jpg"]');
+    if (!image) throw new Error("예시 원고가 없어요.");
+    expect(image.getAttribute("alt")).toBe("");
+    fireEvent.error(image);
+    expect(first.contains(image)).toBe(false);
+    expect(within(first).getByText("예시 결과")).toBeTruthy();
+    expect(within(first).getByRole("link", { name: "바로 그리기" }).getAttribute("href")).toBe("/create");
+    expect(within(first).getByRole("link", { name: "파일 가져오기" }).getAttribute("href")).toBe("/studio/import");
+    expect(screen.queryByRole("navigation", { name: /작품 단계/u })).toBeNull();
+  });
+
+  it("최근 기기 작품의 이어하기와 단계별 링크가 서로 다른 화면을 한 번씩 연다", () => {
+    createStudioProject(window.localStorage, { id: "local-comic", title: "포구", kind: "webtoon" });
+    const { container } = showHeader("/studio", true);
+    const stages = screen.getByRole("navigation", { name: "포구 · 작품 단계" });
+    expect(stages.closest("a")).toBeNull();
+    expect(container.querySelectorAll('[data-studio-library-primary-action="resume"]')).toHaveLength(1);
+    expect(within(stages).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/studio/p/local-comic/story?view=script",
+      "/studio/p/local-comic/production?view=documents",
+      "/studio/p/local-comic/review?view=inbox",
+      "/studio/p/local-comic/export?view=preflight",
+    ]);
+  });
+
   it("작업이 없어도 통합 검색을 상단에서 열 수 있는 진입점을 제공한다", () => {
     showHeader();
     fireEvent.click(screen.getByRole("button", { name: "작품·도구 검색" }));
@@ -147,6 +175,7 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     expect(server?.getAttribute("href")).toBe("/studio/work/owner-manuscript/canvas");
     expect(server?.getAttribute("data-studio-library-primary-action")).toBe(serverFirst ? "resume" : null);
     expect(screen.queryByText("작업 중인 개인 원고가 아직 없습니다")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: /작품 단계/u }) === null).toBe(serverFirst);
   });
 
   it.each([false, true])("저장 프로필 유무(%s)로 저장 완료 배지를 만들지 않는다", (configured) => {

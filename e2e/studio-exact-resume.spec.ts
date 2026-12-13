@@ -208,8 +208,21 @@ test("Local My work resumes the exact document context and keeps it after return
       await restore.click();
       explicitlyRestored = true;
     }
-    return page.evaluate(() => (window as Window & { __studioExactResumeEvents?: unknown[] }).__studioExactResumeEvents?.length ?? 0);
-  }).toBeGreaterThan(0);
+    // 시간 초과 시 원고나 오류 본문을 기록하지 않고 막힌 단계와 실제 표시 상태를 남긴다.
+    return page.evaluate(({ key, clicked }) => {
+      const count = (window as Window & { __studioExactResumeEvents?: unknown[] }).__studioExactResumeEvents?.length ?? 0;
+      if (count === 1) return "restored";
+      if (count > 1) return "duplicate";
+      const canvas = document.querySelector("[data-studio-canvas-viewport]")?.getBoundingClientRect();
+      const ready = Boolean(canvas && canvas.width > 0 && canvas.height > 0);
+      const source = document.querySelector("[data-studio-canvas-input-state]")
+        ?.getAttribute("data-studio-canvas-input-state") ?? "pending";
+      const target: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
+      const preserved = target !== null && typeof target === "object"
+        && "pageId" in target && target.pageId === "page-2" && "zoom" in target && target.zoom === 1.6;
+      return `canvas=${ready}, input=${source}, confirmed=${clicked}, preserved=${preserved}`;
+    }, { key: studioExactResumeStorageKey(PROJECT_ID, DOCUMENT_ID), clicked: explicitlyRestored });
+  }).toBe("restored");
   // 안내는 저장된 사용자 배율을 생략한다. 캔버스 HUD는 화면 배율을 곱한 실효 배율을 보여 준다.
   await expect(page.getByText("최근 작업 위치를 복원했어요. 최근 페이지 · 선택 1개", { exact: true })).toBeVisible();
 
@@ -244,6 +257,9 @@ test("Local My work resumes the exact document context and keeps it after return
     selectedElementIds: ["panel-page-2"],
   });
 
+  expect(await page.evaluate(() =>
+    (window as Window & { __studioExactResumeEvents?: unknown[] }).__studioExactResumeEvents?.length
+  )).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await capturePageEvidence(page, testInfo, "studio-exact-resume-editor-mobile");
 
