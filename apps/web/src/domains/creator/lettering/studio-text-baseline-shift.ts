@@ -27,10 +27,9 @@ export function studioTextIdeographicOffsetFromMetrics(
 const ideographicOffsetCache = new Map<string, number>();
 
 function measureIdeographicBaselines(font: string): { alphabeticBaseline: number; ideographicBaseline: number } | null {
-  const canvas = typeof OffscreenCanvas !== "undefined"
-    ? new OffscreenCanvas(8, 8)
-    : typeof document !== "undefined" ? document.createElement("canvas") : null;
-  const context = canvas?.getContext("2d");
+  const context = typeof OffscreenCanvas !== "undefined"
+    ? new OffscreenCanvas(8, 8).getContext("2d")
+    : typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
   if (!context) return null;
   context.font = font;
   const metrics = context.measureText("한");
