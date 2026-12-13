@@ -120,10 +120,11 @@ describe("접수된 fal 작업 패널의 실제 연결", () => {
     });
     const initial = props(); render(<IllustrationFalRequestsPanel {...initial} />);
     fireEvent.click(screen.getByRole("button", { name: "제공자 작업 취소" }));
-    await waitFor(() => expect(screen.getByText("취소 요청 접수 · 완료 미확인")).toBeTruthy());
-    expect(screen.queryByText("제공자 취소 완료")).toBeNull();
-    expect(screen.getByRole("button", { name: "제공자 작업 취소" }).hasAttribute("disabled")).toBe(true);
+    expect(await screen.findByText("취소 요청 접수 · 완료 미확인")).toBeTruthy();
+    // The receipt event may render before the provider action clears its pending state.
+    expect((await screen.findByRole("button", { name: "제공자 작업 취소" })).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "상태·결과 조회" }).hasAttribute("disabled")).toBe(false);
+    expect(screen.queryByText("제공자 취소 완료")).toBeNull();
     expect(calls.cancel).toHaveBeenCalledOnce(); expect(calls.query).not.toHaveBeenCalled();
   });
 
