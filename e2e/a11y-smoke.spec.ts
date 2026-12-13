@@ -168,7 +168,7 @@ for (const route of DESKTOP_A11Y_ROUTES) {
   });
 }
 
-test("여정 단계와 소재 검색은 세 폭에서 겹치지 않고 포인터·키보드로 열린다", async ({ page }) => {
+test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포인터·키보드로 열린다", async ({ page }) => {
   await page.goto("/production", { waitUntil: "domcontentloaded" });
   const bar = page.locator('[data-role-journey-bar="true"]');
   await expect(bar).toBeVisible();
@@ -182,7 +182,14 @@ test("여정 단계와 소재 검색은 세 폭에서 겹치지 않고 포인터
 
   for (const viewport of [{ width: 1280, height: 720 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
-    const steps = bar.getByRole("list", { name: "5단계 창작 여정" });
+    const steps = bar.getByRole("list", { name: "주요 공간" });
+    await expect(steps.getByRole("link")).toHaveCount(5);
+    await expect(steps.locator('[aria-current="location"]')).toHaveAccessibleName("연재 관리");
+    await expect(steps.locator('[data-stage-state="completed"], [aria-current="step"]')).toHaveCount(0);
+    await expect(steps.locator("[data-area-icon] svg")).toHaveCount(5);
+    if (viewport.width === 390) {
+      expect(await steps.evaluate((list) => list.scrollWidth <= list.clientWidth + 1)).toBe(true);
+    }
     const lastStep = steps.getByRole("link").last();
     await lastStep.scrollIntoViewIfNeeded();
     const lastStepVisible = await lastStep.evaluate((link) => {
@@ -192,13 +199,13 @@ test("여정 단계와 소재 검색은 세 폭에서 겹치지 않고 포인터
       const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
       return box.left >= bounds.left && box.right <= bounds.right && top !== null && link.contains(top);
     });
-    expect(lastStepVisible, `${viewport.width}px에서 마지막 단계가 스크롤로 접근 가능해야 한다`).toBe(true);
+    expect(lastStepVisible, `${viewport.width}px에서 마지막 바로가기가 보여야 한다`).toBe(true);
 
     await launcher.scrollIntoViewIfNeeded();
     const geometry = await launcher.evaluate((button) => {
       const owner = button.closest('[data-role-journey-bar="true"]');
       const list = owner?.querySelector("ol");
-      if (!owner || !list) throw new Error("여정 목록이 없어요.");
+      if (!owner || !list) throw new Error("바로가기 목록이 없어요.");
       const box = button.getBoundingClientRect();
       const overlaps = Array.from(list.querySelectorAll("a")).filter((link) => {
         const other = link.getBoundingClientRect();
@@ -214,7 +221,7 @@ test("여정 단계와 소재 검색은 세 폭에서 겹치지 않고 포인터
     });
     expect(geometry.width).toBeGreaterThanOrEqual(44);
     expect(geometry.height).toBeGreaterThanOrEqual(44);
-    expect(geometry.overlaps, `${viewport.width}px에서 단계 링크가 검색 버튼을 가리지 않아야 한다`).toEqual([]);
+    expect(geometry.overlaps, `${viewport.width}px에서 바로가기가 검색 버튼을 가리지 않아야 한다`).toEqual([]);
     expect(geometry.separateRows).toBe(true);
     expect(geometry.hitTargets).toEqual(Array(9).fill(true));
 

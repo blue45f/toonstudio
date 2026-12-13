@@ -38,45 +38,41 @@ export interface ShellPageJourneySummary {
   readonly accentTone: PageJourneyAccentTone;
 }
 
-/**
- * ToonStudio 5단계 창작 여정 단일 정본(초기 셸 경량 공유 모듈).
- * 상세 42+ 라우트 안내(`page-role-journey-map.ts`)는 지연 로딩 표면에서만 불러와
- * 초기 critical precache 크기를 엄격히 유지한다.
- */
+/** 공간 바로가기. 화면 분류 번호는 작품의 진행 상태와 무관하다. */
 export const CREATOR_JOURNEY_STAGES: readonly CreatorJourneyStage[] = Object.freeze([
   {
     stageNumber: 1, stepCode: "01", stageId: "start", circleBadge: "①",
     badgeKo: "시작·홈", badgeEn: "Start & Home",
-    shortLabelKo: "시작·홈", shortLabelEn: "Start & Home",
-    subtitleKo: "작업 홈·새 작품 시작", subtitleEn: "Workspace home & new work",
+    shortLabelKo: "작업 홈", shortLabelEn: "Work home",
+    subtitleKo: "최근 원고 이어가기", subtitleEn: "Resume recent pages",
     primaryHref: "/home", accentTone: "creation",
   },
   {
     stageNumber: 2, stepCode: "02", stageId: "create", circleBadge: "②",
     badgeKo: "작품 제작", badgeEn: "Studio & Create",
-    shortLabelKo: "작품 제작", shortLabelEn: "Studio & Create",
-    subtitleKo: "스튜디오·3D·AI·포토샵", subtitleEn: "Canvas, 3D, AI & layers",
+    shortLabelKo: "내 작업", shortLabelEn: "My work",
+    subtitleKo: "내 작품과 보관함", subtitleEn: "Works and archive",
     primaryHref: "/studio", accentTone: "three-d",
   },
   {
     stageNumber: 3, stepCode: "03", stageId: "collaborate", circleBadge: "③",
     badgeKo: "분업·협업", badgeEn: "Collaborate",
-    shortLabelKo: "분업·협업", shortLabelEn: "Collaborate",
-    subtitleKo: "연재 관리·팀·커뮤니티", subtitleEn: "Series, teams & community",
+    shortLabelKo: "연재 관리", shortLabelEn: "Manage series",
+    subtitleKo: "회차별 마감과 검수", subtitleEn: "Deadlines and reviews",
     primaryHref: "/production", accentTone: "collab",
   },
   {
     stageNumber: 4, stepCode: "04", stageId: "discover-market", circleBadge: "④",
     badgeKo: "작품 탐색·마켓", badgeEn: "Discover & Market",
-    shortLabelKo: "작품 탐색·마켓", shortLabelEn: "Discover & Market",
-    subtitleKo: "작품 찾기·소재 마켓·배움", subtitleEn: "Discover stories, market & learn",
+    shortLabelKo: "소재 마켓", shortLabelEn: "Asset market",
+    subtitleKo: "배경과 브러시 찾기", subtitleEn: "Scenes and brushes",
     primaryHref: "/market", accentTone: "market",
   },
   {
     stageNumber: 5, stepCode: "05", stageId: "support-account", circleBadge: "⑤",
     badgeKo: "내 공간·보관·지원", badgeEn: "My Space & Support",
-    shortLabelKo: "내 공간·지원", shortLabelEn: "My Space & Support",
-    subtitleKo: "내 서재·계정·1:1 지원", subtitleEn: "My library, account & 1:1 support",
+    shortLabelKo: "AI 상담", shortLabelEn: "AI help",
+    subtitleKo: "도구와 복구 질문", subtitleEn: "Tools and recovery",
     primaryHref: "/studio/support", accentTone: "support",
   },
 ]);
@@ -183,7 +179,11 @@ function normalizeShellPath(pathname: string): string {
     : canonical;
 }
 
-/** 셸 헤더/LNB 전용 경량 여정 단계·톤 해석기(상세 42라우트 사전 미포함). */
+export function inWorkspaceArea(pathname: string, href: string): boolean {
+  const path = normalizeShellPath(pathname);
+  return path === href || path.startsWith(href + "/");
+}
+
 export function resolveShellJourneySummary(pathname: string): ShellPageJourneySummary {
   const path = normalizeShellPath(pathname);
   let best: ShellRouteTuple | null = null;
