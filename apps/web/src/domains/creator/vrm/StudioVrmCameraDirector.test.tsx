@@ -27,7 +27,7 @@ vi.mock("@react-three/fiber", () => ({
 }));
 afterEach(cleanup);
 
-function viewport(presetId = "front", width = 848, height = 470) {
+function viewport(presetId = "front", width = 848, height = 470, faceSign = 0) {
   const scene = new Group();
   const joint = (x: number, y: number) => {
     const node = new Bone();
@@ -44,8 +44,16 @@ function viewport(presetId = "front", width = 848, height = 470) {
     wrist.add(node);
     return { node };
   };
+  const head = joint(0, 1.48);
+  const eye = (x: number) => {
+    const node = new Bone();
+    node.position.set(x * faceSign, 0.045, 0.065 * faceSign);
+    head.node.add(node);
+    return { node };
+  };
   const humanoid = new VRMHumanoid({
-    hips: joint(0, 0.8), spine: joint(0, 1), head: joint(0, 1.48),
+    hips: joint(0, 0.8), spine: joint(0, 1), head,
+    ...(faceSign ? { leftEye: eye(0.032), rightEye: eye(-0.032) } : {}),
     rightUpperArm: joint(-0.2, 1.3), rightLowerArm, rightHand,
     leftUpperArm: joint(0.2, 1.3), leftLowerArm: joint(0.3, 1.05), leftHand,
     rightIndexProximal: finger(rightHand.node, -0.075, 0.03), rightLittleProximal: finger(rightHand.node, -0.07, -0.03),
@@ -222,8 +230,8 @@ describe("손 확대 구도", () => {
   });
 });
 
-function connectDetail(id = "custom") {
-  const view = viewport(id, 357, 195);
+function connectDetail(id = "custom", faceSign = 0) {
+  const view = viewport(id, 357, 195, faceSign);
   const { vrm, api, controls } = view;
   const cut: StudioVrmCutCamera = { vrm, settings: {
     projection: "perspective", position: [0.36, 1.24, 2.6], target: [0.1, 0.8, -0.15],
@@ -239,6 +247,54 @@ function connectDetail(id = "custom") {
 }
 
 describe("원고 구도를 보존하는 캐릭터 부위 확인", () => {
+  it.each([[1, 320, 480], [-1, 375, 197]])("전방축 %i, %i×%i에서 고개를 숙여도 양눈을 중심으로 같은 크기로 비교한다", (sign, width, height) => {
+    const { vrm, scene, detail, attached, camera, controls, frame } = connectDetail("custom", sign);
+    Object.assign(vrm.meta, { metaVersion: sign > 0 ? "1" : "0" });
+    scene.add(vrm.humanoid.normalizedHumanBonesRoot);
+    scene.rotation.y = 0.73 + (sign < 0 ? Math.PI : 0);
+    const head = vrm.humanoid.getNormalizedBoneNode("head");
+    const rawHead = vrm.humanoid.getRawBoneNode("head");
+    const left = vrm.humanoid.getRawBoneNode("leftEye");
+    const right = vrm.humanoid.getRawBoneNode("rightEye");
+    if (!head || !rawHead || !left || !right) throw new Error("머리와 양쪽 눈이 필요합니다.");
+    head.rotation.set(0.37 * sign, -0.51, 0.08, "YXZ");
+    rawHead.quaternion.copy(head.quaternion);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    const before = frame(), original = attached.readCamera(), returned = vi.fn();
+    const distances: number[] = [];
+    for (const [angle, degrees] of [["left", -35], ["front", 0], ["right", 35]] as const) {
+      expect(detail.inspect("closeup", returned, angle)).toBe(true);
+      const direction = new Vector3(0, 0, sign).applyAxisAngle(new Vector3(0, 1, 0), degrees * Math.PI / 180)
+        .applyQuaternion(head.quaternion).applyQuaternion(scene.quaternion);
+      const offset = camera.position.clone().sub(controls.target);
+      distances.push(offset.length());
+      expect(offset.normalize().dot(direction)).toBeCloseTo(1, 7);
+      const eyes = [left, right].map(eye => eye.getWorldPosition(new Vector3()));
+      expect(eyes[0].clone().lerp(eyes[1], 0.5).distanceTo(controls.target)).toBeLessThan(1e-6);
+      for (const eye of eyes) {
+        const projected = eye.project(camera);
+        expect(Math.max(Math.abs(projected.x), Math.abs(projected.y))).toBeLessThan(0.88);
+      }
+      expect(attached.readCamera()).toEqual(original);
+    }
+    expect(Math.max(...distances) - Math.min(...distances)).toBeLessThan(1e-6);
+    expect(detail.restore()).toBe(true);
+    expect(frame()).toEqual(before);
+    expect(returned).toHaveBeenCalledOnce();
+  });
+
+  it("눈 본이 없는 모델에서도 머리 구도를 유지하며 일반 카메라에는 영향을 주지 않는다", () => {
+    const { scene, camera, controls, detail, frame } = connectDetail();
+    scene.rotation.y = -0.66;
+    const original = frame();
+    expect(detail.inspect("closeup", vi.fn(), "front")).toBe(true);
+    const offset = camera.position.clone().sub(controls.target).normalize();
+    expect(offset.dot(new Vector3(0, 0, 1).applyQuaternion(scene.quaternion))).toBeCloseTo(1);
+    expect(detail.restore()).toBe(true);
+    expect(frame()).toEqual(original);
+  });
+
   it("다른 각도와 손을 연달아 보고 회전·확대해도 처음의 렌즈·회전·궤도 범위를 그대로 복구한다", () => {
     const { camera, controls, detail, cut, cutCameraRef, attached, frame } = connectDetail();
     camera.position.x += 0.4;

@@ -11,7 +11,7 @@ import { isStudioVrmHairView, resolveStudioVrmPortraitBounds, type StudioVrmPort
 import { findCameraPreset } from "./studio-vrm-poser-helpers";
 import { fitStudioVrmPreviewCamera } from "./studio-vrm-preview-framing";
 import { applyCameraPreset, type OrbitLike } from "./StudioVrmPoserTypes";
-import { normalizeCameraPresetForVrmForward } from "./vrm-forward-axis-normalizer";
+import { normalizeCameraPresetForVrmForward, resolveVrmForwardAxisFromVrm } from "./vrm-forward-axis-normalizer";
 
 import type { CameraPreset } from "./studio-vrm-poser-catalogs";
 import type { VRM } from "@pixiv/three-vrm";
@@ -120,10 +120,45 @@ function handInspectionPreset(preset: CameraPreset, body: THREE.Box3, landmarks:
   return { ...preset, position: normal.toArray(), target: [0, 0, 0] };
 }
 
+export type StudioVrmFaceAngle = "left" | "front" | "right";
+
+/** 시선이 움직여도 비교 기준은 머리 본이다. 세 시점 중 가장 먼 거리를 함께 써서 얼굴 크기가 뛰지 않게 한다. */
+function fitFaceComparison(
+  vrm: VRM, preset: CameraPreset, bounds: StudioVrmPortraitBounds, aspect: number, angle: StudioVrmFaceAngle,
+) {
+  const head = vrm.humanoid?.getNormalizedBoneNode("head");
+  const front = new THREE.Vector3(...resolveVrmForwardAxisFromVrm(vrm).localForward);
+  const up = new THREE.Vector3(0, 1, 0);
+  // 정규화 본의 축은 모델의 휴식 자세와 같다. 분리된 리그에는 장면 회전을 한 번만 더한다.
+  const rotation = (head ?? vrm.scene).getWorldQuaternion(new THREE.Quaternion());
+  if (head) {
+    let parent: THREE.Object3D | null = head;
+    while (parent && parent !== vrm.scene) parent = parent.parent;
+    if (!parent) rotation.premultiply(vrm.scene.getWorldQuaternion(new THREE.Quaternion()));
+  }
+  front.applyQuaternion(rotation);
+  up.applyQuaternion(rotation);
+  if (![...front.toArray(), ...up.toArray()].every(Number.isFinite) || front.lengthSq() < 1e-8) return null;
+  const turn = THREE.MathUtils.degToRad(35);
+  const directions = {
+    left: front.clone().applyAxisAngle(up, -turn), front, right: front.clone().applyAxisAngle(up, turn),
+  };
+  let distance = 0;
+  for (const direction of Object.values(directions)) {
+    const fit = fitStudioVrmPreviewCamera({ id: "fullBody", fov: preset.fov, position: direction.toArray(), target: [0, 0, 0] }, bounds, aspect);
+    if (!fit) return null;
+    distance = Math.max(distance, fit.distance);
+  }
+  const target = new THREE.Vector3(...bounds.min).lerp(new THREE.Vector3(...bounds.max), 0.5);
+  const position = target.clone().addScaledVector(directions[angle], distance);
+  return { target: target.toArray(), position: position.toArray(), distance };
+}
+
 /** 일반 시점과 일시 확대가 같은 관절·머리카락 경계와 방향 보정을 사용한다. */
 export function frameStudioVrmCamera(
   frameCamera: THREE.Camera, orbit: OrbitLike, invalidate: () => void, presetId: string,
   vrm: VRM | null | undefined, aspect: number, reason: "pose" | "preset" | "detail",
+  faceAngle?: StudioVrmFaceAngle,
 ): boolean {
   if (reason === "detail" && !vrm?.scene) return false;
   // VRM 0.x(+Z)/1.0(-Z) 전방축 보정으로 정면·상반신 카메라 프리셋이 뒤통수를 비추지 않도록 정규화한다.
@@ -145,7 +180,9 @@ export function frameStudioVrmCamera(
     // 맞춤 거리는 기존 렌즈로 계산한다. 손 관절은 이미 월드 좌표라 전방축 보정을 다시 적용하지 않는다.
     const fitPreset = portrait ? { ...handInspectionPreset(orientedPreset, box, landmarks), id: "fullBody" } : orientedPreset;
     const selectedBounds = portrait ?? bodyBounds;
-    const fitted = fitStudioVrmPreviewCamera(fitPreset, selectedBounds, aspect);
+    const fitted = reason === "detail" && presetId === "closeup" && faceAngle
+      ? fitFaceComparison(vrm, orientedPreset, selectedBounds, aspect, faceAngle)
+      : fitStudioVrmPreviewCamera(fitPreset, selectedBounds, aspect);
     if (fitted) {
       effectivePreset = { ...orientedPreset, position: fitted.position, target: fitted.target };
       fitDistance = fitted.distance;

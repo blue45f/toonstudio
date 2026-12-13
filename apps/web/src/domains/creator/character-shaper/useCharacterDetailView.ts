@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { CharacterHandSide, CharacterSlotKind } from "./character-shaper-contract";
 import type { CharacterShaperBinding } from "./character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
+import type { StudioVrmFaceAngle } from "../vrm/studio-vrm-camera-fit";
 import type { StudioVrmDetailCamera, StudioVrmDetailPreset } from "../vrm/studio-vrm-detail-camera";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -35,6 +36,7 @@ interface DetailSession {
   readonly camera: StudioVrmDetailCamera;
   readonly region: Region;
   readonly presetId: StudioVrmDetailPreset;
+  readonly angle?: StudioVrmFaceAngle;
   readonly owner: object | undefined;
   readonly scene: unknown;
   readonly model: unknown;
@@ -55,21 +57,21 @@ export function useCharacterDetailView(
     || h.viewportCameraInteractionLocked || h.isSharingPose || h.isThumbnailCapturing || h.isCapturing
     || h.isViewportHandIkDragging || h.jointHandleInteracting || h.persistentIkReconciling || h.texturePaintStrokeActive);
   const blocked = () => locked || h.captureOperationRef?.current != null;
-  function inspect(presetId: StudioVrmDetailPreset) {
+  function inspect(presetId: StudioVrmDetailPreset, angle: StudioVrmFaceAngle | undefined = presetId === "closeup" ? "front" : undefined) {
     if (blocked() || !region) return;
     const camera: StudioVrmDetailCamera | undefined = h.viewportApiRef?.current?.detailView;
     const returned = () => setSession(current => current?.camera === camera ? null : current);
-    if (!camera?.inspect(presetId, returned)) {
+    if (!camera?.inspect(presetId, returned, angle)) {
       session?.camera.restore();
       onError(bt("이 부위의 위치를 확인할 수 없어요.", "This part could not be located."));
       return;
     }
-    setSession({ camera, region, presetId, owner: binding.precisionEditor?.owner, scene: h.initialScene, model: h.vrm });
+    setSession({ camera, region, presetId, angle, owner: binding.precisionEditor?.owner, scene: h.initialScene, model: h.vrm });
   }
-  // 시트와 비교 상태는 시점을 바꾸지 않는다. 부위 편집을 벗어나거나 원고가 바뀌면 기존 카메라만 회수한다.
+  // 얼굴과 헤어를 번갈아 편집할 때는 수동으로 맞춘 각도까지 보존한다. 손과 다른 편집 영역은 여기서 복귀한다.
   useLayoutEffect(() => {
     if (!session) { previousSide.current = binding.handSide; return; }
-    if (unavailable || session.region !== region || session.owner !== binding.precisionEditor?.owner
+    if (unavailable || (session.region === "hand") !== (region === "hand") || session.owner !== binding.precisionEditor?.owner
       || session.scene !== h.initialScene || session.model !== h.vrm || session.camera !== h.viewportApiRef?.current?.detailView) {
       session.camera.restore();
       return;
@@ -83,14 +85,17 @@ export function useCharacterDetailView(
   });
 
   return {
-    region, locked, presetId: session?.presetId,
+    region, locked, presetId: session?.presetId, angle: session?.angle,
+    compareFace: (angle: StudioVrmFaceAngle) => {
+      if (session && (region === "face" || region === "hair")) inspect("closeup", angle);
+    },
     open: () => { if (region) inspect(partPreset(region, binding.handSide, h.activeCameraId)); },
     restore: () => !blocked() && Boolean(session?.camera.restore()),
     // 부위 안에서는 각도만 바꾸고 전신 등 일반 시점은 원래의 카메라 명령으로 넘긴다.
     handlePreset: (id: string) => {
       if (!session) return false;
       if (blocked()) return true;
-      if (belongsToRegion(id, session.region)) { inspect(id); return true; }
+      if (region && belongsToRegion(id, region)) { inspect(id); return true; }
       session.camera.restore();
       return false;
     },

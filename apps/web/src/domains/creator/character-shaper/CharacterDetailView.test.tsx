@@ -6,13 +6,14 @@ import { useCharacterDetailView } from "./useCharacterDetailView";
 import { CharacterShaperCameraControls } from "./CharacterShaperCameraControls";
 
 import type { CharacterSlotKind } from "./character-shaper-contract";
+import type { StudioVrmFaceAngle } from "../vrm/studio-vrm-camera-fit";
 import type { StudioVrmDetailPreset } from "../vrm/studio-vrm-detail-camera";
 
 afterEach(cleanup);
 
 function setup(initial: CharacterSlotKind = "hair") {
   let onReturn: (() => void) | undefined;
-  const inspect = vi.fn((_id: StudioVrmDetailPreset, returned: () => void) => {
+  const inspect = vi.fn((_id: StudioVrmDetailPreset, returned: () => void, _angle?: StudioVrmFaceAngle) => {
     onReturn ??= returned;
     return true;
   });
@@ -77,6 +78,61 @@ describe("캐릭터 작업실의 부위 임시 확대", () => {
     expect(h.handleViewReset).not.toHaveBeenCalled();
     fireEvent.click(button("헤어 후면"));
     expect(h.setActiveCameraId).toHaveBeenCalledWith("hairBack");
+  });
+
+  it("얼굴과 헤어·표정을 오갈 때 같은 사선을 유지하고 전신 명령에서 한 번만 복귀한다", () => {
+    const { inspect, restore, h, refresh } = setup();
+    const angles = () => screen.queryByRole("group", { name: "얼굴 방향 비교" });
+    expect(angles()).toBeNull();
+    fireEvent.click(button("헤어 잠깐 확대"));
+    fireEvent.click(button("왼쪽 사선"));
+    expect(button("왼쪽 사선").getAttribute("aria-pressed")).toBe("true");
+    refresh("eyes");
+    refresh("expression");
+    expect(inspect).toHaveBeenCalledTimes(2);
+    expect(button("왼쪽 사선").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button("얼굴 줌"));
+    expect(button("얼굴 줌").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button("오른쪽 사선"));
+    refresh("hair");
+    expect(button("오른쪽 사선").getAttribute("aria-pressed")).toBe("true");
+    expect(inspect.mock.calls.map(([id, , angle]) => [id, angle])).toEqual([
+      ["hairFront", undefined], ["closeup", "left"], ["closeup", "front"], ["closeup", "right"],
+    ]);
+    expect(restore).not.toHaveBeenCalled();
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    expect(h.handleViewReset).not.toHaveBeenCalled();
+    fireEvent.click(button("헤어 정면"));
+    expect(button("헤어 정면").getAttribute("aria-pressed")).toBe("true");
+    expect(button("오른쪽 사선").getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(button("전신"));
+    expect(h.setActiveCameraId).toHaveBeenCalledWith("fullBody");
+    expect(restore).toHaveBeenCalledOnce();
+    expect(angles()).toBeNull();
+  });
+
+  it("미리보기·캡처 중 방향 전환을 막고 손이나 다른 모델로 이동할 때 이전 비교를 종료한다", () => {
+    const { h, inspect, restore, refresh } = setup("expression");
+    fireEvent.click(button("얼굴 잠깐 확대"));
+    refresh("hair", { previewEntryId: "hair:comma" });
+    expect(button("왼쪽 사선")).toHaveProperty("disabled", true);
+    refresh("hair", { previewEntryId: null });
+    h.captureOperationRef.current = "insert";
+    fireEvent.click(button("왼쪽 사선"));
+    expect(inspect).toHaveBeenCalledOnce();
+    h.captureOperationRef.current = null;
+    refresh("hand-pose");
+    expect(restore).toHaveBeenCalledOnce();
+    fireEvent.click(button("손 잠깐 확대"));
+    expect(screen.queryByRole("button", { name: "왼쪽 사선" })).toBeNull();
+    refresh("eyes");
+    expect(restore).toHaveBeenCalledTimes(2);
+    fireEvent.click(button("얼굴 잠깐 확대"));
+    fireEvent.click(button("오른쪽 사선"));
+    h.vrm = {};
+    refresh("hair");
+    expect(restore).toHaveBeenCalledTimes(3);
+    expect(button("헤어 잠깐 확대")).toBeTruthy();
   });
 
   it("양손 선택은 그대로 두고 지정한 손만 따라가며 전신으로 바꾸면 복귀 상태를 끝낸다", () => {

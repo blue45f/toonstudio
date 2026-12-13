@@ -5,7 +5,7 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { STUDIO_VRM_INSPECTION_VIEWS } from "../vrm/studio-vrm-inspection-framing";
 import { CAMERA_PRESETS } from "../vrm/studio-vrm-poser-catalogs";
 
-import { CharacterDetailViewButton } from "./CharacterDetailView";
+import { CharacterDetailViewButton, CharacterFaceAngles } from "./CharacterDetailView";
 import type { CharacterDetailView } from "./useCharacterDetailView";
 import { CharacterCameraLensControl } from "./CharacterCameraLensControl";
 import { useCharacterFrontLight } from "./useCharacterFrontLight";
@@ -75,6 +75,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
   const cameraLocked = Boolean(h.viewportCameraInteractionLocked || h.isCapturing || h.isSharingPose || h.isThumbnailCapturing);
   const disabled = cameraLocked || h.status !== "ready" || Boolean(detail?.presetId && detail.locked);
   const slotPresets = slot ? SLOT_CAMERA_PRESETS[slot] : undefined;
+  const faceComparison = Boolean(detail?.presetId && (detail.region === "face" || detail.region === "hair"));
   const row = useRef<HTMLDivElement>(null);
   const quick = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -82,8 +83,9 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
     if (!slotPresets) return;
     if (row.current) row.current.scrollLeft = 0;
     if (quick.current) quick.current.scrollLeft = 0;
-  }, [slotPresets]);
+  }, [slotPresets, faceComparison]);
   const presets = (slotPresets ?? CHARACTER_SHAPER_CAMERA_PRESET_IDS)
+    .filter(id => !faceComparison || id !== "closeup")
     .map((id) => CAMERA_PRESETS.find((preset) => preset.id === id) ?? null)
     .filter((preset): preset is (typeof CAMERA_PRESETS)[number] => preset !== null);
   const selectClass = cn(
@@ -138,8 +140,12 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
         ref={quick}
         role="group"
         aria-label="카메라 프리셋"
-        className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto md:flex-initial md:flex-wrap md:overflow-visible"
+        className={cn(
+          "flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto",
+          faceComparison ? "md:flex-1" : "md:flex-initial md:flex-wrap md:overflow-visible",
+        )}
       >
+        {faceComparison && detail ? <CharacterFaceAngles view={detail} /> : null}
         {presets.map((preset) => (
           <button
             key={preset.id}
