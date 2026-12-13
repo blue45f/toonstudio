@@ -9,13 +9,13 @@
  * `h.closeButtonRef`), exactly as in `StudioVrmPoserDialog`.
  */
 import { Maximize2, Minimize2, PanelRightClose, PanelRightOpen, Upload, UserRound, X } from "lucide-react";
-import { useEffect, useId, useReducer, useRef, useState } from "react";
+import { memo, useEffect, useId, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useModalBackgroundInert } from "@/shared/lib/use-modal-background-inert";
 
 import { STUDIO_FOCUS_RING, StudioEmptyState } from "../studio-panel-ui";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { CharacterPresetShelfSkeleton } from "./CharacterPresetShelfSkeleton";
 import { StudioVrmPoserViewport } from "../vrm/StudioVrmPoserViewport";
 import { StudioVrmWebglRecoveryBanner } from "../vrm/StudioVrmWebglRecoveryBanner";
 import { useStudio3dVisualViewport } from "../studio-3d-ui/useStudio3dVisualViewport";
@@ -37,6 +37,7 @@ import {
   pushCharacterShaperKeyLayer,
   reduceCharacterShaperUiState,
 } from "./character-shaper-ui-model";
+import { commitCharacterPresetSelection } from "./character-preset-commit";
 import { resolveCharacterShaperGazeForPosePreset } from "./character-shaper-camera-runtime";
 import { useCharacterShaperOutputSettings, useCharacterShaperSessionSettings } from "./character-shaper-session-settings";
 import { CharacterShaperAxisGizmo } from "./CharacterShaperAxisGizmo";
@@ -44,9 +45,17 @@ import { CharacterShaperCompositionGuide } from "./CharacterShaperCompositionGui
 import { CharacterBackplateControls } from "./CharacterBackplateControls";
 import { CharacterBackplateLayer } from "./CharacterBackplateLayer";
 import { backplateCameraHost, backplateHostView, useCharacterBackplate } from "./useCharacterBackplate";
+import { characterHairView } from "./character-hair-sheets";
+import { CharacterHairPreviewColors, CharacterHairPreviewView } from "./character-hair-thumbnail-source";
+import { CharacterDetailViewButton } from "./CharacterDetailView";
+import { useCharacterDetailView } from "./useCharacterDetailView";
 import { CharacterShaperCameraControls } from "./CharacterShaperCameraControls";
+import { useCharacterFrontLight } from "./useCharacterFrontLight";
 import { CharacterShaperGestureGuide } from "./CharacterShaperGestureGuide";
 import { useCharacterShaperGestureGuide } from "./useCharacterShaperGestureGuide";
+import { CharacterCastSheet } from "./CharacterCastSheet";
+import { useCharacterCastEditor } from "./use-character-cast-editor";
+import { CharacterInspectorTabs } from "./CharacterInspectorTabs";
 import { CharacterShaperInspector } from "./CharacterShaperInspector";
 import { CharacterShaperMobileSheet } from "./CharacterShaperMobileSheet";
 import { CharacterShaperOutputDock } from "./CharacterShaperOutputDock";
@@ -58,7 +67,7 @@ import { CharacterShaperSlotRail } from "./CharacterShaperSlotRail";
 import { CharacterShaperSummaryBar } from "./CharacterShaperSummaryBar";
 import { CharacterShaperViewportHud } from "./CharacterShaperViewportHud";
 
-import type { CharacterSlotEntry, CharacterSlotKind } from "./character-shaper-contract";
+import type { CharacterPresetModifiers, CharacterSlotEntry, CharacterSlotKind } from "./character-shaper-contract";
 import type { CharacterShaperDrawerMode, StudioCharacterShaperDialogProps } from "./character-shaper-ui-contract";
 import type { CharacterShaperLayout } from "./character-shaper-ui-model";
 import type { LoadStatus } from "../vrm/StudioVrmPoserTypes";
@@ -73,7 +82,7 @@ import { ModalStatusSlot } from "@/shared/components/modal-status-slot";
 type MobileSheetTab = "shelf" | "inspector" | "view";
 
 const COMMIT_NOTICE_MS = 4000;
-
+const CharacterViewport = memo(StudioVrmPoserViewport);
 const DIALOG_ROOT_CLASS = cn(
   "fixed inset-0 z-[80] isolate overflow-hidden overscroll-none bg-scrim/85 text-fg",
   "pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11",
@@ -82,22 +91,6 @@ const DIALOG_ROOT_CLASS = cn(
 
 /** The shared viewport explicitly yields navigation chrome to this shell. */
 const VIEWPORT_WRAPPER_CLASS = "relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] bg-card";
-
-function ShelfSkeleton() {
-  return (
-    <div role="status" aria-label={r3c04StatusText("studio.r3c04Status.shaper.dialog.presetsLoading", "프리셋 불러오는 중")} aria-busy="true" className="flex h-full min-h-0 flex-col bg-panel">
-      <div className="space-y-2 border-b border-line px-3 pb-3 pt-3">
-        <div className="skeleton h-4 w-24 motion-reduce:animate-none" />
-        <div className="skeleton h-11 w-full motion-reduce:animate-none" />
-      </div>
-      <div className="grid grid-cols-2 gap-2 p-3">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="skeleton aspect-[4/5] w-full rounded-2xl motion-reduce:animate-none" />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced, onInsertLtLayers, outputTarget = "canvas", projectFile }: StudioCharacterShaperDialogProps) {
   const t = useT();
@@ -109,22 +102,24 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const touchLandscape = useMediaQuery(CHARACTER_SHAPER_TOUCH_LANDSCAPE_QUERY);
   const touchLayout = useMediaQuery(`${CHARACTER_SHAPER_TOUCH_LANDSCAPE_QUERY}, ${CHARACTER_SHAPER_TOUCH_PORTRAIT_QUERY}`);
   const layout: CharacterShaperLayout = touchLayout ? "mobile" : isDesktop ? "desktop" : isTablet ? "tablet" : "mobile";
-  const [ui, dispatch] = useReducer(reduceCharacterShaperUiState, undefined, () => createCharacterShaperUiState({ mobileSheet: layout === "mobile" ? "collapsed" : "half" }));
+  const [ui, dispatch] = useReducer(reduceCharacterShaperUiState, undefined, () => createCharacterShaperUiState({ mobileSheet: layout === "mobile" ? "collapsed" : "half", inspectorOpen: layout !== "desktop" }));
   const { framing: outputFraming, setFraming: setOutputFraming } = useCharacterShaperOutputSettings();
   const backplate = useCharacterBackplate(backplateHostView(h));
   const sessionSettings = useCharacterShaperSessionSettings();
+  const frontLight = useCharacterFrontLight(h);
   const setGazeMode = sessionSettings?.setGazeMode;
   const setGazeOffset = sessionSettings?.setGazeOffset;
   const lastAppliedGazePoseIdRef = useRef<string | null>(null);
   const previousSheetRef = useRef<"half" | "full">("half");
   const [mobileTab, setMobileTab] = useState<MobileSheetTab>("shelf");
+  const [compactLibraryOpen, setCompactLibraryOpen] = useState(false);
   const activeMobileTab = mobileTab === "view" && !touchLandscape ? "shelf" : mobileTab;
   const mobileTabs: readonly { readonly id: MobileSheetTab; readonly label: string }[] = [
     { id: "shelf", label: "프리셋" },
     { id: "inspector", label: "정밀 조절" },
     ...(touchLandscape ? [{ id: "view" as const, label: t("studio.character.workspace.view", "보기") }] : []),
   ];
-  const [commitNotice, setCommitNotice] = useState<string | null>(null);
+  const [commitNotice, setCommitNotice] = useState<{ ok: boolean; text: string } | null>(null);
   // 터치 배치의 첫 사용 조작 안내. 데스크톱은 툴팁과 뷰포트 힌트가 같은 역할을 한다.
   // 짧은 가로 화면은 뷰포트가 낮아 자동으로 띄우지 않고, 보기 탭의 안내 버튼으로 연다.
   const gestureGuide = useCharacterShaperGestureGuide(layout === "mobile" && !touchLandscape);
@@ -142,7 +137,6 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const restorePaintFocusRef = useRef(false);
   const previousPanelRef = useRef<{ readonly tab: string; readonly section: string } | null>(null);
   const keyHandlerRef = useRef<(event: KeyboardEvent) => boolean>(() => false);
-
   const titleId: string = typeof h.dialogTitleId === "string" ? h.dialogTitleId : fallbackTitleId;
   const descriptionId: string = typeof h.dialogDescriptionId === "string" ? h.dialogDescriptionId : fallbackDescriptionId;
   const status: LoadStatus = h.status ?? "empty";
@@ -157,6 +151,8 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     ? "다른 창에서 로컬 저장소를 사용 중이라 이번 세션에서 임시로 열려요. 아래 샘플 캐릭터로 바로 시작할 수 있어요."
     : errorMessageRaw;
   const busyReason = binding.busyReason;
+  const detail = useCharacterDetailView(h, binding, ui.activeSlot, paintActive || backplate.panelOpen || ui.advanced,
+    text => setCommitNotice({ ok: false, text }));
 
   // The runtime can enter or leave paint mode on its own (legacy tab change, capture, a dialog
   // opened while already painting); mirror it so the Esc chain and hotkeys agree with the HUD.
@@ -241,7 +237,6 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     drawerReturnFocusRef.current = null;
     if (target?.isConnected) target.focus({ preventScroll: true });
   }, [ui.drawer]);
-
   const requestClose = () => {
     if (h.isCapturing) return;
     binding.cancelPreview?.();
@@ -249,18 +244,19 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     h.cancelPendingPoseShare?.();
     h.onClose();
   };
-
   const selectSlot = (slot: CharacterSlotKind) => {
     binding.cancelPreview?.();
     if (slot !== ui.activeSlot && presetScrollRef.current) presetScrollRef.current.scrollTop = 0;
     dispatch({ type: "select-slot", slot });
     if (layout === "mobile") {
+      setCompactLibraryOpen(false);
       setMobileTab("shelf");
       if (ui.mobileSheet === "collapsed") dispatch({ type: "set-mobile-sheet", sheet: "half" });
     }
   };
 
-  const activePoseId = binding.snapshot.activePoseId ?? (typeof h.activePoseId === "string" && h.activePoseId.length > 0 ? h.activePoseId : null);
+  // 호스트에는 hover 후보가 먼저 표시된다. 확정 포즈가 없는 경우에도 후보의 시선을 가져오지 않는다.
+  const activePoseId = binding.snapshot.activePoseId;
 
   useEffect(() => {
     if (!activePoseId || activePoseId === lastAppliedGazePoseIdRef.current) return;
@@ -272,23 +268,16 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     }
   }, [activePoseId, setGazeMode, setGazeOffset]);
 
-  const commitEntry = (entry: CharacterSlotEntry) => {
-    const result = binding.previewEntryId === entry.id && binding.commitPreview
-      ? binding.commitPreview(entry)
-      : binding.commit(entry);
+  const commitEntry = (entry: CharacterSlotEntry, modifiers?: CharacterPresetModifiers) => {
+    const result = commitCharacterPresetSelection(binding, entry, modifiers, sessionSettings, activePoseId, lastAppliedGazePoseIdRef);
     if (!result.ok) {
-      setCommitNotice(result.reason ?? t("studio.r3c04Status.shaper.dialog.commitUnavailable", "지금은 적용할 수 없어요."));
+      setCommitNotice({ ok: false, text: result.reason ?? t("studio.r3c04Status.shaper.dialog.commitUnavailable", "지금은 적용할 수 없어요.") });
       return;
     }
-    setCommitNotice(`${entry.label} 적용됨`);
-    if (entry.apply.kind === "pose") {
-      lastAppliedGazePoseIdRef.current = entry.apply.presetId;
-      const resolvedGaze = resolveCharacterShaperGazeForPosePreset(entry.apply.presetId);
-      if (resolvedGaze && setGazeMode && setGazeOffset) {
-        setGazeMode(resolvedGaze.gazeMode);
-        setGazeOffset(resolvedGaze.gazeOffset);
-      }
-    }
+    const detail = modifiers?.mirrorPose && entry.apply.kind === "pose" ? bt(" · 좌우 반전", " · Mirrored")
+      : modifiers?.preserveColor ? bt(" · 색상 유지", " · Color kept") : "";
+    const label = entry.labelEn ? bt(entry.label, entry.labelEn) : entry.label;
+    setCommitNotice({ ok: true, text: `${label} ${bt("적용됨", "applied")}${detail}` });
   };
 
   const setQuery = (query: string) => dispatch({ type: "set-query", query });
@@ -301,7 +290,6 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     dispatch({ type: "set-advanced", advanced: next });
     if (next) onOpenAdvanced?.();
   };
-
   const changeMobileSheet = (sheet: "collapsed" | "half" | "full") => {
     if (sheet === "collapsed") {
       binding.cancelPreview?.();
@@ -351,6 +339,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         exitPaint();
         return true;
       }
+      if (!ui.drawer && detail.presetId) { detail.restore(); return true; }
       const next = reduceCharacterShaperUiState(ui, { type: "escape", layout });
       if (next !== ui) {
         if (ui.drawer !== null) closeDrawer();
@@ -470,17 +459,17 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     </div>
   );
 
-  const [compactLibraryOpen, setCompactLibraryOpen] = useState(false);
+  const phoneShelf = layout === "mobile" && !touchLandscape && !isTablet && modelReady && activeMobileTab === "shelf";
   const compactLibraryId = useId();
-  const presetShelf = status === "loading" ? (
-    <ShelfSkeleton />
-  ) : status === "empty" || status === "error" ? (
-    emptyState
-  ) : (
+  const setInspectorOpen = (open: boolean) => {
+    if (ui.inspectorOpen !== open) { binding.cancelPreview?.(); setHovered(null); dispatch({ type: "set-inspector", open }); }
+  };
+  const castEditor = useCharacterCastEditor(h, binding);
+  const presetShelf = status === "loading" ? <CharacterPresetShelfSkeleton /> : status === "empty" || status === "error" ? emptyState : (
     <CharacterShaperShelf
       binding={binding}
-      compact={layout !== "tablet"}
-      columns={layout === "desktop" ? 3 : 2}
+      compact={layout !== "tablet"} phone={phoneShelf}
+      columns={layout === "desktop" || phoneShelf ? 3 : 2}
       slot={ui.activeSlot}
       query={ui.query}
       tag={ui.tag}
@@ -491,23 +480,45 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     />
   );
 
+  const latestHistoryLabel = binding.history.recentLabels[0] ?? null;
+  const visibleFeedback = commitNotice?.text ?? (latestHistoryLabel ? `최근 변경: ${latestHistoryLabel}` : null);
+  const commitNoticeNode = visibleFeedback !== null ? (
+    <p role="status" title={visibleFeedback} data-testid="character-shaper-change-feedback" data-character-change-notice={commitNotice ? "now" : "recent"}
+      className={cn(
+        "pointer-events-none z-30 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold",
+        layout === "desktop" ? "mx-3 mb-2 mt-1 shrink-0" : "min-w-0",
+        commitNotice?.ok === false
+          ? "border-warn/45 bg-panel/95 text-warn"
+          : "border-accent/40 bg-panel/95 text-accent",
+      )}
+    >
+      {visibleFeedback}
+    </p>
+  ) : null;
+
   const shelfContent = layout !== "desktop" && assets ? (
-    <div className="flex h-full min-h-0 flex-col">
-      <button type="button" className={cn("min-h-11 shrink-0 border-b border-line px-3 text-start text-sm text-fg", STUDIO_FOCUS_RING)}
-        aria-expanded={compactLibraryOpen} aria-controls={compactLibraryId}
-        onClick={() => setCompactLibraryOpen(value => !value)}>
-        {t("studio.character.library.title", "캐릭터 라이브러리")}
-      </button>
-      <div id={compactLibraryId} className="min-h-0 flex-1 overflow-y-auto" hidden={!compactLibraryOpen}>
+    <div data-character-compact-shelf="" className="flex h-full min-h-0 flex-col">
+      <div data-character-library-bar="" className="flex min-w-0 shrink-0 items-center gap-1 border-b border-line pr-2">
+        <button type="button" className={cn("min-h-11 shrink-0 px-3 text-start text-sm text-fg", STUDIO_FOCUS_RING)}
+          title={t("studio.character.library.title", "캐릭터 라이브러리")}
+          aria-expanded={compactLibraryOpen} aria-controls={compactLibraryId} onClick={() => setCompactLibraryOpen(value => !value)}>
+          {phoneShelf && <UserRound size={18} aria-hidden />}<span>{t("studio.character.library.title", "캐릭터 라이브러리")}</span>
+        </button>
+        {commitNoticeNode}
+      </div>
+      <div id={compactLibraryId} data-character-library-scroll="" className="min-h-0 flex-1 overflow-y-auto" hidden={!compactLibraryOpen}>
         {compactLibraryOpen && <CharacterShaperLibrary h={h} binding={binding} assets={assets} onCreate={() => openDrawer("generate")} />}
       </div>
-      {!compactLibraryOpen && <div className="min-h-0 flex-1">{presetShelf}</div>}
+      {!compactLibraryOpen && <div data-character-preset-content="" className="min-h-0 flex-1">{presetShelf}</div>}
     </div>
-  ) : presetShelf;
+  ) : layout === "desktop" ? presetShelf : (<>
+    {commitNoticeNode}<div data-character-preset-content="" className="min-h-0 flex-1">{presetShelf}</div>
+  </>);
 
   const inspector = (
     <CharacterShaperInspector
       h={h}
+      onOpenCast={castEditor?.open}
       binding={binding}
       slot={ui.activeSlot}
       hoveredEntryId={ui.hoveredEntryId}
@@ -537,38 +548,23 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     </div>
   ) : null;
 
-  const latestHistoryLabel = binding.history.recentLabels[0] ?? null;
-  const visibleFeedback = commitNotice ?? (latestHistoryLabel ? `최근 변경: ${latestHistoryLabel}` : null);
-  const commitNoticeNode = visibleFeedback !== null ? (
-    <p
-      role="status"
-      data-testid="character-shaper-change-feedback"
-      className={cn(
-        "pointer-events-none absolute inset-x-3 bottom-3 z-30 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold shadow-lg backdrop-blur",
-        commitNotice !== null && !commitNotice.endsWith("적용됨")
-          ? "border-warn/45 bg-panel/95 text-warn"
-          : "border-accent/40 bg-panel/95 text-accent",
-      )}
-    >
-      {visibleFeedback}
-    </p>
-  ) : null;
-
   const renderViewport = (className?: string) => {
     const viewport = (
     <div data-character-shaper-viewport="true" className={cn(VIEWPORT_WRAPPER_CLASS, "flex-1")}>
       <div data-character-shaper-stage="true" className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
         <CharacterBackplateLayer backplate={backplate} framing={outputFraming} />
-        <StudioVrmPoserViewport h={h} presentation="shaper" />
+        <CharacterViewport h={h} presentation="shaper" framingPoseId={activePoseId ?? undefined}
+          stillPreview={!paintActive && !ui.drawer && !binding.previewEntryId && !busyReason} />
         <CharacterShaperCompositionGuide framing={outputFraming} />
         <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} framing={outputFraming} hidden={paintActive} />
       </div>
       {!paintActive && !touchLandscape ? (
-        <CharacterShaperViewportHud h={h} binding={binding} onInsertLtLayers={onInsertLtLayers} compact={layout === "mobile"}
+        <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onInsertLtLayers={onInsertLtLayers} compact={layout === "mobile"}
           onShowGuide={layout === "mobile" ? gestureGuide.show : undefined} />
       ) : null}
-      {layout === "mobile" && gestureGuide.open && !paintActive ? <CharacterShaperGestureGuide onDismiss={gestureGuide.dismiss} /> : null}
+      {layout === "mobile" && gestureGuide.open && !paintActive ? <CharacterShaperGestureGuide brief={!gestureGuide.requested} onDismiss={gestureGuide.dismiss} /> : null}
       {!paintActive && layout !== "mobile" ? <CharacterShaperAxisGizmo h={h} /> : null}
+      {touchLandscape && !paintActive && (activeMobileTab !== "view" || ui.mobileSheet === "collapsed") ? <CharacterDetailViewButton view={detail} floating /> : null}
       {layout === "mobile" && !paintActive ? (
         <button type="button" data-character-viewport-focus="true"
           aria-pressed={ui.mobileSheet === "collapsed"}
@@ -594,9 +590,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
           type="button"
           ref={inspectorTriggerRef}
           aria-expanded={ui.inspectorOpen}
-          aria-controls={inspectorId}
+          aria-controls={layout === "desktop" ? inspectorId + "-panel" : inspectorId}
           title={ui.inspectorOpen ? "정밀 조절 패널 닫기" : "정밀 조절 패널 열기"}
-          onClick={() => dispatch({ type: "set-inspector", open: !ui.inspectorOpen })}
+          onClick={() => setInspectorOpen(!ui.inspectorOpen)}
           className={cn(
             "absolute bottom-14 right-16 z-20 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line/70 bg-panel/85 px-3 text-xs font-semibold text-fg-2 shadow-sm backdrop-blur xl:bottom-2",
             "transition-colors hover:bg-accent-soft hover:text-accent motion-reduce:transition-none",
@@ -612,7 +608,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     );
     return (
       <div data-character-shaper-model-workspace="true" className={cn("flex min-h-0 min-w-0 flex-col bg-card", className)}>
-        {!touchLandscape && !paintActive ? <CharacterShaperCameraControls h={h} slot={ui.activeSlot} compact /> : null}
+        {!touchLandscape && !paintActive ? <CharacterShaperCameraControls h={h} detail={detail} slot={ui.activeSlot} frontLight={frontLight} compact /> : null}
         {viewport}
       </div>
     );
@@ -620,10 +616,8 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
 
   const dock = (
     <CharacterShaperOutputDock
-      framing={outputFraming}
-      onFramingChange={setOutputFraming}
-      h={h}
-      binding={binding}
+      framing={outputFraming} onFramingChange={setOutputFraming}
+      h={h} binding={binding}
       drawer={ui.drawer}
       onOpenDrawer={openDrawer}
       paintActive={paintActive}
@@ -655,23 +649,21 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
             header={<CharacterShaperSheetTabs tabs={mobileTabs} active={activeMobileTab} idBase={sheetTabsId} onSelect={selectMobileTab} />}
           >
             <div
-              id={`${sheetTabsId}-panel`}
-              data-character-sheet-panel="true"
+              id={`${sheetTabsId}-panel`} data-character-sheet-panel="true" data-character-phone-presets={phoneShelf || undefined}
               role="tabpanel"
               aria-labelledby={`${sheetTabsId}-${activeMobileTab}`}
               className="relative min-h-0 flex-1 overflow-hidden"
             >
-              {activeMobileTab !== "view" ? <CharacterShaperSubslotTabs
+              {activeMobileTab !== "view" ? <CharacterShaperSubslotTabs castEditor={activeMobileTab === "shelf" && !compactLibraryOpen ? castEditor : undefined} phone={phoneShelf && !compactLibraryOpen}
                 activeSlot={ui.activeSlot} binding={binding}
-                onSelectSlot={(slot) => { binding.cancelPreview?.(); dispatch({ type: "select-slot", slot }); }}
+                onSelectSlot={phoneShelf ? selectSlot : (slot) => { binding.cancelPreview?.(); dispatch({ type: "select-slot", slot }); }}
               /> : null}
               {activeMobileTab === "shelf" ? shelfContent : activeMobileTab === "view" ? (
                 <div data-character-shaper-view-tools="true" className="relative min-h-0">
-                  <CharacterShaperCameraControls h={h} slot={ui.activeSlot} compact />
-                  <CharacterShaperViewportHud h={h} binding={binding} onInsertLtLayers={onInsertLtLayers} compact onShowGuide={gestureGuide.show} />
+                  <CharacterShaperCameraControls h={h} detail={detail} slot={ui.activeSlot} frontLight={frontLight} compact />
+                  <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onInsertLtLayers={onInsertLtLayers} compact onShowGuide={gestureGuide.show} />
                 </div>
               ) : <div className="h-full overflow-y-auto overscroll-contain">{inspector}</div>}
-              {commitNoticeNode}
             </div>
           </CharacterShaperMobileSheet>
           </div>
@@ -695,17 +687,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         <div data-character-reference-controls="true" data-precision-open={ui.inspectorOpen}
           className="relative flex min-h-0 min-w-0 flex-col overflow-hidden" inert={ui.drawer !== null ? true : undefined}>
           <CharacterShaperCategoryRail activeSlot={ui.activeSlot} onSelectSlot={selectSlot} binding={binding} />
-          <CharacterShaperSubslotTabs binding={binding} activeSlot={ui.activeSlot} onSelectSlot={selectSlot} />
-          {/* 참조 아트처럼 스타일 카드 → 색·슬라이더가 한 번의 스크롤로 이어진다(중첩 스크롤 없음). */}
-          <div ref={presetScrollRef} data-character-reference-scroll="true" className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
-            <div data-character-reference-shelf="true" className="relative min-w-0">
-              {shelfContent}
-            </div>
-            {ui.inspectorOpen ? <aside id={inspectorId} aria-label="정밀 조절"
-              data-character-shaper-inspector="column" className="min-w-0 border-t border-line">
-              {inspector}
-            </aside> : null}
-          </div>
+          <CharacterShaperSubslotTabs castEditor={ui.inspectorOpen ? undefined : castEditor} binding={binding} activeSlot={ui.activeSlot} onSelectSlot={selectSlot} />
+          <CharacterInspectorTabs id={inspectorId} presetScrollRef={presetScrollRef} inspectorOpen={ui.inspectorOpen}
+            select={setInspectorOpen} shelf={shelfContent} inspector={inspector} slot={ui.activeSlot} />
           {commitNoticeNode}
         </div>
         {drawer}
@@ -730,10 +714,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
           orientation="vertical"
         />
         <div className="relative min-h-0 min-w-0 border-r border-line">
-          <div inert={ui.drawer !== null ? true : undefined} className="h-full min-h-0">
+          <div inert={ui.drawer !== null ? true : undefined} className="flex h-full min-h-0 flex-col">
             {shelfContent}
           </div>
-          {commitNoticeNode}
           {drawer}
         </div>
         {renderViewport()}
@@ -789,10 +772,16 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         <div data-character-shaper-header="true" className="min-w-0">
           {summaryBar}
           <StudioVrmWebglRecoveryBanner h={h} />
-          <ModalStatusSlot className="flex min-w-0 justify-end px-2 pb-1.5 empty:hidden" />
+          <ModalStatusSlot className="flex min-w-0 justify-end px-2 pb-1.5 empty:hidden [&_button]:size-11" />
         </div>
-        {middle}
+        <CharacterHairPreviewColors.Provider value={binding.profile.originalHairColors ?? null}>
+          <CharacterHairPreviewView.Provider value={characterHairView(detail.presetId ?? h.activeCameraId)}>{middle}</CharacterHairPreviewView.Provider>
+        </CharacterHairPreviewColors.Provider>
         {dock}
+        {castEditor?.active && h.castSetup && (
+          <CharacterCastSheet setup={h.castSetup} trigger={castEditor.trigger} binding={binding}
+            locked={castEditor.blocked} onDismiss={castEditor.close} />
+        )}
       </div>
     </div>,
     document.body,

@@ -14,7 +14,7 @@ import {
 import { useId, useMemo, useRef, useState } from "react";
 
 import {
-  AVATAR_FORGE_BANG_STYLE_OPTIONS,
+  avatarForgeBangStyleOptions,
   AVATAR_FORGE_FACE_ACCENT_OPTIONS,
   AVATAR_FORGE_FACE_LIMITS,
   AVATAR_FORGE_HAIR_LIMITS,
@@ -718,8 +718,8 @@ export function StudioVrmAvatarForgePanel({
             <div>
               <p className="mb-2 text-xs font-bold text-fg-2">앞머리 형태</p>
               <div className="grid grid-cols-3 gap-1.5">
-                {AVATAR_FORGE_BANG_STYLE_OPTIONS.map((option) => {
-                  const selected = state.hair.bangStyle === option.id;
+                {avatarForgeBangStyleOptions(state.hair.style).map((option) => {
+                  const selected = !state.hair.frontPart && state.hair.bangStyle === option.id;
                   const previewState = sanitizeAvatarForgeState({
                     ...state,
                     presetId: undefined,
@@ -733,7 +733,7 @@ export function StudioVrmAvatarForgePanel({
                       aria-label={option.label}
                       aria-pressed={selected}
                       title={option.hint}
-                      onClick={() => updateHair("bangStyle", option.id)}
+                      onClick={() => emit(previewState)}
                       className={`min-h-[6.8rem] overflow-hidden rounded-xl border text-xs font-bold transition-colors disabled:opacity-40 ${
                         selected ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised"
                       }`}

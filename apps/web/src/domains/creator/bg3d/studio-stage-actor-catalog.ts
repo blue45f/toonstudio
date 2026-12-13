@@ -5,7 +5,16 @@
  * 즉시 소환·배치·변형·포즈 조정되도록 검증된 1st-party 번들 경로만 수록한다.
  */
 
-export type StudioStageActorKind = "vrm-character" | "pose-mannequin" | "stage-prop";
+import { editions } from "../../../../public/vrm/toonstudio-hero-v1/manifest.json";
+import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
+import {
+  STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES,
+  STUDIO_VRM_HERO_V1_ENTRIES,
+} from "../vrm/studio-vrm-hero-v1-catalog-entries";
+import { isStudioVrmProductionCatalogEntry } from "../vrm/studio-vrm-production-catalog";
+import type { SampleVrm } from "../vrm/vrm-library";
+
+export type StudioStageActorKind = "vrm-character" | "rigged-character" | "pose-mannequin" | "stage-prop";
 
 export interface StudioStageActorCatalogEntry {
   readonly id: string;
@@ -17,16 +26,49 @@ export interface StudioStageActorCatalogEntry {
   readonly summaryKo: string;
   readonly summaryEn: string;
   readonly assetUrl: string;
+  /** 정규화하기 전 원본 바이너리의 길이와 SHA-256(16진수). */
+  readonly byteLength: number;
+  readonly sha256: string;
+  readonly rightsLicenseTier: "CC0-1.0" | "VRM Public License 1.0" | "paid-api-commercial";
   readonly thumbnailUrl?: string;
   /** 기본 등신대/신장 목표(미터). 가구·소품은 null. */
   readonly defaultHeightMeters: number | null;
-  /** 복합 도형 프리셋 ID로 즉시 생성 가능한 소품인 경우 지정 */
+  /** 원본 단위 보정이 필요한 가구의 전체 높이. 인물 신장 입력란과 분리한다. */
+  readonly furnitureHeightMeters?: number;
+  /** 파일 가져오기가 없는 호스트에서 쓸 실제 복합 도형 프리셋 ID. */
   readonly compositePresetId?: string;
   /** 필수 GLB 카탈로그 ID와 매칭되는 경우 지정 */
   readonly essentialCatalogId?: string;
 }
 
-export const STUDIO_STAGE_VRM_CHARACTER_CATALOG: readonly StudioStageActorCatalogEntry[] = Object.freeze([
+/** 원고와 같은 ID를 사용한다. 파생 판본은 원본의 키·장르만 공유하고 파일 검증값은 따로 읽는다. */
+function stageWebtoonCharacter(sample: SampleVrm): StudioStageActorCatalogEntry {
+  const edition = editions.find((item) => item.modelId === sample.id);
+  const source = STUDIO_VRM_HERO_V1_ENTRIES.find((item) => item.sampleVrm.id === (edition?.sourceId ?? sample.id));
+  if (!source?.contentHash || source.deliveryStatus !== "verified-on-disk"
+    || (edition && (edition.license !== source.rightsBom.licenseId
+      || source.contentHash !== `sha256:${edition.sourceSha256}` || !sample.url.endsWith(`/${edition.file}`)))) {
+    throw new Error(`웹툰 인물 원본 정보가 일치하지 않습니다. ${sample.id}`);
+  }
+  return Object.freeze({
+    id: sample.id,
+    kind: "vrm-character",
+    labelKo: sample.name,
+    labelEn: resolveBundledVrmDisplayName(sample.id, sample.name, "en"),
+    badgeKo: source.genreKo,
+    badgeEn: "VRM · CC0",
+    summaryKo: source.summaryKo,
+    summaryEn: `Webtoon character · ${Math.round(source.heightM * 100)} cm`,
+    assetUrl: sample.url,
+    byteLength: edition?.byteSize ?? source.byteSize,
+    sha256: edition?.sha256 ?? source.contentHash.slice("sha256:".length),
+    rightsLicenseTier: source.rightsBom.licenseId,
+    ...(sample.thumbnailUrl ? { thumbnailUrl: sample.thumbnailUrl } : {}),
+    defaultHeightMeters: source.heightM,
+  });
+}
+
+const bundledStageCharacters: readonly StudioStageActorCatalogEntry[] = Object.freeze([
   {
     id: "stage-vrm-lumi",
     kind: "vrm-character",
@@ -37,6 +79,9 @@ export const STUDIO_STAGE_VRM_CHARACTER_CATALOG: readonly StudioStageActorCatalo
     summaryKo: "전신 관절 포즈와 감정 표정 블렌드셰이프를 모두 지원하는 대표 주인공",
     summaryEn: "Lead character with full humanoid joints and facial expression morphs",
     assetUrl: "/vrm/sample.vrm",
+    byteLength: 10_776_032,
+    sha256: "12c2b97e95e700783a6a550dc0eee2d7880aeedccef9ae67bc4c5a2f0f2631a2",
+    rightsLicenseTier: "VRM Public License 1.0",
     thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/sample-vrm.png",
     defaultHeightMeters: 1.66,
   },
@@ -50,6 +95,9 @@ export const STUDIO_STAGE_VRM_CHARACTER_CATALOG: readonly StudioStageActorCatalo
     summaryKo: "다인원 투샷·군중 장면에 부담 없는 1.5MB 경량 리깅 캐릭터",
     summaryEn: "Lightweight 1.5MB rigged character ideal for multi-actor scenes",
     assetUrl: "/vrm/Erika.vrm",
+    byteLength: 1_548_672,
+    sha256: "ac2030d23c791065e5cd596e251257269bc55b8c76b29a6ebf183bcfe8c7c1f7",
+    rightsLicenseTier: "CC0-1.0",
     thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/erika.png",
     defaultHeightMeters: 1.68,
   },
@@ -63,6 +111,9 @@ export const STUDIO_STAGE_VRM_CHARACTER_CATALOG: readonly StudioStageActorCatalo
     summaryKo: "오피스·스릴러·학원물 대화 투샷의 신장차 연출에 적합한 남성 캐릭터",
     summaryEn: "Male lead proportioned for two-shot height contrast in webtoon cuts",
     assetUrl: "/vrm/Robert.vrm",
+    byteLength: 1_656_464,
+    sha256: "5e3edaf330577ee4c3f6440b8989af3722e7c800bb90eb037f1c05cdfe61fd7c",
+    rightsLicenseTier: "CC0-1.0",
     thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/robert.png",
     defaultHeightMeters: 1.82,
   },
@@ -76,6 +127,9 @@ export const STUDIO_STAGE_VRM_CHARACTER_CATALOG: readonly StudioStageActorCatalo
     summaryKo: "교실·복도·옥상 배경과 자연스럽게 어울리는 학원물 캐릭터",
     summaryEn: "School-themed character suited for classroom, hallway, and rooftop sets",
     assetUrl: "/vrm/Sendagaya_Shibu.vrm",
+    byteLength: 17_049_284,
+    sha256: "d5f5b72236b5e3225d452c2bdb6d3b63f09263fb377400f18fa451b2091fe82d",
+    rightsLicenseTier: "CC0-1.0",
     thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/shion.png",
     defaultHeightMeters: 1.64,
   },
@@ -89,6 +143,9 @@ export const STUDIO_STAGE_VRM_CHARACTER_CATALOG: readonly StudioStageActorCatalo
     summaryKo: "카페·거실·거리 데이트 컷 연출에 어울리는 로맨스 캐릭터",
     summaryEn: "Romance character tailored for cafe, living room, and street cuts",
     assetUrl: "/vrm/Rose.vrm",
+    byteLength: 2_400_964,
+    sha256: "8e44e5638ffdf935e5d6fa990aa6cba428269f342f2db024c2961ee286a41e5f",
+    rightsLicenseTier: "CC0-1.0",
     thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/rose.png",
     defaultHeightMeters: 1.67,
   },
@@ -102,9 +159,21 @@ export const STUDIO_STAGE_VRM_CHARACTER_CATALOG: readonly StudioStageActorCatalo
     summaryKo: "광각 액션·SF·판타지 전투 투시 가이드에 강한 메카닉 체형",
     summaryEn: "Action-ready silhouette for wide-angle foreshortening and sci-fi scenes",
     assetUrl: "/vrm/Avatar_Orion.vrm",
+    byteLength: 2_893_304,
+    sha256: "32712a4aad9e83c0b2f86840ce54f1235fb9d133c5a6e7d6c5b653badc62fbb7",
+    rightsLicenseTier: "CC0-1.0",
     thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/orion.png",
     defaultHeightMeters: 1.85,
   },
+]);
+
+const webtoonStageCharacters = STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES.map(stageWebtoonCharacter);
+
+export const STUDIO_STAGE_VRM_CHARACTER_CATALOG: readonly StudioStageActorCatalogEntry[] = Object.freeze([
+  ...webtoonStageCharacters.filter((entry) => isStudioVrmProductionCatalogEntry(entry.id)),
+  ...bundledStageCharacters.filter((entry) => isStudioVrmProductionCatalogEntry(
+    entry.id === "stage-vrm-lumi" ? "sample-vrm" : entry.id.slice("stage-vrm-".length),
+  )),
 ]);
 
 export const STUDIO_STAGE_POSE_MANNEQUIN_CATALOG: readonly StudioStageActorCatalogEntry[] = Object.freeze([
@@ -118,6 +187,9 @@ export const STUDIO_STAGE_POSE_MANNEQUIN_CATALOG: readonly StudioStageActorCatal
     summaryKo: "공간 천장고·문 높이·카메라 눈높이를 즉시 가늠하는 표준 인체 마네킹",
     summaryEn: "Standard human scale reference for room proportions and eye-level camera",
     assetUrl: "/creator-essentials/pose-neutral-3d.glb",
+    byteLength: 10_764,
+    sha256: "70a9c43ba6952637c676648cd5a79a458965c05d9741f34650e08e0b47eb2426",
+    rightsLicenseTier: "CC0-1.0",
     essentialCatalogId: "pose-neutral-3d",
     defaultHeightMeters: 1.72,
   },
@@ -131,6 +203,9 @@ export const STUDIO_STAGE_POSE_MANNEQUIN_CATALOG: readonly StudioStageActorCatal
     summaryKo: "교실·오피스·카페 책상(높이 74cm)에 바로 앉혀 구도를 잡는 착석 마네킹",
     summaryEn: "Seated pose calibrated to standard 74cm desks and chairs",
     assetUrl: "/studio-assets/blender-vrm-pose-mannequin-v28/webtoon-vrm-pose-desk-seated-74cm-v28.glb",
+    byteLength: 389_196,
+    sha256: "9e371c8df34fa6fad81c7ca6fc53d1ef54ebad9104476384bdae6d3c21eeacba",
+    rightsLicenseTier: "CC0-1.0",
     defaultHeightMeters: 1.35,
   },
   {
@@ -143,6 +218,9 @@ export const STUDIO_STAGE_POSE_MANNEQUIN_CATALOG: readonly StudioStageActorCatal
     summaryKo: "옥상 난간·복도 창틀(110cm)에 자연스럽게 기대어 선 연출 마네킹",
     summaryEn: "Leaning pose calibrated for 110cm rooftop railings and window sills",
     assetUrl: "/studio-assets/blender-vrm-pose-mannequin-v28/webtoon-vrm-pose-railing-lean-110cm-v28.glb",
+    byteLength: 384_820,
+    sha256: "1986a864cbc67d428e836ade25e96a7b3d177bc7f05ed6e6151b06bb00c6e29e",
+    rightsLicenseTier: "CC0-1.0",
     defaultHeightMeters: 1.68,
   },
   {
@@ -155,6 +233,9 @@ export const STUDIO_STAGE_POSE_MANNEQUIN_CATALOG: readonly StudioStageActorCatal
     summaryKo: "골반과 어깨 축이 자연스럽게 기울어진 웹툰 일상 대화 서기 포즈",
     summaryEn: "Contrapposto standing pose for natural dialogue scenes",
     assetUrl: "/creator-essentials/pose-weight-shift-3d.glb",
+    byteLength: 10_920,
+    sha256: "f09b48a3d6eebebebf23e88bf375f0b5fc9b358a921c935dda5efb50962965d0",
+    rightsLicenseTier: "CC0-1.0",
     essentialCatalogId: "pose-weight-shift-3d",
     defaultHeightMeters: 1.71,
   },
@@ -168,6 +249,9 @@ export const STUDIO_STAGE_POSE_MANNEQUIN_CATALOG: readonly StudioStageActorCatal
     summaryKo: "복도·횡단보도·골목길을 걸어 나오는 동선 연출용 마네킹",
     summaryEn: "Mid-stride walking reference for hallways and street scenes",
     assetUrl: "/creator-essentials/pose-walking-3d.glb",
+    byteLength: 11_028,
+    sha256: "3c754db479b5b91c200b4b9262f9eddcf8366629adae1291c87da1b08fb87c4f",
+    rightsLicenseTier: "CC0-1.0",
     essentialCatalogId: "pose-walking-3d",
     defaultHeightMeters: 1.71,
   },
@@ -181,6 +265,9 @@ export const STUDIO_STAGE_POSE_MANNEQUIN_CATALOG: readonly StudioStageActorCatal
     summaryKo: "18mm 광각 투시와 함께 쓰기 좋은 역동적인 질주 마네킹",
     summaryEn: "Dynamic running pose ideal for 18mm wide-angle foreshortening",
     assetUrl: "/creator-essentials/pose-running-3d.glb",
+    byteLength: 11_004,
+    sha256: "e8d79ebdacf37f9aebdb8c853918295d1d572d607bc26e2fb6a2650174751696",
+    rightsLicenseTier: "CC0-1.0",
     essentialCatalogId: "pose-running-3d",
     defaultHeightMeters: 1.62,
   },
@@ -194,12 +281,15 @@ export const STUDIO_STAGE_QUICK_PROP_CATALOG: readonly StudioStageActorCatalogEn
     labelEn: "Desk & Chair Set",
     badgeKo: "착석 연동",
     badgeEn: "Seating Ready",
-    summaryKo: "캐릭터 착석 포즈와 바로 맞물리는 표준 책상·의자 구성",
-    summaryEn: "Standard desk and chair set aligned for seated characters",
-    assetUrl: "/creator-essentials/prop-desk.glb",
-    thumbnailUrl: "/creator-essentials/prop-desk.preview.png",
-    compositePresetId: "desk_set",
-    essentialCatalogId: "prop-desk",
+    summaryKo: "모니터와 펜 디스플레이, 작업 의자가 있는 웹툰 작업용 책상",
+    summaryEn: "A creator desk with a monitor, pen display and ergonomic chair",
+    assetUrl: "/studio-assets/blender-modeler-kit-v13/webtoon-creator-ergonomic-chair-desk-v13.glb",
+    byteLength: 115_056,
+    sha256: "5fac729377fca4089a01dd4d83277377b1aae16851667f2992f8a043c25c8756",
+    rightsLicenseTier: "CC0-1.0",
+    thumbnailUrl: "/studio-assets/blender-modeler-kit-v13/thumbnails/webtoon-creator-ergonomic-chair-desk-v13.png",
+    compositePresetId: "prop_creator_workstation_desk",
+    essentialCatalogId: "blender-modeler-kit-v13-webtoon-creator-ergonomic-chair-desk-v13",
     defaultHeightMeters: null,
   },
   {
@@ -211,9 +301,12 @@ export const STUDIO_STAGE_QUICK_PROP_CATALOG: readonly StudioStageActorCatalogEn
     badgeEn: "Two-Shot Table",
     summaryKo: "두 인물이 마주 보고 대화하는 카페·식당 테이블 구성",
     summaryEn: "Table and chairs for face-to-face dialogue framing",
-    assetUrl: "/assets/3d/round_table.glb",
-    compositePresetId: "cafe_table",
-    essentialCatalogId: "original-3d-round-table",
+    assetUrl: "/assets/studio/cc0-20260906/assets/polyhaven-outdoor-table-chair-set-01/outdoor_table_chair_set_01.glb",
+    byteLength: 3_198_912,
+    sha256: "71c1ab88cd3da25dbc4b860ff25dd8ef3a6ee2023e3f726db7cce6e54da80669",
+    rightsLicenseTier: "CC0-1.0",
+    thumbnailUrl: "/assets/studio/cc0-20260906/previews/polyhaven-outdoor-table-chair-set-01.png",
+    compositePresetId: "prop_table_set",
     defaultHeightMeters: null,
   },
   {
@@ -226,7 +319,9 @@ export const STUDIO_STAGE_QUICK_PROP_CATALOG: readonly StudioStageActorCatalogEn
     summaryKo: "원룸·거실·오피스 라운지 장면용 소파",
     summaryEn: "Sofa prop for apartment living rooms and lounges",
     assetUrl: "/assets/3d/sofa.glb",
-    compositePresetId: "sofa",
+    byteLength: 622_584,
+    sha256: "473e24e1bcd0b0dfb41e0db3ace41b51d24863f2f9bdd4b4d1e36a8e0035e7ed",
+    rightsLicenseTier: "CC0-1.0",
     essentialCatalogId: "original-3d-sofa",
     defaultHeightMeters: null,
   },
@@ -239,10 +334,12 @@ export const STUDIO_STAGE_QUICK_PROP_CATALOG: readonly StudioStageActorCatalogEn
     badgeEn: "Bedroom Prop",
     summaryKo: "방·기숙사·병실 컷 구도에 바로 놓는 침대",
     summaryEn: "Bed prop for bedroom, dorm, and hospital cuts",
-    assetUrl: "/creator-essentials/prop-bench.glb",
-    thumbnailUrl: "/creator-essentials/prop-bench.preview.png",
-    compositePresetId: "bed",
-    essentialCatalogId: "prop-bench",
+    assetUrl: "/assets/studio/cc0-20260906/assets/kenney-furniture/bed-single.glb",
+    byteLength: 18_636,
+    sha256: "ca00c63f9a12da3138d902b2f5f18e0360fb6e8a5ac42ccb4bc3f185724b65d1",
+    rightsLicenseTier: "CC0-1.0",
+    thumbnailUrl: "/assets/studio/cc0-20260906/previews/kenney-furniture-bed-single.png",
+    furnitureHeightMeters: 0.667, // 원본의 길이 1.125, 높이 0.375를 2m 싱글 침대에 맞춘다.
     defaultHeightMeters: null,
   },
   {
@@ -255,8 +352,10 @@ export const STUDIO_STAGE_QUICK_PROP_CATALOG: readonly StudioStageActorCatalogEn
     summaryKo: "문을 열고 들어오거나 문틈으로 바라보는 서스펜스 구도용 문틀",
     summaryEn: "Doorway frame for entrance reveals and over-the-shoulder cuts",
     assetUrl: "/creator-essentials/prop-doorway.glb",
+    byteLength: 3_448,
+    sha256: "51b92c46e58c25505fe6bbf6b7b0b54e6f45c8525ff26c58715d46b0afb97a32",
+    rightsLicenseTier: "CC0-1.0",
     thumbnailUrl: "/creator-essentials/prop-doorway.preview.png",
-    compositePresetId: "doorway",
     essentialCatalogId: "prop-doorway",
     defaultHeightMeters: null,
   },
@@ -270,15 +369,19 @@ export const STUDIO_STAGE_QUICK_PROP_CATALOG: readonly StudioStageActorCatalogEn
     summaryKo: "야간 골목길·횡단보도 조명 연출과 잘 어울리는 가로등 소품",
     summaryEn: "Street lamp for night alley and crosswalk lighting scenes",
     assetUrl: "/creator-essentials/prop-streetlamp.glb",
+    byteLength: 5_480,
+    sha256: "052bf65b6f990f5a15a59e61da23db02280879dd2af932b14c982705ba704f3e",
+    rightsLicenseTier: "CC0-1.0",
     thumbnailUrl: "/creator-essentials/prop-streetlamp.preview.png",
-    compositePresetId: "street_lamp",
+    compositePresetId: "prop_streetlamp",
     essentialCatalogId: "prop-streetlamp",
     defaultHeightMeters: null,
   },
 ]);
 
 export const STUDIO_STAGE_ALL_ACTOR_ENTRIES: readonly StudioStageActorCatalogEntry[] = Object.freeze([
-  ...STUDIO_STAGE_VRM_CHARACTER_CATALOG,
+  ...webtoonStageCharacters,
+  ...bundledStageCharacters,
   ...STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
   ...STUDIO_STAGE_QUICK_PROP_CATALOG,
 ]);
@@ -287,4 +390,29 @@ export function findStudioStageActorCatalogEntry(
   id: string,
 ): StudioStageActorCatalogEntry | undefined {
   return STUDIO_STAGE_ALL_ACTOR_ENTRIES.find((entry) => entry.id === id);
+}
+
+const castIdentifiers = new Set(
+  STUDIO_STAGE_ALL_ACTOR_ENTRIES.filter((entry) => entry.kind !== "stage-prop")
+    .flatMap((entry) => [entry.id, entry.essentialCatalogId, entry.labelKo, entry.labelEn])
+    .filter((id): id is string => Boolean(id)),
+);
+
+function stageIdentifier(value: string): string {
+  return value.trim().replace(/\s+\d+$/u, "").replace(/\.(glb|vrm)$/iu, "");
+}
+
+/** 명시한 분류를 우선하고 분류 없는 저장본은 등록된 인물 ID·표시명만 인정한다. */
+export function isStudioStageCastModel(
+  model: { readonly id: string; readonly modelId?: string; readonly name?: string },
+  classifications?: ReadonlyMap<string, string>,
+): boolean {
+  if (!model.id.trim() || !model.modelId?.trim()) return false;
+  const key = stageIdentifier(model.modelId);
+  const name = stageIdentifier(model.name ?? "");
+  const nonActor = /^(?:stage-prop-|meshy-prop-|tripo-stage-|ts-bg3d-|prop-|original-3d-)/iu;
+  if (nonActor.test(key) || nonActor.test(name)) return false;
+  const classification = classifications?.get(model.modelId);
+  if (classification !== undefined) return classification === "character" || classification === "creature";
+  return castIdentifiers.has(key) || castIdentifiers.has(name);
 }

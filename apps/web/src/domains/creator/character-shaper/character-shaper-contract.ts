@@ -23,6 +23,7 @@ import type {
   AvatarForgeSemanticFaceMorphId,
 } from "../vrm/studio-vrm-avatar-forge";
 import type { CharacterEyeHighlightLookV3 } from "../contracts/character-document-v3/character-eye-highlight";
+import type { CharacterSlotSelectionV2 } from "../character-platform/document/character-document-v2";
 import type { CostumeSlot } from "../vrm/studio-vrm-costume";
 import type { StudioVrmSemanticFaceMorphProvider } from "../vrm/studio-vrm-semantic-face-morph";
 import type { WardrobeSlot } from "../vrm/studio-vrm-wardrobe";
@@ -392,6 +393,7 @@ export interface CharacterHostSnapshot {
   readonly hairReplaceOriginal: boolean;
   readonly hairBaseColor: string;
   readonly hairTipColor: string;
+  readonly hairSectionTints?: Readonly<Pick<AvatarForgeHairParams, "frontTint" | "sideTint" | "backTint">>;
   readonly proportionPresetId: string | null;
   readonly bodyPresetId: AvatarForgeBodyPresetId | null;
   readonly wardrobe: Readonly<Partial<Record<WardrobeSlot, { readonly itemId: string; readonly color: string }>>>;
@@ -413,20 +415,27 @@ export interface CharacterHostSnapshot {
 /* Apply plan — pure description of the host calls one commit performs        */
 /* -------------------------------------------------------------------------- */
 
+export interface CharacterPresetModifiers {
+  readonly preserveColor?: boolean;
+  readonly mirrorPose?: boolean;
+}
+
 export type CharacterApplyStep =
   | { readonly kind: "forge-face"; readonly face: Partial<AvatarForgeFaceParams> }
   | { readonly kind: "semantic-morph"; readonly morphs: CharacterSemanticMorphBundle }
   | { readonly kind: "iris-color"; readonly color: string | null }
   | { readonly kind: "expression-floor"; readonly weights: Readonly<Record<string, number>> }
-  | { readonly kind: "forge-hair"; readonly hair: Partial<AvatarForgeHairParams> }
+  | { readonly kind: "forge-hair"; readonly hair: Partial<AvatarForgeHairParams>; readonly restore?: false }
+  /** 문서와 사용자 프리셋은 저장하지 않은 선택 색·부위를 이전 헤어에서 물려받지 않는다. */
+  | { readonly kind: "forge-hair"; readonly hair: AvatarForgeHairParams; readonly restore: true; readonly selection?: CharacterSlotSelectionV2 }
   | { readonly kind: "proportion"; readonly presetId: string; readonly bodyPresetId?: AvatarForgeBodyPresetId }
   | { readonly kind: "wardrobe-equip"; readonly slot: WardrobeSlot; readonly itemId: string | null; readonly color?: string }
   | { readonly kind: "wardrobe-set"; readonly setId: string }
   | { readonly kind: "costume-visibility"; readonly slots: readonly CostumeSlot[]; readonly visible: boolean }
-  | { readonly kind: "prop-add"; readonly propId: string; readonly color?: string }
+  | { readonly kind: "prop-add"; readonly propId: string; readonly color?: string; readonly selection?: CharacterSlotSelectionV2 }
   | { readonly kind: "prop-remove"; readonly propId: string }
   | { readonly kind: "expression-preset"; readonly presetId: string }
-  | { readonly kind: "pose-preset"; readonly presetId: string }
+  | { readonly kind: "pose-preset"; readonly presetId: string; readonly mirror?: boolean }
   | { readonly kind: "hand-pose"; readonly poseType: CharacterHandPoseType; readonly side: CharacterHandSide };
 
 export interface CharacterApplyPlan {
@@ -435,6 +444,8 @@ export interface CharacterApplyPlan {
   /** Human label for the undo entry, e.g. "눈: 순정 반짝눈". */
   readonly label: string;
   readonly steps: readonly CharacterApplyStep[];
+  /** 기본색을 덮을 팔레트만 기록한다. 모양과 색이 같은 실행 취소 단계에 속한다. */
+  readonly colors?: Partial<CharacterRecipeColors>;
   /** Availability at planning time; `unavailable` plans carry zero steps. */
   readonly availability: CharacterSlotAvailability;
 }

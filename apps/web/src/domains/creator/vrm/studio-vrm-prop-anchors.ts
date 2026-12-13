@@ -1,7 +1,17 @@
-import type { PropAnchorDef, PropAnchorRole, PropDef, Vec3 } from "./studio-vrm-props";
+import { isStudioVrmHairClip } from "./studio-vrm-hair-clips";
+import type { PropAnchorDef, PropAnchorRole, PropDef, PropInstance, Vec3 } from "./studio-vrm-props";
 
 const FORWARD: Vec3 = [0, 0, 1];
 const UP: Vec3 = [0, 1, 0];
+
+/** 얼굴 정면을 +Z로 맞추면 인물의 왼쪽이 +X다. 기존 접점과 저장된 보정값을 그대로 쓴다. */
+export const HAIR_CLIP_ANCHORS = Object.freeze({ left: "surface", right: "right-temple" } as const);
+export type HairClipSide = keyof typeof HAIR_CLIP_ANCHORS;
+
+export function hairClipSide(item: PropInstance): HairClipSide | null {
+  if (!isStudioVrmHairClip(item.propId) || item.bone !== "head" || !item.rig) return null;
+  return item.rig.anchorId === HAIR_CLIP_ANCHORS.right ? "right" : "left";
+}
 
 export function anchor(id: string, role: PropAnchorRole, position: Vec3, forward: Vec3 = FORWARD, up: Vec3 = UP): PropAnchorDef {
   return { id, role, position, forward, up };

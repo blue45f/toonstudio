@@ -22,6 +22,7 @@ import { pushCharacterShaperKeyLayer } from "./character-shaper-ui-model";
 import type { CharacterPrecisionEdit } from "./character-shaper-precision";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const ACTION_BUTTON = cn(
@@ -340,8 +341,10 @@ export interface CharacterColorControlProps {
 export function CharacterColorControl({
   label, value, onCommit, onPreview, onCancel, swatches = [], allowClear = false, disabled = false, hint,
 }: CharacterColorControlProps) {
+  const bt = useBilingual("CharacterColorControl");
   const generatedId = useId();
   const pickerId = `${generatedId}-color`;
+  const colorName = label.endsWith("색") ? label : bt("{label} 색", "{label}").replace("{label}", label);
   const hexId = `${generatedId}-hex`;
   const errorId = `${generatedId}-error`;
   const [draft, setDraft] = useState<string | null>(null);
@@ -442,11 +445,11 @@ export function CharacterColorControl({
       {hint ? <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{hint}</p> : null}
       <div className="mt-1.5 flex items-center gap-1.5">
         <input id={pickerId} type="color" value={previewColor ?? current ?? "#8a6257"} disabled={disabled}
-          aria-label={`${label} 색 선택`} className={cn("size-11 shrink-0 cursor-pointer rounded-lg border border-line bg-panel p-1 disabled:cursor-not-allowed disabled:opacity-45", STUDIO_FOCUS_RING)}
+          aria-label={bt("{color} 선택", "Choose {color}").replace("{color}", colorName)} className={cn("size-11 shrink-0 cursor-pointer rounded-lg border border-line bg-panel p-1 disabled:cursor-not-allowed disabled:opacity-45", STUDIO_FOCUS_RING)}
           onChange={(event) => preview(event.currentTarget.value)} onKeyDown={onInputKeyDown} />
         <input id={hexId} type="text" value={draft ?? (current?.toUpperCase() ?? "")} disabled={disabled}
           maxLength={7} placeholder="#RRGGBB" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-          aria-label={`${label} HEX 값`} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
+          aria-label={bt("{label} HEX 값", "{label} HEX value").replace("{label}", label)} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
           className={cn("min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold uppercase tabular-nums text-fg", STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}
           onChange={(event) => preview(event.currentTarget.value)} onKeyDown={onInputKeyDown}
           onCompositionStart={() => { composingRef.current = true; }} onCompositionEnd={() => { composingRef.current = false; }} />
@@ -457,9 +460,9 @@ export function CharacterColorControl({
       </div>
       {draft !== null ? (
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <span className="min-w-0 flex-1 text-xs text-fg-3 [word-break:keep-all]">색을 확인한 뒤 적용하세요.</span>
-          <button type="button" disabled={disabled} aria-label={`${label} 색 적용`} onClick={commitDraft} className={ACTION_BUTTON}><Check size={14} aria-hidden /></button>
-          <button type="button" aria-label={`${label} 색 변경 취소`} onClick={cancel} className={ACTION_BUTTON}><X size={14} aria-hidden /></button>
+          <span className="min-w-0 flex-1 text-xs text-fg-3 [word-break:keep-all]">{bt("색을 확인한 뒤 적용하세요.", "Check the color before applying it.")}</span>
+          <button type="button" disabled={disabled} aria-label={bt("{color} 적용", "Apply {color}").replace("{color}", colorName)} onClick={commitDraft} className={ACTION_BUTTON}><Check size={14} aria-hidden /></button>
+          <button type="button" aria-label={bt("{color} 변경 취소", "Cancel changes to {color}").replace("{color}", colorName)} onClick={cancel} className={ACTION_BUTTON}><X size={14} aria-hidden /></button>
         </div>
       ) : null}
       {error ? <p id={errorId} role="status" className="mt-1 text-xs text-warn [word-break:keep-all]">{error}</p> : null}

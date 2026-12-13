@@ -53,7 +53,9 @@ describe("Studio BG3D WebXR product boundary", () => {
 
     expect(source).toContain('immersiveStagePlan?.mode === "immersive-ar" ? 0 : 1');
     expect(source).toContain('immersiveStagePlan?.mode !== "immersive-ar"');
-    expect(source).toContain("!immersiveSceneActive ? <BgSectionPlaneController");
+    expect(source).toContain("!immersiveSceneActive ? <StudioBg3dSectionPointer");
+    expect(source).toMatch(/!isCapturing && !immersiveSceneActive && !effectiveIsQuadView \? \(\s*<StudioBg3dSectionGizmo/u);
+    expect(source).toMatch(/!immersiveSceneActive \? \(\s*<StudioBg3dWallCutawayController/u);
     expect(source).toContain("!immersiveSceneActive && placementSession.phase");
     expect(source).toContain("!immersiveSceneActive &&");
   });

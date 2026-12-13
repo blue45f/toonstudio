@@ -9,12 +9,13 @@ import {
 } from "../studio-background-3d-sky";
 
 describe("studio-background-3d-sky", () => {
-  it("exposes only the four canonical, URL-free allowlisted presets", () => {
+  it("기존 하늘과 웹툰 촬영용 하늘만 URL 없이 허용한다", () => {
     expect(BG_SKY_PRESETS.map((preset) => preset.id)).toEqual([
       "blank",
       "clear_day",
       "sunset",
       "night",
+      "apricot", "mist", "sage", "lilac", "linen",
     ]);
     const ids = new Set(BG_SKY_PRESETS.map((p) => p.id));
     expect(ids.size).toBe(BG_SKY_PRESETS.length);

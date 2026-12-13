@@ -87,7 +87,7 @@ function toonMaterial(
   };
 }
 
-export function buildStudioVrmHumanoidMaterials(state: AvatarForgeState, paletteColorSpace?: "srgb"): StudioVrmExportMaterial[] {
+export function buildStudioVrmHumanoidMaterials(state: AvatarForgeState, paletteColorSpace?: "srgb", scalpFit = false): StudioVrmExportMaterial[] {
   const hairBase = rgb(state.hair.baseColor);
   const hairShade = darken(rgb(state.hair.tipColor), 0.72);
   // 의상 색은 헤어 색조에서 결정론적으로 파생한다 — 프리셋마다 다른 옷을 입되 조화롭게.
@@ -107,8 +107,8 @@ export function buildStudioVrmHumanoidMaterials(state: AvatarForgeState, palette
       outline: 0,
       toony: 1,
     }),
-    toonMaterial(paletteColorSpace, "Hair", hairBase, hairShade, {
-      outline: 0.0022,
+    toonMaterial(paletteColorSpace, "Hair", hairBase, scalpFit && state.hair.shadowColor ? rgb(state.hair.shadowColor) : hairShade, {
+      outline: scalpFit ? 0.0011 : 0.0022,
       doubleSided: true,
       toony: 0.94,
       // 조형 패널의 광택 슬라이더가 내보낸 VRM 에 실제로 반영되게 한다.

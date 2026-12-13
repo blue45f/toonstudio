@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   createStudioVrmAssetRuntime,
+  loadStudioVrmAsset,
   readStudioVrmAssetLicenseAuthority,
   readStudioVrmMaterialVariant,
   stampStudioVrmAssetLicenseAuthority,
@@ -33,6 +34,20 @@ function dependencies(
 }
 
 describe("studio VRM asset runtime", () => {
+  it("HEAD 응답 스트림이 끝나기 전에는 모델 디코딩을 시작하지 않는다", async () => {
+    const error = new DOMException("HEAD 응답 중단", "AbortError");
+    const head = new Response(new ReadableStream({ start(controller) { controller.error(error); } }));
+    const request = vi.spyOn(globalThis, "fetch").mockResolvedValue(head);
+    try {
+      await expect(loadStudioVrmAsset("/vrm/sample.vrm")).rejects.toBe(error);
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledWith(expect.stringContaining("sample.vrm"), { method: "HEAD", cache: "force-cache" });
+      expect(head.bodyUsed).toBe(true);
+    } finally {
+      request.mockRestore();
+    }
+  });
+
   it("binds an immutable license authority to only the inspected VRM instance", () => {
     const inspected = fakeVrm();
     const different = fakeVrm();

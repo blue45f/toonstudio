@@ -20,6 +20,7 @@ const sourceFiles = [
   },
   ...[
     "./studio-bg3d-editor-model-import-actions.ts",
+    "./studio-bg3d-stage-import.ts",
     "./StudioBg3dShapesPanel.tsx",
     "./StudioBg3dViewPanelContent.tsx",
     "./StudioBg3dLtPanel.tsx",
@@ -137,7 +138,7 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
       "await admitAndCacheModel({",
       "isActive: () => isImportCurrent() && lease.isCurrent()",
       "if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError()",
-      "replaceCanonicalDocumentState({ customModels: nextCustomModels })",
+      "commitStudioBg3dModelImport(ctx, current, placements, initialCamera",
       "uploadCommitted = true",
       "thumbnailCandidates = saved",
       "} finally {",
@@ -148,6 +149,12 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
       "await skpRun?.complete(",
       "if (uploadCommitted && thumbnailCandidates.length > 0 && isImportCurrent())",
       "startModelThumbnailCaptureBatch(thumbnailCandidates, session)",
+    ]);
+    expectInOrder(functionSource("commitStudioBg3dModelImport"), [
+      "const customModels = [...current.customModels, ...placements]",
+      "ctx.commitImmediateHistoryTransition(current.primitives, customModels, document, before,",
+      "ctx.replaceCanonicalDocumentState({ customModels,",
+      "ctx.setSelectedIds(new Set([selected.id]))",
     ]);
     expect(upload.indexOf("startModelThumbnailCaptureBatch")).toBeGreaterThan(
       upload.lastIndexOf("} catch (importFailure)"),

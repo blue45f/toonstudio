@@ -18,9 +18,13 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 
+import { canApplyStudioMannequinImportedPose } from "./imported-rig/studio-mannequin-imported-persistence";
+
 import {
   solveStudioMannequinDuoPlacement,
+  solveStudioMannequinMutualGaze,
   type StudioMannequinDuoPlacement,
+  type StudioMannequinGazeLead,
 } from "./studio-mannequin-duo-composition";
 import {
   buildStudioMannequinSpec,
@@ -53,12 +57,14 @@ import {
 import {
   createStudioPoseHistory,
   describeStudioPoseHistory,
+  nextLinkedPoseEdit,
   recordStudioPoseHistory,
   redoStudioPoseHistory,
   undoStudioPoseHistory,
 } from "./studio-pose-history";
 import { resolveStudioMannequinLibraryHandState } from "./use-studio-mannequin-hand-pose";
 import type { StudioMannequinHandState } from "./studio-mannequin-ecorche-anatomy";
+import type { StudioFingerLockControls } from "./studio-mannequin-finger-locks";
 import { studioMannequinPosesNearlyEqual } from "./use-studio-mannequin-viewport-gestures";
 
 import type {
@@ -69,7 +75,7 @@ import type {
 
 /** 패널 영속 스냅샷에 상대를 얹는다. 상대·리그 설정이 없으면 키 자체를 빼 v1 문서 그대로 저장되게 한다. */
 export function composeStudioMannequinDuoState(
-  state: Pick<StudioMannequinPersistentState, "params" | "pose" | "rig" | "imported">,
+  state: Pick<StudioMannequinPersistentState, "params" | "pose" | "hands" | "rig" | "imported">,
   partner: StudioMannequinPersistentPartner | null,
 ): StudioMannequinPersistentState {
   const imported = partner ? state.imported : state.imported?.lead ? { lead: state.imported.lead } : undefined;
@@ -77,6 +83,7 @@ export function composeStudioMannequinDuoState(
     params: state.params,
     ...(imported ? { imported } : {}),
     pose: state.pose,
+    ...(state.hands ? { hands: state.hands } : {}),
     ...(partner ? { partner } : {}),
     ...(state.rig ? { rig: state.rig } : {}),
   };
@@ -107,7 +114,7 @@ export function createStudioMannequinDuoPartner(
 }
 
 /** 상대의 현재 손 상태. 명시적 상태가 없으면 라이브러리 프리셋, 둘 다 없으면 기본 손. */
-function resolvePartnerHands(partner: StudioMannequinPersistentPartner): StudioMannequinHandState {
+export function resolvePartnerHands(partner: StudioMannequinPersistentPartner): StudioMannequinHandState {
   return (
     partner.hands ??
     (partner.handPresetId
@@ -122,10 +129,12 @@ function resolvePartnerHands(partner: StudioMannequinPersistentPartner): StudioM
 
 export interface StudioMannequinDuoPartnerOptions {
   readonly sceneRef: { readonly current: StudioMannequinSceneHandle | null };
+  readonly fingerLocks?: Pick<StudioFingerLockControls, "clear" | "protect">;
   /**
    * 상대가 바뀐 같은 틱에 호출된다. 패널은 여기서 영속 스냅샷(상대 포함)과 상태 개정 번호를
    * 맞춘다 — userEdit 이면 사용자 변경이라 개정 번호를 올리고, 불러오기 복원이면 올리지 않는다.
    */
+  readonly onSelectJoint?: StudioMannequinScenePartnerListener["onSelectJoint"];
   readonly onPartnerCommitted: (partner: StudioMannequinPersistentPartner | null, userEdit: boolean) => void;
   /** 주인공과 같은 자동 접지 경로(토글 포함). 없으면 상대 포즈를 그대로 쓴다. */
   readonly groundPose?: (
@@ -141,15 +150,34 @@ export interface StudioMannequinDuoPlaceInput {
   readonly leadParams: StudioMannequinBodyParams;
 }
 
+interface PartnerEditOptions {
+  readonly linkedEdit?: symbol;
+  readonly gazeOnly?: boolean;
+  readonly gesture?: boolean;
+  /** 시선·상체·팔만 바꾸는 편집은 발과 골반 높이를 그대로 둔다. */
+  readonly preservePlacement?: boolean;
+}
+
 export interface StudioMannequinDuoPartnerController {
   readonly partner: StudioMannequinPersistentPartner | null;
   /** 마지막 2인 프리셋 배치 결과(불러오기·가져오기로 되살린 상대에는 없다). */
   readonly placement: StudioMannequinDuoPlacement | null;
   readonly activeFigure: StudioMannequinFigureId;
   readonly history: ReturnType<typeof describeStudioPoseHistory>;
+  readonly nextLinkedEdit: (direction: "undo" | "redo") => symbol | undefined;
   readonly setActiveFigure: (figure: StudioMannequinFigureId) => void;
   /** 2인 프리셋 — 상대 인형을 계산된 배치로 넣고, 주인공에 적용할 포즈가 담긴 배치를 돌려준다. */
   readonly placeDuo: (input: StudioMannequinDuoPlaceInput) => StudioMannequinDuoPlacement;
+  readonly matchGaze: (
+    lead: StudioMannequinGazeLead,
+    commitLead: (pose: StudioMannequinPose, linkedEdit: symbol) => void,
+  ) => "applied" | "blocked" | "aligned";
+  /** 선택한 상대의 자세와 손을 한 번의 실행 취소로 되돌린다. 동기화만 주인공 선택 중에도 적용한다. */
+  readonly editPartner: (
+    transform: (partner: StudioMannequinPersistentPartner, hands: StudioMannequinHandState) =>
+      { pose: StudioMannequinPose; hands?: StudioMannequinHandState },
+    options?: PartnerEditOptions,
+  ) => boolean;
   /** 상대를 조작 중이면 포즈를 상대에게 적용하고 true. 아니면 아무것도 하지 않고 false. */
   readonly applyPoseToPartner: (
     resolvePose: (partner: StudioMannequinPersistentPartner) => StudioMannequinPose,
@@ -164,6 +192,7 @@ export interface StudioMannequinDuoPartnerController {
     preset: StudioMannequinHandPreset,
     sides: readonly StudioMannequinHandSide[],
     mirrored: boolean,
+    linkedEdit?: symbol,
   ) => boolean;
   /**
    * 상대 손가락 하나의 컬을 바꾼다(슬라이더). 드래그 1회는 1단계로 기록한다.
@@ -173,6 +202,7 @@ export interface StudioMannequinDuoPartnerController {
     side: StudioMannequinHandSide,
     finger: StudioHandFingerName,
     value: number,
+    linkedEdit?: symbol,
   ) => boolean;
   /** 손가락 컬 드래그가 끝나면 다음 드래그의 되돌리기 기록을 새로 시작한다. */
   readonly resetPartnerHandHistoryGesture: () => void;
@@ -192,7 +222,9 @@ export interface StudioMannequinDuoPartnerController {
 export function useStudioMannequinDuoPartner(
   options: StudioMannequinDuoPartnerOptions,
 ): StudioMannequinDuoPartnerController {
-  const { sceneRef, onPartnerCommitted, groundPose } = options;
+  const { sceneRef, onPartnerCommitted, groundPose, onSelectJoint } = options;
+  const clearLocks = options.fingerLocks?.clear;
+  const protect = options.fingerLocks?.protect;
   const [partner, setPartner] = useState<StudioMannequinPersistentPartner | null>(null);
   const partnerRef = useRef<StudioMannequinPersistentPartner | null>(null);
   const [placement, setPlacement] = useState<StudioMannequinDuoPlacement | null>(null);
@@ -201,7 +233,7 @@ export function useStudioMannequinDuoPartner(
   const historyRef = useRef(createStudioPoseHistory<StudioMannequinPersistentPartner>());
   const [historySnapshot, setHistorySnapshot] = useState(historyRef.current);
   /** 손가락 컬 드래그 1회를 1단계로 묶는 플래그. 호스트가 제스처 시작에 리셋한다. */
-  const partnerHandHistoryGestureRef = useRef(false);
+  const partnerHistoryGestureRef = useRef(false);
   const specCacheRef = useRef<{
     readonly params: StudioMannequinBodyParams;
     readonly spec: StudioMannequinSpec;
@@ -212,7 +244,7 @@ export function useStudioMannequinDuoPartner(
   } | null>(null);
 
   const pushToScene = useCallback(
-    (handle: StudioMannequinSceneHandle | null, next: StudioMannequinPersistentPartner | null) => {
+    (handle: StudioMannequinSceneHandle | null, next: StudioMannequinPersistentPartner | null, gazeOnly = false) => {
       if (!handle?.setPartner) return;
       if (!next) {
         handle.setPartner(null);
@@ -228,21 +260,25 @@ export function useStudioMannequinDuoPartner(
         };
         specCacheRef.current = cached;
       }
-      handle.setPartner({ spec: cached.spec, hands: cached.hands, pose: next.pose, offset: next.offset, yawRad: next.yawRad });
+      const figure = { spec: cached.spec, hands: cached.hands, pose: next.pose, offset: next.offset, yawRad: next.yawRad };
+      if (gazeOnly) handle.setPartner(figure, { preserveCamera: true });
+      else handle.setPartner(figure);
     }, [],
   );
 
   const resetHistory = useCallback(() => {
+    clearLocks?.("partner");
+    partnerHistoryGestureRef.current = false;
     historyRef.current = createStudioPoseHistory<StudioMannequinPersistentPartner>();
     setHistorySnapshot(historyRef.current);
-  }, []);
+  }, [clearLocks]);
 
   const commitPartner = useCallback(
-    (next: StudioMannequinPersistentPartner | null, userEdit: boolean) => {
+    (next: StudioMannequinPersistentPartner | null, userEdit: boolean, gazeOnly = false) => {
       partnerRef.current = next;
       onPartnerCommitted(next, userEdit);
       setPartner(next);
-      pushToScene(sceneRef.current, next);
+      pushToScene(sceneRef.current, next, gazeOnly);
       if (!next && activeFigureRef.current !== "lead") {
         activeFigureRef.current = "lead";
         setActiveFigureState("lead");
@@ -253,42 +289,81 @@ export function useStudioMannequinDuoPartner(
 
   /** 사용자 결정(뷰포트 드래그·프리셋)으로 상대 포즈를 바꾼다 — 접지 후 바뀐 경우에만 1단계 기록. */
   const editPartnerPose = useCallback(
-    (pose: StudioMannequinPose, handPresetId?: string) => {
+    (pose: StudioMannequinPose, handPresetId?: string, hands?: StudioMannequinHandState, edit?: PartnerEditOptions) => {
       const current = partnerRef.current;
       if (!current) return;
-      const nextPose = normalizeStudioMannequinPose(groundPose && !sceneRef.current?.importedModels?.getState()?.partner ? groundPose(pose, current.params).pose : pose);
-      const nextHandPresetId = handPresetId ?? current.handPresetId;
-      if (studioMannequinPosesNearlyEqual(nextPose, current.pose) && nextHandPresetId === current.handPresetId) {
+      const actor = sceneRef.current?.importedModels?.getState()?.partner;
+      const nextPose = hands && pose === current.pose ? pose
+        : normalizeStudioMannequinPose(groundPose && !actor && !edit?.preservePlacement ? groundPose(pose, current.params).pose : pose);
+      if (!canApplyStudioMannequinImportedPose(actor, nextPose)) return;
+      // 손가락 일부를 유지한 프리셋은 ID만으로 재현할 수 없어 실제 양손 상태를 남긴다.
+      const preset = handPresetId && protect ? resolveStudioMannequinLibraryHandState(handPresetId) : undefined;
+      const requested = hands ?? preset;
+      const previous = requested && protect ? resolvePartnerHands(current) : undefined;
+      const protectedHands = requested && previous && protect ? protect("partner", previous, requested) : requested;
+      const nextHands = protectedHands === preset ? hands : protectedHands;
+      const handsUnchanged = nextHands && nextHands === previous && pose === current.pose;
+      if (handsUnchanged && !edit?.linkedEdit) return;
+      const nextHandPresetId = nextHands ? undefined : handPresetId ?? current.handPresetId;
+      const poseUnchanged = !nextHands && studioMannequinPosesNearlyEqual(nextPose, current.pose) && nextHandPresetId === current.handPresetId;
+      if (poseUnchanged && !edit?.linkedEdit) {
         // 드래그가 남긴 미세한 차이는 버리고 씬을 정본 포즈로 되돌린다.
         pushToScene(sceneRef.current, current);
         return;
       }
-      historyRef.current = recordStudioPoseHistory(historyRef.current, current);
-      setHistorySnapshot(historyRef.current);
-      // 라이브러리 프리셋이 바뀌면 손별 명시 상태는 더 이상 손을 설명하지 않으니 버린다.
-      const handsChanged = nextHandPresetId !== current.handPresetId;
-      commitPartner(
-        {
-          ...current,
-          pose: nextPose,
-          ...(nextHandPresetId ? { handPresetId: nextHandPresetId } : {}),
-          ...(handsChanged ? { hands: undefined } : {}),
-        },
-        true,
-      );
+      if (!edit?.gesture || !partnerHistoryGestureRef.current) {
+        historyRef.current = recordStudioPoseHistory(historyRef.current, current, { linkedEdit: edit?.linkedEdit, gazeOnly: edit?.gazeOnly });
+        setHistorySnapshot(historyRef.current);
+      }
+      partnerHistoryGestureRef.current = Boolean(edit?.gesture);
+      // 상대 손이 잠겼거나 이미 주인공을 보는 경우에도 어느 쪽에서나 함께 취소할 수 있다.
+      if (handsUnchanged || poseUnchanged) return;
+      commitPartner({
+        ...current,
+        pose: nextPose,
+        handPresetId: nextHandPresetId,
+        hands: nextHands ?? (handPresetId ? undefined : current.hands),
+      }, true, edit?.gazeOnly);
     },
-    [commitPartner, groundPose, pushToScene, sceneRef],
+    [commitPartner, groundPose, protect, pushToScene, sceneRef],
+  );
+
+  const editPartner = useCallback<StudioMannequinDuoPartnerController["editPartner"]>(
+    (transform, options) => {
+      const current = partnerRef.current;
+      if (!current || (!options?.linkedEdit && activeFigureRef.current !== "partner")) return false;
+      const next = transform(current, resolvePartnerHands(current));
+      editPartnerPose(next.pose, undefined, next.hands, options);
+      return true;
+    },
+    [editPartnerPose],
+  );
+
+  const matchGaze = useCallback<StudioMannequinDuoPartnerController["matchGaze"]>(
+    (lead, commitLead) => {
+      const current = partnerRef.current;
+      const imported = sceneRef.current?.importedModels?.getState();
+      if (!current || imported?.lead || imported?.partner) return "blocked";
+      const plan = solveStudioMannequinMutualGaze(lead, current);
+      if (plan.status !== "ready") return plan.status;
+      const linkedEdit = Symbol("mutual-gaze");
+      editPartnerPose(plan.partnerPose, undefined, undefined, { linkedEdit, preservePlacement: true, gazeOnly: true });
+      commitLead(plan.leadPose, linkedEdit);
+      return "applied";
+    },
+    [editPartnerPose, sceneRef],
   );
 
   const listener = useMemo<StudioMannequinScenePartnerListener>(
     () => ({
       onPoseEdited: editPartnerPose,
+      onSelectJoint,
       onActiveFigureChange: (figure) => {
         activeFigureRef.current = figure;
         setActiveFigureState(figure);
       },
     }),
-    [editPartnerPose],
+    [editPartnerPose, onSelectJoint],
   );
 
   const setActiveFigure = useCallback(
@@ -327,18 +402,8 @@ export function useStudioMannequinDuoPartner(
     [editPartnerPose],
   );
 
-  /** 손가락 컬 드래그 1회를 되돌리기 1단계로 묶는다. */
-  const recordPartnerHandHistoryOncePerGesture = useCallback(() => {
-    if (partnerHandHistoryGestureRef.current) return;
-    const current = partnerRef.current;
-    if (!current) return;
-    partnerHandHistoryGestureRef.current = true;
-    historyRef.current = recordStudioPoseHistory(historyRef.current, current);
-    setHistorySnapshot(historyRef.current);
-  }, []);
-
   const resetPartnerHandHistoryGesture = useCallback(() => {
-    partnerHandHistoryGestureRef.current = false;
+    partnerHistoryGestureRef.current = false;
   }, []);
 
   /**
@@ -347,7 +412,7 @@ export function useStudioMannequinDuoPartner(
    * 양손 공용 프리셋 ID는 더 이상 손을 설명하지 않으니 버린다.
    */
   const applyHandPresetToPartner = useCallback(
-    (preset: StudioMannequinHandPreset, sides: readonly StudioMannequinHandSide[], mirrored: boolean): boolean => {
+    (preset: StudioMannequinHandPreset, sides: readonly StudioMannequinHandSide[], mirrored: boolean, linkedEdit?: symbol): boolean => {
       const current = partnerRef.current;
       if (!current || sides.length === 0) return false;
       const targets: readonly StudioMannequinHandTargetId[] = sides.map((side) =>
@@ -365,12 +430,9 @@ export function useStudioMannequinDuoPartner(
           ...nextFingerPose,
           [entry.side]: { ...nextFingerPose[entry.side], ...patch },
         };
-        const nextSplay = {
-          ...(entry.side === "left" ? nextLeftSplay : nextRightSplay),
-          ...entry.splayDeg,
-        };
-        if (entry.side === "left") nextLeftSplay = nextSplay;
-        else nextRightSplay = nextSplay;
+        // 프리셋에 지정되지 않은 손가락에는 직전 벌림을 남기지 않는다.
+        if (entry.side === "left") nextLeftSplay = entry.splayDeg;
+        else nextRightSplay = entry.splayDeg;
         const jointId = entry.side === "left" ? "leftHand" : "rightHand";
         const wrist = entry.angles[jointId];
         if (wrist) {
@@ -385,17 +447,15 @@ export function useStudioMannequinDuoPartner(
         leftSplayDeg: nextLeftSplay,
         rightSplayDeg: nextRightSplay,
       });
-      historyRef.current = recordStudioPoseHistory(historyRef.current, current);
-      setHistorySnapshot(historyRef.current);
-      commitPartner({ ...current, hands: nextHands, handPresetId: undefined, pose: nextPose }, true);
+      editPartnerPose(nextPose, undefined, nextHands, { linkedEdit, preservePlacement: true });
       return true;
     },
-    [commitPartner],
+    [editPartnerPose],
   );
 
   /** 상대 손가락 하나의 컬을 바꾼다(슬라이더). 드래그 1회는 1단계로 기록한다. */
   const setPartnerFingerCurl = useCallback(
-    (side: StudioMannequinHandSide, finger: StudioHandFingerName, value: number): boolean => {
+    (side: StudioMannequinHandSide, finger: StudioHandFingerName, value: number, linkedEdit?: symbol): boolean => {
       const current = partnerRef.current;
       if (!current) return false;
       const baseHands = resolvePartnerHands(current);
@@ -409,11 +469,10 @@ export function useStudioMannequinDuoPartner(
           [side]: { ...baseHands.fingerPose[side], ...patch },
         }),
       });
-      recordPartnerHandHistoryOncePerGesture();
-      commitPartner({ ...current, hands: nextHands, handPresetId: undefined }, true);
+      editPartnerPose(current.pose, undefined, nextHands, { linkedEdit, gesture: true });
       return true;
     },
-    [commitPartner, recordPartnerHandHistoryOncePerGesture],
+    [editPartnerPose],
   );
 
   const restorePartner = useCallback(
@@ -439,7 +498,7 @@ export function useStudioMannequinDuoPartner(
       if (!step) return;
       historyRef.current = step.history;
       setHistorySnapshot(step.history);
-      commitPartner(step.pose, true);
+      commitPartner(step.pose, true, step.meta?.gazeOnly);
     },
     [commitPartner],
   );
@@ -467,9 +526,12 @@ export function useStudioMannequinDuoPartner(
       placement,
       activeFigure,
       history,
+      nextLinkedEdit: (direction: "undo" | "redo") => nextLinkedPoseEdit(historyRef.current, direction),
       setActiveFigure,
       placeDuo,
+      matchGaze,
       applyPoseToPartner,
+      editPartner,
       applyHandPresetToPartner,
       setPartnerFingerCurl,
       resetPartnerHandHistoryGesture,
@@ -484,9 +546,11 @@ export function useStudioMannequinDuoPartner(
       activeFigure,
       applyHandPresetToPartner,
       applyPoseToPartner,
+      editPartner,
       attachScene,
       frameBoth,
       history,
+      matchGaze,
       partner,
       placeDuo,
       placement,

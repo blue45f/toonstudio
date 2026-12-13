@@ -680,7 +680,7 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
         bg3dInitialScene={bg3dInitialScene}
         bg3dOperation={bg3dOperation} bg3dSixPassLtUnavailableReason={bg3dSixPassLtUnavailableReason}
         bg3dTargetBundleId={bg3dTargetBundleId}
-        bg3dBatchRecoveryScope={bg3dBatchRecoveryScope}
+        bg3dBatchRecoveryScope={bg3dBatchRecoveryScope} studioAuthUserId={studioAuthUserId}
         validateRecoveryAccess={validateRecoveryAccess}
         bg3dOpen={bg3dOpen}
         bg3dMarketplaceModelId={bg3dMarketplaceModelId}

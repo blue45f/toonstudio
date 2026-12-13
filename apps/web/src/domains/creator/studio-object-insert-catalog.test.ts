@@ -1,3 +1,4 @@
+import { STUDIO_VRM_HAIR_CLIPS } from "./vrm/studio-vrm-hair-clips";
 import { statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -14,6 +15,7 @@ import {
   planStudioObjectInsertPlacement,
   STUDIO_OBJECT_INSERT_CATALOG_VERSION,
 } from "./studio-object-insert-catalog";
+import { isStudioVrmPropSelectable } from "./vrm/studio-vrm-prop-quality-policy";
 import { VRM_PROPS } from "./vrm/studio-vrm-props";
 
 describe("studio object insert catalog (Canva-style 3D elements)", () => {
@@ -44,8 +46,9 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
   it("lists primitives, props, and scene templates with unique ids", () => {
     const items = listStudioObjectInsertItems();
     expect(STUDIO_OBJECT_INSERT_CATALOG_VERSION).toBe("object-insert-catalog-v1");
+    const selectableProps = VRM_PROPS.filter(({ id }) => isStudioVrmPropSelectable(id));
     expect(items.length).toBeGreaterThan(
-      Object.keys(PRIMITIVE_DEFS).length + VRM_PROPS.length,
+      Object.keys(PRIMITIVE_DEFS).length + selectableProps.length,
     );
     const ids = items.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -57,7 +60,7 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
     );
 
     const props = items.filter((item) => item.kind === "vrm-prop");
-    expect(props).toHaveLength(VRM_PROPS.length);
+    expect(props.map((item) => item.sourceId)).toEqual(selectableProps.map((prop) => prop.id));
     expect(props.every((item) => item.openTarget === "vrm-poser")).toBe(true);
 
     const scenes = items.filter((item) => item.kind === "bg3d-scene-template");
@@ -154,6 +157,21 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
       expect(placement?.openTarget).toBe("vrm-poser");
       // 원본 ID는 저장된 문서용으로만 해석하고 새 삽입 목록에는 내지 않는다.
       expect(findStudioObjectInsertItem(`obj-prop-${baseId}`)).toBeNull();
+    }
+  });
+
+  it("신규 검색·가족별 목록에는 검수된 소품만 표시하고, 저장된 항목은 원래 ID로 복원한다", () => {
+    const entries = listStudioObjectInsertItems();
+    for (const prop of VRM_PROPS.filter(({ id }) => !isStudioVrmPropSelectable(id))) {
+      expect(findStudioObjectInsertItem(`obj-prop-${prop.id}`)?.sourceId).toBe(prop.id);
+      expect(entries.some((item) => item.sourceId === prop.id)).toBe(false);
+      expect(filterStudioObjectInsertItems({ query: prop.label }).some((item) => item.sourceId === prop.id)).toBe(false);
+    }
+    for (const clip of STUDIO_VRM_HAIR_CLIPS) {
+      const expected = expect.objectContaining({ id: `obj-prop-${clip.id}`, openTarget: "vrm-poser", aiGenerated: true,
+        assetUrl: clip.assetUrl, thumbnailUrl: clip.thumbnailUrl });
+      expect(filterStudioObjectInsertItems({ query: clip.label, family: "prop-head" })).toContainEqual(expected);
+      expect(filterStudioObjectInsertItems({ query: clip.labelEn, family: "prop-head" })).toContainEqual(expected);
     }
   });
 

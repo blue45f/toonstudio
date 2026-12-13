@@ -371,9 +371,9 @@ export function StudioVrmCharacterLibraryPanel({
                   key={`recent-${entry.id}`}
                   type="button"
                   aria-pressed={isActive}
-                  disabled={modelStatus === "loading" && isActive}
+                  disabled={isActive && (modelStatus === "loading" || modelStatus === "ready")}
                   className={cx(
-                    "min-h-9 rounded-full border px-2.5 text-xs font-semibold transition-colors",
+                    "min-h-11 min-w-11 rounded-full border px-2.5 text-xs font-semibold transition-colors",
                     isActive
                       ? "border-accent/55 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -427,7 +427,7 @@ export function StudioVrmCharacterLibraryPanel({
                 aria-label={`${displayName} 선택`}
                 aria-pressed={isActive}
                 className="grid min-h-[6.25rem] w-full grid-rows-[4.5rem_auto] gap-2 px-2.5 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-                disabled={modelStatus === "loading" && isActive}
+                disabled={isActive && (modelStatus === "loading" || modelStatus === "ready")}
                 onClick={() => onSelect(entry)}
               >
                 <span className="grid h-[4.5rem] place-items-center overflow-hidden rounded-lg border border-line/80 bg-panel">

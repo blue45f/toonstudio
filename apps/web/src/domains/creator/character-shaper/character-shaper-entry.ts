@@ -36,6 +36,8 @@ export function characterShaperEditorSearch(search: URLSearchParams, open: boole
 export function characterShaperCanvasLocation(search: URLSearchParams) {
   const next = new URLSearchParams(search);
   next.delete("guide");
+  next.delete("section");
+  next.delete("internalAudit");
   return { pathname: CHARACTER_SHAPER_LEGACY_STUDIO_PATH, search: characterShaperEditorSearch(next, false) };
 }
 

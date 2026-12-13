@@ -70,7 +70,7 @@ export function buildStudioVrmHairGeometryIdentity(
     wave: hair.wave,
     ahoge: hair.ahoge,
     tailHeight: hair.tailHeight,
-    // 색 확장은 정점 색에 구워지므로 바뀌면 다시 짓는다. 기본값이면 키가 없어 예전 정체성 그대로다.
+    // 카드와 캡처는 정점색까지 구별한다. 편집 화면은 형상이 같을 때 색 버퍼만 다시 칠한다.
     ...(hair.accentMode ? { accentMode: hair.accentMode, accentColor: hair.accentColor ?? null } : {}),
     ...(hair.gradientPosition !== undefined ? { gradientPosition: hair.gradientPosition } : {}),
     ...(hair.gradientSoftness !== undefined ? { gradientSoftness: hair.gradientSoftness } : {}),

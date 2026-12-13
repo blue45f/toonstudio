@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   CHARACTER_SHAPER_EDITOR_HISTORY_MARK,
+  characterShaperCanvasLocation,
   characterShaperEditorSearch,
   hasCharacterShaperEditorHistoryMark,
   isCharacterShaperEditorRequested,
@@ -23,8 +24,10 @@ export function useCharacterShaperEditorEntry() {
   const requested = isCharacterShaperEditorRequested(searchParams);
   // WebGL 확인은 편집기를 요청했을 때만 한 번 한다. 확인용 컨텍스트는 즉시 반납한다.
   const webgl = useMemo(() => (requested ? probeCharacterShaperWebGl() : null), [requested]);
+  const hash = /^#(?:quick-setup|how-to|features|faq|workflows|download)$/u.test(location.hash) ? "" : location.hash;
+  const canvas = { ...characterShaperCanvasLocation(searchParams), hash };
   const openLink = {
-    to: { search: characterShaperEditorSearch(searchParams, true) },
+    to: { search: characterShaperEditorSearch(searchParams, true), hash },
     state: { [CHARACTER_SHAPER_EDITOR_HISTORY_MARK]: true },
   } as const;
   const close = () => {
@@ -36,6 +39,7 @@ export function useCharacterShaperEditorEntry() {
     editorOpen: requested && webgl === "supported",
     webglBlocked: requested && webgl === "unsupported",
     openLink,
+    canvas,
     close,
   };
 }

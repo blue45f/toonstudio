@@ -1,8 +1,8 @@
-import { Group, Mesh, Vector3 } from "three";
+import { Group, Matrix4, Mesh, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { executeCharacterAuthoringTask } from "../runtime/character-authoring-worker-runtime";
-import { addCharacterGroomGroup } from "./character-groom-edit";
+import { addCharacterGroomGroup, addCharacterGroomGuide, editCharacterGroomGroup } from "./character-groom-edit";
 import { createEmptyCharacterGroomDocument } from "./character-groom-document";
 import { CharacterGroomThreeRuntime, type CharacterGroomTaskExecutor } from "./character-groom-three-runtime";
 
@@ -19,6 +19,101 @@ function onlyMesh(parent: Group): Mesh {
 }
 
 describe("CharacterGroomThreeRuntime", () => {
+  it("세 가닥 중 색 변경은 0개, 한 점 수정은 1개, 두 가닥 그룹의 프로필 수정은 2개만 Worker에서 계산한다", async () => {
+    const run = vi.fn(execute);
+    const head = new Group();
+    const runtime = new CharacterGroomThreeRuntime(head, () => undefined, run);
+    const groupId = "groom:group:1";
+    const source = addCharacterGroomGroup(addCharacterGroomGuide(groom(), groupId), "옆머리");
+    const requested = () => run.mock.calls.map(([task]) => task.kind === "build-groom-ribbon" ? task.guide.guideId : task.kind);
+    const first = await runtime.update(source, "topology:test");
+    expect(requested()).toEqual(["groom:guide:1", "groom:guide:2", "groom:guide:3"]);
+    const previous = onlyMesh(head);
+    const dispose = vi.spyOn(previous.geometry, "dispose");
+    const positions = [...previous.geometry.getAttribute("position").array];
+    const normals = [...previous.geometry.getAttribute("normal").array];
+    previous.geometry.getAttribute("position").setXYZ(0, 1, 1, 1);
+    run.mockClear();
+    expect(await runtime.update(source, "topology:test", "#115522")).toEqual(first);
+    expect(requested()).toEqual([]);
+    expect([...onlyMesh(head).geometry.getAttribute("position").array]).toEqual(positions);
+    expect([...onlyMesh(head).geometry.getAttribute("normal").array]).toEqual(normals);
+    expect(dispose).toHaveBeenCalledOnce();
+
+    const edited = editCharacterGroomGroup(source, groupId, (group) => ({
+      ...group, guides: group.guides.map((guide, index) => index !== 1 ? guide : {
+        ...guide, points: guide.points.map((point, row) => row === 2 ? { ...point, twist: 0.6 } : point),
+      }),
+    }));
+    await runtime.update(edited, "topology:test");
+    expect(requested()).toEqual(["groom:guide:2"]);
+    run.mockClear();
+    const styled = editCharacterGroomGroup(edited, groupId, (group) => ({ ...group, profile: { ...group.profile, wave: 0.35 } }));
+    await runtime.update(styled, "topology:test");
+    expect(requested()).toEqual(["groom:guide:1", "groom:guide:2"]);
+    run.mockClear();
+    const replaced = { ...styled, topologyRevision: "topology:other" };
+    await runtime.update(replaced, replaced.topologyRevision);
+    expect(run).toHaveBeenCalledTimes(3);
+    runtime.clear();
+    run.mockClear();
+    await runtime.update(replaced, replaced.topologyRevision);
+    expect(run).toHaveBeenCalledTimes(3);
+    runtime.dispose();
+  });
+
+  it("정규화 가이드의 원본 리본에 새 머리 축 변환을 한 번씩만 적용한다", async () => {
+    const source = editCharacterGroomGroup(groom(), "groom:group:1", (group) => ({
+      ...group, guides: group.guides.map((guide) => ({ ...guide, coordinateSpace: "anatomical-head" as const })),
+    }));
+    const run = vi.fn(execute);
+    const head = new Group();
+    const runtime = new CharacterGroomThreeRuntime(head, () => undefined, run);
+    const readX = async (x: number) => {
+      await runtime.update(source, "topology:test", "#665544", { anatomicalToRawHead: new Matrix4().makeTranslation(x, 0, 0) });
+      return onlyMesh(head).geometry.getAttribute("position").getX(0);
+    };
+    const originalX = await readX(0.2);
+    expect(await readX(0.45)).toBeCloseTo(originalX + 0.25);
+    expect(await readX(0.2)).toBeCloseTo(originalX);
+    expect(run).toHaveBeenCalledOnce();
+    runtime.dispose();
+  });
+
+  it("일부 리본을 만든 뒤 오류가 나면 직전 장면만 유지하고 실패한 변경은 모두 다시 계산한다", async () => {
+    const run = vi.fn(execute);
+    const head = new Group();
+    const runtime = new CharacterGroomThreeRuntime(head, () => undefined, run);
+    const source = addCharacterGroomGroup(groom(), "옆머리");
+    await runtime.update(source, "topology:test");
+    const before = onlyMesh(head);
+    const edited = { ...source, groups: source.groups.map(group => ({ ...group, profile: { ...group.profile, curl: 0.4 } })) };
+    run.mockImplementationOnce(execute).mockRejectedValueOnce(new Error("두 번째 가이드 실패"));
+    await expect(runtime.update(edited, "topology:test")).rejects.toThrow("두 번째 가이드 실패");
+    expect(onlyMesh(head)).toBe(before);
+    run.mockClear();
+    await runtime.update(source, "topology:test");
+    expect(run).not.toHaveBeenCalled();
+    await runtime.update(edited, "topology:test");
+    expect(run).toHaveBeenCalledTimes(2);
+    runtime.dispose();
+  });
+
+  it("보관 용량을 넘는 리본도 표시하되 다음 변경 때 다시 계산한다", async () => {
+    const run = vi.fn<CharacterGroomTaskExecutor>(async (task) => {
+      const mesh = executeCharacterAuthoringTask(task);
+      if (mesh.kind !== "mesh") throw new Error("메시가 필요합니다.");
+      const indices = new Uint32Array(3 * 175_000).buffer;
+      return { ...mesh, indices, triangleCount: 175_000, byteLength: mesh.byteLength - mesh.indices.byteLength + indices.byteLength };
+    });
+    const runtime = new CharacterGroomThreeRuntime(new Group(), () => undefined, run);
+    for (const color of ["#123456", "#654321"]) {
+      expect((await runtime.update(groom(), "topology:test", color)).guideCount).toBe(1);
+    }
+    expect(run).toHaveBeenCalledTimes(2);
+    runtime.dispose();
+  });
+
   it("Worker 결과로 실제 머리 자식 메시를 만들고 머리 이동을 따르며 파생 자원을 정리한다", async () => {
     const head = new Group();
     const invalidate = vi.fn();

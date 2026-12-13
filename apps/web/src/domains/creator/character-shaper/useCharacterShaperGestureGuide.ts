@@ -31,5 +31,5 @@ export function useCharacterShaperGestureGuide(autoOpen: boolean) {
     setDismissed(true);
     setRequested(false);
   }, []);
-  return { open, show, dismiss };
+  return { open, requested, show, dismiss };
 }

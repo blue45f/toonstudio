@@ -1,0 +1,204 @@
+/* 창이 넓어도 왼쪽 열은 208px다. 시트와 태블릿은 실제 라이브러리 폭에 맞춘다. */
+[data-character-library] {
+  container: character-library / inline-size;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+[data-character-library] .character-library__header { padding: 6px 9px 8px; }
+[data-character-library] .character-library__heading {
+  justify-content: flex-start;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+[data-character-library] .character-library__heading h3 { min-width: 0; }
+[data-character-library] .character-library__heading > span { color: var(--color-fg-2); }
+[data-character-library] .character-library__view,
+[data-character-library] .character-library__search button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  color: var(--color-fg-2);
+}
+[data-character-library] .character-library__view { margin-inline-start: auto; }
+[data-character-library] .character-library__view:hover,
+[data-character-library] .character-library__search button:hover { background: var(--color-raised); }
+[data-character-library] .character-library__collections {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 7px;
+}
+[data-character-library] .character-library__search { padding-inline: 9px 0; }
+[data-character-library] .character-library__search svg { flex: none; }
+[data-character-library] .character-library__search input[type="text"] {
+  padding-inline: 0 4px;
+  background: transparent;
+}
+
+/* 검색과 이름 입력을 구별한다. 입력칸은 긴 이름이 들어와도 옆 버튼을 밀지 않는다. */
+[data-character-library] .character-library__save {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  padding: 0 9px 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-fg-2);
+}
+[data-character-library] .character-library__save > span { grid-column: 1 / -1; }
+[data-character-library] .character-library__save input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  color: var(--color-fg);
+  background: var(--color-panel);
+}
+[data-character-library] .character-library__save button { color: var(--color-fg); font-weight: 650; }
+[data-character-library] .character-library__section-title {
+  margin: 0;
+  padding: 4px 9px 6px;
+  color: var(--color-fg-2);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* 화면 밖 버튼도 Tab으로 이동할 수 있게 실제 스크롤 영역에서만 자른다. */
+[data-character-library] .character-library__scroll {
+  min-width: 0;
+  scroll-padding-block: 4px;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+[data-character-library] .character-library__list {
+  --character-portrait-columns: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--character-portrait-columns), minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+[data-character-library] .character-library__list button {
+  min-width: 0;
+  height: 100%;
+  scroll-margin-block: 3px;
+}
+[data-character-library] .character-library__name strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 16px;
+}
+[data-character-library] .character-library__portrait img {
+  object-fit: contain;
+  object-position: center;
+  transform: none;
+}
+/* 번들 초상에만 얼굴 중심 크롭을 쓴다. 사용자 사진과 원고 미리보기의 구도는 유지한다. */
+[data-character-library] [data-character-portrait-source="sample"] img {
+  object-fit: cover;
+  object-position: center top;
+  transform: scale(1.2);
+  transform-origin: center top;
+}
+[data-character-library] .character-library__check {
+  top: 5px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  stroke-width: 3;
+}
+[data-character-library-view="list"] .character-library__list button[aria-pressed="true"] { padding-inline-end: 24px; }
+[data-character-library-view="grid"] .character-library__list { --character-portrait-columns: 2; row-gap: 5px; }
+[data-character-library-view="grid"] .character-library__list button {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 3px 4px;
+  text-align: center;
+}
+[data-character-library-view="grid"] .character-library__portrait {
+  width: min(100%, 80px);
+  height: 60px;
+}
+[data-character-library-view="grid"] .character-library__name { width: 100%; }
+[data-character-library-view="grid"] .character-library__name strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+[data-character-library] .character-library__footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+}
+[data-character-library] .character-library__footer button {
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 5px 1px;
+  line-height: 16px;
+}
+
+@container character-library (min-width: 292px) {
+  [data-character-library-view="grid"] .character-library__list { --character-portrait-columns: 3; }
+  [data-character-library] .character-library__footer button { flex-direction: row; min-height: 44px; }
+  [data-character-library] .character-library__save { grid-template-columns: 84px minmax(0, 1fr) 48px; }
+  [data-character-library] .character-library__save > span { grid-column: auto; }
+}
+@container character-library (min-width: 420px) {
+  [data-character-library-view="grid"] .character-library__list { --character-portrait-columns: 4; }
+  [data-character-library] .character-library__save { grid-template-columns: auto minmax(0, 1fr) 64px; }
+}
+@container character-library (min-width: 630px) {
+  [data-character-library-view="grid"] .character-library__list { --character-portrait-columns: 6; }
+}
+
+/* 시트에는 바깥 제목이 있다. 검색을 시작할 때만 입력칸에 한 줄을 내준다. */
+[data-character-library-scroll] .character-library__header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 46px;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+}
+[data-character-library-scroll] .character-library__heading,
+[data-character-library-scroll] .character-library__collections { margin: 0; }
+[data-character-library-scroll] .character-library__heading h3 { display: none; }
+[data-character-library-scroll] .character-library__save input,
+[data-character-library-scroll] .character-library__search input[type="text"] { font-size: 16px; }
+[data-character-library-scroll] .character-library__search:has(:focus, input:not(:placeholder-shown)) { grid-column: 1 / -1; }
+[data-character-library-scroll] .character-library__search:not(:focus-within):has(input:placeholder-shown) {
+  position: relative;
+  justify-content: center;
+  padding: 0;
+}
+[data-character-library-scroll] .character-library__search:not(:focus-within) input:placeholder-shown {
+  cursor: pointer;
+  padding: 0;
+}
+[data-character-library-scroll] .character-library__search:not(:focus-within) input:placeholder-shown::placeholder { color: transparent; }
+[data-character-library-scroll] .character-library__search:not(:focus-within):has(input:placeholder-shown) > svg {
+  position: absolute;
+  pointer-events: none;
+}
+@container character-library (max-width: 320px) {
+  [data-character-library-scroll] .character-library__heading > span { display: none; }
+}
+
+/* 낮은 데스크톱 창에서도 검색과 저장·가져오기를 한 스크롤로 끝까지 연다. */
+@media (max-height: 640px) {
+  [data-character-shaper-layout="desktop"] .character-library { overflow-y: auto; overscroll-behavior: contain; }
+  [data-character-shaper-layout="desktop"] .character-library__scroll { flex: none; overflow: visible; }
+}
+@media (forced-colors: active) {
+  [data-character-library] .character-library__check { background: Highlight; color: HighlightText; }
+}

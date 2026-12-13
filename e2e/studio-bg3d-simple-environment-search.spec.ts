@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 import { openStudioAllTools } from "../scripts/lib/studio-bg3d-ui-interactions";
 
+import { waitForStageAssistant } from "./helpers/studio-stage-journey";
+
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "ko-KR" });
 
 test("휴대폰 장면 도우미에서 소품 이름으로 배경을 찾아 원고 바닥에 놓는다", async ({ page }) => {
@@ -12,6 +14,7 @@ test("휴대폰 장면 도우미에서 소품 이름으로 배경을 찾아 원�
   await catalog.getByRole("searchbox").fill("bg3d");
   await catalog.locator('[data-studio-catalog-tool-id="bg3d"]').tap();
   const dialog = page.getByRole("dialog", { name: "장면 도우미", exact: true });
+  await waitForStageAssistant(dialog, target => target.tap());
   const search = dialog.getByRole("searchbox", { name: "배경 모델 검색" });
   await expect(search).toBeVisible({ timeout: 90_000 });
   const grid = dialog.getByTestId("scene-assistant-env-asset-grid");
@@ -34,6 +37,9 @@ test("휴대폰 장면 도우미에서 소품 이름으로 배경을 찾아 원�
   const size = await canvas.boundingBox();
   if (!size) throw new Error("3D 뷰포트 캔버스가 열리지 않았습니다.");
   await viewport.tap({ position: { x: Math.round(size.width * .5), y: Math.round(size.height * .58) } });
+  const confirm = dialog.getByRole("button", { name: "이 위치에 배치", exact: true });
+  await confirm.tap();
+  await expect(confirm).toBeHidden({ timeout: 60_000 });
   await expect(viewport).toHaveAttribute("data-studio-bg3d-viewport-selected-ids", /.+/u, { timeout: 60_000 });
   await expect(dialog.getByRole("button", { name: "세부 구도 적용 · 모종 작업대" })).toBeVisible();
 });

@@ -17,7 +17,8 @@ describe("studio VRM hair transition integration boundary", () => {
 
   it("commits transition state after layout and disposes replaced GPU resources", () => {
     expect(source).toContain("committedHairRef.current = { ...safeState.hair }");
-    expect(source).toContain("return () => disposeAvatarForgeObject(hairObject, hairMaterials)");
+    expect(source).toContain("disposeAvatarForgeObject(hairObject, hairMaterials)");
+    expect(source).toContain("useLayoutEffect(() => () => hairSurface?.release(), [hairSurface])");
     expect(source).toContain("return () => disposeAvatarForgeObject(faceObject)");
     expect(source).toContain("<primitive object={hairObject} />");
     expect(source).toContain("return acquireHiddenHair(detectReplaceableHairMeshes(vrm))");

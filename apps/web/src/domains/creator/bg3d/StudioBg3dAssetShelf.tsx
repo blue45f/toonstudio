@@ -164,6 +164,8 @@ export interface StudioBg3dAssetShelfProps {
   readonly activeStage?: Bg3dShelfStageId;
   readonly onSelectStage?: (stage: Bg3dShelfStageId) => void;
   readonly placedAssetIds?: readonly string[];
+  readonly pendingAssetId?: string | null;
+  readonly placementNotice?: string | null;
   readonly onInsertAsset?: (entry: AssetShelfEntry) => void;
   readonly onBakeToManuscriptCut?: () => void;
 }
@@ -172,18 +174,19 @@ export function StudioBg3dAssetShelf({
   onClose,
   activeStage: controlledStage,
   onSelectStage,
-  placedAssetIds,
+  placedAssetIds = [],
+  pendingAssetId,
+  placementNotice,
   onInsertAsset,
   onBakeToManuscriptCut,
 }: StudioBg3dAssetShelfProps) {
   useBilingualI18nRevision();
   const [internalStage, setInternalStage] = useState<Bg3dShelfStageId>("build");
   const [category, setCategory] = useState<AssetShelfCategoryId>("rooms");
-  const [localPlacedIds, setLocalPlacedIds] = useState<readonly string[]>([]);
-  const [shelfNotice, setShelfNotice] = useState<string | null>(null);
+  const shelfNotice = placementNotice ?? (!onInsertAsset
+    ? bi("이 장면에서는 소재를 배치할 수 없어요.", "Placement is unavailable for this scene.") : null);
 
   const activeStage = controlledStage ?? internalStage;
-  const effectivePlacedIds = placedAssetIds ?? localPlacedIds;
   const items = SHELF_ENTRIES.filter((entry) => entry.category === category);
 
   const handleStageSelect = (step: (typeof STAGE_FLOW_STEPS)[number]) => {
@@ -192,32 +195,11 @@ export function StudioBg3dAssetShelf({
     onSelectStage?.(step.id);
   };
 
-  const handleInsertEntry = (entry: AssetShelfEntry) => {
-    const label = bi(entry.titleKo, entry.titleEn);
-    if (!placedAssetIds) {
-      setLocalPlacedIds((prev) => (prev.includes(entry.id) ? prev : [...prev, entry.id]));
-    }
-    onInsertAsset?.(entry);
-    setShelfNotice(
-      bi(`“${label}” 항목을 현재 3D 장면에 배치했어요.`, `Placed "${label}" into the active 3D scene.`),
-    );
-  };
-
-  const handleBakeClick = () => {
-    if (onBakeToManuscriptCut) {
-      onBakeToManuscriptCut();
-      return;
-    }
-    setShelfNotice(
-      bi("현재 3D 뷰포트를 2D 컷 레이어로 굽기 준비를 마쳤어요.", "Prepared current 3D viewport to bake into the 2D cut."),
-    );
-  };
-
   return (
     <section
       aria-label={bi("3D 소재 쉘프", "3D Asset Shelf")}
       data-testid="studio-bg3d-asset-shelf"
-      className="shrink-0 border-t border-line bg-panel px-3.5 py-3"
+      className="max-h-[min(50dvh,32rem)] shrink-0 overflow-y-auto overscroll-contain border-t border-line bg-panel px-3.5 py-3 [word-break:keep-all]"
     >
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
         <div
@@ -252,7 +234,8 @@ export function StudioBg3dAssetShelf({
           <button
             type="button"
             data-testid="studio-bg3d-bake-to-panel-cta"
-            onClick={handleBakeClick}
+            onClick={onBakeToManuscriptCut}
+            disabled={!onBakeToManuscriptCut || Boolean(pendingAssetId)}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2 [word-break:keep-all]"
           >
             <PenTool size={14} aria-hidden="true" />
@@ -302,16 +285,19 @@ export function StudioBg3dAssetShelf({
 
       <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((entry) => {
-          const placed = effectivePlacedIds.includes(entry.id);
+          const pending = entry.id === pendingAssetId;
+          const placed = placedAssetIds.includes(entry.id);
           return (
             <button
               key={entry.id}
               type="button"
               data-testid={`studio-bg3d-shelf-item-${entry.id}`}
               aria-pressed={placed}
-              onClick={() => handleInsertEntry(entry)}
+              aria-busy={pending}
+              disabled={!onInsertAsset || Boolean(pendingAssetId)}
+              onClick={() => onInsertAsset?.(entry)}
               className={cn(
-                "group flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition-colors [word-break:keep-all]",
+                "group flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed aria-busy:border-accent [word-break:keep-all]",
                 placed
                   ? "border-accent bg-accent-soft/45 shadow-[inset_2px_0_0_var(--color-accent)]"
                   : "border-line bg-card hover:border-accent/55 hover:bg-raised",
@@ -329,8 +315,8 @@ export function StudioBg3dAssetShelf({
                 </span>
               </span>
               <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
-                {placed ? <Check size={12} aria-hidden="true" /> : null}
-                {placed ? bi("배치됨", "Placed") : bi("씬에 배치", "Place")}
+                {!pending && placed ? <Check size={12} aria-hidden="true" /> : null}
+                {pending ? bi("배치 중", "Placing") : placed ? bi("배치됨", "Placed") : bi("씬에 배치", "Place")}
               </span>
             </button>
           );

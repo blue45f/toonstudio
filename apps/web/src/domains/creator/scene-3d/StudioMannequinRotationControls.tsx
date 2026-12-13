@@ -23,7 +23,7 @@ export function StudioMannequinRotationControls({ disabled, onRotate }: {
     onRotate(event);
   }
   return (
-    <div role="group" aria-label="선택 관절 회전" className="absolute bottom-3 left-3 z-10 flex gap-1 rounded-lg bg-panel/95 p-1 shadow">
+    <div role="group" aria-label="선택 관절 회전" className="absolute bottom-3 left-3 z-10 grid grid-cols-2 gap-1 rounded-lg bg-panel/95 p-1 shadow lg:grid-cols-4">
       {DIRECTIONS.map(([key, label, symbol]) => (
         <button key={key} type="button" disabled={disabled} aria-label={`선택 관절 ${label} 회전`}
           title="방향키: 회전 · Shift: 미세 회전 · Alt+좌우: 비틀기"

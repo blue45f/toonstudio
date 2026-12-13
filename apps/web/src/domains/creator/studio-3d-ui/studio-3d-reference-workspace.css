@@ -82,7 +82,7 @@
 [data-studio-3d-reference] [data-character-shaper-main][data-character-reference-layout] { grid-template-columns: 208px minmax(0, 1fr) 352px; }
 [data-character-reference-stage-column] { background: var(--color-canvas); }
 [data-character-reference-controls] { border-left: 1px solid var(--color-line); background: var(--color-panel); }
-/* 선반은 자체 스크롤을 두지 않고 오른쪽 열의 한 스크롤 흐름에 들어간다. */
+/* 현재 탭에서 한 영역만 스크롤한다. */
 [data-character-reference-shelf] [data-character-shaper-shelf] { height: auto; }
 [data-character-reference-shelf] [data-character-shaper-shelf] > div:nth-child(2) { flex: none; overflow: visible; }
 [data-character-reference-scroll] { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
@@ -98,9 +98,6 @@
 [data-character-reference-shelf] [data-character-shaper-grid] { gap: 8px; padding: 10px 12px; }
 [data-character-reference-shelf] [data-character-favorite] { margin-top: 3px; border-color: transparent; background: transparent; }
 [data-character-reference-controls] [data-character-shaper-inspector-body] > header { padding: 10px 12px; }
-/* 선반 머리글이 이미 부위 이름을 보여 주므로 정밀 조절 머리글의 같은 제목은 화면에서만 숨긴다(스크린리더 이름은 유지). */
-[data-character-reference-controls] [data-character-shaper-inspector-body] > header > div:first-child:not(:has(button)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-[data-character-reference-controls] [data-character-shaper-inspector-body] > header > div:first-child:not(:has(button)) + * { margin-top: 0; }
 [data-character-reference-controls] [data-character-shaper-inspector-body] > header > div > span > svg { width: 44px; height: 54px; }
 [data-character-reference-controls] [data-character-inspector-section] { margin-top: 12px; }
 [data-character-reference-controls] input[type="range"] { accent-color: var(--color-accent); }
@@ -122,12 +119,22 @@
 .character-library__collections { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-bottom: 10px; }
 .character-library__collections button { border-radius: 7px; color: var(--color-fg-3); font-size: 12px; font-weight: 650; }
 .character-library__collections button[aria-pressed="true"] { background: var(--color-raised); color: var(--color-fg); }
-.character-library__search { display: flex; align-items: center; gap: 6px; min-height: 38px; padding-inline: 9px; border: 1px solid var(--color-line); border-radius: 8px; color: var(--color-fg-3); }
-.character-library__search input { width: 100%; min-width: 0; height: 36px; border: 0; border-radius: 3px; background: transparent; color: var(--color-fg); font-size: 12px; }
+.character-library__search { display: flex; align-items: center; gap: 6px; min-height: 46px; padding-inline: 9px; border: 1px solid var(--color-line); border-radius: 8px; color: var(--color-fg-3); }
+.character-library__search input { width: 100%; min-width: 0; height: 44px; border: 0; border-radius: 3px; background: transparent; color: var(--color-fg); font-size: 12px; }
 .character-library__search input::placeholder { color: var(--color-fg-3); }
 .character-library__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.character-library__scroll [data-studio-scroll-clipped="true"],
-[data-studio-mannequin-aside-scroll="true"] [data-studio-scroll-clipped="true"] { visibility: hidden; pointer-events: none; }
+.character-library__scroll [data-studio-scroll-clipped="true"] { visibility: hidden; pointer-events: none; }
+/* 작은 시트와 태블릿 열에서는 바깥 스크롤 한 곳에 검색·목록·가져오기를 모두 둔다. */
+[data-character-shaper-layout]:not([data-character-shaper-layout="desktop"]) .character-library {
+  height: auto;
+  overflow: visible;
+}
+[data-character-shaper-layout]:not([data-character-shaper-layout="desktop"]) .character-library__scroll {
+  flex: none;
+  overflow: visible;
+}
+[data-studio-mannequin-aside-scroll="true"] { scroll-padding-block: 10px; }
+[data-studio-mannequin-aside-scroll="true"] :is(button, input, summary, select) { scroll-margin-block: 4px; }
 .character-library__list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 2px 11px 14px; list-style: none; }
 .character-library__list button { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 76px; padding: 6px; border: 1px solid transparent; border-radius: 9px; background: var(--color-card); text-align: left; transition: border-color 150ms, background-color 150ms; }
 .character-library__list button:hover:not(:disabled) { border-color: var(--color-line-strong); background: var(--color-raised); }
@@ -203,6 +210,7 @@
 [data-studio-3d-reference][data-character-shaper-layout="mobile"] [data-character-sheet-panel] { display: flex; flex-direction: column; }
 [data-studio-3d-reference][data-character-shaper-layout="mobile"] [data-character-sheet-panel] > [data-character-shaper-shelf] { height: auto; flex: 1; }
 [data-studio-3d-reference][data-character-shaper-layout="mobile"] [data-character-shaper-camera-bar] { background: var(--color-canvas); border-bottom-color: var(--color-line); }
+[data-character-shaper-layout="mobile"] [data-character-camera-gaze] [role="group"] button { padding-inline: 2px; word-break: keep-all; }
 [data-studio-3d-reference][data-character-shaper-layout="mobile"] [data-character-shaper-dock="compact"] { background: var(--color-canvas); padding-top: 7px; }
 /* 짧은 세로 화면에서는 안내와 보기 도구가 같은 행을 번갈아 사용해 모델의 발까지 보인다. */
 @media (orientation: portrait) and (max-height: 719px) {
@@ -234,6 +242,90 @@
   [data-character-shaper-layout="mobile"] [data-character-shaper-viewport] [data-character-hud-tools][data-compact-tools-open="true"] {
     min-width: 0; flex: 1; flex-wrap: nowrap; justify-content: flex-start;
     overflow-x: auto; overscroll-behavior-x: contain; padding: 0; border: 0;
+  }
+}
+/* 짧은 기기에서 경고 띠나 하단 패널이 무대 높이를 줄이면, 처음 뜨는 안내만 생략한다.
+   직접 연 도움말은 무대 안에서 스크롤하고 보기 도구를 닫으면 모델을 다시 전부 볼 수 있다. */
+@media (orientation: portrait) and (max-height: 719px) {
+  [data-studio-3d-reference][data-character-shaper-layout="mobile"]:not([data-character-shaper-paint]) [data-character-shaper-viewport="true"] {
+    container: character-viewport / size;
+    min-height: 0;
+  }
+  [data-studio-3d-reference][data-character-shaper-layout="mobile"] [data-character-shaper-camera-bar="true"] {
+    padding-block: 1px;
+  }
+  @container character-viewport (max-height: 120px) {
+    [data-character-shaper-layout="mobile"] .character-gesture-guide:not([data-brief]) {
+      padding: 1px 4px;
+      gap: 4px;
+    }
+    [data-character-shaper-layout="mobile"] .character-gesture-guide__title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    [data-character-shaper-layout="mobile"] .character-gesture-guide__chips .character-gesture-guide__chip {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+    }
+  }
+  @container character-viewport (max-height: 175px) {
+    [data-character-shaper-layout="mobile"] .character-gesture-guide[data-brief] { display: none; }
+    [data-character-shaper-layout="mobile"] .character-gesture-guide:not([data-brief]) {
+      position: absolute;
+      grid-area: auto;
+      inset: 0;
+      min-height: 0;
+      align-items: safe center;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    [data-character-shaper-layout="mobile"] .character-gesture-guide__chips {
+      display: grid;
+      gap: 2px;
+    }
+    [data-character-shaper-layout="mobile"] .character-gesture-guide__chip {
+      padding: 0;
+      border: 0;
+      gap: 3px;
+      line-height: 15px;
+      background: transparent;
+    }
+    [data-character-shaper-layout="mobile"] .character-gesture-guide__confirm { padding-inline: 8px; }
+    [data-character-shaper-layout="mobile"] [data-character-shaper-viewport] > [data-character-shaper-hud="true"] {
+      position: absolute;
+      grid-area: 1 / 1 / -1 / -1;
+      inset: auto 4px 4px auto;
+      max-width: calc(100% - 8px);
+      background: transparent;
+      border: 0;
+    }
+    [data-character-shaper-layout="mobile"] [data-character-shaper-viewport] > [data-character-shaper-hud] > [data-character-shaper-hud-controls="true"] {
+      min-height: 44px;
+      padding: 0;
+      gap: 4px;
+    }
+    [data-character-shaper-layout="mobile"] [data-character-shaper-viewport]:has(> [data-character-gesture-guide][data-brief]) [data-character-shaper-hud-controls] {
+      visibility: visible;
+    }
+    [data-character-shaper-hud-controls] [data-character-hud-tools][data-compact-tools-open="true"] {
+      background: var(--color-panel);
+    }
+  }
+}
+/* 얼굴 확대 시 보기 도구가 눈과 머리카락을 가리지 않도록 양옆 여백만 쓴다. */
+@media (orientation: portrait) and (max-width: 479px) {
+  [data-character-shaper-layout="mobile"] [data-character-hud-tools-toggle] > span { display: none; }
+  [data-character-shaper-layout="mobile"] [data-character-shaper-hud-controls] [data-character-hud-tools-toggle] {
+    background: var(--color-panel);
+    backdrop-filter: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 479px) and (min-height: 720px) {
+  [data-character-shaper-layout="mobile"] [data-character-shaper-hud-controls][data-compact-tools-open="false"] [data-character-hud-compact-bar] {
+    flex-direction: column;
   }
 }
 /* 긴 세로 화면에서는 가장자리 보기 도구가 접혀 있으면 시트 높이에 관계없이 모델 공간을 확보한다. */
@@ -461,6 +553,19 @@
   white-space: normal;
   word-break: keep-all;
 }
+/* 첫 안내는 두 줄로 줄이고, 도움말로 다시 열면 모든 동작과 결과를 보여 준다. */
+.character-gesture-guide[data-brief] .character-gesture-guide__chips {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+.character-gesture-guide[data-brief] .character-gesture-guide__chip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 2px 0;
+  background: none;
+  border: none;
+}
+.character-gesture-guide[data-brief] .character-gesture-guide__confirm { padding: 0 8px; }
 .character-gesture-guide__icon {
   display: inline-grid;
   flex-shrink: 0;

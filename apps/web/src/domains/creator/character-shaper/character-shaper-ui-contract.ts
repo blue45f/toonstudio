@@ -1,3 +1,4 @@
+import type { CharacterShaperDuoSceneState } from "./character-shaper-duo-scene";
 import type { CharacterEyeHighlightLookV3 } from "../contracts/character-document-v3/character-eye-highlight";
 import type { CharacterGarmentLookV3 } from "../contracts/character-document-v3/character-garment-look";
 import type { CharacterSurfaceInkDocument } from "../contracts/character-document-v3/character-surface-ink";
@@ -17,12 +18,15 @@ import type {
   CharacterCapabilityProfile,
   CharacterHandSide,
   CharacterHostSnapshot,
+  CharacterPresetModifiers,
   CharacterRecipe,
   CharacterSlotAvailability,
   CharacterSlotCatalog,
   CharacterSlotEntry,
   CharacterSlotKind,
 } from "./character-shaper-contract";
+import type { PropInstance } from "../vrm/studio-vrm-props";
+import type { CharacterAccessoryEdit } from "./character-accessory-settings";
 import type { CharacterOutputFraming } from "./character-shaper-framing";
 import type { CharacterProjectFileControl } from "./use-character-project-file";
 import type { CharacterDocumentV2 } from "../character-platform/document/character-document-v2";
@@ -39,7 +43,14 @@ export interface CharacterShaperHistoryState {
   readonly canRedo: boolean;
   /** Labels of the last few committed steps, newest first (for the summary bar tooltip). */
   readonly recentLabels: readonly string[];
+  /** 다음에 다시 실행할 명령 이름. 문서 미리보기 중에는 숨긴다. */
+  readonly redoLabel?: string | null;
   readonly length: number;
+}
+
+export interface CharacterSlotCommitOptions extends CharacterPresetModifiers {
+  /** 포즈와 같은 단계에서 되돌릴 작업실 시선. 원고에는 따로 기록하지 않는다. */
+  readonly gazeEdit?: CharacterAuthoringSessionEdit;
 }
 
 export interface CharacterShaperCommitResult {
@@ -71,7 +82,25 @@ export interface CharacterPresetCommitOptions {
   readonly ink?: CharacterPresetCommitInk;
 }
 
-export interface CharacterShaperPrecisionGesture<T = CharacterApplyStep> {
+export interface CharacterExpressionWeightEdit {
+  readonly kind: "expression-weight";
+  readonly name: string;
+  readonly value: number;
+}
+
+export type CharacterExpressionEdit = CharacterExpressionWeightEdit | {
+  readonly kind: "expression-patch";
+  readonly weights: Readonly<Record<string, number>>;
+};
+
+export type CharacterPoseEdit = number | "a-pose" | "t-pose" | "reset"
+  | "mirror-arms" | "mirror-legs" | "mirror-all" | { readonly degrees: number };
+
+export type CharacterShaperPrecisionStep = CharacterApplyStep | CharacterExpressionWeightEdit
+  | { readonly kind: "pose-intensity"; readonly percent: number }
+  | { readonly kind: "pose-turn"; readonly degrees: number };
+
+export interface CharacterShaperPrecisionGesture<T = CharacterShaperPrecisionStep> {
   readonly id: string;
   valid(): boolean;
   preview(step: T): boolean;
@@ -80,6 +109,13 @@ export interface CharacterShaperPrecisionGesture<T = CharacterApplyStep> {
 }
 
 export interface CharacterShaperBinding {
+  readonly poseEditor?: {
+    readonly percent: number;
+    readonly available: boolean;
+    readonly canTurn: boolean;
+    readonly pinned: boolean;
+    commit(value: CharacterPoseEdit, label: string): void;
+  };
   readonly precisionEditor?: {
     readonly owner: object;
     readonly canContinue: boolean;
@@ -91,6 +127,8 @@ export interface CharacterShaperBinding {
   readonly recipe: CharacterRecipe;
   /** Session baseline captured when the dialog opened (used by hold-to-compare and reset). */
   readonly baselineRecipe: CharacterRecipe;
+  /** 같은 헤어 카드를 쓰더라도 길이·볼륨·부분 염색 등 확정된 정밀 설정이 달라질 수 있다. */
+  readonly hairSettingsChanged?: boolean;
   readonly history: CharacterShaperHistoryState;
   /** Non-null while the host cannot accept mutations; the UI shows this instead of failing silently. */
   readonly busyReason: string | null;
@@ -106,13 +144,13 @@ export interface CharacterShaperBinding {
   evaluate(entry: CharacterSlotEntry): CharacterSlotAvailability;
   /** Build the plan without executing it (used for tooltips / inspector explanations). */
   plan(entry: CharacterSlotEntry): CharacterApplyPlan;
-  commit(entry: CharacterSlotEntry): CharacterShaperCommitResult;
+  commit(entry: CharacterSlotEntry, options?: CharacterSlotCommitOptions): CharacterShaperCommitResult;
   /** Apply one candidate without taking history, autosave, or document authority. */
   preview?(entry: CharacterSlotEntry): CharacterShaperCommitResult;
   /** Restore the exact host snapshot captured before the current preview. */
   cancelPreview?(): void;
   /** Promote the matching preview to one committed history transaction. */
-  commitPreview?(entry: CharacterSlotEntry): CharacterShaperCommitResult;
+  commitPreview?(entry: CharacterSlotEntry, options?: CharacterSlotCommitOptions): CharacterShaperCommitResult;
   /**
    * Apply a complete supported preset atomically; an unsupported field rejects the whole edit.
    * `options.ink` 가 있으면 펜선 변경도 같은 기록 단계로 적용한다(G12).
@@ -122,6 +160,8 @@ export interface CharacterShaperBinding {
   commitEntries?(entries: readonly CharacterSlotEntry[], label: string): CharacterShaperBatchCommitResult;
   /** Clear a slot back to "없음 / 원본" where the slot supports it. */
   clear(slot: CharacterSlotKind): CharacterShaperCommitResult | null;
+  /** 착용한 소품 하나의 변경을 문서 이력 한 단계로 기록한다. */
+  commitAccessory?(item: PropInstance, edit: CharacterAccessoryEdit, label: string): { readonly ok: boolean; readonly reason: string | null };
   /** Remove one entry from a multi slot (accessory). */
   remove(slot: CharacterSlotKind, entryId: string): CharacterShaperCommitResult | null;
   setHandSide(side: CharacterHandSide): void;
@@ -141,6 +181,8 @@ export interface CharacterShaperBinding {
   commitFaceParams(face: Partial<CharacterHostSnapshot["forgeFace"]>, label: string): void;
   commitSemanticMorphs(morphs: CharacterHostSnapshot["semanticMorphs"], label: string): void;
   commitHairParams(hair: Record<string, unknown>, label: string): void;
+  /** 바뀐 채널을 한 번에 적용한다. null이면 표정 전체를 초기화한다. */
+  commitExpression?(edit: CharacterExpressionEdit | null, label: string): void;
   commitColor(target: keyof CharacterRecipe["colors"], color: string | null): void;
   /** G09: 의상 부위별 색 · 무늬를 저작 문서 한 단계로 확정한다(문서 권한 모드). 없으면 편집기가 호스트를 바로 바꾼다. */
   commitGarmentLook?(garments: CharacterGarmentLookV3 | undefined, label: string): { readonly ok: boolean; readonly reason: string | null };
@@ -203,10 +245,21 @@ export interface CharacterShaperUiState {
  */
 export type CharacterShaperOutputTarget = "canvas" | "file";
 
+/** 편집 중인 원고가 선택한 모델과 장면을 함께 저장할 수 있을 때만 배치 기능을 연결한다. */
+type CharacterOutputHost = StudioVrmPoserHost & {
+  readonly castSetup?: {
+    readonly owner?: object;
+    readonly state: CharacterShaperDuoSceneState;
+    readonly update: (state: CharacterShaperDuoSceneState) => void;
+  };
+  readonly stageDestinations?: readonly { readonly id: string; readonly label: string }[];
+  readonly handlePlaceInBackground?: (destination?: string) => boolean | void | Promise<boolean | void>;
+};
+
 export interface StudioCharacterShaperDialogProps {
   readonly assets?: import("./CharacterAssetLibraryControls").CharacterAssetLibraryActions;
   readonly onInsertLtLayers?: StudioLtInsertLayers;
-  readonly h: StudioVrmPoserHost;
+  readonly h: CharacterOutputHost;
   readonly binding: CharacterShaperBinding;
   /** Render the legacy builder instead (고급 편집). The shell owns the toggle button. */
   readonly onOpenAdvanced?: () => void;
@@ -234,6 +287,8 @@ export interface CharacterShaperSlotRailProps {
 
 export interface CharacterShaperShelfProps {
   readonly compact?: boolean;
+  /** 세로 휴대전화에서는 프리셋과 함께 의상 표시 선택을 바로 제공한다. */
+  readonly phone?: boolean;
   /** Visual grid columns; keyboard up/down moves by the same count. Defaults to 2. */
   readonly columns?: 2 | 3;
   readonly binding: CharacterShaperBinding;
@@ -243,17 +298,20 @@ export interface CharacterShaperShelfProps {
   readonly onQueryChange: (query: string) => void;
   readonly onTagChange: (tag: string | null) => void;
   readonly onHoverEntry: (entryId: string | null) => void;
-  readonly onCommitEntry: (entry: CharacterSlotEntry) => void;
+  readonly onCommitEntry: CharacterSlotCardProps["onCommit"];
 }
 
 export interface CharacterSlotCardProps {
+  /** 표시용 문구만 언어에 맞춰 바꾸고 선택·저장에는 원본 항목을 전달한다. */
+  readonly display?: Pick<CharacterSlotEntry, "label" | "hint">;
+  readonly handSide?: CharacterHandSide;
   readonly compact?: boolean;
   readonly entry: CharacterSlotEntry;
   readonly availability: CharacterSlotAvailability;
   readonly selected: boolean;
   readonly previewed?: boolean;
   readonly tabIndex: 0 | -1;
-  readonly onCommit: (entry: CharacterSlotEntry) => void;
+  readonly onCommit: (entry: CharacterSlotEntry, modifiers?: CharacterPresetModifiers) => void;
   readonly onHover: (entryId: string | null) => void;
   readonly onFocus: (entryId: string) => void;
   readonly onPreviewStart?: (entry: CharacterSlotEntry) => void;
@@ -262,7 +320,8 @@ export interface CharacterSlotCardProps {
 }
 
 export interface CharacterShaperInspectorProps {
-  readonly h: StudioVrmPoserHost;
+  readonly onOpenCast?: (trigger: HTMLButtonElement) => void;
+  readonly h: CharacterOutputHost;
   readonly binding: CharacterShaperBinding;
   readonly slot: CharacterSlotKind;
   readonly hoveredEntryId: string | null;
@@ -279,7 +338,7 @@ export interface CharacterShaperReferenceDrawerProps {
 
 export interface CharacterShaperOutputDockProps {
   readonly collapsedSettings?: boolean;
-  readonly h: StudioVrmPoserHost;
+  readonly h: CharacterOutputHost;
   readonly binding: CharacterShaperBinding;
   readonly drawer: CharacterShaperDrawerMode;
   readonly onOpenDrawer: (mode: Exclude<CharacterShaperDrawerMode, null>) => void;

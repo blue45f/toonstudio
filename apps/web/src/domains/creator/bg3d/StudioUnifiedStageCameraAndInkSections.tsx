@@ -13,14 +13,8 @@ import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 
 import { StudioShotReverseCameraDropper } from "./StudioShotReverseCameraDropper";
 
-import {
-  computeStageCameraMatrixTransform,
-  type StageCameraAngleId,
-  type StageCameraLensCategoryId,
-  type StageCameraOrbitDirId,
-  type StageCameraShotSizeId,
-} from "./studio-bg3d-camera-matrix";
-import { StudioUnifiedStageCameraMatrixPanel } from "./StudioUnifiedStageCameraMatrixPanel";
+import type { StageDialoguePair } from "./useStageDialoguePair";
+import { StudioUnifiedStageFramingPanel } from "./StudioUnifiedStageCameraMatrixPanel";
 import { STUDIO_BG3D_COMPOSITION_LENSES } from "./studio-bg3d-lens-composition";
 import {
   STUDIO_BG3D_WEBTOON_ATMOSPHERE_PRESETS,
@@ -34,9 +28,7 @@ import {
 import {
   STUDIO_STAGE_COMIC_EMOTION_SYMBOLS,
   STUDIO_STAGE_COMIC_PANEL_BEATS,
-  buildCharacterGazeJointOverrides,
   projectComicOverlayAnchorsToNormalizedCut,
-  solveCharacterGazeTrackingAngles,
   type ComicEmotionSymbolId,
   type ComicPanelBeatPreset,
 } from "./studio-stage-comic-cut-director";
@@ -45,12 +37,10 @@ import {
   verticalFovDegToFocalLengthMm,
 } from "./studio-stage-focal-ink-coupling";
 import {
-  STUDIO_STAGE_ACTING_POSE_PRESETS,
-  STUDIO_STAGE_EXPRESSION_PRESETS,
-  buildStageExpressionMorphWeights,
-  buildStagePoseJointOverrides,
-} from "./studio-stage-pose-presets";
-import { QUICK_CAMERA_ANGLES, type StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
+  applyStageFaceWeights, editableStageCharacter, resolveStageFaceSupport,
+} from "./studio-stage-character-controls";
+import { applyStageCharacterGaze, stageGazeActors, stageGazeBlocked } from "./studio-stage-character-gaze";
+import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 import type { Bg3dWallCutawayConfig } from "./studio-bg3d-wall-cutaway-runtime";
 
@@ -61,7 +51,7 @@ import { suggestScrollBalloonOrder } from "./studio-stage-continuity";
 type StageCastModels = NonNullable<StudioUnifiedStageHostLike["customModels"]>;
 
 interface StageCameraSectionProps {
-  readonly sceneCastModels: StageCastModels;
+  readonly dialoguePair: StageDialoguePair;
   readonly h: StudioUnifiedStageHostLike;
   readonly busy: boolean;
   readonly currentFov: number;
@@ -75,7 +65,7 @@ interface StageCameraSectionProps {
 /** 통합 3D 스테이지 3단계: 카메라·35mm 단렌즈·만화 컷 구도 감독·분위기 조명 섹션. */
 export function StudioUnifiedStageShotSection({
   h,
-  sceneCastModels,
+  dialoguePair,
   busy,
   currentFov,
   twoPointActive,
@@ -86,63 +76,10 @@ export function StudioUnifiedStageShotSection({
 }: StageCameraSectionProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
   const [activeBeatId, setActiveBeatId] = useState<string | null>(null);
-  const [matrixShot, setMatrixShot] = useState<StageCameraShotSizeId>("bust");
-  const [matrixAngle, setMatrixAngle] = useState<StageCameraAngleId>("eye-level");
-  const [matrixOrbit, setMatrixOrbit] = useState<StageCameraOrbitDirId>("front-left");
-  const [matrixLens, setMatrixLens] = useState<StageCameraLensCategoryId>("standard");
-
+  const [gazeFailure, setGazeFailure] = useState<string | null>(null);
   useEffect(() => {
     getSharedShaderPipelinePrewarmer().scheduleIdlePrewarm();
   }, []);
-
-  const applyCameraMatrix = (patch: Partial<{
-    readonly shotId: StageCameraShotSizeId;
-    readonly angleId: StageCameraAngleId;
-    readonly orbitId: StageCameraOrbitDirId;
-    readonly lensId: StageCameraLensCategoryId;
-  }>) => {
-    const nextShot = patch.shotId ?? matrixShot;
-    const nextAngle = patch.angleId ?? matrixAngle;
-    const nextOrbit = patch.orbitId ?? matrixOrbit;
-    const nextLens = patch.lensId ?? matrixLens;
-    setMatrixShot(nextShot);
-    setMatrixAngle(nextAngle);
-    setMatrixOrbit(nextOrbit);
-    setMatrixLens(nextLens);
-
-    const subject = h.selectedCustomModel;
-    const subjectCenter: readonly [number, number, number] | undefined = subject?.position
-      ? [subject.position[0] ?? 0, subject.position[1] ?? 0, subject.position[2] ?? 0]
-      : undefined;
-    const subjectHeight = (subject?.scale?.[1] ?? 1) * 1.7;
-    const camTransform = computeStageCameraMatrixTransform({
-      shotId: nextShot,
-      angleId: nextAngle,
-      orbitId: nextOrbit,
-      lensId: nextLens,
-      subjectCenter,
-      subjectHeightMeters: subjectHeight,
-    });
-    const baseCamera = (h.sceneBaseDocument?.camera as Record<string, unknown> | undefined) ?? {};
-    const nextView = {
-      ...baseCamera,
-      position: [...camTransform.position] as [number, number, number],
-      target: [...camTransform.target] as [number, number, number],
-      fovDegrees: camTransform.fovDegrees,
-    };
-    const viewportApi = (
-      h.viewportApiRef as { readonly current?: { readonly applyView?: (view: unknown) => boolean } | null } | undefined
-    )?.current;
-    viewportApi?.applyView?.(nextView);
-    const commitCamera = h.commitCameraViewCommand as ((view: unknown, label?: string) => void) | undefined;
-    commitCamera?.(nextView, "4축 카메라 구도");
-    h.updateCameraLens?.((prev) => ({
-      ...prev,
-      position: [...camTransform.position],
-      target: [...camTransform.target],
-      fovDegrees: camTransform.fovDegrees,
-    }));
-  };
 
   const foreshorteningPlan = useMemo(
     () => computeForeshorteningCameraPlan(currentFov),
@@ -153,80 +90,45 @@ export function StudioUnifiedStageShotSection({
     [currentFov],
   );
 
-  const dialogueActors = [
-    ...sceneCastModels.map((model) => ({ id: `model:${model.id}`, position: model.position, height: (model.scale?.[1] ?? 1) * 1.7 })),
-    ...(h.sharedCharacters ?? []).map((actor) => ({ id: `shared:${actor.elementId}`, position: actor.stageTransform?.position, height: 1.7 })),
-  ].filter((actor) => actor.position !== undefined)
-    .sort((a, b) => a.id.localeCompare(b.id));
-  const [actorA, actorB] = dialogueActors;
+  const subjects = dialoguePair.cast;
+  const [actorA, actorB] = subjects.pair;
   const cameraPosition = h.sceneBaseDocument?.camera?.position;
 
-  const applyGazeToSelectedActor = (mode: "camera" | "partner") => {
-    const selected = h.selectedCustomModel;
-    const joints = h.selectedModelJoints ?? [];
-    if (!selected || joints.length === 0 || typeof h.updateCustomModelPose !== "function") return;
-
-    const actorPos = selected.position ?? [0, 0, 0];
-    const actorYaw = selected.rotation?.[1] ?? 0;
-    const allModels = h.customModels ?? [];
-    const partner = allModels.find((m) => m.id !== selected.id);
-    const camPos = (h.sceneBaseDocument?.camera as { readonly position?: readonly [number, number, number] } | undefined)?.position
-      ?? [0, 1.55, 2.8];
-
-    const targetWorld: readonly [number, number, number] =
-      mode === "partner" && partner?.position
-        ? [partner.position[0], partner.position[1] + 1.52, partner.position[2]]
-        : camPos;
-
-    const gaze = solveCharacterGazeTrackingAngles({
-      actorHeadWorld: [actorPos[0], actorPos[1] + 1.52, actorPos[2]],
-      actorYawRadians: actorYaw,
-      targetWorld,
-    });
-    const gazeOverrides = buildCharacterGazeJointOverrides(joints, gaze);
-    if (gazeOverrides.length > 0) {
-      const updatedKeys = new Set(gazeOverrides.map((item) => item.jointKey));
-      h.updateCustomModelPose(selected.id, (current) => ({
-        ...current,
-        joints: [
-          ...(current?.joints ?? []).filter((item) => !updatedKeys.has(item.jointKey)),
-          ...gazeOverrides,
-        ],
-      }));
-    }
+  const focus = stageGazeActors(h, subjects);
+  const stagingBlocked = busy || stageGazeBlocked(h);
+  const gazeScope = JSON.stringify([focus?.actor.key, focus?.partner?.key]);
+  const lookAt = (mode: ComicPanelBeatPreset["gazeTargetMode"], poseId?: string) => {
+    const applied = applyStageCharacterGaze(h, dialoguePair, mode, poseId);
+    const requested = focus?.canLook && (mode === "camera" || mode === "partner" && focus.partner);
+    setGazeFailure(requested && !applied ? gazeScope : null);
   };
 
   const applyComicPanelBeat = (beat: ComicPanelBeatPreset) => {
-    setActiveBeatId(beat.id);
+    if (stagingBlocked) return;
     h.applyCameraPreset?.(beat.cameraPresetId);
-    h.updateCameraLens?.((prev) => ({ ...prev, fovDegrees: beat.fovDegrees }));
+    if (h.updateCameraLens?.((prev) => ({ ...prev, fovDegrees: beat.fovDegrees })) === false) return;
     if (beat.twoPointPerspective) {
       h.applyTwoPointPerspective?.();
     } else {
       h.resetTwoPointPerspective?.();
     }
 
-    const selected = h.selectedCustomModel;
-    const joints = h.selectedModelJoints ?? [];
-    if (selected && joints.length > 0 && typeof h.updateCustomModelPose === "function") {
-      const matchedPose = STUDIO_STAGE_ACTING_POSE_PRESETS.find((p) => p.id === beat.suggestedPoseId);
-      if (matchedPose) {
-        const poseOverrides = buildStagePoseJointOverrides(joints, matchedPose);
-        if (poseOverrides.length > 0) {
-          h.updateCustomModelPose(selected.id, () => ({ joints: poseOverrides }));
-        }
-      }
-      if (beat.gazeTargetMode === "camera" || beat.gazeTargetMode === "partner") {
-        applyGazeToSelectedActor(beat.gazeTargetMode);
-      }
-    }
+    lookAt(beat.gazeTargetMode, beat.suggestedPoseId);
+    setActiveBeatId(beat.id);
   };
 
   return (
     <div className="divide-y divide-line">
+      <StudioUnifiedStageFramingPanel
+        key={subjects.selected?.id}
+        h={h}
+        subjects={subjects} dialoguePair={dialoguePair}
+        busy={busy}
+        onApplied={() => setActiveBeatId(null)}
+      />
       {/* 원클릭 웹툰 컷 구도 감독 + 시선 자동 추적 */}
       <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-comic-beats-heading">
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h3 id="unified-stage-comic-beats-heading" className="inline-flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
             <Film size={13} className="text-accent" aria-hidden />
             {bt("원클릭 만화 컷 구도 감독", "1-Click Comic Panel Staging")}
@@ -241,7 +143,7 @@ export function StudioUnifiedStageShotSection({
               <button
                 key={beat.id}
                 type="button"
-                disabled={busy}
+                disabled={stagingBlocked}
                 aria-pressed={active}
                 data-testid={`unified-comic-beat-${beat.id}`}
                 onClick={() => applyComicPanelBeat(beat)}
@@ -262,32 +164,39 @@ export function StudioUnifiedStageShotSection({
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           <button
             type="button"
-            disabled={busy || !h.selectedCustomModel}
+            disabled={stagingBlocked || !focus?.canLook}
             data-testid="unified-gaze-camera-btn"
-            onClick={() => applyGazeToSelectedActor("camera")}
-            className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg disabled:opacity-45 [word-break:keep-all]"
+            onClick={() => lookAt("camera")}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg disabled:opacity-45 [word-break:keep-all]"
           >
             <Eye size={12} aria-hidden />
             {bt("선택 인물 카메라 응시", "Look at Camera")}
           </button>
           <button
             type="button"
-            disabled={busy || !h.selectedCustomModel}
+            disabled={stagingBlocked || !focus?.canLook || !focus.partner}
             data-testid="unified-gaze-partner-btn"
-            onClick={() => applyGazeToSelectedActor("partner")}
-            className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg disabled:opacity-45 [word-break:keep-all]"
+            title={focus?.partner?.label}
+            onClick={() => lookAt("partner")}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg disabled:opacity-45 [word-break:keep-all]"
           >
             <Eye size={12} aria-hidden />
             {bt("상대 인물 바라보기", "Look at Partner")}
           </button>
         </div>
-        {actorA?.position && actorB?.position && cameraPosition ? (
+        {gazeFailure === gazeScope && (
+          <p role="status" className="mt-1.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+            {bt("시선을 바꾸지 않았어요. 인물 앞에 상대나 카메라를 조금 떨어뜨려 놓아 주세요.",
+              "Gaze unchanged. Place the partner or camera a little way in front of the actor.")}
+          </p>
+        )}
+        {actorA?.status === "ready" && actorB?.status === "ready" && cameraPosition ? (
           <StageDialogueAxisGuard
-            key={JSON.stringify([h.cutWorkId, h.cutDocumentKey, actorA.id, actorB.id])}
-            actorAWorld={actorA.position}
-            actorBWorld={actorB.position}
-            actorAHeightMeters={actorA.height}
-            actorBHeightMeters={actorB.height}
+            key={JSON.stringify([h.cutWorkId, h.cutDocumentKey, actorA.key, actorB.key])}
+            h={h}
+            actorA={actorA}
+            actorB={actorB}
+            reverse={(focus?.partner ? focus.actor : subjects.slots[0])?.key === actorB.key}
             cameraPosition={cameraPosition}
             busy={busy}
           />
@@ -295,7 +204,7 @@ export function StudioUnifiedStageShotSection({
       </section>
 
       <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-lens-heading">
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h3 id="unified-stage-lens-heading" className="text-xs font-bold text-fg [word-break:keep-all]">
             {bt("웹툰 카메라 렌즈 · 원근 과장", "Camera Lens & Foreshortening")}
           </h3>
@@ -307,7 +216,7 @@ export function StudioUnifiedStageShotSection({
           </span>
         </div>
 
-        <div className="mb-2 grid grid-cols-5 gap-1" role="group" aria-label={bt("35mm 광학 단렌즈 프리셋", "35mm Prime Lenses")}>
+        <div className="mb-2 grid grid-cols-[repeat(auto-fit,minmax(3rem,1fr))] gap-1" role="group" aria-label={bt("35mm 광학 단렌즈 프리셋", "35mm Prime Lenses")}>
           {CHARACTER_CAMERA_FOCAL_PRESETS.map((focal) => {
             const active = Math.abs(currentFov - focal.fovDeg) < 1.2;
             return (
@@ -322,7 +231,7 @@ export function StudioUnifiedStageShotSection({
                   h.updateCameraLens?.((prev) => ({ ...prev, fovDegrees: focal.fovDeg }));
                 }}
                 className={cn(
-                  "min-h-8 rounded-md border px-1 text-xs font-semibold tabular-nums transition-colors",
+                  "min-h-11 min-w-11 rounded-md border px-1 text-xs font-semibold tabular-nums transition-colors",
                   active
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -373,7 +282,7 @@ export function StudioUnifiedStageShotSection({
                 data-testid={`unified-foreshortening-${preset.id}`}
                 onClick={() => h.updateCameraLens?.((prev) => ({ ...prev, fovDegrees: preset.verticalFovDeg }))}
                 className={cn(
-                  "flex min-h-10 flex-col items-start justify-center rounded-lg border px-2.5 py-1 text-left transition-colors [word-break:keep-all]",
+                  "flex min-h-11 min-w-11 flex-col items-start justify-center rounded-lg border px-2.5 py-1 text-left transition-colors [word-break:keep-all]",
                   active
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -410,7 +319,7 @@ export function StudioUnifiedStageShotSection({
               aria-pressed={Boolean(wallCutawayConfig?.enabled)}
               onClick={onToggleWallCutaway}
               className={cn(
-                "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors [word-break:keep-all]",
+                "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors [word-break:keep-all]",
                 wallCutawayConfig?.enabled
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -429,58 +338,6 @@ export function StudioUnifiedStageShotSection({
             compact
             onSyncCameraTo2dPerspective={h.onSyncCameraTo2dPerspective}
           />
-        ) : null}
-      </section>
-
-      <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-angles-heading">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h3 id="unified-stage-angles-heading" className="text-xs font-bold text-fg [word-break:keep-all]">
-            {bt("구도 프리셋 · 컷 북마크", "Camera Angles & Saved Shots")}
-          </h3>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => h.captureCurrentShot?.()}
-            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-accent/50 bg-accent-soft px-2.5 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent"
-          >
-            {bt("+ 현재 구도 저장", "+ Save Shot")}
-          </button>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5">
-          {QUICK_CAMERA_ANGLES.map((angle) => (
-            <button
-              key={angle.id}
-              type="button"
-              disabled={busy}
-              onClick={() => h.applyCameraPreset?.(angle.id)}
-              className="min-h-10 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg [word-break:keep-all]"
-            >
-              {bt(angle.ko, angle.en)}
-            </button>
-          ))}
-        </div>
-
-        <StudioUnifiedStageCameraMatrixPanel
-          matrixShot={matrixShot}
-          matrixAngle={matrixAngle}
-          matrixOrbit={matrixOrbit}
-          matrixLens={matrixLens}
-          busy={busy}
-          onApply={applyCameraMatrix}
-        />
-        {Array.isArray(h.savedShots) && h.savedShots.length > 0 ? (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {h.savedShots.map((shot, idx: number) => (
-              <button
-                key={shot.id}
-                type="button"
-                onClick={() => h.applySavedShot?.(shot.id)}
-                className="min-h-8 rounded-md border border-line bg-card px-2.5 text-xs font-semibold tabular-nums text-fg-2 hover:border-accent hover:text-accent"
-              >
-                {shot.name || `${bt("저장 컷", "Shot")} #${idx + 1}`}
-              </button>
-            ))}
-          </div>
         ) : null}
       </section>
 
@@ -514,7 +371,7 @@ export function StudioUnifiedStageShotSection({
                 )}
               >
                 <span className="text-xs font-bold">{bt(preset.labelKo, preset.labelEn)}</span>
-                <span className="text-xs text-fg-3">{bt(preset.weather.badgeKo, preset.weather.badgeEn)}</span>
+                <span className="text-xs text-fg-2">{bt(preset.weather.badgeKo, preset.weather.badgeEn)}</span>
               </button>
             );
           })}
@@ -591,15 +448,11 @@ export function StudioUnifiedStageInkSection({
 
   const handleSelectEmotionSymbol = (symbolId: ComicEmotionSymbolId, recommendedExpressionId: string) => {
     setEmotionSymbolId(symbolId);
-    const selected = h.selectedCustomModel;
-    const morphs = h.selectedModelMorphTargets ?? [];
-    if (selected && morphs.length > 0 && typeof h.updateCustomModelMorph === "function") {
-      const matched = STUDIO_STAGE_EXPRESSION_PRESETS.find((e) => e.id === recommendedExpressionId);
-      if (matched) {
-        const weights = buildStageExpressionMorphWeights(morphs, matched);
-        h.updateCustomModelMorph(selected.id, () => ({ weights }));
-      }
-    }
+    const selected = editableStageCharacter(h);
+    if (!selected || busy) return;
+    const support = resolveStageFaceSupport(h.selectedModelMorphTargets ?? []);
+    const match = support.presets.find(item => item.preset.id === recommendedExpressionId);
+    if (match) applyStageFaceWeights(h, selected.id, support.keys, match.weights);
   };
 
   return (
@@ -680,7 +533,7 @@ export function StudioUnifiedStageInkSection({
                 widthPx: focalCoupling.recommendedWidthPx,
               })
             }
-            className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold tabular-nums text-fg-2 transition-colors hover:border-accent/55 hover:bg-raised hover:text-fg disabled:opacity-45 [word-break:keep-all]"
+            className="mt-2 inline-flex min-h-11 min-w-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold tabular-nums text-fg-2 transition-colors hover:border-accent/55 hover:bg-raised hover:text-fg disabled:opacity-45 [word-break:keep-all]"
           >
             <Wand2 size={12} className="text-accent" aria-hidden />
             {bt(focalCoupling.summaryKo, focalCoupling.summaryEn)}
@@ -736,12 +589,12 @@ export function StudioUnifiedStageInkSection({
 
       {/* 3D 머리 투영 기반 만화 감정 기호 · 말풍선 비침범 앵커 */}
       <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-comic-overlay-heading">
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h3 id="unified-stage-comic-overlay-heading" className="inline-flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
             <MessageSquarePlus size={13} className="text-accent" aria-hidden />
             {bt("만화 감정 기호 · 말풍선 가이드", "Comic Symbols & Balloon Anchors")}
           </h3>
-          <span className="text-xs text-fg-3">{bt("얼굴 가림 방지", "Face-safe")}</span>
+          <span className="text-xs text-fg-2">{bt("얼굴 가림 방지", "Face-safe")}</span>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -756,7 +609,7 @@ export function StudioUnifiedStageInkSection({
                 data-testid={`unified-comic-symbol-${sym.id}`}
                 onClick={() => handleSelectEmotionSymbol(sym.id, sym.recommendedExpressionId)}
                 className={cn(
-                  "min-h-9 rounded-lg border px-2.5 text-xs font-semibold transition-colors [word-break:keep-all]",
+                  "min-h-11 min-w-11 rounded-lg border px-2.5 text-xs font-semibold transition-colors [word-break:keep-all]",
                   active
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -771,7 +624,7 @@ export function StudioUnifiedStageInkSection({
         {projectedOverlays.length > 0 ? (
           <div
             data-testid="unified-comic-balloon-readout"
-            className="mt-2.5 space-y-1 text-xs tabular-nums text-fg-3"
+            className="mt-2.5 space-y-1 text-xs tabular-nums text-fg-2"
           >
             {projectedOverlays.slice(0, 2).map((ov) => (
               <p key={ov.actorId}>

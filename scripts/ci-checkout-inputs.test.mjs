@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -231,6 +232,113 @@ test("Creative 화면은 실제 공간 배경 PNG만 최초 체크아웃하고 �
   }
 });
 
+test("3D 작업의 목록에는 중복과 동적 경로를 허용하지 않고 다른 작업에 전달하지 않는다", () => {
+  const file = "/apps/web/public/assets/3d/webtoon-scenes/mint-mobile.glb";
+  const sample = [
+    "    env:", "      STUDIO_STAGE_PATHS: |-", "        " + file,
+    "    steps:", "      - name: 입력 확인", "        with:",
+    "          sparse-checkout: |", "            /*", "            !/apps/web/public/assets/",
+    "            ${{ matrix.shard == 'studio-3d' && env.STUDIO_STAGE_PATHS || '' }}", "",
+  ].join("\n");
+  assert.deepEqual(sparsePatterns(sample, { shard: "studio-3d" }), ["/*", "!/apps/web/public/assets/", file]);
+  assert.deepEqual(sparsePatterns(sample, { shard: "product" }), ["/*", "!/apps/web/public/assets/"]);
+  for (const change of [
+    sample.replace(file, file + "\n        " + file),
+    sample.replace(file, "${{ inputs.extra }}"),
+    sample.replace("studio-3d", "product"),
+    sample.replace("env.STUDIO_STAGE_PATHS", "env.OTHER_PATHS"),
+  ]) assert.throws(() => sparsePatterns(change), { code: "ERR_ASSERTION" });
+});
+
+test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 미리보기는 3D 회귀와 세션 PR에서 복원한다", async () => {
+  const manifest = "apps/web/public/vrm/toonstudio-hero-v1/manifest.json";
+  // 파일 목록을 다시 쓰지 않고 각 회귀가 순회하는 원본·파생판·기기별 모델을 읽는다.
+  const urls = JSON.parse(execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "--eval", `
+    import { createRequire } from "node:module";
+    const require = createRequire(import.meta.url);
+    const base = "./apps/web/src/domains/creator/bg3d/";
+    const { STUDIO_STAGE_ALL_ACTOR_ENTRIES } = require(base + "studio-stage-actor-catalog.ts");
+    const { STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK } = require(base + "studio-stage-mcp-asset-packs.ts");
+    const {
+      WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, WEBTOON_STAGE_FOLDER, WEBTOON_STAGE_SCENES, webtoonStageModel,
+    } = require(base + "studio-stage-webtoon-scenes.ts");
+    const packs = [...STUDIO_STAGE_MESHY_PROP_PACK, ...STUDIO_STAGE_TRIPO_SET_PACK];
+    const models = [...WEBTOON_STAGE_CAST, ...WEBTOON_STAGE_PROPS].flatMap((id) =>
+      ["desktop", "mobile"].map((profile) => webtoonStageModel(id, profile)));
+    const folder = WEBTOON_STAGE_FOLDER + "/";
+    process.stdout.write(JSON.stringify([...new Set([
+      ...[...STUDIO_STAGE_ALL_ACTOR_ENTRIES, ...packs, ...models].flatMap(({ assetUrl, thumbnailUrl }) =>
+        [assetUrl, thumbnailUrl].filter(Boolean)),
+      folder + "webtoon-scene-manifest.json",
+      ...WEBTOON_STAGE_SCENES.flatMap(({ id }) => [folder + id + ".webp", folder + id + "-set.webp"]),
+      ...packs.map(({ id }) => folder + "catalog/" + id + ".webp"),
+    ])]));
+  `], { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }));
+  assert(urls.includes("/vrm/toonstudio-hero-v1/academy-female-blazer.vrm"));
+  assert(urls.includes("/assets/3d/webtoon-scenes/mint-mobile.glb"));
+  const files = urls.map((url) => `apps/web/public${url}`);
+  assertTrackedDocumentInputs([manifest, ...files].map((file) => `/${file}`), { cwd: root });
+  const unrelated = [
+    "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
+    "apps/web/public/assets/3d/webtoon-scenes/unrelated-desktop.glb",
+    "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
+    "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",
+  ];
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "studio-stage-checkout-"));
+  const git = (...args) => execFileSync("git", args, {
+    cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: fixtureGitEnvironment(directory),
+  }).trim();
+  try {
+    git("init", "--quiet");
+    for (const file of [manifest, ...files, ...unrelated]) {
+      await fs.mkdir(path.dirname(path.join(directory, file)), { recursive: true });
+      await fs.writeFile(path.join(directory, file), "fixture\n");
+    }
+    git("add", "--all");
+    const tree = git("write-tree");
+    git("config", "core.sparseCheckout", "true");
+    git("config", "core.sparseCheckoutCone", "false");
+    for (const [workflow, job, options] of [
+      ["ci", "lint"], ["ci", "typecheck"], ["ci", "static", { shard: "studio-3d" }],
+      ["studio-mesh-sync-repair", "application-typecheck"],
+      ["studio-exhaustive-regressions", "focused"], ["studio-exhaustive-regressions", "followup"],
+      ["toonstudio-session-goals", "focused-validation", { eventName: "pull_request" }],
+      ["toonstudio-session-goals", "focused-validation", { eventName: "workflow_dispatch" }],
+    ]) {
+      const source = await fs.readFile(path.join(root, `.github/workflows/${workflow}.yml`), "utf8");
+      const start = source.indexOf(`\n  ${job}:\n`);
+      assert(start >= 0, `${workflow}: ${job} 작업이 필요합니다.`);
+      const [block] = source.slice(start + 1).split(/\n {2}[\w-]+:\n/u, 1);
+      const patterns = sparsePatterns(block, options);
+      if (options) {
+        const config = parse(source).jobs[job];
+        const checkout = config.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+        assert.ok(checkout.with["sparse-checkout"].length < 21_000, `${job}: 최초 체크아웃 조건식이 너무 깁니다.`);
+        for (const file of config.env.STUDIO_STAGE_PATHS.split("\n")) {
+          assert.equal(patterns.includes(file), options.eventName !== "workflow_dispatch", `${job}: 3D 조건부 입력 ${file}`);
+        }
+      }
+      await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), `${patterns.join("\n")}\n`);
+      git("read-tree", "-mu", tree);
+      const restored = (file) => existsSync(path.join(directory, file));
+      const lane = `${workflow}/${job} ${options?.eventName ?? ""}`;
+      assert(restored(manifest), `${lane}: 정적 import 누락`);
+      assert.deepEqual(unrelated.filter(restored), [], `${lane}: 무관한 모델을 받았습니다.`);
+      if (options?.shard === "studio-3d" || options?.eventName === "pull_request") {
+        assert.deepEqual(files.filter((file) => !restored(file)), [], `${lane}: 카탈로그 원본·미리보기 누락`);
+      } else {
+        // 수동 세션의 기존 VRM 검사에는 자체 원본과 썸네일이 필요하다.
+        const excluded = options?.eventName === "workflow_dispatch"
+          ? files.filter((file) => file.startsWith("apps/web/public/assets/3d/webtoon-scenes/"))
+          : files.filter((file) => /^apps\/web\/public\/(?:assets|vrm)\//u.test(file));
+        assert.deepEqual(excluded.filter(restored), [], `${lane}: 불필요한 장면 입력입니다.`);
+      }
+    }
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본을 최초 체크아웃한다", async () => {
   const workflow = await fs.readFile(path.join(root, ".github/workflows/ci.yml"), "utf8");
   const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
@@ -364,7 +472,16 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
   backgrounds.push(pavilion);
   const insertPreviews = catalog.insertAssets.filter((url) =>
     url.startsWith("/assets/3d/environments/hero-v2/") || url.startsWith("/assets/studio/scene-template-previews/"));
-  const prOnly = [...catalog.hero, ...backgrounds, ...catalog.heroScenes, ...insertPreviews];
+  const props = execFileSync("git", ["ls-files", "--", ":(top,glob)apps/web/public/assets/3d/*.glb"],
+    { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }).trim().split("\n")
+    .map((file) => file.slice("apps/web/public".length));
+  const clips = ["petal_hair_clip", "lunar_hair_clip", "ribbon_hair_clip"];
+  assert.equal(props.length, 80 + clips.length);
+  for (const clip of clips) assert(props.includes(`/assets/3d/${clip}.glb`));
+  assert.equal(props.filter((url) => url.startsWith("/assets/3d/tripo_")).length, 12);
+  const propInputs = [...props, "/assets/3d/tripo-prop-manifest.json",
+    "/assets/3d/hair-accessory-manifest.json", ...clips.map((clip) => `/assets/3d/${clip}.webp`)];
+  const prOnly = [...catalog.hero, ...backgrounds, ...catalog.heroScenes, ...insertPreviews, ...propInputs];
   const officeBase = "apps/web/public/assets/virtual-studio";
   const officeFiles = execFileSync("git", ["ls-files", "--", `${officeBase}/office-cast-v2/`, `${officeBase}/toon-office-v1/characters/`],
     { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }).trim().split("\n");
@@ -373,7 +490,7 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
     assert(officeFiles.includes(`${officeBase}/${file}`), `캐릭터 자산 검증 입력 누락: ${file}`);
   }
   const retained = [
-    ...[...new Set([...catalog.models, ...catalog.thumbnails, ...backgrounds, ...catalog.heroScenes, ...catalog.insertAssets])]
+    ...[...new Set([...catalog.models, ...catalog.thumbnails, ...backgrounds, ...catalog.heroScenes, ...catalog.insertAssets, ...propInputs])]
       .map((url) => `apps/web/public${url}`),
     ...officeFiles,
   ];

@@ -1,3 +1,4 @@
+import { getStudioVrmHairClip } from "../vrm/studio-vrm-hair-clips";
 import type { ReactNode } from "react";
 
 const INK = "currentColor";
@@ -15,6 +16,8 @@ export function inkedStroke(d: string, color: string, width: number, key?: strin
 
 export function headPropOverlay(propId: string, fill: string, ink: string, shade: string): ReactNode {
   const solid = { fill, stroke: ink, strokeLinejoin: "round" as const, strokeOpacity: 0.75, strokeWidth: 1.2 };
+  const clip = getStudioVrmHairClip(propId);
+  if (clip) return <image height={15} href={clip.thumbnailUrl} transform="rotate(-10 53 33)" width={20} x={43} y={26} />;
   switch (propId) {
     case "cap":
       return (

@@ -241,13 +241,15 @@ function normalizeQuaternion(value: unknown): StudioBg3dQuaternion | null {
   }
   const magnitude = Math.hypot(value[0], value[1], value[2], value[3]);
   if (!Number.isFinite(magnitude) || magnitude < 1e-8) return null;
-  // q and -q encode the same rotation. Canonicalizing to w >= 0 keeps strict persistence stable.
+  // 단위 회전의 부동소수점 오차까지 반복해서 나누면 저장할 때마다 마지막 비트가 달라진다.
+  // q와 -q는 같은 회전이므로 w의 부호는 기존 규칙대로 유지한다.
+  const divisor = Math.abs(magnitude - 1) <= Number.EPSILON * 4 ? 1 : magnitude;
   const sign = value[3] < 0 ? -1 : 1;
   return [
-    (value[0] / magnitude) * sign,
-    (value[1] / magnitude) * sign,
-    (value[2] / magnitude) * sign,
-    (value[3] / magnitude) * sign,
+    (value[0] / divisor) * sign,
+    (value[1] / divisor) * sign,
+    (value[2] / divisor) * sign,
+    (value[3] / divisor) * sign,
   ];
 }
 
@@ -470,6 +472,18 @@ function normalizeShotNodeVisibility(
   return overrides;
 }
 
+function normalizeDialogue(value: unknown): StudioBg3dShot["dialogue"] {
+  if (!isRecord(value) || !Array.isArray(value.actorKeys) || value.actorKeys.length !== 2) return;
+  const [first, second] = value.actorKeys;
+  const valid = (key: unknown): key is string => typeof key === "string"
+    && key.length > 0 && key.length <= 1024 && key.trim() === key;
+  const subject = value.subject;
+  if (typeof value.firstOnLeft === "boolean" && valid(first) && valid(second) && first !== second
+    && (subject === "both" || subject === "first" || subject === "second")) {
+    return { actorKeys: [first, second], subject, firstOnLeft: value.firstOnLeft };
+  }
+}
+
 function normalizeShot(
   value: unknown,
   nodeIds: ReadonlySet<string>,
@@ -478,9 +492,11 @@ function normalizeShot(
   const id = normalizedId(value.id);
   const name = normalizedText(value.name, STUDIO_BG3D_SHOT_NAME_MAX_LENGTH, true);
   if (!id || id.length > STUDIO_BG3D_SHOT_ID_MAX_LENGTH || !name) return null;
+  const dialogue = normalizeDialogue(value.dialogue);
   return {
     id,
     name,
+    ...(dialogue ? { dialogue } : {}),
     ...(hasOwn(value, "camera")
       ? { camera: normalizeShotCameraOverride(value.camera) }
       : {}),

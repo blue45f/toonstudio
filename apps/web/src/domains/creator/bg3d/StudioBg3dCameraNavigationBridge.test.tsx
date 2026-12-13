@@ -12,6 +12,34 @@ vi.mock("@react-three/fiber", () => ({ useThree: (select: (state: Portal) => unk
 afterEach(cleanup);
 
 describe("OrbitControls와 카메라 이력의 실제 이벤트 연결", () => {
+  it("회전 도중 구도를 고정하면 남은 관성만 비우고 직접 고른 카메라와 촬영 준비 상태를 유지한다", () => {
+    const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
+    portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate });
+    const mounted = render(<StudioBg3dCameraNavigationBridge navigation={f.navigation} />);
+    act(() => { for (let i = 0; i < 4; i++) portal.frame(); });
+    act(() => {
+      f.controls.dispatchEvent({ type: "start" });
+      f.controls.rotateLeft(0.6);
+      f.controls.update();
+      portal.frame();
+    });
+    const position = f.camera.position.clone(), target = f.controls.target.clone();
+    mounted.rerender(<StudioBg3dCameraNavigationBridge navigation={f.navigation} frameLocked />);
+    act(() => { for (let i = 0; i < 12; i++) { f.controls.update(); portal.frame(); } });
+    expect(f.camera.position.distanceTo(position)).toBeLessThan(1e-7);
+    expect(f.controls.target.distanceTo(target)).toBeLessThan(1e-7);
+    expect(f.controls.enableDamping).toBe(true);
+    expect(f.controller.isSettledView(f.read())).toBe(true);
+    act(() => {
+      expect(f.apply({ ...f.read(), position: [5, 4, 10] })).toBe(true);
+      for (let i = 0; i < 6; i++) portal.frame();
+    });
+    expect(f.camera.position.x).toBeCloseTo(5);
+    expect(f.controller.isSettledView(f.read())).toBe(true);
+    mounted.unmount();
+    f.dispose();
+  });
+
   it("start/end와 damping 종료를 연결하고 실제 메쉬 경계를 읽으며 capture 중 갱신을 멈춘다", () => {
     const f = createCameraNavigationFixture(), scene = new Scene(), geometry = new BoxGeometry(), material = new MeshBasicMaterial(); scene.add(new Mesh(geometry, material));
     portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate: vi.fn() });

@@ -1,3 +1,4 @@
+import type { StudioCharacterStageCast } from "./contracts/studio-character-stage-cast";
 import { isEffectivelyHidden, type LayerGroup } from "./studio-layers";
 import { sha256HexPortable } from "./studio-sha256";
 import {
@@ -9,13 +10,13 @@ import {
 } from "./studio-shared-3d-scene-runtime";
 import {
   AVATAR_FORGE_VERSION,
-  createAvatarForgeState,
   parseAvatarForgeState,
 } from "./vrm/studio-vrm-avatar-forge";
 import {
   createStudioVrmLinkedAppearanceProjectionPlan,
   type StudioVrmLinkedAppearanceProjectionPlan,
 } from "./vrm/studio-vrm-linked-appearance-projection-plan";
+import { parseCostumeState, serializeCostume, VRM_COSTUME_VERSION } from "./vrm/studio-vrm-costume";
 import { isStudioVrmBodyShapeEnvelope } from "./vrm/studio-vrm-body-shape-core";
 import { STUDIO_VRM_PROPORTION_KEYS } from "./vrm/studio-vrm-proportion-core";
 import {
@@ -48,6 +49,7 @@ export {
 } from "./studio-shared-3d-scene-runtime";
 
 export interface StudioShared3dCharacterInput {
+  readonly locked?: boolean;
   readonly elementId: string;
   readonly label?: string;
   readonly scene: StudioVrmSceneDocument;
@@ -57,6 +59,7 @@ export interface StudioShared3dCharacterInput {
 }
 
 export interface StudioShared3dElementSource {
+  readonly locked?: boolean;
   readonly id: string;
   readonly type: string;
   readonly name?: string;
@@ -90,6 +93,7 @@ export interface StudioShared3dCharacterCompatibility {
 }
 
 export type StudioShared3dCharacterSource = {
+  readonly locked?: boolean;
   readonly elementId: string;
   /** SHA-256 of the complete canonical VRM scene document. */
   readonly sourceHash: `sha256:${string}`;
@@ -130,6 +134,9 @@ export interface StudioShared3dSceneSession {
   readonly authority: "background-stage-with-linked-character-sources";
   readonly characters: readonly StudioShared3dCharacterSource[];
   readonly omittedCharacterCount: number;
+  readonly enteringElementId?: string;
+  readonly enteringCast?: StudioCharacterStageCast;
+  readonly castBlocked?: boolean;
 }
 
 export interface StudioShared3dCharacterWorldTransform {
@@ -232,7 +239,8 @@ const PREVIEW_SUPPORTED = Object.freeze([
   "두신·골격 비율",
   "헤어·얼굴 조형",
   "옷장 레이어",
-  "손에 든 소품",
+  "원본 의상 숨김과 색상",
+  "착용하거나 손에 든 소품",
   "기본 색·MToon 재질 효과",
   "재질별 표면 채색",
 ] as const);
@@ -296,6 +304,8 @@ const AVATAR_FORGE_TOP_LEVEL_KEYS = new Set([
   "presetId",
   "bodyPresetId",
   "face",
+  "semanticFaceMorphs",
+  "bodyMatrix",
   "proportions",
   "body",
   "legacyHipWidth",
@@ -316,22 +326,6 @@ const AVATAR_FORGE_BODY_KEYS = new Set([
   "armLength",
   "legLength",
 ]);
-const AVATAR_FORGE_HAIR_KEYS = new Set([
-  "style",
-  "replaceOriginal",
-  "volume",
-  "length",
-  "strandWidth",
-  "fringe",
-  "curl",
-  "shine",
-  "baseColor",
-  "tipColor",
-  "bangStyle",
-  "wave",
-  "ahoge",
-  "tailHeight",
-]);
 const AVATAR_FORGE_ACCENT_KEYS = new Set([
   "id",
   "enabled",
@@ -346,17 +340,7 @@ const AVATAR_FORGE_ACCENT_IDS = new Set([
 // 체형 둘레(`bodyShape`)는 알려진 키 · 유한한 숫자만 담은 중첩 레코드일 때만 통과한다(아래 검사).
 const AVATAR_FORGE_PROPORTION_KEYS = new Set(["version", "presetId", "bodyShape", ...STUDIO_VRM_PROPORTION_KEYS]);
 
-const NEUTRAL_AVATAR_FORGE = createAvatarForgeState();
-const NEUTRAL_AVATAR_FORGE_FACE_TEXT = canonicalDataText(NEUTRAL_AVATAR_FORGE.face);
-const NEUTRAL_AVATAR_FORGE_HAIR_TEXT = canonicalDataText(NEUTRAL_AVATAR_FORGE.hair);
-const NEUTRAL_AVATAR_FORGE_ACCENTS_TEXT = canonicalDataText(
-  NEUTRAL_AVATAR_FORGE.faceAccents ?? [],
-);
-
-type AvatarForgePreviewOmissionReason =
-  | "face-or-hair"
-  | "legacy-hip-width"
-  | "unsupported-envelope";
+type AvatarForgePreviewOmissionReason = "legacy-hip-width" | "unsupported-envelope";
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -387,12 +371,7 @@ function parseAvatarForgeEnvelope(value: StudioVrmCanonicalData): Record<string,
   }
 }
 
-/**
- * The shared runtime applies canonical v4 proportions, not the deprecated v3 body envelope.
- * Known v1-v3 documents are therefore migrated through the same canonical parser before the
- * visual-only fields are compared. Unknown/future fields remain fail-closed: silently dropping
- * them here would make a preview look capturable without proving visual parity.
- */
+/** 현재 포저가 읽은 조형과 원고의 요청이 일치하는 경우에만 인물 캡처를 허용한다. */
 function inspectAvatarForgePreviewOmission(
   value: StudioVrmCanonicalData,
 ): AvatarForgePreviewOmissionReason | null {
@@ -409,7 +388,6 @@ function inspectAvatarForgePreviewOmission(
     || rawVersion > AVATAR_FORGE_VERSION
     || !hasKnownOptionalRecord(envelope, "face", AVATAR_FORGE_FACE_KEYS)
     || !hasKnownOptionalRecord(envelope, "body", AVATAR_FORGE_BODY_KEYS)
-    || !hasKnownOptionalRecord(envelope, "hair", AVATAR_FORGE_HAIR_KEYS)
     || !hasKnownOptionalRecord(envelope, "proportions", AVATAR_FORGE_PROPORTION_KEYS)
     || !isStudioVrmBodyShapeEnvelope((envelope.proportions as { bodyShape?: unknown } | null | undefined)?.bodyShape)
   ) {
@@ -430,15 +408,33 @@ function inspectAvatarForgePreviewOmission(
   }
 
   const canonical = parseAvatarForgeState(value);
-  if (
-    canonicalDataText(canonical.face) !== NEUTRAL_AVATAR_FORGE_FACE_TEXT
-    || canonicalDataText(canonical.hair) !== NEUTRAL_AVATAR_FORGE_HAIR_TEXT
-    || canonicalDataText(canonical.faceAccents ?? []) !== NEUTRAL_AVATAR_FORGE_ACCENTS_TEXT
-  ) {
-    return "face-or-hair";
-  }
   if ((canonical.legacyHipWidth ?? 1) !== 1) return "legacy-hip-width";
+  // 화면에 쓰는 파서가 버리거나 다른 값으로 바꾼 항목은 캡처 가능하다고 판단하지 않는다.
+  for (const key of ["hair", "face", "semanticFaceMorphs"] as const) {
+    const record = envelope[key];
+    if (record == null) continue;
+    const parsed = canonical[key];
+    if (!isPlainRecord(record) || !parsed) return "unsupported-envelope";
+    for (const [field, raw] of Object.entries(record)) {
+      if (!Object.hasOwn(parsed, field)) return "unsupported-envelope";
+      const value = typeof raw === "string" && /^#[0-9a-f]{6}$/iu.test(raw) ? raw.toLowerCase() : raw;
+      if (Reflect.get(parsed, field) !== value) return "unsupported-envelope";
+    }
+  }
+  if (envelope.bodyMatrix !== undefined && (!envelope.proportions ||
+    canonicalDataText(envelope.bodyMatrix) !== canonicalDataText(canonical.bodyMatrix))) return "unsupported-envelope";
   return null;
+}
+
+/** 조립 의상 원본의 버전과 영역을 검증한다. 메시와 재질의 실재 여부는 모델 로드 후 확인한다. */
+function supportsLinkedCostume(raw: StudioVrmCanonicalData): boolean {
+  if (!hasCanonicalContent(raw)) return true;
+  if (!isPlainRecord(raw) || raw.version !== VRM_COSTUME_VERSION) return false;
+  const costume = parseCostumeState(raw);
+  const serialized = serializeCostume(costume);
+  return canonicalDataText(raw) === canonicalDataText(serialized ?? {
+    version: VRM_COSTUME_VERSION, hidden: [], recolor: {},
+  });
 }
 
 function hasNonDefaultPhysics(scene: StudioVrmSceneDocument): boolean {
@@ -456,7 +452,7 @@ export function inspectStudioShared3dCharacterCompatibility(
     scene.appearance.avatarForge,
   );
   // 공유 스테이지의 StudioVrmAvatarForge에서 재현할 수 없는 조형만 미리보기로 제한한다.
-  if (avatarForgeOmission && avatarForgeOmission !== "face-or-hair") {
+  if (avatarForgeOmission) {
     omissions.push({
       code: "avatar-forge",
       label: avatarForgeOmission === "legacy-hip-width"
@@ -464,7 +460,7 @@ export function inspectStudioShared3dCharacterCompatibility(
         : "지원하지 않는 아바타 포지 조형",
     });
   }
-  if (hasCanonicalContent(scene.appearance.costume)) {
+  if (!supportsLinkedCostume(scene.appearance.costume)) {
     omissions.push({ code: "costume", label: "의상 조립 상태" });
   }
   if (scene.appearance.mannequin) {
@@ -474,7 +470,7 @@ export function inspectStudioShared3dCharacterCompatibility(
     omissions.push({ code: "physics", label: "머리카락·의상 물리 미리보기" });
   }
   if (appearanceProjection.handProps.status === "unsupported") {
-    omissions.push({ code: "props", label: "손에 든 소품" });
+    omissions.push({ code: "props", label: "착용하거나 손에 든 소품" });
   }
   if (scene.pose.ikConstraints.length > 0) {
     omissions.push({ code: "rig-constraints", label: "실시간 IK 고정점" });
@@ -533,6 +529,7 @@ export function createStudioShared3dSceneSession(
     });
     characters.push(Object.freeze({
       elementId,
+      ...(input.locked ? { locked: true } : {}),
       sourceHash,
       modelRuntimeKey: `${elementId}:${modelHash}`,
       runtimeKey: `${elementId}:${sourceHash}`,
@@ -569,6 +566,7 @@ export function createStudioShared3dSceneSessionFromElements(
     element.type === "image" && element.vrmScene
       ? [{
           elementId: element.id,
+          locked: element.locked,
           label: element.name || element.vrmScene.model.name,
           scene: element.vrmScene,
           ...(options?.placements?.has(element.id)

@@ -28,14 +28,13 @@ describe("Studio VRM full-body editor integration boundary", () => {
     expect(source).toContain(
       "poseTranslations: cloneStudioVrmPoseTranslations(poseTranslations),",
     );
-    expect(source).toContain(
-      "normalizeStudioVrmPoseTranslations(pose.poseTranslations)",
-    );
-    expect(source).toContain(
-      "normalizeStudioVrmPoseTranslations(parsed.poseTranslations)",
-    );
-    expect(source).toContain("poseTranslations: nextTranslations,");
-    expect(source).toContain("pastedTranslations,");
+    expect(source).toContain("JSON.stringify(capturePose(), null, 2)");
+    expect(source).toContain("parseStudioVrmCustomPoseImport([{ ...parsed");
+    expect(source).toContain("handleCustomPoseSelect(pose, scope, percent)");
+    expect(source).toContain("planStudioVrmPoseReuse(pose, scope, {");
+    expect(source).toContain("mixStudioVrmPosePlan(vrm, before, target, percent)");
+    expect(source).toContain("poseTranslations: plan.poseTranslations");
+    expect(source).toContain("setPoseTranslations(cloneStudioVrmPoseTranslations(after.poseTranslations))");
   });
 
   it("commits locked-pin commands only after reconciliation and never records the unresolved pose", () => {

@@ -24,6 +24,7 @@ export interface StudioVrmCostumeMeshEntry {
 // 원본 머티리얼 색(hex)을 메시별로 1회 캡처해 둔다(틴트는 항상 원본 기준 — 중첩 누적 방지).
 const costumeBaseColorCache = new WeakMap<THREE.Material, string>();
 const isolatedCostumeMaterialMeshes = new WeakSet<THREE.Mesh>();
+const appliedCostumeColors = new WeakMap<THREE.Material, { target: string; result: number }>();
 
 function materialBaseHex(mat: THREE.Material): string {
   const cached = costumeBaseColorCache.get(mat);
@@ -175,6 +176,7 @@ export function applyStudioVrmCostumeState(
       if (color) {
         const base = materialBaseHex(mat);
         mat.color.set(tintColor(base, color));
+        appliedCostumeColors.set(mat, { target: color, result: mat.color.getHex() });
         mat.userData.__vrmCostumeRecolorApplied = true;
         mat.needsUpdate = true;
         return;
@@ -183,9 +185,39 @@ export function applyStudioVrmCostumeState(
       if (mat.userData.__vrmCostumeRecolorApplied === true) {
         const base = materialBaseHex(mat);
         mat.color.set(base);
+        appliedCostumeColors.delete(mat);
         mat.userData.__vrmCostumeRecolorApplied = false;
         mat.needsUpdate = true;
       }
     });
   }
+}
+
+/** 옷장 자동 숨김까지 반영한 최종 상태와 대조한다. GLB에 담긴 임의의 userData는 적용 증거로 쓰지 않는다. */
+export function isStudioVrmCostumeStateApplied(
+  entries: readonly StudioVrmCostumeMeshEntry[],
+  state: CostumeState,
+): boolean {
+  const meshes = new Set([...state.hidden, ...Object.keys(state.recolor)]);
+  const regions = new Set(Object.keys(state.regions ?? {}));
+  for (const { key, mesh } of entries) {
+    if (mesh.visible === state.hidden.includes(key)) return false;
+    meshes.delete(key);
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    if (!materials.length && Object.hasOwn(state.recolor, key)) return false;
+    for (const [index, material] of materials.entries()) {
+      const regionKey = costumeRegionKey(key, index);
+      const region = state.regions?.[regionKey];
+      if (region) {
+        if (!material || material.userData.studioCostumeRegionLabel !== region.label) return false;
+        regions.delete(regionKey);
+      }
+      const target = region?.color ?? state.recolor[key];
+      if (!target) continue;
+      const applied = appliedCostumeColors.get(material);
+      if (!applied || applied.target !== target || !("color" in material)
+        || !(material.color instanceof THREE.Color) || material.color.getHex() !== applied.result) return false;
+    }
+  }
+  return meshes.size === 0 && regions.size === 0;
 }

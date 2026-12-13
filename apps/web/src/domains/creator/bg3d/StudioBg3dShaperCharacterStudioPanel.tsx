@@ -13,6 +13,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
+import { Bg3dCharacterEditorLink } from "./Bg3dCharacterHandoffNotice";
 import { StudioBg3dCharacterShotPanel } from "./StudioBg3dCharacterShotPanel";
 
 import {
@@ -30,11 +31,6 @@ import {
   type ShaperWebtoonCustomizerState,
 } from "../scene-3d/studio-3d-shaper-toon-maker";
 
-import {
-  clearPendingCharacterShaperHandoff,
-  readPendingCharacterShaperHandoff,
-  type Bg3dCharacterHandoffSnapshot,
-} from "./studio-bg3d-character-handoff";
 import { Studio3dCharacterStudioInspectorPanel } from "./Studio3dCharacterStudioInspectorPanel";
 import { StudioBg3dKitbashCharacterModelerPanel } from "./StudioBg3dKitbashCharacterModelerPanel";
 
@@ -59,16 +55,11 @@ export function StudioBg3dShaperCharacterStudioPanel({
   const [placementStatus, setPlacementStatus] = useState("");
   const [activeTab, setActiveTab] = useState<"shaper" | "tooning" | "storyboard">("shaper");
 
-  // Shaper Genre Filter & Full Webtoon Customizer State (consumes /studio/character handoff if present)
-  const [incomingHandoff, setIncomingHandoff] = useState<Bg3dCharacterHandoffSnapshot | null>(() =>
-    readPendingCharacterShaperHandoff(),
-  );
+  // 간이 인체 모형은 사용자가 이 패널에서 직접 선택했을 때만 만든다.
   const [genreFilter, setGenreFilter] = useState<ShaperGenreFilterId>("all");
-  const [customizer, setCustomizer] = useState<ShaperWebtoonCustomizerState>(() => {
-    const initial = readPendingCharacterShaperHandoff();
-    const base = createDefaultShaperCustomizerState(initial?.archetype ?? "shonen-hero-8head");
-    return initial ? { ...base, headRatio: initial.headRatio } : base;
-  });
+  const [customizer, setCustomizer] = useState<ShaperWebtoonCustomizerState>(() =>
+    createDefaultShaperCustomizerState("shonen-hero-8head"),
+  );
   const filteredArchetypes = useMemo(
     () =>
       genreFilter === "all"
@@ -105,13 +96,9 @@ export function StudioBg3dShaperCharacterStudioPanel({
         onStatusChange?.(message);
         return;
       }
-      const message = bt(`장면에 캐릭터를 배치했습니다 · ${liveSceneBuild.labelKo}`, `Character added to the scene · ${liveSceneBuild.labelKo}`);
+      const message = bt(`장면에 인체 모형을 배치했어요 · ${liveSceneBuild.labelKo}`, `Mannequin placed in the scene · ${liveSceneBuild.labelKo}`);
       setPlacementStatus(message);
       onStatusChange?.(message);
-      if (incomingHandoff) {
-        clearPendingCharacterShaperHandoff();
-        setIncomingHandoff(null);
-      }
     } catch {
       const message = bt("캐릭터 배치에 실패했습니다. 설정은 유지됩니다.", "Could not place the character. Settings are preserved.");
       setPlacementStatus(message);
@@ -147,29 +134,11 @@ export function StudioBg3dShaperCharacterStudioPanel({
             </span>
           </div>
           <p className="mt-0.5 text-xs leading-snug text-fg-3 [word-break:keep-all]">
-            배경 위 배치·등신대·표정·조명 맞춤 · 얼굴·의상 세부 조형은 <a href="/studio/character" className="underline underline-offset-2 text-accent">캐릭터 셰이퍼</a>
+            {bt("인체 모형으로 구도를 확인해요. 얼굴과 의상은 3D 캐릭터에서 편집해요.", "Check your framing with a mannequin. Edit faces and clothing in 3D Character.")}
+            <Bg3dCharacterEditorLink className="underline underline-offset-2">{bt("3D 캐릭터 열기", "Open 3D Character")}</Bg3dCharacterEditorLink>
           </p>
         </div>
       </div>
-
-      {incomingHandoff ? (
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/40 bg-accent-soft/45 px-2.5 py-2"
-          data-testid="bg3d-shaper-handoff-banner"
-        >
-          <p className="min-w-0 text-xs font-semibold text-fg [word-break:keep-all]">
-            셰이퍼 캐릭터 도착: {incomingHandoff.labelKo} ({incomingHandoff.metricHeightMeters.toFixed(2)}m)
-          </p>
-          <button
-            type="button"
-            disabled={placementDisabled}
-            onClick={handlePlaceCharacterInScene}
-            className="min-h-11 rounded-lg bg-accent px-2.5 py-1 text-xs font-bold text-on-accent"
-          >
-            지금 3D 배경에 세우기
-          </button>
-        </div>
-      ) : null}
 
       {/* 3 Master Modes */}
       <div className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-card p-1">
@@ -473,13 +442,13 @@ export function StudioBg3dShaperCharacterStudioPanel({
               className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-bold text-bg shadow-sm transition-[background-color,border-color,color,transform] duration-150 hover:opacity-90 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all]"
             >
               <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>현재 캐릭터 설정 요약 &amp; 3D 씬 배치</span>
+              <span>{bt("장면에 인체 모형 배치", "Place mannequin in scene")}</span>
             </button>
           </div>
 
           <p className="rounded-xl border border-line bg-card/60 p-2.5 text-fg-3">
             {bt("3D 표면 직접 잉킹 (3D Inking)은 캐릭터 편집기의 모델을 열어 사용하세요.", "Open a model in the character editor to use surface inking.")}
-            <a href="/studio/character" className="ml-2 inline-flex min-h-11 items-center text-accent underline">{bt("캐릭터 편집기 열기", "Open character editor")}</a>
+            <Bg3dCharacterEditorLink className="ml-2 underline">{bt("3D 캐릭터 열기", "Open 3D Character")}</Bg3dCharacterEditorLink>
           </p>
         </div>
       )}
@@ -487,7 +456,7 @@ export function StudioBg3dShaperCharacterStudioPanel({
       {activeTab === "tooning" && (
         <div className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3">
           <p className="text-fg-2">{bt("리그의 표정·포즈·모션과 표면 잉킹은 캐릭터 편집기에서 실제 모델에 적용합니다. 배치용 마네킹의 눈·눈썹·입과 시선은 아래 정밀 인스펙터에서 조절할 수 있습니다.", "Apply rig expressions, poses, motion and surface inking to a model in the character editor. Use the inspector below to adjust a composition mannequin’s eyes, brows, mouth and gaze.")}</p>
-          <a href="/studio/character" className="flex min-h-11 items-center justify-center rounded-lg border border-accent px-3 py-2 font-semibold text-accent">{bt("캐릭터 편집기 열기", "Open character editor")}</a>
+          <Bg3dCharacterEditorLink className="justify-center border border-accent px-3 py-2">{bt("3D 캐릭터 열기", "Open 3D Character")}</Bg3dCharacterEditorLink>
         </div>
       )}
 

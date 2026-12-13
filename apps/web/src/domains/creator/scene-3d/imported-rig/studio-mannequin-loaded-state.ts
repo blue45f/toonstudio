@@ -57,7 +57,8 @@ export function applyStudioMannequinLoadedState(context: StudioMannequinLoadedSt
         ...(nextHandContacts.left || nextHandContacts.right ? { handContacts: nextHandContacts } : {}),
         ...(nextContrapposto ? { contrapposto: nextContrapposto } : {}),
       };
-      const nextPose = userEdit && !loaded.imported?.lead && hasActiveStudioMannequinSemanticContacts(nextMeta)
+      // 두 인물은 상대와의 거리·시선에 맞춰 저장했다. 주인공만 재배치하면 접촉과 구도가 어긋난다.
+      const nextPose = userEdit && !loaded.partner && !loaded.imported?.lead && hasActiveStudioMannequinSemanticContacts(nextMeta)
         ? retargetStudioMannequinSemanticPose(
             buildStudioMannequinSpec(applyStudioMannequinBreathingParams(loaded.params, breathPhaseRef.current), handsRef.current.fingerPose),
             loaded.pose,

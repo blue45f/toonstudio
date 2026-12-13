@@ -173,10 +173,20 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
   const t = useT();
   const acquireVrmCaptureOperation = useCallback((
     operation: "insert" | "thumbnail" | "share" | "export",
+    camera: "viewport" | "portrait" = "viewport",
   ): boolean => {
     if (captureOperationRef.current !== null) return false;
     captureOperationRef.current = operation;
-    return true;
+    try {
+      // 전용 카메라로 전신을 찍는 썸네일은 편집 중인 얼굴·헤어·손 확대를 건드리지 않는다.
+      if (camera === "viewport" || operation === "insert" || operation === "share") {
+        viewportApiRef.current?.detailView?.restore();
+      }
+      return true;
+    } catch (error) {
+      captureOperationRef.current = null;
+      throw error;
+    }
   }, []);
 
   const releaseVrmCaptureOperation = useCallback((
@@ -630,6 +640,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
 
   const handleViewReset = useCallback(() => {
     if (captureOperationRef.current !== null) return;
+    if (viewportApiRef.current?.detailView?.restore()) return;
     setViewResetNonce((n: number) => n + 1);
     setViewportHinted(true);
   }, []);

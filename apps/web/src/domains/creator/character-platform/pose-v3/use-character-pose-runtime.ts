@@ -7,7 +7,7 @@ import { readStudioVrmPoserShaperSurface, type StudioVrmPoserHost } from "../../
 import type { CharacterAuthoringAuthorityHookResult } from "../ui/use-character-authoring-authority";
 import type { CharacterPoseRegion, CharacterVector3 } from "../pose/character-pose-v2";
 import {
-  applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3, characterPoseEulerBones,
+  applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3, characterPoseEulerBones, characterPoseFingerBones,
   inspectCharacterPoseRuntime, isCharacterPoseBodyBone, readCharacterPoseRuntimeSource, resolveCharacterPoseRuntimeV3, solveCharacterPoseRuntimeV3,
   type CharacterPoseEffectorBone,
 } from "./character-pose-runtime-adapter";
@@ -74,7 +74,8 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
   const previewing = authoring.snapshot.previewCommandId?.startsWith("pose-v3:") ?? false;
   const pose = (authoring.snapshot.previewDocument ?? authoring.snapshot.document).pose;
   useCharacterNormalizedFingers({ vrm: h.vrm, pose, enabled: authoring.hydrated, tracking: Boolean(h.webcamActive) });
-  const poseKey = JSON.stringify({ root: pose.root, bones: Object.entries(pose.bones).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0) });
+  // 같은 관절값을 쓰는 프리셋도 원고에서 선택한 이름으로 다시 열려야 한다.
+  const poseKey = JSON.stringify({ selected: pose.source === "preset" ? pose.poseId : null, root: pose.root, bones: Object.entries(pose.bones).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0) });
   const poseRef = useRef(pose); poseRef.current = pose;
   const request: PoseRuntimeRequest = { owner: authoring.authority, vrm: h.vrm, key: poseKey, retry };
   const requestRef = useRef(request); requestRef.current = request;
@@ -139,6 +140,7 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
         setRuntimeSyncPending("pose", false);
         fail("포즈 변경을 화면 상태에서 확인하지 못했어요. 포즈 연결을 다시 시도해 주세요.");
       }, 5000);
+      surface.setActivePoseId?.(targetPose.source === "preset" ? targetPose.poseId : "manual-pose");
       surface.setCustomBones(bones);
       surface.setCustomYOffset(resolvedPose.root.position[1]);
       surface.setPoseTranslations(nextTranslations);
@@ -179,8 +181,12 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
         const point = end.getWorldPosition(new Vector3()).add(new Vector3(...target.offset));
         return [{ id: `manual:${target.bone}`, bone: target.bone, target: [point.x, point.y, point.z] as const, pinned: true, weight: 1 }];
       })() : [];
+      const previous = snapshot.document.pose;
       const solved = solveCharacterPoseRuntimeV3({ source: runtime,
-        pose: { ...captured, contacts: snapshot.document.pose.contacts, fixedControllers: snapshot.document.pose.fixedControllers, effectors },
+        pose: {
+          ...captured, bones: { ...characterPoseFingerBones(previous), ...captured.bones },
+          contacts: previous.contacts, fixedControllers: previous.fixedControllers, effectors,
+        },
         selectedRegions, preserveFootPlant,
       });
       const receipt = authoring.beginPreview({ commandId: `pose-v3:${id}`, label: target ? "선택한 손·발 위치 수정" : "선택 부위 자연스러운 포즈 보정", source: "user",

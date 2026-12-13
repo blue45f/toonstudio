@@ -47,6 +47,8 @@ import {
   type WebtoonPerspectiveAndLineWeightResult,
 } from "./character-stage-ik-duo-solver";
 
+import type { CharacterExpressionControls } from "./character-expression-controls";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const FOCUS = STUDIO_FOCUS_RING;
@@ -463,60 +465,58 @@ const ARKIT_VISEMES: readonly { readonly id: VroidArkitVisemeName; readonly labe
 ];
 
 export function VroidProExpressionSection({
-  activeEmotion,
-  activeViseme,
+  controls,
+  canEdit,
   lookAtPresetId,
   arkitCount,
   locked,
-  onSelectEmotion,
-  onSelectViseme,
+  onSelectExpression,
   onSelectLookAt,
 }: {
-  readonly activeEmotion: VroidVrm1ExpressionName;
-  readonly activeViseme: VroidArkitVisemeName | null;
+  readonly controls: CharacterExpressionControls;
+  readonly canEdit: boolean;
   readonly lookAtPresetId: VroidLookAtPresetId;
   readonly arkitCount: number;
   readonly locked: boolean;
-  readonly onSelectEmotion: (name: VroidVrm1ExpressionName) => void;
-  readonly onSelectViseme: (viseme: VroidArkitVisemeName | null) => void;
+  readonly onSelectExpression: (name: VroidVrm1ExpressionName, label: string) => void;
   readonly onSelectLookAt: (presetId: VroidLookAtPresetId) => void;
 }) {
+  const bt = useBilingual("CharacterExpressionControls");
   const emotionPresets = VROID_VRM1_EXPRESSION_PRESETS.filter((p) => p.group === "emotion" || p.group === "blink");
+  const activeVisemes = ARKIT_VISEMES.filter(item => controls.selected(item.id));
+  const unavailable = bt("미지원", "Unavailable");
+  const visemeBadge = () => {
+    if (!canEdit || !ARKIT_VISEMES.some(item => controls.supported(item.id))) return unavailable;
+    if (activeVisemes.length > 1) return bt(`${activeVisemes.length}개 혼합`, `${activeVisemes.length} mixed`);
+    return controls.activeViseme ? `${controls.activeViseme} · ARKit ${arkitCount}키` : bt("대기", "Idle");
+  };
+  const expressionButton = (name: VroidVrm1ExpressionName, label: string) => {
+    const supported = canEdit && controls.supported(name);
+    return (
+      <button key={name} type="button" className={cn("vroid-pro-chip", FOCUS)}
+        disabled={locked || !supported} aria-pressed={controls.selected(name)}
+        title={supported ? undefined : bt("현재 캐릭터에서는 조절할 수 없어요.", "Unavailable for this character.")}
+        onClick={() => onSelectExpression(name, label)}>
+        <span className="min-w-0">
+          {label}
+          {!supported && <span className="block text-xs text-fg-2">{unavailable}</span>}
+        </span>
+      </button>
+    );
+  };
   return (
     <div className="space-y-2.5" data-testid="vroid-pro-section-expression">
       <div role="group" aria-label="VRM 1.0 표정 프리셋" className="grid grid-cols-3 gap-1.5">
-        {emotionPresets.map((spec) => (
-          <button
-            key={spec.name}
-            type="button"
-            disabled={locked}
-            aria-pressed={activeEmotion === spec.name}
-            onClick={() => onSelectEmotion(spec.name)}
-            className={cn("vroid-pro-chip", FOCUS)}
-          >
-            {spec.labelKo}
-          </button>
-        ))}
+        {emotionPresets.map(spec => expressionButton(spec.name, spec.labelKo))}
       </div>
 
       <ProCollapsibleGroup
         title="ARKit 립싱크 (aa/ih/ou/ee/oh)"
-        badge={activeViseme ? `${activeViseme} · ARKit ${arkitCount}키` : "대기"}
+        badge={visemeBadge()}
         defaultOpen={false}
       >
         <div role="group" aria-label="ARKit 립싱크 모음" className="grid grid-cols-3 gap-1.5">
-          {ARKIT_VISEMES.map((viseme) => (
-            <button
-              key={viseme.id}
-              type="button"
-              disabled={locked}
-              aria-pressed={activeViseme === viseme.id}
-              onClick={() => onSelectViseme(activeViseme === viseme.id ? null : viseme.id)}
-              className={cn("vroid-pro-chip", FOCUS)}
-            >
-              {viseme.labelKo}
-            </button>
-          ))}
+          {ARKIT_VISEMES.map(viseme => expressionButton(viseme.id, viseme.labelKo))}
         </div>
       </ProCollapsibleGroup>
 

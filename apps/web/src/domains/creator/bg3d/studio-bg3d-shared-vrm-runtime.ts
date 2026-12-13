@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 
 import {
   STUDIO_VRM_BASE_ROTATION_Y_KEY,
@@ -7,7 +8,9 @@ import {
   type StudioVrmMaterialVariant,
 } from "../vrm/studio-vrm-asset-runtime";
 import { resolveStudioVrmFingerAuthority } from "../vrm/studio-vrm-auto-grip-authority";
+import { areStudioVrmLinkedExpressionsApplied } from "../vrm/studio-vrm-linked-appearance-check";
 import { parseAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+import { restoreStudioVrmBakedPose } from "../vrm/studio-vrm-pose-bake";
 import {
   applyBodyScale,
   applyExpressionWeightsToVrm,
@@ -17,7 +20,6 @@ import {
   applyVrmMaterialFx,
   refineVrmGripFingerWrap,
   type FingerRotationMap,
-  type PoseBoneMap,
   type VrmMaterialFx,
 } from "../vrm/studio-vrm-poser-utils";
 import {
@@ -37,6 +39,7 @@ import {
   createStudioVrmProportionVrmAdapter,
   measureStudioVrmProportionHeadLength,
 } from "../vrm/studio-vrm-proportion-vrm-adapter";
+import { isStudioVrmLinkedHandProp } from "../vrm/studio-vrm-linked-appearance-projection-plan";
 import { propDefById, type PropHandBone } from "../vrm/studio-vrm-props";
 import { STUDIO_VRM_FINGER_BONES } from "../vrm/studio-vrm-scene-document";
 import {
@@ -400,7 +403,7 @@ export function applyStudioBg3dLinkedCharacterState(
   const [stageX, stageY, stageZ] = source.stageTransform.position;
   const poseApplied = applyPoseToVrm(
     vrm,
-    scene.pose.bones as PoseBoneMap,
+    restoreStudioVrmBakedPose(scene.pose.bones),
     stageY,
     {
       ...scene.pose.translations,
@@ -411,11 +414,11 @@ export function applyStudioBg3dLinkedCharacterState(
 
   const handProps = source.compatibility.appearanceProjection.handProps;
   const projectedProps = options.projectHandProps !== false && handProps.status === "supported"
-    ? handProps.props.map((prop) => prop.instance)
+    ? handProps.props.filter(isStudioVrmLinkedHandProp).map((prop) => prop.instance)
     : [];
   const authoredFingers = scene.pose.fingerOverrides as FingerRotationMap;
   let effectiveFingers = authoredFingers;
-  if (options.propRigMetrics) {
+  if (options.propRigMetrics && projectedProps.length > 0) {
     const autoGripItems = projectedProps.filter((item) => item.rig?.autoFingerPose === true);
     if (autoGripItems.some((item) => (
       inspectAutoGripReadiness(
@@ -480,7 +483,8 @@ export function applyStudioBg3dLinkedCharacterState(
     refineVrmGripFingerWrap(vrm, gripContactTargets);
   }
   applyBodyScale(vrm, scene.appearance.bodyScale);
-  applyExpressionWeightsToVrm(vrm, { ...scene.expressions });
+  const expressionsApplied = applyExpressionWeightsToVrm(vrm, { ...scene.expressions });
+  if (!expressionsApplied && Object.values(scene.expressions).some((weight) => weight !== 0)) return false;
   applyVrmCustomColors(vrm, { ...scene.appearance.customColors });
   applyVrmMaterialFx(vrm, scene.appearance.materialFx as VrmMaterialFx);
 
@@ -490,6 +494,7 @@ export function applyStudioBg3dLinkedCharacterState(
     source.stageTransform.rotationY;
   vrm.scene.name = `ToonStudioSharedCharacter:${source.elementId}`;
   vrm.scene.userData.studioShared3dCharacterElementId = source.elementId;
+  if (vrm.humanoid) rememberStagePortraitRig(vrm.scene, vrm.humanoid);
   applyStudioBg3dRuntimeAssetQuality(vrm.scene, {
     castShadow: true,
     receiveShadow: true,
@@ -504,5 +509,5 @@ export function applyStudioBg3dLinkedCharacterState(
   });
   vrm.update(0);
   vrm.scene.updateMatrixWorld(true);
-  return true;
+  return areStudioVrmLinkedExpressionsApplied(vrm, scene.expressions);
 }

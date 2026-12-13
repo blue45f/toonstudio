@@ -1,0 +1,376 @@
+"use no memo";
+// 호스트가 같은 객체에서 모델과 원고 인물의 준비 상태를 갱신한다.
+
+import { Check, Replace, Search, X } from "lucide-react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
+import type { StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
+import {
+  hasStudioStageSettingItems, isStudioStageSettingCurrent, readStudioStageSettingItems, type StudioStageSettingItem,
+} from "./studio-bg3d-selected-model-replacement";
+import { StudioStageScenePreview, type StudioStagePreviewSurface } from "./StudioStageScenePreview";
+import { startsWithLinkedCast } from "./studio-stage-linked-cast";
+import { StudioStageAddCard } from "./StudioStageAddCard";
+import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
+import { isStudioStageCastModel } from "./studio-stage-actor-catalog";
+import { readStudioStageReplacementTarget, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import {
+  inWebtoonScreenOrder, isWebtoonStageCast, planWebtoonStageScene, WEBTOON_STAGE_CAST, webtoonStageIllustration,
+  WEBTOON_STAGE_PROPS, WEBTOON_STAGE_SCENES, webtoonStageModel, type StudioWebtoonScene, type WebtoonStageCast,
+} from "./studio-stage-webtoon-scenes";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
+
+export type AddWebtoonModels = (label: string, models: readonly StageSpawnSpec[]) => void;
+
+type Scenery = StudioWebtoonScene["scenery"];
+const SCENERY_NAMES = {
+  street: ["거리", "Street"], park: ["공원", "Park"], room: ["실내", "Room"],
+  skyline: ["도심", "City"], plain: ["기본", "Plain"],
+} as const satisfies Record<Scenery, readonly [string, string]>;
+const spaces = [...new Set(WEBTOON_STAGE_SCENES.map(scene => scene.scenery))];
+const FEATURED_COUNT = 4;
+const PAGE_SIZE = 12;
+
+function searchTerms(value: string) {
+  return value.normalize("NFKD").replace(/\p{M}+/gu, "").normalize("NFC")
+    .toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+/** 한글 띄어쓰기와 영문 악센트는 무시하되 서로 다른 항목을 붙여 새 단어를 만들지 않는다. */
+function searchText(models: readonly StageSpawnSpec[], scene?: StudioWebtoonScene) {
+  const fields = scene ? [scene.labelKo, scene.labelEn, scene.scenery, ...SCENERY_NAMES[scene.scenery]] : [];
+  for (const { entry } of models) {
+    fields.push(entry.labelKo, entry.labelEn, entry.summaryKo, entry.summaryEn, entry.badgeKo, entry.badgeEn);
+  }
+  return fields.map(field => searchTerms(field).join("")).join(" ");
+}
+
+interface Props {
+  readonly h: StudioStageSpawnerHostLike;
+  readonly busy: boolean;
+  readonly goal: StudioBg3dAssistantGoal;
+  readonly onAdd: AddWebtoonModels;
+  readonly cast?: WebtoonStageCast | null;
+  readonly preview?: StudioStagePreviewSurface | null;
+  readonly onCastChange?: (cast: WebtoonStageCast | null) => void;
+}
+
+/** 목록은 가벼운 정지 화면만 그린다. 실제 3D 모델은 선택한 묶음에 한해 불러온다. */
+export function StudioWebtoonStageLibrary(props: Props) {
+  const [localCast, setLocalCast] = useState<WebtoonStageCast | null>(null);
+  if (!props.h.importMarketplaceModelFiles) return null;
+  const target = props.goal === "background" ? readStudioStageReplacementTarget(props.h) : null;
+  const cast = props.cast === undefined ? localCast : props.cast;
+  return <WebtoonStageChoices key={`${props.goal}:${target?.id ?? ""}`} {...props} target={target} preview={props.preview ?? null}
+    cast={isWebtoonStageCast(cast) ? cast : null}
+    onCastChange={next => {
+      if (props.cast === undefined) setLocalCast(next);
+      props.onCastChange?.(next);
+    }} />;
+}
+
+function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange, preview }: Required<Props> & {
+  readonly target: ReturnType<typeof readStudioStageReplacementTarget>;
+}) {
+  const bt = useBilingual("StudioWebtoonStageLibrary");
+  const title = useId();
+  const [includeCast, setIncludeCast] = useState<boolean | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [space, setSpace] = useState<Scenery | "">("");
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const input = useRef<HTMLInputElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const focusAfterExpand = useRef<number | null>(null);
+  const [replaceSelected, setReplaceSelected] = useState(false);
+  const [setting, setSetting] = useState<readonly StudioStageSettingItem[] | null>(null);
+  const profile = chooseStageAssetProfile(h);
+  const background = goal === "background";
+  const character = goal === "character";
+  const incoming = startsWithLinkedCast(h);
+  const hasActors = Boolean(incoming || h.sharedCharacters?.length
+    || h.customModels?.some(model => isStudioStageCastModel(model, h.genericModelClassifications)));
+  const replaceTarget = replaceSelected ? target : null;
+  const targetName = target?.name || bt("선택한 배경", "Selected set");
+  const withCast = setting === null && !replaceTarget && (includeCast ?? !hasActors);
+  const setOnly = background && !withCast && !replaceTarget;
+  const choices = setting && h.beginStageImport ? readStudioStageSettingItems(h) : [];
+  const linked = setOnly && setting === null && incoming;
+  const anchor = setting?.[0];
+  const stale = setting !== null && (!choices.length || (anchor !== undefined && !isStudioStageSettingCurrent(h, setting)));
+  const disabled = busy || (setting !== null && (!anchor || stale));
+  const checkedIds = new Set(setting?.map(item => item.instanceId));
+  const summary = setting?.map(item => `${item.ordinal}. ${item.name}`).join(" · ");
+  const replacing = setting ? bt(`${setting.length}개`, `${setting.length} selected`) : replaceTarget ? targetName : null;
+  const replaceId = replaceTarget?.id;
+  // 검색 입력과 미리보기 이동 때마다 배역·카메라 계획을 다시 만들지 않는다.
+  const catalog = useMemo(() => background
+    ? WEBTOON_STAGE_SCENES.map(scene => {
+        const models = planWebtoonStageScene(scene, profile, withCast, cast).map((item, index) => {
+          if (index !== 0) return item;
+          if (setting && anchor) return { ...item, replaceInstanceId: anchor.instanceId, replaceSetting: setting };
+          if (replaceId) return { ...item, replaceInstanceId: replaceId };
+          if (linked && item.initialCamera) return { ...item, initialCamera: { ...item.initialCamera, ...scene.withCast } };
+          return item;
+        });
+        const people = inWebtoonScreenOrder(scene, models.filter(({ entry }) => entry.kind === "rigged-character"));
+        const caption = (people.length ? people : models).map(({ entry }) => bt(entry.labelKo, entry.labelEn)).join(" · ");
+        return {
+          id: scene.id, label: bt(scene.labelKo, scene.labelEn), caption, models,
+          scenery: scene.scenery, text: searchText(models, scene),
+          ...webtoonStageIllustration(scene.id, withCast, cast, people.length),
+        };
+      })
+    : (character ? WEBTOON_STAGE_CAST : WEBTOON_STAGE_PROPS).map(model => {
+        const entry = webtoonStageModel(model, profile);
+        const models = [{ entry }];
+        return {
+          id: model, label: bt(entry.labelKo, entry.labelEn), caption: bt(entry.badgeKo, entry.badgeEn),
+          models, thumbnail: entry.thumbnailUrl, layers: undefined, scenery: undefined, text: searchText(models),
+        };
+      }), [anchor, background, bt, cast, character, linked, profile, replaceId, setting, withCast]);
+  const terms = searchTerms(query);
+  const filtered = terms.length > 0 || Boolean(space);
+  const cards = filtered ? catalog.filter(item =>
+    (!space || item.scenery === space) && terms.every(term => item.text.includes(term))) : catalog;
+  const previewIndex = Math.max(0, cards.findIndex(item => item.id === previewId));
+  const active = background && preview && !replacing ? cards[previewIndex] : null;
+  // 키보드로 더 보기를 누른 경우 새 카드들을 탭 순서에서 건너뛰지 않는다.
+  useLayoutEffect(() => {
+    const index = focusAfterExpand.current;
+    focusAfterExpand.current = null;
+    if (index !== null) grid.current?.querySelectorAll<HTMLButtonElement>("button")[index]?.focus();
+  }, [limit]);
+  function changeFilter(text: string, nextSpace: Scenery | "") {
+    setQuery(text);
+    setSpace(nextSpace);
+    focusAfterExpand.current = null;
+    setLimit(PAGE_SIZE);
+    setPreviewId(null);
+  }
+  function reset() {
+    changeFilter("", "");
+    input.current?.focus();
+  }
+  const card = ({ id, thumbnail, layers, label, caption, models }: (typeof cards)[number]) => (
+    <StudioStageAddCard key={id} testId={`webtoon-stage-add-${id}`}
+      onPreview={active ? () => setPreviewId(id) : undefined}
+      previewing={active?.id === id}
+      thumbnail={thumbnail} layers={layers} label={label} caption={caption} disabled={disabled}
+      {...(replacing ? { replaceTarget: replacing } : {})}
+      onAdd={() => { if (!disabled) onAdd(label, models); }} />
+  );
+  const searchLabel = background ? bt("장면 검색", "Search scenes")
+    : character ? bt("인물 검색", "Search cast") : bt("건물과 소품 검색", "Search buildings and props");
+  const resetLabel = bt("검색 조건 초기화", "Reset filters");
+  const more = cards.length > limit && (
+    <button type="button" data-testid="webtoon-stage-show-more" disabled={busy}
+      onClick={event => {
+        if (event.detail === 0) focusAfterExpand.current = filtered ? limit : limit - FEATURED_COUNT;
+        setLimit(value => value + PAGE_SIZE);
+      }}
+      className={cn("mt-2 min-h-11 min-w-11 w-full rounded-xl border border-line bg-panel px-2 text-sm font-semibold text-fg hover:bg-raised", STUDIO_FOCUS_RING)}>
+      {bt("더 보기", "Show more")} · {limit} / {cards.length}
+    </button>
+  );
+  return (
+    <section aria-labelledby={title} className="grid min-w-0 gap-2 [word-break:keep-all] [overflow-wrap:anywhere]"
+      data-testid="webtoon-stage-library" data-profile={profile}>
+      {active?.thumbnail && preview && (
+        <StudioStageScenePreview surface={preview} title={active.label} caption={active.caption}
+          showSetOnly={!withCast} layers={active.layers} source={active.thumbnail} count={cards.length}
+          index={previewIndex} onPick={index => setPreviewId(cards[index].id)}
+          onAdd={() => { if (!disabled) onAdd(active.label, active.models); }} />
+      )}
+      {background && preview && !replacing && !cards.length && createPortal(
+        <div className={cn("absolute inset-x-0 top-0 z-40 flex min-w-0 flex-wrap items-center justify-center gap-2 overflow-y-auto bg-canvas p-2 text-sm text-fg",
+          preview.compact?.sheet === "full" ? "h-[72px]" : "bottom-0")}>
+          <span>{bt("일치하는 장면이 없어요.", "No scenes found.")}</span>
+          <button type="button" disabled={busy} onClick={preview.compact ? reset : preview.onClose}
+            className={cn("min-h-11 min-w-11 rounded-xl border border-line bg-card px-2 text-xs font-semibold hover:bg-raised", STUDIO_FOCUS_RING)}>
+            {preview.compact ? bt("모두 보기", "Show all") : bt("미리보기 닫기", "Close preview")}
+          </button>
+        </div>, preview.target,
+      )}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">
+          <h4 id={title} className="text-sm font-bold text-fg">
+            {background ? bt("한 컷 시작하기", "Start a scene")
+              : character ? bt("포즈 인물", "Poseable cast") : bt("건물과 소품", "Buildings and props")}
+          </h4>
+          <span className="text-xs font-semibold tabular-nums text-fg-2" aria-live="polite" aria-atomic="true">
+            <span className="sr-only">{searchLabel} </span>
+            {cards.length === 1 ? bt("1개", "1 result") : bt(`${cards.length}개`, `${cards.length} results`)}
+          </span>
+        </div>
+        {background && (
+          <div className="flex flex-wrap gap-0.5 rounded-xl border border-line bg-panel p-0.5" role="group"
+            aria-label={bt("장면에 추가할 요소", "Include in the scene")}>
+            {[true, false].map(value => (
+              <button key={String(value)} type="button" disabled={busy} aria-pressed={!replaceTarget && withCast === value}
+                onClick={() => { setIncludeCast(value); setReplaceSelected(false); setSetting(null); }}
+                className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold disabled:opacity-50",
+                  STUDIO_FOCUS_RING, !replaceTarget && withCast === value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")}>
+                {!replaceTarget && withCast === value && <Check size={14} aria-hidden />}
+                {value ? bt("인물과 함께", "With cast") : bt("배경만", "Set only")}
+              </button>
+            ))}
+            {target && (
+              <button type="button" disabled={busy} aria-pressed={Boolean(replaceTarget)}
+                onClick={() => { setReplaceSelected(true); setSetting(null); }}
+                className={cn("inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold",
+                  STUDIO_FOCUS_RING, replaceTarget ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")}>
+                <Replace size={14} aria-hidden />{bt("선택 교체", "Replace selected")}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {background && withCast && (
+        <StudioWebtoonCastPicker cast={cast} profile={profile} busy={busy} onChange={onCastChange} />
+      )}
+      {setOnly && (setting !== null || (h.beginStageImport && hasStudioStageSettingItems(h))) && (
+        <div className="grid min-w-0 gap-1.5 rounded-xl border border-line bg-panel p-1.5 text-xs text-fg">
+          <button type="button" disabled={busy} aria-expanded={setting !== null}
+            onClick={() => setSetting(setting ? null : [])}
+            className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 font-semibold hover:bg-raised disabled:opacity-50", STUDIO_FOCUS_RING)}>
+            <Replace size={15} aria-hidden />
+            {setting ? bt("장소 교체 취소", "Cancel setting replacement") : bt("장소 교체", "Replace setting")}
+          </button>
+          {setting && (
+            <>
+              {!stale && (
+                <fieldset disabled={busy} className="min-w-0">
+                  <legend className="px-1 leading-relaxed text-fg-2">
+                    {bt("처음 고른 물체가 새 배경의 기준이에요. 함께 바꿀 소품도 체크하세요.",
+                      "Pick the anchor first. Check any other props to replace.")}
+                  </legend>
+                  <div className="mt-1 grid max-h-44 min-w-0 gap-1 overflow-y-auto overscroll-contain p-1">
+                    {choices.map(item => {
+                      const checked = checkedIds.has(item.instanceId);
+                      return (
+                        <button key={item.instanceId} type="button" role="checkbox" aria-checked={checked}
+                          disabled={busy} onClick={() => setSetting(current => {
+                            if (!current) return null;
+                            return current.some(selected => selected.instanceId === item.instanceId)
+                              ? current.filter(selected => selected.instanceId !== item.instanceId) : [...current, item];
+                          })}
+                          className={cn("flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-2 py-1 text-left hover:bg-raised",
+                            STUDIO_FOCUS_RING, checked && "bg-accent-soft")}>
+                          <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded border border-fg-2">
+                            {checked && <Check size={15} />}
+                          </span>
+                          <span className="grid min-w-0 gap-0.5 [overflow-wrap:anywhere]">
+                            <strong>{item.ordinal}. {item.name}</strong>
+                            <span className="text-fg-2">X {item.position[0].toFixed(1)} · Z {item.position[2].toFixed(1)}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
+              <div role="status" className="grid min-w-0 gap-1 px-1 pb-1 leading-relaxed [overflow-wrap:anywhere]">
+                {stale ? bt("장면이 바뀌었어요. 교체를 취소하고 대상을 다시 골라 주세요.",
+                  "The scene changed. Cancel and choose the props again.") : anchor ? (
+                  <>
+                    <strong>{bt(`교체할 물체 ${setting.length}개`, `Objects to replace (${setting.length})`)} · {summary}</strong>
+                    {bt(`아래에서 새 배경을 고르면 ‘${anchor.name}’ 자리에 놓아요. 인물과 나머지 소품, 조명과 구도는 유지해요.`,
+                      `Pick a set below to place it at “${anchor.name}”. Keep the cast, other props, lighting and framing.`)}
+                  </>
+                ) : bt("잠금이나 연결이 없는 배경과 소품만 고를 수 있어요.", "Choose from unlocked, independent sets and props.")}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {replaceTarget && (
+        <p role="status" className="rounded-lg border border-line bg-accent-soft px-3 py-2 text-xs leading-relaxed text-fg [overflow-wrap:anywhere]">
+          {bt(`‘${targetName}’ 하나만 새 배경으로 바꿔요. 인물과 다른 소품, 카메라는 그대로예요.`,
+            `Replace only “${targetName}”. Keep the cast, other props and camera.`)}
+        </p>
+      )}
+      {linked && <p className="rounded-lg border border-line bg-accent-soft px-3 py-2 text-xs font-semibold text-fg">
+        {bt("작업실에서 만든 인물과 포즈를 그대로 두고 장소를 골라요.", "Choose a setting for your character and pose.")}
+      </p>}
+      <div role="search" aria-labelledby={title} className="flex min-w-0 items-center gap-1.5">
+        <div className="relative min-w-0 flex-1">
+          <Search size={15} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-2" />
+          <input type="search" ref={input} value={query} aria-label={searchLabel} disabled={busy} maxLength={100}
+            autoComplete="off" spellCheck={false}
+            placeholder={background ? (withCast ? bt("장소·인물·소품", "Place, cast, prop") : bt("장소·소품", "Place or prop"))
+              : character ? bt("이름·옷차림", "Name or outfit") : bt("이름·특징", "Name or detail")}
+            onChange={event => changeFilter(event.currentTarget.value, space)}
+            onKeyDown={event => {
+              if (event.key === "Escape" && (query || space)) {
+                if (event.nativeEvent.isComposing) { event.stopPropagation(); return; }
+                event.preventDefault();
+                event.stopPropagation();
+                reset();
+              }
+            }}
+            className={cn("min-h-11 w-full min-w-0 rounded-xl border border-line bg-field pl-8 text-base text-fg placeholder:text-fg-2 md:text-sm [&::-webkit-search-cancel-button]:hidden",
+              query || space ? "pr-11" : "pr-2", STUDIO_FOCUS_RING)} />
+          {(query || space) && (
+            <button type="button" disabled={busy} onClick={reset} title={resetLabel} aria-label={resetLabel}
+              className={cn("absolute inset-y-0 right-0 grid min-h-11 min-w-11 place-items-center rounded-xl text-fg-2 hover:bg-raised hover:text-fg", STUDIO_FOCUS_RING)}>
+              <X size={16} aria-hidden />
+            </button>
+          )}
+        </div>
+        {background && (
+          <select data-select-native value={space} aria-label={bt("공간 필터", "Filter by setting")} disabled={busy}
+            onChange={event => changeFilter(query, spaces.find(id => id === event.currentTarget.value) ?? "")}
+            className={cn("min-h-11 min-w-11 max-w-[44%] rounded-xl border bg-field px-2 text-sm font-medium",
+              space ? "border-accent text-fg" : "border-line text-fg-2", STUDIO_FOCUS_RING)}>
+            <option value="">{bt("모든 공간", "All settings")}</option>
+            {spaces.map(id => {
+              const [ko, en] = SCENERY_NAMES[id];
+              return <option key={id} value={id}>{bt(ko, en)}</option>;
+            })}
+          </select>
+        )}
+      </div>
+      {cards.length ? (
+        <div ref={filtered ? grid : undefined} className="grid min-w-0 grid-cols-2 gap-2 @[440px]:grid-cols-3">
+          {cards.slice(0, filtered ? limit : FEATURED_COUNT).map(card)}
+        </div>
+      ) : (
+        <div className="grid min-w-0 justify-items-center rounded-xl border border-line px-2 pt-3 text-center text-sm text-fg">
+          {bt("조건에 맞는 항목이 없어요.", "No matches.")}
+          <button type="button" disabled={busy} onClick={reset}
+            className={cn("min-h-11 min-w-11 rounded-lg px-2 text-sm font-semibold text-fg underline underline-offset-4 hover:bg-raised", STUDIO_FOCUS_RING)}>
+            {bt("전체 목록 보기", "Show all items")}
+          </button>
+        </div>
+      )}
+      {filtered ? more : cards.length > FEATURED_COUNT && (
+        <details key={goal} className="group/more min-w-0">
+          <summary className={cn("min-h-11 cursor-pointer rounded-xl border border-line bg-panel px-3 py-3 text-center text-sm font-semibold text-fg-2 hover:bg-raised", STUDIO_FOCUS_RING)}>
+            <span className="group-open/more:hidden">{bt("더 보기", "Show more")} · {FEATURED_COUNT} / {cards.length}</span>
+            <span className="hidden group-open/more:inline">{bt("접기", "Collapse")}</span>
+          </summary>
+          <div ref={grid} className="mt-2 grid min-w-0 grid-cols-2 gap-2 @[440px]:grid-cols-3">{cards.slice(FEATURED_COUNT, limit).map(card)}</div>
+          {more}
+        </details>
+      )}
+      {background && !replacing && cards.length > 0 && (
+        <p className="text-xs leading-relaxed text-fg-2">
+          {withCast
+            ? bt("배경과 인물을 함께 놓고 각각 움직일 수 있어요.", "Move the set and each character independently.")
+            : bt("지금 인물은 그대로 두고 배경만 추가해요.", "Keep your cast and add only the set.")}
+        </p>
+      )}
+      {character && cards.length > 0 && (
+        <p className="text-xs leading-relaxed text-fg-2">
+          {bt("몸의 포즈를 바꿀 수 있어요. 얼굴과 헤어를 직접 꾸미려면 3D 캐릭터를 여세요.", "Pose the body here. Use 3D Character to edit faces and hair.")}
+        </p>
+      )}
+    </section>
+  );
+}

@@ -34,6 +34,7 @@ import {
   STUDIO_MANNEQUIN_STATE_DOC_MAX_BYTES,
   STUDIO_MANNEQUIN_STATE_DOC_RIG_VERSION,
   STUDIO_MANNEQUIN_STATE_DOC_VERSION,
+  canonicalizeStudioMannequinHands,
   canonicalizeStudioMannequinRigState,
   createStudioMannequinRestPose,
   isStudioMannequinPersistedHandContactTargetId,
@@ -195,6 +196,7 @@ export function importStudioMannequinStateWithDiagnostics(
     };
   }
 
+  const hands = canonicalizeStudioMannequinHands(doc.hands);
   if (doc.kind === undefined && ("pose" in doc || "joints" in doc)) {
     const hasPoseField = typeof doc.pose === "object" && doc.pose !== null;
     const params = clampStudioMannequinBodyParams(doc.params ?? options.fallbackParams);
@@ -211,6 +213,7 @@ export function importStudioMannequinStateWithDiagnostics(
       state: {
         params,
         pose,
+        ...(hands ? { hands } : {}),
         ...(partner ? { partner } : {}),
         ...(rig ? { rig } : {}),
       },
@@ -278,6 +281,7 @@ export function importStudioMannequinStateWithDiagnostics(
     state: {
       params,
       pose,
+      ...(hands ? { hands } : {}),
       ...(partner ? { partner } : {}),
       ...(rig ? { rig } : {}),
     },
@@ -568,6 +572,15 @@ export function resolveUndoRedoSemanticStep(input: {
       : redoStudioPoseHistory(input.history, input.currentPose, input.currentMeta);
   if (!step) return null;
   const meta = step.meta ?? {};
+  if (meta.gazeOnly) {
+    // 시선 한 단계 때문에 접촉 솔버가 이전 체형 기준으로 팔·골반을 다시 움직이지 않게 한다.
+    const { neck, head } = step.pose.joints;
+    const pose = normalizeStudioMannequinPose({
+      joints: { ...input.currentPose.joints, neck, head },
+      pelvisOffset: input.currentPose.pelvisOffset,
+    });
+    return { history: step.history, pose, meta };
+  }
   if (!hasActiveStudioMannequinSemanticContacts(meta)) return { history: step.history, pose: step.pose, meta };
   // 손끝도 지면 접촉점이므로 현재 체형·호흡에 복원할 손의 굽힘을 반영한다.
   const spec = meta.hands ? buildStudioMannequinSpec(input.spec.params, meta.hands.fingerPose) : input.spec;

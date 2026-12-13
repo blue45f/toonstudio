@@ -73,11 +73,14 @@ describe("character shaper history", () => {
     const undone = undoCharacterShaperHistory(stack, { value: "현재" });
     expect(undone.restore).toEqual({ value: "헤어: 보브" });
     expect(undone.label).toBe("헤어: 보브");
-    expect(characterShaperHistoryState(undone.stack)).toMatchObject({ canUndo: true, canRedo: true, length: 1 });
+    expect(characterShaperHistoryState(undone.stack)).toMatchObject({
+      canUndo: true, canRedo: true, length: 1, recentLabels: ["눈: 순정 반짝눈"], redoLabel: "헤어: 보브",
+    });
 
     const redone = redoCharacterShaperHistory(undone.stack, { value: "되돌린 상태" });
     expect(redone.restore).toEqual({ value: "현재" });
     expect(characterShaperHistoryState(redone.stack)).toMatchObject({ canUndo: true, canRedo: false, length: 2 });
+    expect(characterShaperHistoryState(redone.stack).redoLabel).toBeUndefined();
   });
 
   it("returns null and keeps the stack when there is nothing to travel to", () => {

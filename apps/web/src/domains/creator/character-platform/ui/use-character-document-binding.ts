@@ -1,16 +1,17 @@
 import { writeCharacterBody } from "../application/character-document-body";
 import { startCharacterPrecisionGesture } from "./character-precision-gesture";
 import { VRM } from "@pixiv/three-vrm";
-import { Euler, Quaternion } from "three";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
-import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove } from "../../character-shaper/character-shaper-apply-plan";
+import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove, planCharacterSlotSelection } from "../../character-shaper/character-shaper-apply-plan";
+import { canEditCharacterAccessories, characterAccessoryEntry, editCharacterAccessory, validateCharacterAccessorySteps } from "../../character-shaper/character-accessory-settings";
 import { findCharacterSlotEntry } from "../../character-shaper/character-shaper-catalog";
+import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
+import { projectCharacterRecipeV1 } from "../document/character-document-v2";
 import { planShaperGradeRecommend, restoreShaperSession, serializeShaperSession, shaperCharacterFromRecipe } from "../../character-shaper/character-shaper-grade-bridge";
-import { characterPoseEulerBones } from "../pose-v3/character-pose-runtime-adapter";
-import { mirrorStudioVrmPoseBones } from "../../vrm/studio-vrm-pose-editing";
 import { createStudioVrmHandPose, STUDIO_VRM_HAND_POSE_TYPES } from "../../vrm/studio-vrm-hand-poses";
 import { planCharacterPoseAuthoringInput } from "../runtime/character-pose-authoring-input";
+import { createCharacterPoseIntensitySession } from "../runtime/character-pose-intensity";
 import { resolveCharacterPosePresetDocument } from "../runtime/character-pose-preset-document";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
@@ -18,10 +19,38 @@ import { matchesCharacterShaperPatch } from "../../character-shaper/character-sh
 import { planCharacterPresetApplication } from "../../character-shaper/character-shaper-preset-plan";
 import { characterDocumentHair, characterDocumentCompatibilityView, characterDocumentRecipe, characterDocumentSnapshot, planCharacterDocumentSteps } from "../application/character-shaper-document-plan";
 
-import type { CharacterShaperBinding, CharacterShaperCommitResult } from "../../character-shaper/character-shaper-ui-contract";
-import type { CharacterApplyPlan, CharacterApplyStep, CharacterRecipe, CharacterSlotEntry } from "../../character-shaper/character-shaper-contract";
+import type { CharacterExpressionEdit, CharacterPoseEdit, CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperPrecisionStep, CharacterSlotCommitOptions } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterApplyPlan, CharacterApplyStep, CharacterHostSnapshot, CharacterRecipe, CharacterSlotEntry } from "../../character-shaper/character-shaper-contract";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
 import type { CharacterDocumentV3 } from "../document/character-document-v3";
+
+/** 표정만 갱신한다. 섞은 표정에 이전 카드가 남거나 입·눈 등 다른 파츠가 다시 선택되지 않게 한다. */
+function editExpression(
+  base: CharacterDocumentV3, snapshot: CharacterHostSnapshot, supported: readonly string[], edit: CharacterExpressionEdit | null,
+): CharacterDocumentV3 {
+  const before = base.expression.weights;
+  const patch: Readonly<Record<string, number>> = edit?.kind === "expression-weight"
+    ? { [edit.name]: edit.value } : edit?.weights ?? {};
+  const weights: Record<string, number> = edit ? { ...before } : {};
+  let changed = edit === null && Object.keys(before).length > 0;
+  for (const [name, value] of Object.entries(patch)) {
+    if (!supported.includes(name) || !Number.isFinite(value) || value < 0 || value > 1) return base;
+    if ((before[name] ?? 0) === value) continue;
+    changed = true;
+    if (value === 0) delete weights[name];
+    else weights[name] = value;
+  }
+  if (!changed) return base;
+  // 기존 카탈로그와 동일한 기준으로 가중치에서 카드를 찾는다. 사용자 조합에는 카드가 없다.
+  const derived = deriveCharacterRecipe({ ...snapshot, activeExpressionId: null, expressionWeights: weights });
+  const selection = projectCharacterRecipeV1(derived).slots.expression;
+  const entry = selection && findCharacterSlotEntry(selection.entryId);
+  const activeEntryId = entry?.apply.kind === "expression" ? `preset:${entry.apply.presetId}` : null;
+  const slots = { ...base.recipe.slots };
+  if (selection) slots.expression = selection;
+  else delete slots.expression;
+  return { ...base, expression: { ...base.expression, activeEntryId, weights }, recipe: { ...base.recipe, slots } };
+}
 
 /** UI는 V3에서만 읽고 명령을 만든다. 호스트 변경은 별도 no-history 재생기가 수행한다. */
 export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, authoring: CharacterAuthoringAuthorityHookResult, h: StudioVrmPoserHost): CharacterShaperBinding {
@@ -32,12 +61,28 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
   const compareActive = preview?.startsWith("shaper.compare/") ?? false;
   const previewEntryId = preview?.startsWith("shaper.preview/") ? preview.slice("shaper.preview/".length) : null;
   const document = authoring.snapshot.document;
-  const recipe = characterDocumentRecipe(document, runtime.handSide);
-  const snapshot = characterDocumentSnapshot(document, runtime.profile, runtime.handSide);
+  const intensitySession = useMemo(() => precisionOwner.vrm instanceof VRM
+    ? createCharacterPoseIntensitySession(precisionOwner.vrm) : null, [precisionOwner]);
+  const lockedBones: readonly string[] | undefined = h.lockedPoseBones;
+  const intensity = useMemo(() => intensitySession?.(document.pose, lockedBones ?? []), [intensitySession, document.pose, lockedBones]);
+  const recipe = useMemo(() => characterDocumentRecipe(document, runtime.handSide), [document, runtime.handSide]);
+  const snapshot = useMemo(() => characterDocumentSnapshot(document, runtime.profile, runtime.handSide), [document, runtime.profile, runtime.handSide]);
   const busyReason = runtime.busyReason ?? (!authoring.hydrated ? authoring.persistenceError ?? "캐릭터 원본을 복원하는 중이에요." : null);
   useEffect(() => {
     if (authoring.hydrated && baseline.current?.owner !== authoring.authority) baseline.current = { owner: authoring.authority, document: authoring.authority.getSnapshot().document };
   }, [authoring.authority, authoring.hydrated]);
+
+  // 드래그 중인 미리보기와 호스트 갱신은 제외하고 확정된 원고끼리만 대조한다.
+  const originalDocument = baseline.current?.owner === authoring.authority ? baseline.current.document : document;
+  const hairSettingsChanged = useMemo(() => {
+    const original = originalDocument.recipe.slots.hair;
+    const current = document.recipe.slots.hair;
+    // 카드 교체와 기본색·끝색 변경은 레시피에서 직접 확인한다.
+    if (original?.entryId !== current?.entryId || original?.overrides === current?.overrides) return false;
+    const before = characterDocumentHair(originalDocument);
+    const after = characterDocumentHair(document);
+    return !matchesCharacterShaperPatch(before, after) || !matchesCharacterShaperPatch(after, before);
+  }, [document, originalDocument]);
 
   const dispatchTarget = useCallback((target: CharacterDocumentV3, label: string, previewId?: string, sessionEdit?: CharacterAuthoringSessionEdit) => {
     const current = authoring.authority.getSnapshot().document;
@@ -45,9 +90,23 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       expectedDocumentId: current.documentId, expectedRevision: current.revision, operations: [{ kind: "restore-document" as const, document: target }] };
     return previewId ? authoring.beginPreview(command) : authoring.authority.dispatch(command, sessionEdit);
   }, [authoring]);
+  const poseLocked = Boolean(h.webcamActive || h.persistentIkReconciling || !intensity);
+  const commitPoseEdit = (value: CharacterPoseEdit, label: string) => {
+    const current = authoring.authority.getSnapshot();
+    if (busyReason || current.previewDocument || current.document !== document || poseLocked || !intensity) return;
+    try {
+      const edit = intensity.adjust(document, value);
+      if ("sessionEdit" in edit) dispatchTarget(edit.document, label, undefined, edit.sessionEdit);
+    } catch (error) {
+      h.setJointHandleStatus?.(error instanceof Error ? error.message : "포즈를 적용하지 못했어요.");
+    }
+  };
   const planSteps = (current: CharacterDocumentV3, steps: readonly CharacterApplyStep[], colors: Partial<CharacterRecipe["colors"]> = {}, expression?: CharacterDocumentV3["expression"]) => {
+    if (steps.some(step => (step.kind === "prop-add" || step.kind === "prop-remove") && characterAccessoryEntry(step.propId))
+      && !canEditCharacterAccessories(h, runtime.profile.propsReady)) throw new Error("이 모델에서는 액세서리를 편집할 수 없어요.");
+    validateCharacterAccessorySteps(steps, h.vrmPropItems);
     const poseStep = steps.findLast((step) => step.kind === "pose-preset");
-    let pose = poseStep ? resolveCharacterPosePresetDocument(h.vrm, poseStep.presetId, current.pose) : undefined;
+    let pose = poseStep ? resolveCharacterPosePresetDocument(h.vrm, poseStep.presetId, current.pose, poseStep.mirror) : undefined;
     if (h.vrm instanceof VRM) for (const step of steps) {
       if (step.kind !== "hand-pose") continue;
       const kind = STUDIO_VRM_HAND_POSE_TYPES.find((value) => value === step.poseType);
@@ -63,23 +122,23 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     }
     return planCharacterDocumentSteps(current, runtime.profile, runtime.handSide, steps, colors, expression, { pose });
   };
-  const context = () => ({ snapshot: characterDocumentSnapshot(authoring.authority.getSnapshot().document, runtime.profile, runtime.handSide), handSide: runtime.handSide });
-  const planEntry = (entry: CharacterSlotEntry) => {
-    const current = context();
-    if (entry.slot === "accessory" && entry.apply.kind === "prop" && current.snapshot.propIds.includes(entry.apply.propId)) {
-      const removal = planCharacterSlotRemove(entry.slot, entry.id, current);
-      if (removal) return removal;
-    }
-    return planCharacterSlotApply(entry, runtime.profile, current);
+  const context = () => {
+    const current = authoring.authority.getSnapshot().document;
+    return {
+      snapshot: current === document ? snapshot : characterDocumentSnapshot(current, runtime.profile, runtime.handSide),
+      handSide: runtime.handSide,
+    };
   };
-  const execute = (plan: CharacterApplyPlan, previewId?: string): CharacterShaperCommitResult => {
+  const planEntry = (entry: CharacterSlotEntry, options?: CharacterSlotCommitOptions) =>
+    planCharacterSlotSelection(entry, runtime.profile, context(), options);
+  const execute = (plan: CharacterApplyPlan, previewId?: string, gazeEdit?: CharacterAuthoringSessionEdit): CharacterShaperCommitResult => {
     if (busyReason) return { ok: false, plan, reason: busyReason };
     if (plan.availability.status === "unavailable") return { ok: false, plan, reason: plan.availability.reason };
     if (authoring.authority.getSnapshot().previewDocument) return { ok: false, plan, reason: "미리보기를 적용하거나 취소해 주세요." };
     try {
       const current = authoring.authority.getSnapshot().document;
-      const target = planSteps(current, plan.steps);
-      const receipt = dispatchTarget(target, plan.label, previewId);
+      const target = planSteps(current, plan.steps, plan.colors);
+      const receipt = dispatchTarget(target, plan.label, previewId, gazeEdit);
       return { ok: receipt.status === "applied" || receipt.status === "noop", plan, reason: receipt.status === "applied" || receipt.status === "noop" ? null : receipt.reason };
     } catch (error) { return { ok: false, plan, reason: error instanceof Error ? error.message : "캐릭터 명령을 계산하지 못했어요." }; }
   };
@@ -92,15 +151,24 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
   return {
     ...runtime, recipe, snapshot, busyReason, compareActive, previewEntryId,
     baselineRecipe: characterDocumentRecipe(baseline.current?.owner === authoring.authority ? baseline.current.document : document, runtime.handSide),
-    history: { canUndo: authoring.snapshot.canUndo, canRedo: authoring.snapshot.canRedo, length: authoring.snapshot.historyLength, recentLabels: authoring.snapshot.recentLabels },
-    plan: planEntry, commit: (entry) => execute(planEntry(entry)),
+    history: {
+      canUndo: authoring.snapshot.canUndo, canRedo: authoring.snapshot.canRedo,
+      length: authoring.snapshot.historyLength, recentLabels: authoring.snapshot.recentLabels,
+      redoLabel: authoring.snapshot.previewDocument ? null : authoring.snapshot.redoLabel,
+    },
+    plan: planEntry, commit: (entry, options) => execute(planEntry(entry, options), undefined, options?.gazeEdit),
     preview: (entry) => execute(planEntry(entry), `shaper.preview/${entry.id}`), cancelPreview,
-    commitPreview: (entry) => {
+    commitPreview: (entry, options) => {
       const current = authoring.authority.getSnapshot();
-      const plan = planEntry(entry);
-      if (!current.previewDocument) return execute(plan);
+      const plan = planEntry(entry, options);
+      if (!current.previewDocument) return execute(plan, undefined, options?.gazeEdit);
       if (busyReason || current.previewCommandId !== `shaper.preview/${entry.id}`) return { ok: false, plan, reason: busyReason ?? "다른 미리보기가 열려 있어요." };
-      const receipt = authoring.commitPreview();
+      if (options?.mirrorPose || options?.preserveColor) {
+        // 후보는 일반 클릭의 결과다. 확정 문서에서 계산한 수정키 적용 결과만 기록한다.
+        cancelPreview();
+        return execute(plan, undefined, options.gazeEdit);
+      }
+      const receipt = authoring.authority.commitPreview(undefined, options?.gazeEdit);
       return { ok: receipt?.status === "applied" || receipt?.status === "noop", plan, reason: receipt?.reason ?? null };
     },
     clear: (slot) => { const plan = planCharacterSlotClear(slot, context()); return plan ? execute(plan) : null; },
@@ -118,12 +186,27 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       authoring.cancelPreview();
       dispatchTarget(baseline.current.document, "처음 상태로 되돌리기");
     },
+    hairSettingsChanged,
+    poseEditor: {
+      percent: intensity?.percent ?? 100,
+      available: Boolean(intensity?.available && !poseLocked),
+      canTurn: Boolean(intensity?.canTurn && !poseLocked),
+      pinned: intensity?.canTurn === false,
+      commit: commitPoseEdit,
+    },
     precisionEditor: {
       owner: precisionOwner,
       canContinue: !busyReason,
-      start: (label) => busyReason ? null : startCharacterPrecisionGesture(
+      start: (label) => busyReason ? null : startCharacterPrecisionGesture<CharacterShaperPrecisionStep>(
         authoring.authority, `shaper.precision/${++sequence.current}`, label,
-        (base, step) => planSteps(base, [step]),
+        (base, step) => {
+          if (step.kind === "pose-intensity" || step.kind === "pose-turn") {
+            if (!intensity || poseLocked) return base;
+            return intensity.adjust(base, step.kind === "pose-intensity" ? step.percent : step);
+          }
+          if (step.kind === "expression-weight") return editExpression(base, snapshot, runtime.profile.expressions, step);
+          return planSteps(base, [step]);
+        },
       ),
     },
     genreStarter: {
@@ -153,7 +236,27 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     commitFaceParams: (face, label) => precision([{ kind: "forge-face", face }], label),
     commitSemanticMorphs: (morphs, label) => precision([{ kind: "semantic-morph", morphs }], label),
     commitHairParams: (hair, label) => precision([{ kind: "forge-hair", hair }], label),
+    commitExpression: (edit, label) => {
+      const current = authoring.authority.getSnapshot();
+      if (busyReason || current.previewDocument) return;
+      const target = editExpression(current.document, snapshot, runtime.profile.expressions, edit);
+      if (target !== current.document) dispatchTarget(target, label);
+    },
     commitColor: (target, color) => precision([], `색상: ${target}`, { [target]: color }),
+    commitAccessory: (item, edit, label) => {
+      const current = authoring.authority.getSnapshot();
+      if (busyReason || current.previewDocument) return { ok: false, reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };
+      if (!canEditCharacterAccessories(h, runtime.profile.propsReady)) return { ok: false, reason: "이 모델에서는 액세서리를 편집할 수 없어요." };
+      try {
+        const { recipe } = current.document;
+        const accessories = editCharacterAccessory(recipe.accessories, item, edit);
+        const receipt = dispatchTarget({ ...current.document, recipe: { ...recipe, accessories } }, label);
+        const ok = receipt.status === "applied" || receipt.status === "noop";
+        return { ok, reason: ok ? null : receipt.reason };
+      } catch (error) {
+        return { ok: false, reason: error instanceof Error ? error.message : "액세서리 변경을 적용하지 못했어요." };
+      }
+    },
     commitGarmentLook: (garments, label) => {
       if (busyReason || authoring.authority.getSnapshot().previewDocument) return { ok: false, reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };
       const current = authoring.authority.getSnapshot().document;
@@ -202,17 +305,8 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
         return { ok, applied: ok ? applied : [], skipped, reason: ok ? null : receipt.reason };
       } catch (error) { return { ok: false, applied: [], skipped: [], reason: error instanceof Error ? error.message : "캐릭터 명령을 계산하지 못했어요." }; }
     },
-    mirrorGradePose: () => {
-      if (busyReason || authoring.authority.getSnapshot().previewDocument) return;
-      const current = authoring.authority.getSnapshot().document;
-      const bones = Object.fromEntries(Object.entries(characterPoseEulerBones(current.pose)).map(([name, rotation]) => [name, { rotation: [...rotation] as [number, number, number] }]));
-      const mirrored = mirrorStudioVrmPoseBones(bones, "all");
-      dispatchTarget({ ...current, pose: { ...current.pose, bones: Object.fromEntries(Object.entries(mirrored).map(([name, bone]) => {
-        const rotation = bone.rotation ?? [0, 0, 0];
-        const q = new Quaternion().setFromEuler(new Euler(...rotation, /Hand|Arm|Finger/u.test(name) ? "YXZ" : "XYZ"));
-        return [name, [q.x, q.y, q.z, q.w] as const];
-      })) } }, "포즈 좌우 반전");
-    },
+    mirrorGradePose: () => commitPoseEdit("mirror-all", "포즈 좌우 반전"),
+    mirrorGradePoseArms: () => commitPoseEdit("mirror-arms", "팔만 반전"),
     exportGradeSession: () => serializeShaperSession(shaperCharacterFromRecipe(characterDocumentRecipe(authoring.authority.getSnapshot().document, runtime.handSide))),
     importGradeSession: (raw) => {
       if (busyReason || authoring.authority.getSnapshot().previewDocument) return false;

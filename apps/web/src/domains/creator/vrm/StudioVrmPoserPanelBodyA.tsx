@@ -1,4 +1,6 @@
 import { StudioVrmStorageNotice } from "../storage-feedback/StudioDeviceStorageMessage";
+import { StudioVrmPoseSave } from "./StudioVrmPoseSave";
+import { StudioVrmPoseClipboard } from "./StudioVrmPoseClipboard";
 import { StudioVrmPaintMaterialControls } from "./StudioVrmPaintMaterialControls";
 import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
 /**
@@ -584,39 +586,19 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       type="button"
                       disabled={!vrm}
                       onClick={() => handleMirrorPose("all")}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
                       title="현재 포즈를 좌우로 반전"
                     >
                       <FlipHorizontal2 size={11} aria-hidden /> 반전
                     </button>
-                    <button
-                      type="button"
-                      disabled={!vrm}
-                      onClick={handleCopyPose}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
-                      title="클립보드로 포즈 데이터 복사"
-                    >
-                      복사
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!vrm}
-                      onClick={handlePastePose}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
-                      title="클립보드 포즈 데이터 붙여넣기"
-                    >
-                      붙여넣기
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!vrm || vrmCreativeReadOnly}
-                      onClick={handleSavePose}
-                      className="inline-flex items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft/40 px-2 py-1 text-xs font-bold text-accent hover:bg-accent-soft disabled:opacity-45"
-                    >
-                      <Compass size={11} /> 저장
-                    </button>
+                    <StudioVrmPoseSave key={activeModelId} count={savedPoses.length} label="저장"
+                      disabled={!vrm || vrmCreativeReadOnly || poseMaterialRuntimeDisabled || status !== "ready" || vrmCreativePersistenceStatus === "saving"}
+                      onSave={handleSavePose} />
                   </div>
                 </div>
+
+                <StudioVrmPoseClipboard key={activeModelId} disabled={poseMaterialRuntimeDisabled || status !== "ready"}
+                  onCopy={handleCopyPose} onPaste={handlePastePose} />
 
                 <div className="mb-3 rounded-xl border border-accent/25 bg-accent-soft/20 p-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -984,7 +966,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                           <button
                             type="button"
                             className="w-full rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                            disabled={!vrm}
+                            disabled={poseMaterialRuntimeDisabled || status !== "ready"}
                             onClick={() => handleCustomPoseSelect(pose)}
                           >
                             <span className="block text-xs font-bold truncate pr-5">{pose.label}</span>

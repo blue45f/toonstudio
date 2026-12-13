@@ -1,3 +1,4 @@
+import { STUDIO_VRM_HAIR_CLIPS } from "../vrm/studio-vrm-hair-clips";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
@@ -56,7 +57,7 @@ const SLOT_MINIMUMS: Readonly<Record<CharacterSlotKind, number>> = {
   nose: 10,
   mouth: 10,
   ears: 7,
-  hair: 15,
+  hair: 18,
   body: 6,
   top: 14,
   bottom: 8,
@@ -349,10 +350,25 @@ describe("character shaper catalog — runtime coverage", () => {
     expect(findCharacterSlotEntry("top:blazer")?.apply).toEqual({ kind: "wardrobe", slot: "outer", itemId: "blazer", color: "#2b3a5e" });
   });
 
-  it("offers procedural head and body props as accessories, leaving ear props to the ears slot", () => {
+  it("신규 선택에 허용한 머리·몸 소품을 액세서리에, 귀 소품은 귀 슬롯에 둔다", () => {
     const accessories = listCharacterSlotEntries("accessory");
     const ids = accessories.map((item) => item.id.slice("accessory:".length));
-    expect(ids).toEqual(expect.arrayContaining(["glasses", "cap", "backpack", "cape", "stethoscope"]));
+    expect(ids).toEqual(expect.arrayContaining(["glasses", "cap", "backpack", "petalHairClip", "stethoscope"]));
+    for (const id of ["cape", "scarf", "shoulderbag"]) {
+      const entryId = `accessory:${id}`;
+      expect(ids).not.toContain(id);
+      expect(CHARACTER_SLOT_CATALOG.entries.some((item) => item.id === entryId)).toBe(false);
+      expect(searchCharacterSlotEntries("accessory", id).some((item) => item.id === entryId)).toBe(false);
+      expect(findCharacterSlotEntry(entryId)?.apply).toEqual({ kind: "prop", propId: id });
+    }
+    expect(searchCharacterSlotEntries("accessory", "camellia", "romance").map((item) => item.id)).toEqual(["accessory:petalHairClip"]);
+    for (const clip of STUDIO_VRM_HAIR_CLIPS) {
+      const entry = findCharacterSlotEntry(`accessory:${clip.id}`);
+      expect(entry).toMatchObject({ label: clip.label, labelEn: clip.labelEn, apply: { kind: "prop", propId: clip.id } });
+      expect(searchCharacterSlotEntries("accessory", clip.keywords[0], clip.tags[0])).toContain(entry);
+      expect(searchCharacterSlotEntries("accessory", clip.labelEn)).toContain(entry);
+    }
+    expect(searchCharacterSlotEntries("accessory", "머리핀").map((item) => item.id)).toContain("accessory:hairpin");
     expect(ids).not.toContain("catEars");
     expect(ids).not.toContain("elfEars");
     expect(ids.some((id) => id.startsWith("blender_"))).toBe(false);
@@ -380,7 +396,8 @@ describe("character shaper catalog — runtime coverage", () => {
     const styles = hair.flatMap((item) => (item.apply.kind === "forge-hair" ? [item.apply.hair.style] : []));
     expect(new Set(styles).size).toBe(styles.length);
     expect(styles).toContain("none");
-    expect(styles).toHaveLength(14);
+    expect(styles).toHaveLength(17);
+    expect(styles.slice(-3)).toEqual(["comma", "crop", "quiff"]);
     expect(CHARACTER_HAIR_PALETTES).toHaveLength(6);
     for (const palette of CHARACTER_HAIR_PALETTES) {
       expect(palette.baseColor).toMatch(/^#[0-9a-f]{6}$/u);

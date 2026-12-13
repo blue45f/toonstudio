@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  clampStudioMannequinFingerPose,
   clampStudioMannequinJointRotation,
   isStudioMannequinJointId,
   STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS,
@@ -31,11 +32,13 @@ import {
   parseStudioMannequinState,
   serializeStudioMannequinPose,
   serializeStudioMannequinState,
+  type StudioMannequinPersistentState,
 } from "./studio-mannequin-poses";
 import {
   importStudioMannequinStateWithDiagnostics,
   parseStudioMannequinShareHashWithDiagnostics,
 } from "./studio-mannequin-semantic-persistence";
+import { isCanonicalMannequinInput } from "./studio-mannequin-sqlite-state-validation";
 
 const LIMIT_EPSILON = 1e-5;
 
@@ -181,6 +184,74 @@ describe("studio-mannequin-poses 세션 상태 영속", () => {
     expect(parseStudioMannequinState(null)).toBeNull();
     expect(parseStudioMannequinState("garbage")).toBeNull();
     expect(parseStudioMannequinState(JSON.stringify({ kind: "studio-mannequin-state" }))).toBeNull();
+  });
+});
+
+describe("주인공과 상대의 손 상태 저장", () => {
+  const base = { params: STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, pose: createStudioMannequinRestPose() };
+  const hands = {
+    fingerPose: clampStudioMannequinFingerPose({ left: { index: [8, 17, 39] }, right: { ring: [90, 81, 72] } }),
+    leftSplayDeg: { index: -9, thumb: 15 },
+    rightSplayDeg: { ring: 12.5 },
+  };
+  const partner = canonicalizeStudioMannequinPartner({
+    ...base, offset: [1, 0, 0], yawRad: 0, handPresetId: "hand-peace",
+    hands: {
+      fingerPose: clampStudioMannequinFingerPose({ right: { little: [100, 12, 0] } }),
+      leftSplayDeg: { ring: -12 },
+      rightSplayDeg: { little: 5 },
+    },
+  });
+
+  it("1인·2인·리그의 기존 바이트를 유지하고 JSON과 공유 링크에서 두 인형의 손을 구분한다", () => {
+    const cases: readonly [number, StudioMannequinPersistentState][] = [
+      [1, base],
+      [2, { ...base, partner }],
+      [3, { ...base, rig: { cameraFovDeg: 40 } }],
+      [3, { ...base, partner, rig: { cameraFovDeg: 40 } }],
+    ];
+    for (const [version, state] of cases) {
+      const previous = JSON.stringify({ kind: STUDIO_MANNEQUIN_STATE_DOC_KIND, version, ...state });
+      expect(serializeStudioMannequinState(state)).toBe(previous);
+      expect(encodeStudioMannequinShareHash(state)).toBe("#mannequin=" + encodeURIComponent(btoa(previous)));
+      expect(parseStudioMannequinState(previous)).not.toHaveProperty("hands");
+
+      const authored = { ...state, hands };
+      const json = serializeStudioMannequinState(authored);
+      const hash = encodeStudioMannequinShareHash(authored);
+      const restored = parseStudioMannequinState(json);
+      expect(restored).toEqual(authored);
+      if (!restored) throw new Error("저장한 손을 불러오지 못했습니다.");
+      expect(isCanonicalMannequinInput(authored, restored)).toBe(true);
+      expect(serializeStudioMannequinState(restored)).toBe(json);
+      expect(parseStudioMannequinShareHash(hash)).toEqual(authored);
+      for (const entry of [importStudioMannequinStateWithDiagnostics(json), parseStudioMannequinShareHashWithDiagnostics(hash)]) {
+        expect(entry).toMatchObject({ ok: true, sourceFormat: "state-v" + version, state: authored });
+      }
+    }
+  });
+
+  it("SQLite에서는 두 인형 모두 각도 보정이나 필드 유실이 필요한 손을 거부한다", () => {
+    function accepts(state: StudioMannequinPersistentState) {
+      const restored = parseStudioMannequinState(serializeStudioMannequinState(state));
+      if (!restored) throw new Error("정규화한 문서를 읽지 못했습니다.");
+      return isCanonicalMannequinInput(state, restored);
+    }
+    const { fingerPose } = hands;
+    const invalid = [
+      { ...hands, leftSplayDeg: { index: -91 } },
+      { ...hands, rightSplayDeg: { ring: Number.NaN } },
+      { ...hands, rightSplayDeg: { ring: 0, unknown: 10 } },
+      { ...hands, fingerPose: { ...fingerPose, left: { ...fingerPose.left, index: [1, 101, 3] as const } } },
+      { ...hands, fingerPose: { ...fingerPose, right: { ...fingerPose.right, other: [1, 2, 3] } } },
+      { ...hands, futureField: true },
+    ];
+    for (const changed of invalid) {
+      expect(accepts({ ...base, hands: changed })).toBe(false);
+      expect(accepts({ ...base, partner: { ...partner, hands: changed } })).toBe(false);
+    }
+    // 손 패드에서 벌림이 0이면 음수 가중치가 있는 약지와 소지에 -0이 생긴다.
+    expect(accepts({ ...base, hands: { ...hands, leftSplayDeg: { ring: -0, little: -0 } } })).toBe(true);
   });
 });
 

@@ -1,5 +1,7 @@
 /* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import { canFrameIncomingCast } from "./studio-stage-linked-cast";
+import { canDressIncomingStageCast, readUneditedStudioStageView, type StudioStageImportCameraContext, type StudioStageImportSession } from "./studio-bg3d-stage-import";
 import { useStudioBg3dOutputScope } from "./useStudioBg3dOutputScope";
 import { useStudioBg3dObjectClipboard } from "./useStudioBg3dObjectClipboard";
 import { canUseStudioBg3dClipboardPointerTools } from "./studio-bg3d-object-clipboard-availability";
@@ -20,9 +22,11 @@ import { useStudioBg3dModelFacingEditor } from "./useStudioBg3dModelFacingEditor
 import { useStudioBg3dMissingTextureHost } from "./studio-bg3d-missing-texture-host";
 import { useStudioBg3dResourceRecoveryHost } from "./studio-bg3d-resource-recovery-host";
 import { useStudioBg3dRecoveryQuality } from "./useStudioBg3dRecoveryQuality";
+import { useStudioBg3dCameraFrameLock } from "./useStudioBg3dCameraFrameLock";
 import { useStudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation";
 import { useStudioBg3dDollyZoom } from "./useStudioBg3dDollyZoom";
 import { useStudioBg3dShotThumbnails } from "./useStudioBg3dShotThumbnails";
+import { useStudioStageFramingPreviews } from "./useStudioStageFramingPreviews";
 import { useStudioBg3dOutputPreview } from "./useStudioBg3dOutputPreview";
 import { useStudioBg3dSmartPlacement } from "./useStudioBg3dSmartPlacement";
 import { useStudioBg3dPrimitivePaintHost } from "./useStudioBg3dPrimitivePaintHost";
@@ -50,7 +54,7 @@ import {
 } from "./studio-bg3d-organization-mutation";
 import { buildStudioBg3dOrganizationView } from "./studio-bg3d-scene-organization";
 import { collectStudioBg3dSkpSources } from "./studio-bg3d-skp-sidecar";
-import { resolveStudioBg3dPropsWithUnappliedDraft } from "./studio-bg3d-draft-session";
+import { readStudioBg3dUnappliedDraft, resolveStudioBg3dPropsWithUnappliedDraft, studioBg3dUnappliedDraftScopeKey } from "./studio-bg3d-draft-session";
 
 import type { StudioBg3dOutlinerMutationAction } from "./studio-bg3d-outliner-mutation";
 
@@ -64,28 +68,45 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   } = R;
   const draftSessionLatchRef = R.useRef<{
     openKey: string | null;
+    draftScopeKey: string | null;
+    source: unknown;
+    snapshot: ReturnType<typeof readStudioBg3dUnappliedDraft>;
     resolution: ReturnType<typeof resolveStudioBg3dPropsWithUnappliedDraft>;
-  }>({ openKey: null, resolution: resolveStudioBg3dPropsWithUnappliedDraft(props) });
+  } | null>(null);
   const currentDraftOpenKey = props.open
-    ? `${String(props.sharedStageSessionScopeKey ?? "")}:${String(props.operation ?? "insert")}`
+    ? JSON.stringify([props.sharedStageSessionScopeKey, props.operation ?? "insert", props.cutWorkId, props.cutDocumentKey])
     : null;
-  if (draftSessionLatchRef.current.openKey !== currentDraftOpenKey) {
-    draftSessionLatchRef.current = {
-      openKey: currentDraftOpenKey,
+  // 열 때 본 초안만 복원한다. 원고 모듈이 늦게 준비되거나 인물이 교체되면 같은 초안을 다시 검증한다.
+  const draftScopeKey = studioBg3dUnappliedDraftScopeKey(props);
+  let latch = draftSessionLatchRef.current;
+  if (latch?.draftScopeKey !== draftScopeKey) latch = null;
+  if (!latch || latch.openKey !== currentDraftOpenKey || (latch.snapshot?.cast && latch.source !== props.sharedSceneSession)) {
+    const snapshot = latch?.openKey === currentDraftOpenKey ? latch.snapshot
+      : props.open ? readStudioBg3dUnappliedDraft(draftScopeKey) : null;
+    latch = {
+      openKey: currentDraftOpenKey, draftScopeKey,
+      source: props.sharedSceneSession,
+      snapshot,
       resolution: props.open
-        ? resolveStudioBg3dPropsWithUnappliedDraft(props)
+        ? resolveStudioBg3dPropsWithUnappliedDraft(props, snapshot)
         : { effectiveProps: props, unappliedDraftEligible: false, restoredDraft: null },
     };
+    draftSessionLatchRef.current = latch;
   }
-  const { unappliedDraftEligible, restoredDraft } = draftSessionLatchRef.current.resolution;
+  const { unappliedDraftEligible, restoredDraft, effectiveProps } = latch.resolution;
   const effectiveEditorProps = props.open && restoredDraft
-    ? { ...props, initialScene: restoredDraft.document }
+    ? { ...props, initialScene: restoredDraft.document,
+      ...(restoredDraft.cast ? { sharedSceneSession: effectiveProps.sharedSceneSession } : {}) }
     : props;
   const h = useStudioBg3dEditorState(effectiveEditorProps);
   const resourceRecoveryHost = Object.assign(h, {
     recoveryQuality: useStudioBg3dRecoveryQuality(currentDraftOpenKey),
+    ...useStudioBg3dCameraFrameLock(currentDraftOpenKey),
   });
+  h.unappliedDraftOwnerKey = props.unappliedDraftOwnerKey;
   h.unappliedDraftEligible = unappliedDraftEligible;
+  h.openedUnappliedDraft = restoredDraft;
+  h.draftSourceSession = props.sharedSceneSession;
   const appliedDraftPreviewKeyRef = R.useRef<string | null>(null);
   R.useEffect(() => {
     if (!props.open) {
@@ -134,7 +155,37 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     onCancel: () => h.cancelCustomModelPlacement("3D 배치를 취소했어요."), onRotate: h.rotateCustomModelPlacement, onScale: h.scaleCustomModelPlacement,
     readPlacement: () => h.placementSessionRef.current.phase === "preview" ? h.placementSessionRef.current.placement : null,
     excludedNodeIds: smartPlacement.controller.excludedNodeIds };
+  const stageCamera: StudioStageImportCameraContext = {
+    readHistoryCamera: () => h.historyCommandTimelineRef.current?.readState().document.camera,
+    viewportApiRef: h.viewportApiRef,
+    pendingInitialCameraRef: h.pendingInitialCameraRef,
+    canDressIncomingCast: scene => canDressIncomingStageCast(h, scene),
+    isFresh: () => h.operation === "insert" && !h.initialScene && !h.initialDataUrl
+      && !h.canUndo && !h.canRedo && canFrameIncomingCast(h),
+  };
+  // 일반 가져오기가 시작되기 전의 다운로드도 원고 교체·닫기·새 요청과 함께 취소한다.
+  const stageDownloadRef = R.useRef<AbortController | null>(null);
+  R.useLayoutEffect(() => () => {
+    stageDownloadRef.current?.abort();
+    stageDownloadRef.current = null;
+  }, [currentDraftOpenKey, props.cutDocumentKey, props.cutWorkId, effectiveEditorProps.initialScene, props.initialDataUrl]);
+  h.beginStageImport = (): StudioStageImportSession | null => {
+    const session = h.modalAssetSessionRef.current;
+    if (!session || !h.open || h.isRestoringScene || !h.isModalAssetSessionCurrent(session)) return null;
+    stageDownloadRef.current?.abort();
+    const controller = new AbortController();
+    stageDownloadRef.current = controller;
+    return {
+      signal: controller.signal,
+      isCurrent: () => !controller.signal.aborted && h.open && !h.isRestoringScene
+        && h.modalAssetSessionRef.current === session && h.isModalAssetSessionCurrent(session),
+      allowInitialCamera: Boolean(readUneditedStudioStageView(stageCamera, h.physicsRuntimeSourceRef.current)),
+      allowInitialBackdrop: canDressIncomingStageCast(h, h.physicsRuntimeSourceRef.current),
+    };
+  };
   const actions = createStudioBg3dModelImportActions({
+    stageCamera,
+    historyRef: h.historyRef,
     attachmentByStorageModelIdRef: h.attachmentByStorageModelIdRef,
     canAdmitSceneNodes: h.canAdmitSceneNodes,
     cancelCustomModelPlacement: h.cancelCustomModelPlacement,
@@ -312,7 +363,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   });
   h.dollyZoom = useStudioBg3dDollyZoom({
     open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", revision: h.canonicalRevision, document: h.sceneBaseDocument,
-    blocked: Boolean(h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming
+    blocked: Boolean(h.cameraFrameLocked || h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming
       || h.placementActive || h.measurementActive || h.sectionAuthoring.active || h.objectClipboard.busy || h.objectClipboard.preview || h.missingTextures.busy
       || h.effectiveIsQuadView || h.immersiveSceneActive || h.isUploadingModel || glbTexturePaint.paintActive || primitiveTexturePaint.paintActive || h.materialEditor.mode !== "none"),
     sourceRef: h.physicsRuntimeSourceRef, sessionRef: h.modalAssetSessionRef, viewportRef: h.viewportApiRef, captureRef: h.captureRef,
@@ -327,6 +378,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     readCanonical: h.readCurrentCanonicalSceneForShot, commit: h.commitCameraLensView,
   });
   h.cameraNavigation = useStudioBg3dCameraNavigation({
+    frameLocked: h.cameraFrameLocked,
     open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", quadView: Boolean(h.effectiveIsQuadView), immersive: Boolean(h.immersiveSceneActive),
     isBlocked: () => Boolean(h.dollyZoom?.isActive() || h.sceneRestoreAbortRef.current || h.modelImportAbortRef.current
       || h.cameraLensGestureBeforeViewRef.current || h.destructiveMutationGuardRef.current.blocksClose
@@ -337,7 +389,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     sourceRef: h.physicsRuntimeSourceRef, revision: h.canonicalRevision, sessionRef: h.modalAssetSessionRef,
     commitPan: h.commitCameraLensView, finishLens: h.finishCameraLensGesture, setError: h.setError,
   });
-  h.shotThumbnails = useStudioBg3dShotThumbnails({
+  const thumbnailInput = {
     open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", quadView: Boolean(h.effectiveIsQuadView), immersive: Boolean(h.immersiveSceneActive),
     busy: h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming || h.placementActive || h.measurementActive || h.isUploadingModel || h.sectionAuthoring.busy || h.objectClipboard.busy || Boolean(h.objectClipboard.preview) || h.dollyZoom.active,
     document: h.sceneBaseDocument, revision: h.canonicalRevision, sceneRef: h.physicsRuntimeSourceRef,
@@ -348,7 +400,9 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     replaceScene: h.replaceCanonicalDocumentState, acquireGpuLease: h.acquireModelThumbnailGpuLease,
     acquireCharacterAuthority: h.acquireSharedCharacterCaptureAuthority, verifyCharacterAuthority: h.verifySharedCharacterCaptureAuthority,
     setCapturing: h.setIsCapturing, setLineArtPreview: h.setLineArtPreview, setCaptureBackground: h.setCaptureBackgroundSnapshot,
-  });
+  };
+  h.shotThumbnails = useStudioBg3dShotThumbnails(thumbnailInput);
+  h.framingPreviews = useStudioStageFramingPreviews(thumbnailInput);
   h.outputPreview = useStudioBg3dOutputPreview({
     sceneReady: !h.insertBlocked,
     recoveryCeiling: h.recoveryQuality?.active === true,
@@ -367,6 +421,13 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
       && !h.cameraNavigation?.state.restoring && h.placementSessionRef.current.phase !== "preview" && !h.missingTextures.isWorking()
       && h.isMaterialBackendCurrent(),
   });
+  // 주연 로딩 실패 재시도는 편집기나 원고 세션을 닫지 않고 공유 모델만 다시 마운트한다.
+  const [castLeadGeneration, setCastLeadGeneration] = R.useState(0);
+  h.castLeadGeneration = castLeadGeneration;
+  h.retryCastLead = (runtimeKey: string) => {
+    h.updateSharedCharacterStatus(runtimeKey, "loading");
+    setCastLeadGeneration(revision => revision + 1);
+  };
   bindStudioBg3dEditorSceneGraph(h);
 
   const outlinerMutationDependencies = {

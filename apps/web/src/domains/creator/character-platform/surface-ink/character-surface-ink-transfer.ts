@@ -17,6 +17,7 @@
  */
 import { Mesh, Vector3 } from "three";
 
+import { studioVrmAuthoringIndex } from "../../vrm/studio-vrm-blazer-surface";
 import { createSha256Portable } from "../../studio-sha256";
 import {
   CHARACTER_PRESET_INK_MAX_ANCHORS,
@@ -62,7 +63,7 @@ const connectivity = new WeakMap<BufferGeometry, { index: BufferAttribute | null
 export function characterMeshConnectivitySignature(mesh: Mesh): string {
   const geometry = mesh.geometry;
   const position: BufferAttribute | InterleavedBufferAttribute | undefined = geometry.getAttribute("position");
-  const index = geometry.index;
+  const index = studioVrmAuthoringIndex(geometry);
   const count = position?.count ?? 0;
   const version = index ? index.version : -1;
   const cached = connectivity.get(geometry);
@@ -215,7 +216,7 @@ function triangleCount(mesh: Mesh): number {
 function flatten(mesh: Mesh, path: string, toModel: Matrix4): FlatMesh | null {
   const position = mesh.geometry.getAttribute("position");
   if (!position) return null;
-  const index = mesh.geometry.index;
+  const index = studioVrmAuthoringIndex(mesh.geometry);
   const triangles = triangleCount(mesh);
   const corners = new Float32Array(triangles * 9);
   const boxes = new Float32Array(triangles * 4);
@@ -277,7 +278,7 @@ function castFaceRay(meshes: readonly FlatMesh[], frame: CharacterFaceFrame, x: 
 function faceNormal(mesh: Mesh, triangle: number): CharacterInkVector3 {
   const position = mesh.geometry.getAttribute("position");
   if (!position) return [0, 0, 1];
-  const index = mesh.geometry.index;
+  const index = studioVrmAuthoringIndex(mesh.geometry);
   const corner = (item: number) => new Vector3().fromBufferAttribute(position, index ? index.getX(triangle * 3 + item) : triangle * 3 + item);
   const a = corner(0);
   const normal = corner(1).sub(a).cross(corner(2).sub(a)).normalize();

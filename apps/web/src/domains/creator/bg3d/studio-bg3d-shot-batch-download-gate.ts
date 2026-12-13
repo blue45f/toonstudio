@@ -5,6 +5,8 @@ export interface StudioBg3dShotBatchDownloadGateInput {
   readonly signal: AbortSignal;
   readonly isActive: () => boolean;
   readonly assertAccess: () => Promise<void>;
+  /** 비동기 권한 검사 이후에도 다운로드 직전까지 현재 배역이 같은지 동기 확인한다. */
+  readonly assertCastCurrent: () => void;
   readonly markDownloadRequested: () => Promise<void>;
   readonly download: () => void;
 }
@@ -15,6 +17,7 @@ function downloadAbortError(): Error {
 
 function assertActive(input: StudioBg3dShotBatchDownloadGateInput): void {
   if (input.signal.aborted || !input.isActive()) throw downloadAbortError();
+  input.assertCastCurrent();
 }
 
 /**

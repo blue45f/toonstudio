@@ -5,6 +5,8 @@
 import { lazy } from "react";
 import { createPortal } from "react-dom";
 
+import { isStudioBg3dUnappliedDraftEligible } from "./studio-bg3d-draft-session";
+import { StudioStageCastArrival } from "./StudioStageCastArrival";
 import { StudioBg3dEditorModal } from "./StudioBg3dEditorModal";
 import type { StudioBg3dEditorModalHost } from "./StudioBg3dEditorModal";
 import { useStudioBg3dEditor } from "./useStudioBg3dEditor";
@@ -43,6 +45,15 @@ export function StudioBackground3D(props: StudioBackground3DProps) {
   if (!h) return null;
   h.LazyStudioBg3dAssetLibraryPanel = LazyStudioBg3dAssetLibraryPanel;
   if (typeof document === "undefined") return null;
-  const modal = <StudioBg3dEditorModal h={h as unknown as StudioBg3dEditorModalHost} />;
-  return createPortal(modal, document.body);
+  const incoming = props.open && !props.marketplaceModelId && !h.initialScene && isStudioBg3dUnappliedDraftEligible(props)
+    ? props.sharedSceneSession : undefined;
+  return createPortal(
+    <StudioBg3dEditorModal h={h as unknown as StudioBg3dEditorModalHost}>
+      {incoming?.enteringElementId && (incoming.enteringCast || incoming.castBlocked) && (
+        <StudioStageCastArrival key={incoming.enteringElementId} host={h}
+          cast={incoming.enteringCast} leadId={incoming.enteringElementId} onRetryLead={h.retryCastLead} />
+      )}
+    </StudioBg3dEditorModal>,
+    document.body,
+  );
 }

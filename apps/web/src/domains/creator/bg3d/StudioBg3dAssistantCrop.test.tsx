@@ -1,0 +1,282 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { Bone, BoxGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from "three";
+import { describe, expect, it, vi } from "vitest";
+
+import { StudioBg3dSceneAssistantWorkspace, type StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
+import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
+import { appendStageDialogueSequence } from "./studio-stage-dialogue-sequence";
+import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
+import { createDefaultStudioBg3dSceneDocument, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
+
+vi.mock("./StudioBg3dEditorViewport", () => ({ StudioBg3dEditorViewport: () => null }));
+
+function actor(id: string, name: string, x: number) {
+  const root = new Group();
+  root.position.x = x;
+  const body = new Mesh(new BoxGeometry(0.48, 1.85, 0.4));
+  body.position.y = 0.925;
+  root.add(body);
+  const bones = new Map<string, Bone>();
+  const joint = (key: string, side: number, height: number) => {
+    const node = new Bone();
+    node.position.set(side, height, 0);
+    const marker = new Mesh(new BoxGeometry(0.04, 0.04, 0.04));
+    marker.position.copy(node.position);
+    root.add(marker, node);
+    bones.set(key, node);
+    return node;
+  };
+  const head = joint("head", 0, 1.7);
+  joint("rightHand", 0.4, 0.9);
+  joint("leftHand", -0.68, 2);
+  const tip = joint("leftIndexDistal", -0.83, 2.13);
+  rememberStagePortraitRig(root, { getRawBoneNode: key => bones.get(key) ?? null });
+  return { root, head, tip, model: { id, modelId: "actor", name, position: [x, 0, 0] as const } };
+}
+
+const step = (name: string) => fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" }))
+  .getByRole("button", { name }));
+const aspect = () => screen.getByRole("combobox", { name: "삽입 비율" });
+const crop = (value: string) => fireEvent.change(aspect(), { target: { value } });
+const refit = () => screen.queryByRole("button", { name: "이 비율에 다시 맞추기" });
+const apply = () => fireEvent.click(screen.getByRole("button", { name: "이 비율에 다시 맞추기" }));
+
+function setup(pair = false) {
+  const base = createDefaultStudioBg3dSceneDocument();
+  const camera = new PerspectiveCamera(50, 16 / 9);
+  const lead = actor("lead", "민아", pair ? -1 : 0), partner = actor("partner", "정우", 1);
+  const names = pair ? [lead, partner] : [lead];
+  const models = names.map(entry => entry.model);
+  const objects = new Map(names.map(entry => [entry.model.id, entry.root]));
+  const ready = new Set(models.map(entry => entry.id));
+  let ratio: number | null = null;
+  let view: StudioBg3dCameraSettings = { ...base.camera, position: [0, 1, 6], target: [0, 1, 0] };
+  const change = vi.fn((next: number | null) => { ratio = next; });
+  const commit = vi.fn<NonNullable<StudioBg3dSceneAssistantHost["updateCameraLens"]>>(update => {
+    const next = { ...view, ...update({ ...view }) };
+    if (!applyStudioBg3dViewToThreeCamera(camera, null, next)) return false;
+    view = next;
+    return true;
+  });
+  let shots: StudioBg3dSceneAssistantHost["savedShots"];
+  const save = vi.fn<NonNullable<StudioBg3dSceneAssistantHost["saveDialogueSequence"]>>(sequence => {
+    const result = appendStageDialogueSequence({
+      ...base, camera: view, output: { ...base.output, exportAspectRatio: ratio ?? undefined },
+    }, sequence);
+    shots = result?.shots;
+    return !!result;
+  });
+  const host: StudioBg3dSceneAssistantHost = {
+    saveDialogueSequence: save,
+    captureCurrentFraming: vi.fn(),
+    get savedShots() { return shots; },
+    open: true,
+    customModels: models,
+    readyCloneIds: ready,
+    selectedIds: new Set<string>(),
+    genericModelClassifications: new Map([["actor", "character"]]),
+    primitiveObjectsRef: { current: objects },
+    viewportApiRef: { current: { readFramingState: () => ({ view, viewportAspect: camera.aspect }) } },
+    get sceneBaseDocument() {
+      return { ...base, camera: view, output: { ...base.output, exportAspectRatio: ratio } };
+    },
+    get ltExportAspectRatio() { return ratio; },
+    updateLtExportAspectRatio: change,
+    updateCameraLens: commit,
+    applyCameraPreset: vi.fn(), zoomCameraBy: vi.fn(), setTransformMode: vi.fn(),
+    addSceneTemplate: vi.fn(), addCustomModelToScene: vi.fn(), addPrimitive: vi.fn(),
+    setLineArtPreview: vi.fn(), updateLtToneSettings: vi.fn(), groundSelectedEntity: vi.fn(), focusSelectedEntity: vi.fn(),
+    duplicateSelected: vi.fn(), deleteSelected: vi.fn(), handleSaveToLibrary: vi.fn(), handleInsert: vi.fn(),
+    setActivePanelTab: vi.fn(), setModelsPanelActivated: vi.fn(), setViewEditorSection: vi.fn(), setLtEditorSection: vi.fn(),
+  };
+  const workspace = () => <StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />;
+  const { rerender } = render(workspace());
+  step("3. 구도 잡기");
+  const shoot = () => fireEvent.click(screen.getByRole("button", { name: pair ? "두 사람 함께 담기" : "민아 얼굴과 손 담기" }));
+  const visible = (joint: Bone) => {
+    const point = joint.getWorldPosition(new Vector3()).project(camera);
+    return Math.abs(point.x) < Math.min(1, (ratio ?? camera.aspect) / camera.aspect)
+      && Math.abs(point.y) < Math.min(1, camera.aspect / (ratio ?? camera.aspect)) && Math.abs(point.z) < 1;
+  };
+  return { host, save, change, commit, ready, models, objects, lead, partner, shoot, visible, refresh: () => rerender(workspace()) };
+}
+
+describe("인물 구도와 작화의 공용 삽입 비율", () => {
+  it("대화축을 지키면서 세로 구도 세 컷을 한 번에 저장하고 현재 시점은 옮기지 않는다", () => {
+    const { save, host, commit } = setup(true);
+    crop("9-16");
+    const before = host.sceneBaseDocument?.camera;
+    const viewport = host.viewportApiRef?.current;
+    if (!viewport?.readFramingState) throw new Error("시점이 없습니다.");
+    const read = vi.spyOn(viewport, "readFramingState");
+    fireEvent.click(screen.getByRole("button", { name: "대화 3컷 저장" }));
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledTimes(1);
+    const [{ labels, cameras }] = save.mock.calls[0];
+    expect(labels).toEqual(["두 사람", "민아", "정우"]);
+    expect(cameras.map(c => c.fovDegrees)).toEqual([40, 30, 30]);
+    expect(cameras.every(c => c.position[2] > 0)).toBe(true);
+    expect(cameras[1].target[0]).toBeLessThan(cameras[2].target[0]);
+    expect(host.sceneBaseDocument?.camera).toEqual(before);
+    expect(commit).not.toHaveBeenCalled();
+    expect(screen.getByText(/각 인물의 구도를 저장/)).toBeTruthy();
+  });
+
+  it("얼굴이 가려지면 새 컷 번호만 안내하고 저장 명령과 현재 카메라에는 경고를 남기지 않는다", () => {
+    const { save, commit, objects, refresh } = setup(true);
+    const take = () => fireEvent.click(screen.getByRole("button", { name: "대화 3컷 저장" }));
+    take();
+    const wall = new Group();
+    wall.add(new Mesh(new BoxGeometry(30, 8, 0.04)));
+    wall.position.set(0, 1, 0.4);
+    objects.set("wall", wall);
+    refresh();
+    take();
+    expect(screen.getByText(/4·5·6번 컷에서 얼굴이 잘 보이는지/)).toBeTruthy();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1][0]).toEqual(save.mock.calls[0][0]);
+    expect(save.mock.calls[1][0]).not.toHaveProperty("visibility");
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("가로로 저장한 구도를 세로 원고에서 다시 열고 같은 화자의 얼굴을 다시 담는다", () => {
+    const { host, refresh, commit, visible, partner, lead } = setup(true);
+    crop("16-9");
+    fireEvent.click(screen.getByRole("button", { name: "대화 3컷 저장" }));
+    refresh();
+    expect(host.savedShots?.[2]?.output?.exportAspectRatio).toBe(16 / 9);
+    crop("9-16");
+    fireEvent.click(screen.getByRole("button", { name: "3. 정우 구도 불러오기" }));
+    expect(aspect()).toHaveProperty("value", "9-16");
+    expect(commit).toHaveBeenCalledTimes(1);
+    apply();
+    expect(commit).toHaveBeenCalledTimes(2);
+    expect(visible(partner.head)).toBe(true);
+    expect(visible(lead.head)).toBe(false);
+    expect(refit()).toBeNull();
+  });
+
+  it("같은 자리에 상대역을 교체하면 저장된 구도만 불러오고 다른 인물로 다시 맞추지 않는다", () => {
+    const { refresh, models, commit } = setup(true);
+    crop("16-9");
+    fireEvent.click(screen.getByRole("button", { name: "대화 3컷 저장" }));
+    models[1].id = "replacement";
+    refresh();
+    crop("9-16");
+    fireEvent.click(screen.getByRole("button", { name: "3. 정우 구도 불러오기" }));
+    expect(screen.getByText(/저장한 두 인물을 찾을 수 없어/)).toBeTruthy();
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(refit()).toBeNull();
+  });
+
+  it("동명이인의 좌우 이름은 이전 문서가 아니라 촬영 시 실제 화면 방향에서 정한다", () => {
+    const { host, models, save, refresh } = setup(true);
+    models[1].name = models[0].name;
+    refresh();
+    const target = host.viewportApiRef?.current;
+    const frame = target?.readFramingState?.();
+    if (!target || !frame) throw new Error("화면의 시점이 필요합니다.");
+    const read = vi.spyOn(target, "readFramingState").mockReturnValue({
+      ...frame, view: { ...frame.view, position: [0, 1, -6] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "대화 3컷 저장" }));
+    expect(read).toHaveBeenCalledTimes(1);
+    const [{ labels, cameras }] = save.mock.calls[0];
+    expect(labels).toEqual(["두 사람", "오른쪽 인물", "왼쪽 인물"]);
+    expect(cameras.every(item => item.position[2] < 0)).toBe(true);
+  });
+
+  it("한 명만 보일 때는 대화 세 컷을 숨긴다", () => {
+    setup();
+    expect(screen.queryByRole("button", { name: "대화 3컷 저장" })).toBeNull();
+  });
+
+  it("시선을 구분할 수 없는 배치라면 대화 컷 묶음을 일부만 저장하지 않는다", () => {
+    const { lead, partner, save } = setup(true);
+    partner.root.position.copy(lead.root.position);
+    fireEvent.click(screen.getByRole("button", { name: "대화 3컷 저장" }));
+    expect(save).not.toHaveBeenCalled();
+    expect(screen.getByText(/조금 떨어뜨려/)).toBeTruthy();
+  });
+
+  it("구도 단계에서 고른 세로 컷에 손끝까지 담고 작화 단계에서도 같은 비율을 쓴다", () => {
+    const { change, commit, lead, shoot, visible } = setup();
+    crop("9-16");
+    expect(change).toHaveBeenCalledExactlyOnceWith(9 / 16);
+    expect(commit).not.toHaveBeenCalled();
+    shoot();
+    expect(visible(lead.tip)).toBe(true);
+    step("4. 작화 적용");
+    expect(aspect()).toHaveProperty("value", "9-16");
+    expect(refit()).toBeNull();
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([false, true])("비율 변경만으로는 카메라를 옮기지 않고 요청할 때 현재 자세를 다시 담는다. 두 명 %s", pair => {
+    const { host, commit, shoot, visible, lead, partner } = setup(pair);
+    shoot();
+    step("4. 작화 적용");
+    crop("9-16");
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(host.applyCameraPreset).not.toHaveBeenCalled();
+    expect(host.focusSelectedEntity).not.toHaveBeenCalled();
+    expect(visible(pair ? partner.head : lead.tip)).toBe(false);
+    expect(screen.getByText(pair ? "민아 · 정우" : "민아 · 얼굴과 손")).toBeTruthy();
+    lead.root.position.x -= 0.5;
+    apply();
+    expect(commit).toHaveBeenCalledTimes(2);
+    expect(visible(lead.head)).toBe(true);
+    expect(visible(pair ? partner.head : lead.tip)).toBe(true);
+    expect(document.activeElement).toBe(aspect());
+    expect(refit()).toBeNull();
+    expect(host.handleInsert).not.toHaveBeenCalled();
+    step("3. 구도 잡기");
+    expect(aspect()).toHaveProperty("value", "9-16");
+    crop("viewport");
+    expect(refit()).toBeTruthy();
+  });
+
+  it("로딩이 끝나야 다시 맞출 수 있고 동작 중 인물이 바뀌면 다른 인물에 적용하지 않는다", () => {
+    const { commit, ready, models, partner, shoot, refresh } = setup();
+    shoot();
+    step("4. 작화 적용");
+    crop("1-1");
+    ready.clear();
+    refresh();
+    expect(refit()).toHaveProperty("disabled", true);
+    ready.add("lead");
+    refresh();
+    expect(refit()).toHaveProperty("disabled", false);
+    models[0] = partner.model;
+    apply();
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/인물이 바뀌었어요/)).toBeTruthy();
+  });
+
+  it("비율 변경을 취소해도 촬영 이력이 늘지 않고 추천 구도를 고르면 이전 인물 구도를 다시 쓰지 않는다", () => {
+    const { commit, shoot } = setup();
+    shoot();
+    crop("9-16");
+    crop("viewport");
+    expect(refit()).toBeNull();
+    expect(commit).toHaveBeenCalledTimes(1);
+    const presets = within(screen.getByRole("region", { name: "추천 구도" })).getAllByRole("button");
+    fireEvent.click(presets[0]);
+    crop("9-16");
+    expect(refit()).toBeNull();
+  });
+
+  it("카메라 적용이 거절되면 다시 시도할 수 있고 다른 구도를 고르면 이전 제안을 지운다", () => {
+    const { commit, shoot } = setup();
+    shoot();
+    crop("9-16");
+    commit.mockReturnValueOnce(false);
+    apply();
+    expect(screen.getByText(/카메라 작업이 끝나면/)).toBeTruthy();
+    expect(refit()).toHaveProperty("disabled", false);
+    fireEvent.click(screen.getByRole("button", { name: "민아 얼굴 담기" }));
+    expect(screen.queryByText(/카메라 작업이 끝나면/)).toBeNull();
+    expect(refit()).toBeNull();
+  });
+});

@@ -98,7 +98,7 @@ function PlacementNumberField({
         max={max}
         step={step}
         disabled={disabled}
-        className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-right text-xs font-semibold tabular-nums text-fg transition-colors focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9"
+        className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-right text-xs font-semibold tabular-nums text-fg transition-colors focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}
         onKeyDown={onKeyDown}
@@ -139,7 +139,7 @@ export function StudioBg3dSharedCharacterPlacementPanel({
   };
   const runtimeStatus = statuses[selected.runtimeKey];
   const previewOnly = selected.compatibility.previewOmissions.length > 0;
-  const editorDisabled = disabled || runtimeStatus === "unavailable" || previewOnly;
+  const editorDisabled = disabled || selected.locked === true || runtimeStatus === "unavailable" || previewOnly;
   const groundingReceipt = grounding?.ok
     && grounding.receipt.identity.elementId === selected.elementId
     && grounding.receipt.identity.modelRuntimeKey === selected.modelRuntimeKey
@@ -160,6 +160,7 @@ export function StudioBg3dSharedCharacterPlacementPanel({
       : "캐릭터의 발과 배경 표면을 확인하는 중이에요.";
 
   const commitTransform = (next: StudioShared3dCharacterStageTransform) => {
+    if (editorDisabled) return false;
     const result = onCommit({
       elementId: selected.elementId,
       expectedRuntimeKey: selected.runtimeKey,
@@ -200,7 +201,9 @@ export function StudioBg3dSharedCharacterPlacementPanel({
             배경과 캐릭터 함께 배치
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            {previewOnly
+            {selected.locked
+              ? "고정된 컷이나 잠긴 레이어에 있는 인물은 움직일 수 없어요."
+              : previewOnly
               ? "선택한 캐릭터는 현재 모습과 위치를 확인만 할 수 있어요. 미리보기 전용 캐릭터는 이번 배경 연결에 저장되지 않아요."
               : "이 배경에서만 위치와 방향을 맞춰요. 캐릭터 원본과 다른 배경은 바뀌지 않으며, 아래 적용을 누를 때 배경 결과와 함께 저장돼요."}
           </p>
@@ -365,7 +368,7 @@ export function StudioBg3dSharedCharacterPlacementPanel({
               type="button"
               disabled={editorDisabled}
               onClick={nudge.fn}
-              className="min-h-8 rounded-md border border-line bg-card px-2 text-xs font-medium tabular-nums text-fg-2 transition-colors hover:border-accent/55 hover:text-fg disabled:opacity-45"
+              className="min-h-11 rounded-md border border-line bg-card px-2 text-xs font-medium tabular-nums text-fg-2 transition-colors hover:border-accent/55 hover:text-fg disabled:opacity-45"
             >
               {nudge.label}
             </button>
@@ -376,7 +379,7 @@ export function StudioBg3dSharedCharacterPlacementPanel({
           <button
             type="button"
             disabled={editorDisabled || !groundingReceipt?.didMove}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             onClick={() => {
               if (!groundingReceipt?.didMove) return;
               commitTransform({
@@ -395,7 +398,7 @@ export function StudioBg3dSharedCharacterPlacementPanel({
           <button
             type="button"
             disabled={editorDisabled}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             onClick={() => commitTransform({ position: [0, 0, 0], rotationY: 0 })}
           >
             <RotateCcw size={14} aria-hidden />

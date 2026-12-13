@@ -176,13 +176,13 @@ describe("편집기·장면 그래프 배선(5파일 밖)", () => {
     expect(hostAt).toBeLessThan(editor.indexOf("bindStudioBg3dEditorSceneGraph(h);"));
   });
 
-  it("장면 그래프는 핸들러가 함수일 때만 도형 메시에 잇고, 그리는 동안 궤도 회전을 멈춘다", () => {
+  it("장면 그래프는 핸들러가 함수일 때만 도형 메시에 잇고, 그리거나 구도를 고정한 동안 궤도 회전을 멈춘다", () => {
     const graph = read("StudioBg3dEditorSceneGraph.tsx");
     expect(graph).toContain('typeof h.handlePrimitiveTexturePaintPointer === "function"');
     const primitiveMesh = graph.slice(graph.indexOf("<BgPrimitiveMesh"), graph.indexOf("</BgPrimitiveMesh>"));
     expect(primitiveMesh).toContain("onPaintPointer={");
     expect(graph).toContain(
-      'enableRotate={typeof h.handlePrimitiveTexturePaintPointer !== "function" && typeof h.handleModelTexturePaintPointer !== "function"}',
+      'enableRotate={typeof h.handlePrimitiveTexturePaintPointer !== "function" && typeof h.handleModelTexturePaintPointer !== "function" && !h.cameraFrameLocked}',
     );
   });
 });

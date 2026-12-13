@@ -2,6 +2,7 @@ import { useThree } from "@react-three/fiber";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { registerStudioBg3dManuscriptActor } from "./studio-bg3d-manuscript-ink";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { studioShared3dCharacterWorldTransform } from "../studio-shared-3d-scene-bridge";
 import { disposeStudioVrmAsset } from "../vrm/studio-vrm-asset-runtime";
@@ -22,6 +23,7 @@ import {
   loadStudioBg3dLinkedVrm,
   type StudioBg3dLinkedVrmRuntimeOwner,
 } from "./studio-bg3d-shared-vrm-runtime";
+import { measureStudioBg3dVrmSoles, type StudioBg3dVrmSoleTarget } from "./studio-bg3d-vrm-sole";
 import { StudioBg3dSharedVrmAppearanceRuntime } from "./StudioBg3dSharedVrmAppearanceRuntime";
 import { useStudioBg3dLinkedVrmSurfacePaint } from "./useStudioBg3dLinkedVrmSurfacePaint";
 
@@ -67,47 +69,31 @@ function finiteVector(point: THREE.Vector3): boolean {
   return Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
 }
 
-function measuredWardrobeSolePoint(
-  vrm: VRM,
-  side: "left" | "right",
-): THREE.Vector3 | null {
-  const bounds = new THREE.Box3();
-  const candidateBounds = new THREE.Box3();
-  let found = false;
-  vrm.scene.traverse((object) => {
-    if (!object.name.startsWith("wardrobe:shoes:")) return;
-    if (object.parent?.name.startsWith("wardrobe:shoes:")) return;
-    // Every rigid shoe catalog item owns one sole-bearing root per foot. Boot shafts live on the
-    // lower-leg roots and must not influence the sole center or mix the two feet together.
-    if (!object.name.endsWith(`:${side}Foot`)) return;
-    candidateBounds.setFromObject(object, true);
-    if (
-      candidateBounds.isEmpty()
-      || !finiteVector(candidateBounds.min)
-      || !finiteVector(candidateBounds.max)
-    ) return;
-    if (!found) bounds.copy(candidateBounds);
-    else bounds.union(candidateBounds);
-    found = true;
-  });
-  if (!found || !Number.isFinite(bounds.min.y)) return null;
-  const center = bounds.getCenter(new THREE.Vector3());
-  center.y = bounds.min.y;
-  return finiteVector(center) ? center : null;
-}
-
-// eslint-disable-next-line react-refresh/only-export-components -- pure grounding geometry shares the runtime's exact shoe-root contract with tests.
+// eslint-disable-next-line react-refresh/only-export-components -- 공유 캐릭터의 발별 측정 결과를 독립 검증한다.
 export function measureStudioBg3dSharedCharacterGroundAnchors(
-  vrm: VRM,
+  vrm: StudioBg3dVrmSoleTarget,
   includeProjectedShoes: boolean,
 ): StudioBg3dSharedCharacterGroundAnchor[] {
-  vrm.scene.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(vrm.scene, true);
+  return measureStudioBg3dSharedCharacterGroundContact(vrm, includeProjectedShoes).anchors;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components -- 지지점과 접지 기준은 같은 포즈에서 함께 결정한다.
+export function measureStudioBg3dSharedCharacterGroundContact(vrm: StudioBg3dVrmSoleTarget, includeProjectedShoes: boolean) {
+  const soles = measureStudioBg3dVrmSoles(vrm, includeProjectedShoes);
+  const { bounds } = soles;
+  const measuredSkin = new Set<StudioBg3dSharedCharacterGroundAnchor["point"]>();
   const boundsValid = !bounds.isEmpty() && finiteVector(bounds.min) && finiteVector(bounds.max);
   const characterHeight = boundsValid ? Math.max(0.1, bounds.max.y - bounds.min.y) : 1.7;
   const anchors: StudioBg3dSharedCharacterGroundAnchor[] = [];
 
   const addFoot = (side: "left" | "right") => {
+    const sole = soles[side];
+    if (sole) {
+      const point = sole.point.toArray();
+      if (!sole.projected) measuredSkin.add(point);
+      anchors.push({ kind: `${side}-foot`, point });
+      return;
+    }
     const foot = vrm.humanoid?.getRawBoneNode(`${side}Foot`);
     if (!foot) return;
     const footPoint = foot.getWorldPosition(new THREE.Vector3());
@@ -122,14 +108,9 @@ export function measureStudioBg3dSharedCharacterGroundAnchors(
     const soleOffset = toesPoint
       ? THREE.MathUtils.clamp(characterHeight * 0.008, 0.006, 0.025)
       : THREE.MathUtils.clamp(characterHeight * 0.028, 0.02, 0.065);
-    const wardrobeSolePoint = includeProjectedShoes
-      ? measuredWardrobeSolePoint(vrm, side)
-      : null;
     anchors.push({
       kind: `${side}-foot`,
-      point: wardrobeSolePoint
-        ? [wardrobeSolePoint.x, wardrobeSolePoint.y, wardrobeSolePoint.z]
-        : [supportPoint.x, supportPoint.y - soleOffset, supportPoint.z],
+      point: [supportPoint.x, supportPoint.y - soleOffset, supportPoint.z],
     });
   };
 
@@ -149,7 +130,9 @@ export function measureStudioBg3dSharedCharacterGroundAnchors(
     const rootPoint = vrm.scene.getWorldPosition(new THREE.Vector3());
     anchors.push({ kind: "lower-bound", point: [rootPoint.x, rootPoint.y, rootPoint.z] });
   }
-  return anchors;
+  const supportPoint = selectStudioBg3dSharedCharacterSupportPoint(anchors);
+  // 원본의 변형된 밑창은 표면 자체가 기준이다. 덧신과 본 추정값에는 기존 이격을 유지한다.
+  return { anchors, supportPoint, soleClearanceMeters: measuredSkin.has(supportPoint) ? 0 : 0.006 };
 }
 
 // eslint-disable-next-line react-refresh/only-export-components -- deterministic support selection is part of the capture grounding contract.
@@ -266,18 +249,13 @@ export function raycastStudioBg3dSharedCharacterGroundSurface(
   };
 }
 
+type GroundContact = ReturnType<typeof measureStudioBg3dSharedCharacterGroundContact>;
+
 function resolveCurrentAppearanceGrounding(
-  currentAsset: StudioBg3dSharedVrmAsset,
+  contact: GroundContact,
   source: StudioShared3dCharacterSource,
   threeScene: THREE.Scene,
 ): StudioBg3dSharedCharacterGroundingResult {
-  const wardrobe = source.compatibility.appearanceProjection.wardrobe;
-  const includesProjectedShoes = wardrobe.status === "supported"
-    && wardrobe.slots.some((slot) => slot.slot === "shoes");
-  const anchors = measureStudioBg3dSharedCharacterGroundAnchors(
-    currentAsset.vrm,
-    includesProjectedShoes,
-  );
   return resolveStudioBg3dSharedCharacterGrounding({
     identity: {
       ...(source.stageId ? { stageId: source.stageId } : {}),
@@ -286,12 +264,9 @@ function resolveCurrentAppearanceGrounding(
       placementHash: source.placementHash,
     },
     placementY: source.stageTransform.position[1],
-    anchors,
-    surfaceHit: raycastStudioBg3dSharedCharacterGroundSurface(
-      threeScene,
-      selectStudioBg3dSharedCharacterSupportPoint(anchors),
-    ),
-    options: { soleClearanceMeters: 0.006 },
+    anchors: contact.anchors,
+    surfaceHit: raycastStudioBg3dSharedCharacterGroundSurface(threeScene, contact.supportPoint),
+    options: { soleClearanceMeters: contact.soleClearanceMeters },
   });
 }
 
@@ -320,7 +295,7 @@ export default function StudioBg3dSharedVrmCharacter({
   const [loadedAsset, setAsset] = useState<StudioBg3dSharedVrmAsset | null>(null);
   const asset = loadedAsset?.modelRuntimeKey === source.modelRuntimeKey ? loadedAsset : null;
   const paintStatus = useStudioBg3dLinkedVrmSurfacePaint(asset?.vrm.scene ?? null, source.scene.surfacePaint, source.teamCutResources);
-  const appearanceReadyIdentityRef = useRef<string | null>(null);
+  const groundContactRef = useRef<{ identityKey: string; contact: GroundContact } | null>(null);
   const reportCurrentStatus = useEffectEvent(
     (status: StudioShared3dCharacterRuntimeStatus) =>
       onStatus(source.runtimeKey, status),
@@ -337,11 +312,13 @@ export default function StudioBg3dSharedVrmCharacter({
     let ownedVrm: VRM | null = null;
     let ownedRuntime: StudioBg3dLinkedVrmRuntimeOwner | null = null;
     setAsset(null);
-    appearanceReadyIdentityRef.current = null;
+    groundContactRef.current = null;
     reportCurrentStatus("loading");
     reportCurrentGrounding(null);
 
-    void loadCurrentModel().then((loaded) => {
+    // 같은 커밋에서 바로 해제된 마운트는 모델 파일이나 코덱을 요청하지 않는다.
+    void Promise.resolve().then(() => cancelled ? null : loadCurrentModel()).then((loaded) => {
+      if (!loaded) return;
       ownedVrm = loaded;
       if (cancelled) {
         disposeStudioVrmAsset(loaded);
@@ -378,7 +355,7 @@ export default function StudioBg3dSharedVrmCharacter({
     return () => {
       cancelled = true;
       setAsset(null);
-      appearanceReadyIdentityRef.current = null;
+      groundContactRef.current = null;
       if (ownedRuntime) {
         // Dispose restores the cached neutral rig while this exact generation is still current.
         // The owner invalidates its generation immediately afterwards, before the VRM is released.
@@ -401,7 +378,7 @@ export default function StudioBg3dSharedVrmCharacter({
 
   useLayoutEffect(() => {
     if (!asset || paintStatus === "ready") return;
-    appearanceReadyIdentityRef.current = null;
+    groundContactRef.current = null;
     reportCurrentGrounding(null);
     reportCurrentStatus(paintStatus);
   }, [asset, appearanceIdentityKey, paintStatus]);
@@ -412,26 +389,35 @@ export default function StudioBg3dSharedVrmCharacter({
   ) {
     if (identityKey !== appearanceIdentityKey) return;
     if (status !== "ready") {
-      appearanceReadyIdentityRef.current = null;
+      groundContactRef.current = null;
       onGrounding?.(source.runtimeKey, null);
       onStatus(source.runtimeKey, status);
       return;
     }
     if (!asset) return;
-    appearanceReadyIdentityRef.current = identityKey;
+    const wardrobe = source.compatibility.appearanceProjection.wardrobe;
+    const includesProjectedShoes = wardrobe.status === "supported"
+      && wardrobe.slots.some(slot => slot.slot === "shoes");
+    const contact = measureStudioBg3dSharedCharacterGroundContact(asset.vrm, includesProjectedShoes);
+    groundContactRef.current = { identityKey, contact };
     onGrounding?.(
       source.runtimeKey,
-      resolveCurrentAppearanceGrounding(asset, source, threeScene),
+      resolveCurrentAppearanceGrounding(contact, source, threeScene),
     );
     onStatus(source.runtimeKey, "ready");
   }
 
-  // Background transforms may change without restarting the exact appearance generation. Only
-  // grounding is recomputed; attachment receipts are generation-bound and never replayed.
+  // 같은 포즈·외형·배치에서 배경만 바뀌면 저장해 둔 지지점에서 바닥만 다시 찾는다.
   useLayoutEffect(() => {
-    if (!asset || appearanceReadyIdentityRef.current !== appearanceIdentityKey) return;
-    reportCurrentGrounding(resolveCurrentAppearanceGrounding(asset, source, threeScene));
+    const ready = groundContactRef.current;
+    if (!asset || ready?.identityKey !== appearanceIdentityKey) return;
+    reportCurrentGrounding(resolveCurrentAppearanceGrounding(ready.contact, source, threeScene));
   }, [appearanceIdentityKey, asset, source, surfaceRevision, threeScene]);
+
+  useLayoutEffect(() => {
+    if (!asset || paintStatus !== "ready") return;
+    return registerStudioBg3dManuscriptActor(asset.vrm, source.scene.model.source);
+  }, [asset, paintStatus, source.scene.model.source]);
 
   if (!asset || paintStatus !== "ready") return null;
   const { vrm } = asset;
@@ -472,22 +458,29 @@ export default function StudioBg3dSharedVrmCharacter({
           position={helperPosition}
           rotation={[0, transform.rotation[1], 0]}
           scale={helperScale}
-          renderOrder={selected ? 10 : 0}
           onClick={(event) => {
             event.stopPropagation();
             onSelect(source.elementId);
           }}
         >
           <boxGeometry args={[1, 1, 1]} />
-          <meshBasicMaterial
-            color={0x8b5cf6}
-            depthTest={!selected}
-            depthWrite={false}
-            opacity={selected ? 0.72 : 0.002}
-            transparent
-            wireframe
-          />
+          <meshBasicMaterial colorWrite={false} depthWrite={false} />
         </mesh>
+      ) : null}
+      {onSelect && selected ? (
+        <group ref={registerStudioBg3dCaptureExcludedObject} userData={{ studioBg3dSharedCharacterSelection: true }}
+          position={[transform.position[0], transform.position[1] + 0.012, transform.position[2]]}
+          rotation={[-Math.PI / 2, 0, 0]} scale={transform.scale[0]}>
+          {/* 넓은 선택 영역은 그대로 두고 인물과 손을 가리지 않도록 발밑만 표시한다. */}
+          <mesh renderOrder={9} raycast={() => null}>
+            <ringGeometry args={[0.404, 0.477, 64]} />
+            <meshBasicMaterial color={0x183559} opacity={0.84} transparent depthWrite={false} toneMapped={false} />
+          </mesh>
+          <mesh renderOrder={10} raycast={() => null}>
+            <ringGeometry args={[0.42, 0.46, 64]} />
+            <meshBasicMaterial color={0x7dd3fc} transparent depthWrite={false} toneMapped={false} />
+          </mesh>
+        </group>
       ) : null}
     </group>
   );

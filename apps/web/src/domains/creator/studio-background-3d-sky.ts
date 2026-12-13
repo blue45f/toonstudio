@@ -1,6 +1,7 @@
 // Engine-neutral allowlist for Studio's procedural 360° sky. Documents persist only these ids and
 // a finite rotation; no URL, upload handle, Blob, or local storage key crosses this boundary.
 
+import { STAGE_SKIES } from "./bg3d/studio-stage-sky";
 import type { StudioBg3dSkyPresetId } from "./bg3d/studio-bg3d-scene-document";
 
 export interface BgSkyPreset {
@@ -40,6 +41,9 @@ export const BG_SKY_PRESETS = Object.freeze<readonly BgSkyPreset[]>([
     clearColor: "#1c2436",
     kind: "procedural-panorama",
   },
+  ...STAGE_SKIES.map(({ id, label, description, clearColor }) => ({
+    id, label, description, clearColor, kind: "procedural-panorama" as const,
+  })),
 ]);
 
 export const DEFAULT_SKY_PRESET_ID: StudioBg3dSkyPresetId = "blank";

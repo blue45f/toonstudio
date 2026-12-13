@@ -77,6 +77,28 @@ function resolveSharedStageStatusCopy({
         };
   }
 
+  const withCharacters = mutationKind === "connect" || mutationKind === "relink"
+    || (mutationKind === "refresh" && targetHasLinkedCharacters);
+  if (withCharacters) {
+    const blocked = characters.find((actor) => statuses[actor.runtimeKey] === "unavailable");
+    if (blocked) {
+      return {
+        label: t("studio.bg3dPanelStatus.sharedStage.checkNeededLabel", "캐릭터 확인 필요"),
+        message: t("studio.bg3dPanelStatus.sharedStage.retryActor", { name: blocked.label },
+          "‘{name}’의 렌더 인스턴스를 준비하지 못했어요. 원고에서 모델과 표정·헤어·의상을 확인하고 맞지 않는 설정을 수정한 뒤 다시 열어 주세요."),
+      };
+    }
+    const limited = characters.find((actor) => actor.compatibility.previewOmissions.length > 0);
+    if (limited) {
+      const items = limited.compatibility.previewOmissions.map((entry) => entry.label).join(", ");
+      return {
+        label: t("studio.bg3dPanelStatus.sharedStage.checkNeededLabel", "캐릭터 확인 필요"),
+        message: t("studio.bg3dPanelStatus.sharedStage.previewOnlyItems", { name: limited.label, items },
+          "‘{name}’의 {items} 설정은 미리보기에서만 쓸 수 있어요. 원고에서 해당 설정을 해제하고 다시 열어 주세요."),
+      };
+    }
+  }
+
   if (
     resolution.phase === "unlinked"
     && mutationKind === "connect"
@@ -84,20 +106,12 @@ function resolveSharedStageStatusCopy({
   ) {
     let readyCount = 0;
     let loadingCount = 0;
-    let unavailableCount = 0;
     for (const character of characters) {
       const status = statuses[character.runtimeKey];
       if (status === "ready") readyCount += 1;
-      else if (status === "unavailable") unavailableCount += 1;
       else loadingCount += 1;
     }
 
-    if (unavailableCount > 0) {
-      return {
-        label: t("studio.bg3dPanelStatus.sharedStage.checkNeededLabel", "캐릭터 확인 필요"),
-        message: t("studio.bg3dPanelStatus.sharedStage.unavailableMessage", { count: unavailableCount }, "캐릭터 {count}명의 렌더 인스턴스를 준비하지 못했어요. 모델을 확인한 뒤 연결해 주세요."),
-      };
-    }
     if (loadingCount > 0) {
       return {
         label: t("studio.bg3dPanelStatus.sharedStage.preparingLabel", "캐릭터 준비 중"),
@@ -201,7 +215,7 @@ export function StudioBg3dSharedStagePanel({
               {statusCopy.label}
             </span>
           </div>
-          <p className="mt-0.5">{statusCopy.message}</p>
+          <p className="mt-0.5 text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]">{statusCopy.message}</p>
         </div>
         <div
           role="group"

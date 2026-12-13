@@ -60,6 +60,8 @@ export interface StudioBg3dCaptureRequest extends StudioBg3dCaptureSize {
   readonly includeNormals?: boolean;
   readonly includeSixPass?: boolean;
   readonly measureFrozenCast?: boolean;
+  /** 원고 삽입 시 번들 배우의 색상 패스에만 적용한다. */
+  readonly manuscriptCastInk?: boolean;
 }
 
 export interface StudioBg3dCapturedRaster extends StudioBg3dCaptureSize {
@@ -314,6 +316,9 @@ export function assertStudioBg3dCaptureRequest(request: unknown): asserts reques
   if (candidate.measureFrozenCast !== undefined && (typeof candidate.measureFrozenCast !== "boolean" || !candidate.includeSixPass)) {
     throw new TypeError("고정 배우 픽셀은 6패스 캡처에서만 확인할 수 있어요.");
   }
+  if (candidate.manuscriptCastInk !== undefined && typeof candidate.manuscriptCastInk !== "boolean") {
+    throw new TypeError("원고 캐릭터 외곽선 설정은 불리언이어야 해요.");
+  }
   if (candidate.includeSixPass && !candidate.includeDepth) {
     throw new TypeError("6패스 LT에는 일치하는 깊이 캡처가 필요해요.");
   }
@@ -434,6 +439,7 @@ export async function captureStudioBg3dRaster(
     ...(request.includeNormals !== undefined ? { includeNormals: request.includeNormals } : {}),
     ...(request.includeSixPass !== undefined ? { includeSixPass: request.includeSixPass } : {}),
     ...(request.measureFrozenCast ? { measureFrozenCast: true } : {}),
+    ...(request.manuscriptCastInk && !request.includeSixPass ? { manuscriptCastInk: true } : {}),
     background: Object.freeze({ ...request.background }),
   });
   throwIfCaptureOperationAborted(options.signal);

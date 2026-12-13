@@ -35,6 +35,28 @@ function refs(): StudioBg3dHistoryCommandRefs {
 }
 
 describe("Studio BG3D legacy history command adapter", () => {
+  it("직전 구도를 소수점 오차와 함께 읽어도 구도별로 한 번만 취소하고 재실행한다", () => {
+    const state = refs();
+    const view = (y: number) => {
+      const base = snapshot(0);
+      const camera = { ...base.document.camera, target: [0, y, 0] as const };
+      return { ...base, document: { ...base.document, camera } };
+    };
+    const timeline = resetStudioBg3dCommandHistory(state, view(1));
+    for (const y of [2, 3, 4]) {
+      const receipt = commitStudioBg3dHistoryTransition(state, { before: view(y - 1 + 1e-14), after: view(y) });
+      expect(receipt.pendingCommit).toBeNull();
+      commitStudioBg3dDebouncedHistory(state, { rebasedCurrent: view(y - 1e-14), next: view(y - 1e-14) });
+    }
+    expect(timeline.cursor).toBe(3);
+    for (const y of [3, 2, 1]) {
+      expect(stepStudioBg3dCommandHistory(state, "undo")?.state.document.camera.target[1]).toBe(y);
+      const step = commitStudioBg3dDebouncedHistory(state, { rebasedCurrent: view(y + 1e-14), next: view(y + 1e-14) });
+      expect(step.canRedo).toBe(true);
+    }
+    for (const y of [2, 3, 4]) expect(stepStudioBg3dCommandHistory(state, "redo")?.state.document.camera.target[1]).toBe(y);
+  });
+
   it("mirrors reset, commit, undo and redo into existing refs", () => {
     const state = refs();
     resetStudioBg3dCommandHistory(state, snapshot(0));

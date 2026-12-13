@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 import { EMPTY_AI_CONFIGURATION, type UserAiConfiguration } from "@/shared/ai/user-ai-types";
 import { buildStudioMannequinSpec, clampStudioMannequinFingerPose, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS } from "./studio-mannequin-model";
+import { matchingHandGrip, quickHandGripEdit, quickSideEdit, rotateJointByStep } from "./studio-mannequin-quick-pose-edit";
 import { createStudioMannequinRestPose } from "./studio-mannequin-poses";
 import { measureStudioMannequinBodyFloor } from "./studio-mannequin-pose-ground-contact";
 import {
@@ -25,6 +26,39 @@ describe("studio-3d-tactile-pose-controls", () => {
   afterEach(() => {
     setUserAiConfiguration(structuredClone(EMPTY_AI_CONFIGURATION));
     lockUserAi();
+  });
+
+  it("손을 반전하거나 복사할 때 손가락 마디와 벌림을 같은 방향으로 옮긴다", () => {
+    const pose = createStudioMannequinRestPose();
+    const open = quickHandGripEdit(pose, "open-hand").hands;
+    const coffee = quickHandGripEdit(pose, "coffee-cup").hands;
+    const mixed = {
+      fingerPose: { left: open.fingerPose.left, right: coffee.fingerPose.right },
+      leftSplayDeg: open.leftSplayDeg,
+      rightSplayDeg: coffee.rightSplayDeg,
+    };
+    expect(matchingHandGrip(mixed)).toBeNull();
+    const reflected = quickSideEdit(pose, mixed, "mirror");
+    expect(reflected.hands.leftSplayDeg).toEqual(coffee.leftSplayDeg);
+    expect(reflected.hands.rightSplayDeg).toEqual(open.rightSplayDeg);
+    expect(reflected.hands.fingerPose.left).toEqual(coffee.fingerPose.right);
+    expect(quickSideEdit(pose, mixed, "left-to-right").hands).toEqual(open);
+    expect(quickSideEdit(pose, mixed, "right-to-left").hands).toEqual(coffee);
+    expect(quickSideEdit(reflected.pose, reflected.hands, "mirror").hands).toEqual(mixed);
+  });
+
+  it("방향키의 미세 회전과 비틀기는 선택한 인형의 기존 각도에서 시작한다", () => {
+    const pose = createStudioMannequinRestPose();
+    const hands = quickHandGripEdit(pose, "open-hand").hands;
+    const rotate = (key: string, shiftKey = false, altKey = false) => rotateJointByStep(
+      { key, shiftKey, altKey, repeat: false }, "head", pose, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, hands,
+      { mode: "rotate", pins: DEFAULT_ANATOMICAL_PIN_STATE, rhythm: false, locks: {} },
+    );
+    const [x, y, z] = pose.joints.head ?? [0, 0, 0];
+    expect(rotate("ArrowUp", true)?.joints.head?.[0]).toBeCloseTo(x - Math.PI / 360);
+    expect(rotate("ArrowRight", false, true)?.joints.head?.[1]).toBeCloseTo(y + Math.PI / 90);
+    expect(rotate("ArrowLeft")?.joints.head?.[2]).toBeCloseTo(z + Math.PI / 90);
+    expect(rotate("Enter")).toBeNull();
   });
 
   it("keeps pinned feet anchored near ground Y=0 when spine or pelvis tilts", () => {

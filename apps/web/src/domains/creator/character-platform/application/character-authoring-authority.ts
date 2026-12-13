@@ -6,10 +6,7 @@ import {
   type CharacterSemanticOutputRecipeV3,
 } from "../document/character-document-v3";
 
-import {
-  markCharacterGroomTopology,
-  type CharacterGroomDocument,
-} from "../groom/character-groom-document";
+import { markCharacterGroomTopology, type CharacterGroomDocument } from "../groom/character-groom-document";
 import type { CharacterLinkedLayerDocument } from "../linked-layer/character-linked-layer";
 import type { CharacterPoseDocumentV3 } from "../pose-v3/character-pose-v3";
 import {
@@ -143,6 +140,7 @@ export interface CharacterAuthoringAuthoritySnapshot {
   readonly previewCommandId: string | null;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
+  readonly redoLabel: string | null;
   readonly historyLength: number;
   readonly recentLabels: readonly string[];
 }
@@ -642,6 +640,7 @@ export class CharacterAuthoringAuthority {
       previewCommandId: this.#preview?.command.commandId ?? null,
       canUndo: this.#undo.length > 0,
       canRedo: this.#redo.length > 0,
+      redoLabel: this.#redo.at(-1)?.command.label ?? null,
       historyLength: this.#undo.length,
       recentLabels: Object.freeze(this.#undo.slice(-5).reverse().map((entry) => entry.command.label)),
     });
@@ -724,7 +723,7 @@ export class CharacterAuthoringAuthority {
     return true;
   }
 
-  commitPreview(committedAt = new Date().toISOString()): CharacterAuthoringReceipt | null {
+  commitPreview(committedAt = new Date().toISOString(), sessionEdit?: CharacterAuthoringSessionEdit): CharacterAuthoringReceipt | null {
     const preview = this.#preview;
     if (!preview) return null;
     this.#preview = null;
@@ -739,7 +738,7 @@ export class CharacterAuthoringAuthority {
       this.#emit();
       return stale;
     }
-    const result = this.dispatch({ ...preview.command, committedAt });
+    const result = this.dispatch({ ...preview.command, committedAt }, sessionEdit);
     if (result.status !== "applied") this.#emit();
     return result;
   }

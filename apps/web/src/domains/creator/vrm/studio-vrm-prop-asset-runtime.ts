@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { applyStudioBg3dRuntimeAssetQuality } from "../bg3d/studio-bg3d-runtime-asset-quality";
 
 import { STUDIO_VRM_PAINTED_PROP_ASSET_REVISIONS } from "./studio-vrm-painted-prop-revisions";
+import { STUDIO_VRM_HAIR_CLIPS } from "./studio-vrm-hair-clips";
 import { STUDIO_VRM_PROP_ASSET_REVISIONS } from "./studio-vrm-prop-asset-revisions";
 import { STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS } from "./studio-vrm-tripo-prop-revisions";
 
@@ -44,10 +45,14 @@ function assertFirstPartyPropUrl(url: string): void {
   }
 }
 
+const MESHY_PROP_ASSET_REVISIONS: Readonly<Record<string, string>> = Object.freeze(
+  Object.fromEntries(STUDIO_VRM_HAIR_CLIPS.map(clip => [clip.assetUrl, clip.sha256])),
+);
+
 /** Canonical catalogue/cache keys stay stable; the browser request is content-addressed. */
 export function studioVrmPropAssetRequestUrl(url: string): string {
   const revision = STUDIO_VRM_PROP_ASSET_REVISIONS[url] ?? STUDIO_VRM_PAINTED_PROP_ASSET_REVISIONS[url]
-    ?? STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS[url];
+    ?? STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS[url] ?? MESHY_PROP_ASSET_REVISIONS[url];
   return revision ? `${url}?v=${revision}` : url;
 }
 
@@ -162,7 +167,7 @@ export function createStudioVrmPropAssetRuntime(
         if (root?.isObject3D !== true) throw new TypeError(`Invalid VRM prop GLTF root: ${url}`);
         root.removeFromParent();
         if (Object.hasOwn(STUDIO_VRM_PAINTED_PROP_ASSET_REVISIONS, url)
-          || Object.hasOwn(STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS, url)) clearPaintedPropExportNames(root);
+          || Object.hasOwn(STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS, url) || Object.hasOwn(MESHY_PROP_ASSET_REVISIONS, url)) clearPaintedPropExportNames(root);
         entry.root = root;
         return root;
       });

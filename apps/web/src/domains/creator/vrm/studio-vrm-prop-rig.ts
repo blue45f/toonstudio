@@ -7,7 +7,7 @@ import {
 import { measuredHeadSocketFields, measureStudioVrmHeadSurface, studioVrmHeadwearSurfaceSocket } from "./studio-vrm-head-surface";
 import { clampStudioVrmJointRotation } from "./studio-vrm-joint-limits";
 import { measuredPropGripSocket } from "./studio-vrm-everyday-grip";
-import { primaryPropAnchor } from "./studio-vrm-prop-anchors";
+import { hairClipSide, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import {
   VRM_PROP_GRIP_FIT_MAX,
   VRM_PROP_GRIP_FIT_MIN,
@@ -798,7 +798,7 @@ export function resolvePropAttachment(
   const deltaScale = clamp(finite(rig.deltaScale) ?? 1, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);
   const sourceHand = handSide(def.defaultBone);
   const targetHand = handSide(instance.bone);
-  const mirrored = sourceHand !== null && targetHand !== null && sourceHand !== targetHand;
+  const mirrored = hairClipSide(instance) === "right" || (sourceHand !== null && targetHand !== null && sourceHand !== targetHand);
 
   // rig가 존재하면 top-level V1 transform은 절대 base로 재사용하지 않는다.
   // 손 → 실측 palm socket, 머리 착용(선글라스 등) → face socket, 그 외 → 카탈로그 기본점.
@@ -807,8 +807,7 @@ export function resolvePropAttachment(
   // 표현하는 head-bone 접점을 유지하고, neck으로 옮긴 항목도 임의로 얼굴에 재배치하지 않는다.
   const faceWear = !handSocket && usesVrmPropFaceSocket(def, instance.bone);
   const faceSocket = faceWear ? metrics.faceSocket : null;
-  const headwearSocket = rig.mode === "auto"
-    ? studioVrmHeadwearSurfaceSocket(def.id, instance.bone, metrics.faceSocket) : null;
+  const headwearSocket = studioVrmHeadwearSurfaceSocket(def.id, instance.bone, metrics.faceSocket, rig);
   const fit = getPropFitStatus(def, instance, metrics);
   const baseScale = clamp(finite(def.defaultScale) ?? 1, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);
   const scale = clamp(baseScale * fit.fitScale * deltaScale, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);

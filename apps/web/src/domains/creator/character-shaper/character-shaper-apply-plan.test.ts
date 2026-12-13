@@ -319,3 +319,55 @@ describe("원본 VRM 모발색 자동 상속 (원본 유지 → 절차형 헤어
     ]);
   });
 });
+
+describe("프리셋 수정키의 적용 범위", () => {
+  const keep = (id: string, snapshot: CharacterHostSnapshot, profile = FULL_PROFILE) =>
+    planCharacterSlotApply(entryOf(id), profile, { snapshot, handSide: "both" }, { preserveColor: true });
+
+  it("겉옷을 우선하는 상의 색과 하의·신발의 개별 색만 가져온다", () => {
+    const layered = snapshotWith({ wardrobe: {
+      outer: { itemId: "blazer", color: "#123456" }, top: { itemId: "shirt", color: "#112233" },
+      bottom: { itemId: "pants", color: "#abcdef" }, shoes: { itemId: "boots", color: "#334455" },
+    } });
+    expect(keep("top:tshirt", layered)).toMatchObject({
+      colors: { top: "#123456" }, steps: [
+        { kind: "wardrobe-equip", slot: "outer", itemId: null },
+        { kind: "wardrobe-equip", slot: "top", itemId: "tshirt" },
+      ],
+    });
+    expect(keep("bottom:jeans", layered).colors).toEqual({ bottom: "#abcdef" });
+    expect(keep("shoes:sneakers", layered).colors).toEqual({ shoes: "#334455" });
+    expect(keep("top:hoodie", snapshotWith({ customColors: { tops: "#663311" } })).colors).toEqual({ top: "#663311" });
+    expect(keep("shoes:sneakers", snapshotWith()).availability.status).toBe("unavailable");
+  });
+
+  it("변경한 헤어의 밑색·끝색과 원본 모발의 실제 색을 구분한다", () => {
+    const style = snapshotWith({ hairStyle: "bob", hairBaseColor: "#112233", hairTipColor: "#aabbcc" });
+    expect(keep("hair:short", style).colors).toEqual({ hairBase: "#112233", hairTip: "#aabbcc" });
+    const sampled = { ...FULL_PROFILE, originalHairColors: { baseColor: "#442211", tipColor: "#884411" } };
+    expect(keep("hair:bob", snapshotWith(), sampled).colors).toEqual({ hairBase: "#442211", hairTip: "#884411" });
+    expect(keep("hair:bob", snapshotWith({ customColors: { hair: "#332211" } }), sampled).colors)
+      .toEqual({ hairBase: "#332211", hairTip: "#332211" });
+    expect(keep("hair:bob", snapshotWith()).steps).toEqual([]);
+  });
+
+  it("홍채 크기를 바꿔도 색을 초기화하지 않고 색 전용 카드와 지원하지 않는 조합을 거절한다", () => {
+    const current = snapshotWith({ irisColor: "#113355" });
+    expect(keep("irises:large", current).steps).toEqual([{ kind: "semantic-morph", morphs: { irisSize: 0.5 } }]);
+    for (const id of ["irises:blue", "hair:original", "top:original", "accessory:glasses", "expression:xf_joy"]) {
+      const rejected = keep(id, current);
+      expect(rejected.availability.status).toBe("unavailable");
+      expect(rejected.availability.reason).toBeTruthy();
+      expect(rejected.steps).toEqual([]);
+    }
+  });
+
+  it("수정키를 함께 누르면 포즈에서만 반전을 선택하고 손 모양은 바꾸지 않는다", () => {
+    const context = { snapshot: snapshotWith(), handSide: "left" as const };
+    const mirrored = planCharacterSlotApply(entryOf("pose:xp_wave_greeting"), FULL_PROFILE, context, { mirrorPose: true, preserveColor: true });
+    expect(mirrored.steps).toEqual([{ kind: "pose-preset", presetId: "xp_wave_greeting", mirror: true }]);
+    const hand = planCharacterSlotApply(entryOf("hand-pose:peace"), FULL_PROFILE, context, { mirrorPose: true });
+    expect(hand.steps).toEqual([]);
+    expect(hand.availability.status).toBe("unavailable");
+  });
+});

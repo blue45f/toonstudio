@@ -10,8 +10,9 @@
  */
 
 import { EXPRESSION_PRESETS, EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
-import { DEFAULT_AVATAR_FORGE_STATE } from "../vrm/studio-vrm-avatar-forge";
+import { AVATAR_FORGE_HAIR_STYLE_RECIPES, DEFAULT_AVATAR_FORGE_STATE } from "../vrm/studio-vrm-avatar-forge";
 import { STUDIO_VRM_PROPORTION_PRESETS } from "../vrm/studio-vrm-proportion-core";
+import { isCurrentStudioVrmPropSelectable } from "../vrm/studio-vrm-prop-quality-policy";
 import { ORIGINAL_VRM_PROPS } from "../vrm/studio-vrm-props";
 import { WARDROBE_ITEMS } from "../vrm/studio-vrm-wardrobe";
 
@@ -32,7 +33,7 @@ import type {
   CharacterSlotKind,
   CharacterSlotMeta,
 } from "./character-shaper-contract";
-import { ACCESSORY_FLAVOR } from "./character-accessory-flavor";
+import { characterAccessoryFlavor } from "./character-accessory-flavor";
 import {
   entry,
   HUMANOID,
@@ -321,14 +322,9 @@ const HAIR_DEFAULTS = DEFAULT_AVATAR_FORGE_STATE.hair;
 
 /** Shape-only parameters; the palette (base/tip/shadow/shine) is owned by the colour controls. */
 const HAIR_SHAPE_DEFAULTS: Partial<AvatarForgeHairParams> = Object.freeze({
-  volume: HAIR_DEFAULTS.volume,
-  length: HAIR_DEFAULTS.length,
-  strandWidth: HAIR_DEFAULTS.strandWidth,
-  fringe: HAIR_DEFAULTS.fringe,
-  curl: HAIR_DEFAULTS.curl,
-  wave: HAIR_DEFAULTS.wave,
-  ahoge: HAIR_DEFAULTS.ahoge,
-  tailHeight: HAIR_DEFAULTS.tailHeight,
+  volume: HAIR_DEFAULTS.volume, length: HAIR_DEFAULTS.length, strandWidth: HAIR_DEFAULTS.strandWidth,
+  fringe: HAIR_DEFAULTS.fringe, curl: HAIR_DEFAULTS.curl, wave: HAIR_DEFAULTS.wave,
+  ahoge: HAIR_DEFAULTS.ahoge, tailHeight: HAIR_DEFAULTS.tailHeight,
   bangStyle: HAIR_DEFAULTS.bangStyle,
 });
 
@@ -356,15 +352,18 @@ const HAIR_STYLES: readonly {
   { name: "pixie", label: "픽시", labelEn: "Pixie", hint: "짧게 친 경쾌한 픽시 커트", tags: ["modern", "action"], keywords: ["픽시", "짧은", "pixie"], hair: hairStyle("pixie", { length: 0.7, volume: 0.86, fringe: 0.6, bangStyle: "side-swept" }) },
   { name: "bob", label: "보브", labelEn: "Bob", hint: "턱선에서 끊기는 보브 커트", tags: ["romance", "daily"], keywords: ["단발", "보브", "bob"], hair: hairStyle("bob", { curl: 0.25, bangStyle: "blunt" }), featured: true },
   { name: "wolf", label: "울프컷", labelEn: "Wolf cut", hint: "윗머리 짧고 뒷머리 긴 레이어드", tags: ["modern", "action"], keywords: ["울프", "레이어드", "wolf", "shag"], hair: hairStyle("wolf", { length: 1.2, volume: 1.1, wave: 0.3, bangStyle: "side-swept" }) },
-  { name: "long", label: "롱", labelEn: "Long", hint: "등을 따라 흐르는 긴 생머리", tags: ["romance", "fantasy"], keywords: ["긴 머리", "생머리", "long", "straight"], hair: hairStyle("long", { length: 1.3, bangStyle: "curtain" }), featured: true },
-  { name: "wavy", label: "웨이브 롱", labelEn: "Wavy long", hint: "굵은 웨이브가 흐르는 롱 헤어", tags: ["romance", "modern"], keywords: ["웨이브", "컬", "wavy", "curly"], hair: hairStyle("wavy", { length: 1.35, volume: 1.15, wave: 0.65, bangStyle: "curtain" }) },
+  { name: "long", label: "롱", labelEn: "Long", hint: "등을 따라 흐르는 긴 생머리", tags: ["romance", "fantasy"], keywords: ["긴 머리", "생머리", "long", "straight"], hair: hairStyle("long", { length: 1.3, fringe: 0.54, bangStyle: "curtain" }), featured: true },
+  { name: "wavy", label: "웨이브 롱", labelEn: "Wavy long", hint: "굵은 웨이브가 흐르는 롱 헤어", tags: ["romance", "modern"], keywords: ["웨이브", "컬", "wavy", "curly"], hair: hairStyle("wavy", { length: 1.35, volume: 1.15, wave: 0.65, fringe: 0.54, bangStyle: "curtain" }) },
   { name: "hime", label: "히메컷", labelEn: "Hime cut", hint: "일자 사이드락과 긴 뒷머리", tags: ["fantasy", "romance"], keywords: ["히메", "공주", "hime", "princess"], hair: hairStyle("hime", { length: 1.3, bangStyle: "blunt" }) },
-  { name: "ponytail", label: "포니테일", labelEn: "Ponytail", hint: "높게 묶은 활동적인 포니테일", tags: ["action", "school"], keywords: ["포니", "묶은", "ponytail"], hair: hairStyle("ponytail", { length: 1.15, volume: 1.05, tailHeight: 0.62, bangStyle: "split" }), featured: true },
+  { name: "ponytail", label: "포니테일", labelEn: "Ponytail", hint: "높게 묶은 활동적인 포니테일", tags: ["action", "school"], keywords: ["포니", "묶은", "ponytail"], hair: hairStyle("ponytail", { length: 1.02, volume: 1.05, curl: 0.31, wave: 0.12, tailHeight: 0.62, bangStyle: "split" }), featured: true },
   { name: "twintail", label: "트윈테일", labelEn: "Twin tails", hint: "양쪽으로 묶은 트윈테일", tags: ["school", "comedy"], keywords: ["트윈", "양갈래", "twintail", "pigtails"], hair: hairStyle("twintail", { length: 1.1, volume: 1.1, curl: 0.5 }), featured: true },
-  { name: "half-up", label: "반묶음", labelEn: "Half up", hint: "윗머리만 묶고 나머지는 내린 헤어", tags: ["romance", "daily"], keywords: ["반묶음", "하프업", "half up"], hair: hairStyle("half-up", { length: 1.12, tailHeight: 0.7, ahoge: 0.4, bangStyle: "split" }) },
+  { name: "half-up", label: "반묶음", labelEn: "Half up", hint: "윗머리만 묶고 나머지는 내린 헤어", tags: ["romance", "daily"], keywords: ["반묶음", "하프업", "half up"], hair: hairStyle("half-up", { length: 1.12, tailHeight: 0.7, bangStyle: "split" }) },
   { name: "bun", label: "번", labelEn: "Bun", hint: "단정하게 올린 번 헤어", tags: ["modern", "medical"], keywords: ["번", "올림머리", "bun", "updo"], hair: hairStyle("bun", { volume: 0.95, bangStyle: "side-swept" }) },
   { name: "braid", label: "땋은 머리", labelEn: "Braid", hint: "한 갈래로 땋아 내린 머리", tags: ["fantasy", "daily"], keywords: ["땋은", "브레이드", "braid"], hair: hairStyle("braid", { length: 1.15, tailHeight: 0.42, bangStyle: "split" }) },
   { name: "twin-braid", label: "양갈래 땋기", labelEn: "Twin braids", hint: "양쪽으로 땋아 내린 머리", tags: ["daily", "fantasy"], keywords: ["양갈래", "땋기", "twin braid"], hair: hairStyle("twin-braid", { length: 1.05, bangStyle: "blunt" }) },
+  { name: "comma", label: "쉼표 가르마", labelEn: "Comma fringe", hint: "앞머리를 양옆으로 가르고 한쪽 끝을 눈썹 위에서 안으로 말아요", tags: ["romance", "school", "modern"], keywords: ["쉼표", "가르마", "짧은", "남주", "중성", "comma"], hair: hairStyle("comma", AVATAR_FORGE_HAIR_STYLE_RECIPES.comma) },
+  { name: "crop", label: "크롭", labelEn: "Textured crop", hint: "앞머리를 짧게 끊고 귀 위와 목덜미를 가볍게 다듬어요", tags: ["daily", "action", "school"], keywords: ["크롭", "숏컷", "짧은", "스포츠", "남주", "중성", "crop"], hair: hairStyle("crop", AVATAR_FORGE_HAIR_STYLE_RECIPES.crop) },
+  { name: "quiff", label: "리젠트", labelEn: "Swept quiff", hint: "이마를 드러내고 윗머리를 세워 뒤로 넘겨요", tags: ["modern", "action", "romance"], keywords: ["리젠트", "올백", "포마드", "짧은", "남주", "중성", "quiff"], hair: hairStyle("quiff", AVATAR_FORGE_HAIR_STYLE_RECIPES.quiff) },
 ];
 
 function buildHairEntries(): CharacterSlotEntry[] {
@@ -568,10 +567,7 @@ function buildGarmentEntries(slot: GarmentSlotKind): CharacterSlotEntry[] {
 /** Ear props are owned by the ears slot so the two slots never fight over one prop. */
 const EAR_PROP_IDS = new Set(EARS.flatMap((seed) => (seed.propId ? [seed.propId] : [])));
 
-/**
- * Wearable head / body props, listed by original prop ID: recipes persist these entry IDs, and the
- * binding picks the current revision. `blender_*` is prop-panel gear; ear props belong to the ears slot.
- */
+/** 액세서리 레시피는 원본 ID를 저장한다. 귀 소품은 귀 슬롯에서 관리한다. */
 function isAccessoryProp(prop: PropDef): boolean {
   return (prop.category === "head" || prop.category === "body")
     && !prop.id.startsWith("blender_")
@@ -580,11 +576,11 @@ function isAccessoryProp(prop: PropDef): boolean {
 
 function buildAccessoryEntries(): CharacterSlotEntry[] {
   return ORIGINAL_VRM_PROPS.filter(isAccessoryProp).map((prop, index) => {
-    const flavor = ACCESSORY_FLAVOR[prop.id] ?? { hint: prop.hint.slice(0, 40), tags: ["modern"] as const, keywords: [prop.id] };
+    const flavor = characterAccessoryFlavor(prop);
     return entry("accessory", index, {
       name: prop.id,
       label: prop.label,
-      labelEn: prop.id,
+      labelEn: flavor.labelEn,
       hint: flavor.hint,
       tags: flavor.tags,
       keywords: [prop.label, prop.category === "head" ? "머리" : "몸", ...flavor.keywords],
@@ -805,7 +801,7 @@ const HAND_POSES: readonly {
   { id: "point", label: "가리키기", labelEn: "Point", hint: "검지로 가리키기", tags: ["daily", "comedy"], keywords: ["검지", "지목", "point", "index"], featured: true },
   { id: "peace", label: "브이", labelEn: "Peace", hint: "브이 사인", tags: ["school", "comedy"], keywords: ["브이", "피스", "peace", "v sign"], featured: true },
   { id: "thumbsUp", label: "따봉", labelEn: "Thumbs up", hint: "엄지 척", tags: ["daily", "comedy"], keywords: ["엄지", "좋아요", "thumbs up", "like"] },
-  { id: "holding", label: "무기 쥐기", labelEn: "Holding", hint: "검·지팡이 같은 막대형 소품 쥐기", tags: ["action", "fantasy"], keywords: ["쥐기", "무기", "grip", "hold", "weapon"] },
+  { id: "holding", label: "손잡이 쥐기", labelEn: "Grip", hint: "우산처럼 둥근 손잡이를 감싸 쥐어요", tags: ["action", "fantasy"], keywords: ["쥐기", "손잡이", "우산", "grip", "hold", "umbrella"] },
   { id: "phoneGrip", label: "스마트폰", labelEn: "Phone grip", hint: "스마트폰을 쥔 손", tags: ["modern", "daily"], keywords: ["폰", "스마트폰", "phone"] },
   { id: "penGrip", label: "펜 쥐기", labelEn: "Pen grip", hint: "펜·연필을 쥔 손", tags: ["school", "modern"], keywords: ["펜", "연필", "필기", "pen", "pencil"] },
   { id: "fingerHeart", label: "손가락 하트", labelEn: "Finger heart", hint: "엄지와 검지로 만든 하트", tags: ["romance", "school"], keywords: ["하트", "손하트", "finger heart"] },
@@ -833,9 +829,11 @@ function buildHandPoseEntries(): CharacterSlotEntry[] {
   }));
 }
 
-/* -------------------------------------------------------------------------- */
-/* Catalog                                                                     */
-/* -------------------------------------------------------------------------- */
+const registeredAccessories = Object.freeze(buildAccessoryEntries());
+const registeredEars = Object.freeze(buildEarEntries());
+function selectablePropEntry({ apply }: CharacterSlotEntry): boolean {
+  return (apply.kind !== "prop" && apply.kind !== "ears") || !apply.propId || isCurrentStudioVrmPropSelectable(apply.propId);
+}
 
 const ENTRIES_BY_SLOT: Readonly<Record<CharacterSlotKind, readonly CharacterSlotEntry[]>> = Object.freeze({
   "face-shape": Object.freeze(buildFaceShapeEntries()),
@@ -843,13 +841,13 @@ const ENTRIES_BY_SLOT: Readonly<Record<CharacterSlotKind, readonly CharacterSlot
   irises: Object.freeze(buildIrisEntries()),
   nose: Object.freeze(buildNoseEntries()),
   mouth: Object.freeze(buildMouthEntries()),
-  ears: Object.freeze(buildEarEntries()),
+  ears: Object.freeze(registeredEars.filter(selectablePropEntry)),
   hair: Object.freeze(buildHairEntries()),
   body: Object.freeze(buildBodyEntries()),
   top: Object.freeze(buildGarmentEntries("top")),
   bottom: Object.freeze(buildGarmentEntries("bottom")),
   shoes: Object.freeze(buildGarmentEntries("shoes")),
-  accessory: Object.freeze(buildAccessoryEntries()),
+  accessory: Object.freeze(registeredAccessories.filter(selectablePropEntry)),
   expression: Object.freeze(buildExpressionEntries()),
   pose: Object.freeze(buildPoseEntries()),
   "hand-pose": Object.freeze(buildHandPoseEntries()),
@@ -862,7 +860,7 @@ export const CHARACTER_SLOT_CATALOG: CharacterSlotCatalog = Object.freeze({
 });
 
 const ENTRY_BY_ID = new Map<string, CharacterSlotEntry>();
-for (const item of CHARACTER_SLOT_CATALOG.entries) {
+for (const item of [...CHARACTER_SLOT_CATALOG.entries, ...registeredAccessories, ...registeredEars]) {
   if (!ENTRY_BY_ID.has(item.id)) ENTRY_BY_ID.set(item.id, item);
 }
 

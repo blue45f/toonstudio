@@ -1,3 +1,5 @@
+import { getStudioVrmJointLimit } from "./studio-vrm-joint-limits";
+import { STUDIO_VRM_FINGER_BONE_PREFIX, STUDIO_VRM_FINGER_NAMES } from "./studio-vrm-finger-curl";
 import {
   STUDIO_VRM_HAND_DIP_PIP_RATIO,
   refineStudioVrmHandPose15Dof,
@@ -65,8 +67,8 @@ const DEFINITIONS: Readonly<Record<StudioVrmHandPoseType, HandPoseDefinition>> =
     thumb: [[18, 34, 16], [7, 32, 26], [0, 3, 18]],
   },
   fingerHeart: {
-    fingers: [[30, 52, 35], FOLDED[1], FOLDED[2], FOLDED[3]], spread: [8, 0, 0, 0],
-    thumb: [[16, 24, 12], [8, 16, 26], [0, 2, 20]],
+    fingers: [[61, 29, 19], [79, 97, 64], [81, 96, 64], [81, 92, 62]], spread: [16, 0, -1, -2],
+    thumb: [[9, 18, 6], [3, 7, 4], [0, 2, 3]],
   },
   cupGrip: {
     fingers: [[32, 52, 35], [36, 56, 38], [40, 58, 39], [44, 56, 38]], spread: [2, 0, -2, -3],
@@ -162,7 +164,8 @@ export function createStudioVrmFingerCurlPose(
   const cascade = [1, 1.04, 1.08, 1.12] as const;
   NAMES.forEach((name, index) => {
     if (finger && finger !== name.toLowerCase()) return;
-    const gain = cascade[index];
+    // 손 전체를 쥘 때만 새끼손가락 쪽으로 더 굽힌다. 하나씩 조절할 때는 입력한 각도와 표시값을 맞춘다.
+    const gain = finger ? 1 : cascade[index];
     const mcp = Math.min(90, curl * gain);
     const pip = Math.min(100, curl * 1.15 * gain);
     const dip = Math.min(72, pip * STUDIO_VRM_HAND_DIP_PIP_RATIO);
@@ -183,6 +186,70 @@ export function createStudioVrmFingerCurlPose(
     result[`${side}ThumbDistal`] = mirroredRadians([0, curl * 0.08, curl * 0.38], side);
   }
   return result;
+}
+
+type FingerAngles = Readonly<Record<string, Triple | undefined>>;
+
+/** 굽힘을 바꿔도 손가락을 비튼 각도, 벌림과 마디별 수동 보정량은 남긴다. */
+export function mergeStudioVrmFingerCurl(previous: FingerAngles, patch: FingerAngles): StudioVrmHandRotations {
+  const result: StudioVrmHandRotations = {};
+  for (const [key, target] of Object.entries(patch)) {
+    if (!target) continue;
+    const before = previous[key];
+    if (!before || !before.every(Number.isFinite)) {
+      result[key] = [...target];
+      continue;
+    }
+    const thumb = key.includes("Thumb");
+    const proximal = key.endsWith("Proximal");
+    const root = key.replace(/(Intermediate|Distal|Metacarpal)$/u, "Proximal");
+    const base = previous[root];
+    const sign = key.startsWith("left") ? -1 : 1;
+    let bend = target[2];
+    // 굽힘 기준 마디가 잠겼을 때는 상대량을 누적하지 않는다.
+    if ((thumb || !proximal) && patch[root] && base?.every(Number.isFinite)) {
+      const priorCurl = thumb ? clamp(base[1] * sign / 0.6, 0, 90 * DEG) : Math.abs(base[2]);
+      const pip = Math.min(100 * DEG, priorCurl * 1.15);
+      const nominal = thumb ? priorCurl * (key.endsWith("Metacarpal") ? 0.18 : 0.38)
+        : key.endsWith("Intermediate") ? pip : pip * STUDIO_VRM_HAND_DIP_PIP_RATIO;
+      // 로컬 Z축이 반전된 모델에서는 문서의 굽힘 방향을 먼저 저작 축에 맞춘다.
+      const priorSign = priorCurl > 0 && base[2] !== 0 ? Math.sign(base[2]) : sign;
+      const offset = before[2] * priorSign - nominal;
+      const limit = getStudioVrmJointLimit(key).z;
+      bend = clamp(target[2] + sign * offset, limit.hardMin, limit.hardMax);
+    }
+    // 엄지 굽힘은 근위 마디 Y축으로 읽으며, 벌림에는 뿌리 마디 Y축을 사용한다.
+    result[key] = [before[0], thumb && proximal ? target[1] : before[1], bend];
+  }
+  return result;
+}
+
+/** 손을 바꿔도 양수는 바깥쪽이다. 중지의 양수는 검지 쪽을 뜻한다. */
+export function studioVrmFingerSpreadControl(side: StudioVrmHandSide, finger: StudioVrmHandFinger) {
+  const thumb = finger === "thumb";
+  const joint = thumb ? "ThumbMetacarpal" : STUDIO_VRM_FINGER_BONE_PREFIX[finger] + "Proximal";
+  const bone = side + joint;
+  const sign = (side === "left" ? -1 : 1) * (thumb || finger === "ring" || finger === "little" ? -1 : 1);
+  const limit = getStudioVrmJointLimit(bone).y;
+  const bounds = [limit.hardMin * sign / DEG, limit.hardMax * sign / DEG];
+  return { bone, sign, min: Math.round(Math.min(...bounds)), max: Math.round(Math.max(...bounds)) };
+}
+
+export function readStudioVrmFingerSpreadDegrees(previous: FingerAngles, side: StudioVrmHandSide, finger: StudioVrmHandFinger) {
+  const control = studioVrmFingerSpreadControl(side, finger);
+  const angle = previous[control.bone]?.[1] ?? 0;
+  return Number.isFinite(angle) ? Math.round(angle * control.sign / DEG) || 0 : 0;
+}
+
+/** 벌림은 첫 마디의 한 축만 바꾼다. 프리셋 접촉 보정이나 다른 손가락 굽힘을 재계산하지 않는다. */
+export function createStudioVrmFingerSpreadPose(
+  previous: FingerAngles, side: StudioVrmHandSide, finger: StudioVrmHandFinger, degrees: number,
+): StudioVrmHandRotations {
+  if (!Number.isFinite(degrees) || (side !== "left" && side !== "right") || !STUDIO_VRM_FINGER_NAMES.includes(finger)) return {};
+  const { bone, sign, min, max } = studioVrmFingerSpreadControl(side, finger);
+  const rotation = previous[bone] ?? STRAIGHT;
+  if (!rotation.every(Number.isFinite)) return {};
+  return { [bone]: [rotation[0], clamp(degrees, min, max) * DEG * sign, rotation[2]] };
 }
 
 /** Thumbnail curl values are computed from the actual normalized preset, not a second angle table. */

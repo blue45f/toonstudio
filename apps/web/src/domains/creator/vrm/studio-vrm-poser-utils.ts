@@ -32,7 +32,7 @@ import {
   EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
   normalizeStudioVrmPoseTranslations,
 } from "./studio-vrm-pose-translations";
-import { canAutoOrientStudioVrmWrist, studioVrmPoseControlOrder } from "./studio-vrm-pose-bake";
+import { canAutoOrientStudioVrmWrist, restoreStudioVrmBakedPose, studioVrmPoseControlOrder } from "./studio-vrm-pose-bake";
 import { parseVrmProps, type PropInstance } from "./studio-vrm-props";
 import {
   DEFAULT_STUDIO_VRM_LIGHTING_TONE,
@@ -2812,6 +2812,13 @@ export function buildFullVrmStateFromSharedDataUrl(dataUrl: string): FullVrmStat
   }
 }
 
+/** 프리셋 대조는 PNG의 원본 XYZ를 쓰고, 실제 적용할 때만 제어축으로 바꾼다. 방향 목표가 있으면 편집값이다. */
+export function readStudioVrmSharedPoseForPlayback(dataUrl: string): FullVrmState | null {
+  const full = buildFullVrmStateFromSharedDataUrl(dataUrl);
+  if (!full || Object.values(full.bones).some((bone) => bone?.direction)) return full;
+  return { ...full, bones: restoreStudioVrmBakedPose(full.bones) };
+}
+
 /**
  * Factory so that the real handlers inside the component and the tests
  * use the exact same logic objects.
@@ -2837,7 +2844,7 @@ export function createFullStateLoadHandlers(deps: {
       return deps.commitFullStateRestore(full, deps.vrmRef.current) !== false;
     },
     handleSelectSharedPose(asset: { dataUrl: string }) {
-      const full = buildFullVrmStateFromSharedDataUrl(asset.dataUrl);
+      const full = readStudioVrmSharedPoseForPlayback(asset.dataUrl);
       if (!full) {
         deps.noticeFn?.("studio.vrmPoser.notice.sharedPoseMissing3dSettings");
         return false;
@@ -2846,15 +2853,7 @@ export function createFullStateLoadHandlers(deps: {
         return false;
       }
 
-      try {
-        const hashIndex = asset.dataUrl.indexOf("#");
-        if (hashIndex !== -1) {
-          const poseData = JSON.parse(decodeURIComponent(asset.dataUrl.substring(hashIndex + 1)));
-          if (poseData.customColors && deps.setCustomColors) {
-            deps.setCustomColors(poseData.customColors);
-          }
-        }
-      } catch {}
+      if (full.customColors) deps.setCustomColors?.(full.customColors);
       return true;
     },
   };

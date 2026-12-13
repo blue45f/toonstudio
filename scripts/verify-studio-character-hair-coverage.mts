@@ -51,7 +51,7 @@ const DEFAULT_MODELS = [
 ];
 const DEFAULT_PRESETS = [
   "short", "pixie", "bob", "wolf", "long", "wavy", "hime",
-  "ponytail", "twintail", "half-up", "bun", "braid", "twin-braid",
+  "ponytail", "twintail", "half-up", "bun", "braid", "twin-braid", "comma", "crop", "quiff",
 ];
 const VIEWS: readonly HairCoverageView[] = ["front", "back"];
 /** 측정용 헤어 색. 피부·옷·배경 어디에도 흔치 않은 색이라 헤어가 덮은 픽셀이 확실히 바뀐다. */

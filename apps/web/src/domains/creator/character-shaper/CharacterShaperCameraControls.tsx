@@ -1,12 +1,14 @@
 import { Grid3X3, SlidersHorizontal, Sun } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { STUDIO_VRM_INSPECTION_VIEWS } from "../vrm/studio-vrm-inspection-framing";
 import { CAMERA_PRESETS } from "../vrm/studio-vrm-poser-catalogs";
 
+import { CharacterDetailViewButton, CharacterFaceAngles } from "./CharacterDetailView";
+import type { CharacterDetailView } from "./useCharacterDetailView";
 import { CharacterCameraLensControl } from "./CharacterCameraLensControl";
-import { applyFrontLightLockToScene } from "./character-camera-optics-metrics";
+import { useCharacterFrontLight } from "./useCharacterFrontLight";
 import {
   DEFAULT_CHARACTER_SHAPER_GAZE_OFFSET,
   useCharacterShaperSessionSettings,
@@ -43,24 +45,47 @@ function isCharacterShaperGazeMode(value: string): value is CharacterShaperGazeM
   return value === "cam" || value === "fix" || value === "light" || value === "world";
 }
 
+// 부위를 바꿔도 작업 중인 카메라는 고정하고, 해당 부위의 확대 버튼을 첫 칸에 둔다.
+const FACE_VIEWS = ["closeup", "threeQuarter", "front", "bust", "fullBody"] as const;
 const SLOT_CAMERA_PRESETS: Partial<Record<CharacterSlotKind, readonly string[]>> = {
+  "face-shape": FACE_VIEWS,
+  eyes: FACE_VIEWS,
+  irises: FACE_VIEWS,
+  nose: FACE_VIEWS,
+  mouth: FACE_VIEWS,
+  ears: FACE_VIEWS,
+  expression: FACE_VIEWS,
   hair: ["hairFront", "hairProfile", "hairBack", "bust", "fullBody"],
   "hand-pose": ["inspectLeftHand", "inspectRightHand", "threeQuarter", "bust", "fullBody"],
 };
 
 /** 단일 44px 컴팩트 카메라 필 바 — 모바일에서는 프리셋·정면광·세부 카메라 1줄로 3D 뷰포트를 지키고, 보조 4종은 1탭으로 펼친다. */
-export function CharacterShaperCameraControls({ h, compact, slot }: Pick<CharacterShaperViewportHudProps, "h" | "compact"> & {
+export function CharacterShaperCameraControls({ h, compact, slot, frontLight, detail }: Pick<CharacterShaperViewportHudProps, "h" | "compact"> & {
   readonly slot?: CharacterSlotKind;
+  readonly detail?: CharacterDetailView;
+  readonly frontLight?: ReturnType<typeof useCharacterFrontLight>;
 }) {
   const bt = useBilingual("CharacterShaperCameraControls");
   const extrasId = useId();
-  const [frontLightLocked, setFrontLightLocked] = useState(false);
+  const localLight = useCharacterFrontLight(h);
+  const { locked: frontLightLocked, toggle: handleToggleFrontLight } = frontLight ?? localLight;
   const [compactExtrasOpen, setCompactExtrasOpen] = useState(false);
-  const activeCameraId = typeof h.activeCameraId === "string" ? h.activeCameraId : "front";
+  const baseCameraId = typeof h.activeCameraId === "string" ? h.activeCameraId : "front";
+  const activeCameraId = detail?.presetId ?? baseCameraId;
   const cameraLocked = Boolean(h.viewportCameraInteractionLocked || h.isCapturing || h.isSharingPose || h.isThumbnailCapturing);
-  const disabled = cameraLocked || h.status !== "ready";
+  const disabled = cameraLocked || h.status !== "ready" || Boolean(detail?.presetId && detail.locked);
   const slotPresets = slot ? SLOT_CAMERA_PRESETS[slot] : undefined;
+  const faceComparison = Boolean(detail?.presetId && (detail.region === "face" || detail.region === "hair"));
+  const row = useRef<HTMLDivElement>(null);
+  const quick = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // 시트가 열렸을 때와 닫혔을 때 가로로 움직이는 줄이 달라 두 곳 모두 부위 버튼부터 보여 준다.
+    if (!slotPresets) return;
+    if (row.current) row.current.scrollLeft = 0;
+    if (quick.current) quick.current.scrollLeft = 0;
+  }, [slotPresets, faceComparison]);
   const presets = (slotPresets ?? CHARACTER_SHAPER_CAMERA_PRESET_IDS)
+    .filter(id => !faceComparison || id !== "closeup")
     .map((id) => CAMERA_PRESETS.find((preset) => preset.id === id) ?? null)
     .filter((preset): preset is (typeof CAMERA_PRESETS)[number] => preset !== null);
   const selectClass = cn(
@@ -73,7 +98,8 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
         CHARACTER_SHAPER_CAMERA_PRESET_IDS.includes(preset.id) && !slotPresets.includes(preset.id))]
     : STUDIO_VRM_INSPECTION_VIEWS;
   const pickCamera = (id: string) => {
-    if (id === activeCameraId) h.handleViewReset();
+    if (detail?.handlePreset(id)) return;
+    if (id === baseCameraId) h.handleViewReset();
     else h.setActiveCameraId(id);
   };
   const cameraLabel = (preset: { id: string; label: string }) => {
@@ -85,16 +111,6 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
       case "inspectRightHand": return bt("오른손 확대", "Right hand");
       default: return preset.label;
     }
-  };
-  const handleToggleFrontLight = () => {
-    const next = !frontLightLocked;
-    setFrontLightLocked(next);
-    const runtime = h.captureRef?.current as {
-      readonly scene?: Parameters<typeof applyFrontLightLockToScene>[0];
-      readonly camera?: { readonly position?: { readonly x: number; readonly y: number; readonly z: number } };
-    } | null | undefined;
-    applyFrontLightLockToScene(runtime?.scene, runtime?.camera?.position, next);
-    if (typeof h.invalidateViewport === "function") h.invalidateViewport();
   };
   const inspectionSelect = (
     <select
@@ -111,6 +127,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
   );
   const primaryRow = (
     <div
+      ref={row}
       data-character-shaper-camera-pill-bar="true"
       className={cn(
         "pointer-events-auto flex min-h-11 items-center gap-1.5",
@@ -119,7 +136,16 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
           : "absolute left-2 top-2 z-20 max-w-[calc(100%-4rem)] flex-wrap rounded-2xl border border-line/70 bg-panel/90 px-2 py-1 shadow-sm backdrop-blur [-webkit-backdrop-filter:blur(8px)]",
       )}
     >
-      <div role="group" aria-label="카메라 프리셋" className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto md:flex-initial md:flex-wrap md:overflow-visible">
+      <div
+        ref={quick}
+        role="group"
+        aria-label="카메라 프리셋"
+        className={cn(
+          "flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto",
+          faceComparison ? "md:flex-1" : "md:flex-initial md:flex-wrap md:overflow-visible",
+        )}
+      >
+        {faceComparison && detail ? <CharacterFaceAngles view={detail} /> : null}
         {presets.map((preset) => (
           <button
             key={preset.id}
@@ -141,6 +167,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
           </button>
         ))}
       </div>
+      {detail ? <CharacterDetailViewButton view={detail} /> : null}
       <button
         type="button"
         data-testid="shaper-front-light-toggle"
@@ -187,7 +214,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
       {!compact ? (
         <div data-character-camera-selects="true" className="flex flex-wrap items-center gap-1">
           {inspectionSelect}
-          <CharacterCameraLensControl h={h} disabled={disabled} />
+          <CharacterCameraLensControl h={h} disabled={disabled || Boolean(detail?.presetId)} />
           <CharacterShaperCameraStyleSelect disabled={disabled} compactPill />
           <CharacterShaperGazeSelect h={h} compactPill />
         </div>
@@ -210,7 +237,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
         )}
       >
         {inspectionSelect}
-        <CharacterCameraLensControl h={h} disabled={disabled} />
+        <CharacterCameraLensControl h={h} disabled={disabled || Boolean(detail?.presetId)} />
         <CharacterShaperCameraStyleSelect disabled={disabled} compactPill />
         <CharacterShaperGazeSelect h={h} compactPill />
       </div>
@@ -323,7 +350,7 @@ export function CharacterShaperGazeSelect({
           role="group"
           aria-label={bt("3×3 시선 방향 선택", "Select 3×3 gaze direction")}
           data-testid="shaper-gaze-3x3-grid"
-          className="absolute right-0 top-full z-40 mt-1 grid w-36 grid-cols-3 gap-1 rounded-xl border border-line bg-panel p-1.5 shadow-lg"
+          className="absolute right-0 top-full z-40 mt-1 grid w-40 grid-cols-3 gap-1 rounded-xl border border-line bg-panel p-1.5 shadow-lg"
         >
           {GAZE_GRID_CELLS.map((cell) => {
             const active =
@@ -341,7 +368,7 @@ export function CharacterShaperGazeSelect({
                   if (settings?.gazeMode !== "light") settings?.setGazeMode("world");
                 }}
                 className={cn(
-                  "min-h-9 rounded-lg border text-xs font-semibold transition-colors",
+                  "min-h-11 min-w-11 rounded-lg border text-xs font-semibold transition-colors",
                   STUDIO_FOCUS_RING,
                   active
                     ? "border-accent bg-accent text-on-accent"

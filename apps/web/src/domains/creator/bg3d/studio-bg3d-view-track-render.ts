@@ -1,9 +1,10 @@
-import { Color } from "three";
+import { Color, OrthographicCamera, PerspectiveCamera } from "three";
 
+import { studioBg3dDisplayLensDuringCapture } from "./studio-bg3d-capture-frame-view-offset";
 import { placeStudioBg3dViewTrack } from "./studio-bg3d-view-track-geometry";
 import { resizeStudioBg3dAuthoredOrthographicFrustum } from "./studio-bg3d-orthographic-frustum";
 
-import type { Camera, Object3D, OrthographicCamera, PerspectiveCamera } from "three";
+import type { Camera, Object3D } from "three";
 
 import type { StudioBg3dViewPlacement } from "./studio-bg3d-view-track-geometry";
 
@@ -35,9 +36,25 @@ export function placeStudioBg3dViewOnRenderer(
   return placeStudioBg3dViewTrack(renderer.domElement.getBoundingClientRect(), trackRect);
 }
 
-/** viewport·scissor 를 트랙 칸으로 맞추고 카메라 비율을 칸에 맞춘다. 돌려주는 값은 복구용 이전 autoClear 다. */
-function applyViewport(renderer: StudioBg3dViewRenderer, camera: Camera, placement: StudioBg3dViewPlacement): boolean {
-  const { left, bottom, width, height } = placement;
+const displayCameras = new WeakMap<object, Camera>();
+
+/** 캡처는 실제 캔버스 픽셀, 트랙은 테두리를 포함한 CSS 크기다. GPU 대기 중에는
+ * 촬영용 렌즈를 다시 맞추지 않고 직전 구도의 화면 카메라 한 대를 재사용한다. */
+function trackCamera(camera: Camera, { width, height }: StudioBg3dViewPlacement): Camera {
+  const lens = studioBg3dDisplayLensDuringCapture(camera);
+  if (lens) {
+    let display = displayCameras.get(lens);
+    if (!display) {
+      const copy = isOrthographic(camera)
+        ? new OrthographicCamera().copy(camera, false)
+        : new PerspectiveCamera().copy(camera as PerspectiveCamera, false);
+      Object.assign(copy, lens);
+      copy.updateProjectionMatrix();
+      displayCameras.set(lens, copy);
+      display = copy;
+    }
+    return display;
+  }
   if (isOrthographic(camera)) {
     if (resizeStudioBg3dAuthoredOrthographicFrustum(camera, { width, height })) {
       // 명시한 월드 높이는 유지하고 현재 트랙의 종횡비만 반영한다.
@@ -58,6 +75,10 @@ function applyViewport(renderer: StudioBg3dViewRenderer, camera: Camera, placeme
       perspective.updateProjectionMatrix();
     }
   }
+  return camera;
+}
+
+function applyViewport(renderer: StudioBg3dViewRenderer, { left, bottom, width, height }: StudioBg3dViewPlacement) {
   const previousAutoClear = renderer.autoClear;
   renderer.autoClear = false;
   renderer.setViewport(left, bottom, width, height);
@@ -78,18 +99,19 @@ export function drawStudioBg3dView(
   scene: Object3D,
   placement: StudioBg3dViewPlacement,
 ): void {
-  const previousAutoClear = applyViewport(renderer, camera, placement);
-  renderer.render(scene, camera);
+  const display = trackCamera(camera, placement);
+  const previousAutoClear = applyViewport(renderer, placement);
+  renderer.render(scene, display);
   finishViewport(renderer, previousAutoClear);
 }
 
 /** 트랙 칸만 지운다(숨김·해제 때 마지막 그림이 남지 않게). */
 export function clearStudioBg3dView(
   renderer: StudioBg3dViewRenderer,
-  camera: Camera,
+  _camera: Camera,
   placement: StudioBg3dViewPlacement,
 ): void {
-  const previousAutoClear = applyViewport(renderer, camera, placement);
+  const previousAutoClear = applyViewport(renderer, placement);
   renderer.getClearColor(scratchColor);
   renderer.setClearColor(scratchColor, renderer.getClearAlpha());
   renderer.clear(true, true);

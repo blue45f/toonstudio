@@ -3,9 +3,11 @@ import { Bookmark, Layers, Search, SlidersHorizontal, Star, X } from "lucide-rea
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING, StudioEmptyState, studioSegmentChipClass } from "../studio-panel-ui";
+import { studioVrmHairClipCopy } from "../vrm/studio-vrm-hair-clip-copy";
 import "../studio-r3c04-status-i18n";
 
-import { CHARACTER_GENRE_TAG_LABELS } from "./character-shaper-catalog";
+import { CHARACTER_GENRE_TAG_LABELS, CHARACTER_POSE_GROUPS, type CharacterPoseGroupId } from "./character-shaper-catalog";
+import { arrangeCharacterPoseShelf, POSE_GROUP_EN } from "./character-shaper-performance";
 import { countCharacterAvailability, discoverCharacterEntries } from "./character-shaper-discovery";
 import {
   buildStudioGen3dSlotGenerationPlan,
@@ -15,7 +17,7 @@ import {
   type StudioGen3dGeneratedGlbId,
   type StudioGen3dVisualStyleId,
 } from "./character-gen3d-mcp-bridge";
-import { CharacterSlotPreview } from "./character-shaper-preview";
+import { CharacterPresetSample } from "./CharacterPerformanceTile";
 import { useCharacterShaperMaterialSettings } from "./character-shaper-session-settings";
 import {
   CHARACTER_HAND_SIDE_OPTIONS,
@@ -39,6 +41,7 @@ import type { CharacterShaperShelfProps, CharacterSlotCardProps } from "./charac
 import type { CharacterGridDirection } from "./character-shaper-ui-model";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const SEARCH_DEBOUNCE_MS = 120;
@@ -57,16 +60,22 @@ export function CharacterShaperShelf(props: CharacterShaperShelfProps) {
 
 function CharacterShaperShelfContent({
   binding, slot, query, tag, onQueryChange, onTagChange, onHoverEntry, onCommitEntry, compact = false,
-  columns = CHARACTER_SHELF_COLUMNS,
+  columns = CHARACTER_SHELF_COLUMNS, phone = false,
 }: CharacterShaperShelfProps) {
   const t = useT();
+  const bt = useBilingual("CharacterShaperShelf");
+  const clipCopy = (entry: CharacterSlotEntry) =>
+    entry.apply.kind === "prop" ? studioVrmHairClipCopy(entry.apply.propId, bt) : undefined;
   const searchId = useId();
   const filtersId = useId();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const filterRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const focusAfterRemoval = useRef<number | null>(null);
   const favorites = useCharacterShaperFavorites();
+  const [poseGroup, setPoseGroup] = useState<CharacterPoseGroupId | null>(null);
   const [collection, setCollection] = useState<CharacterShelfCollection>("all");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [showExperimentalGarments, setShowExperimentalGarments] = useState(false);
@@ -119,12 +128,13 @@ function CharacterShaperShelfContent({
   const availability = new Map(slotEntries.map((entry) => [entry.id, binding.evaluate(entry)]));
   const statuses = new Map([...availability].map(([id, result]) => [id, result.status]));
   const counts = countCharacterAvailability(slotEntries.map((entry) => entry.id), statuses);
-  const visible = discoverCharacterEntries(slotEntries, {
+  const matches = discoverCharacterEntries(slotEntries, {
     query, tag, collection, favorites: favoriteSet, selected: selectedSet, onlyAvailable,
     availability: statuses, tagLabels: CHARACTER_GENRE_TAG_LABELS,
   });
   const filtering = query.trim().length > 0 || tag !== null || collection !== "all" || onlyAvailable;
-  const filterCount = Number(tag !== null) + Number(collection !== "all") + Number(onlyAvailable) + Number(showExperimentalGarments);
+  const visible = slot === "pose" ? arrangeCharacterPoseShelf(matches, poseGroup, filtering) : matches;
+  const filterCount = Number(phone && poseGroup !== null) + Number(tag !== null) + Number(collection !== "all") + Number(onlyAvailable) + Number(showExperimentalGarments);
   const showDiscoveryTools = !compact || filtersOpen;
   const multi = isCharacterMultiSlot(slot);
   const equipped = multi ? slotEntries.filter((entry) => selectedSet.has(entry.id)) : [];
@@ -148,14 +158,23 @@ function CharacterShaperShelfContent({
     else searchRef.current?.focus();
   });
 
+  const resetPhoneScroll = () => {
+    if (phone && listRef.current) listRef.current.scrollTop = 0;
+  };
   const clearSearch = () => { setDraft(""); onQueryChange(""); };
   const clearFilters = () => {
-    clearSearch(); onTagChange(null); setCollection("all"); setOnlyAvailable(false);
+    clearSearch(); onTagChange(null); setCollection("all"); setOnlyAvailable(false); setPoseGroup(null);
   };
   const clearAuditionTimer = () => {
     if (auditionTimerRef.current === null) return;
     window.clearTimeout(auditionTimerRef.current);
     auditionTimerRef.current = null;
+  };
+  const toggleExperimentalGarments = () => {
+    clearAuditionTimer();
+    activeAuditionRef.current = null;
+    binding.cancelPreview?.();
+    setShowExperimentalGarments(value => !value);
   };
   const startAudition = (entry: CharacterSlotEntry) => {
     clearAuditionTimer();
@@ -184,42 +203,59 @@ function CharacterShaperShelfContent({
     activeAuditionRef.current = null;
     cancelAuditionPreview?.();
   }, [cancelAuditionPreview, slot]);
-  const commitEntry = (entry: CharacterSlotEntry) => {
+  const commitEntry: CharacterSlotCardProps["onCommit"] = (entry, modifiers) => {
     if (lockReason || binding.evaluate(entry).status === "unavailable") return;
     clearAuditionTimer();
     activeAuditionRef.current = null;
     if (binding.previewEntryId != null && binding.previewEntryId !== entry.id) {
       binding.cancelPreview?.();
     }
-    onCommitEntry(entry);
+    if (modifiers) onCommitEntry(entry, modifiers);
+    else onCommitEntry(entry);
   };
   const presentAvailability = (entry: CharacterSlotEntry): CharacterSlotAvailability => {
     const actual = availability.get(entry.id) ?? binding.evaluate(entry);
     return lockReason ? { ...actual, status: "unavailable", reason: lockReason } : actual;
   };
   const tagLabel = (genre: CharacterGenreTag): string => CHARACTER_GENRE_TAG_LABELS[genre] ?? genre;
+  const posePicker = slot === "pose" ? (
+    <select aria-label={bt("포즈 종류", "Pose category")} value={poseGroup ?? ""}
+      onChange={(event) => {
+        clearAuditionTimer(); activeAuditionRef.current = null; binding.cancelPreview?.();
+        onHoverEntry(null); setFocusedId(null);
+        const value = event.currentTarget.value;
+        setPoseGroup(CHARACTER_POSE_GROUPS.find((group) => group.id === value)?.id ?? null);
+        if (listRef.current) listRef.current.scrollTop = 0;
+      }}
+      className={cn("h-11 min-w-11 rounded-xl border border-line bg-card px-2 font-semibold text-fg", STUDIO_FOCUS_RING,
+        phone ? "mt-2 w-full text-base" : "max-w-full text-sm")}>
+      <option value="">{bt("모든 포즈", "All poses")}</option>
+      {CHARACTER_POSE_GROUPS.map(({ id, label }) =>
+        <option key={id} value={id}>{bt(label, POSE_GROUP_EN[id])}</option>)}
+    </select>
+  ) : null;
   const emptyTitle = collection === "favorites" ? t("studio.r3c04Status.shaper.shelf.emptyFavorites", "조건에 맞는 즐겨찾기가 없어요")
     : collection === "selected" ? t("studio.r3c04Status.shaper.shelf.emptySelected", "조건에 맞는 선택 항목이 없어요") : t("studio.r3c04Status.shaper.shelf.emptySearch", "검색 결과가 없어요");
 
   return (
     <div data-character-shaper-shelf={slot} data-character-shaper-shelf-compact={compact || undefined} className="flex h-full min-h-0 min-w-0 flex-col bg-panel">
-      <div className="shrink-0 border-b border-line px-3 pb-2.5 pt-3">
-        <div className="flex items-start justify-between gap-2">
+      <div data-character-shelf-header="" className="shrink-0 border-b border-line px-3 pb-2.5 pt-3">
+        <div data-character-shelf-heading="" className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-bold tracking-tight text-fg">{slotLabel}</h3>
-            {meta?.hint ? <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-fg-3">{meta.hint}</p> : null}
+            <h3 className={posePicker && !phone ? "sr-only" : "truncate text-sm font-bold tracking-tight text-fg"}>{slotLabel}</h3>
+            {posePicker && !phone ? posePicker : meta?.hint ? <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-fg-3">{meta.hint}</p> : null}
           </div>
           <span role="status" className="shrink-0 rounded-md border border-line/70 bg-card px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3">
-            {filtering ? `${visible.length}/${slotEntries.length}` : `${slotEntries.length}개`}
+            {filtering || poseGroup ? `${visible.length}/${slotEntries.length}` : `${slotEntries.length}개`}
           </span>
         </div>
-        <div className="mt-2 flex gap-2">
+        <div data-character-shelf-tools="" className="mt-2 flex gap-2">
         <div className="relative min-w-0 flex-1">
           <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
           <input ref={searchRef} id={searchId} type="search" value={draft} maxLength={512}
             autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder="이름, 키워드, 초성 검색"
             aria-label={`${slotLabel} 프리셋 검색`} data-character-shaper-search="true"
-            onChange={(event) => setDraft(event.currentTarget.value)}
+            onChange={(event) => { resetPhoneScroll(); setDraft(event.currentTarget.value); }}
             onCompositionStart={() => setComposing(true)}
             onCompositionEnd={(event) => { setDraft(event.currentTarget.value); setComposing(false); }}
             onKeyDown={(event) => {
@@ -232,24 +268,26 @@ function CharacterShaperShelfContent({
           {draft.length > 0 ? <button type="button" aria-label="검색 지우기" onClick={clearSearch}
             className={cn("absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg", STUDIO_FOCUS_RING)}><X size={14} aria-hidden /></button> : null}
         </div>
-        {compact ? <button type="button" aria-expanded={filtersOpen} aria-controls={filtersId}
+        {compact ? <button ref={filterRef} type="button" aria-expanded={filtersOpen} aria-controls={filtersId}
           onClick={() => {
             clearAuditionTimer(); activeAuditionRef.current = null; binding.cancelPreview?.();
+            resetPhoneScroll();
             setFiltersOpen((open) => !open);
           }}
           className={cn("inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold", STUDIO_FOCUS_RING,
             filtersOpen || filterCount > 0 ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised")}>
-          <SlidersHorizontal size={15} aria-hidden />{t("studio.character.shelf.filters", "필터")}{filterCount > 0 ? ` · ${filterCount}` : ""}
+          <SlidersHorizontal size={15} aria-hidden /><span>{t("studio.character.shelf.filters", "필터")}</span>{filterCount > 0 ? ` · ${filterCount}` : ""}
         </button> : null}
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
+      <div ref={listRef} data-character-shelf-list="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
         <div id={filtersId} hidden={!showDiscoveryTools} className="px-3 pb-2">
+        {phone && posePicker}
         {hasExperimentalGarments ? (
           <div className="mt-2 rounded-xl border border-line bg-card p-2">
             <p className="text-xs leading-relaxed text-fg-3">원본 의상을 기본으로 사용해요. 실험 의상은 체형과 포즈에 따라 연결부나 관통 문제가 남아 있어요.</p>
             <button type="button" aria-pressed={showExperimentalGarments}
-              onClick={() => { clearAuditionTimer(); activeAuditionRef.current = null; binding.cancelPreview?.(); setShowExperimentalGarments((value) => !value); }}
+              onClick={toggleExperimentalGarments}
               className={cn(studioSegmentChipClass(showExperimentalGarments), "mt-1 min-h-11 w-full")}>실험 의상 표시</button>
           </div>
         ) : null}
@@ -421,7 +459,9 @@ function CharacterShaperShelfContent({
             data-testid="shaper-shelf-modifier-hint"
             className="mt-1.5 text-xs text-fg-3"
           >
-            프리셋 카드 단축 조작 · Ctrl+클릭: 현재 색상 유지 · Alt+클릭: 포즈 좌우 반전
+            {bt("Ctrl+클릭: 현재 색상 유지 (Mac은 ⌘) · 헤어 스타일, 눈동자 크기, 착용 의상 교체", "Ctrl+click (⌘ on Mac) keeps the current color when changing hair style, iris size or clothing.")}
+            <br />
+            {bt("Alt+클릭: 포즈 좌우 반전", "Alt+click mirrors a pose.")}
           </p>
         </div>
         {tags.length > 0 ? (
@@ -431,10 +471,10 @@ function CharacterShaperShelfContent({
           </div>
         ) : null}
         </div>
-        {slot === "hand-pose" ? (
-          <div role="group" aria-label="적용할 손" className="mx-3 mt-2 grid grid-cols-3 gap-1 rounded-xl border border-line bg-card p-1">
+        {slot === "hand-pose" && !phone ? (
+          <div data-character-hand-options="" role="group" aria-label="적용할 손" className="mx-3 mt-2 grid grid-cols-3 gap-1 rounded-xl border border-line bg-card p-1">
             {CHARACTER_HAND_SIDE_OPTIONS.map((option) => <button key={option.value} type="button" disabled={lockReason !== null}
-              aria-pressed={binding.handSide === option.value} onClick={() => binding.setHandSide(option.value)}
+              aria-pressed={binding.handSide === option.value} onClick={() => { binding.cancelPreview?.(); binding.setHandSide(option.value); }}
               className={cn("min-h-11 rounded-lg text-xs font-semibold transition-colors disabled:opacity-45 motion-reduce:transition-none", STUDIO_FOCUS_RING, binding.handSide === option.value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg")}>{option.label}</button>)}
           </div>
         ) : null}
@@ -460,28 +500,36 @@ function CharacterShaperShelfContent({
           <section aria-label="장착 중" className="border-b border-line/70 px-3 py-2.5">
             <p className="mb-1.5 text-xs font-semibold tracking-wide text-fg-3">장착 중 · {equipped.length}</p>
             <ul className="flex flex-wrap gap-1.5">
-              {equipped.map((entry) => <li key={entry.id} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft pl-3 pr-1 text-xs font-semibold text-fg">
-                <span className="max-w-[9rem] truncate">{entry.label}</span>
-                <button type="button" disabled={lockReason !== null} aria-label={`${entry.label} 해제`}
-                  onClick={() => { if (!lockReason) binding.remove(slot, entry.id); }}
-                  className={cn("grid size-11 place-items-center rounded-full text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45", STUDIO_FOCUS_RING)}><X size={13} aria-hidden /></button>
-              </li>)}
+              {equipped.map((entry) => {
+                const clip = clipCopy(entry);
+                return <li key={entry.id} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft pl-3 pr-1 text-xs font-semibold text-fg">
+                  <span className={cn("max-w-[9rem]", clip ? "break-keep [overflow-wrap:anywhere]" : "truncate")}>{clip?.label ?? entry.label}</span>
+                  <button type="button" disabled={lockReason !== null} aria-label={clip?.action("{clip} 해제", "Remove {clip}") ?? `${entry.label} 해제`}
+                    onClick={() => { if (!lockReason) binding.remove(slot, entry.id); }}
+                    className={cn("grid size-11 place-items-center rounded-full text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45", STUDIO_FOCUS_RING)}><X size={13} aria-hidden /></button>
+                </li>;
+              })}
             </ul>
           </section>
         ) : null}
-        {showDiscoveryTools && !filtering && featured.length > 0 ? (
+        {showDiscoveryTools && !filtering && !poseGroup && featured.length > 0 ? (
           <section aria-label="추천" className="border-b border-line/70 px-3 py-2.5">
             <p className="mb-1.5 inline-flex items-center gap-1 text-xs font-semibold tracking-wide text-fg-3"><Bookmark size={12} aria-hidden className="text-accent" />추천</p>
             <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {featured.map((entry) => {
                 const status = presentAvailability(entry);
                 const selected = isCharacterEntrySelected(binding.recipe, entry);
-                return <FeaturedCharacterSlotCard key={entry.id} entry={entry} availability={status} selected={selected}
+                return <FeaturedCharacterSlotCard key={entry.id} handSide={binding.handSide} entry={entry} display={clipCopy(entry)} availability={status} selected={selected}
                   onCommit={commitEntry} onHover={onHoverEntry} onFocus={onHoverEntry}
                   onPreviewStart={startAudition} onPreviewEnd={endAudition} />;
               })}
             </div>
           </section>
+        ) : null}
+        {phone && hasExperimentalGarments && visible.some(entry => entry.apply.kind === "wardrobe") ? (
+          <p data-character-outfit-warning="" className="px-2 pt-1 text-xs font-semibold text-warn">
+            {bt("실험 의상 · 원고 적용 전 형태 확인", "Experimental outfits · Check the fit before applying")}
+          </p>
         ) : null}
         {slotEntries.length === 0 ? <div className="p-3"><StudioEmptyState icon={<Layers size={18} aria-hidden />} title={t("studio.r3c04Status.shaper.shelf.slotEmpty", "이 슬롯에는 아직 프리셋이 없어요")} description="카탈로그가 준비되면 여기에 카드가 나타나요." /></div>
           : visible.length === 0 ? <div className="p-3"><StudioEmptyState icon={<Search size={18} aria-hidden />} title={emptyTitle}
@@ -490,10 +538,14 @@ function CharacterShaperShelfContent({
           : <div ref={gridRef} role="group" aria-label={`${slotLabel} 프리셋`} data-character-shaper-grid="true" data-character-shaper-grid-columns={columns} className={cn("grid items-start gap-2 p-3", columns === 3 ? "grid-cols-3" : "grid-cols-2")}>
             {visible.map((entry, index) => {
               const isFavorite = favoriteSet.has(entry.id);
+              const clip = clipCopy(entry);
+              const favoriteLabel = isFavorite
+                ? clip?.action("{clip} 즐겨찾기 해제", "Remove {clip} from favorites")
+                : clip?.action("{clip} 즐겨찾기 추가", "Add {clip} to favorites");
               return (
                 <div key={entry.id} className="group/card relative min-w-0">
-                  {entry.apply.kind === "wardrobe" ? <p className="mb-1 text-xs font-semibold text-warn">실험 의상 · 원고 적용 전 형태 확인</p> : null}
-                  <CharacterSlotCard entry={entry} availability={presentAvailability(entry)} selected={isCharacterEntrySelected(binding.recipe, entry)}
+                  {!phone && entry.apply.kind === "wardrobe" ? <p className="mb-1 text-xs font-semibold text-warn">실험 의상 · 원고 적용 전 형태 확인</p> : null}
+                  <CharacterSlotCard handSide={binding.handSide} entry={entry} display={clip} availability={presentAvailability(entry)} selected={isCharacterEntrySelected(binding.recipe, entry)}
                     previewed={binding.previewEntryId === entry.id} compact={compact}
                     tabIndex={index === rovingIndex ? 0 : -1} onCommit={commitEntry} onHover={onHoverEntry}
                     onFocus={(id) => { setFocusedId(id); onHoverEntry(id); }}
@@ -504,7 +556,7 @@ function CharacterShaperShelfContent({
                     data-character-favorite="true"
                     tabIndex={index === rovingIndex ? 0 : -1}
                     aria-pressed={isFavorite}
-                    aria-label={`${entry.label} 즐겨찾기 ${isFavorite ? "해제" : "추가"}`}
+                    aria-label={favoriteLabel ?? `${entry.label} 즐겨찾기 ${isFavorite ? "해제" : "추가"}`}
                     onFocus={() => setFocusedId(entry.id)}
                     onClick={() => {
                       const enabled = !isFavorite;
@@ -525,6 +577,15 @@ function CharacterShaperShelfContent({
                 </div>
               );
             })}
+            {phone && hasExperimentalGarments && !showDiscoveryTools && !showExperimentalGarments && !filtering ? (
+              <div className="col-span-2 flex flex-col items-start justify-center gap-1 px-1 text-xs text-fg-2 break-keep">
+                <p>{bt("체형과 포즈에 따라 옷이 몸과 겹칠 수 있어요.", "Some clothes may overlap the body in certain poses.")}</p>
+                <button type="button" className={cn(studioSegmentChipClass(false), "min-h-11 px-3", STUDIO_FOCUS_RING)}
+                  onClick={() => { filterRef.current?.focus({ preventScroll: true }); toggleExperimentalGarments(); }}>
+                  {bt("실험 의상 표시", "Show experimental outfits")}
+                </button>
+              </div>
+            ) : null}
           </div>}
         <p className={cn("px-3 pb-3 leading-relaxed text-fg-3 [word-break:keep-all]", compact ? "text-xs" : "text-xs")}>
           {t("studio.character.shelf.interactionHint", "탭하면 바로 적용돼요. 찜한 항목은 이 브라우저에 저장돼요.")}
@@ -535,17 +596,17 @@ function CharacterShaperShelfContent({
 }
 
 function FeaturedCharacterSlotCard({
-  entry, availability, selected, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
+  entry, display, availability, selected, handSide, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
 }: Omit<CharacterSlotCardProps, "tabIndex" | "onKeyNavigate">) {
   const unavailable = availability.status === "unavailable";
   const interaction = useCharacterPresetInteraction({
     entry, unavailable, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
   });
   return <button type="button" aria-pressed={selected} aria-disabled={unavailable || undefined}
-    title={availability.reason ?? entry.hint} data-character-shaper-featured={entry.id}
+    title={availability.reason ?? display?.hint ?? entry.hint} data-character-shaper-featured={entry.id}
     {...interaction}
     className={cn("flex min-h-11 shrink-0 items-center gap-2 rounded-xl border py-1 pl-1 pr-3 text-left text-xs font-semibold", STUDIO_FOCUS_RING, selected ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg", unavailable && "cursor-not-allowed opacity-55")}>
-    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas/70"><CharacterSlotPreview spec={entry.preview} size={36} selected={selected} title={entry.label} /></span>
-    <span className="max-w-[7.5rem] truncate">{entry.label}</span>
+    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas/70"><CharacterPresetSample entry={display ? { ...entry, label: display.label } : entry} handSide={handSide} size={36} selected={selected} /></span>
+    <span className={cn("max-w-[7.5rem]", display ? "break-keep [overflow-wrap:anywhere]" : "truncate")}>{display?.label ?? entry.label}</span>
   </button>;
 }

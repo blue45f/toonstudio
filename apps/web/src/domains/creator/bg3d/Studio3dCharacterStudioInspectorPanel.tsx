@@ -18,6 +18,7 @@ import {
 import {
   buildParametricBackgroundKitbashPrimitives, KITBASH_BACKGROUND_ARCHETYPES,
 } from "./studio-bg3d-kitbash-character-modeler";
+import { Bg3dCharacterEditorLink } from "./Bg3dCharacterHandoffNotice";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
 
@@ -164,7 +165,7 @@ function CharacterInspectorContent({ disabled = false, bookmarkScope, onInsertSc
         { id: "none", label: bt("없음", "None") }, { id: "rune-greatsword", label: bt("대검", "Greatsword") }, { id: "arcane-staff", label: bt("지팡이", "Staff") }, { id: "smartphone", label: bt("스마트폰", "Phone") }, { id: "grimoire-book", label: bt("책", "Book") },
       ]} onChange={(handProp) => setDraft((previous) => ({ ...previous, model: { ...previous.model, handProp } }))} />
       <p className="text-fg-3">{bt("이 패널은 정지된 조형 오브젝트를 만듭니다. 리그 포즈와 모션 편집은 캐릭터 편집기에서 진행하세요.", "This panel builds static geometry. Edit rig poses and motion in the character editor.")}</p>
-      <a href="/studio/character" className={`${buttonClass} flex items-center justify-center`}>{bt("캐릭터 편집기 열기", "Open character editor")}</a>
+      <Bg3dCharacterEditorLink className={`${buttonClass} justify-center`}>{bt("3D 캐릭터 열기", "Open 3D Character")}</Bg3dCharacterEditorLink>
     </div>}
 
     {tab === "expression" && <div className="flex flex-col gap-3">

@@ -1,3 +1,4 @@
+import type { LinkedPlacementChange, StageFormation } from "./studio-stage-formation";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-shared-character-grounding";
 import type {
@@ -31,7 +32,11 @@ export interface StudioBg3dSharedStageEditorSessionInput {
   readonly stageResolution?: StudioShared3dStageResolution;
 }
 
+/** 편집기 실행 취소에만 쓰는 배치 차이. 원고·VRM 문서와 선택 상태는 담지 않는다. */
+export type StudioBg3dSharedPlacementChange = { readonly owner: object } & (LinkedPlacementChange | StageFormation);
+
 export interface StudioBg3dSharedStageEditorState {
+  readonly placementOwner: object;
   readonly sessionIdentity: string;
   /** Exact background source tokens prevent an unlinked draft from crossing editor targets. */
   readonly initialDataUrl?: string;
@@ -86,6 +91,7 @@ export function studioBg3dSharedStageEditorSessionIdentity(
           version: input.sceneSession.version,
           authority: input.sceneSession.authority,
           omittedCharacterCount: input.sceneSession.omittedCharacterCount,
+          enteringElementId: input.sceneSession.enteringElementId,
           characters: input.sceneSession.characters.map(characterSessionIdentity),
         }
       : null,
@@ -116,21 +122,25 @@ export function createStudioBg3dSharedStageEditorState(
   input: StudioBg3dSharedStageEditorSessionInput,
 ): StudioBg3dSharedStageEditorState {
   const characters = input.sceneSession?.characters ?? [];
+  const entering = characters.find(c => c.elementId === input.sceneSession?.enteringElementId)?.elementId;
+  const resolution = input.stageResolution;
+  const linking = entering && resolution?.backgroundBundleId
+    && !resolution.linkedCharacterElementIds.includes(entering)
+    && !resolution.replacedCharacterElementIds.length && !resolution.missingCharacterElementIds.length;
   return Object.freeze({
     sessionIdentity: studioBg3dSharedStageEditorSessionIdentity(input),
     initialDataUrl: input.initialDataUrl,
     initialScene: input.initialScene,
     operation: input.operation,
+    placementOwner: Object.freeze({ scope: input.scopeKey }),
     placements: authoritativePlacements(characters),
     statuses: Object.freeze({}),
     groundings: Object.freeze({}),
-    mutationKind: input.stageResolution?.backgroundBundleId
-      ? "refresh"
-      : characters.length > 0
-        ? "connect"
-        : "background-only",
+    mutationKind: linking
+      ? (resolution.linkedCharacterElementIds.length ? "relink" : "connect")
+      : resolution?.backgroundBundleId ? "refresh" : characters.length > 0 ? "connect" : "background-only",
     materializationKind: "editable-lt-bundle",
-    selectedElementId: characters[0]?.elementId ?? null,
+    selectedElementId: entering ?? characters[0]?.elementId ?? null,
   });
 }
 

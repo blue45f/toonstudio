@@ -10,16 +10,24 @@ export interface StudioVrmHeadSkinVertices {
   readonly membership?: Uint8Array;
 }
 
+// 두피에 고정된 왕관도 머리 본의 영향을 받는다. 장식의 꼭대기를 두상 높이로 재지 않는다.
+const HEAD_ORNAMENT = /(?:^|[^a-z])(?:tiara|diadem|headband|티아라|왕관|헤어밴드|ティアラ)(?=$|[^a-z])/i;
+
 /** 그리기 범위에 포함된 얼굴 또는 원본 머리카락 프리미티브의 정점만 한 번씩 돌려준다. */
 function readDrawnHeadVertices(mesh: Mesh, surface: "skin" | "hair", collectIndices: boolean): StudioVrmHeadSkinVertices {
   const { geometry, material } = mesh;
   const position = geometry.getAttribute("position");
-  const hairMesh = classifyMeshName(mesh.name).protected === "hair";
+  const category = classifyMeshName(mesh.name).protected;
+  const hairMesh = category === "hair";
   if (!position || (hairMesh && surface === "skin")) return { count: 0 };
 
   const slots = Array.isArray(material) ? material : [material];
-  const isSurface = slots.map((slot) => Boolean(slot)
-    && (hairMesh || classifyMeshName(slot.name).protected === "hair") === (surface === "hair"));
+  const isSurface = slots.map((slot) => {
+    if (!slot) return false;
+    const part = classifyMeshName(slot.name).protected;
+    if (surface === "skin" && !part && !category && (HEAD_ORNAMENT.test(mesh.name) || HEAD_ORNAMENT.test(slot.name))) return false;
+    return (hairMesh || part === "hair") === (surface === "hair");
+  });
   if (!isSurface.some(Boolean)) return { count: 0 };
 
   const index = geometry.getIndex();

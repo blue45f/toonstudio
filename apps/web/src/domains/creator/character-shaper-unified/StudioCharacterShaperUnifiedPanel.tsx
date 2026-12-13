@@ -1,7 +1,7 @@
 import "./character-shaper-unified.css";
 
 import { useId, useMemo, useRef, useState } from "react";
-import { useInRouterContext, useNavigate } from "react-router-dom";
+import { useInRouterContext, useLocation, useNavigate } from "react-router-dom";
 import { useT } from "@/shared/lib/i18n";
 
 import {
@@ -10,7 +10,6 @@ import {
   buildCharacterShaperHandoffPayload,
   CHARACTER_BODY_BASE_PRESETS,
   CHARACTER_PROPORTION_AXIS_SPECS,
-  CHARACTER_SHAPER_HANDOFF_SCHEMA,
   computeMetricHeightMeters,
   countHandPoseDof,
   createCharacterShaperUnifiedState,
@@ -42,6 +41,7 @@ import {
   type PropItemId,
   type PropSocketId,
 } from "./character-shaper-unified-engine";
+import { characterShaperCanvasLocation } from "../character-shaper/character-shaper-entry";
 import { CharacterShaperAuditTab } from "./CharacterShaperAuditTab";
 import { CharacterShaperSilhouettePreview } from "./CharacterShaperSilhouettePreview";
 
@@ -88,12 +88,14 @@ function RouterHandoffNavigateAction({
   readonly payload: CharacterShaperHandoffPayload;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { search } = characterShaperCanvasLocation(new URLSearchParams(location.search));
   return (
     <button
       type="button"
       className="csu-btn csu-btn--primary mt-2"
       data-testid="csu-handoff-open-target-btn"
-      onClick={() => navigate(href, { state: { characterHandoff: payload } })}
+      onClick={() => navigate({ pathname: href, search }, { state: { characterHandoff: payload } })}
     >
       {label}
     </button>
@@ -124,7 +126,14 @@ export function StudioCharacterShaperUnifiedPanel({
     createCharacterShaperUnifiedState("rofan-noble"),
   );
   const [exportFormat, setExportFormat] = useState<CharacterExportFormat>("vrm-1.0");
-  const [lastHandoff, setLastHandoff] = useState<CharacterShaperHandoffPayload | null>(null);
+  const [prepared, setPrepared] = useState<{
+    readonly draft: CharacterShaperUnifiedState;
+    readonly payload: CharacterShaperHandoffPayload;
+    readonly saved: boolean;
+  } | null>(null);
+  const lastHandoff = prepared?.draft === shaperState && prepared.payload.exportSpec.format === exportFormat
+    ? prepared.payload
+    : null;
   const [auditFilter, setAuditFilter] = useState<PageConsolidationFilter>("all");
 
   const sanitizedHeightMeters = useMemo(
@@ -150,14 +159,15 @@ export function StudioCharacterShaperUnifiedPanel({
 
   const handleDispatchHandoff = (target: CharacterHandoffTarget) => {
     const payload = buildCharacterShaperHandoffPayload(shaperState, target, exportFormat);
-    if (typeof window !== "undefined") {
-      try {
-        window.sessionStorage.setItem(CHARACTER_SHAPER_HANDOFF_STORAGE_KEY, JSON.stringify(payload));
-      } catch {
-        // private browsing / quota restricted: still keep in-memory state
-      }
+    let saved: boolean;
+    try {
+      window.sessionStorage.setItem(CHARACTER_SHAPER_HANDOFF_STORAGE_KEY, JSON.stringify(payload));
+      saved = true;
+    } catch {
+      // 브라우저가 저장을 막아도 현재 탭의 이동 상태로 초안을 전달할 수 있다.
+      saved = false;
     }
-    setLastHandoff(payload);
+    setPrepared({ draft: shaperState, payload, saved });
   };
 
   const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -187,11 +197,11 @@ export function StudioCharacterShaperUnifiedPanel({
         <header className="csu-header">
           <div>
             <p className="csu-kicker">
-              체형 · 비율 · 15관절 손 포즈 · 소품 소켓 빠른 설정
+              체형 · 손 포즈 · 의상 · 소품
             </p>
-            <h2 id={`${uid}-title`} className="csu-title">3D 캐릭터 프리셋 빠른 투입</h2>
+            <h2 id={`${uid}-title`} className="csu-title">캐릭터 실루엣 초안</h2>
             <p className="csu-subtitle">
-              한국 웹툰 6종 기본 체형과 8축 비율, 헤어 밀착, 15관절 손 포즈를 맞춘 뒤 2D 원고 캔버스나 배경 3D 스테이지로 바로 보내세요.
+              여섯 가지 체형에서 시작해 키와 등신을 맞춰 보세요. 실제 모델과 의상은 3D 캐릭터에서 고를 수 있어요.
             </p>
           </div>
           <div className="csu-header-badges">
@@ -204,7 +214,7 @@ export function StudioCharacterShaperUnifiedPanel({
               data-testid="csu-compliance-badge"
             >
               {exportReport.passed
-                ? `${exportFormat === "vrm-1.0" ? "VRM 1.0" : "GLB 2.0"} 규격 통과 · 0 non-manifold · 0 NaN`
+                ? `${exportFormat === "vrm-1.0" ? "VRM 1.0" : "GLB 2.0"} 초안 설정 확인`
                 : "규격 점검 필요"}
             </span>
           </div>
@@ -596,13 +606,13 @@ export function StudioCharacterShaperUnifiedPanel({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="csu-section-heading">
-                      5. VRM 1.0 / GLB 규격 검증과 스튜디오로 보내기
+                      5. 초안 확인과 작업실 선택
                     </h3>
                     <p className="csu-section-caption">
-                      표준 계약 `{CHARACTER_SHAPER_HANDOFF_SCHEMA}`로 캔버스나 3D 배경 스테이지에 바로 넘겨요.
+                      선택한 규격에 맞춰 입력값을 확인해요. 배경에서 키와 등신을 참고할 수 있고, 원고에는 아직 레이어가 추가되지 않아요.
                     </p>
                   </div>
-                  <div className="csu-chip-row" role="group" aria-label="내보내기 규격 선택">
+                  <div className="csu-chip-row" role="group" aria-label="초안 형식 선택">
                     {(["vrm-1.0", "glb-2.0"] as const).map((fmt) => (
                       <button
                         key={fmt}
@@ -617,8 +627,8 @@ export function StudioCharacterShaperUnifiedPanel({
                   </div>
                 </div>
 
-                <ul className="csu-check-list" aria-label="내보내기 규격 검증 목록">
-                  {exportReport.checks.map((check) => (
+                <ul className="csu-check-list" aria-label="초안 설정 확인 목록">
+                  {exportReport.checks.filter((check) => check.id !== "manifold").map((check) => (
                     <li key={check.id} className="csu-check-item" data-passed={check.passed}>
                       <strong>
                         {check.passed ? "통과" : "주의"} · {check.labelKo}
@@ -635,7 +645,7 @@ export function StudioCharacterShaperUnifiedPanel({
                     data-testid="csu-handoff-canvas-btn"
                     onClick={() => handleDispatchHandoff("studio-canvas-2d")}
                   >
-                    스튜디오 2D 캔버스에 바로 투입
+                    2D 원고용 초안 준비
                   </button>
                   <button
                     type="button"
@@ -643,30 +653,26 @@ export function StudioCharacterShaperUnifiedPanel({
                     data-testid="csu-handoff-bg3d-btn"
                     onClick={() => handleDispatchHandoff("studio-bg3d-stage")}
                   >
-                    3D 배경 스테이지에 배치
+                    3D 배경용 초안 준비
                   </button>
                 </div>
 
                 {lastHandoff ? (
                   <div className="csu-handoff-banner" role="status" data-testid="csu-handoff-status">
                     <p className="m-0 font-bold">
-                      {lastHandoff.target === "studio-canvas-2d"
-                        ? "스튜디오 2D 캔버스로 보낼 준비가 끝났어요."
-                        : "3D 배경 스테이지로 보낼 준비가 끝났어요."}{" "}
-                      ({lastHandoff.targetRoute} · {lastHandoff.checksum})
+                      {lastHandoff.target === "studio-canvas-2d" ? "2D 원고용" : "3D 배경용"} 초안을
+                      {prepared?.saved ? " 이 탭에 저장했어요." : " 준비했어요. 브라우저에 저장할 수 없어 이 화면을 닫으면 사라져요."}
                     </p>
                     <p className="mt-1 mb-0 text-xs text-fg-2 csu-num">
-                      스키마: {lastHandoff.schema} · 포맷: {lastHandoff.exportSpec.format} · 신장{" "}
-                      {lastHandoff.metricHeightMeters.toFixed(2)}m · 손{" "}
-                      {lastHandoff.exportSpec.handDofCount}-DOF · 비다양체{" "}
-                      {lastHandoff.exportSpec.nonManifoldEdges} · NaN {lastHandoff.exportSpec.nanCount}
+                      {activePreset.labelKo} · {Math.round(lastHandoff.metricHeightMeters * 100)}cm ·{" "}
+                      {lastHandoff.proportions.headRatio.toFixed(1)}등신 · {exportFormat === "vrm-1.0" ? "VRM 1.0" : "GLB 2.0"}
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       {inRouter ? (
                         <RouterHandoffNavigateAction
                           href={lastHandoff.targetRoute}
                           payload={lastHandoff}
-                          label={lastHandoff.target === "studio-canvas-2d" ? "지금 2D 캔버스 열기" : "지금 3D 배경 스테이지 열기"}
+                          label={lastHandoff.target === "studio-canvas-2d" ? "2D 원고 열기" : "3D 배경에서 키와 등신 보기"}
                         />
                       ) : (
                         <a
@@ -674,7 +680,7 @@ export function StudioCharacterShaperUnifiedPanel({
                           className="csu-btn csu-btn--primary"
                           data-testid="csu-handoff-open-target-btn"
                         >
-                          {lastHandoff.target === "studio-canvas-2d" ? "지금 2D 캔버스 열기" : "지금 3D 배경 스테이지 열기"}
+                          {lastHandoff.target === "studio-canvas-2d" ? "2D 원고 열기" : "3D 배경에서 키와 등신 보기"}
                         </a>
                       )}
                     </div>

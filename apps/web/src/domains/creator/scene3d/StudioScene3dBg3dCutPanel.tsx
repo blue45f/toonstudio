@@ -29,9 +29,11 @@ const sessions = new WeakMap<
 export function StudioScene3dBg3dCutPanel({
   host,
   preferredExpanded,
+  onEditStage,
 }: {
   readonly host: unknown;
   readonly preferredExpanded?: boolean;
+  readonly onEditStage?: () => void;
 }) {
   const editPaint = useContext(TeamVrmCutPaintAction);
   const t = useBilingual("scene3d-cut-versions");
@@ -99,6 +101,7 @@ export function StudioScene3dBg3dCutPanel({
       key={`${id}:${cached.generation}`}
       session={session}
       preferredExpanded={preferredExpanded}
+      onEditStage={onEditStage}
       hostPreparing={hostPreparing}
       retryStaleLoad={() => {
         if (!sameScope || !engineChanged || hostPreparing || sessions.get(host)?.session !== session

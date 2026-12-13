@@ -106,6 +106,26 @@ describe("StudioBg3dSharedStagePanel", () => {
       .toBe("true");
   });
 
+  it("저장된 배경을 다시 열 때도 캡처를 막는 캐릭터와 수정할 설정을 알린다", () => {
+    const scene = createStudioVrmSceneDocument();
+    const characters = createStudioShared3dSceneSession([{
+      elementId: "hero-layer", label: "주인공",
+      scene: { ...scene, appearance: { ...scene.appearance, costume: { version: 999 } } },
+    }]).characters;
+    const [actor] = characters;
+    if (!actor) throw new Error("원고 캐릭터를 찾을 수 없어요.");
+    const props = createProps({
+      resolution: createResolution("ready"), characters, mutationKind: "refresh",
+      targetHasLinkedCharacters: true, targetHasSavedSharedScene: true, captureElementCount: 0,
+      statuses: { [actor.runtimeKey]: "ready" },
+    });
+    const rendered = render(<StudioBg3dSharedStagePanel {...props} />);
+    expect(screen.getByRole("status").textContent).toContain("주인공");
+    expect(screen.getByRole("status").textContent).toContain("의상 조립 상태");
+    rendered.rerender(<StudioBg3dSharedStagePanel {...props} statuses={{ [actor.runtimeKey]: "unavailable" }} />);
+    expect(screen.getByRole("status").textContent).toContain("표정·헤어·의상");
+  });
+
   it("reports renderer preparation, runtime failure, and scene processing as distinct waits", () => {
     const base = createProps();
     const character = base.characters[0]!;

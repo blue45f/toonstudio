@@ -129,6 +129,9 @@ export function resolveStudioBg3dInsertFailureMessage(
   if (insertFailure instanceof StudioBg3dSectionCaptureError) return insertFailure.message;
   if (insertFailure instanceof StudioBg3dRenderEffectsError) return insertFailure.message;
   if (insertFailure instanceof StudioBg3dOutputScopeError) return insertFailure.message;
+  if (insertPhase === "character-capture" && !(insertFailure instanceof Error && insertFailure.name === "TimeoutError")) {
+    return "캐릭터가 포함된 장면을 캡처하지 못해 원고에 넣지 않았어요. 출력 해상도를 낮춰 다시 시도해 주세요.";
+  }
   if (preferLinkedVrmMessage && insertFailure instanceof Error) return insertFailure.message;
   if (insertPhase === "magic-object-id") {
     return "선택 객체를 같은 프레임에서 안전하게 분리하지 못했어요. 원근 카메라·단색 배경·선택 상태를 확인하고 다시 시도해 주세요.";

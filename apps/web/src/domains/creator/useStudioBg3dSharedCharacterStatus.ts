@@ -1,10 +1,11 @@
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import {
   createStudioBg3dSharedStageEditorState,
   resolveStudioBg3dSharedStageEditorState,
   updateStudioBg3dSharedStageEditorStateFromEffectiveSession,
   updateStudioBg3dSharedStagePlacementForSession,
+  type StudioBg3dSharedPlacementChange,
   type StudioBg3dSharedStageEditorSessionInput,
   type StudioBg3dSharedStageEditorStateUpdater,
   type StudioBg3dSharedStageMaterializationKind,
@@ -17,12 +18,15 @@ import {
   parseStudioShared3dCharacterStageTransform,
   studioShared3dCharacterStageTransformHash,
 } from "./studio-shared-3d-scene-runtime";
+import { planStageFormationCharacters, type StageFormation } from "./bg3d/studio-stage-formation";
 import { shouldCaptureStudioShared3dStageCharacters } from "./studio-shared-3d-stage-capture-intent";
 
 import type { StudioBg3dSharedCharacterGroundingResult } from "./bg3d/studio-bg3d-shared-character-grounding";
 import type {
   StudioShared3dCharacterRuntimeStatus,
   StudioShared3dCharacterTransformCommitHandler,
+  StudioShared3dCharacterTransformCommitResult,
+  StudioShared3dCharacterTransformUpdateRequest,
 } from "./studio-shared-3d-scene-bridge";
 
 /**
@@ -31,6 +35,7 @@ import type {
  */
 export function useStudioBg3dSharedCharacterStatus(
   input: StudioBg3dSharedStageEditorSessionInput,
+  recordPlacement?: (change: StudioBg3dSharedPlacementChange) => boolean,
 ) {
   const sourceSharedCharacters = input.sceneSession?.characters ?? [];
   const [storedState, setStoredState] = useState(() =>
@@ -101,14 +106,26 @@ export function useStudioBg3dSharedCharacterStatus(
     const stageTransform = state.placements.get(character.elementId) ?? character.stageTransform;
     return Object.freeze({
       ...character,
+      ...(input.frozenCut ? { locked: true } : {}),
       stageTransform,
       placementHash: studioShared3dCharacterStageTransformHash(stageTransform),
       placementAuthority: "stage-override" as const,
     });
   });
-  const commitSharedCharacterTransform: StudioShared3dCharacterTransformCommitHandler =
-    (request) => {
-      const source = sharedCharacters.find(({ elementId }) => elementId === request.elementId);
+  // 같은 이벤트 안에서 잇따라 온 배치도 직전 결과를 기준으로 검증한다.
+  const livePlacement = useRef<{
+    owner: object;
+    characters: typeof sharedCharacters;
+    captureIds: readonly string[];
+    frozen: boolean;
+  } | null>(null);
+  const applyPlacement =
+    (request: StudioShared3dCharacterTransformUpdateRequest, record: boolean): StudioShared3dCharacterTransformCommitResult => {
+      const live = livePlacement.current;
+      if (!live || live.owner !== state.placementOwner) {
+        return { ok: false, code: "stale-source", message: "다른 장면의 인물 배치는 적용하지 않았어요." };
+      }
+      const source = live.characters.find(({ elementId }) => elementId === request.elementId);
       const transform = parseStudioShared3dCharacterStageTransform(request.transform);
       if (!source || !transform) {
         return Object.freeze({
@@ -130,9 +147,23 @@ export function useStudioBg3dSharedCharacterStatus(
           message: "캐릭터 원본이나 이 배경의 배치가 바뀌어 오래된 값을 적용하지 않았어요. 현재 값을 다시 확인해 주세요.",
         });
       }
+      if (source.locked) {
+        return Object.freeze({
+          ok: false as const,
+          code: "locked-source" as const,
+          message: "고정된 컷이나 잠긴 레이어에 있는 인물은 움직일 수 없어요.",
+        });
+      }
       const afterPlacementHash = studioShared3dCharacterStageTransformHash(transform);
       const changed = source.placementHash !== afterPlacementHash;
       if (changed) {
+        if (record && recordPlacement && !recordPlacement(Object.freeze({
+          owner: live.owner, elementId: source.elementId, runtimeKey: source.runtimeKey, before: source.stageTransform, after: transform,
+        }))) {
+          return { ok: false, code: "commit-rejected", message: "현재 작업이 끝난 뒤에 인물을 이동해 주세요." };
+        }
+        live.characters = live.characters.map(actor => actor === source
+          ? { ...actor, stageTransform: transform, placementHash: afterPlacementHash } : actor);
         updateState((current) =>
           updateStudioBg3dSharedStagePlacementForSession(
             current,
@@ -159,6 +190,42 @@ export function useStudioBg3dSharedCharacterStatus(
         }),
       });
     };
+
+  const commitSharedCharacterTransform: StudioShared3dCharacterTransformCommitHandler = request => applyPlacement(request, true);
+  const applyFormation = (formation: StageFormation, direction: "commit" | "undo" | "redo") => {
+    const live = livePlacement.current;
+    if (!live || live.frozen || live.owner !== state.placementOwner || formation.linked.length + formation.models.length < 2) return false;
+    const changes = planStageFormationCharacters(live.characters, live.captureIds, formation.linked,
+      direction === "undo" ? "undo" : "redo");
+    if (!changes) return false;
+    // 로컬 모델과 이력까지 모두 승인된 뒤에만 원고 인물의 배치 지도를 한 번 교체한다.
+    if (direction === "commit" && !recordPlacement?.(Object.freeze({ ...formation, owner: live.owner }))) return false;
+    if (!changes.size) return true;
+    live.characters = live.characters.map(actor => {
+      const stageTransform = changes.get(actor.elementId);
+      return stageTransform ? { ...actor, stageTransform, placementHash: studioShared3dCharacterStageTransformHash(stageTransform) } : actor;
+    });
+    updateState(current => {
+      const placements = new Map(current.placements);
+      for (const [id, transform] of changes) placements.set(id, transform);
+      return Object.freeze({ ...current, placements });
+    });
+    return true;
+  };
+  const commitStageFormation = (formation: StageFormation) => applyFormation(formation, "commit");
+  const restoreSharedCharacterPlacement = (change: StudioBg3dSharedPlacementChange, direction: "undo" | "redo") => {
+    if (change.owner !== state.placementOwner) return "다른 장면의 인물 배치는 적용하지 않았어요.";
+    if ("models" in change) {
+      return applyFormation(change, direction) ? null : "인물의 원본이나 배치가 바뀌었어요. 현재 장면을 다시 확인해 주세요.";
+    }
+    const undo = direction === "undo";
+    const result = applyPlacement({
+      elementId: change.elementId, expectedRuntimeKey: change.runtimeKey,
+      expectedPlacementHash: studioShared3dCharacterStageTransformHash(undo ? change.after : change.before),
+      transform: undo ? change.before : change.after,
+    }, false);
+    return result.ok ? null : result.message;
+  };
 
   const targetHasSavedSharedScene = Boolean(input.stageResolution?.backgroundBundleId);
   const targetHasLinkedCharacters = Boolean(
@@ -206,6 +273,15 @@ export function useStudioBg3dSharedCharacterStatus(
   const sharedCharacterCaptureElementIds = includeSharedCharactersInCapture
     ? sharedCharacterCaptureReadiness.capturableElementIds
     : [];
+
+  useLayoutEffect(() => {
+    livePlacement.current = input.open ? {
+      owner: state.placementOwner, characters: sharedCharacters,
+      captureIds: includeSharedCharactersInCapture ? sharedCharacterCaptureReadiness.capturableElementIds : [],
+      frozen: Boolean(input.frozenCut),
+    } : null;
+    return () => { livePlacement.current = null; };
+  }, [input.open, input.frozenCut, state.placementOwner, sharedCharacters, includeSharedCharactersInCapture, sharedCharacterCaptureReadiness.capturableElementIds]);
 
   const updateSharedCharacterStatus = (
     runtimeKey: string,
@@ -294,6 +370,8 @@ export function useStudioBg3dSharedCharacterStatus(
 
   return {
     commitSharedCharacterTransform,
+    commitStageFormation,
+    restoreSharedCharacterPlacement,
     effectiveSelectedSharedCharacter,
     effectiveSelectedSharedCharacterElementId,
     includeSharedCharactersInCapture,

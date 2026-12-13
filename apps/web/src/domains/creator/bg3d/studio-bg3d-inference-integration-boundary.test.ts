@@ -94,7 +94,10 @@ describe("추론 통합 경계", () => {
   });
 
   it("배치 호스트는 이동·확정 모두 추론 치환을 거친다", () => {
-    expect(placementHost.match(/h\.inferPlacementTarget \? h\.inferPlacementTarget\(rawTarget\) : rawTarget/gu)).toHaveLength(2);
+    expect(placementHost).toContain("createStudioBg3dAssetPlacementActions({");
+    expect(placementHost).toContain("inferTarget: target => h.inferPlacementTarget ? h.inferPlacementTarget(target) : target");
+    const actions = source("studio-bg3d-asset-placement-actions.ts");
+    expect(actions.match(/shiftKey \? target : ports\.inferTarget\(target\)/gu)).toHaveLength(2);
   });
 
   it("편집기 소스 안에서 추론 서비스는 훅 한 곳에서만 만든다", () => {

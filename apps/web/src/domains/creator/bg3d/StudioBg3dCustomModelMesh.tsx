@@ -8,6 +8,7 @@
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useStudioBg3dSkpInteractionRuntime } from "./useStudioBg3dSkpInteractionRuntime";
+import { forgetStageModelFootprint, rememberStageModelFootprint } from "./studio-stage-model-contact";
 import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -260,8 +261,8 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     const group = groupRef.current;
     if (!editableClone || !group) return;
     group.updateWorldMatrix(true, true);
-    const worldBounds = measureStudioBg3dModelBounds(editableClone.root)
-      .getBoundingSphere(new THREE.Sphere());
+    const modelBounds = measureStudioBg3dModelBounds(editableClone.root);
+    const worldBounds = modelBounds.getBoundingSphere(new THREE.Sphere());
     if (!Number.isFinite(worldBounds.radius) || worldBounds.radius <= 0) {
       localBoundsRef.current.set(new THREE.Vector3(), 1);
       return;
@@ -272,6 +273,8 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     // near-edge characters updating instead of visibly popping when they re-enter the frustum.
     worldBounds.radius *= 1.5;
     localBoundsRef.current.copy(worldBounds);
+    rememberStageModelFootprint(group, modelBounds, editableClone.root);
+    return () => forgetStageModelFootprint(group);
   }, [editableClone, interaction.boundsRevision]);
   useEffect(() => {
     if (!editableClone) return;
@@ -298,6 +301,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
       lastConstraintWorldMatrixRef.current = group.matrixWorld.clone();
     }
   }, [editableClone, instance.animation, instance.constraints, instance.morph, instance.pose]);
+  // 모든 모델의 상대적인 순서는 유지하고, 같은 프레임의 발 그림자를 쓰기 전에 포즈를 갱신한다.
   useFrame(({ clock, camera, size }, deltaSeconds) => {
     const run = animationRunRef.current;
     if (!editableClone) return;
@@ -403,7 +407,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
       run.completed = true;
       onAnimationComplete(instance.id, timeSeconds);
     }
-  });
+  }, -0.1);
 
   useEffect(() => {
     registerRef(instance.id, groupRef.current);

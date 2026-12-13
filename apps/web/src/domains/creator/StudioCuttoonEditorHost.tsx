@@ -478,6 +478,7 @@ import {
   studioRejectedLiveSurfaceMessage,
   useStudioRejectedStrokeRecoveryHost,
 } from "./studio-rejected-stroke-recovery-host";
+import { useStudioCharacterEditingSession } from "./studio-cuttoon-editor/runtime/useStudioCharacterEditingSession";
 import { useStudio3dToolMutationTickets, useStudioCharacterLtInsert } from "./studio-cuttoon-editor/runtime/useStudio3dToolMutationTickets";
 import {
   cascadeCanvasPlacementAnchor,
@@ -2556,6 +2557,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     workId,
   });
   const hybridDccOpen = hybridDccRouteRequested && hybridDccRouteAccess === "allowed";
+  const {
+    poserVrmOpen, setPoserVrmOpen, characterShaperOpen, setCharacterShaperOpen,
+    poserInitialDataUrl, setPoserInitialDataUrl, poserInitialElementId, setPoserInitialElementId,
+    poserSeedPropId, setPoserSeedPropId, openCharacterShaperFromMenu,
+  } = useStudioCharacterEditingSession();
   const previousRoutedSurfaceRef = useRef(studioRoute.surface);
   useEffect(() => {
     const previousSurface = previousRoutedSurfaceRef.current;
@@ -2584,7 +2590,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       else if (previousSurface === "poser") setPoserVrmOpen(false);
       else if (previousSurface === "character") setCharacterShaperOpen(false);
     }
-  }, [studioRoute.surface]);
+  }, [studioRoute.surface, setCharacterShaperOpen, setPoserVrmOpen]);
   const hybridDccReturnFocusRef = useRef<HTMLElement | null>(null);
   const {
     flushHybridDccWorkspacePersistence,
@@ -5097,20 +5103,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [sharedError, setSharedError] = useState<string | null>(null);
   const sharedAssetContentInFlightRef = useRef(new Set<string>());
   const [publishingId, setPublishingId] = useState<string | null>(null);
-  const [poserVrmOpen, setPoserVrmOpen] = useState(false);
-  // 캐릭터 셰이퍼 — 같은 VRM 런타임 위의 프리셋 우선 작업실(`/studio/character`).
-  const [characterShaperOpen, setCharacterShaperOpen] = useState(false);
   // 3D 데생 인형(마네킹) — VRM과 달리 외부 모델 없이 파라메트릭 인형을 포즈해 캡처한다.
   const [mannequinPoserOpen, setMannequinPoserOpen] = useState(false);
-  const [poserInitialDataUrl, setPoserInitialDataUrl] = useState<string | undefined>(undefined);
-  const [poserInitialElementId, setPoserInitialElementId] = useState<string | undefined>(undefined);
-  /** Elements 3D rail → VRM poser one-shot prop seed (cleared after consume). */
-  const [poserSeedPropId, setPoserSeedPropId] = useState<string | null>(null);
   const [bg3dOpen, setBg3dOpen] = useState(false);
   const [bg3dMarketplaceModelId, setBg3dMarketplaceModelId] = useState<string | null>(null);
-  function openCharacterShaperFromMenu() {
-    setCharacterShaperOpen(true);
-  }
   function openBackground3dFromMenu() {
     setBg3dMarketplaceModelId(null);
     setBg3dSeedTemplateId(null);
@@ -5481,13 +5477,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     }
   });
   const downgradeRoutedSurface = useEffectEvent((surface: Studio2dWorkspaceSurface) => {
-  if (studioRoute.surface === surface || studioRoute.surface === "canvas") {
-    // Closing can happen while the route upgrade is still pending behind the heavyweight 3D
-    // surface. Force a same-canvas replace as the newest navigation so that stale bg3d/poser/
-    // timeline route commits cannot reopen an empty panel after a successful insert or update.
-    navigateStudio2dSurface("canvas", { force: true, replace: true });
-  }
-});
+    // 전환이나 늦은 닫기 이벤트로 새 3D 경로가 덮이지 않도록 최신 열림 상태를 읽는다.
+    if ((surface === "character" && bg3dOpen) || (surface === "bg3d" && characterShaperOpen)) return;
+    if (studioRoute.surface === surface || studioRoute.surface === "canvas") {
+      navigateStudio2dSurface("canvas", { force: true, replace: true });
+    }
+  });
   const routedSurfacePanelSyncRef = useRef({
     animation: false,
     bg3d: false,
@@ -5609,10 +5604,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     // interactive 3D surface before paint, otherwise two GPU scenes and two focus traps coexist.
     setBg3dOpen(false);
     setPoserVrmOpen(false);
+    setCharacterShaperOpen(false);
     setMannequinPoserOpen(false);
     setQuickStartOpen(false);
     setQuickComicOpen(false);
-  }, [hybridDccRouteRequested]);
+  }, [hybridDccRouteRequested, setCharacterShaperOpen, setPoserVrmOpen]);
   const [mobileHintDismissed, setMobileHintDismissed] = useState(false);
   const mobileHintDismissedRef = useRef(mobileHintDismissed);
   mobileHintDismissedRef.current = mobileHintDismissed;
@@ -10522,6 +10518,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     companionCommandHandlerRef,
     companionPendingTextTimerRef,
     companionUiRef,
+    setCharacterShaperOpen,
     setLeftPanelOpenWithOverride,
     setStudioUiDensityFromCompanion,
   ]);

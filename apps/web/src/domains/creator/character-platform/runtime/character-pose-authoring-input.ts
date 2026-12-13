@@ -22,6 +22,8 @@ export interface CharacterPoseAuthoringInput {
   readonly fingers?: StudioVrmPhotoPoseApplyInput["scannedFingerEdits"];
   readonly lockedBones?: readonly string[];
   readonly handPreset?: StudioVrmHandPoseType;
+  /** 벌림 한 축을 고칠 때 손 전체의 원래 굽힘 방향을 기준으로 모델 축을 판정한다. */
+  readonly fingerSpreadBase?: StudioVrmPhotoPoseApplyInput["currentFingerEdits"];
   readonly clampRotation?: StudioVrmPhotoPoseApplyInput["clampRotation"];
   readonly yOffset?: number;
   readonly confidence?: number;
@@ -59,7 +61,8 @@ export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInp
     if (rotation && target) target.quaternion.setFromEuler(new Euler(...rotation, /Hand|Arm|Finger/u.test(name) ? "YXZ" : "XYZ"));
   }
   isolated.scene.updateMatrixWorld(true);
-  applyFingerRotations(isolated, plan.fingerEdits);
+  applyFingerRotations(isolated, input.fingerSpreadBase
+    ? { ...input.fingerSpreadBase, ...plan.fingerEdits } : plan.fingerEdits);
   for (const name of fingers) {
     if (plan.appliedFingerBones.includes(name)) continue;
     const before = beforeFingers.get(name);
@@ -68,7 +71,7 @@ export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInp
   }
   if (input.handPreset && input.kind === "manual") {
     for (const side of ["left", "right"] as const) {
-      fitStudioVrmHandPresetContact(isolated, side, input.handPreset, plan.fingerEdits);
+      fitStudioVrmHandPresetContact(isolated, side, input.handPreset, plan.fingerEdits, input.source);
     }
   }
   if (input.yOffset !== undefined) isolated.scene.position.y = input.yOffset;

@@ -2,11 +2,11 @@ import { compareCodeUnitStrings } from "@/shared/lib/compare-code-unit-strings";
 
 import { saveStudioCharacterPreview } from "../../character-shaper/studio-character-asset-library";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import type * as THREE from "three";
+
+import { captureCharacterThumbnail } from "./character-thumbnail-capture";
 
 import type { CharacterShaperBinding } from "../../character-shaper/character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
-import { captureStudioVrmRgba, encodeStudioVrmCapturePngBlob } from "../../vrm/studio-vrm-raster-capture";
 
 interface CharacterRuntimeThumbnailRecord {
   readonly documentId?: string;
@@ -78,17 +78,6 @@ function captureAllowed(h: StudioVrmPoserHost, binding: CharacterShaperBinding):
   return h.status === "ready" && !binding.previewEntryId && !binding.compareActive && !binding.busyReason
     && !h.isCapturing && !h.isThumbnailCapturing && !h.isSharingPose && !h.texturePaintStrokeActive
     && !h.persistentIkReconciling && !h.jointHandleInteracting && !h.isViewportHandIkDragging;
-}
-
-/** 런타임 썸네일 크기(긴 변 320 px). 프로젝트 파일 썸네일도 같은 크기를 쓴다. */
-export function characterRuntimeThumbnailSize(capture: { readonly gl: Pick<THREE.WebGLRenderer, "domElement">; readonly camera: THREE.Camera }): { width: number; height: number } {
-  const perspective = capture.camera as THREE.PerspectiveCamera;
-  const aspect = perspective.isPerspectiveCamera ? perspective.aspect
-    : capture.gl.domElement?.width / capture.gl.domElement?.height;
-  if (!Number.isFinite(aspect) || aspect <= 0) return { width: 256, height: 320 };
-  return aspect >= 1
-    ? { width: 320, height: Math.max(1, Math.round(320 / aspect)) }
-    : { width: Math.max(1, Math.round(320 * aspect)), height: 320 };
 }
 
 function revoke(url: string): void {
@@ -182,27 +171,13 @@ export function CharacterRuntimeThumbnailRecorder({ h, binding, documentId }: {
         try {
           if (!isCurrent()) return;
           const host = liveRef.current.h;
-          // Capture shares the same synchronous render authority as exports and library thumbnails.
-          // Release all scene mutations before the Worker encode yields to other editor actions.
-          if (typeof host.acquireVrmCaptureOperation !== "function"
-            || typeof host.releaseVrmCaptureOperation !== "function"
-            || !host.acquireVrmCaptureOperation("thumbnail")) return;
-          let releaseHelpers: (() => void) | undefined;
-          const size = characterRuntimeThumbnailSize({ gl, camera });
           const visualIdentity = host.captureVisualAuthorityRef?.current?.identity;
-          let rgba: Uint8ClampedArray;
-          try {
-            releaseHelpers = host.acquireVrmCaptureHelperLease?.({ subjectOnly: true });
-            rgba = captureStudioVrmRgba(gl, scene, camera, size, { alpha: 0 });
-          } finally {
-            try { releaseHelpers?.(); } finally { host.releaseVrmCaptureOperation("thumbnail"); }
-          }
-          const blob = await encodeStudioVrmCapturePngBlob(rgba, size, { signal: controller.signal, session: host.pngSessionRef?.current ?? undefined });
-          if (!isCurrent() || liveRef.current.h.captureVisualAuthorityRef?.current?.identity !== visualIdentity
-            || typeof URL.createObjectURL !== "function") return;
+          const stillCurrent = () => isCurrent() && liveRef.current.h.captureVisualAuthorityRef?.current?.identity === visualIdentity;
+          const blob = await captureCharacterThumbnail({ gl, scene, camera }, host, "thumbnail", controller.signal);
+          if (!blob || !stillCurrent() || typeof URL.createObjectURL !== "function") return;
           const url = URL.createObjectURL(blob);
           recordThumbnail(Object.freeze({ documentId, modelId, signature, source, entryIds: new Set(ids), url, createdAt: Date.now() }));
-          if (documentId) await saveStudioCharacterPreview(documentId, blob, isCurrent);
+          if (documentId) await saveStudioCharacterPreview(documentId, blob, stillCurrent);
         } catch {
           // Failed or superseded captures retain the clearly labelled diagram fallback.
         }

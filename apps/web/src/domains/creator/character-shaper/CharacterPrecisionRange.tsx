@@ -1,12 +1,11 @@
 import { useRef, useState } from "react";
 import { CharacterRangeControl, type CharacterRangeControlProps } from "./CharacterShaperControls";
-import type { CharacterApplyStep } from "./character-shaper-contract";
-import type { CharacterShaperBinding, CharacterShaperPrecisionGesture } from "./character-shaper-ui-contract";
+import type { CharacterShaperBinding, CharacterShaperPrecisionGesture, CharacterShaperPrecisionStep } from "./character-shaper-ui-contract";
 
 interface PrecisionRangeProps extends CharacterRangeControlProps {
   readonly binding: CharacterShaperBinding;
   readonly editLabel: string;
-  readonly stepForValue: (value: number) => CharacterApplyStep;
+  readonly stepForValue: (value: number) => CharacterShaperPrecisionStep;
   readonly live?: boolean;
 }
 

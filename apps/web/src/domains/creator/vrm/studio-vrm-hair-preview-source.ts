@@ -19,7 +19,10 @@ export interface StudioVrmHairPreviewSource {
 }
 
 const listeners = new Set<() => void>();
-let source: StudioVrmHairPreviewSource = Object.freeze({ head: null, hair: null, revision: 0 });
+const inactive: StudioVrmHairPreviewSource = Object.freeze({ head: null, hair: null, revision: 0 });
+let source = inactive;
+const idle = () => inactive;
+const ignore = () => () => undefined;
 
 function publish(next: Omit<StudioVrmHairPreviewSource, "revision">): void {
   if (next.head === source.head && next.hair === source.hair) return;
@@ -51,6 +54,7 @@ export function readStudioVrmHairPreviewSource(): StudioVrmHairPreviewSource {
   return source;
 }
 
-export function useStudioVrmHairPreviewSource(): StudioVrmHairPreviewSource {
-  return useSyncExternalStore(subscribe, readStudioVrmHairPreviewSource, readStudioVrmHairPreviewSource);
+export function useStudioVrmHairPreviewSource(enabled = true): StudioVrmHairPreviewSource {
+  const snapshot = enabled ? readStudioVrmHairPreviewSource : idle;
+  return useSyncExternalStore(enabled ? subscribe : ignore, snapshot, snapshot);
 }

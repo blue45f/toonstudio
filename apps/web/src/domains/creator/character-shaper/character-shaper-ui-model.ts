@@ -55,6 +55,7 @@ import {
 
 import { STUDIO_3D_TOOL_ICONS } from "../studio-3d-ui/studio-3d-tool-icon-registry";
 
+import { sameHandEntries, selectedHandEntry } from "./character-hand-selection";
 import { CHARACTER_MULTI_SLOT_KINDS, CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 
 import type {
@@ -451,7 +452,7 @@ export function isCharacterMultiSlot(slot: CharacterSlotKind): boolean {
 
 /** Selected entry ids for a slot as an array (single slots yield zero or one id). */
 export function characterSlotSelection(recipe: CharacterRecipe, slot: CharacterSlotKind): readonly string[] {
-  const value: readonly string[] | string | null = recipe.slots[slot];
+  const value = slot === "hand-pose" && recipe.handPoses ? selectedHandEntry(recipe.handPoses, recipe.handSide) : recipe.slots[slot];
   if (value === null || value === undefined) return [];
   return typeof value === "string" ? [value] : value;
 }
@@ -465,6 +466,7 @@ export function characterSlotDiffersFromBaseline(
   baseline: CharacterRecipe,
   slot: CharacterSlotKind,
 ): boolean {
+  if (slot === "hand-pose") return !sameHandEntries(recipe, baseline);
   const current = characterSlotSelection(recipe, slot);
   const base = characterSlotSelection(baseline, slot);
   if (current.length !== base.length) return true;

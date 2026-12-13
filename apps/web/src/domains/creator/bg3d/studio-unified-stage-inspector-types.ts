@@ -5,6 +5,9 @@ import {
   UsersRound,
 } from "lucide-react";
 
+import type { Camera as ThreeCamera, Object3D } from "three";
+import type { StudioBg3dMorphLayer, StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import { STUDIO_3D_STAGE_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-shared-character-grounding";
@@ -22,6 +25,7 @@ import type {
   StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
 import type { Bg3dWallCutawayConfig } from "./studio-bg3d-wall-cutaway-runtime";
+import type { StudioStageCharacterCaptureHost } from "./StudioStageCharacterCapture";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 
 export interface StageCameraLensState {
@@ -39,9 +43,23 @@ export interface StageMorphTargetLike {
   readonly name: string;
 }
 
-export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike {
+export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike, StudioStageCharacterCaptureHost {
   readonly primitives?: ReadonlyArray<{ readonly id: string; readonly name?: string; readonly kind?: string }>;
   readonly sharedCharacters?: readonly StudioShared3dCharacterSource[];
+  readonly modelLibrary?: readonly {
+    readonly id: string;
+    readonly name?: string;
+    readonly contentHash?: string | null;
+    readonly canUse?: boolean;
+  }[];
+  readonly readyCloneIds?: ReadonlySet<string>;
+  readonly failedCloneIds?: ReadonlySet<string>;
+  readonly open?: boolean;
+  readonly modelRenderer?: unknown;
+  readonly dollyZoom?: { readonly isActive: () => boolean };
+  readonly captureInFlightRef?: { readonly current: boolean };
+  readonly physicsInteractionLocked?: boolean;
+  readonly isTransforming?: boolean;
   readonly selectedIds?: ReadonlySet<string>;
   readonly setSelectedIds?: (ids: Set<string>) => void;
   readonly selectedPrimitive?: { readonly id: string; readonly name?: string; readonly kind?: string } | null;
@@ -51,6 +69,10 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike {
   readonly sharedCharacterStatuses?: Readonly<Record<string, StudioShared3dCharacterRuntimeStatus | undefined>>;
   readonly sharedCharacterGroundings?: Readonly<Record<string, StudioBg3dSharedCharacterGroundingResult | undefined>>;
   readonly commitSharedCharacterTransform?: StudioShared3dCharacterTransformCommitHandler;
+  readonly selectedCustomModel?: NonNullable<StudioStageSpawnerHostLike["selectedCustomModel"]> & {
+    readonly pose?: StudioBg3dPoseLayer;
+    readonly morph?: StudioBg3dMorphLayer;
+  } | null;
   readonly selectedModelMorphTargets?: readonly StageMorphTargetLike[];
   readonly genericModelClassifications?: ReadonlyMap<string, string>;
   readonly isCapturing?: boolean;
@@ -63,8 +85,10 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike {
   readonly selectedPoseEulerDegrees?: readonly [number, number, number];
   readonly updateCustomModelMorph?: (
     id: string,
-    updater: () => { readonly weights: readonly { readonly key: string; readonly weight: number }[] },
-  ) => void;
+    updater: (current: StudioBg3dMorphLayer) =>
+      | StudioBg3dMorphLayer
+      | { readonly weights: readonly { readonly key: string; readonly weight: number }[] },
+  ) => boolean | void;
   readonly sceneBaseDocument?: {
     readonly camera?: {
       readonly fovDegrees?: number;
@@ -84,7 +108,10 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike {
   readonly twoPointPerspectiveActive?: boolean;
   readonly applyTwoPointPerspective?: () => void;
   readonly resetTwoPointPerspective?: () => void;
-  readonly updateCameraLens?: (updater: (prev: StageCameraLensState) => StageCameraLensState) => void;
+  readonly primitiveObjectsRef?: { readonly current: ReadonlyMap<string, Object3D> };
+  readonly captureRef?: { readonly current: { readonly camera: ThreeCamera | null } | null };
+  readonly viewportApiRef?: { readonly current: Pick<BgViewportApi, "readFramingState"> | null };
+  readonly updateCameraLens?: (updater: (prev: StageCameraLensState) => StageCameraLensState) => boolean | void;
   readonly captureCurrentShot?: () => void;
   readonly applyCameraPreset?: (presetId: string) => void;
   readonly savedShots?: readonly StageSavedShotSummary[];
@@ -139,6 +166,7 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike {
 }
 
 export interface StudioUnifiedStageInspectorProps {
+  readonly initialFullTabsOpen?: boolean;
   readonly h: StudioUnifiedStageHostLike;
   readonly activeStage: Bg3dShelfStageId;
   readonly onSelectStage: (stage: Bg3dShelfStageId) => void;
@@ -175,17 +203,6 @@ export const QUICK_ROOM_TEMPLATES: readonly {
   { id: "office", ko: "오피스·회의실", en: "Modern Office", metaKo: "직장 드라마", metaEn: "Office set" },
   { id: "alley", ko: "도시 골목길", en: "City Alley", metaKo: "추격·야간 컷", metaEn: "Street alley" },
   { id: "rooftop", ko: "학교 옥상", en: "School Rooftop", metaKo: "난간·하늘 구도", metaEn: "Rooftop set" },
-] as const;
-
-export const QUICK_CAMERA_ANGLES: readonly {
-  readonly id: string;
-  readonly ko: string;
-  readonly en: string;
-}[] = [
-  { id: "threeQuarter", ko: "반측면 기본", en: "3/4 View" },
-  { id: "front", ko: "정면 아이레벨", en: "Eye Level" },
-  { id: "highAngle", ko: "하이앵글 부감", en: "High Angle" },
-  { id: "lowAngle", ko: "로우앵글 앙각", en: "Low Angle" },
 ] as const;
 
 export const HEIGHT_PRESET_CM = [156, 165, 172, 182, 190] as const;

@@ -15,13 +15,16 @@ export function useStudioMannequinStateSnapshots(input: {
   readonly writePartner: (partner: StudioMannequinPersistentPartner | null) => void;
   readonly markEdited: () => void;
   readonly readRig: () => StudioMannequinPersistentRigState | undefined;
+  readonly readHands?: () => StudioMannequinPersistentState["hands"];
   readonly resetPartnerHistory?: (partner: StudioMannequinPersistentPartner | null) => void;
 }) {
   const importedModelsRef = useRef<StudioMannequinImportedState | undefined>(undefined);
   const latest = useRef(input); latest.current = input;
   const [, redraw] = useState(0);
   const composePersistentState = useCallback((base: BaseState, partner: StudioMannequinPersistentPartner | null) => {
-    const combined = composeStudioMannequinDuoState(base, partner), imported = importedModelsRef.current;
+    const hands = latest.current.readHands?.();
+    const combined = composeStudioMannequinDuoState(hands ? { ...base, hands } : base, partner);
+    const imported = importedModelsRef.current;
     if (!imported) return combined;
     const active = { ...(imported.lead ? { lead: imported.lead } : {}), ...(partner && imported.partner ? { partner: imported.partner } : {}) };
     return Object.keys(active).length ? { ...combined, imported: active } : combined;

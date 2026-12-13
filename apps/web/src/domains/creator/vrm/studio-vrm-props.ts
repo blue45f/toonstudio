@@ -6,10 +6,11 @@
 //  - 부착 본은 VRM humanoid 표준 본 이름만 사용(StudioVrmPoser의 본 집합과 호환).
 //  - 직렬화는 옵셔널·버전 필드 → 기존 스튜디오 문서 하위호환.
 
+import { isStudioVrmHairClip, STUDIO_VRM_HAIR_CLIP_BASES, type StudioVrmHairClipId } from "./studio-vrm-hair-clips";
 import { anchor, handAnchor, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import { buildOpenUmbrella, type UmbrellaGeometryFactory } from "./studio-vrm-open-umbrella";
 import { geometrySourceForPropId, paintedPropRevision, type PaintedPropRevisionId } from "./studio-vrm-prop-assets";
-import { propFit as fit, propGrip as grip } from "./studio-vrm-prop-profile";
+import { defaultPropRigScale, HAIR_CLIP_PROFILE, propFit as fit, propGrip as grip } from "./studio-vrm-prop-profile";
 import { TRIPO_PROP_BASES, TRIPO_PROP_PROFILES } from "./studio-vrm-tripo-prop-defs";
 
 export { BLENDER_PROP_GLTF_URLS, paintedVrmPropOriginalId, paintedVrmPropRevisionId } from "./studio-vrm-prop-assets";
@@ -183,7 +184,6 @@ const VRM_PROP_BASES = [
   { id: "lollipop", label: "막대사탕", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0.02, 0.02], defaultRotationDeg: [0, 0, -40], defaultScale: 0.9, defaultColor: "#f472b6", hint: "귀여운 일상 컷." },
   { id: "plate", label: "접시", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, 0.02, 0.03], defaultRotationDeg: [70, 0, 0], defaultScale: 1, defaultColor: "#f8fafc", hint: "요리·카페 컷." },
   { id: "gun", label: "권총", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0.01, 0.02], defaultRotationDeg: [0, 0, -90], defaultScale: 0.95, defaultColor: "#374151", hint: "액션·스릴러 컷." },
-  // 추가 머리 소품
   { id: "catEars", label: "고양이 귀", category: "head", defaultBone: "head", defaultPosition: [0, 0.1, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#f5c6a0", hint: "코스프레·귀여운 컷." },
   { id: "elfEars", label: "엘프 귀", category: "head", defaultBone: "head", defaultPosition: [0, 0.03, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#f5c6a0", hint: "엘프·요정 컷. 머리 양옆에서 뒤로 살짝 뻗은 뾰족 귀." },
   { id: "horns", label: "뿔", category: "head", defaultBone: "head", defaultPosition: [0, 0.1, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#2b2b2b", hint: "악마·판타지." },
@@ -192,8 +192,8 @@ const VRM_PROP_BASES = [
   { id: "beanie", label: "비니", category: "head", defaultBone: "head", defaultPosition: [0, 0.09, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#334155", hint: "겨울·캐주얼." },
   { id: "earmuffs", label: "귀마개", category: "head", defaultBone: "head", defaultPosition: [0, 0.05, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#e11d48", hint: "겨울 컷." },
   { id: "hairpin", label: "머리핀", category: "head", defaultBone: "head", defaultPosition: [0.06, 0.08, 0.02], defaultRotationDeg: [0, 20, 15], defaultScale: 1, defaultColor: "#fbbf24", hint: "포인트 장식." },
+  ...STUDIO_VRM_HAIR_CLIP_BASES,
   { id: "goggles", label: "고글", category: "head", defaultBone: "head", defaultPosition: [0, 0.06, 0.06], defaultRotationDeg: [-15, 0, 0], defaultScale: 1, defaultColor: "#1e293b", hint: "이마에 올린 고글." },
-  // 추가 몸 소품
   { id: "guitar", label: "기타", category: "body", defaultBone: "chest", defaultPosition: [0.05, -0.1, 0.08], defaultRotationDeg: [10, 0, -25], defaultScale: 1, defaultColor: "#a67c4a", hint: "밴드·거리 연주." },
   { id: "quiver", label: "화살통", category: "body", defaultBone: "chest", defaultPosition: [-0.1, -0.05, -0.08], defaultRotationDeg: [0, 0, 15], defaultScale: 1, defaultColor: "#5a4632", hint: "궁수·판타지." },
   { id: "nameTag", label: "명찰", category: "body", defaultBone: "chest", defaultPosition: [0.09, 0.05, 0.09], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#f8fafc", hint: "학교·회사 컷." },
@@ -274,7 +274,7 @@ const NEGATIVE_Z_FORWARD: Vec3 = [0, 0, -1];
  * geometry와 같은 로컬 좌표로 기록한 접촉점 카탈로그.
  * Record<VrmPropId, ...>를 사용해 소품 추가 시 프로필 누락을 컴파일 단계에서 막는다.
  */
-const PROP_PROFILES: Record<OriginalVrmPropId, PropProfile> = {
+const PROP_PROFILES: Record<Exclude<OriginalVrmPropId, StudioVrmHairClipId>, PropProfile> = {
   smartphone: {
     anchors: [handAnchor("primary", "primary", [0, -0.02, -0.006], 0.009)],
     grip: grip("flat", 0.009, 38, 34),
@@ -704,7 +704,7 @@ export const ORIGINAL_VRM_PROPS: readonly PropDef[] = VRM_PROP_BASES.map((def): 
   ...def,
   geometrySource: geometrySourceForPropId(def.id),
   wearSocket: "bone",
-  ...PROP_PROFILES[def.id],
+  ...(isStudioVrmHairClip(def.id) ? HAIR_CLIP_PROFILE : PROP_PROFILES[def.id]),
 }));
 
 const REFINED_V8_PROFILES: Partial<Record<RefinedV8OriginalPropId, Partial<PropProfile>>> = {
@@ -841,12 +841,7 @@ export function nextPropUid(seed?: string): string {
   return candidate;
 }
 
-/**
- * 그립 프리셋 기본값: 보조(secondary) 앵커가 있는 손 소품은 장착 즉시 양손 그립이 기본이다.
- * 종전에는 createDefaultSecondaryRig를 UI에서 별도로 켜야 해서, 검·책·지팡이 같은 양손
- * 소품이 기본 상태에서는 한 손에만 매달려 접촉이 어긋났다. 값 규칙은 prop-rig의
- * createDefaultSecondaryRig와 동일하다(반대 손, 소품별 secondaryGripInfluence ?? 0.75).
- */
+/** 보조 앵커가 있는 소품은 장착 즉시 반대 손도 맞춘다. 수동 그립의 기본 영향도와 일치시킨다. */
 function defaultSecondaryGripForInstance(def: PropDef): PropRigSecondary | undefined {
   const secondaryAnchor = def.anchors.find((candidate) => candidate.role === "secondary");
   if (!secondaryAnchor || !isHandBone(def.defaultBone)) return undefined;
@@ -871,8 +866,9 @@ export function createPropInstance(propId: string, uid?: string): PropInstance |
     uid: instanceUid,
     propId: def.id,
     bone: def.defaultBone,
-    position: def.defaultPosition,
-    rotationDeg: def.defaultRotationDeg,
+    // 같은 소품을 양쪽에 착용해도 원고 안에서 좌표 배열의 참조가 겹치지 않게 한다.
+    position: [...def.defaultPosition],
+    rotationDeg: [...def.defaultRotationDeg],
     scale: def.defaultScale,
     color: def.defaultColor,
     rig: {
@@ -884,12 +880,11 @@ export function createPropInstance(propId: string, uid?: string): PropInstance |
       gripFit: 1,
       deltaPosition: [0, 0, 0],
       deltaRotationDeg: [0, 0, 0],
-      deltaScale: def.id === "glasses" ? 0.9 : 1,
+      deltaScale: defaultPropRigScale(def.id),
       ...(secondary ? { secondary } : {}),
     },
   };
 }
-
 const POS_LIMIT = 1; // ±1m
 const ROT_LIMIT = 180; // ±180°
 const SCALE_MIN = 0.2;
@@ -901,7 +896,7 @@ function num(value: unknown, fallback: number, limit: number): number {
 }
 
 function vec3(value: unknown, fallback: Vec3, limit: number): Vec3 {
-  if (!Array.isArray(value) || value.length < 3) return fallback;
+  if (!Array.isArray(value) || value.length < 3) return [...fallback];
   return [num(value[0], fallback[0], limit), num(value[1], fallback[1], limit), num(value[2], fallback[2], limit)];
 }
 

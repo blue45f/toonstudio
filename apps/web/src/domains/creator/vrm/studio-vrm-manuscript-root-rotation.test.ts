@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { Euler, Quaternion, Texture, Vector3 } from "three";
+import { Euler, FileLoader, Quaternion, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -22,10 +22,12 @@ afterEach(() => {
 function loadManuscriptModel(file: string, tilted = false) {
   // 파일 전송과 텍스처 디코딩만 대체하고 설치할 때와 같은 VRM 로더로 실제 모델을 준비한다.
   vi.stubGlobal("self", globalThis);
-  vi.spyOn(GLTFLoader.prototype, "loadAsync").mockImplementation(async function (this: GLTFLoader) {
+  const bytes = readFileSync(join(process.cwd(), "apps/web/public/vrm", file));
+  vi.spyOn(FileLoader.prototype, "loadAsync").mockResolvedValue(Uint8Array.from(bytes).buffer);
+  const parse = GLTFLoader.prototype.parseAsync;
+  vi.spyOn(GLTFLoader.prototype, "parseAsync").mockImplementation(async function (this: GLTFLoader, data, path) {
     this.register(() => ({ name: "fixture-textures", loadTexture: async () => new Texture() }));
-    const bytes = readFileSync(join(process.cwd(), "apps/web/public/vrm", file));
-    const gltf = await this.parseAsync(Uint8Array.from(bytes).buffer, "");
+    const gltf = await parse.call(this, data, path);
     if (tilted) gltf.scene.rotation.set(0.24, -2.1, 0.16);
     return gltf;
   });

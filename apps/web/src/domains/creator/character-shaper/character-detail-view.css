@@ -1,0 +1,21 @@
+/* 카메라 줄을 넘겨도 복귀 버튼은 제자리에 두고 헤어의 세 방향은 첫 화면에 모두 보인다. */
+[data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]) [data-tools-open]
+  [data-character-shaper-camera-pill-bar] > [data-character-detail-view] {
+  order: -1;
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  box-shadow: 0 0 0 3px var(--color-panel);
+}
+[data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]) [data-tools-open]
+  [data-character-shaper-camera-pill-bar]:has(> [data-character-detail-view]) {
+  scroll-padding-inline-start: 6rem;
+}
+[data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar]:has(> [data-character-detail-view]) > [role="group"] {
+  scroll-padding-inline: 0.25rem;
+}
+@media (max-width: 360px) {
+  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar]:has(> [data-character-detail-view]) > [role="group"] button {
+    padding-inline: 6px;
+  }
+}

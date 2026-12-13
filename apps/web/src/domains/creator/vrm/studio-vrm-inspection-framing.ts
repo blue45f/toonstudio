@@ -3,14 +3,16 @@ import type { StudioVrmPortraitBounds, StudioVrmPortraitLandmarks } from "./stud
 
 type Vec3 = readonly [number, number, number];
 export const STUDIO_VRM_FINGER_DISTALS = ["ThumbDistal", "IndexDistal", "MiddleDistal", "RingDistal", "LittleDistal"] as const;
-type FingerLandmarks = Partial<Record<`${"left" | "right"}${typeof STUDIO_VRM_FINGER_DISTALS[number]}`, Vec3>>;
+export const STUDIO_VRM_FINGER_BASES = ["IndexProximal", "MiddleProximal", "RingProximal", "LittleProximal"] as const;
+type FingerJoint = typeof STUDIO_VRM_FINGER_BASES[number] | typeof STUDIO_VRM_FINGER_DISTALS[number];
+type FingerLandmarks = Partial<Record<`${"left" | "right"}${FingerJoint}`, Vec3>>;
 export interface StudioVrmInspectionLandmarks extends StudioVrmPortraitLandmarks, Readonly<FingerLandmarks> {
   readonly hips?: Vec3;
   readonly spine?: Vec3;
   readonly leftHand?: Vec3;
   readonly rightHand?: Vec3;
-  readonly leftMiddleProximal?: Vec3;
-  readonly rightMiddleProximal?: Vec3;
+  readonly leftLowerArm?: Vec3;
+  readonly rightLowerArm?: Vec3;
   readonly leftLowerLeg?: Vec3;
   readonly rightLowerLeg?: Vec3;
   readonly leftFoot?: Vec3;
@@ -94,10 +96,12 @@ export function resolveStudioVrmInspectionBounds(
     case "inspectRightHand": {
       const side = presetId === "inspectLeftHand" ? "left" : "right";
       const hand = landmarks[`${side}Hand`];
-      const finger = landmarks[`${side}MiddleProximal`];
       if (!valid(hand)) return null;
       points.push(hand);
-      if (valid(finger) && distance(hand, finger) < size * 0.12) points.push(finger);
+      for (const joint of STUDIO_VRM_FINGER_BASES) {
+        const base = landmarks[`${side}${joint}`];
+        if (valid(base) && distance(hand, base) < size * 0.12) points.push(base);
+      }
       const tips = STUDIO_VRM_FINGER_DISTALS
         .map((joint) => landmarks[`${side}${joint}`])
         .filter((point): point is Vec3 => valid(point) && distance(hand, point) < size * 0.19);

@@ -6,6 +6,7 @@
  * bounded, strict, canonical document so a malformed member cannot be loaded as a partial library.
  */
 
+import { STUDIO_VRM_CUSTOM_POSE_MAX_LABEL_LENGTH } from "./studio-vrm-pose-name";
 import { isStudioHumanoidBoneName } from "../studio-humanoid-bones";
 import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
 
@@ -30,7 +31,7 @@ export const STUDIO_VRM_CREATIVE_SQLITE_KEY = "library-v1";
 
 export const STUDIO_VRM_CUSTOM_POSE_LIBRARY_MAX_COUNT = 256;
 export const STUDIO_VRM_CUSTOM_POSE_LIBRARY_MAX_BYTES = 4 * 1024 * 1024;
-export const STUDIO_VRM_CUSTOM_POSE_MAX_LABEL_LENGTH = 80;
+export { STUDIO_VRM_CUSTOM_POSE_MAX_LABEL_LENGTH };
 export const STUDIO_VRM_FULL_STATE_LIBRARY_MAX_COUNT = 100;
 export const STUDIO_VRM_FULL_STATE_LIBRARY_MAX_BYTES = 16 * 1024 * 1024;
 export const STUDIO_VRM_FULL_STATE_MAX_BYTES = 2 * 1024 * 1024;

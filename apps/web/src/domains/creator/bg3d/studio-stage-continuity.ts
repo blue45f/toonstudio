@@ -18,6 +18,8 @@ export interface TwoShot180DegreeContinuityInput {
   readonly actorBWorld: readonly [number, number, number];
   readonly actorAHeightMeters?: number;
   readonly actorBHeightMeters?: number;
+  readonly actorAEyeWorld?: readonly [number, number, number];
+  readonly actorBEyeWorld?: readonly [number, number, number];
   readonly cameraPosition: readonly [number, number, number];
   readonly referenceSideSign?: StageAxisSideSign | null;
 }
@@ -33,7 +35,7 @@ export interface TwoShot180DegreeContinuityReport {
 
 /**
  * 두 인물 A→B 대화 축에 대한 카메라 평면 외적 부호를 판정하여 연속 컷 사이의 180도 시선축 침범 여부와
- * 신장 차이에 따른 눈높이 피치 보정각(deg)을 계산한다.
+ * 두 눈의 월드 좌표로 올려다보거나 내려다볼 각도를 계산한다. 눈 정보가 없으면 신장을 사용한다.
  */
 export function evaluateTwoShot180DegreeContinuity(
   input: TwoShot180DegreeContinuityInput,
@@ -58,14 +60,19 @@ export function evaluateTwoShot180DegreeContinuity(
   const crossedAxis =
     ref !== null && ref !== 0 && currentSideSign !== 0 && currentSideSign !== ref;
 
-  const eyeAY = input.actorAWorld[1] + (input.actorAHeightMeters ?? 1.7) * 0.91;
-  const eyeBY = input.actorBWorld[1] + (input.actorBHeightMeters ?? 1.7) * 0.91;
-  const horiz = Math.max(0.25, actorDistanceMeters);
+  // 180도 기준은 인물의 자리로 유지한다. 고개를 내밀거나 숙인 경우의 각도만 두 눈 중심 사이로 구한다.
+  const a = input.actorAEyeWorld, b = input.actorBEyeWorld;
+  const measured = a && b && a.every(Number.isFinite) && b.every(Number.isFinite) ? { a, b } : null;
+  const eyeAY = measured?.a[1] ?? input.actorAWorld[1] + (input.actorAHeightMeters ?? 1.7) * 0.91;
+  const eyeBY = measured?.b[1] ?? input.actorBWorld[1] + (input.actorBHeightMeters ?? 1.7) * 0.91;
+  const horiz = measured ? Math.hypot(measured.b[0] - measured.a[0], measured.b[2] - measured.a[2])
+    : Math.max(0.25, actorDistanceMeters);
   const eyelinePitchAToBDeg = Number(((Math.atan2(eyeBY - eyeAY, horiz) * 180) / Math.PI).toFixed(1));
 
+  const levelLabel = measured ? `거의 수평 · ${eyelinePitchAToBDeg.toFixed(1)}°` : "눈높이 수평";
   const pitchLabelKo =
     Math.abs(eyelinePitchAToBDeg) < 1.5
-      ? "눈높이 수평"
+      ? levelLabel
       : eyelinePitchAToBDeg > 0
         ? `시선 +${eyelinePitchAToBDeg.toFixed(1)}° 올려보기`
         : `시선 ${eyelinePitchAToBDeg.toFixed(1)}° 내려보기`;

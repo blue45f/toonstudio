@@ -155,9 +155,13 @@ describe("Studio VRM broadcast preview product boundary", () => {
     expect(poser).toContain(
       "const effectiveDpr = broadcastPreviewActive ? broadcastCanvasDpr : h.vrmLowQualityMode ? Math.min(1, viewportBudget.dpr) : viewportBudget.dpr;",
     );
-    expect(poser).toContain("dpr={captureActive ? effectiveDpr : Math.min(1.5, effectiveDpr)}");
+    expect(poser).toContain("const canvasDpr = captureActive ? effectiveDpr : viewportBudget.stillDpr ?? Math.min(1.5, effectiveDpr);");
+    expect(poser).toMatch(/<Canvas\b[\s\S]*?\bdpr=\{canvasDpr\}/u);
+    expect(poser).toContain('vrmFrameLoop === "demand"');
+    expect(poser).toContain("!h.vrmLowQualityMode && !h.vrmContextLost && !h.vrmCanvasRecoveryGeneration");
+    expect(poser).toContain("onChange={viewportBudget.onCameraChange}");
     expect(poser).toContain('shadows="percentage"');
-    expect(poser).toContain("<StudioVrmCanvasSizeSync dpr={captureActive ? effectiveDpr : Math.min(1.5, effectiveDpr)} paused={captureActive} />");
+    expect(poser).toContain("<StudioVrmCanvasSizeSync dpr={canvasDpr} paused={captureActive} />");
     const preflightIndex = poser.indexOf("const framebufferPreflight = planStudioVrmBroadcastFramebuffer");
     const dprPublishIndex = poser.indexOf(
       "setBroadcastCanvasDpr(framebufferPreflight.receipt.dpr)",

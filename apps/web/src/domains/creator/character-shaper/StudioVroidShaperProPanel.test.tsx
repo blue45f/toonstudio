@@ -190,6 +190,49 @@ describe("StudioVroidShaperProPanel", () => {
     expect(screen.getByRole("heading", { name: "Character detail editor" })).toBeTruthy();
   });
 
+  it("이전 호스트에서는 모델에 있는 이름만 바꾸고 지원하지 않는 표정은 이유를 표시한다", () => {
+    const original = makeBinding();
+    const profile = { ...original.profile, expressions: ["joy", "sorrow", "blink_l", "a", "i", "customSmile"] };
+    const h = makeHost(createTestVrm().vrm);
+    h.expressionWeights = { joy: 0.6, blink_l: 0.4, a: 0.55, customSmile: 0.2 };
+    render(<StudioVroidShaperProPanel h={h} binding={{ ...original, profile }} slot="expression" />);
+
+    expect(screen.getByRole("button", { name: "행복" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "왼눈 윙크" }).getAttribute("aria-pressed")).toBe("true");
+    const unsupported = screen.getByRole("button", { name: /화남/u });
+    expect(unsupported.hasAttribute("disabled")).toBe(true);
+    expect(unsupported.textContent).toContain("미지원");
+    fireEvent.click(unsupported);
+    expect(h.updateExpressionWeight).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "슬픔" }));
+    expect(h.updateExpressionWeight).toHaveBeenNthCalledWith(1, "joy", 0);
+    expect(h.updateExpressionWeight).toHaveBeenNthCalledWith(2, "sorrow", 0.85);
+    fireEvent.click(screen.getByText("ARKit 립싱크 (aa/ih/ou/ee/oh)"));
+    fireEvent.click(screen.getByRole("button", { name: "아 (aa)" }));
+    expect(h.updateExpressionWeight).toHaveBeenNthCalledWith(3, "a", 0);
+    expect(h.updateExpressionWeight).toHaveBeenCalledTimes(3);
+  });
+
+  it("정밀 조절로 섞은 발음 중 하나만 해제하고 VRM 1.0 사용자 키를 이전 발음으로 오인하지 않는다", () => {
+    const original = makeBinding();
+    const profile = { ...original.profile, expressions: ["happy", "aa", "ih", "u"] };
+    const snapshot = { ...original.snapshot, expressionWeights: { happy: 0.35, aa: 0.25, ih: 0.6, u: 0.5 } };
+    const commitExpression = vi.fn();
+    const h = makeHost(createTestVrm().vrm);
+    h.vrm.meta = { metaVersion: "1" };
+    h.expressionWeights = {};
+    render(<StudioVroidShaperProPanel h={h} binding={{ ...original, profile, snapshot, commitExpression }} slot="expression" />);
+    expect(screen.getByRole("button", { name: "행복" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByText("ARKit 립싱크 (aa/ih/ou/ee/oh)"));
+    expect(screen.getByRole("button", { name: /우 \(ou\)/u }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "이 (ih)" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "아 (aa)" }));
+    expect(commitExpression).toHaveBeenCalledTimes(1);
+    expect(commitExpression).toHaveBeenCalledWith({ kind: "expression-patch", weights: { aa: 0 } }, expect.any(String));
+    expect(h.updateExpressionWeight).not.toHaveBeenCalled();
+  });
+
   it("등신대 프리셋은 관절 비율만 바꾸고 저장된 체형 둘레(bodyShape)는 그대로 넘긴다", () => {
     const { vrm } = createTestVrm();
     const h = makeHost(vrm);

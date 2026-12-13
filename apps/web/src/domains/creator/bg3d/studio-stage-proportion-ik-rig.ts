@@ -342,6 +342,8 @@ function parseFingerBoneIdentity(
 ): { readonly side: "left" | "right"; readonly digit: FingerDigit; readonly phalanx: 1 | 2 | 3 } | null {
   const trimmed = name.trim();
   if (/^(?:j_sec_|j_roll_|j_aim_)/iu.test(trimmed)) return null;
+  // Mixamo의 네 번째 마디는 손끝 위치 표식이다. 첫 마디의 굽힘·벌림을 중복 적용하지 않는다.
+  if (/(?:thumb|index|middle|ring|little|pinky)[_.:-]?(?:0*4|end)(?:$|[_.:-])/iu.test(trimmed)) return null;
 
   let side: "left" | "right" | null = null;
   if (/(?:^|[_.:-])l[_.:-]|left/iu.test(trimmed) || /[_.:-]l$/iu.test(trimmed)) side = "left";

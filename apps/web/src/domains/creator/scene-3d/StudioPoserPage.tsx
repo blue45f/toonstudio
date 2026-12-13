@@ -28,18 +28,13 @@ import {
 } from "./StudioMannequinPoserPanel";
 import { STUDIO_MANNEQUIN_BODY_PRESETS, type StudioMannequinBodyPresetId } from "./studio-mannequin-model";
 import {
-  DEFAULT_ANATOMICAL_PIN_STATE,
   HAND_GRIP_QUICK_PRESETS,
   QUICK_CAMERA_LENS_PRESETS,
-  type AiSceneStagingRecommendation,
-  type AnatomicalPinState,
-  type GizmoManipulationMode,
   type HandGripQuickPresetId,
-  type QuickBodyRegionId,
   type QuickCameraLensPresetId,
   type QuickExpressionPresetId,
 } from "./studio-3d-tactile-pose-controls";
-import { Studio3dPoseQuickGizmoBar } from "./Studio3dPoseQuickGizmoBar";
+import { Studio3dPoseQuickGizmoBar, type Studio3dPoseQuickGizmoBarProps } from "./Studio3dPoseQuickGizmoBar";
 import { MultiActorPhysicsCompositorPanel } from "./MultiActorPhysicsCompositorPanel";
 import type { LightingMoodId } from "./multi-actor-stage-types";
 import type { MultiHandGripPresetId } from "../bg3d/studio-head-guide-and-hand-sync";
@@ -137,16 +132,10 @@ export function StudioPoserPage(): ReactElement {
   const [workbenchOpen, setWorkbenchOpen] = useState<boolean>(false);
   const [perspectiveBarOpen, setPerspectiveBarOpen] = useState<boolean>(false);
   const [emotionStagingOpen, setEmotionStagingOpen] = useState<boolean>(false);
-  const [gizmoMode, setGizmoMode] = useState<GizmoManipulationMode>("rotate");
-  const [pins, setPins] = useState<AnatomicalPinState>({ ...DEFAULT_ANATOMICAL_PIN_STATE, leftFoot: false, rightFoot: false });
-  const [activeRegion, setActiveRegion] = useState<QuickBodyRegionId>("head");
-  const [activeHandGrip, setActiveHandGrip] = useState<HandGripQuickPresetId>("open-hand");
-  const [multiHandSync, setMultiHandSync] = useState(true);
-  const [activeQuickLens, setActiveQuickLens] = useState<QuickCameraLensPresetId>("low-18mm");
   const [activeExpression, setActiveExpression] = useState<QuickExpressionPresetId>("calm");
   const [activeBodyPreset, setActiveBodyPreset] = useState<StudioMannequinBodyPresetId>("neutral");
   const [lightingMoodRequest, setLightingMoodRequest] = useState<{ readonly moodId: LightingMoodId; readonly nonce: number }>({ moodId: "morning-sun", nonce: 0 });
-  const [handGripRequest, setHandGripRequest] = useState<{ readonly gripId: MultiHandGripPresetId; readonly syncAllActors: boolean; readonly nonce: number }>({ gripId: "open-hand", syncAllActors: true, nonce: 0 });
+  const [handGripRequest, setHandGripRequest] = useState<{ readonly gripId: MultiHandGripPresetId; readonly syncAllActors: boolean; readonly nonce: number }>({ gripId: "open-hand", syncAllActors: false, nonce: 0 });
   const applyBodyRef = useRef<StudioMannequinApplyBody>(null);
   const quickActionRef = useRef<Studio3dQuickPoseHandle | null>(null);
   const panelWrapRef = useRef<HTMLDivElement | null>(null);
@@ -202,6 +191,45 @@ export function StudioPoserPage(): ReactElement {
     },
     [captureMode, pickLang, prepareCut],
   );
+
+  function renderPageQuickGizmoBar(controls: Studio3dPoseQuickGizmoBarProps) {
+    function applyHandGrip(id: HandGripQuickPresetId) {
+      controls.onApplyHandGrip(id);
+      const gripId = HAND_GRIP_QUICK_PRESETS.find(grip => grip.id === id)?.multiHandPresetId ?? "open-hand";
+      setHandGripRequest(prev => ({ gripId, syncAllActors: controls.multiHandSync, nonce: prev.nonce + 1 }));
+    }
+
+    function applyLens(id: QuickCameraLensPresetId) {
+      controls.onApplyCameraLens(id);
+      const lens = QUICK_CAMERA_LENS_PRESETS.find(item => item.id === id);
+      if (!lens) return;
+      setCameraLens(lens.sceneLensId);
+      setCameraRequest(prev => ({ fovDeg: lens.fovDeg, nonce: prev.nonce + 1 }));
+    }
+
+    return (
+      <Studio3dPoseQuickGizmoBar
+        {...controls}
+        onApplyHandGrip={applyHandGrip}
+        onApplyCameraLens={applyLens}
+        activeExpression={activeExpression}
+        onApplyExpression={setActiveExpression}
+        activeBodyPreset={activeBodyPreset}
+        onApplyBodyPreset={presetId => {
+          setActiveBodyPreset(presetId);
+          void applyBodyRef.current?.(STUDIO_MANNEQUIN_BODY_PRESETS[presetId].params);
+        }}
+        onApplyAiRecommendation={rec => {
+          setActiveExpression(rec.expressionId);
+          applyLens(rec.cameraLensId);
+          setLightingMoodRequest(prev => ({ moodId: rec.lightingMoodId, nonce: prev.nonce + 1 }));
+          void applyBodyRef.current?.({}, rec.posePresetId);
+          applyHandGrip(rec.handGripId);
+          quickActionRef.current?.applyLightingTimeOfDay(rec.mannequinTimeOfDay);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-dvh w-full flex-col bg-canvas text-fg">
@@ -346,7 +374,7 @@ export function StudioPoserPage(): ReactElement {
               initialPosePresetId={starterPresetId}
               applyBodyRef={applyBodyRef}
               quickActionRef={quickActionRef}
-              showQuickGizmoBar={false}
+              renderPageQuickGizmoBar={renderPageQuickGizmoBar}
               isKo={isKo}
               captureTarget={captureMode}
               externalCameraRequest={cameraRequest}
@@ -359,80 +387,6 @@ export function StudioPoserPage(): ReactElement {
               onReturnToStudio={handleClose}
             />
           </div>
-
-          <Studio3dPoseQuickGizmoBar
-            isKo={isKo}
-            gizmoMode={gizmoMode}
-            onChangeGizmoMode={(mode) => {
-              setGizmoMode(mode);
-              quickActionRef.current?.setGizmoMode(mode);
-            }}
-            pins={pins}
-            onTogglePin={(key) => {
-              setPins((prev) => {
-                const next = { ...prev, [key]: !prev[key] };
-                quickActionRef.current?.setPins(next);
-                return next;
-              });
-            }}
-            onToggleFeetPin={() => {
-              setPins((prev) => {
-                const both = !(prev.leftFoot && prev.rightFoot);
-                const next = { ...prev, leftFoot: both, rightFoot: both };
-                quickActionRef.current?.setPins(next);
-                return next;
-              });
-            }}
-            activeRegion={activeRegion}
-            onSelectBodyRegion={(region) => {
-              setActiveRegion(region);
-              quickActionRef.current?.selectBodyRegion(region);
-            }}
-            onMirrorPose={() => quickActionRef.current?.mirrorPose()}
-            onCopySideMirrored={(dir) => quickActionRef.current?.copySideMirrored(dir)}
-            activeHandGrip={activeHandGrip}
-            multiHandSync={multiHandSync}
-            onToggleMultiHandSync={() => setMultiHandSync((prev) => !prev)}
-            onApplyHandGrip={(gripId) => {
-              setActiveHandGrip(gripId);
-              quickActionRef.current?.applyHandGrip(gripId, multiHandSync);
-              const mapped = HAND_GRIP_QUICK_PRESETS.find((g) => g.id === gripId)?.multiHandPresetId ?? "open-hand";
-              setHandGripRequest((prev) => ({ gripId: mapped, syncAllActors: multiHandSync, nonce: prev.nonce + 1 }));
-            }}
-            activeCameraLens={activeQuickLens}
-            onApplyCameraLens={(lensId) => {
-              setActiveQuickLens(lensId);
-              const lens = QUICK_CAMERA_LENS_PRESETS.find((l) => l.id === lensId);
-              if (lens) {
-                setCameraLens(lens.sceneLensId);
-                setCameraRequest((prev) => ({ fovDeg: lens.fovDeg, nonce: prev.nonce + 1 }));
-              }
-              quickActionRef.current?.applyCameraLens(lensId);
-            }}
-            activeExpression={activeExpression}
-            onApplyExpression={setActiveExpression}
-            activeBodyPreset={activeBodyPreset}
-            onApplyBodyPreset={(presetId) => {
-              setActiveBodyPreset(presetId);
-              void applyBodyRef.current?.(STUDIO_MANNEQUIN_BODY_PRESETS[presetId].params);
-            }}
-            onApplyAiRecommendation={(rec: AiSceneStagingRecommendation) => {
-              setActiveExpression(rec.expressionId);
-              setActiveHandGrip(rec.handGripId);
-              setActiveQuickLens(rec.cameraLensId);
-              const lens = QUICK_CAMERA_LENS_PRESETS.find((l) => l.id === rec.cameraLensId);
-              if (lens) {
-                setCameraLens(lens.sceneLensId);
-                setCameraRequest((prev) => ({ fovDeg: lens.fovDeg, nonce: prev.nonce + 1 }));
-              }
-              setLightingMoodRequest((prev) => ({ moodId: rec.lightingMoodId, nonce: prev.nonce + 1 }));
-              const mappedGrip = HAND_GRIP_QUICK_PRESETS.find((g) => g.id === rec.handGripId)?.multiHandPresetId ?? "open-hand";
-              setHandGripRequest((prev) => ({ gripId: mappedGrip, syncAllActors: multiHandSync, nonce: prev.nonce + 1 }));
-              void applyBodyRef.current?.({}, rec.posePresetId);
-              quickActionRef.current?.applyHandGrip(rec.handGripId, multiHandSync);
-              quickActionRef.current?.applyLightingTimeOfDay(rec.mannequinTimeOfDay);
-            }}
-          />
 
           <section
             id="studio-poser-perspective-controls"

@@ -7,9 +7,7 @@
  * has on this model — a morph the VRM does not carry says so instead of drawing a dead slider.
  * Footer: a plain-language capability note for the whole model.
  *
- * Face, morph and hair edits go through the binding (one history step each); body proportions,
- * wardrobe, costume, props, expression, pose and hands write to the poser host directly, which
- * already owns their undo.
+ * 얼굴·헤어·표정 정밀 조절은 문서 바인딩에서 조작 한 번을 실행 취소 한 단계로 기록한다.
  */
 import { CharacterPrecisionRange } from "./CharacterPrecisionRange";
 import { Trash2, X } from "lucide-react";
@@ -32,12 +30,16 @@ import {
   STUDIO_VRM_PROPORTION_LIMITS,
   createStudioVrmProportions,
 } from "../vrm/studio-vrm-proportion-core";
+import { characterAccessoryEntry, commitHostAccessory, type CharacterAccessoryEdit } from "./character-accessory-settings";
+import { defaultPropRigScale } from "../vrm/studio-vrm-prop-profile";
 import { propDefById } from "../vrm/studio-vrm-props";
+import { StudioVrmHairClipSide } from "../vrm/StudioVrmHairClipSide";
+import { studioVrmHairClipCopy } from "../vrm/studio-vrm-hair-clip-copy";
 import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
 
 import { CHARACTER_SEMANTIC_MORPH_LABELS } from "./character-shaper-capability";
 import { characterSlotMeta } from "./character-shaper-catalog";
-import { CharacterSlotPreview } from "./character-shaper-preview";
+import { CharacterPresetSample } from "./CharacterPerformanceTile";
 import {
   CHARACTER_HAND_SIDE_OPTIONS,
   characterSlotSelection,
@@ -49,6 +51,7 @@ import { CharacterChipGroup, CharacterColorControl, CharacterRangeControl } from
 import { CharacterShaperGarmentSection } from "./CharacterShaperGarmentSection";
 import { CharacterShaperHairInspector } from "./CharacterShaperHairInspector";
 import { InspectorNote as Note, InspectorSection as Section } from "./CharacterShaperInspectorParts";
+import { CharacterFingerSpreadControl } from "./CharacterFingerSpreadControl";
 import { CharacterShaperPoseSection } from "./CharacterShaperPoseSection";
 import { CharacterShaperSkinSection } from "./CharacterShaperSkinSection";
 import { CharacterShaperStcSection } from "./CharacterShaperStcSection";
@@ -85,6 +88,7 @@ import type { StudioVrmProportionRigReceipt } from "../vrm/studio-vrm-proportion
 import type { PropInstance } from "../vrm/studio-vrm-props";
 import type { ReactNode } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 /* -------------------------------------------------------------------------- */
@@ -117,18 +121,21 @@ const MORPH_HINTS: Readonly<Record<AvatarForgeSemanticFaceMorphId, string>> = {
 /* Inspector                                                                   */
 /* -------------------------------------------------------------------------- */
 
-export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onClose }: CharacterShaperInspectorProps) {
+export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onClose, onOpenCast }: CharacterShaperInspectorProps) {
+  const bt = useBilingual("CharacterShaperInspector");
   const headingId = useId();
   const [headMixerState, setHeadMixerState] = useState<Studio3dHeadMixerState>(() =>
     createDefaultHeadMixerState("modern-drama"),
   );
   const [showAllExpressions, setShowAllExpressions] = useState(false);
+  const [accessoryError, setAccessoryError] = useState<string | null>(null);
   const meta = binding.catalog.slots.find((item) => item.id === slot) ?? characterSlotMeta(slot);
   const slotEntries = binding.catalog.entries.filter((entry) => entry.slot === slot);
   const selection = characterSlotSelection(binding.recipe, slot);
   const selectedEntry = slotEntries.find((entry) => entry.id === selection[selection.length - 1]) ?? null;
   const hovered = hoveredEntryId ? slotEntries.find((entry) => entry.id === hoveredEntryId) ?? null : null;
   const focus: CharacterSlotEntry | null = hovered ?? selectedEntry;
+  const focusedClip = focus?.apply.kind === "prop" ? studioVrmHairClipCopy(focus.apply.propId, bt) : undefined;
   const plan = focus ? binding.plan(focus) : null;
   const availability = plan?.availability ?? (focus ? binding.evaluate(focus) : null);
   const badge = availability ? describeAvailabilityBadge(availability) : null;
@@ -386,24 +393,41 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
 
   const renderAccessory = () => {
     const items: readonly PropInstance[] = Array.isArray(h.vrmPropItems) ? h.vrmPropItems : [];
+    const clips = items.map(item => studioVrmHairClipCopy(item.propId, bt));
+    const names = items.map((item, index) => clips[index]?.label ?? propDefById(item.propId)?.label ?? item.propId);
+    const seen = new Map<string, number>();
+    const accessoryLocked = locked || binding.compareActive || Boolean(binding.previewEntryId);
     return (
       <Section title="장착한 액세서리" hint="여러 개를 함께 달 수 있어요. 카드로 추가하고 여기서 다듬어요.">
+        {accessoryError ? <p role="alert" className="text-xs text-bad [word-break:keep-all]">{accessoryError}</p> : null}
         {items.length === 0 ? (
           <Note>{frozenStatus3Text("studio.frozenStatus3.shaper.emptyNoAccessory", "아직 장착한 액세서리가 없어요.")}</Note>
         ) : (
-          items.map((item) => {
-            const label = propDefById(item.propId)?.label ?? item.propId;
+          items.map((item, index) => {
+            const clip = clips[index];
+            const name = names[index];
+            const ordinal = (seen.get(name) ?? 0) + 1;
+            seen.set(name, ordinal);
+            const label = ordinal > 1 || names.includes(name, index + 1) ? `${name} ${ordinal}` : name;
+            const removeLabel = clip?.action("{clip} 빼기", "Remove {clip}", label) ?? `${label} 빼기`;
             const scale = item.rig ? item.rig.deltaScale : item.scale;
+            const commit = (edit: CharacterAccessoryEdit, action: string) => {
+              // 귀·손 소품은 별도 슬롯에서 관리한다.
+              const result = binding.commitAccessory && characterAccessoryEntry(item.propId)
+                ? binding.commitAccessory(item, edit, `${label} ${action}`)
+                : commitHostAccessory(h, item, edit);
+              setAccessoryError(result.ok ? null : result.reason ?? bt("액세서리를 변경하지 못했어요.", "Could not edit the accessory."));
+            };
             return (
               <div key={item.uid} className="space-y-2 rounded-xl border border-line/80 bg-card/70 p-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="min-w-0 truncate text-xs font-bold text-fg">{label}</p>
+                  <p className={cn("min-w-0 text-xs font-bold text-fg", clip ? "break-keep [overflow-wrap:anywhere]" : "truncate")}>{label}</p>
                   <button
                     type="button"
-                    disabled={locked}
-                    aria-label={`${label} 빼기`}
-                    title={`${label} 빼기`}
-                    onClick={() => h.removeVrmProp(item.uid)}
+                    disabled={accessoryLocked}
+                    aria-label={removeLabel}
+                    title={removeLabel}
+                    onClick={() => commit({ kind: "remove" }, bt("빼기", "Remove"))}
                     className={cn(
                       "grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-3",
                       "transition-colors hover:border-bad/50 hover:text-bad disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
@@ -413,31 +437,30 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
                     <Trash2 size={14} aria-hidden />
                   </button>
                 </div>
+                <StudioVrmHairClipSide item={item} label={label} disabled={accessoryLocked}
+                  onSelect={(side, action) => commit({ kind: "clip-side", side }, action)} />
                 {typeof scale === "number" ? (
                   <CharacterRangeControl
-                    label={`${label} 크기`}
+                    label={clip?.action("{clip} 크기", "{clip} scale", label) ?? `${label} 크기`}
                     value={scale}
                     min={0.2}
                     max={4}
                     step={0.05}
                     unit="×"
-                    defaultValue={propDefById(item.propId)?.defaultScale ?? 1}
-                    disabled={locked}
-                    onCommit={(value) =>
-                      h.updateVrmProp(
-                        item.uid,
-                        item.rig ? { rig: { ...item.rig, deltaScale: value } } : { scale: value },
-                      )}
+                    defaultValue={item.rig ? defaultPropRigScale(item.propId) : propDefById(item.propId)?.defaultScale ?? 1}
+                    disabled={accessoryLocked}
+                    onCommit={(scale) => commit({ kind: "scale", scale }, bt("크기", "Scale"))}
                   />
                 ) : null}
                 {item.color !== null ? (
                   <CharacterColorControl
-                    label={`${label} 색`}
+                    label={`${label} ${clip?.colorLabel ?? "색"}`}
+                    hint={clip?.hint}
                     value={item.color}
-                    disabled={locked}
+                    disabled={accessoryLocked}
                     onCommit={(color) => {
                       if (color === null) return;
-                      h.updateVrmProp(item.uid, { color });
+                      commit({ kind: "color", color }, bt("색", "Color"));
                     }}
                   />
                 ) : null}
@@ -453,14 +476,16 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     const actions: readonly ExpressionAction[] = Array.isArray(h.availableExpressionActions)
       ? h.availableExpressionActions
       : [];
-    const weights = (h.expressionWeights ?? {}) as Readonly<Record<string, number>>;
-    const named = actions.filter((action) => typeof action.name === "string" && action.name.length > 0);
-    const active = named.filter((action) => (weights[action.name as string] ?? 0) > 0);
+    const commitExpression = binding.commitExpression;
+    // 미리보기가 0을 지나도 드래그 중인 슬라이더를 제거하지 않도록 확정된 값으로 목록을 만든다.
+    const weights: Readonly<Record<string, number>> = commitExpression ? binding.snapshot.expressionWeights : h.expressionWeights ?? {};
+    const named = actions.filter((action): action is ExpressionAction & { name: string } => typeof action.name === "string" && action.name.length > 0);
+    const active = named.filter((action) => (weights[action.name] ?? 0) > 0);
     const shown = showAllExpressions ? named : (active.length > 0 ? active : named.slice(0, 6));
+    const expressionLocked = locked || binding.compareActive || binding.previewEntryId != null;
     const resetAllExpressions = () => {
-      for (const action of named) {
-        if ((weights[action.name as string] ?? 0) > 0) h.updateExpressionWeight(action.name as string, 0);
-      }
+      if (commitExpression) commitExpression(null, bt("표정 모두 초기화", "Reset all expressions"));
+      else for (const action of active) h.updateExpressionWeight(action.name, 0);
     };
     return (
       <Section title="표정 세기" hint="표정을 섞어 감정 강도를 맞추거나 한 번에 기본 표정으로 되돌려요.">
@@ -469,7 +494,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
             {named.length > shown.length || showAllExpressions ? (
               <button
                 type="button"
-                disabled={locked}
+                disabled={expressionLocked}
                 aria-pressed={showAllExpressions}
                 aria-label={showAllExpressions ? "활성 표정만 보기" : "전체 표정 믹서 펼치기"}
                 onClick={() => setShowAllExpressions((prev) => !prev)}
@@ -481,7 +506,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
             {active.length > 0 ? (
               <button
                 type="button"
-                disabled={locked}
+                disabled={expressionLocked}
                 aria-label="표정 모두 초기화"
                 onClick={resetAllExpressions}
                 className={cn("min-h-11 rounded-xl border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45", STUDIO_FOCUS_RING)}
@@ -494,31 +519,23 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         {shown.length === 0 ? (
           <Note>{frozenStatus3Text("studio.frozenStatus3.shaper.emptyNoExpression", "이 모델에는 조절할 수 있는 표정이 없어요.")}</Note>
         ) : (
-          shown.map((action) => {
-            const name = action.name as string;
-            return (
-              <CharacterRangeControl
-                key={action.id}
-                label={action.label}
-                hint={action.tone}
-                value={weights[name] ?? 0}
-                min={0}
-                max={1}
-                step={0.05}
-                unit="%"
-                defaultValue={0}
-                disabled={locked}
-                onPreview={(value) => h.updateExpressionWeight(name, value)}
-                onCommit={(value) => h.updateExpressionWeight(name, value)}
-              />
-            );
+          shown.map(({ name, label, tone, id }) => {
+            const range = { label, hint: tone, value: weights[name] ?? 0, min: 0, max: 1, step: 0.05, unit: "%", defaultValue: 0, disabled: expressionLocked };
+            if (!commitExpression) {
+              const update = (value: number) => h.updateExpressionWeight(name, value);
+              return <CharacterRangeControl key={id} {...range} onPreview={update} onCommit={update} />;
+            }
+            const editLabel = `${bt("표정 세기", "Expression strength")} · ${label}`;
+            const stepForValue = (value: number) => ({ kind: "expression-weight" as const, name, value });
+            return <CharacterPrecisionRange key={id} {...range} binding={binding} editLabel={editLabel}
+              stepForValue={stepForValue} onCommit={(value) => commitExpression(stepForValue(value), editLabel)} />;
           })
         )}
       </Section>
     );
   };
 
-  const renderPose = () => <CharacterShaperPoseSection h={h} binding={binding} locked={locked} />;
+  const renderPose = () => <CharacterShaperPoseSection h={h} binding={binding} locked={locked} onOpenCast={onOpenCast} />;
 
   const renderHandPose = () => {
     const fingerEdits = (h.fingerEdits ?? {}) as Record<string, readonly number[] | undefined>;
@@ -552,6 +569,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
               unit="°"
               defaultValue={0}
               disabled={locked}
+              editOwner={h.fingerEditOwner}
               onCommit={(value) => h.updateFingerCurl(side, value)}
             />
           ))}
@@ -577,11 +595,13 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
                 unit="°"
                 defaultValue={0}
                 disabled={locked}
+                editOwner={h.fingerEditOwner}
                 onCommit={(value) => h.updateFingerCurl(side, value, finger)}
               />
             ))}
           </Section>
         ))}
+        <CharacterFingerSpreadControl h={h} sides={sides} disabled={locked || binding.compareActive || !!binding.previewEntryId} />
       </>
     );
   };
@@ -694,11 +714,11 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         {focus ? (
           <div className="mt-2.5 flex gap-2.5">
             <span className="shrink-0 overflow-hidden rounded-xl border border-line bg-canvas/70">
-              <CharacterSlotPreview spec={focus.preview} size={96} selected={focus.id === selectedEntry?.id} title={focus.label} />
+              <CharacterPresetSample entry={focusedClip ? { ...focus, label: focusedClip.label } : focus} size={96} handSide={binding.handSide} selected={focus.id === selectedEntry?.id} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[0.8rem] font-bold text-fg [word-break:keep-all]">{focus.label}</p>
-              <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{focus.hint}</p>
+              <p className={cn("text-[0.8rem] font-bold text-fg [word-break:keep-all]", focusedClip ? "[overflow-wrap:anywhere]" : "truncate")}>{focusedClip?.label ?? focus.label}</p>
+              <p className={cn("mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]", !focusedClip && "line-clamp-2")}>{focusedClip?.hint ?? focus.hint}</p>
               {badge ? (
                 <p className={cn("mt-1.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold [word-break:keep-all]", badge.tone === "good" && "border-good/40 bg-good/10 text-good", badge.tone === "warn" && "border-warn/45 bg-warn/15 text-warn", badge.tone === "bad" && "border-bad/55 bg-panel text-bad")}>
                   {badge.label}
