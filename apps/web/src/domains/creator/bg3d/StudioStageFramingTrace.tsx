@@ -6,16 +6,11 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { STUDIO_BG3D_CAPTURE_ASPECT_EPSILON, type StudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
 import { STUDIO_BG3D_SHOT_THUMBNAIL_SIZE, type StudioBg3dShotThumbnail } from "./studio-bg3d-shot-thumbnail-cache";
+import { ActiveFrame, type StageFramingSlot } from "./studio-stage-framing-slot";
 import { hasSavedFraming } from "./useStageFramingNavigation";
 import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-
-interface TraceSlot {
-  readonly element: HTMLDivElement;
-  readonly aspectRatio: number;
-  readonly followsViewport: boolean;
-}
 
 interface TraceCard {
   readonly shot: StudioBg3dShot;
@@ -29,12 +24,11 @@ interface TraceControls {
   readonly canShow: (source: { readonly id: string; readonly previewKey: string; readonly image: StudioBg3dShotThumbnail }) => boolean;
 }
 
-const RegisterFrame = createContext<((slot: TraceSlot | null) => void) | null>(null);
-const ActiveFrame = createContext<TraceSlot | null>(null);
+const RegisterFrame = createContext<((slot: StageFramingSlot | null) => void) | null>(null);
 
 /** 편집기별로 도우미와 별도 포털에 있는 주 뷰의 DOM만 연결한다. 촬영 중에는 연결하지 않는다. */
 export function StudioStageFramingTraceBoundary({ enabled, children }: PropsWithChildren<{ readonly enabled: boolean }>) {
-  const [slot, register] = useState<TraceSlot | null>(null);
+  const [slot, register] = useState<StageFramingSlot | null>(null);
   return (
     <RegisterFrame.Provider value={enabled ? register : null}>
       <ActiveFrame.Provider value={enabled ? slot : null}>{children}</ActiveFrame.Provider>
@@ -47,8 +41,8 @@ export function StudioStageFramingTraceFrame({ frame }: { readonly frame: Studio
   const register = useContext(RegisterFrame);
   const { x, y, width, height, aspectRatio, followsViewport } = frame;
   const setFrame = useCallback((element: HTMLDivElement | null) => {
-    register?.(element ? { element, aspectRatio, followsViewport } : null);
-  }, [register, aspectRatio, followsViewport]);
+    register?.(element ? { element, width, height, aspectRatio, followsViewport } : null);
+  }, [register, width, height, aspectRatio, followsViewport]);
   if (!register || ![x, y, width, height, aspectRatio].every(Number.isFinite)
     || x < 0 || y < 0 || width <= 0 || height <= 0 || aspectRatio <= 0) return null;
   return (
@@ -101,12 +95,12 @@ export function StudioStageFramingTrace({ cards, canShow, ratio }: TraceControls
   return <TracePicker cards={cards} slot={slot} canShow={canShow} />;
 }
 
-function TracePicker({ cards, slot, canShow }: TraceControls & { readonly slot: TraceSlot }) {
+function TracePicker({ cards, slot, canShow }: TraceControls & { readonly slot: StageFramingSlot }) {
   // 선택 직후와 이미지 로딩 직후 모두 가변 호스트에서 원고와 캐시의 동일성을 다시 확인한다.
   const bt = useBilingual("StudioStageFramingTrace");
   const hint = useId();
   const select = useRef<HTMLSelectElement>(null);
-  const [selection, setSelection] = useState<{ slot: TraceSlot; key: string; ready: boolean } | null>(null);
+  const [selection, setSelection] = useState<{ slot: StageFramingSlot; key: string; ready: boolean } | null>(null);
   const choices = cards.map(card => traceChoice(card, slot.aspectRatio));
   const selected = selection && selection.slot === slot ? choices.find(item => !item.reason && item.key === selection.key) : undefined;
   const active = selected?.reason === null && canShow(selected) ? selected : undefined;

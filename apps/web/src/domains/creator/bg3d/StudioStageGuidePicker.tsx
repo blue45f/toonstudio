@@ -1,7 +1,9 @@
-import { useId } from "react";
+import { useContext, useId, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { STUDIO_BG3D_COMPOSITION_GUIDE_MODES, type StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-guide";
+import { StudioStageDialogueGuides } from "./StudioStageDialogueGuides";
+import { ActiveFrame } from "./studio-stage-framing-slot";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -22,6 +24,10 @@ interface Props {
 export function StudioStageGuidePicker({ active, busy, onChange }: Props) {
   const bt = useBilingual("StudioStageGuidePicker");
   const title = useId();
+  const frame = useContext(ActiveFrame);
+  const [dialogue, setDialogue] = useState(false);
+  const area = frame && !busy && frame.width >= 110 && frame.height >= 100 ? frame : null;
+  if (dialogue && !area) setDialogue(false);
   return (
     <section aria-labelledby={title}>
       <div className="scene-assistant__section-title compact">
@@ -31,11 +37,15 @@ export function StudioStageGuidePicker({ active, busy, onChange }: Props) {
       <div className="grid grid-cols-5 gap-1" role="group" aria-labelledby={title}>
         {STUDIO_BG3D_COMPOSITION_GUIDE_MODES.map(({ id, label }) => {
           const [ko, en, path] = GUIDE_ICONS[id];
+          const selected = active === id && (id !== "none" || !dialogue);
           return (
             <button type="button" key={id} disabled={busy} aria-label={bt(label, en)}
-              aria-pressed={active === id} onClick={() => onChange(id)}
+              aria-pressed={selected} onClick={() => {
+                if (id === "none") setDialogue(false);
+                onChange(id);
+              }}
               className={cn("grid min-h-11 min-w-0 justify-items-center gap-1 rounded-lg border px-0.5 py-1.5 text-xs font-semibold",
-                STUDIO_FOCUS_RING, active === id ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised")}>
+                STUDIO_FOCUS_RING, selected ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised")}>
               <svg aria-hidden width="28" height="18" viewBox="0 0 28 18" fill="none" stroke="currentColor">
                 <rect x="1" y="1" width="26" height="16" rx="2" /><path d={path} />
               </svg>
@@ -44,6 +54,7 @@ export function StudioStageGuidePicker({ active, busy, onChange }: Props) {
           );
         })}
       </div>
+      {area && <StudioStageDialogueGuides frame={area} enabled={dialogue} onChange={setDialogue} />}
     </section>
   );
 }

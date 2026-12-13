@@ -578,6 +578,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         dialogueControls={<><StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair} /><StudioStageSavedFraming {...cameraControls} dialoguePair={dialoguePair} /></>}
         guideControls={h.setCompositionGuideMode && (
           <StudioStageGuidePicker active={h.compositionGuideMode ?? "none"} busy={busy}
+            key={JSON.stringify([h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey])}
             onChange={mode => {
               h.setCompositionGuideMode?.(mode);
               (onHostChange ?? refreshMutableHost)();
