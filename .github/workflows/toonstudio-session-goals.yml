@@ -82,6 +82,10 @@ jobs:
         /apps/web/public/assets/3d/webtoon-scenes/atelier-mobile.glb
         /apps/web/public/assets/3d/webtoon-scenes/rooftop-desktop.glb
         /apps/web/public/assets/3d/webtoon-scenes/rooftop-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/linden-stool-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/linden-stool-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/linden-tea-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/linden-tea-mobile.glb
     steps:
       # Related tests validate tracked documentation evidence; retain docs.
       # PR related의 digest 검사는 등록 VRM 116개를 모두 읽는다. 정본 경로만 최초 checkout에 포함한다.

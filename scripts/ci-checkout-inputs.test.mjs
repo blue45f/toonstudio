@@ -475,11 +475,12 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
   const props = execFileSync("git", ["ls-files", "--", ":(top,glob)apps/web/public/assets/3d/*.glb"],
     { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }).trim().split("\n")
     .map((file) => file.slice("apps/web/public".length));
-  assert.equal(props.length, 81);
-  assert(props.includes("/assets/3d/petal_hair_clip.glb"));
+  const clips = ["petal_hair_clip", "lunar_hair_clip", "ribbon_hair_clip"];
+  assert.equal(props.length, 80 + clips.length);
+  for (const clip of clips) assert(props.includes(`/assets/3d/${clip}.glb`));
   assert.equal(props.filter((url) => url.startsWith("/assets/3d/tripo_")).length, 12);
   const propInputs = [...props, "/assets/3d/tripo-prop-manifest.json",
-    "/assets/3d/hair-accessory-manifest.json", "/assets/3d/petal_hair_clip.webp"];
+    "/assets/3d/hair-accessory-manifest.json", ...clips.map((clip) => `/assets/3d/${clip}.webp`)];
   const prOnly = [...catalog.hero, ...backgrounds, ...catalog.heroScenes, ...insertPreviews, ...propInputs];
   const officeBase = "apps/web/public/assets/virtual-studio";
   const officeFiles = execFileSync("git", ["ls-files", "--", `${officeBase}/office-cast-v2/`, `${officeBase}/toon-office-v1/characters/`],

@@ -504,6 +504,10 @@ jobs:
         /apps/web/public/assets/3d/webtoon-scenes/atelier-mobile.glb
         /apps/web/public/assets/3d/webtoon-scenes/rooftop-desktop.glb
         /apps/web/public/assets/3d/webtoon-scenes/rooftop-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/linden-stool-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/linden-stool-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/linden-tea-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/linden-tea-mobile.glb
     strategy:
       fail-fast: false
       matrix:
