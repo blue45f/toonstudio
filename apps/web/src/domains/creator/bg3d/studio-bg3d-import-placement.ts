@@ -1,0 +1,278 @@
+import { resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
+import { createBgCustomModelInstance, type BgCustomModelInstance } from "../studio-background-3d-model";
+import type {
+  StudioGeneric3dClassification,
+  StudioGeneric3dSourceFormat,
+} from "../studio-generic-3d-model-mode";
+import {
+  normalizeStudioGeneric3dClassification,
+  normalizeStudioGeneric3dSourceFormat,
+  parseStudioGeneric3dWorkflowMetadata,
+} from "../studio-generic-3d-workflow-metadata";
+import type { Bg3dModelUploadSource } from "./bg3d-model-library";
+import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
+import { applyStudioBg3dImageCharacterDefaults, readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
+import type { StudioBg3dImportFile, StudioBg3dImportPlanItem } from "./studio-bg3d-model-import";
+import {
+  measureStudioBg3dPlacementAsset,
+  placeStudioBg3dCatalogFurniture,
+  type StudioBg3dCatalogMount,
+} from "./studio-bg3d-model-metric-placement";
+import {
+  copyStudioBg3dMetricInstanceScale,
+  resolveStudioBg3dMetricInstanceScale,
+  StudioBg3dModelMetricPolicyError,
+} from "./studio-bg3d-model-metric-policy";
+import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
+import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
+import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
+import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
+import { buildStageHandFingerJointOverrides, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
+
+interface AdditionalPropPlacement {
+  readonly position: readonly [number, number, number];
+  readonly rotationYRadians: number;
+  readonly heightMeters: number;
+}
+
+/** 파일별 초기 배치. 위치는 모델 원점이 아니라 바닥 중앙이 닿을 장면 좌표다. */
+export interface StudioBg3dImportPlacement {
+  readonly classification?: StudioGeneric3dClassification;
+  readonly heightMeters?: number;
+  readonly position?: readonly [number, number, number];
+  readonly rotationYRadians?: number;
+  readonly relaxedPose?: boolean;
+  readonly relaxedHands?: boolean;
+  readonly poseId?: string;
+  readonly label?: string;
+  /** 같은 GLB 소품의 추가 위치. 첨부나 복원용 문서에는 기록하지 않는다. */
+  readonly additionalPlacements?: readonly AdditionalPropPlacement[];
+}
+
+export type StudioBg3dImportPlacements = readonly (StudioBg3dImportPlacement | undefined)[];
+
+function validCoordinate(value: number): boolean {
+  return Number.isFinite(value) && Math.abs(value) <= 10_000;
+}
+
+function validPosition(value: unknown): value is readonly [number, number, number] {
+  return Array.isArray(value) && value.length === 3
+    && validCoordinate(value[0]) && validCoordinate(value[1]) && validCoordinate(value[2]);
+}
+
+function copyAdditionalProp(item: AdditionalPropPlacement): AdditionalPropPlacement {
+  if (!item || !validPosition(item.position) || !validCoordinate(item.rotationYRadians)
+    || !validCoordinate(item.heightMeters) || item.heightMeters <= 0
+    || Object.keys(item).some(key => !["position", "rotationYRadians", "heightMeters"].includes(key))) {
+    throw new StudioBg3dModelMetricPolicyError();
+  }
+  return { position: [...item.position], rotationYRadians: item.rotationYRadians, heightMeters: item.heightMeters };
+}
+
+/** 요청자가 전달한 좌표 배열을 디코드 대기 중 바꾸더라도 이미 검사한 자리만 배치한다. */
+function copyPropPlacements(placement: StudioBg3dImportPlacement | undefined, format: string | undefined): StudioBg3dImportPlacement | undefined {
+  if (!placement || placement.additionalPlacements === undefined) return placement;
+  const extra = placement.additionalPlacements;
+  if (format !== "glb" || placement.classification !== "prop" || placement.relaxedPose || placement.poseId
+    || placement.relaxedHands || !validPosition(placement.position) || placement.heightMeters === undefined
+    || !validCoordinate(placement.heightMeters) || placement.heightMeters <= 0
+    || (placement.rotationYRadians !== undefined && !validCoordinate(placement.rotationYRadians))
+    || !Array.isArray(extra) || extra.length < 1 || extra.length > 2) {
+    throw new StudioBg3dModelMetricPolicyError();
+  }
+  return { ...placement, position: [...placement.position], additionalPlacements: Array.from(extra, copyAdditionalProp) };
+}
+
+export function snapshotStudioBg3dImportPlacements(
+  placements: StudioBg3dImportPlacements, formats: readonly string[],
+): StudioBg3dImportPlacements {
+  return placements.map((placement, index) => copyPropPlacements(placement, formats[index]));
+}
+
+/** 노드는 자리마다 계산하고 가져오기·해시·첨부 예산은 원본 단위를 유지한다. */
+export function studioBg3dExtraPropCount(placements: StudioBg3dImportPlacements, replacing: boolean) {
+  const count = placements.reduce((total, item) => total + (item?.additionalPlacements?.length ?? 0), 0);
+  if (replacing && count) throw new StudioBg3dModelMetricPolicyError();
+  return count;
+}
+
+/** 일반 가져오기 플래너보다 먼저 읽는 VRM 원본에도 기기와 문서의 용량 한도를 적용한다. */
+export function assertStudioBg3dVrmUploadBudget(
+  files: readonly File[],
+  policy: StudioBg3dGlbValidationPolicy,
+  runtime: typeof import("./studio-bg3d-model-import"),
+): void {
+  const avatars = files.filter(file => /\.vrm$/iu.test(file.name));
+  if (!avatars.length) return;
+  const { StudioBg3dModelImportError } = runtime;
+  if (files.length > runtime.STUDIO_BG3D_IMPORT_MAX_FILES) throw new StudioBg3dModelImportError("too-many-files");
+  if (avatars.length > runtime.STUDIO_BG3D_IMPORT_MAX_MODELS) throw new StudioBg3dModelImportError("too-many-models");
+  const limits = resolveStudio3dUploadLimitPolicy({ profile: policy.profile });
+  const maxBytes = Math.min(limits.maxLocalVrmBytes, policy.budgets[policy.profile].complexity.maxModelBytes);
+  let total = 0;
+  for (const file of avatars) {
+    if (!Number.isSafeInteger(file.size) || file.size <= 0) throw new StudioBg3dModelImportError("empty-file");
+    if (file.size > maxBytes) throw new StudioBg3dModelImportError("file-too-large");
+    total += file.size;
+    if (total > limits.maxLocalBatchTotalBytes) throw new StudioBg3dModelImportError("total-too-large");
+  }
+}
+
+/** 텍스처·MTL 등 동반 파일이 목록에서 빠져도 원본 파일과 인물 정보가 엇갈리지 않게 한다. */
+export function planStudioBg3dImportPlacements(
+  files: readonly File[],
+  vrmFiles: ReadonlySet<File>,
+  items: readonly StudioBg3dImportPlanItem[],
+  requested?: readonly StudioBg3dImportPlacement[],
+): StudioBg3dImportPlacements {
+  if (!requested && !vrmFiles.size) return [];
+  if (requested && (requested.length !== files.length || items.length !== files.length)) {
+    throw new Error("import-placement-count");
+  }
+  const byFile = new Map<StudioBg3dImportFile, StudioBg3dImportPlacement>();
+  for (const [index, file] of files.entries()) {
+    const options = requested?.[index];
+    const vrm = vrmFiles.has(file);
+    if (requested && !options) throw new Error("import-placement-missing");
+    if (!vrm && !options) continue;
+    const { classification, heightMeters, position, rotationYRadians, relaxedPose, relaxedHands, poseId, label } = options ?? {};
+    if ((classification !== undefined && !normalizeStudioGeneric3dClassification(classification))
+      || (vrm && classification !== undefined && classification !== "character")
+      || (heightMeters !== undefined && (!validCoordinate(heightMeters) || heightMeters <= 0))
+      || (position !== undefined && !validPosition(position))
+      || (rotationYRadians !== undefined && !Number.isFinite(rotationYRadians))
+      || (relaxedPose !== undefined && typeof relaxedPose !== "boolean")
+      || (relaxedHands !== undefined && (typeof relaxedHands !== "boolean" || !vrm || !poseId))
+      || (label !== undefined && (typeof label !== "string" || !label.trim() || label.length > 64 || /\p{Cc}/u.test(label)))
+      || (poseId !== undefined && ((!vrm && classification !== "character")
+        || !STUDIO_STAGE_ACTING_POSE_PRESETS.some(preset => preset.id === poseId)))) {
+      throw new StudioBg3dModelMetricPolicyError();
+    }
+    byFile.set(file, {
+      ...(options?.additionalPlacements !== undefined && { additionalPlacements: options.additionalPlacements }),
+      classification: vrm ? "character" : classification,
+      heightMeters,
+      position: position && [...position],
+      rotationYRadians,
+      relaxedPose: relaxedPose ?? vrm,
+      ...(relaxedHands ? { relaxedHands } : {}),
+      ...(poseId ? { poseId } : {}),
+      ...(label ? { label: label.trim() } : {}),
+    });
+  }
+  const placements = items.map(({ primary }) => byFile.get(primary));
+  if (placements.filter(Boolean).length !== byFile.size) throw new Error("import-placement-unmatched");
+  return snapshotStudioBg3dImportPlacements(placements, items.map(item => item.format));
+}
+
+/**
+ * 보관함은 같은 해시를 한 번만 돌려준다. 실제 중복이 있을 때만 바이트를 다시 읽어
+ * 각 저장 레코드에 대응하는 원본 인덱스를 복구한다. 같은 모델의 VRM 출처를 우선한다.
+ */
+export async function studioBg3dUniqueImportIndexes(
+  inputs: readonly Bg3dModelUploadSource[],
+  records: readonly { readonly contentHash: string }[],
+  placements: StudioBg3dImportPlacements,
+  signal: AbortSignal,
+): Promise<number[]> {
+  const byHash = new Map<string, number>();
+  for (const [index, input] of inputs.entries()) {
+    signal.throwIfAborted();
+    const bytes = await input.arrayBuffer();
+    signal.throwIfAborted();
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const key = "sha256:" + Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("");
+    if (!byHash.has(key) || placements[index]?.classification === "character") byHash.set(key, index);
+  }
+  if (byHash.size !== records.length) throw new Error("import-record-count");
+  return records.map(({ contentHash }) => {
+    const index = byHash.get(contentHash);
+    if (index === undefined) throw new Error("import-record-missing");
+    return index;
+  });
+}
+
+/** 렌더용 분류와 원고에 저장되는 분류를 같은 첨부 정보에서 가져온다. */
+export function studioBg3dImportedWorkflowMaps(
+  records: readonly { readonly id: string }[],
+  attachments: ReadonlyMap<string, StudioBg3dModelAttachment>,
+  formats: readonly StudioGeneric3dSourceFormat[],
+) {
+  const importedFormats = new Map<string, StudioGeneric3dSourceFormat>();
+  const importedClassifications = new Map<string, StudioGeneric3dClassification>();
+  for (const [index, { id }] of records.entries()) {
+    const workflow = parseStudioGeneric3dWorkflowMetadata(attachments.get(id));
+    importedFormats.set(id, workflow?.sourceFormat ?? normalizeStudioGeneric3dSourceFormat(formats[index]) ?? "glb");
+    if (workflow?.classification) importedClassifications.set(id, workflow.classification);
+  }
+  return { importedFormats, importedClassifications };
+}
+
+type PlacementCache = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizationScale" | "joints">;
+
+/** 한 번 검사한 원본의 경계와 바닥 중심을 공유하되 선택·편집 대상은 각각 새로 만든다. */
+export function createStudioBg3dImportedInstances(
+  modelId: string, existingCount: number, scale: [number, number, number], cached: PlacementCache,
+  mount: StudioBg3dCatalogMount | undefined, placement: StudioBg3dImportPlacement | undefined,
+): BgCustomModelInstance[] {
+  const extra = placement?.additionalPlacements;
+  if (extra && readStudioBg3dImageCharacterSource(cached.root)) throw new StudioBg3dModelMetricPolicyError();
+  const bounds = extra && measureStudioBg3dPlacementAsset(cached.root);
+  return [placement, ...(extra ?? [])].map((target, offset) => {
+    const instance = createBgCustomModelInstance(modelId, existingCount + offset, scale);
+    const placed = placeStudioBg3dImportedModel(instance, cached, mount, target, bounds);
+    return extra ? placed : applyStudioBg3dImageCharacterDefaults(placed, cached.root);
+  });
+}
+
+/** 공유 캐시와 이전 선택을 건드리지 않고 가져오기 한 건에 포함할 최종 인스턴스를 만든다. */
+export function placeStudioBg3dImportedModel(
+  instance: BgCustomModelInstance,
+  cached: PlacementCache,
+  mount: StudioBg3dCatalogMount | undefined,
+  placement: StudioBg3dImportPlacement | undefined,
+  bounds?: ReturnType<typeof measureStudioBg3dPlacementAsset>,
+): BgCustomModelInstance {
+  if (!placement || (placement.classification !== "character" && !placement.position
+    && placement.rotationYRadians === undefined && placement.heightMeters === undefined)) {
+    return mount ? placeStudioBg3dCatalogFurniture(instance, cached, mount) : instance;
+  }
+  const { size, localInsertionPoint: [x, y, z] } = bounds ?? measureStudioBg3dPlacementAsset(cached.root);
+  const scale = placement.heightMeters === undefined
+    ? resolveStudioBg3dMetricInstanceScale("authored-metres", cached)[0]
+    : placement.heightMeters / size[1];
+  const [px, py, pz] = placement.position ?? instance.position;
+  const yaw = (placement.rotationYRadians ?? 0) % (2 * Math.PI);
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const position: [number, number, number] = [
+    px - (c * x + s * z) * scale,
+    py - y * scale,
+    pz - (c * z - s * x) * scale,
+  ];
+  if (!position.every(validCoordinate) || !size.every(value => validCoordinate(value * scale))) {
+    throw new StudioBg3dModelMetricPolicyError();
+  }
+  const placed: BgCustomModelInstance = {
+    ...instance, position, rotation: [0, yaw, 0], scale: copyStudioBg3dMetricInstanceScale([scale, scale, scale]),
+  };
+  if (!placement.relaxedPose && !placement.poseId) return placed;
+  const poseId = placement.poseId ?? "relaxed-stand";
+  const preset = STUDIO_STAGE_ACTING_POSE_PRESETS.find(candidate => candidate.id === poseId);
+  if (!preset || !cached.joints.length) {
+    if (placement.poseId) throw new Error("import-pose-unavailable");
+    return placed;
+  }
+  const descriptors = cached.joints.map(({ canonicalKey, name, restPosition }) => ({ key: canonicalKey, name, restPosition }));
+  const joints = buildStagePoseJointOverrides(descriptors, preset, size);
+  if (!joints.length && placement.poseId) throw new Error("import-pose-unavailable");
+  if (!joints.length) return placed;
+  const hand = placement.relaxedHands && STUDIO_STAGE_HAND_POSE_PRESETS.find(item => item.id === "relaxed-natural");
+  const fingers = hand ? buildStageHandFingerJointOverrides(descriptors, { ...hand.spec, side: "both" }) : [];
+  return groundBgCustomModelPose(placed, {
+    ...placed,
+    pose: {
+      enabled: true, weight: 1,
+      joints: [...joints, ...fingers].map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation })),
+    },
+  }, cached.root);
+}

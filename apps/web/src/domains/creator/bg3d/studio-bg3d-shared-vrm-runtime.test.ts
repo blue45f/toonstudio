@@ -3,9 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
 import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
-import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
+import { studioVrmPoseControlOrder } from "../vrm/studio-vrm-pose-bake";
+import { createPropInstance, serializeVrmProps } from "../vrm/studio-vrm-props";
+import {
+  createStudioVrmSceneDocument,
+  STUDIO_VRM_FINGER_BONES,
+  type StudioVrmCanonicalData,
+} from "../vrm/studio-vrm-scene-document";
 
 import type { StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
+import type { PoseBoneMap } from "../vrm/studio-vrm-poser-utils";
 
 const runtimeMocks = vi.hoisted(() => ({
   activeAdapter: null as null | {
@@ -16,9 +23,11 @@ const runtimeMocks = vi.hoisted(() => ({
   bodyScale: vi.fn(),
   dispose: vi.fn(),
   fingers: vi.fn(),
+  grip: vi.fn(() => ({})),
+  inspectGrip: vi.fn(() => ({ kind: "ready" })),
   headReliable: true,
   order: [] as string[],
-  pose: vi.fn(() => true),
+  pose: vi.fn((_bones: PoseBoneMap) => true),
 }));
 
 vi.mock("../vrm/studio-vrm-asset-runtime", () => ({
@@ -41,17 +50,17 @@ vi.mock("../vrm/studio-vrm-poser-utils", () => ({
     runtimeMocks.order.push("fingers");
     runtimeMocks.fingers(...args);
   },
-  applyPoseToVrm: (..._args: unknown[]) => {
+  applyPoseToVrm: (_vrm: unknown, bones: PoseBoneMap) => {
     runtimeMocks.order.push("pose");
-    return runtimeMocks.pose();
+    return runtimeMocks.pose(bones);
   },
   applyVrmCustomColors: vi.fn(),
   applyVrmMaterialFx: vi.fn(),
 }));
 
 vi.mock("../vrm/studio-vrm-prop-rig", () => ({
-  createAutoGripFingerOverrides: vi.fn(() => ({})),
-  inspectAutoGripReadiness: vi.fn(() => ({ kind: "ready" })),
+  createAutoGripFingerOverrides: runtimeMocks.grip,
+  inspectAutoGripReadiness: runtimeMocks.inspectGrip,
   scaleVrmPropRigMetrics: (metrics: unknown) => metrics,
 }));
 
@@ -217,6 +226,67 @@ describe("Studio BG3D linked VRM proportion owner", () => {
       expect(result.prepared.preparedIdentityKey).toContain("appearance-a");
       expect(result.prepared.rigRevision).toBe(1);
     }
+  });
+
+  it("새 장면과 재개방한 장면에서 양팔·손목 복합 회전과 별도 저작한 손가락을 그대로 재생한다", () => {
+    const scene = createStudioVrmSceneDocument();
+    const bones = {
+      leftUpperArm: { rotation: [0.4, 0.7, -0.3] }, rightUpperArm: { rotation: [-0.8, 0.35, 0.6] },
+      leftLowerArm: { rotation: [-0.3, 0.5, -0.1] }, rightLowerArm: { rotation: [0.6, -0.4, 0.3] },
+      leftHand: { rotation: [0.55, -0.21, 0.28] }, rightHand: { rotation: [-0.7, 0.4, -0.2] },
+      head: { rotation: [0.18, 0.34, -0.12] },
+    } as const;
+    const fingerOverrides = {
+      leftIndexProximal: [0, -0.19, -0.67], rightThumbMetacarpal: [0.41, 0.35, 0.29],
+    } as const;
+    const original = sourceWithScene({ ...scene, pose: { ...scene.pose, bones, fingerOverrides } });
+    const created = createStudioBg3dLinkedVrmRuntimeOwner(runtimeVrm(), original.modelRuntimeKey);
+    if (!created.ok) throw new Error("장면에 놓을 인물을 준비하지 못했습니다.");
+    for (const source of [original, sourceWithScene(original.scene, 1.25)]) {
+      expect(created.owner.prepare(source, source.placementHash).ok).toBe(true);
+      const controls = runtimeMocks.pose.mock.calls.at(-1)?.[0];
+      if (!controls) throw new Error("장면의 본 회전이 누락됐습니다.");
+      expect(Object.keys(controls).sort()).toEqual(Object.keys(bones).sort());
+      for (const name of ["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm", "leftHand", "rightHand", "head"] as const) {
+        const rotation = controls[name]?.rotation;
+        if (!rotation) throw new Error("관절의 회전이 누락됐습니다. " + name);
+        const [x, y, z] = bones[name].rotation;
+        const expected = new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, "XYZ"));
+        const actual = new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation, studioVrmPoseControlOrder(name)));
+        expect(actual.angleTo(expected), name).toBeLessThan(1e-6);
+      }
+      expect(runtimeMocks.fingers.mock.calls.at(-1)?.[1]).toEqual(fingerOverrides);
+      expect(source.scene.pose.bones).toEqual(bones);
+    }
+    created.owner.dispose();
+  });
+
+  it("원고의 머리·몸 장식은 손가락을 건드리지 않고, 한 손에 든 컵만 자동 파지를 계산한다", () => {
+    const scene = createStudioVrmSceneDocument();
+    const worn = [createPropInstance("glasses", "eyes")!, createPropInstance("backpack", "bag")!];
+    const cup = createPropInstance("mug", "cup")!;
+    const pose = { ...scene.pose, fingerOverrides: { leftIndexProximal: [0.2, 0, 0] as const } };
+    const prepareSource = (withCup: boolean) => sourceWithScene({
+      ...scene, pose,
+      props: serializeVrmProps(withCup ? [...worn, cup] : worn) as unknown as StudioVrmCanonicalData,
+    });
+    const source = prepareSource(false);
+    const created = createStudioBg3dLinkedVrmRuntimeOwner(runtimeVrm(), source.modelRuntimeKey);
+    if (!created.ok) throw new Error("원고 모델을 준비하지 못했어요.");
+    expect(created.owner.prepare(source, "only-worn").ok).toBe(true);
+    expect(runtimeMocks.grip).not.toHaveBeenCalled();
+    expect(runtimeMocks.inspectGrip).not.toHaveBeenCalled();
+    expect(runtimeMocks.fingers.mock.calls.at(-1)?.[1]).toEqual(pose.fingerOverrides);
+
+    const hand = Object.fromEntries(STUDIO_VRM_FINGER_BONES.filter(key => key.startsWith("right"))
+      .map(key => [key, [0.35, 0, 0]]));
+    runtimeMocks.grip.mockReturnValueOnce(hand);
+    expect(created.owner.prepare(prepareSource(true), "with-cup").ok).toBe(true);
+    expect(runtimeMocks.inspectGrip).toHaveBeenCalledExactlyOnceWith(cup, [cup], expect.any(Function), expect.any(Object));
+    expect(runtimeMocks.grip).toHaveBeenCalledExactlyOnceWith([cup], expect.any(Function), expect.any(Object));
+    expect(runtimeMocks.fingers.mock.calls.at(-1)?.[1]).toEqual({ ...pose.fingerOverrides, ...hand });
+    expect(runtimeMocks.pose).toHaveBeenCalledTimes(2);
+    created.owner.dispose();
   });
 
   it("reuses one committed rest cache for a placement-only identity and keeps rigRevision stable", () => {

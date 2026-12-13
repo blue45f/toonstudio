@@ -7,7 +7,7 @@
  * undo step. Unavailable entries yield zero steps; partial entries drop only what the model lacks.
  */
 
-import { DEFAULT_AVATAR_FORGE_STATE } from "../vrm/studio-vrm-avatar-forge";
+import { DEFAULT_AVATAR_FORGE_STATE, type AvatarForgeHairParams } from "../vrm/studio-vrm-avatar-forge";
 
 import { evaluateCharacterSlotEntry } from "./character-shaper-capability";
 import {
@@ -24,6 +24,7 @@ import type {
   CharacterCapabilityProfile,
   CharacterHandSide,
   CharacterHostSnapshot,
+  CharacterPresetModifiers,
   CharacterSemanticMorphBundle,
   CharacterSlotAvailability,
   CharacterSlotEntry,
@@ -31,6 +32,8 @@ import type {
 } from "./character-shaper-contract";
 import type { CostumeSlot } from "../vrm/studio-vrm-costume";
 import type { WardrobeSlot } from "../vrm/studio-vrm-wardrobe";
+
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface CharacterSlotPlanContext {
   readonly snapshot: CharacterHostSnapshot;
@@ -192,6 +195,69 @@ function stepsFor(entry: CharacterSlotEntry, profile: CharacterCapabilityProfile
   }
 }
 
+/** 커트가 바뀌면 기존 파츠는 사라져도 부위별 염색은 새 커트로 가져갈 수 있다. */
+export function characterHairSectionTints({ frontTint, sideTint, backTint }: AvatarForgeHairParams) {
+  return { ...(frontTint && { frontTint }), ...(sideTint && { sideTint }), ...(backTint && { backTint }) };
+}
+
+/** 수정키는 미리보기 전의 실제 착용값을 읽는다. 지원하지 않는 조합을 일반 클릭으로 바꾸면 색이 덮인다. */
+function modifiedSlotPlan(
+  plan: CharacterApplyPlan,
+  entry: CharacterSlotEntry,
+  profile: CharacterCapabilityProfile,
+  snapshot: CharacterHostSnapshot,
+  modifiers: CharacterPresetModifiers,
+): CharacterApplyPlan {
+  const text = (ko: string, en: string) => translateBilingualPair("character.preset", ko, en);
+  const blocked = (reason: string) => freezePlan({
+    ...plan, steps: [], availability: { status: "unavailable", reason, missing: [] },
+  });
+  const ref = entry.apply;
+  if (modifiers.mirrorPose && ref.kind === "pose") {
+    return freezePlan({ ...plan, label: `${plan.label} · ${text("좌우 반전", "Mirrored")}`,
+      steps: [{ kind: "pose-preset", presetId: ref.presetId, mirror: true }] });
+  }
+  if (!modifiers.preserveColor) return blocked(text("Alt+클릭은 전신 포즈 카드에서만 쓸 수 있어요.", "Alt+click is available on body poses only."));
+  const preserve = (steps: readonly CharacterApplyStep[], colors?: CharacterApplyPlan["colors"]) => freezePlan({
+    ...plan, label: `${plan.label} · ${text("색상 유지", "Keep color")}`, steps,
+    ...(colors ? { colors: Object.freeze(colors) } : {}),
+  });
+  if (ref.kind === "iris") {
+    if (ref.color !== null && ref.irisSize === 0) {
+      return blocked(text("색상 카드예요. 눈동자 색을 유지하려면 크기 카드를 선택하세요.", "Choose an iris size card to keep the current color."));
+    }
+    const shape = plan.steps.filter(step => step.kind === "semantic-morph");
+    return shape.length ? preserve(shape) : blocked(text("이 모델은 눈동자 크기를 바꿀 수 없어요.", "This model cannot change iris size."));
+  }
+  if (ref.kind === "forge-hair" && ref.hair.style !== "none") {
+    const original = snapshot.hairStyle === "none" && !snapshot.hairReplaceOriginal;
+    const tint = original ? snapshot.customColors.hair : null;
+    const useSample = original && !tint && shouldInheritOriginalHairColors({
+      style: snapshot.hairStyle, baseColor: snapshot.hairBaseColor, tipColor: snapshot.hairTipColor,
+    }, { style: ref.hair.style });
+    const sampled = useSample ? profile.originalHairColors : null;
+    if (useSample && !sampled) {
+      return blocked(text("원본 머리색을 확인할 수 없어요. 먼저 머리색을 지정하세요.", "Set a hair color first. The original hair color could not be sampled."));
+    }
+    const baseColor = tint ?? sampled?.baseColor ?? snapshot.hairBaseColor;
+    const tipColor = tint ?? sampled?.tipColor ?? snapshot.hairTipColor;
+    const { baseColor: _base, tipColor: _tip, ...style } = ref.hair;
+    return preserve([{ kind: "forge-hair", hair: Object.freeze({ ...style, ...snapshot.hairSectionTints }) }], { hairBase: baseColor, hairTip: tipColor });
+  }
+  if (ref.kind === "wardrobe" && ref.itemId) {
+    const worn = snapshot.wardrobe;
+    const color = ref.slot === "outer" || ref.slot === "top"
+      ? worn.outer?.color ?? worn.top?.color ?? snapshot.customColors.tops
+      : ref.slot === "bottom" ? worn.bottom?.color ?? snapshot.customColors.bottoms : worn.shoes?.color;
+    if (!color || !/^#[0-9a-f]{6}$/iu.test(color)) {
+      return blocked(text("이 부위에 유지할 색이 없어요. 먼저 의상을 입히거나 색을 지정하세요.", "Equip an item or choose a color for this part first."));
+    }
+    const target = ref.slot === "outer" ? "top" : ref.slot;
+    return preserve(wardrobeSteps(ref.slot, ref.itemId, undefined, snapshot), { [target]: color });
+  }
+  return blocked(text("색상 유지는 헤어 스타일, 눈동자 크기, 착용 의상 교체에만 쓸 수 있어요.", "Keep color works with hair styles, iris sizes and clothing changes only."));
+}
+
 /**
  * Plan for committing one entry. Unavailable entries carry zero steps and the reason; partial
  * entries keep only the supported morph ids / expression names.
@@ -200,16 +266,32 @@ export function planCharacterSlotApply(
   entry: CharacterSlotEntry,
   profile: CharacterCapabilityProfile,
   context: CharacterSlotPlanContext,
+  modifiers?: CharacterPresetModifiers,
 ): CharacterApplyPlan {
   const availability = evaluateCharacterSlotEntry(entry, profile);
   const steps = availability.status === "unavailable" ? [] : stepsFor(entry, profile, context);
-  return freezePlan({
+  const plan = {
     entryId: entry.id,
     slot: entry.slot,
     label: planLabel(entry.slot, entry.label),
     steps,
     availability,
-  });
+  };
+  return availability.status !== "unavailable" && (modifiers?.mirrorPose || modifiers?.preserveColor)
+    ? modifiedSlotPlan(plan, entry, profile, context.snapshot, modifiers) : freezePlan(plan);
+}
+
+/** 카드 클릭에서는 장착한 소품을 다시 누르면 해제한다. 원고 재생은 이 토글을 거치지 않는다. */
+export function planCharacterSlotSelection(
+  entry: CharacterSlotEntry, profile: CharacterCapabilityProfile,
+  context: CharacterSlotPlanContext, modifiers?: CharacterPresetModifiers,
+): CharacterApplyPlan {
+  if (!modifiers?.preserveColor && !modifiers?.mirrorPose && characterSlotMeta(entry.slot).multi
+    && entry.apply.kind === "prop" && context.snapshot.propIds.includes(entry.apply.propId)) {
+    const removal = planCharacterSlotRemove(entry.slot, entry.id, context);
+    if (removal) return removal;
+  }
+  return planCharacterSlotApply(entry, profile, context, modifiers);
 }
 
 function clearSteps(slot: CharacterSlotKind, context: CharacterSlotPlanContext): CharacterApplyStep[] | null {

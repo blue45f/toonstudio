@@ -21,6 +21,7 @@ import {
   createStudioVrmSpecularMatcapTexture,
   smoothStudioVrmCoincidentNormals,
 } from "./studio-vrm-custom-part-geometry";
+import { patchStudioVrmMToonVertexColorShader } from "./studio-vrm-vertex-color";
 import { isStudioVrmMtoonMaterial } from "./studio-vrm-mtoon-brand";
 import {
   applyStudioVrmMtoonControls,
@@ -51,34 +52,7 @@ export const STUDIO_VRM_CUSTOM_PART_OWNED_TEXTURES_KEY = "studioVrmCustomPartOwn
 export const STUDIO_VRM_ACTIVE_MATERIAL_FX_KEY = "__studioVrmActiveMaterialFx";
 export const STUDIO_VRM_ACTIVE_MTOON_CONTROLS_KEY = "__studioVrmActiveMtoonControls";
 
-const MTOON_VCOLOR_PATCH_CACHE_KEY_SUFFIX = ",vcolor-rgb-v1";
-const PATCHED_MTOON_MATERIALS = new WeakSet<MToonMaterial>();
-
-/**
- * Three.js r170+에서 `USE_COLOR` 활성화 시 `vColor`가 `vec4`로 선언되지만,
- * `@pixiv/three-vrm-materials-mtoon@3.5.5` 프래그먼트 셰이더가 `vec3 *= vColor;`를 써서
- * WebGLProgram 컴파일 오류가 나는 문제를 패치한다(`.rgb` swizzle은 `vec3`/`vec4` 모두 유효).
- */
-export function patchStudioVrmMToonVertexColorShader<T extends MToonMaterial>(material: T): T {
-  if (typeof material.fragmentShader === "string") {
-    material.fragmentShader = material.fragmentShader
-      .replace(/\bdiffuseColor\.rgb\s*\*=\s*vColor\s*;/gu, "diffuseColor.rgb *= vColor.rgb;")
-      .replace(/\bmaterial\.shadeColor\.rgb\s*\*=\s*vColor\s*;/gu, "material.shadeColor.rgb *= vColor.rgb;");
-  }
-  if (!PATCHED_MTOON_MATERIALS.has(material)) {
-    PATCHED_MTOON_MATERIALS.add(material);
-    const originalCacheKey = typeof material.customProgramCacheKey === "function"
-      ? material.customProgramCacheKey.bind(material)
-      : null;
-    material.customProgramCacheKey = () => {
-      const base = originalCacheKey ? originalCacheKey() : "";
-      return base.includes(MTOON_VCOLOR_PATCH_CACHE_KEY_SUFFIX)
-        ? base
-        : `${base}${MTOON_VCOLOR_PATCH_CACHE_KEY_SUFFIX}`;
-    };
-  }
-  return material;
-}
+export { patchStudioVrmMToonVertexColorShader };
 
 export interface StudioVrmActiveMaterialFxSnapshot {
   readonly shadeColor: string | null;
@@ -360,7 +334,7 @@ export function createStudioVrmHairMToonMaterials(
 
   // 헤어 외곽선은 검은 띠로 뜨지 않도록 모발 본연의 색조를 섞고 조명 반영률을 높인다.
   const outlineColor = deriveStudioVrmHarmonizedOutlineColor(baseColor, profile, hair.shadowColor)
-    .lerp(baseColor.clone().multiplyScalar(0.56), 0.35);
+    .lerp(baseColor.clone().multiplyScalar(0.62), 0.58);
   const strandAlbedo = createStudioVrmHairStrandAlbedoTexture(shine);
   const strandNormal = createStudioVrmHairStrandNormalTexture();
   const matcap = createStudioVrmHairAngelRingMatcapTexture(clamp(0.24 + shine * 0.76, 0, 1));
@@ -369,7 +343,8 @@ export function createStudioVrmHairMToonMaterials(
     .clone()
     .lerp(new THREE.Color("#fff7ec"), 0.58)
     .multiplyScalar(0.3 + shine * 0.68);
-  const rimColor = tipColor.clone().lerp(new THREE.Color(profile.rimColorHex), 0.42);
+  const rimColor = tipColor.clone().lerp(new THREE.Color(profile.rimColorHex), 0.34)
+    .multiplyScalar(0.44 + 0.32 * shine);
   const hairShadingShift = clamp(profile.shadingShiftFactor - 0.04, -0.35, 0.14);
   const hairGiEqualization = clamp(profile.giEqualizationFactor * 0.85, 0.65, 0.82);
   const hairOutlineLightingMix = clamp(Math.max(profile.outlineLightingMixFactor, 0.66), 0.25, 0.9);
@@ -414,8 +389,8 @@ export function createStudioVrmHairMToonMaterials(
     depthWrite: true,
     outlineWidthMode: profile.outlineWidthMode,
     outlineWidthFactor: profile.outlineWidthMode === "screenCoordinates"
-      ? clamp(profile.outlineWidthFactor * 0.78, 0.0008, 0.0018)
-      : clamp(profile.outlineWidthFactor * 0.8, 0.0008, 0.002),
+      ? clamp(profile.outlineWidthFactor * 0.55, 0.0004, 0.00135)
+      : clamp(profile.outlineWidthFactor * 0.52, 0.00042, 0.00125),
     outlineColorFactor: outlineColor,
     outlineLightingMixFactor: hairOutlineLightingMix,
     shadeColorFactor: shadeColor,

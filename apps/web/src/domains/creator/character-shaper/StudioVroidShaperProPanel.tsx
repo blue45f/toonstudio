@@ -28,7 +28,6 @@ import {
   oklchToHexColorString,
   resolveVroidExpressionAndLookAtState,
   synthesizeVroidOutfitTextureSpec,
-  type VroidArkitVisemeName,
   type VroidBodyProportionPresetId,
   type VroidFaceParameterId,
   type VroidHairGroupKind,
@@ -42,6 +41,7 @@ import {
 } from "../vrm/studio-vroid-atelier-engine";
 
 import { applyCharacterLensFocalToCamera } from "./character-camera-lens";
+import { characterExpressionControls } from "./character-expression-controls";
 import {
   resolveHairCommitPatch,
   syncHostCostumeVisibilityForWardrobe,
@@ -184,8 +184,6 @@ export function StudioVroidShaperProPanel({
   const [outfitPaletteId, setOutfitPaletteId] = useState<string>(VROID_OUTFIT_PALETTE_PRESETS[0]!.id);
 
   // 5. VRM 1.0 표정 18종 + ARKit 립싱크 + LookAt
-  const [activeEmotion, setActiveEmotion] = useState<VroidVrm1ExpressionName>("happy");
-  const [activeViseme, setActiveViseme] = useState<VroidArkitVisemeName | null>(null);
   const [lookAtPresetId, setLookAtPresetId] = useState<VroidLookAtPresetId>("camera-direct");
 
   // 6. Shaper Pro IK & 2인 12종 & 만화 원근
@@ -208,6 +206,13 @@ export function StudioVroidShaperProPanel({
   });
 
   const vrm = (h.vrm ?? null) as VRM | null;
+  const allowLegacyNames = vrm?.meta?.metaVersion !== "1";
+  const expressionWeights: Readonly<Record<string, number>> = binding.commitExpression
+    ? binding.snapshot.expressionWeights : h.expressionWeights ?? binding.snapshot.expressionWeights;
+  const expressionControls = useMemo(
+    () => characterExpressionControls(binding.profile.expressions, expressionWeights, allowLegacyNames),
+    [binding.profile.expressions, expressionWeights, allowLegacyNames],
+  );
   const hairPalette = useMemo(
     () => VROID_HAIR_PALETTE_PRESETS.find((item) => item.id === hairPaletteId) ?? VROID_HAIR_PALETTE_PRESETS[0]!,
     [hairPaletteId],
@@ -227,11 +232,12 @@ export function StudioVroidShaperProPanel({
   const expressionState = useMemo(
     () =>
       resolveVroidExpressionAndLookAtState({
-        emotionWeights: { [activeEmotion]: activeEmotion === "neutral" ? 0 : 0.85 },
-        activeViseme,
+        emotionWeights: expressionControls.weights,
+        activeViseme: expressionControls.activeViseme,
+        visemeIntensity: expressionControls.activeViseme ? expressionControls.weights[expressionControls.activeViseme] : undefined,
         lookAtPresetId,
       }),
-    [activeEmotion, activeViseme, lookAtPresetId],
+    [expressionControls, lookAtPresetId],
   );
   const handGripResult = useMemo(
     () => computeStageHandSocketGrip({ propKind, dominantHand: "right", twoHanded }),
@@ -445,17 +451,15 @@ export function StudioVroidShaperProPanel({
     if (typeof h.invalidateViewport === "function") h.invalidateViewport();
   };
 
-  const handleSelectEmotion = (name: VroidVrm1ExpressionName) => {
-    setActiveEmotion(name);
-    if (typeof h.updateExpressionWeight === "function") {
-      h.updateExpressionWeight(name, name === "neutral" ? 0 : 0.85);
-    }
-  };
-
-  const handleSelectViseme = (viseme: VroidArkitVisemeName | null) => {
-    setActiveViseme(viseme);
-    if (viseme && typeof h.updateExpressionWeight === "function") {
-      h.updateExpressionWeight(viseme, 0.85);
+  const expressionLocked = locked || binding.busyReason != null || binding.compareActive || binding.previewEntryId != null;
+  const handleSelectExpression = (name: VroidVrm1ExpressionName, label: string) => {
+    if (expressionLocked) return;
+    const weights = expressionControls.changes(name);
+    if (!Object.keys(weights).length) return;
+    if (binding.commitExpression) {
+      binding.commitExpression({ kind: "expression-patch", weights }, `${bt("표정", "Expression")} · ${label}`);
+    } else if (typeof h.updateExpressionWeight === "function") {
+      for (const [key, value] of Object.entries(weights)) h.updateExpressionWeight(key, value);
     }
   };
 
@@ -723,13 +727,12 @@ export function StudioVroidShaperProPanel({
 
             {activeTab === "expression" ? (
               <VroidProExpressionSection
-                activeEmotion={activeEmotion}
-                activeViseme={activeViseme}
+                controls={expressionControls}
+                canEdit={Boolean(binding.commitExpression) || typeof h.updateExpressionWeight === "function"}
                 lookAtPresetId={lookAtPresetId}
                 arkitCount={Object.keys(expressionState.arkitLipSyncWeights).length}
-                locked={locked}
-                onSelectEmotion={handleSelectEmotion}
-                onSelectViseme={handleSelectViseme}
+                locked={expressionLocked}
+                onSelectExpression={handleSelectExpression}
                 onSelectLookAt={setLookAtPresetId}
               />
             ) : null}

@@ -8,12 +8,15 @@ import {
   bakeStudioVrmRuntimeBoneRotation,
   bakeStudioVrmRuntimePose,
   canonicalizeStudioVrmPoseAngle,
+  restoreStudioVrmBakedPose,
   restoreStudioVrmBakedRotation,
 } from "./studio-vrm-pose-bake";
-import { applyPoseToVrm, type PoseBoneMap, type Vec3 } from "./studio-vrm-poser-utils";
+import { applyPoseToVrm, type Vec3 } from "./studio-vrm-poser-utils";
 import {
   STUDIO_VRM_FINGER_BONES,
   STUDIO_VRM_HUMANOID_BONES,
+  type StudioVrmHumanoidBoneName,
+  type StudioVrmPoseBoneMap,
 } from "./studio-vrm-scene-document";
 
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
@@ -50,7 +53,7 @@ describe("VRM runtime pose bake", () => {
     const nearVertical = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(
       new THREE.Euler(Math.PI / 2 - 0.0001, 0.75, -0.4, "YXZ"),
     ), "XYZ");
-    const saved: readonly [VRMHumanBoneName, Vec3][] = [
+    const saved: readonly [StudioVrmHumanoidBoneName, Vec3][] = [
       ["leftHand", [0.51374, -0.000229948, 0.27]], ["rightHand", [-0.61, 0.25, 0.08]],
       ["leftLowerArm", [0.48, 0.68, -0.11]], ["rightUpperArm", [nearVertical.x, nearVertical.y, nearVertical.z]],
       ["leftShoulder", [-0.47, 0.18, 0.52]], ["head", [0.07, -0.63, 0.22]], ["hips", [0, 0, 0]],
@@ -66,16 +69,19 @@ describe("VRM runtime pose bake", () => {
       getNormalizedBoneNode: (name: VRMHumanBoneName) => nodes.get(name) ?? null,
       resetNormalizedPose: () => nodes.forEach(node => node.quaternion.identity()), update() {},
     } } as unknown as VRM;
-    let persisted: PoseBoneMap = Object.fromEntries(saved.map(([bone, rotation]) => [bone, { rotation }]));
+    const persisted: StudioVrmPoseBoneMap = Object.fromEntries(saved.map(([bone, rotation]) => [bone, { rotation }]));
     for (let edit = 0; edit < 8; edit += 1) {
-      const controls: PoseBoneMap = {};
-      for (const [bone] of saved) controls[bone] = { rotation: restoreStudioVrmBakedRotation(bone, persisted[bone]!.rotation!) };
+      const controls = restoreStudioVrmBakedPose(persisted);
       expect(applyPoseToVrm(vrm, controls, 0, undefined, { skipPalmCorrect: true })).toBe(true);
-      persisted = bakeStudioVrmRuntimePose(vrm, saved.map(([bone]) => bone))!.bones;
+      const baked = bakeStudioVrmRuntimePose(vrm, saved.map(([bone]) => bone));
       for (const [bone, original] of saved) {
+        const rotation = baked?.bones[bone]?.rotation;
+        const node = nodes.get(bone);
+        if (!rotation || !node) throw new Error("저장한 회전을 찾을 수 없습니다. " + bone);
         const expected = new THREE.Quaternion().setFromEuler(new THREE.Euler(...original, "XYZ"));
-        expect(Math.abs(nodes.get(bone)!.quaternion.dot(expected))).toBeCloseTo(1, 12);
-        persisted[bone]!.rotation!.forEach((value, axis) => expect(value).toBeCloseTo(original[axis]!, 10));
+        expect(Math.abs(node.quaternion.dot(expected))).toBeCloseTo(1, 12);
+        rotation.forEach((value, axis) => expect(value).toBeCloseTo(original[axis], 10));
+        persisted[bone] = { rotation };
       }
     }
     expect(restoreStudioVrmBakedRotation("head", [0.1, 0.2, 0.3])).toEqual([0.1, 0.2, 0.3]);

@@ -83,6 +83,27 @@ function renderPanel(
 }
 
 describe("StudioVrmPropPanel 정밀 검수", () => {
+  it("동백 머리핀의 부착 방향만 바꾸고 이미 고른 쪽을 눌러도 보정값을 다시 쓰지 않는다", () => {
+    const item = createPropInstance("petalHairClip", "clip");
+    if (!item?.rig) throw new Error("동백 머리핀 누락");
+    const rig = { ...item.rig, deltaPosition: [0.002, 0.01, -0.004] as const, deltaScale: 1.1 };
+    const { onUpdate } = renderPanel(DEFAULT_VRM_PROP_RIG_METRICS, vi.fn(), [{ ...item, rig }]);
+    const left = screen.getByRole("button", { name: "동백 머리핀 왼쪽 관자놀이", pressed: true });
+    fireEvent.click(left);
+    expect(onUpdate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "동백 머리핀 오른쪽 관자놀이", pressed: false }));
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith(item.uid, { rig: { ...rig, anchorId: "right-temple" } });
+  });
+
+  it.each(["목에 부착한", "리그가 없는"])("%s 머리핀에 관자놀이 선택을 노출하지 않는다", kind => {
+    const item = createPropInstance("petalHairClip", "clip");
+    if (!item) throw new Error("동백 머리핀 누락");
+    if (kind === "목에 부착한") item.bone = "neck";
+    else delete item.rig;
+    renderPanel(DEFAULT_VRM_PROP_RIG_METRICS, vi.fn(), [item]);
+    expect(screen.queryByRole("button", { name: /관자놀이/u })).toBeNull();
+  });
+
   it("선택한 실제 소품을 확대 검수 콜백에 전달하고 편집값은 바꾸지 않는다", () => {
     const onInspect = vi.fn();
     const onUpdate = vi.fn();

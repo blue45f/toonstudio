@@ -338,6 +338,24 @@ describe("StudioVrmAvatarForgePanel default-style intent", () => {
   const defaultPresetNotice = () =>
     document.querySelector("[data-studio-vrm-generate-default-preset]");
 
+  it("전용 앞머리로 돌아가면 선택한 가닥만 기본 형태로 바뀌고 뒷머리 색은 유지한다", () => {
+    const initial = createAvatarForgeState("wave-diva");
+    const { onChange } = renderPanel({
+      state: {
+        ...initial,
+        presetId: undefined,
+        hair: { ...initial.hair, style: "comma", frontPart: "front-slick-back", backTint: "#1b1930" },
+      },
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "헤어" }));
+    fireEvent.click(screen.getByRole("button", { name: /쉼표뱅/u }));
+    expect(onChange).toHaveBeenCalledOnce();
+    const next: AvatarForgeState = onChange.mock.calls[0]![0];
+    expect(next.hair.style).toBe("comma");
+    expect(next.hair.frontPart).toBeUndefined();
+    expect(next.hair.backTint?.toLowerCase()).toBe("#1b1930");
+  });
+
   it("stops applying the default style once a hair silhouette is picked", () => {
     renderControlled(createAvatarForgeState());
     expect(defaultPresetNotice()).toBeTruthy();

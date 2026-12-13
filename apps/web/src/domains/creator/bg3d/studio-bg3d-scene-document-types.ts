@@ -7,6 +7,7 @@ import type { StudioBg3dSkpInteractionState } from "../contracts/studio-bg3d-skp
  */
 
 import type {
+  StudioStageScenery,
   STUDIO_BG3D_AIM_AXES,
   STUDIO_BG3D_GLB_MIME,
   STUDIO_BG3D_PRIMITIVE_KINDS,
@@ -249,6 +250,8 @@ export interface StudioBg3dRenderSettings {
 }
 
 export interface StudioBg3dBackgroundSettings {
+  /** 장면과 함께 저장하는 입체 원경. 이전 원고는 이 필드가 없어도 그대로 연다. */
+  readonly stageScenery?: StudioStageScenery;
   readonly backplate?: import("../contracts/studio-bg3d-scenery-settings").StudioBg3dBackplateSettings | null;
   readonly mode: StudioBg3dBackgroundMode;
   readonly color: string;
@@ -627,6 +630,7 @@ export interface StudioBg3dShotRenderOverride {
 }
 
 export interface StudioBg3dShotBackgroundOverride {
+  readonly stageScenery?: StudioStageScenery;
   readonly backplate?: import("../contracts/studio-bg3d-scenery-settings").StudioBg3dBackplateSettings | null;
   readonly mode?: StudioBg3dBackgroundMode;
   readonly color?: string;
@@ -705,6 +709,13 @@ export interface StudioBg3dShotNodeVisibilityOverride {
 export interface StudioBg3dShot {
   readonly id: string;
   readonly name: string;
+  /** 구도를 다시 맞출 때 두 사람과 화자를 구별한다. 모델이나 자세는 복제하지 않는다. */
+  readonly dialogue?: {
+    readonly actorKeys: readonly [string, string];
+    readonly subject: "both" | "first" | "second";
+    /** 촬영 시 화면 기준 좌우. 배역을 나중에 옮겨도 저장 도해는 유지한다. */
+    readonly firstOnLeft: boolean;
+  };
   readonly camera?: StudioBg3dShotCameraOverride;
   readonly nodeVisibility?: readonly StudioBg3dShotNodeVisibilityOverride[];
   readonly render?: StudioBg3dShotRenderOverride;

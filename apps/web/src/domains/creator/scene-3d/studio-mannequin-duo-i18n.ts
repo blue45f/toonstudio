@@ -18,6 +18,10 @@ export const STUDIO_MANNEQUIN_DUO_I18N_KO: Readonly<Record<string, string>> = Ob
   "studio.mannequinDuo.undo": "상대 되돌리기",
   "studio.mannequinDuo.redo": "상대 다시 실행",
   "studio.mannequinDuo.frame": "두 인형 모두 보기",
+  "studio.mannequinDuo.matchGaze": "서로 바라보기",
+  "studio.mannequinDuo.gazeHint": "팔과 손은 그대로 두고 두 인형의 목과 머리만 돌려요.",
+  "studio.mannequinDuo.gazeAligned": "이미 서로 바라보고 있어요.",
+  "studio.mannequinDuo.gazeBlocked": "시선을 맞출 수 없어요. 두 인형의 간격과 몸 방향, 목·머리 잠금을 확인해 주세요.",
   "studio.mannequinDuo.remove": "상대 제거",
   "studio.mannequinDuo.badge": "2인",
 });
@@ -33,6 +37,10 @@ export const STUDIO_MANNEQUIN_DUO_I18N_EN: Readonly<Record<string, string>> = Ob
   "studio.mannequinDuo.undo": "Undo partner",
   "studio.mannequinDuo.redo": "Redo partner",
   "studio.mannequinDuo.frame": "Frame both figures",
+  "studio.mannequinDuo.matchGaze": "Look at each other",
+  "studio.mannequinDuo.gazeHint": "Turn both heads and necks while keeping arms and hands in place.",
+  "studio.mannequinDuo.gazeAligned": "The figures are already looking at each other.",
+  "studio.mannequinDuo.gazeBlocked": "Check the spacing, body directions and neck or head locks before trying again.",
   "studio.mannequinDuo.remove": "Remove partner",
   "studio.mannequinDuo.badge": "Duo",
 });

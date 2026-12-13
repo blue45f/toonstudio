@@ -109,8 +109,11 @@ function extractFrozenCalls(source: string): Array<[string, string]> {
 
 const MODULE_FILE = "status-i18n/studio-frozen6-status-i18n.ts";
 const PREFIX = "studio.frozenStatus6.";
-// 공통 페이지 사전 검사로 분리된 키도 소비·폴백 검증에 포함한다. 기존 파일 줄 수 기준은 유지한다.
-const EXTRACTED_CONSUMERS = ["page/studio-page-set-commit-admission.ts"] as const;
+// 사전 검사와 배치 확정 단계로 옮긴 키도 소비·폴백 검증에 포함한다. 기존 파일 줄 수 기준은 유지한다.
+const EXTRACTED_CONSUMERS = [
+  "page/studio-page-set-commit-admission.ts",
+  "bg3d/studio-bg3d-asset-placement-actions.ts",
+] as const;
 const CONSUMERS = [
   "studio-pdf-conformance-profile.ts",
   "export/studio-export-presets.ts",

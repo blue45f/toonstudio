@@ -5,6 +5,7 @@
  * action modules share.
  */
 
+import type { StudioBg3dSharedPlacementChange } from "./studio-bg3d-shared-stage-editor-session";
 import * as THREE from "three";
 
 import {
@@ -147,6 +148,7 @@ export function loadStudioBg3dThreeWebglCaptureRuntime(): Promise<StudioBg3dThre
 }
 
 export interface StudioBg3dHistorySnapshot {
+  readonly sharedPlacement?: StudioBg3dSharedPlacementChange;
   readonly primitives: BgPrimitive[];
   readonly customModels: BgCustomModelInstance[];
   readonly document: StudioBg3dSceneDocument;
@@ -175,11 +177,13 @@ export function describeStudioBg3dPhysicsStatus(
 }
 
 export function createStudioBg3dHistorySnapshot(input: {
+  readonly sharedPlacement?: StudioBg3dSharedPlacementChange;
   readonly primitives: readonly BgPrimitive[];
   readonly customModels: readonly BgCustomModelInstance[];
   readonly document: StudioBg3dSceneDocument;
 }): StudioBg3dHistorySnapshot {
   return {
+    ...(input.sharedPlacement ? { sharedPlacement: input.sharedPlacement } : {}),
     primitives: clonePrimitives([...input.primitives]),
     customModels: cloneBgCustomModelInstances([...input.customModels]),
     document: input.document,

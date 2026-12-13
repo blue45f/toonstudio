@@ -13,6 +13,27 @@ afterEach(() => {
 });
 
 describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)", () => {
+  it("소품과 장면을 검색하고 이전 버전의 카페와 편의점은 접어서 보존한다", () => {
+    render(<StudioUnifiedStageBuildSection h={{}} busy={false} onNotice={vi.fn()} onSpawnProp={vi.fn()} onOpenFilePicker={vi.fn()} />);
+    const old = screen.getByTestId("unified-stage-previous-scenes");
+    const oldItem = screen.getByTestId("unified-tripo-item-tripo-stage-street-cafe");
+    expect(old.contains(oldItem)).toBe(true);
+    expect(oldItem.closest("details")?.open).toBe(false);
+    expect(old.contains(screen.getByTestId("unified-genre-bundle-modern-cafe-creator"))).toBe(true);
+    expect(old.contains(screen.getByTestId("unified-tripo-item-tripo-stage-convenience-store"))).toBe(true);
+    expect(old.contains(screen.getByTestId("unified-tripo-item-tripo-stage-classroom-kit"))).toBe(false);
+    const search = screen.getByRole("searchbox", { name: "배경과 소품 검색" });
+    fireEvent.change(search, { target: { value: "  노트북  LAPTOP " } });
+    const laptop = screen.getByTestId("unified-meshy-item-meshy-prop-open-laptop");
+    expect(laptop.closest("details")?.open).toBe(true);
+    expect(laptop.querySelector("img")?.src).toContain("catalog/meshy-prop-open-laptop.webp");
+    expect(screen.queryByTestId("unified-tripo-item-tripo-stage-rofan-courtyard")).toBeNull();
+    fireEvent.change(search, { target: { value: "없는-소품" } });
+    expect(screen.getByText(/맞는 장면이나 소품을 찾지 못했어요/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
+    expect(screen.getByTestId("unified-tripo-item-tripo-stage-classroom-kit")).toBeTruthy();
+  });
+
   it("computes cumulative polygon & KB headroom across Tripo sets and Meshy hero props", () => {
     const empty = evaluateStudioStageMcpPackBudget([]);
     expect(empty.selectedCount).toBe(0);

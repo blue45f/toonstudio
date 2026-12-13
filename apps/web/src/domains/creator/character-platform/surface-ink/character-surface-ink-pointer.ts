@@ -5,6 +5,7 @@ import {
   characterSurfaceSourceMap,
   characterSurfaceTopologyRevision,
   characterSurfaceTriangle,
+  characterSurfaceVertexIndex,
 } from "./character-surface-ink-three-mesh";
 
 import type { CharacterSurfaceInkAnchor } from "./character-surface-ink";
@@ -65,8 +66,7 @@ export function characterSurfaceAnchorFromIntersection(
   // Raycasting uses morphed/skinned vertices. Keep the bind-pose triangle helper for ribbons,
   // whose own SkinnedMesh will apply the skeleton after barycentric interpolation.
   const vertices = [0, 1, 2].map((corner) => {
-    const offset = faceIndex * 3 + corner;
-    const index = mesh.geometry.index?.getX(offset) ?? offset;
+    const index = characterSurfaceVertexIndex(mesh, faceIndex, corner);
     return mesh.getVertexPosition(index, new Vector3());
   });
   const barycentric = new Triangle(vertices[0], vertices[1], vertices[2])

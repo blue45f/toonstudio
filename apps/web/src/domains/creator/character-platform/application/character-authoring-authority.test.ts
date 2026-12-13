@@ -133,6 +133,31 @@ describe("Character V3 authoring authority", () => {
     expect(authority.getSnapshot().document.look.colors.iris).toBe("#3366ff");
   });
 
+  it("여러 번 되돌려도 다음 명령을 표시하고 실제 변경이 생길 때만 다시 실행할 기록을 지운다", () => {
+    const authority = new CharacterAuthoringAuthority(document());
+    const snapshot = authority.getSnapshot;
+    expect(authority.dispatch(colorCommand()).status).toBe("applied");
+    expect(authority.dispatch({
+      ...colorCommand(snapshot().document.revision),
+      commandId: "character.color/hair", label: "머리 색",
+      operations: [{ kind: "set-color", target: "hairBase", color: "#aa6633" }],
+    }).status).toBe("applied");
+    expect(snapshot().redoLabel).toBeNull();
+    expect(authority.undo()).toBe(true);
+    expect(snapshot()).toMatchObject({ recentLabels: ["눈동자 색"], redoLabel: "머리 색" });
+    expect(authority.dispatch(colorCommand(snapshot().document.revision)).status).toBe("noop");
+    expect(snapshot().redoLabel).toBe("머리 색");
+    expect(authority.undo()).toBe(true);
+    expect(snapshot().redoLabel).toBe("눈동자 색");
+    expect(authority.redo()).toBe(true);
+    expect(snapshot().redoLabel).toBe("머리 색");
+    expect(authority.dispatch({
+      ...colorCommand(snapshot().document.revision),
+      operations: [{ kind: "set-color", target: "iris", color: "#223344" }],
+    }).status).toBe("applied");
+    expect(snapshot()).toMatchObject({ canRedo: false, redoLabel: null });
+  });
+
   it("드래그를 원래 값에서 마치면 문서와 이력을 유지하고 다음 편집의 잠금을 해제한다", () => {
     const authority = new CharacterAuthoringAuthority(document());
     const baseline = authority.getSnapshot().document;

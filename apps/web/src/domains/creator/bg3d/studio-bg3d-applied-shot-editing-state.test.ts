@@ -2,7 +2,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import { appendStageDialogueSequence, type StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import { attachStudioBg3dEditorShotHost } from "./studio-bg3d-editor-shot-host";
+import type { StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
 import { applyStudioBg3dAtmosphere } from "./studio-bg3d-atmosphere-command";
 import { createDefaultStudioBg3dSceneDocument, parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument, type StudioBg3dCameraSettings, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { createStudioBg3dCaptureBackgroundSnapshot } from "./studio-bg3d-capture-background";
@@ -38,8 +40,98 @@ function fixture() {
       preserveEditingState === undefined ? undefined : { preserveEditingState }]);
     return result;
   };
-  return { document, primitives, customModels, pending, applyView, commitHistory, setters, apply };
+  return { document, primitives, customModels, pending, applyView, commitHistory, setters, apply, host };
 }
+
+describe("세 구도가 하나인 대화 컷", () => {
+  function setup() {
+    const f = fixture();
+    const document = {
+      ...f.document, shots: [{ id: "prior", name: "기존 구도", camera: f.document.camera }], activeShotId: "prior",
+    };
+    const host = Object.assign(f.host, {
+      sceneBaseDocument: document, captureInFlightRef: { current: false }, cameraLensGestureBeforeViewRef: { current: null },
+      physicsPhaseRef: { current: "idle" }, attachmentByStorageModelIdRef: { current: new Map() },
+    });
+    attachStudioBg3dEditorShotHost(host);
+    const save = f.host.saveDialogueSequence;
+    if (typeof save !== "function") throw new Error("대화 3컷 저장이 연결되지 않았습니다.");
+    const shot = (fovDegrees: number) => ({ ...document.camera, fovDegrees });
+    const sequence: StageDialogueSequence = { firstOnLeft: false, actorKeys: ["one", "two"], cameras: [shot(40), shot(30), shot(31)], labels: ["두 사람", "다은", "준"] };
+    return { ...f, document, host, sequence, run: () => Reflect.apply(save, host, [sequence]) as unknown };
+  }
+
+  it("편집기 포트가 도우미의 구도 PNG와 정밀 편집의 고급 출력을 서로 다른 요청으로 연결한다", async () => {
+    const { host, commitHistory, setters, document, sequence } = setup();
+    const scene = appendStageDialogueSequence(document, sequence);
+    if (!scene?.shots) throw new Error("대화 컷을 만들지 못했습니다.");
+    const ids = scene.shots.slice(1).map(shot => shot.id);
+    const render = vi.fn((context: StudioBg3dShotBatchExportRunContext) => async () => {
+      expect(context.readCurrentCanonicalSceneForShot()?.shots?.length).toBe(4);
+    });
+    Object.assign(host, {
+      createStudioBg3dShotBatchExportRunner: render,
+      sceneBaseDocument: scene, shotBatchSelectedIds: ["prior"], selectedShotBatchPasses: ["depth"],
+      shotBatchIncludeLayeredPsd: true, shotBatchIncludeContactSheet: true, shotBatchExportHeight: 640,
+      recoveryScope: { durability: "memory", authUserId: "guest", workId: "test", pageId: "page", elementId: "scene" },
+    });
+    attachStudioBg3dEditorShotHost(host);
+    const quick = host.exportMarkedFramingAsZip;
+    const advanced = host.exportSavedShotsAsZip;
+    if (typeof quick !== "function" || typeof advanced !== "function") throw new Error("컷 내보내기 연결이 필요합니다.");
+    await Reflect.apply(quick, host, [ids]);
+    await Reflect.apply(advanced, host, []);
+    expect(render).toHaveBeenCalledTimes(2);
+    expect(render.mock.calls[0][0]).toMatchObject({ shotBatchSelectedIds: ["prior"], selectedShotBatchPasses: ["depth"],
+      shotBatchIncludeLayeredPsd: true, shotBatchIncludeContactSheet: true, shotBatchExportHeight: 640 });
+    expect(render.mock.calls[1][0]).toMatchObject({ shotBatchSelectedIds: ids, selectedShotBatchPasses: ["beauty"],
+      shotBatchIncludeLayeredPsd: false, shotBatchIncludeContactSheet: false, shotBatchExportHeight: 2160 });
+    expect(commitHistory).not.toHaveBeenCalled();
+    expect(setters.setSceneBaseDocument).not.toHaveBeenCalled();
+    expect(setters.setSelectedIds).not.toHaveBeenCalled();
+  });
+
+  it("카메라만 세 개 넣고 기존 활성 컷과 보고 있는 화면을 유지한다", () => {
+    const { run, commitHistory, setters, document, applyView } = setup();
+    expect(run()).toBe(true);
+    expect(commitHistory).toHaveBeenCalledTimes(1);
+    const [, , after, before, options] = commitHistory.mock.calls[0];
+    expect(before.document.shots).toHaveLength(1);
+    expect(before.document.activeShotId).toBe("prior");
+    expect(options).toEqual({ preserveBeforeCamera: true });
+    expect(after.activeShotId).toBe("prior");
+    expect(after.shots?.slice(1).map(shot => shot.dialogue?.subject)).toEqual(["both", "first", "second"]);
+    expect(after.shots?.slice(1).every(shot => shot.dialogue?.firstOnLeft === false)).toBe(true);
+    expect(after.shots?.slice(1).every(shot => shot.output?.exportAspectRatio === null)).toBe(true);
+    expect(after.camera).toEqual(document.camera);
+    expect(after.shots?.slice(1).map(s => s.name)).toEqual(["2. 두 사람", "3. 다은", "4. 준"]);
+    expect(after.shots?.slice(1).map(s => s.camera?.fovDegrees)).toEqual([40, 30, 31]);
+    expect(after.shots?.every(s => !s.nodeVisibility && !s.lighting && !s.background)).toBe(true);
+    expect(new Set(after.shots?.map(s => s.id)).size).toBe(4);
+    expect(setters.setSceneBaseDocument).toHaveBeenCalledExactlyOnceWith(after);
+    expect(setters.setCustomModels).not.toHaveBeenCalled();
+    expect(applyView).not.toHaveBeenCalled();
+  });
+
+  it("배치 도중이나 다른 촬영 중이면 대화 컷을 하나도 추가하지 않는다", () => {
+    const { document, host, run, setters, commitHistory, sequence } = setup();
+    host.captureInFlightRef.current = true;
+    expect(run()).toBe(false);
+    host.captureInFlightRef.current = false;
+    host.placementActive = true;
+    expect(run()).toBe(false);
+    expect(setters.setSceneBaseDocument).not.toHaveBeenCalled();
+    expect(commitHistory).not.toHaveBeenCalled();
+    const almostFull = { ...document, shots: Array.from({ length: 62 }, (_, i) =>
+      ({ ...document.shots[0], id: i ? "shot-" + i : "prior" })) };
+    expect(appendStageDialogueSequence(almostFull, sequence)).toBeNull();
+    expect(almostFull.shots).toHaveLength(62);
+    expect(appendStageDialogueSequence(document, { ...sequence, actorKeys: ["a", "a"] })).toBeNull();
+    expect(appendStageDialogueSequence(document, { ...sequence, actorKeys: ["b".repeat(1025), "a"] })).toBeNull();
+    expect(appendStageDialogueSequence(document, { ...sequence, labels: ["공동", "왼쪽", " "] })).toBeNull();
+    expect(document.shots).toHaveLength(1);
+  });
+});
 
 describe("실제 컷 적용 callback의 편집 상태 보존", () => {
   it("실제 투명 배경 체크박스 callback과 캡처·재열기를 거쳐도 기상 단색으로 돌아온다", () => {

@@ -66,6 +66,32 @@ function successResult(request: StudioShared3dCharacterTransformUpdateRequest) {
 }
 
 describe("StudioBg3dSharedCharacterPlacementPanel", () => {
+  it("잠긴 원고 인물은 선택과 확인만 허용하고 다른 인물로 전환할 수 있다", () => {
+    const [hero, friend] = createCharacters();
+    if (!hero || !friend) throw new Error("인물 두 명이 필요합니다.");
+    const onCommit = vi.fn(successResult);
+    const onSelect = vi.fn();
+    render(
+      <StudioBg3dSharedCharacterPlacementPanel
+        characters={[hero, { ...friend, locked: true }]}
+        statuses={{ [friend.runtimeKey]: "ready" }}
+        selectedElementId={friend.elementId}
+        onSelect={onSelect}
+        onCommit={onCommit}
+      />,
+    );
+    expect(screen.getByText(/잠긴 레이어/u)).toBeDefined();
+    for (const field of screen.getAllByRole("spinbutton")) expect(field.hasAttribute("disabled")).toBe(true);
+    for (const name of ["정면 0°", "배경 표면에 맞추기", "배치 초기화"]) {
+      const action = screen.getByRole("button", { name });
+      expect(action.hasAttribute("disabled")).toBe(true);
+      fireEvent.click(action);
+    }
+    fireEvent.click(screen.getByRole("button", { name: /주인공/u }));
+    expect(onSelect).toHaveBeenCalledWith(hero.elementId);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
   it("keeps a wardrobe preview-only character visible but blocks placement promises and commits", () => {
     const characters = createCharacters();
     const hero = characters[0]!;

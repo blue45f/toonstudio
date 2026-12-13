@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -295,6 +295,14 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(light.position.x).toBeCloseTo(0.25, 2);
     expect(applyFrontLightLockToScene(scene, camera.position, false)).toBe(1);
     expect(light.position.x).toBeCloseTo(3, 2);
+    light.position.set(-3, 5, 2);
+    applyFrontLightLockToScene(scene, camera.position, true);
+    applyFrontLightLockToScene(scene, null, false);
+    expect(light.position.toArray()).toEqual([-3, 5, 2]);
+    applyFrontLightLockToScene(scene, camera.position, true);
+    light.position.set(2, 3, 4);
+    expect(applyFrontLightLockToScene(scene, null, false)).toBe(0);
+    expect(light.position.toArray()).toEqual([2, 3, 4]);
 
     const metrics = computeCharacterBodyMetrics({ overallHeight: 1.05, headBodyRatio: 1.1 });
     expect(metrics.heightCm).toBe(173);
@@ -324,7 +332,9 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
 
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
     const scene = new THREE.Scene();
-    scene.add(new THREE.DirectionalLight("#ffffff", 1));
+    const light = new THREE.DirectionalLight("#ffffff", 1);
+    light.position.set(2, 3, 4);
+    scene.add(light);
     const invalidateViewport = vi.fn();
     const host = {
       status: "ready",
@@ -380,7 +390,9 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(cameraStyleSelect.className).toContain("md:max-w-[12.5rem]");
     fireEvent.click(screen.getByTestId("shaper-front-light-toggle"));
     expect(screen.getByTestId("shaper-front-light-toggle").getAttribute("aria-pressed")).toBe("true");
+    expect(light.position.toArray()).not.toEqual([2, 3, 4]);
     cleanup();
+    expect(light.position.toArray()).toEqual([2, 3, 4]);
 
     const { rerender } = render(
       <CharacterShaperSessionSettingsProvider gazeAvailable>
@@ -505,7 +517,7 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     hairTex.dispose();
   });
 
-  it("작은 브리지와 다중 재질 외곽선은 측정된 주 모발색을 바꾸지 않고 기존 색 평균을 유지한다", () => {
+  it("작은 장식이 섞여도 처음 고른 헤어에 주 모발색과 그 끝 색을 함께 적용한다", () => {
     const scene = new THREE.Group();
     const blue = new THREE.MeshBasicMaterial({ name: "Hair_01", color: "#16243e" });
     const accent = new THREE.MeshBasicMaterial({ name: "Hair_02", color: "#cc5028" });
@@ -515,12 +527,17 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     mesh.geometry.addGroup(0, 6, 0);
     mesh.geometry.addGroup(6, 30, 1);
     scene.add(mesh);
-    expect(sampleOriginalVrmHairColors({ scene })).toMatchObject({ dominantMaterial: { baseColor: "#16243e", rimColor: "#000000" }, baseColor: "#713a33" });
+    const colors = sampleOriginalVrmHairColors({ scene });
+    const expected = { baseColor: "#16243e", tipColor: deriveHarmoniousHairTipColor("#16243e") };
+    expect(colors).toMatchObject({ dominantMaterial: { baseColor: "#16243e", rimColor: "#000000" }, ...expected });
+    expect(resolveHairCommitPatch({ style: "short" }, { style: "none" }, colors)).toMatchObject(expected);
     Object.assign(blue, { parametricRimColorFactor: new THREE.Color("#423458") });
     expect(sampleOriginalVrmHairColors({ scene })?.dominantMaterial?.rimColor).toBe("#423458");
     mesh.geometry.clearGroups();
     mesh.geometry.addGroup(120, 30, 0);
-    expect(sampleOriginalVrmHairColors({ scene })?.dominantMaterial).toBeUndefined();
+    const unmeasured = sampleOriginalVrmHairColors({ scene });
+    expect(unmeasured?.dominantMaterial).toBeUndefined();
+    expect(unmeasured?.baseColor).toBe("#713a33");
     mesh.geometry.dispose();
     blue.dispose();
     accent.dispose();
@@ -588,18 +605,28 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
         );
       }
 
-      render(
+      const dialog = (activePoseId: string, previewEntryId: string | null = null) => (
         <CharacterShaperSessionSettingsProvider gazeAvailable>
           <GazeObserver />
-          <StudioCharacterShaperDialog h={host} binding={customBinding} />
-        </CharacterShaperSessionSettingsProvider>,
+          <StudioCharacterShaperDialog h={{ ...host, activePoseId }} binding={{ ...customBinding, previewEntryId }} />
+        </CharacterShaperSessionSettingsProvider>
       );
+      const view = render(dialog("manual-pose"));
+      // 수동 자세에서 hover한 호스트의 임시 포즈 ID가 시선을 덮지 않는다.
+      view.rerender(dialog("xp_wave_greeting", wavePose.id));
+      expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:0:0");
+      view.rerender(dialog("manual-pose"));
+      expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:0:0");
 
       // 1) 정밀 조절 플로팅 버튼: 열림/닫힘 모두 right-16으로 우측 줌 레일(right-2)과 분리 + min-h-11 유지
       const inspectorToggle = screen.getByRole("button", { name: "정밀 조절" });
       expect(inspectorToggle.className).toContain("right-16");
       expect(inspectorToggle.className).toContain("min-h-11");
       expect(inspectorToggle.className).not.toContain("right-2");
+      expect(inspectorToggle.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.click(inspectorToggle);
+      expect(inspectorToggle.getAttribute("aria-expanded")).toBe("true");
+      expect(screen.getByRole("tab", { name: "정밀 조절" }).getAttribute("aria-selected")).toBe("true");
       fireEvent.click(inspectorToggle);
       expect(inspectorToggle.getAttribute("aria-expanded")).toBe("false");
       expect(inspectorToggle.className).toContain("right-16");
@@ -617,6 +644,22 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
 
       const waveBtn = document.querySelector<HTMLButtonElement>('[data-character-performance-entry="pose:xp_wave_greeting"]')!;
       expect(waveBtn).toBeTruthy();
+      fireEvent.click(waveBtn);
+      expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:4:2");
+      fireEvent.click(waveBtn, { altKey: true });
+      expect(customBinding.commit).toHaveBeenLastCalledWith(wavePose, expect.objectContaining({ mirrorPose: true }));
+      expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:-4:2");
+      for (const notice of screen.getAllByTestId("character-shaper-change-feedback")) {
+        expect(notice.textContent).toContain("좌우 반전");
+        expect(notice.className).toContain("text-accent");
+      }
+      const gaze = vi.mocked(customBinding.commit).mock.lastCall?.[1]?.gazeEdit;
+      if (!gaze) throw new Error("포즈의 시선 이력 누락");
+      act(() => gaze.undo());
+      view.rerender(dialog("xp_phone_look"));
+      expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:4:2");
+      act(() => gaze.apply());
+      expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:-4:2");
       fireEvent.click(waveBtn);
       expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:4:2");
     } finally {

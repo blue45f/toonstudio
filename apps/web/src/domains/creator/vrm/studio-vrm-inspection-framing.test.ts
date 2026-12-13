@@ -67,6 +67,17 @@ describe("close-up inspection framing", () => {
     expect(crop?.max[2]).toBeGreaterThan(0.08);
   });
 
+  it("주먹을 쥐어 손끝이 안쪽에 있어도 손등 양 끝을 담고 잘못 연결된 관절은 제외한다", () => {
+    const crop = resolveStudioVrmInspectionBounds("inspectRightHand", body, {
+      ...points, rightIndexProximal: [-0.73, 1.2, 0.035], rightLittleProximal: [-0.72, 1.2, -0.03],
+      rightRingProximal: [0.72, 1.2, 0], rightMiddleProximal: [NaN, 0, 0],
+      rightIndexDistal: [-0.69, 1.17, 0.01], rightMiddleDistal: [-0.68, 1.17, 0], rightRingDistal: [-0.68, 1.17, -0.01],
+    });
+    expect(crop?.max[2]).toBeGreaterThan(0.07);
+    expect(crop?.min[2]).toBeLessThan(-0.07);
+    expect(crop?.max[0]).toBeLessThan(-0.6);
+  });
+
   it("does not invent missing, stale or nonfinite landmarks", () => {
     for (const { id } of crops) expect(resolveStudioVrmInspectionBounds(id, body, {})).toBeNull();
     expect(resolveStudioVrmInspectionBounds("inspectLeftHand", body, { leftHand: [99, 0, 0] })).toBeNull();

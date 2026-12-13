@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { importedRigSkinVertex } from "../imported-rig/studio-mannequin-imported-rig-test-fixture";
 import { withStudioMannequinCaptureAppearance } from "../imported-rig/studio-mannequin-scene-image-capture";
 import { readStudioMannequinHandBounds } from "./studio-mannequin-hand-bounds";
-import { combineStudioMannequinHandPixels, createStudioMannequinReferenceBundleCapture, studioMannequinHandCamera } from "./studio-mannequin-reference-bundle";
+import { combineStudioMannequinHandPixels, createStudioMannequinCaptureViewport, createStudioMannequinReferenceBundleCapture, studioMannequinHandCamera } from "./studio-mannequin-reference-bundle";
 import { importedPerspectiveFixture, proceduralPerspectiveFixture } from "./studio-mannequin-perspective-test-fixture";
 
 const cleanups: (() => void)[] = [];
@@ -88,6 +88,39 @@ describe("실제 손 geometry의 확대 참조", () => {
     expect(f.encode).toHaveBeenCalledWith(expect.any(Uint8ClampedArray), { width: 1024, height: 512 }, expect.objectContaining({ signal: expect.any(AbortSignal) }));
     pending.resolve(captured);
     expect(await task).toEqual({ primary: captured, hands: { pngDataUrl: PNG, width: 1024, height: 512 } });
+  });
+
+  it("손 캡처 중 안내 영역이 바뀌면 인코딩 후 최종 화면 크기만 적용한다", async () => {
+    const f = bundleFixture();
+    const resize = vi.fn();
+    const viewport = createStudioMannequinCaptureViewport(f.capture, resize);
+    const first = deferred<string>();
+    const second = deferred<string>();
+    f.encode.mockImplementationOnce(() => first.promise).mockImplementationOnce(() => second.promise);
+    const a = viewport.captureReferenceBundle(1, "composition");
+    const b = viewport.captureReferenceBundle(1, "composition");
+    viewport.resize(357, 302);
+    first.resolve(PNG);
+    await a;
+    viewport.resize(357, 299);
+    expect(resize).not.toHaveBeenCalled();
+    second.resolve(PNG);
+    await b;
+    expect(resize.mock.calls).toEqual([[357, 299]]);
+    viewport.resize(812, 350);
+    expect(resize).toHaveBeenLastCalledWith(812, 350);
+  });
+
+  it("참조 인코딩을 취소해도 다음 화면 크기를 반영한다", async () => {
+    const f = bundleFixture();
+    const resize = vi.fn();
+    const viewport = createStudioMannequinCaptureViewport(f.capture, resize);
+    const controller = new AbortController();
+    const task = viewport.captureReferenceBundle(1, "composition", { signal: controller.signal });
+    viewport.resize(357, 299);
+    controller.abort();
+    await expect(task).rejects.toMatchObject({ name: "AbortError" });
+    expect(resize.mock.calls).toEqual([[357, 299]]);
   });
 
   for (const change of ["pose", "abort", "dispose"] as const) {

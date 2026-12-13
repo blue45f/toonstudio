@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CharacterAuthoringAuthority } from "../application/character-authoring-authority";
 import { createCharacterDocumentV2 } from "../document/character-document-v2";
-import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-v3";
+import { migrateCharacterDocumentV2ToV3, parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../document/character-document-v3";
 import { captureCharacterPoseRuntimeV3 } from "./character-pose-runtime-adapter";
 import { useCharacterPoseRuntime } from "./use-character-pose-runtime";
 
@@ -69,6 +69,31 @@ function fixture() {
 }
 
 describe("Pose V3 화면 적용 영수증", () => {
+  it("같은 관절값이라도 캡처에 넘길 프리셋 이름과 실행 취소 상태를 함께 갱신한다", () => {
+    const f = fixture();
+    f.h.setActivePoseId = vi.fn();
+    const panel = renderHook(f.useRuntime);
+    f.echo();
+    panel.rerender();
+    expect(f.h.setActivePoseId).toHaveBeenLastCalledWith("manual-pose");
+    for (const poseId of ["ni_weight_right", "xp_wave_greeting"]) {
+      act(() => f.replace({ ...f.document.pose, poseId, source: "preset" }));
+      f.echo();
+      panel.rerender();
+      expect(f.h.setActivePoseId).toHaveBeenLastCalledWith(poseId);
+      expect(panel.result.current.ready).toBe(true);
+    }
+    act(() => { f.authority.undo(); });
+    f.echo();
+    panel.rerender();
+    expect(f.h.setActivePoseId).toHaveBeenLastCalledWith("ni_weight_right");
+    act(() => { f.authority.redo(); });
+    f.echo();
+    panel.rerender();
+    expect(f.h.setActivePoseId).toHaveBeenLastCalledWith("xp_wave_greeting");
+  });
+
+
   it.each([
     { playback: "", settles: 1 },
     { playback: "physicsPreview", settles: 0 },
@@ -116,6 +141,55 @@ describe("Pose V3 화면 적용 영수증", () => {
     expect(hook.result.current.ready).toBe(true);
     expect(f.nodes.get("leftUpperArm")?.quaternion.angleTo(new Quaternion())).toBeLessThan(1e-7);
     expect(f.authority.getSnapshot().historyLength).toBe(0);
+  });
+
+  it.each(["선택 부위 보정", "손 위치 수정"])("%s 후 원고의 손가락만 미리보기·적용·실행 취소·다시 실행·저장에 유지한다", (mode) => {
+    const f = fixture();
+    const index = new Bone();
+    const middle = new Bone();
+    f.nodes.set("leftIndexProximal", index);
+    f.nodes.set("leftMiddleProximal", middle);
+    f.nodes.set("rightThumbDistal", new Bone());
+    const fingers = { leftIndexProximal: [0, 0, -0.6, 0.8], rightThumbDistal: [0, 0, 0.8, 0.6] } as const;
+    const fixedControllers = [{ id: "lock:index", bone: "leftIndexProximal", lockPosition: false, lockRotation: true }];
+    f.replace({ ...f.document.pose, bones: { ...f.document.pose.bones, ...fingers }, fixedControllers });
+    const original = f.authority.getSnapshot().document;
+    const hook = renderHook(() => f.useRuntime());
+    f.echo(); hook.rerender();
+    const preview = () => {
+      // 아이들 동작으로 바뀐 검지와 원고에 없는 중지의 회전은 편집값이 아니다.
+      index.rotation.z = -0.1;
+      middle.rotation.z = -0.2;
+      act(() => {
+        const accepted = mode === "선택 부위 보정"
+          ? hook.result.current.previewStabilization()
+          : hook.result.current.previewTarget("leftHand", [-0.1, 0.1, 0]);
+        expect(accepted).toBe(true);
+      });
+      f.echo(); hook.rerender();
+      const pose = f.authority.getSnapshot().previewDocument?.pose;
+      expect(pose?.bones).toMatchObject(fingers);
+      expect(pose?.bones).not.toHaveProperty("leftMiddleProximal");
+      expect(pose?.fixedControllers).toEqual(fixedControllers);
+      expect(index.quaternion.toArray()).toEqual(fingers.leftIndexProximal);
+    };
+    preview();
+    act(() => { hook.result.current.cancel(); });
+    expect(f.authority.getSnapshot().document).toBe(original);
+    f.echo(); hook.rerender();
+    preview();
+    act(() => { hook.result.current.apply(); });
+    const applied = f.authority.getSnapshot().document.pose;
+    expect(applied.solveReceipt).not.toBeNull();
+    expect(applied.bones).toMatchObject(fingers);
+    act(() => { f.authority.undo(); });
+    expect(f.authority.getSnapshot().document.pose).toEqual(original.pose);
+    act(() => { f.authority.redo(); });
+    const redone = f.authority.getSnapshot().document;
+    expect(redone.pose).toEqual(applied);
+    const restored = parseCharacterDocumentV3(JSON.parse(serializeCharacterDocumentV3(redone)));
+    expect(restored.pose.bones).toMatchObject(fingers);
+    expect(restored.pose.bones).not.toHaveProperty("leftMiddleProximal");
   });
 
   it("empty pose는 rest를 본과 호스트에 복원하고 잔류 body override를 제거하며 손가락은 보존한다", () => {

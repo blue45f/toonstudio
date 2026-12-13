@@ -1,0 +1,357 @@
+// @vitest-environment jsdom
+import { BoxGeometry, Mesh } from "three";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createStudioShared3dSceneSession, type StudioShared3dCharacterTransformCommitHandler } from "../studio-shared-3d-scene-bridge";
+import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
+import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults } from "./studio-bg3d-scene-document";
+import type { StageFormation } from "./studio-stage-formation";
+import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
+import { useStageDialoguePair } from "./useStageDialoguePair";
+import { SceneAssistantArrangeStep } from "./StudioBg3dSceneAssistantArrangeStep";
+import type { StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
+
+afterEach(cleanup);
+
+function arrangeHost(overrides: Partial<StudioBg3dSceneAssistantHost>): StudioBg3dSceneAssistantHost {
+  return {
+    open: true,
+    addSceneTemplate: vi.fn(),
+    addCustomModelToScene: vi.fn(),
+    addPrimitive: vi.fn(),
+    applyCameraPreset: vi.fn(),
+    zoomCameraBy: vi.fn(),
+    setTransformMode: vi.fn(),
+    setLineArtPreview: vi.fn(),
+    updateLtToneSettings: vi.fn(),
+    groundSelectedEntity: vi.fn(),
+    focusSelectedEntity: vi.fn(),
+    duplicateSelected: vi.fn(),
+    deleteSelected: vi.fn(),
+    handleSaveToLibrary: vi.fn(),
+    handleInsert: vi.fn(),
+    setActivePanelTab: vi.fn(),
+    setModelsPanelActivated: vi.fn(),
+    setViewEditorSection: vi.fn(),
+    setLtEditorSection: vi.fn(),
+    updateCustomModelTransform: vi.fn(),
+    commitStageFormation: vi.fn(() => true),
+    updateCustomModelPose: vi.fn(),
+    selectedModelJoints: [{ key: "arm", name: "mixamorig:LeftArm" }],
+    ...overrides,
+  };
+}
+
+function arrangeStep(h: StudioBg3dSceneAssistantHost) {
+  return (
+    <SceneAssistantArrangeStep
+      h={h}
+      selectedCount={1}
+      objectCount={h.customModels?.length ?? 0}
+      placementActive={false}
+      busy={false}
+      onReturnToChoose={vi.fn()}
+    />
+  );
+}
+
+describe("장면 도우미에서 캐릭터 배치", () => {
+  it("원고 인물을 물체 목록에서 고르고 연결 상태를 확인한 뒤 한 축만 움직인다", () => {
+    const { characters } = createStudioShared3dSceneSession([
+      { elementId: "lead", label: "루미", scene: createStudioVrmSceneDocument() },
+    ]);
+    const lead = characters[0];
+    const choose = vi.fn(), clear = vi.fn();
+    const commit = vi.fn<StudioShared3dCharacterTransformCommitHandler>(() => ({
+      ok: false, code: "stale-source", message: "원고를 다시 열어 주세요.",
+    }));
+    const h = arrangeHost({
+      customModels: [{ id: "linked:lead", name: "정류장" }], selectSceneEntity: vi.fn(), setSelectedIds: clear,
+      sharedCharacters: characters, sharedCharacterCaptureElementIds: [lead.elementId],
+      sharedCharacterStatuses: { [lead.runtimeKey]: "ready" }, setSelectedSharedCharacterElementId: choose,
+      commitSharedCharacterTransform: commit, selectedIds: new Set(["linked:lead"]),
+    });
+    const { rerender } = render(arrangeStep(h));
+    const picker = screen.getByRole("combobox", { name: "장면에서 편집할 물체" });
+    fireEvent.click(screen.getByRole("button", { name: "다음 물체 선택" }));
+    expect(clear).toHaveBeenCalledWith(new Set());
+    expect(choose).toHaveBeenCalledWith("lead");
+    expect(commit).not.toHaveBeenCalled();
+    const selected = { ...h, selectedIds: new Set<string>(), effectiveSelectedSharedCharacter: lead, effectiveSelectedSharedCharacterElementId: "lead" };
+    const view = (host: StudioBg3dSceneAssistantHost) => <SceneAssistantArrangeStep h={host} selectedCount={0}
+      objectCount={2} placementActive={false} busy={false} onReturnToChoose={vi.fn()} />;
+    rerender(view(selected));
+    expect(picker).toHaveProperty("value", ":linked:lead");
+    expect(readAssistantHostSnapshot(h)).not.toBe(readAssistantHostSnapshot(selected));
+    fireEvent.click(screen.getByRole("button", { name: "가로 +10 cm" }));
+    expect(commit).toHaveBeenCalledWith({
+      elementId: "lead", expectedRuntimeKey: lead.runtimeKey, expectedPlacementHash: lead.placementHash,
+      transform: { position: [0.1, 0, 0], rotationY: 0 },
+    });
+    expect(screen.getByRole("status").textContent).toContain("다시 열어");
+    fireEvent.click(screen.getByRole("button", { name: "회전 -15°" }));
+    expect(commit.mock.calls[1][0].transform.rotationY).toBeCloseTo(-Math.PI / 12);
+    for (const blocked of [{ sharedCharacterCaptureElementIds: [] }, { sharedCharacterStatuses: {} },
+      { effectiveSelectedSharedCharacter: { ...lead, locked: true } }, { physicsInteractionLocked: true }]) {
+      rerender(view({ ...selected, ...blocked }));
+      const move = screen.getByRole("button", { name: "깊이 -10 cm" });
+      expect(move).toHaveProperty("disabled", true);
+      fireEvent.click(move);
+    }
+    expect(commit).toHaveBeenCalledTimes(2);
+  });
+
+  const desk = { id: "desk", modelId: "stage-prop-desk-set" };
+  const actor = { id: "actor", modelId: "ts-vrm-hero-v1-romance-female" };
+
+  it("겹쳐서 보이지 않는 모델도 이름과 앞뒤 버튼으로 고르며 선택만 바꾼다", () => {
+    const choose = vi.fn();
+    const h = arrangeHost({
+      selectSceneEntity: choose, selectedIds: new Set([desk.id]), selectedCustomModel: desk,
+      customModels: [{ ...desk, name: "식탁" }, { id: "hidden", name: "가린 소품", visible: false }, { ...actor, name: "도진" }],
+    });
+    render(arrangeStep(h));
+    const select = screen.getByRole("combobox", { name: "장면에서 편집할 물체" });
+    expect(select).toHaveProperty("value", desk.id);
+    expect(screen.queryByRole("option", { name: "가린 소품" })).toBeNull();
+    fireEvent.change(select, { target: { value: actor.id } });
+    fireEvent.click(screen.getByRole("button", { name: "다음 물체 선택" }));
+    fireEvent.click(screen.getByRole("button", { name: "이전 물체 선택" }));
+    expect(choose.mock.calls).toEqual([[actor.id, false], [actor.id, false], [actor.id, false]]);
+    expect(h.setTransformMode).not.toHaveBeenCalled();
+    expect(h.focusSelectedEntity).not.toHaveBeenCalled();
+  });
+
+  it("가구를 선택했거나 인물이 한 명이면 인물용 동작을 제안하지 않는다", () => {
+    const h = arrangeHost({ selectedCustomModel: desk, customModels: [desk, actor, { id: "empty" }] });
+    render(arrangeStep(h));
+    expect(screen.queryByRole("button", { name: /마주 보게/ })).toBeNull();
+    expect(screen.queryByText("선택 인물 빠른 포즈")).toBeNull();
+  });
+
+  it("카메라의 목표점이 아직 없을 때 잘못된 축으로 인물을 옮기지 않는다", () => {
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    const h = arrangeHost({
+      sceneBaseDocument: { ...defaults, camera: { position: [0, 1, 3] } },
+      customModels: [actor, { id: "partner", modelId: "stage-vrm-shion" }, desk],
+      commitStageFormation: commit,
+    });
+    render(arrangeStep(h));
+    fireEvent.click(screen.getByRole("button", { name: /비스듬히/ }));
+    expect(commit).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("정렬하지 못했어요");
+  });
+
+  it("두 사람의 방향과 거리를 한 번에 조절하며 각 버튼은 단일 배치 명령을 실행한다", () => {
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    const h = arrangeHost({
+      customModels: [actor, { id: "partner", modelId: "stage-vrm-shion" }, desk],
+      commitStageFormation: commit,
+    });
+    render(arrangeStep(h));
+    fireEvent.click(screen.getByRole("button", { name: /비스듬히/ }));
+    fireEvent.click(screen.getByRole("button", { name: /나란히/ }));
+    expect(commit).toHaveBeenCalledTimes(2);
+    const [angled, together] = commit.mock.calls.map(([change]) => change.models.map(item => item.after));
+    expect(angled).toHaveLength(2);
+    expect(Math.abs(angled[1].position[0] - angled[0].position[0])).toBeCloseTo(1.05);
+    expect(Math.abs(angled[0].rotationY)).toBeCloseTo(52 * Math.PI / 180);
+    expect(Math.abs(together[1].position[0] - together[0].position[0])).toBeCloseTo(0.92);
+    for (const { rotationY } of together) expect(rotationY).toBeCloseTo(0);
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+  });
+
+  it("두 인물만 마주 보게 하고 선택한 인물에만 빠른 포즈를 적용한다", () => {
+    const update = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    const h = arrangeHost({
+      selectedCustomModel: actor,
+      customModels: [actor, { id: "partner", modelId: "stage-vrm-shion" }, desk],
+      commitStageFormation: update,
+    });
+    render(arrangeStep(h));
+    fireEvent.click(screen.getByRole("button", { name: /마주 보게/ }));
+    expect(update).toHaveBeenCalledOnce();
+    expect(new Set(update.mock.calls[0][0].models.map(({ id }) => id))).toEqual(new Set(["actor", "partner"]));
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "차렷·자연 서기" }));
+    expect(h.updateCustomModelPose).toHaveBeenCalledWith("actor", expect.any(Function));
+  });
+});
+
+function DialogueTools({ h, frame = false }: { h: StudioBg3dSceneAssistantHost; frame?: boolean }) {
+  const dialoguePair = useStageDialoguePair(h);
+  return frame
+    ? <StudioStageDialogueShots h={h} dialoguePair={dialoguePair} onApplied={vi.fn()} busy={false} />
+    : <SceneAssistantArrangeStep h={h} dialoguePair={dialoguePair} selectedCount={h.selectedIds?.size ?? 0}
+      objectCount={h.customModels?.length ?? 0} placementActive={false} busy={false} onReturnToChoose={vi.fn()} />;
+}
+
+describe("배치와 구도에서 공유하는 대화 인물", () => {
+  const a = { id: "one", name: "채원", modelId: "stage-vrm-lumi", position: [-1, 0, 1] as const };
+  const b = { id: "two", name: "시온", modelId: "stage-vrm-shion", position: [0, 0, 1] as const };
+  const c = { id: "three", name: "도윤", modelId: "ts-vrm-hero-v1-romance-male", position: [1, 0, 1] as const };
+  const align = () => screen.getByRole("button", { name: /마주 보게 정렬/ });
+  const turn = () => screen.getByRole("button", { name: "제자리에서 마주 보기" });
+  const dialogueActor = (name: string) => screen.getByRole("combobox", { name });
+  const first = () => dialogueActor("첫 번째 대화 인물");
+  const second = () => dialogueActor("두 번째 대화 인물");
+  const choose = (control: HTMLElement, name: string) => {
+    const choice = within(control).getByRole("option", { name });
+    fireEvent.change(control, { target: { value: choice.getAttribute("value") } });
+  };
+
+  it("카메라와 무관하게 고른 두 사람의 최신 좌표를 유지하고 교체된 상대에게 명령을 넘기지 않는다", () => {
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    const live = [{ ...a, position: [1, 0.4, 3] as const }, b, { ...c, position: [1, 0.6, -2] as const }];
+    const h = arrangeHost({
+      customModels: [a, b, c], getCustomModels: () => live, commitStageFormation: commit,
+      selectedIds: new Set([b.id]), selectedCustomModel: b,
+      sceneBaseDocument: { ...defaults, camera: { position: [0, 1, 3] } },
+    });
+    render(<DialogueTools h={h} />);
+    choose(first(), "도윤");
+    fireEvent.click(turn());
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commit.mock.calls[0][0].models.map(item => item.after)).toEqual([
+      { position: [1, 0.4, 3], rotationY: Math.PI },
+      { position: [1, 0.6, -2], rotationY: 0 },
+    ]);
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+    live.pop();
+    fireEvent.click(turn());
+    expect(commit).toHaveBeenCalledOnce();
+    expect(screen.getByRole("alert").textContent).toContain("정렬하지 못했어요");
+  });
+
+  it("수평 위치가 겹치거나 부모 좌표를 쓰면 제자리 회전만 막고 이유를 표시한다", () => {
+    const h = arrangeHost({ customModels: [a, { ...b, position: [-1, 0.7, 1] }] });
+    const { rerender } = render(<DialogueTools h={h} />);
+    expect(turn()).toHaveProperty("disabled", true);
+    expect(align()).toHaveProperty("disabled", false);
+    expect(screen.getByText(/발 위치가 겹쳐요/)).toBeTruthy();
+    rerender(<DialogueTools h={{ ...h, customModels: [a, { ...b, parentId: "platform" }] }} />);
+    expect(turn()).toHaveProperty("disabled", true);
+    expect(screen.getByText(/상위 물체가 있는 인물/)).toBeTruthy();
+    expect(h.commitStageFormation).not.toHaveBeenCalled();
+  });
+
+  it("좌표가 없거나 회전·배율이 잘못되면 그대로 두고 해당 인물의 상태를 확인하도록 안내한다", () => {
+    const h = arrangeHost({ customModels: [a, b] });
+    const { rerender } = render(<DialogueTools h={h} />);
+    for (const invalid of [{ id: b.id, modelId: b.modelId }, { ...b, rotation: [0, Infinity, 0] },
+      { ...b, scale: [1, 0, 1] }, { ...b, position: [10_001, 0, 0] }] as const) {
+      rerender(<DialogueTools h={{ ...h, customModels: [a, invalid] }} />);
+      expect(turn()).toHaveProperty("disabled", true);
+      expect(screen.getByText(/두 인물의 위치와 크기를 확인/)).toBeTruthy();
+    }
+    expect(h.commitStageFormation).not.toHaveBeenCalled();
+  });
+
+  it("두 명일 때는 별도 선택기를 두지 않고 배치할 두 인물 이름을 알린다", () => {
+    const h = arrangeHost({ customModels: [a, b, { ...c, visible: false }] });
+    render(<DialogueTools h={h} />);
+    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    expect(screen.getByRole("region", { name: "대화 배치" }).textContent).toContain("채원 · 시온");
+    expect(align()).toHaveProperty("disabled", false);
+  });
+
+  it("선택한 원고 인물을 빼고 다른 두 사람을 옮기지 않으며, 충돌을 알려 준다", () => {
+    const { characters } = createStudioShared3dSceneSession([
+      { elementId: a.id, label: "서연", scene: createStudioVrmSceneDocument() },
+    ]);
+    const lead = characters[0];
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => false);
+    const h = arrangeHost({
+      customModels: [a, b], sharedCharacters: characters, sharedCharacterCaptureElementIds: [a.id],
+      sharedCharacterStatuses: { [lead.runtimeKey]: "ready" }, commitStageFormation: commit,
+      effectiveSelectedSharedCharacterElementId: lead.elementId,
+    });
+    const { rerender } = render(<DialogueTools h={h} />);
+    expect(within(first()).getByRole("option", { selected: true }).textContent).toBe("서연 · 원고");
+    expect(within(second()).getByRole("option", { name: "서연 · 원고" })).toHaveProperty("disabled", true);
+    choose(second(), "시온");
+    fireEvent.click(align());
+    expect(screen.getByRole("alert").textContent).toContain("정렬하지 못했어요");
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commit.mock.calls[0][0]).toMatchObject({
+      linked: [{ elementId: lead.elementId, runtimeKey: lead.runtimeKey, before: lead.stageTransform }],
+      models: [{ id: b.id }],
+    });
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+    for (const blocked of [{ sharedCharacters: [{ ...lead, locked: true }] },
+      { sharedCharacterCaptureElementIds: [] }, { sharedCharacterStatuses: {} }]) {
+      rerender(<DialogueTools h={{ ...h, ...blocked }} />);
+      expect(align()).toHaveProperty("disabled", true);
+    }
+  });
+
+  it("고른 두 사람만 1.3m 간격으로 정렬하고 다른 사람을 피해 배치한 뒤 구도에서도 유지한다", () => {
+    const update = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    const objects = new Map([a, c].map(model => {
+      const mesh = new Mesh(new BoxGeometry(0.5, 2, 0.5));
+      mesh.position.set(model.position[0], 1, 1);
+      return [model.id, mesh] as const;
+    }));
+    const h = arrangeHost({
+      customModels: [a, b, c], selectedIds: new Set([b.id]), selectedCustomModel: b,
+      commitStageFormation: update, updateCameraLens: vi.fn(), primitiveObjectsRef: { current: objects },
+    });
+    const { rerender } = render(<DialogueTools h={h} />);
+    expect(within(first()).getByRole("option", { selected: true }).textContent).toBe("시온");
+    choose(first(), "도윤");
+    fireEvent.click(align());
+    expect(update).toHaveBeenCalledOnce();
+    const placements = update.mock.calls[0][0].models;
+    expect(new Set(placements.map(({ id }) => id))).toEqual(new Set([a.id, c.id]));
+    const coordinates = placements.map(({ after }) => after.position[0]).sort((left, right) => left - right);
+    expect(coordinates[1] - coordinates[0]).toBeCloseTo(1.3, 3);
+    expect(Math.sign(coordinates[0])).toBe(Math.sign(coordinates[1]));
+    expect(h.selectedIds).toEqual(new Set([b.id]));
+    rerender(<DialogueTools frame h={{ ...h, customModels: [c, a, b] }} />);
+    expect(within(first()).getByRole("option", { selected: true }).textContent).toBe("도윤");
+    expect(screen.getByRole("button", { name: "채원 가슴 위로 담기" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "시온 가슴 위로 담기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "두 사람 함께 담기" }));
+    expect(h.updateCameraLens).toHaveBeenCalledOnce();
+  });
+
+  it("대화 인물이 준비 중이거나 잠기면 배치를 멈추고 사라진 자리는 직접 다시 고른다", () => {
+    const h = arrangeHost({ customModels: [a, b, c], updateCameraLens: vi.fn() });
+    const { rerender } = render(<DialogueTools h={h} />);
+    choose(second(), "시온");
+    for (const blocked of [{ customModels: [a, { ...b, locked: true }, c] },
+      { readyCloneIds: new Set([a.id, c.id]) }, { failedCloneIds: new Set([b.id]) }]) {
+      const next = { ...h, ...blocked };
+      expect(readAssistantHostSnapshot(h)).not.toBe(readAssistantHostSnapshot(next));
+      rerender(<DialogueTools h={next} />);
+      expect(align()).toHaveProperty("disabled", true);
+      expect(turn()).toHaveProperty("disabled", true);
+    }
+    for (const models of [[a, c], [a, { ...b, visible: false }, c], [a, { ...b, modelId: a.modelId }, c]]) {
+      const next = { ...h, customModels: models };
+      rerender(<DialogueTools h={next} />);
+      expect(screen.getByRole("status").textContent).toContain("인물이 바뀌었어요");
+      expect(align()).toHaveProperty("disabled", true);
+      rerender(<DialogueTools frame h={next} />);
+      expect(screen.queryByRole("button", { name: "두 사람 함께 담기" })).toBeNull();
+      expect(second()).toHaveProperty("value", "");
+    }
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+    choose(second(), "도윤");
+    expect(screen.getByRole("button", { name: "두 사람 함께 담기" })).toHaveProperty("disabled", false);
+  });
+
+  it("두 배역이 사라져도 다른 배우를 자동으로 담지 않고 장면 선택으로 돌아갈 수 있다", () => {
+    const h = arrangeHost({ customModels: [a, b, c], updateCameraLens: vi.fn() });
+    const { rerender } = render(<DialogueTools frame h={h} />);
+    choose(second(), "시온");
+    rerender(<DialogueTools frame h={{ ...h, customModels: [c] }} />);
+    expect(first()).toHaveProperty("value", "");
+    expect(second()).toHaveProperty("value", "");
+    expect(screen.queryByTestId("stage-portrait-shots")).toBeNull();
+    choose(second(), "장면 선택 따르기");
+    expect(screen.getByTestId("stage-portrait-shots")).toBeDefined();
+  });
+});

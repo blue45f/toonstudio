@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStudioBg3dModelImportActions, type StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
+import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES } from "./studio-bg3d-glb-validation";
+import { confirmSessionModelStorage, hasTemporaryStudioModels, rememberSessionModelSource } from "./studio-bg3d-session-model-storage";
 import { StudioBg3dPersonalMaterialSourceInUseError } from "./studio-bg3d-model-delete-receipt";
 
 const runtime = vi.hoisted(() => ({
@@ -70,6 +72,39 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("3D model deletion feedback and convergence", () => {
+  it("실행 취소·다시 실행 또는 현재 장면이 임시 ID를 쓰는 동안에는 영구 원본 삭제를 차단한다", async () => {
+    const h = harness(), record = createStudioBg3dCacheTestRecord("temporary");
+    const attachment = {
+      id: "attachment-a", name: record.name, source: "local-library" as const, rights: record.rights,
+      hash: record.contentHash, byteSize: record.byteSize, mime: record.mime,
+    };
+    const connections = h.context.attachmentByStorageModelIdRef.current;
+    connections.set(record.id, attachment);
+    rememberSessionModelSource(attachment, record, { profile: "desktop", budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES });
+    expect(await confirmSessionModelStorage(attachment, { ...record, id: "model-a" })).toBe(true);
+    const models = [{ modelId: record.id }];
+    const historyRef = { current: [{ customModels: models }] };
+    Object.assign(h.context, { historyRef });
+    const actions = h.actions();
+    h.context.physicsRuntimeSourceRef.current = { customModels: [] };
+    await actions.handleDeleteModelFromLibrary("model-a");
+    historyRef.current = [];
+    h.context.physicsRuntimeSourceRef.current = { customModels: models };
+    await actions.handleDeleteModelFromLibrary("model-a");
+    expect(runtime.preflight).not.toHaveBeenCalled();
+    expect(runtime.deleteModel).not.toHaveBeenCalled();
+    expect(h.context.commitSceneEntityRemoval).not.toHaveBeenCalled();
+    expect(h.context.setError).toHaveBeenLastCalledWith(expect.stringContaining("실행 취소 이력"));
+    expect(h.rows()).toHaveLength(2);
+    expect(hasTemporaryStudioModels(models, connections)).toBe(false);
+
+    h.context.physicsRuntimeSourceRef.current = { customModels: [] };
+    await actions.handleDeleteModelFromLibrary("model-a");
+    expect(runtime.deleteModel).toHaveBeenCalledOnce();
+    expect(h.rows()).toEqual([{ id: "model-b" }]);
+    expect(hasTemporaryStudioModels(models, connections)).toBe(true);
+  });
+
   it("돌리 미리보기 잠금은 가져오기·삭제를 시작하지 않고 비동기 썸네일 정리 후에도 다시 확인한다", async () => {
     const h = harness(), actions = h.actions(); h.context.isSceneEditBlocked.mockReturnValue(true);
     await actions.handleDeleteModelFromLibrary("model-a");

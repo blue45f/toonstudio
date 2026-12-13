@@ -73,7 +73,7 @@ export function StudioBg3dSharedCharacterGizmoBridge({
     world.rotation,
   ]);
 
-  if (disabled || previewOnly) return null;
+  if (disabled || character.locked || previewOnly) return null;
 
   const commitFromProxy = () => {
     if (!proxyObject) return;

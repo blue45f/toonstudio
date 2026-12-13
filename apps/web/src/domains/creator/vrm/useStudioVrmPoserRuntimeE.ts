@@ -32,12 +32,8 @@ import {
   stripFingerBones,
   buildVrmPoseDataUrlMetadata,
 } from "./studio-vrm-poser-utils";
-import { isStudioVrmPropSelectable } from "./studio-vrm-prop-quality-policy";
-import {
-  createPropInstance,
-  serializeVrmProps,
-  type PropInstance,
-} from "./studio-vrm-props";
+import { createStudioVrmPropActions } from "./studio-vrm-prop-actions";
+import { serializeVrmProps } from "./studio-vrm-props";
 import {
   captureStudioVrmRgba,
   encodeStudioVrmCapturePngDataUrl,
@@ -129,8 +125,6 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     activeProps,
     propAttachments,
     vrmPropItems,
-    setVrmPropItems,
-    setSelectedVrmPropUid,
     costumeState,
     setCostumeState,
     costumeMeshes,
@@ -331,13 +325,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
   }
 
   /* ── 본 부착 소품 핸들러 ────────────────────────────────────────── */
-  function addVrmProp(propId: string) {
-    if (!isStudioVrmPropSelectable(propId)) return;
-    const instance = createPropInstance(propId);
-    if (!instance) return;
-    setVrmPropItems((prev: PropInstance[]) => [...prev, instance]);
-    setSelectedVrmPropUid(instance.uid);
-  }
+  const { addVrmProp, updateVrmProp, removeVrmProp } = createStudioVrmPropActions(h);
 
   // Elements 3D rail one-shot seed: spawn prop once after open, then clear host seed state.
   useEffect(() => {
@@ -353,15 +341,6 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     addVrmProp(propId);
     onSeedObjectInsertConsumed?.();
   }, [open, seedPropId, onSeedObjectInsertConsumed]);
-
-  function updateVrmProp(uid: string, patch: Partial<PropInstance>) {
-    setVrmPropItems((prev: PropInstance[]) => prev.map((it: PropInstance) => (it.uid === uid ? { ...it, ...patch } : it)));
-  }
-
-  function removeVrmProp(uid: string) {
-    setVrmPropItems((prev: PropInstance[]) => prev.filter((it: PropInstance) => it.uid !== uid));
-    setSelectedVrmPropUid((cur: string | null) => (cur === uid ? null : cur));
-  }
 
   function createCurrentSceneDocument(
     width: number,
@@ -455,11 +434,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     }, presetSelection);
   }
 
-  function handleInsert() {
-    handleInsertFrame();
-  }
-
-  async function handleInsertFrame(frame?: LinkedCutFrame) {
+  async function handleInsertFrame(frame?: LinkedCutFrame, afterInsert?: (src: string) => void) {
     if (broadcastPreviewActive || isCapturing || isSharingPose || isThumbnailCapturing) return;
     if (
       proportionRigStatus === "reload-required"
@@ -681,7 +656,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     insertCaptureFrameRef.current = requestAnimationFrame(() => {
       insertCaptureFrameRef.current = null;
       void (async () => {
-        let inserted = false;
+        let inserted: string | undefined;
         let releaseCaptureHelpers: (() => void) | null = null;
         const releaseLocalCapture = () => {
           releaseCaptureHelpers?.();
@@ -789,7 +764,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
           if (accepted === false) {
             throw new Error("편집 중 문서가 바뀌어 캡처를 삽입하지 않았어요. 현재 페이지에서 다시 시도해 주세요.");
           }
-          inserted = true;
+          inserted = fullDataUrl;
         } catch (caughtError: unknown) {
           if (ownsCapture()) {
             setError(resolveStudioVrmTexturePaintArtifactErrorFromCause(caughtError)
@@ -809,7 +784,9 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
         }
 
         if (inserted && ownsCapture()) {
+          // 원고에서 수락한 캡처만 같은 페이지의 배경 편집기로 이어 간다.
           onClose();
+          afterInsert?.(inserted);
         }
       })();
     });
@@ -838,7 +815,8 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     updateVrmProp,
     removeVrmProp,
     createCurrentSceneDocument,
-    handleInsert,
+    handleInsert: () => { void handleInsertFrame(); },
     handleLinkedCutInsert: handleInsertFrame,
+    handleInsertForBackground: (onAccepted: (src: string) => void) => handleInsertFrame(undefined, onAccepted),
   });
 }

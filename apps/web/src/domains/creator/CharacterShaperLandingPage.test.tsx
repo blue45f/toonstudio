@@ -259,12 +259,25 @@ describe("CharacterShaperLandingPage", () => {
 
   it("renders role cards on the asset entry without auto-redirecting, then opens the character editor on 1-click", async () => {
     renderPage("/studio/assets/characters/new");
-    expect(screen.getByText(/3D 외형 셰이퍼/u)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^3D 캐릭터 얼굴·헤어·의상/u })).toBeTruthy();
     expect(screen.getByText(/관절 포저/u)).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "원고 캐릭터 편집기" })).toBeNull();
     fireEvent.click(screen.getByRole("link", { name: "샘플 캐릭터로 바로 시작" }));
     expect(await screen.findByRole("dialog", { name: "원고 캐릭터 편집기" })).toBeTruthy();
     expect(screen.getByTestId("location").textContent).toBe("/studio/character");
+  });
+
+  it("3D 캐릭터 역할 카드로 열 때도 작품과 페이지를 유지한다", async () => {
+    renderPage("/studio/assets/characters/new?id=work-1&page=page-4");
+    fireEvent.click(screen.getByRole("link", { name: /^3D 캐릭터 얼굴·헤어·의상/u }));
+    expect(await screen.findByRole("dialog", { name: "원고 캐릭터 편집기" })).toBeTruthy();
+    expect(screen.getByTestId("location").textContent).toBe("/studio/character?id=work-1&page=page-4");
+  });
+
+  it("관절 포저로 이동해도 원고와 페이지, 언어를 유지하고 안내용 설정은 넘기지 않는다", () => {
+    renderPage("/studio/assets/characters/new?guide=1&id=story&page=p5&language=en&section=how-to#how-to");
+    expect(screen.getByRole("link", { name: /관절 포저/u }).getAttribute("href"))
+      .toBe("/studio/poser?id=story&page=p5&language=en");
   });
 
   it("opens the same canvas when creating from the guide", async () => {

@@ -9,14 +9,13 @@
  * - 저작 문서·3D 펜선·그룸: 저작 권위의 현재 문서(V3 직렬화기, 펜선·그룸은 문서 안의 같은 값).
  * - 표면 페인팅: 기존 영속 경로(`persistStudioVrmTexturePaintRuntime`)로 PNG를 만들되, 라이브러리에 쓰지 않고
  *   이 파일로만 모은다(내보내기 ZIP과 같은 방식).
- * - 프리셋: 이 캐릭터와 관련된 개인 파츠 프리셋. 썸네일: 지금 장면을 320 px로 캡처.
+ * - 프리셋: 이 캐릭터와 관련된 개인 파츠 프리셋. 썸네일: 현재 인물의 정면 전신을 긴 변 320 px 이내로 캡처.
  *
  * 저장은 누른 순간의 상태 하나로 만든다. 문서·포지는 그때의 값을, 표면 페인팅 런타임과 캡처 장면은 그때 잡은
  * 객체(`sources`)를 쓴다. 기다리는 일이 끝날 때마다 `isCurrent`로 모델·VRM이 그대로인지 확인하고, 바뀌었으면
  * 다른 캐릭터의 페인팅·썸네일이 섞이지 않게 `target-changed`로 멈춘다.
  */
 import { createAvatarForgeState, sanitizeAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
-import { captureStudioVrmRgba, encodeStudioVrmCapturePngBlob } from "../../vrm/studio-vrm-raster-capture";
 import { persistStudioVrmTexturePaintRuntime } from "../../vrm/studio-vrm-texture-paint-persistence";
 import {
   canonicalizeVrmContentHash,
@@ -27,7 +26,7 @@ import {
   type VrmLibraryEntry,
 } from "../../vrm/vrm-library";
 import { serializeCharacterDocumentV3, type CharacterDocumentV3 } from "../document/character-document-v3";
-import { characterRuntimeThumbnailSize } from "../thumbnail/character-runtime-thumbnail-store";
+import { captureCharacterThumbnail } from "../thumbnail/character-thumbnail-capture";
 
 import { writeCharacterProjectArchive, type CharacterProjectWriteFile } from "./character-project-archive-write";
 import {
@@ -169,20 +168,8 @@ async function defaultCaptureThumbnail(
   h: StudioVrmPoserHost,
   signal?: AbortSignal,
 ): Promise<Uint8Array | null> {
-  if (!capture?.gl || !capture.scene || !capture.camera) return null;
-  if (typeof h.acquireVrmCaptureOperation !== "function" || typeof h.releaseVrmCaptureOperation !== "function"
-    || !h.acquireVrmCaptureOperation("export")) return null;
-  const size = characterRuntimeThumbnailSize({ gl: capture.gl, camera: capture.camera });
-  let rgba: Uint8ClampedArray;
-  let releaseHelpers: (() => void) | undefined;
-  try {
-    releaseHelpers = h.acquireVrmCaptureHelperLease?.({ subjectOnly: true });
-    rgba = captureStudioVrmRgba(capture.gl, capture.scene, capture.camera, size, { alpha: 0 });
-  } finally {
-    try { releaseHelpers?.(); } finally { h.releaseVrmCaptureOperation("export"); }
-  }
-  const blob = await encodeStudioVrmCapturePngBlob(rgba, size, { signal, session: h.pngSessionRef?.current ?? undefined });
-  return new Uint8Array(await blob.arrayBuffer());
+  const blob = await captureCharacterThumbnail(capture, h, "export", signal);
+  return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
 }
 
 interface ResolvedModel {

@@ -51,6 +51,8 @@ export interface StudioBackground3DProps {
   sharedStageResolution?: StudioShared3dStageResolution;
   /** Page + target-bundle ownership boundary for runtime-only Shared Stage editor state. */
   sharedStageSessionScopeKey: string;
+  /** 계정과 문서별 메모리 초안에만 사용한다. 컷 저장용 프로젝트 ID에는 포함하지 않는다. */
+  unappliedDraftOwnerKey?: string;
   /** Exact shared VRM sources already used by another background and reusable here. */
   sharedCharactersLinkedToOtherBackgroundCount?: number;
   /** Whether the result creates a new canvas element or replaces an existing one. */

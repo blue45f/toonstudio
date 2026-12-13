@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parse } from "yaml";
+import { expandStageCheckoutInputs } from "./ci-checkout-test-helpers.mjs";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 function fixtureGitEnv(inheritedEnv = process.env) {
@@ -26,7 +27,7 @@ function fixtureGit(root, inheritedEnv = process.env) {
 
 function focusedCheckoutStep() {
   const source = readFileSync(new URL("../.github/workflows/toonstudio-session-goals.yml", import.meta.url), "utf8");
-  const checkout = parse(source).jobs["focused-validation"].steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+  const checkout = parse(expandStageCheckoutInputs(source)).jobs["focused-validation"].steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   return { source, checkout };
 }
 
@@ -126,7 +127,8 @@ test("훅의 Git 환경을 격리해 임시 부모 HEAD·설정·인덱스를 �
 
 
 test("제작 예제 회귀 검사는 Atelier 실물 자산을 sparse checkout에 보존한다", () => {
-  const workflow = parse(readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8"));
+  const source = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  const workflow = parse(expandStageCheckoutInputs(source));
   const regression = Object.values(workflow.jobs).find((job) => job.strategy?.matrix?.shard?.includes("studio-foundation"));
   assert.ok(regression, "Studio foundation 작업이 필요합니다");
   const checkout = regression.steps.find((step) => step.uses?.startsWith("actions/checkout@"));

@@ -1,0 +1,214 @@
+import { randomUUID } from "node:crypto";
+
+import { expect, test, type Locator } from "@playwright/test";
+
+import { readStageSnapshot } from "./helpers/studio-linked-stage";
+import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
+import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, waitForStageAssistant } from "./helpers/studio-stage-journey";
+
+const JIHU = "ts-vrm-hero-v1-academy-male";
+
+async function sceneObjects(picker: Locator, count: number) {
+  await expect(picker).toBeEnabled({ timeout: PREPARE });
+  const options = picker.locator("option:enabled");
+  await expect(options).toHaveCount(count, { timeout: PREPARE });
+  return options.evaluateAll(items => items.map(item => ({
+    id: item.getAttribute("value"), name: item.textContent,
+  })));
+}
+
+function checkCafe({ snapshot, placement }: Awaited<ReturnType<typeof readStageSnapshot>>) {
+  expect(snapshot.character).toMatchObject({
+    model: { source: "bundled", id: JIHU }, presetSelection: { poseId: "xp_chair_sit" },
+  });
+  const { nodes, background } = snapshot.background;
+  expect(background).toMatchObject({ skyPresetId: "sage", stageScenery: "room" });
+  expect(nodes).toHaveLength(5);
+  expect(nodes.every(node => node.kind === "model")).toBe(true);
+  const guest = nodes.find(node => node.name.startsWith("카시안"));
+  const cafe = nodes.find(node => node.name.startsWith("창가의 카페"));
+  const table = nodes.find(node => node.name.startsWith("딸기 케이크 찻상"));
+  const stools = nodes.filter(node => node.name.startsWith("청자빛 스툴"))
+    .sort((a, b) => a.transform.position[0] - b.transform.position[0]);
+  if (!guest || !cafe || !table) throw new Error("카페의 상대역이나 찻상이 원고에 없습니다.");
+  expect(guest).toMatchObject({ pose: { enabled: true, weight: 1 } });
+  expect(stools).toHaveLength(2);
+  expect(cafe.transform.position[2]).toBeLessThan(-1);
+  expect(placement.position[0]).toBeCloseTo(-0.73, 3);
+  expect(placement.rotationY).toBeCloseTo(Math.PI * 0.42, 3);
+  expect(guest.transform.rotation[1]).toBeCloseTo(-Math.PI * 0.42, 3);
+  // 인물의 원점과 골반의 중심은 다르다. 각 좌판이 자기 인물 아래에서 상대방을 향하는지 확인한다.
+  const [left, right] = stools.map(node => node.transform);
+  for (const [seat, actor, sign] of [[left, placement, 1], [right, guest.transform, -1]] as const) {
+    const [x, , z] = seat.position;
+    expect(Math.hypot(x - actor.position[0], z - actor.position[2])).toBeLessThan(0.24);
+    expect(sign * Math.sin(seat.rotation[1])).toBeGreaterThan(0.85);
+    expect(seat.scale[1]).toBeGreaterThan(0);
+  }
+  expect(right.position[0] - left.position[0]).toBeGreaterThan(1);
+  // 두 원본 가구의 바닥 중심은 모델 원점에서 수 mm 벗어나므로 월드 좌표에서 1cm까지 허용한다.
+  for (const axis of [0, 2]) {
+    const middle = (left.position[axis] + right.position[axis]) / 2;
+    expect(Math.abs(table.transform.position[axis] - middle)).toBeLessThan(0.01);
+  }
+}
+
+for (const [width, height] of [[1440, 900], [375, 812]] as const) {
+  const mobile = width === 375;
+  test.describe(width + "px 카페에서 마주 앉은 두 사람", () => {
+    test.use({
+      viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
+      serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
+    });
+
+    test("지후와 상대역의 앉은 자세에 의자와 찻상을 맞추고 한 컷으로 저장한다", async ({ page, baseURL }, info) => {
+      test.setTimeout(990_000);
+      const { prepare, diagnostics, openTool, saveDraft, activate, assertClean } = createStudioStageJourney(baseURL, mobile);
+      const capture = async (name: string, area: "character" | "scene" = "scene") => {
+        await checkStageAssistantLayout(page, info, name, area);
+        await page.screenshot({ path: info.outputPath(name + ".png") });
+      };
+      try {
+        await prepare(page, "/studio/draft/seating-" + randomUUID() + "?workspace=draw");
+        await openTool(page, "vrm3d");
+        const shaper = page.locator('[data-character-shaper="true"]');
+        const place = shaper.locator('[data-character-dock-action="place-bg3d"]');
+        await test.step("캐릭터 라이브러리에서 지후를 찾아 주연으로 고른다", async () => {
+          await expect(shaper.locator("[data-character-shaper-stage] canvas").first()).toBeVisible({ timeout: PREPARE });
+          await expect(place).toBeEnabled({ timeout: PREPARE });
+          if (mobile) {
+            await activate(shaper.locator('[data-character-category="face"]'));
+            await activate(shaper.getByRole("button", { name: "캐릭터 라이브러리", exact: true }));
+          }
+          const shelf = shaper.locator("[data-character-library]").filter({ visible: true });
+          const search = shelf.getByRole("textbox", { name: "캐릭터 검색" });
+          await activate(search);
+          await search.fill("지후");
+          const lead = shelf.getByRole("button", { name: /^캐릭터 선택: 지후/u });
+          await expect(lead).toHaveAttribute("data-character-library-entry", JIHU);
+          if (!mobile) {
+            await search.press("ArrowDown");
+            await expect(lead).toBeFocused();
+          }
+          await activate(lead);
+          await expect(lead).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
+          await expect(place).toBeEnabled({ timeout: PREPARE });
+          await lead.scrollIntoViewIfNeeded();
+          await capture("lead", "character");
+        });
+
+        await test.step("두 사람의 마주 앉기 자세와 간격을 확인하고 새 장면으로 보낸다", async () => {
+          await activate(shaper.locator('[data-character-category="pose"]'));
+          await activate(shaper.locator('[data-character-subslot-tabs] [data-character-slot="pose"]'));
+          const cast = shaper.locator("[data-character-cast-trigger]");
+          await expect(cast).toHaveAccessibleName("상대역 추가");
+          await activate(cast);
+          const editor = page.getByRole("dialog", { name: "출연진과 배치" });
+          await expect(editor.getByRole("button", { name: "패널 닫기" })).toBeFocused();
+          await expect(editor.getByRole("button", { name: "두 사람" })).toHaveAttribute("aria-pressed", "true");
+          if (mobile) await activate(editor.getByRole("button", { name: "배치 맞추기" }));
+          const seated = editor.getByRole("button", { name: "마주 앉기" });
+          await activate(seated);
+          await expect(seated).toHaveAttribute("aria-pressed", "true");
+          await expect(editor.getByRole("img", { name: "왼쪽부터 주연, 상대역" })).toBeVisible();
+          await expect(editor.getByRole("slider", { name: "인물 간격" })).toHaveValue("1.46");
+          const leadPose = editor.getByRole("checkbox", { name: "주연도 의자에 앉히기" });
+          await expect(leadPose).toBeChecked();
+          await leadPose.scrollIntoViewIfNeeded();
+          await capture("cast", "character");
+          await activate(editor.getByRole("button", { name: "2인 구성 적용" }));
+          await expect(editor).toBeHidden();
+          await expect(cast).toBeFocused();
+          await expect(place).toHaveAccessibleName("2인 새 장면 만들기");
+          await expect(place).toBeEnabled({ timeout: PREPARE });
+          await activate(place);
+          await expect(shaper).toBeHidden({ timeout: PREPARE });
+        });
+
+        const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+        const assistant = await waitForStageAssistant(dialog, activate);
+        await expect(page.getByRole("dialog", { name: "출연진 배치" })).toBeHidden({ timeout: PREPARE });
+        await test.step("검색 결과가 없을 때 목록으로 돌아가 기존 두 사람에게 카페 배경만 추가한다", async () => {
+          await expect(assistant).toHaveAttribute("data-step", "choose");
+          const library = assistant.getByTestId("webtoon-stage-library");
+          const setOnly = library.getByRole("button", { name: "배경만", exact: true });
+          await expect(setOnly).toHaveAttribute("aria-pressed", "true");
+          const search = library.getByRole("searchbox", { name: "장면 검색" });
+          await activate(search);
+          await search.fill("카페 은하 태오");
+          await expect(library).toContainText("조건에 맞는 항목이 없어요.");
+          await expect(library.getByTestId(/^webtoon-stage-add-/u)).toHaveCount(0);
+          const reset = library.getByRole("button", { name: "전체 목록 보기" });
+          await reset.scrollIntoViewIfNeeded();
+          await capture("empty-search");
+          await activate(reset);
+          await expect(search).toBeFocused();
+          await expect(search).toHaveValue("");
+          await search.fill("카페");
+          await expect(setOnly).toHaveAttribute("aria-pressed", "true");
+          const cafe = library.getByTestId("webtoon-stage-add-coffee-break");
+          await expect(cafe).toHaveAccessibleName("오후의 커피 추가 · 창가의 카페");
+          await expect(cafe).toHaveCSS("word-break", "keep-all");
+          await cafe.scrollIntoViewIfNeeded();
+          await capture("cafe");
+          await activate(cafe);
+          await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        });
+
+        await test.step("스툴 두 개와 찻상 한 개를 한 번만 놓고 한 동작으로 취소하고 복원한다", async () => {
+          const picker = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
+          const before = await sceneObjects(picker, 3);
+          expect(before.map(item => item.name)).toEqual(expect.arrayContaining([
+            expect.stringContaining("원고 인물"), expect.stringContaining("카시안"), "창가의 카페 1",
+          ]));
+          const seating = assistant.locator("[data-stage-seating]");
+          const summary = seating.locator("summary");
+          await expect(summary).toHaveText("앉은 인물에 가구 맞추기");
+          await activate(summary);
+          await expect(seating).toHaveCSS("word-break", "keep-all");
+          const add = seating.getByRole("button", { name: "의자와 찻상" });
+          await expect(add).toBeEnabled({ timeout: PREPARE });
+          await add.scrollIntoViewIfNeeded();
+          await capture("furniture");
+          await activate(add);
+          const furnished = await sceneObjects(picker, 6);
+          expect(furnished.map(item => item.name)).toEqual(expect.arrayContaining([
+            "청자빛 스툴 1", "청자빛 스툴 2", "딸기 케이크 찻상 1",
+          ]));
+          await expect(add).toBeEnabled({ timeout: PREPARE });
+          await add.scrollIntoViewIfNeeded();
+          await capture("seated");
+          await activate(add);
+          await expect(seating.getByRole("status")).toHaveText("이 자리에는 이미 가구가 있어요.");
+          expect(await sceneObjects(picker, 6)).toEqual(furnished);
+          await activate(assistant.getByRole("button", { name: "장면 실행 취소" }));
+          expect(await sceneObjects(picker, 3)).toEqual(before);
+          await activate(assistant.getByRole("button", { name: "장면 다시 실행" }));
+          expect(await sceneObjects(picker, 6)).toEqual(furnished);
+        });
+
+        await test.step("원고와 프로젝트에 같은 카페 장면과 편집 가능한 인물이 남는다", async () => {
+          const primary = assistant.locator(".scene-assistant__primary");
+          for (const step of ["frame", "finish"]) {
+            await activate(primary);
+            await expect(assistant).toHaveAttribute("data-step", step);
+            await expect(primary).toBeEnabled({ timeout: PREPARE });
+          }
+          await page.screenshot({ path: info.outputPath("finish.png") });
+          await activate(primary);
+          await expect(dialog).toBeHidden({ timeout: PREPARE });
+          const saved = await readStageSnapshot(page, info, "cafe-scene");
+          checkCafe(saved);
+          const layer = saved.sheet.elements.find(item => item.id === saved.snapshot.backgroundId);
+          if (!layer?.src) throw new Error("원고에 삽입한 카페 장면이 없습니다.");
+          await verifyStageArtwork(page, info, layer.src, "seating");
+          await saveDraft(page);
+          await page.screenshot({ path: info.outputPath("manuscript.png") });
+        });
+        assertClean();
+      } finally {
+        await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+  });
+}

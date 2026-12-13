@@ -1,0 +1,192 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
+
+import { openStudioAllTools } from "../../scripts/lib/studio-bg3d-ui-interactions";
+import { openStudioMainMenu } from "../../scripts/lib/studio-shell-interactions";
+
+import { attachBg3dEditorUiDiagnostics, prepareBg3dEditorUiEnvironment } from "./studio-bg3d-editor-ui-environment.mjs";
+
+export const PREPARE = 120_000;
+
+/** 실제 안내가 있을 때만 WebGL2를 선택하고, 복구 뒤 표시된 캔버스까지 확인한다. */
+export async function waitForStageAssistant(dialog: Locator, activate: (target: Locator) => Promise<void>) {
+  const assistant = dialog.getByTestId("studio-bg3d-scene-assistant");
+  await expect(assistant).toHaveAttribute("data-assistant-readiness", /^(ready|error)$/u, { timeout: PREPARE });
+  if (await assistant.getAttribute("data-assistant-readiness") === "error") {
+    const fallback = assistant.getByRole("button", { name: "WebGL2로 계속", exact: true }).filter({ visible: true }).first();
+    await expect(fallback).toBeVisible();
+    await activate(fallback);
+  }
+  await expect(assistant).toHaveAttribute("data-assistant-readiness", "ready", { timeout: PREPARE });
+  await expect(assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first()).toBeVisible();
+  return assistant;
+}
+
+export function createStudioStageJourney(baseURL: string | undefined, mobile: boolean) {
+  const activate = (control: Locator) => mobile ? control.tap() : control.click();
+  if (!baseURL) throw new Error("로컬 원고 주소가 없습니다.");
+  const origin = new URL(baseURL).origin;
+  expect(["127.0.0.1", "localhost"]).toContain(new URL(origin).hostname);
+  const diagnostics: ReturnType<typeof attachBg3dEditorUiDiagnostics>[] = [];
+  const prepare = async (current: Page, url: string) => {
+    const record = attachBg3dEditorUiDiagnostics(current);
+    diagnostics.push(record);
+    await prepareBg3dEditorUiEnvironment(current, origin, record, { localDraftOnly: true });
+    await current.goto(url, { waitUntil: "domcontentloaded" });
+    await expect(current.locator('[data-studio-canvas-input-state="ready"]').filter({ visible: true }).first())
+      .toBeVisible({ timeout: PREPARE });
+  };
+  const openTool = async (current: Page, tool: "vrm3d" | "bg3d") => {
+    const tools = await openStudioAllTools(current);
+    await activate(tools.locator('[data-studio-catalog-tool-id="' + tool + '"]'));
+  };
+  const saveDraft = async (page: Page) => {
+    if (mobile) {
+      await activate(page.locator('[data-studio-mobile-document-trigger="true"]:visible'));
+      await activate(page.locator('[data-studio-document-sheet="true"] [data-studio-document-popover-item="save-now"]'));
+    } else {
+      const file = await openStudioMainMenu(page, "file");
+      await activate(file.locator('[data-studio-menu-item-id="save-draft"]'));
+    }
+    await page.locator('[data-studio-save-dot-state="saved"]').first().waitFor({ state: "attached", timeout: 60_000 });
+  };
+  const assertClean = () => {
+    expect(diagnostics.flatMap(d => d.pageErrors)).toEqual([]);
+    expect(diagnostics.flatMap(d => d.consoleErrors)).toEqual([]);
+    expect(diagnostics.flatMap(d => d.httpErrors)).toEqual([]);
+    expect(diagnostics.flatMap(d => d.failedRequests)).toEqual([]);
+  };
+  return { prepare, diagnostics, openTool, saveDraft, activate, assertClean };
+}
+
+/** 그라데이션 등으로 axe가 판정하지 못한 글자는 글리프를 뺀 실제 배경에서 대비를 확인한다. */
+async function measureContrast(page: Page, selector: string, targets: string[]) {
+  if (!targets.length) return [];
+  // WebGL 합성 중에는 스타일을 바꾸기 전 프레임이 캡처될 수 있다. 글리프를 숨긴 채 한 프레임을 그린 뒤 읽는다.
+  const mask = await page.addStyleTag({
+    content: selector + " * { -webkit-text-fill-color: transparent !important; text-shadow: none !important; transition: none !important; }",
+  });
+  let backdrop: Buffer;
+  try {
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    backdrop = await page.screenshot({ scale: "css" });
+  } finally {
+    await mask.evaluate(style => { style.parentNode?.removeChild(style); });
+    await mask.dispose();
+  }
+  return page.evaluate(async ({ targets, png, selector }) => {
+    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), c => c.charCodeAt(0))], { type: "image/png" }));
+    const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("배경을 읽을 수 없습니다.");
+    ctx.drawImage(image, 0, 0);
+    image.close();
+    const ink = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+    if (!ink) throw new Error("글자 색을 읽을 수 없습니다.");
+    const relative = (channel: number) => channel <= 10.31475 ? channel / 3294.6 : ((channel / 255 + 0.055) / 1.055) ** 2.4;
+    const luminance = (r: number, g: number, b: number) => 0.2126 * relative(r) + 0.7152 * relative(g) + 0.0722 * relative(b);
+    const results: { text: string; ratio: number }[] = [];
+    const root = document.querySelector(selector);
+    for (const target of new Set(targets)) {
+      for (const element of document.querySelectorAll(target)) {
+        if (!root?.contains(element) || element.closest(":disabled, [aria-disabled=true], [aria-hidden=true]")) continue;
+        const style = getComputedStyle(element);
+        const range = document.createRange();
+        for (const child of element.childNodes) {
+          const text = child.textContent?.trim();
+          if (child.nodeType !== Node.TEXT_NODE || !text) continue;
+          range.selectNodeContents(child);
+          ink.clearRect(0, 0, 1, 1);
+          ink.fillStyle = style.webkitTextFillColor || style.color;
+          ink.fillRect(0, 0, 1, 1);
+          const fg = ink.getImageData(0, 0, 1, 1).data;
+          let alpha = fg[3] / 255;
+          for (let node: Element | null = element; node; node = node.parentElement) alpha *= Number(getComputedStyle(node).opacity);
+          if (!alpha) continue;
+          const samples: number[] = [];
+          for (const rect of range.getClientRects()) {
+            for (const f of [0.18, 0.5, 0.82]) {
+              const x = Math.floor(rect.left + rect.width * f);
+              const y = Math.floor(rect.top + rect.height / 2);
+              if (!element.contains(document.elementFromPoint(x, y))) continue;
+              const bg = ctx.getImageData(x, y, 1, 1).data;
+              const blend = (i: number) => fg[i] * alpha + bg[i] * (1 - alpha);
+              const a = luminance(blend(0), blend(1), blend(2));
+              const b = luminance(bg[0], bg[1], bg[2]);
+              samples.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+            }
+          }
+          if (samples.length) results.push({ text: text.slice(0, 52), ratio: Math.floor(Math.min(...samples) * 100) / 100 });
+        }
+      }
+    }
+    return results;
+  }, { targets, png: backdrop.toString("base64"), selector });
+}
+
+/** 실제 표시된 패널에서 클릭 영역과 가독성을 검사한다. 이동 중인 스크롤 바깥은 다음 조작에서 검사한다. */
+export async function checkStageAssistantLayout(page: Page, info: TestInfo, step: string, area: "scene" | "character" = "scene") {
+  const selector = area === "character" ? '[data-character-shaper="true"]' : '[data-testid="studio-bg3d-scene-assistant"]';
+  const layout = await page.locator(selector).evaluate(async root => {
+    await document.fonts.ready;
+    const visible = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      if (!box.width || !box.height || !element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+      const center = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return center !== null && element.contains(center);
+    };
+    const images = Array.from(root.querySelectorAll("img")).filter(visible);
+    await Promise.all(images.map(img => img.decode().catch(() => false)));
+    const sizes = Array.from(root.querySelectorAll<HTMLElement>("button, select, a[href], summary, [role=button]"))
+      .filter(visible).map(item => {
+        const box = item.getBoundingClientRect();
+        return [item.getAttribute("aria-label") || item.textContent?.trim().slice(0, 52), box.width, box.height] as const;
+      });
+    return {
+      overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      broken: images.filter(img => !img.naturalWidth).map(img => img.getAttribute("src")),
+      small: sizes.filter(([, w, h]) => w < 44 || h < 44),
+      buttons: sizes.length,
+      images: images.length,
+    };
+  });
+  const axe = await new AxeBuilder({ page }).include(selector).withRules(["color-contrast"]).analyze();
+  const contrast = axe.violations.flatMap(issue => issue.nodes.map(node => ({ target: node.target, details: node.failureSummary })));
+  const review = axe.incomplete.flatMap(issue => issue.nodes.map(node => node.target));
+  const measured = await measureContrast(page, selector, review.flat().filter((item): item is string => typeof item === "string"));
+  await info.attach("layout-" + step, {
+    contentType: "application/json", body: JSON.stringify({ ...layout, contrast, review, measured }),
+  });
+  expect.soft(layout.overflow, step).toBe(0);
+  expect.soft(layout.broken, step).toEqual([]);
+  expect.soft(layout.buttons, step).toBeGreaterThan(0);
+  expect.soft(layout.small, step).toEqual([]);
+  expect.soft(contrast, step).toEqual([]);
+  expect.soft(measured.filter(item => item.ratio < 4.5), step).toEqual([]);
+}
+
+/** WebGL 캔버스가 같은 위치에서 다른 화면을 실제로 그렸는지 검사한다. */
+export async function frameSample(canvas: Locator) {
+  const bytes = await canvas.screenshot();
+  return canvas.evaluate(async (_, encoded) => {
+    const png = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([png], { type: "image/png" }));
+    try {
+      const context = new OffscreenCanvas(48, 32).getContext("2d");
+      if (!context) throw new Error("화면을 비교할 수 없습니다.");
+      context.drawImage(image, 0, 0, 48, 32);
+      return Array.from(context.getImageData(0, 0, 48, 32).data);
+    } finally {
+      image.close();
+    }
+  }, bytes.toString("base64"));
+}
+
+export function changedArea(previous: number[], next: number[]) {
+  let changed = 0;
+  for (let i = 0; i < previous.length; i += 4) {
+    const delta = Math.abs(previous[i] - next[i]) + Math.abs(previous[i + 1] - next[i + 1])
+      + Math.abs(previous[i + 2] - next[i + 2]);
+    if (delta > 45) changed++;
+  }
+  return 4 * changed / previous.length;
+}

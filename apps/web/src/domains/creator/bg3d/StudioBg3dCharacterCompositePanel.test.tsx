@@ -74,10 +74,11 @@ describe("StudioBg3dCharacterCompositePanel (고밀도 3D 배경 & 캐릭터 실
     fireEvent.click(screen.getByTestId("bg3d-stage-camera-confrontation-low-angle"));
     expect(screen.getByTestId("bg3d-stage-camera-readout").textContent).toContain("더치 -4.5°");
 
-    // 캐릭터 씬에 합성 & 원클릭 통합 3패스 캡처·원고 컷 굽기
+    // 합성 미리보기와 원고에 넣는 동작을 구분한다.
     fireEvent.click(screen.getByTestId("bg3d-composite-apply-btn"));
     expect(onCompositeReady).toHaveBeenCalledTimes(1);
 
+    expect(screen.getByRole("button", { name: "합성 미리보기 촬영" })).toBe(screen.getByTestId("bg3d-composite-capture-bake-btn"));
     fireEvent.click(screen.getByTestId("bg3d-composite-capture-bake-btn"));
     expect(onCaptureBaked).toHaveBeenCalledTimes(1);
     expect(onBakeToManuscriptCut).toHaveBeenCalledWith(

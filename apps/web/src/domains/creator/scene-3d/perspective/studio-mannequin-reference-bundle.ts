@@ -110,3 +110,35 @@ export function createStudioMannequinReferenceBundleCapture(input: {
     }
   };
 }
+
+/**
+ * 온라인 상태 표시처럼 패널 높이만 바뀌어도 화면 비율과 투영 행렬이 달라진다.
+ * 세 장의 픽셀을 인코딩하는 동안에만 레이아웃 반영을 모은다. 카메라·포즈 편집과
+ * 화면 종료는 기존 서명·취소 검사에서 계속 감지하고, AI 응답은 기다리지 않는다.
+ */
+export function createStudioMannequinCaptureViewport(
+  capture: ReturnType<typeof createStudioMannequinReferenceBundleCapture>,
+  resize: (width: number, height: number) => void,
+) {
+  let active = 0;
+  let pending: { width: number; height: number } | null = null;
+  return {
+    resize(width: number, height: number) {
+      if (active > 0) pending = { width, height };
+      else resize(width, height);
+    },
+    async captureReferenceBundle(...args: Parameters<typeof capture>) {
+      active++;
+      try {
+        return await capture(...args);
+      } finally {
+        active--;
+        if (!active && pending) {
+          const { width, height } = pending;
+          pending = null;
+          resize(width, height);
+        }
+      }
+    },
+  };
+}

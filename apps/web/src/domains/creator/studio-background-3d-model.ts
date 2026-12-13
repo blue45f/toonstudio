@@ -1126,7 +1126,7 @@ export async function loadVerifiedStudioBg3dGlbWithThree(
 
   const { prepareVerifiedStudioBg3dGltfLoader } = await import("./bg3d/studio-bg3d-gltf-loader");
   const prepared = await prepareVerifiedStudioBg3dGltfLoader({
-    renderer: options.renderer, materialBackend: options.materialBackend, requiresBasisTextures: verification.requiresBasisTextures,
+    renderer: options.renderer, materialBackend: options.materialBackend, requiresBasisTextures: verification.requiresBasisTextures, verifiedSha256: verification.verifiedSha256,
   });
   if (!prepared.ok) return threeFailure(prepared.code);
   const { loader, ktx2Runtime } = prepared;

@@ -4,6 +4,7 @@
 import { STUDIO_BG3D_FACE_GUIDE_VIEWBOX } from "./studio-bg3d-face-guide";
 import type { StudioBg3dGlbPaintTargetInfo } from "./studio-bg3d-glb-texture-paint";
 import type { StudioBg3dTexturePaintBrush, StudioBg3dTexturePaintStroke } from "./studio-bg3d-texture-paint";
+import { applyStagePose, editableStageCharacter, resolveStageHandSupport } from "./studio-stage-character-controls";
 import { buildStageHandFingerJointOverrides } from "./studio-stage-proportion-ik-rig";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
@@ -184,7 +185,7 @@ export function syncMultiHandPoseTargets(input: {
   };
 }
 
-/** 통합 3D 스테이지 호스트의 선택/대상 캐릭터들에 다중 손 동기화를 즉시 반영한다. */
+/** 다른 출연진의 관절 키가 선택 모델과 같다는 보장이 없으므로 현재 인물만 변경한다. */
 export function applyMultiHandSyncToStageHost(
   host: StudioUnifiedStageHostLike,
   presetId: MultiHandGripPresetId,
@@ -192,19 +193,25 @@ export function applyMultiHandSyncToStageHost(
   syncMode: MultiHandSyncMode = "mirrored",
 ) {
   const joints = host.selectedModelJoints ?? [];
-  const cast = (host.customModels ?? []).filter((m) => /루미|에리카|로버트|시온|로즈|오리온|캐릭터|vrm|actor/iu.test(m.name ?? "") || host.selectedCustomModel?.id === m.id);
-  const targets: MultiHandSyncTargetInput[] = (cast.length > 0 ? cast : host.selectedCustomModel ? [host.selectedCustomModel] : [])
-    .map((actor) => ({ actorId: actor.id, actorLabel: actor.name, side, joints }));
+  const actor = editableStageCharacter(host);
+  const targets = actor && resolveStageHandSupport(joints)[side]
+    ? [{ actorId: actor.id, actorLabel: actor.name, side, joints }] : [];
   const synced = syncMultiHandPoseTargets({ presetId, targets, syncMode });
-  if (typeof host.updateCustomModelPose === "function") {
-    for (const plan of synced.plans) {
-      if (plan.stageJointOverrides.length === 0) continue;
-      const keys = new Set(plan.stageJointOverrides.map((o) => o.jointKey));
-      host.updateCustomModelPose(plan.actorId, (current) => ({
-        ...current,
-        joints: [...(current?.joints ?? []).filter((j) => !keys.has(j.jointKey)), ...plan.stageJointOverrides],
-      }));
-    }
+  const plan = synced.plans[0];
+  if (plan && plan.stageJointOverrides.length) {
+    const keys = new Set(plan.stageJointOverrides.map(item => item.jointKey));
+    if (applyStagePose(host, plan.actorId, current => ({
+      ...current,
+      joints: [...current.joints.filter(item => !keys.has(item.jointKey)), ...plan.stageJointOverrides],
+    }))) return {
+      ...synced,
+      summaryKo: `${actor?.name || "선택한 인물"} · ${synced.preset.labelKo} 포즈를 적용했어요.`,
+      summaryEn: `Applied “${synced.preset.labelEn}” to the selected character.`,
+    };
   }
-  return synced;
+  return {
+    ...synced, plans: [], syncedActorCount: 0,
+    summaryKo: "손 포즈를 바꾸지 않았어요. 선택한 인물의 잠금과 손가락 관절을 확인해 주세요.",
+    summaryEn: "Hand pose unchanged. Check the character’s lock and finger joints.",
+  };
 }

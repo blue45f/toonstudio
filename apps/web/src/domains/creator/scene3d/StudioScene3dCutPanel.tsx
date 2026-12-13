@@ -16,12 +16,15 @@ export function StudioScene3dCutPanel({
   session,
   preferredExpanded,
   hostPreparing = false,
+  onEditStage,
   retryStaleLoad,
 }: {
   readonly session: StudioScene3dCutSession;
   /** 사용자 선택 전의 권장 상태다. 생략한 기존 소비자는 펼쳐진 상태를 유지한다. */
   readonly preferredExpanded?: boolean;
   readonly hostPreparing?: boolean;
+  /** 현재 배경 편집기 안에서 배치 도구만 연다. 예시나 고정 컷의 원본은 전달하지 않는다. */
+  readonly onEditStage?: () => void;
   readonly retryStaleLoad?: () => boolean;
 }) {
   const t = useBilingual("scene3d-cut-versions");
@@ -38,7 +41,8 @@ export function StudioScene3dCutPanel({
   const [updateScene, setUpdateScene] = useState(true);
   const [characters, setCharacters] = useState<Set<string>>(new Set());
   const [json, setJson] = useState("");
-  const [compositorOpen, setCompositorOpen] = useState(false);
+  const [previewMounted, setPreviewMounted] = useState(false);
+  const summaryRef = useRef<HTMLElement>(null);
   const [userExpanded, setUserExpanded] = useState<boolean | null>(null);
   const expanded = userExpanded ?? preferredExpanded ?? true;
   const backupUrl = useRef<string | null>(null);
@@ -125,6 +129,7 @@ export function StudioScene3dCutPanel({
       data-testid="scene3d-cut-panel"
     >
       <summary
+        ref={summaryRef}
         className="min-h-11 cursor-pointer px-3 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         onClick={preferredExpanded === undefined ? undefined : (event) => {
           if (event.defaultPrevented) return;
@@ -151,6 +156,22 @@ export function StudioScene3dCutPanel({
             "Each cut preserves its scene, model pose and camera. Other approved cuts stay unchanged."
           )}
         </p>
+        {onEditStage && (
+          <button
+            type="button"
+            disabled={busy}
+            data-testid="scene3d-cut-edit-stage"
+            className={`${BUTTON} w-full font-semibold [word-break:keep-all]`}
+            onClick={() => {
+              if (busy) return;
+              onEditStage();
+              setUserExpanded(false);
+              summaryRef.current?.focus({ preventScroll: true });
+            }}
+          >
+            {t("현재 3D 장면에서 인물과 배경 배치", "Arrange characters and backgrounds in this scene")}
+          </button>
+        )}
         <LensFovFrustumGuide
           focalLengthMm={selected?.camera.projection === "perspective" ? selected.camera.focalLengthMm : undefined}
           isOrthographic={selected?.camera.projection === "orthographic"}
@@ -525,22 +546,25 @@ export function StudioScene3dCutPanel({
           </button>
         </details>
         <details
-          className="rounded border border-line bg-card/40"
+          className="min-w-0 rounded-xl border border-line bg-card/40"
           data-testid="scene3d-cut-bg-char-compositor-details"
           onToggle={(event) => {
-            if (event.target !== event.currentTarget) return;
-            setCompositorOpen(event.currentTarget.open);
+            // 처음 열 때만 로드하고, 접어 두는 동안에도 구도·인물 설정을 보존한다.
+            if (event.target === event.currentTarget && event.currentTarget.open) setPreviewMounted(true);
           }}
         >
           <summary className="min-h-11 cursor-pointer px-3 py-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-            {t("3D 배경 + 3D 캐릭터 원클릭 합성", "One-click 3D background + character composite")}
+            {t("배경과 인물 구도 미리보기", "Preview character and background layouts")}
+            <span className="ml-1 rounded-md bg-raised px-1.5 py-1 font-medium text-fg-2">
+              {t("예시 전용", "Samples only")}
+            </span>
           </summary>
-          {compositorOpen ? (
-            <div className="border-t border-line p-2">
+          {previewMounted ? (
+            <div className="min-w-0 border-t border-line">
               <Suspense
                 fallback={
-                  <p className="p-2 text-xs text-fg-2">
-                    {t("합성 스테이지를 불러오는 중...", "Loading composite stage...")}
+                  <p role="status" className="p-2 text-xs text-fg-2">
+                    {t("구도 예시를 불러오고 있어요…", "Loading sample layouts…")}
                   </p>
                 }
               >

@@ -2,21 +2,15 @@
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
+import { DirectionalLight, PerspectiveCamera, Scene } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CHARACTER_SHAPER_GESTURE_GUIDE_KEY } from "./useCharacterShaperGestureGuide";
 import { StudioCharacterShaperDialog } from "./StudioCharacterShaperDialog";
 
-import type {
-  CharacterApplyPlan,
-  CharacterCapabilityProfile,
-  CharacterHostSnapshot,
-  CharacterRecipe,
-  CharacterSlotAvailability,
-  CharacterSlotCatalog,
-  CharacterSlotEntry,
-  CharacterSlotMeta,
+import {
+  CHARACTER_SLOT_KINDS, type CharacterApplyPlan, type CharacterCapabilityProfile, type CharacterHostSnapshot, type CharacterRecipe,
+  type CharacterSlotAvailability, type CharacterSlotCatalog, type CharacterSlotEntry, type CharacterSlotMeta,
 } from "./character-shaper-contract";
 import type { CharacterShaperBinding, CharacterShaperCommitResult } from "./character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
@@ -24,13 +18,12 @@ import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 import { getActiveModalStatusSlot } from "@/shared/lib/modal-status-slot";
 
 vi.mock("../vrm/StudioVrmPoserViewport", () => ({
-  StudioVrmPoserViewport: ({ presentation }: { presentation?: string }) => <section data-testid="viewport" data-presentation={presentation}>viewport</section>,
+  StudioVrmPoserViewport: ({ presentation, stillPreview }: { presentation?: string; stillPreview?: boolean }) =>
+    <section data-testid="viewport" data-presentation={presentation} data-still-preview={stillPreview}>viewport</section>,
 }));
 vi.mock("./character-shaper-preview", () => ({
   CharacterSlotPreview: ({ spec, title }: { spec: { kind: string }; title?: string }) => (
-    <svg data-testid="preview" data-preview-kind={spec.kind} aria-hidden>
-      <title>{title}</title>
-    </svg>
+    <svg data-testid="preview" data-preview-kind={spec.kind} aria-hidden><title>{title}</title></svg>
   ),
 }));
 vi.mock("./character-shaper-catalog", () => ({
@@ -359,7 +352,7 @@ describe("StudioCharacterShaperDialog shell", () => {
   it.each([320, 1440])("%spx 머리글에 서비스 상태를 받아 하단 조작을 가리지 않고 닫을 때 반환한다", (width) => {
     const view = renderDialog({ width });
     const slot = document.querySelector('[data-character-shaper-header="true"] [data-modal-status-slot="true"]');
-    expect(slot).toBeTruthy();
+    expect(slot?.classList.contains("[&_button]:size-11")).toBe(true);
     expect(getActiveModalStatusSlot()).toBe(slot);
     expect(dialogRoot()?.contains(slot)).toBe(true);
     view.unmount();
@@ -376,15 +369,17 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(h.setActiveCameraId).toHaveBeenCalledWith("fullBody");
   });
 
-  it.each([320, 360, 390, 412])("세로 %spx에서 필터를 접은 프리셋을 연다", (width) => {
+  it.each([320, 360, 375, 390, 412])("세로 %spx에서 필터를 접고 프리셋을 세 열로 연다", (width) => {
     renderDialog({ width, height: 800, coarse: true });
     fireEvent.click(screen.getByRole("tab", { name: "프리셋" }));
     expect(screen.getByRole("button", { name: /필터/u }).getAttribute("aria-expanded")).toBe("false");
-    expect(document.querySelectorAll("[data-character-slot-card]")).toHaveLength(2);
+    expect(document.querySelectorAll('[data-character-phone-presets] [data-character-shaper-grid-columns="3"] [data-character-slot-card]')).toHaveLength(2);
   });
 
   it.each([[667, 375], [844, 390]])("터치 가로 %sx%s에서 도구를 옆에 열고 보기 조작까지 다시 접근한다", (width, height) => {
-    const { h } = renderDialog({ width, height, coarse: true });
+    const light = new DirectionalLight();
+    const h = makeHost({ captureRef: { current: { scene: new Scene().add(light), camera: new PerspectiveCamera() } } });
+    renderDialog({ width, height, coarse: true, h });
     const root = dialogRoot();
     const stage = document.querySelector('[data-character-shaper-stage="true"]');
     expect(root?.getAttribute("data-character-shaper-layout")).toBe("mobile");
@@ -399,8 +394,12 @@ describe("StudioCharacterShaperDialog shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "전신" }));
     expect(h.setActiveCameraId).toHaveBeenCalledWith("fullBody");
     expect(tools.contains(screen.getByRole("button", { name: "확대" }))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "정면 조명 고정" }));
     fireEvent.keyDown(screen.getByRole("tab", { name: "보기" }), { key: "ArrowRight" });
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "프리셋" }));
+    expect(light.position.x).toBeCloseTo(0.25);
+    fireEvent.click(screen.getByRole("tab", { name: "보기" }));
+    expect(screen.getByRole("button", { name: "정면 조명 고정" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "모델 크게 보기" }));
     expect(document.querySelector('[data-character-shaper-mobile-body]')?.hasAttribute("data-tools-open")).toBe(false);
     expect(document.querySelector('[data-character-shaper-stage="true"]')).toBe(stage);
@@ -514,10 +513,17 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(screen.getAllByRole("button", { name: /^확대$/ })).toHaveLength(1);
   });
 
-  it.each([390, 1440])("헤어와 손 슬롯을 열면 %spx에서도 원하는 부위만 한 번에 확대한다", (width) => {
+  it.each([390, 1440])("얼굴·헤어·손 슬롯을 열면 %spx에서도 원하는 부위만 한 번에 확대한다", (width) => {
     const { h } = renderDialog({ width });
-    fireEvent.click(categoryButton("hair"));
+    fireEvent.click(categoryButton("face"));
+    fireEvent.click(subslotButton("eyes"));
     expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    const first = screen.getByRole("group", { name: "카메라 프리셋" }).querySelector("button")!;
+    expect(first.textContent).toContain("얼굴");
+    fireEvent.click(first);
+    expect(h.setActiveCameraId).toHaveBeenLastCalledWith("closeup");
+    fireEvent.click(categoryButton("hair"));
+    expect(h.setActiveCameraId).toHaveBeenCalledTimes(1);
     for (const [name, id] of [["헤어 정면", "hairFront"], ["헤어 측면", "hairProfile"], ["헤어 후면", "hairBack"]]) {
       fireEvent.click(screen.getByRole("button", { name }));
       expect(h.setActiveCameraId).toHaveBeenLastCalledWith(id);
@@ -540,7 +546,7 @@ describe("StudioCharacterShaperDialog shell", () => {
 
   it("owns a single viewport chrome and routes contact inspection through the existing camera", () => {
     const { h } = renderDialog({ width: 390 });
-    expect(screen.getByTestId("viewport").getAttribute("data-presentation")).toBe("shaper");
+    expect(screen.getByTestId("viewport").dataset).toMatchObject({ presentation: "shaper", stillPreview: "true" });
     const selector = screen.getByRole("combobox", { name: "부위·방향 확대 검사" });
     expect(selector.querySelectorAll("option")).toHaveLength(10);
     fireEvent.change(selector, { target: { value: "inspectRightHand" } });
@@ -579,10 +585,14 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(document.querySelectorAll("[data-character-category]")).toHaveLength(6);
     expect(subslots().querySelectorAll("[data-character-slot]")).toHaveLength(7);
     expect(screen.getByTestId("viewport")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "프리셋" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByTestId("inspector")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "정밀 조절" }));
     expect(screen.getByTestId("inspector").getAttribute("data-slot")).toBe("face-shape");
     expect(screen.getByRole("complementary", { name: "정밀 조절" })).toBeTruthy();
     expect(screen.getByTestId("dock").getAttribute("data-compact")).toBe("false");
-    // Shelf starts on the first slot with its cards.
+    fireEvent.click(screen.getByRole("tab", { name: "프리셋" }));
+    // 목록으로 돌아오면 선택한 부위가 유지된다.
     expect(document.querySelectorAll("[data-character-slot-card]")).toHaveLength(2);
     expect(screen.getByRole("group", { name: "카메라 프리셋" })).toBeTruthy();
   });
@@ -596,6 +606,7 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(screen.queryByRole("toolbar", { name: "세부 부위" })).toBeNull();
     const cards = Array.from(document.querySelectorAll("[data-character-slot-card]")).map((card) => card.getAttribute("data-character-slot-card"));
     expect(cards).toEqual(["hair:bob", "hair:long"]);
+    fireEvent.click(screen.getByRole("tab", { name: "정밀 조절" }));
     expect(screen.getByTestId("inspector").getAttribute("data-slot")).toBe("hair");
     // 처음 상태와 달라진 부위는 카테고리와 부위 탭 모두에 표시된다.
     expect(categoryButton("face").textContent).toContain("변경됨");
@@ -695,6 +706,7 @@ describe("StudioCharacterShaperDialog shell", () => {
     opener.focus();
     fireEvent.click(opener);
     expect(screen.getByTestId("drawer").getAttribute("data-mode")).toBe("reference");
+    expect(screen.getByTestId("viewport").dataset.stillPreview).toBe("false");
     expect(document.activeElement).toBe(screen.getByRole("region", { name: "참고 도구" }));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("drawer")).toBeNull();
@@ -789,7 +801,20 @@ describe("StudioCharacterShaperDialog shell", () => {
 
   it("데스크톱과 태블릿에서 정밀 조절을 열고 닫아도 모델을 덮지 않는다", () => {
     const desktop = renderDialog({ width: 1440 });
-    fireEvent.click(screen.getByRole("button", { name: "정밀 조절" }));
+    const scroll = document.querySelector<HTMLElement>("[data-character-reference-scroll]");
+    if (!scroll) throw new Error("프리셋 목록이 열리지 않았습니다.");
+    scroll.scrollTop = 365;
+    const toggle = screen.getByRole("button", { name: "정밀 조절" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(scroll.hidden).toBe(true);
+    expect(screen.getByRole("complementary", { name: "정밀 조절" }).closest("[data-character-shaper-viewport]")).toBeNull();
+    const controls = screen.getByRole("tab", { name: "정밀 조절" });
+    expect(controls.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(controls, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "프리셋" }));
+    expect(scroll.hidden).toBe(false);
+    expect(scroll.scrollTop).toBe(365);
     expect(screen.queryByRole("complementary", { name: "정밀 조절" })).toBeNull();
     desktop.unmount();
     cleanup();
@@ -811,7 +836,9 @@ describe("참조 디자인 3D 작업 공간", () => {
     expect(document.querySelector('[data-character-reference-layout="three-column"]')).toBeTruthy();
     expect(screen.getByRole("complementary", { name: "캐릭터 라이브러리" })).toBeTruthy();
     expect(screen.getAllByTestId("viewport")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("tab", { name: "정밀 조절" }));
     expect(document.querySelector('[data-character-reference-controls]')?.contains(screen.getByTestId("inspector"))).toBe(true);
+    expect(screen.getAllByTestId("viewport")).toHaveLength(1);
     expect(document.querySelectorAll("[data-character-category]")).toHaveLength(6);
   });
   it("모바일의 여섯 카테고리와 세부 부위가 같은 문서/뷰포트를 유지한다", () => {
@@ -870,6 +897,9 @@ describe("참조 디자인 3D 작업 공간", () => {
     expect(binding.commit).toHaveBeenCalledTimes(1);
     expect(vi.mocked(binding.commit).mock.calls[0]?.[0]?.id).toBe("expression:joy");
     // 오른쪽 선반은 지금 카테고리(얼굴형)를 그대로 유지한다.
+    expect(screen.getByRole("tab", { name: "프리셋" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByTestId("inspector")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "정밀 조절" }));
     expect(screen.getByTestId("inspector").getAttribute("data-slot")).toBe("face-shape");
     const expressionTab = screen.getByRole("tab", { name: "표정" });
     expressionTab.focus();
@@ -902,6 +932,8 @@ describe("터치 첫 사용 조작 안내", () => {
     renderDialog({ width: 390, coarse: true });
     const guide = screen.getByRole("region", { name: "화면 조작 안내" });
     expect(guide.getAttribute("data-character-gesture-guide-layout")).toBe("slim-bar");
+    expect(guide.getAttribute("data-brief")).toBe("true");
+    expect(guide.textContent).toContain("길게 눌러 설명 보기");
     expect(guide.textContent).toContain("한 손가락으로 끌기");
     expect(guide.textContent).toContain("두 손가락 벌리기·오므리기");
     expect(guide.textContent).toContain("버튼 길게 누르기");
@@ -912,7 +944,9 @@ describe("터치 첫 사용 조작 안내", () => {
     expect(screen.queryByRole("region", { name: "화면 조작 안내" })).toBeNull();
     expect(localStorage.getItem(CHARACTER_SHAPER_GESTURE_GUIDE_KEY)).toBe("seen");
     fireEvent.click(screen.getByRole("button", { name: "화면 조작 안내 보기" }));
-    expect(screen.getByRole("region", { name: "화면 조작 안내" })).toBeTruthy();
+    const full = screen.getByRole("region", { name: "화면 조작 안내" });
+    expect(full.hasAttribute("data-brief")).toBe(false);
+    expect(full.textContent).toContain("바로 적용 · 되돌리기로 취소");
   });
 
   it("모바일 뷰포트 HUD 빠른 도구는 기본 접힘 상태이며 토글로 펼치고 접는다", () => {

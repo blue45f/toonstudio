@@ -39,6 +39,7 @@ const UNSAFE_BIDI_CHARACTER = /[\u202a-\u202e\u2066-\u2069]/u;
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._~-]{0,79}$/u;
 const PRIVATE_MANIFEST_KEY_SET = new Set([
   "authUserId",
+  "characterDigest",
   "elementId",
   "pageId",
   "planDigest",

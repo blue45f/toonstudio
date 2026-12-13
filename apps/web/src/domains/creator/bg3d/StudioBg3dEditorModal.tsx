@@ -2,7 +2,7 @@ import "../studio-3d-ui/studio-3d-reference-workspace.css";
 // The legacy editor still reuses one mutable host object. Keep this shell out of React Compiler
 // memoization until the remaining document/session controllers stop mutating that identity.
 
-import { SlidersHorizontal, Compass, X } from "lucide-react";
+import { SlidersHorizontal, Compass, CirclePlay, X } from "lucide-react";
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useInRouterContext } from "react-router-dom";
@@ -14,14 +14,16 @@ import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplain
 import "./studio-bg3d-mobile-workspace.css";
 import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
 
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
-import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
+import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { StudioWebXrSessionState } from "../studio-webxr-session";
 import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
+import { StageDialoguePairBoundary } from "./StageDialoguePairBoundary";
+import { StudioStageFramingTraceBoundary } from "./StudioStageFramingTrace";
 import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInteractionBoundary";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
 import { StudioBg3dReadinessBadge } from "./StudioBg3dReadinessBadge";
@@ -29,12 +31,13 @@ import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWor
 import { StudioBg3dStoryCamera } from "./StudioBg3dStoryCamera";
 import { StudioBg3dWebglRecoveryNotice } from "./StudioBg3dWebglRecoveryNotice";
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
+import { applyStageTemplatePose, supportsStageTemplatePose } from "./studio-stage-template-pose";
 import { executeShelfEntryOnHost } from "./studio-stage-actor-spawner";
 import type { StudioBg3dReadinessSnapshot } from "./studio-bg3d-readiness-state";
 import type { StudioBg3dResourceRecoveryPorts } from "./studio-bg3d-resource-recovery-host";
 import type { StudioBg3dOutputPreviewPorts } from "./studio-bg3d-output-preview";
 
-import type { StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
+import type { StudioBg3dDetailTab, StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
 import { StudioBg3dSceneOutliner } from "./StudioBg3dSceneOutliner";
 import {
   STUDIO_BG3D_CONTROL_BUTTON,
@@ -68,7 +71,7 @@ import {
   DEFAULT_BG3D_WALL_CUTAWAY_CONFIG,
   type Bg3dWallCutawayConfig,
 } from "./studio-bg3d-wall-cutaway-runtime";
-import type { StudioBg3dExperienceMode } from "./StudioBackground3DTypes";
+import type { StudioBackground3DProps, StudioBg3dExperienceMode } from "./StudioBackground3DTypes";
 import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import { StoryRenderCapture, captureStoryRender } from "./story-render-input";
 
@@ -89,6 +92,8 @@ export interface StudioBg3dEditorModalHost {
   readonly deletingModelId: string | null;
   readonly webXrSessionState: StudioWebXrSessionState;
   readonly requestUserClose: () => void;
+  readonly handleInsert?: StudioBg3dSceneAssistantHost["handleInsert"];
+  readonly onInsert?: StudioBackground3DProps["onInsert"];
   readonly outlinerController: StudioBg3dSceneOutlinerController;
   readonly sharedStageSessionScopeKey?: string;
   readonly readinessState?: StudioBg3dReadinessSnapshot;
@@ -98,12 +103,14 @@ export interface StudioBg3dEditorModalHost {
 }
 
 interface StudioBg3dEditorModalProps {
+  readonly children?: ReactNode;
   readonly h: StudioBg3dEditorModalHost;
 }
 
-export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
+export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProps) {
   "use no memo";
   const inRouter = useInRouterContext();
+  const bt = useBilingual("StudioBg3dEditorModal");
   const {
     open,
     webXrRendererLifetimeRetained,
@@ -149,6 +156,12 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
     if (urlRequestedStage === "live-ink") return "ink";
     return "build";
   });
+  const [initialInspectorRequested, setInitialInspectorRequested] = useState(false);
+  const openDetails = (tab: StudioBg3dDetailTab) => {
+    setActiveUnifiedStage(({ models: "pose", view: "shot", lt: "ink", templates: "build" } as const)[tab]);
+    setInitialInspectorRequested(true);
+    setExperienceMode("pro");
+  };
   const [, refreshViewport] = useReducer((version: number) => version + 1, 0);
   const [liveCaptureSnapshot, setLiveCaptureSnapshot] = useState<Scene3DCaptureSnapshot | null>(null);
   const [isLiveCapturing, setIsLiveCapturing] = useState(false);
@@ -247,26 +260,11 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
     },
     [activeWebtoonAtmosphereId, h, liveCaptureSnapshot, resolvedTargetDocumentId, sceneDoc],
   );
-  const handleBakeToManuscriptCut = useCallback(
-    (layer: BakedManuscriptCutLayer) => {
-      saveBakedManuscriptCutLayer(layer);
-      setLastBakedLayer(layer);
-      const onInsertHost = h.onInsert as ((result: Record<string, unknown>) => void) | undefined;
-      if (typeof onInsertHost === "function" && layer.inkPassRef.startsWith("data:image/")) {
-        try {
-          onInsertHost({
-            dataUrl: layer.inkPassRef,
-            shadedDataUrl: layer.shadedPassRef,
-            sceneData: layer.sceneDocumentJson ?? "",
-            bakedManuscriptCutLayer: layer,
-          });
-        } catch {
-          // 2D 호스트 삽입 콜백이 단독 모달에서 거부되어도 영속 브리지 기록은 유지한다.
-        }
-      }
-    },
-    [h],
-  );
+  // 선화 미리보기는 재촬영용 사본이다. 원고용 레이어 생성과 적용은 편집기의 handleInsert가 맡는다.
+  const saveReshoot = useCallback((layer: BakedManuscriptCutLayer) => {
+    saveBakedManuscriptCutLayer(layer);
+    setLastBakedLayer(layer);
+  }, []);
   const handleRestoreReshootFromBakedLayer = useCallback(
     (layer: BakedManuscriptCutLayer) => {
       const payload = buildReshootRestorePayload(layer);
@@ -309,9 +307,19 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
     else viewportMount.remove();
   }, [viewportMount]);
   const [guideOpen, setGuideOpen] = useState(false);
+  const batchCancel = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    // 도우미와 캔버스는 촬영 중 inert 상태라 헤더에서 중단할 수 있어야 한다.
+    if (open && isBatchRenderingShots) batchCancel.current?.focus({ preventScroll: true });
+  }, [open, isBatchRenderingShots]);
   useStudio3dVisualViewport(modalDialogRef, open);
   const storyBlocked = !open || isCapturing || isLiveCapturing || isBatchRenderingShots
     || deletingModelId !== null || h.isRestoringScene === true || h.physicsInteractionLocked === true;
+  const hasContent = [h.primitives, h.customModels, h.sharedCharacterCaptureElementIds]
+    .some(items => Array.isArray(items) && items.length > 0);
+  const insertBlocked = storyBlocked || (!hasContent && !h.mayApplyEmptySharedStageMutation)
+    || Boolean(h.placementActive || h.insertBlocked || h.immersiveSceneActive
+      || h.sharedStageUpdateBlockedReason || h.sixPassLtInsertUnavailableReason);
   const sceneRevision = useRef(0);
   useLayoutEffect(() => {
     sceneRevision.current++;
@@ -356,6 +364,17 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
         "계층, 재질, 물리, 렌더 출력을 정밀하게 편집해요.",
       );
 
+  const guideToggle = (
+    <details data-testid="bg3d-motion-guide-disclosure" className="group/guide shrink-0" open={guideOpen}
+      onToggle={event => setGuideOpen(event.currentTarget.open)}>
+      <summary aria-controls="bg3d-motion-guide-region" aria-label="3D 배경 스테이지 4초 가이드"
+        title="구도 고정부터 선화 추출까지"
+        className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:text-fg group-open/guide:bg-accent-soft group-open/guide:text-accent [&::-webkit-details-marker]:hidden">
+        <CirclePlay size={17} aria-hidden />
+        <span className="hidden whitespace-nowrap min-[365px]:inline">4초 가이드</span>
+      </summary>
+    </details>
+  );
   return (
     <div
       ref={modalDialogRef}
@@ -379,6 +398,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
         paddingRight: "max(0.5rem, env(safe-area-inset-right))",
       }}
     >
+      {children}
       <div className="mx-auto flex h-full max-h-full max-w-[1800px] flex-col max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain lg:overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
         <header
           data-bg3d-workspace-header="true"
@@ -414,16 +434,18 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                 disableReturnTo2d={isCapturing || deletingModelId !== null}
                 onReturnTo2d={h.resourceRecovery?.returnTo2d ?? requestUserClose}
               />
+              {guideToggle}
             </div>
-          ) : null}
+          ) : guideToggle}
           <div
             data-bg3d-header-actions="true"
             className={studioBg3dClassNames(
-              "order-2 flex shrink-0 items-center gap-1.5 sm:order-3 sm:gap-2",
+              // 진행률이 모드 선택기를 대신해도 카메라의 뷰포트 높이와 투영 행렬은 유지한다.
+              "order-2 flex min-h-[calc(2.75rem+2px)] shrink-0 items-center gap-1.5 sm:order-3 sm:min-h-[calc(3rem+2px)] sm:gap-2",
               !h.readinessState && "sm:ml-auto",
             )}
           >
-            {inRouter ? (
+            {isBatchRenderingShots ? null : inRouter ? (
               <Link
                 to="/studio/3d/dcc/model"
                 data-testid="bg3d-open-hybrid-dcc-link"
@@ -447,7 +469,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                 <span className="md:hidden">{STUDIO_3D_ACTION_LABELS.precisionModelerCompact}</span>
               </a>
             )}
-            <div
+            {!isBatchRenderingShots && <div
               className="flex shrink-0 items-center rounded-lg border border-line bg-card p-0 sm:p-0.5"
               role="group"
               aria-label={translateCurrentStaticSourceText(
@@ -460,7 +482,10 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                 type="button"
                 aria-pressed={experienceMode === "simple"}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
-                onClick={() => setExperienceMode("simple")}
+                onClick={() => {
+                  setInitialInspectorRequested(false);
+                  setExperienceMode("simple");
+                }}
               >
                 <Compass size={12} className="mr-1 hidden sm:inline" aria-hidden />
                 <span className="hidden sm:inline">장면 도우미</span>
@@ -476,11 +501,12 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                 <span className="hidden sm:inline">정밀 편집</span>
                 <span className="sm:hidden">정밀</span>
               </button>
-            </div>
+            </div>}
             {isBatchRenderingShots ? (
               <>
-                <span className="sr-only" role="status" aria-live="polite">
-                  {shotBatchProgress?.stage === "render"
+                <span data-testid="bg3d-batch-progress" className="text-xs font-semibold tabular-nums text-fg" role="status" aria-live="polite">
+                  {shotBatchProgress?.stage === "contact" ? bt("모아보기", "Overview")
+                    : shotBatchProgress?.stage === "render"
                     ? translateCurrentStaticSourceText(
                         "domains.creator.bg3d.StudioBg3dEditorModal",
                         "ko",
@@ -494,6 +520,9 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                   {shotBatchProgress?.completed ?? 0}/{shotBatchProgress?.total ?? 0}
                 </span>
                 <button
+                  ref={batchCancel}
+                  data-testid="bg3d-batch-cancel"
+                  data-bg3d-initial-focus="true"
                   type="button"
                   className={studioBg3dClassNames(
                     STUDIO_BG3D_CONTROL_BUTTON,
@@ -501,60 +530,54 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                   )}
                   onClick={() => shotBatchAbortRef.current?.abort()}
                 >
-                  <X size={14} aria-hidden />
-                  {translateCurrentStaticSourceText(
+                  <X size={14} aria-hidden className="hidden sm:inline" />
+                  <span aria-hidden="true" className="sm:hidden">{bt("취소", "Cancel")}</span>
+                  <span className="sr-only sm:not-sr-only">{translateCurrentStaticSourceText(
                     "domains.creator.bg3d.StudioBg3dEditorModal",
                     "ko",
                     "일괄 렌더 취소",
-                  )}
+                  )}</span>
                 </button>
               </>
             ) : null}
-            <button
-              type="button"
-              aria-label={translateCurrentStaticSourceText(
-                "domains.creator.bg3d.StudioBg3dEditorModal",
-                "ko",
-                "닫기",
-              )}
-              data-bg3d-initial-focus="true"
-              title={isCapturing || deletingModelId !== null
-                ? translateCurrentStaticSourceText(
-                    "domains.creator.bg3d.StudioBg3dEditorModal",
-                    "ko",
-                    "진행 중인 작업이 끝난 뒤 닫을 수 있어요",
-                  )
-                : webXrSessionState.status !== "idle" && webXrSessionState.status !== "error"
+            {!isBatchRenderingShots && (
+              <button
+                type="button"
+                aria-label={translateCurrentStaticSourceText(
+                  "domains.creator.bg3d.StudioBg3dEditorModal",
+                  "ko",
+                  "닫기",
+                )}
+                data-bg3d-initial-focus="true"
+                title={isCapturing || deletingModelId !== null
                   ? translateCurrentStaticSourceText(
                       "domains.creator.bg3d.StudioBg3dEditorModal",
                       "ko",
-                      "AR·VR 미리보기를 종료하고 닫기",
+                      "진행 중인 작업이 끝난 뒤 닫을 수 있어요",
                     )
-                  : translateCurrentStaticSourceText(
-                      "domains.creator.bg3d.StudioBg3dEditorModal",
-                      "ko",
-                      "닫기 (Esc)",
-                    )}
-              className={STUDIO_BG3D_ICON_BUTTON}
-              disabled={isCapturing}
-              aria-disabled={deletingModelId !== null || undefined}
-              onClick={requestUserClose}
-            >
-              <X size={17} aria-hidden />
-            </button>
+                  : webXrSessionState.status !== "idle" && webXrSessionState.status !== "error"
+                    ? translateCurrentStaticSourceText(
+                        "domains.creator.bg3d.StudioBg3dEditorModal",
+                        "ko",
+                        "AR·VR 미리보기를 종료하고 닫기",
+                      )
+                    : translateCurrentStaticSourceText(
+                        "domains.creator.bg3d.StudioBg3dEditorModal",
+                        "ko",
+                        "닫기 (Esc)",
+                      )}
+                className={STUDIO_BG3D_ICON_BUTTON}
+                disabled={isCapturing}
+                aria-disabled={deletingModelId !== null || undefined}
+                onClick={requestUserClose}
+              >
+                <X size={17} aria-hidden />
+              </button>
+            )}
           </div>
         </header>
-        <details
-          data-testid="bg3d-motion-guide-disclosure"
-          onToggle={(event) => setGuideOpen(event.currentTarget.open)}
-          className="shrink-0 border-b border-line bg-panel/75 px-2.5 py-0.5 sm:px-3 sm:py-1"
-        >
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:text-fg">
-            <span className="truncate">
-              3D 배경 스테이지 4초 가이드
-              <span className="hidden sm:inline"> · 구도 잠금부터 선화 추출까지</span>
-            </span>
-          </summary>
+        <div id="bg3d-motion-guide-region" hidden={!guideOpen}
+          className="max-h-[42dvh] shrink-0 overflow-y-auto overscroll-contain border-b border-line px-3">
           {guideOpen ? (
             <div className="pb-2 pt-1">
               <PageMotionExplainerBanner
@@ -592,7 +615,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               />
             </div>
           ) : null}
-        </details>
+        </div>
         {open ? (
           <div className="shrink-0 px-3 pt-2 sm:px-5 empty:hidden">
             <StudioBg3dWebglRecoveryNotice
@@ -611,18 +634,21 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
           </div>
         ) : null}
         <StoryRenderCapture.Provider value={storyCapture}>
+        <StudioStageFramingTraceBoundary enabled={experienceMode === "simple" && !storyBlocked}>
         <StudioBg3dCaptureInteractionBoundary busy={isCapturing}
           previewCapture={previewCaptureOwner} destructiveBusy={deletingModelId !== null}>
+          <StageDialoguePairBoundary key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
           {experienceMode === "simple" ? (
             <StudioBg3dSceneAssistantWorkspace
               h={h as unknown as StudioBg3dSceneAssistantHost}
               viewport={viewportSlot}
               onHostChange={refreshViewport}
-              onOpenProfessional={() => setExperienceMode("pro")}
+              onOpenProfessional={openDetails}
             />
           ) : (
             <StudioBg3dProfessionalWorkspace
               cutHost={h}
+              initialInspectorRequested={initialInspectorRequested}
               scopeKey={h.sharedStageSessionScopeKey ?? null}
               activeStage={activeUnifiedStage}
               onActiveStageChange={setActiveUnifiedStage}
@@ -641,10 +667,13 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               onWallCutawayConfigChange={setWallCutawayConfig}
               sectionCapSummary={(h.sectionCapSummary as StudioBg3dSectionCapSummary | null | undefined) ?? null}
               lastBakedLayer={lastBakedLayer}
-              onBakeToManuscriptCut={handleBakeToManuscriptCut}
+              currentCut={h.handleInsert ? { apply: h.handleInsert, disabled: insertBlocked } : undefined}
+              onBakeToManuscriptCut={saveReshoot}
               onRestoreReshootFromBakedLayer={handleRestoreReshootFromBakedLayer}
-              onInsertShelfAsset={(entry) => {
-                void executeShelfEntryOnHost(h as any, entry).then(() => refreshViewport());
+              onInsertShelfAsset={async (entry) => {
+                const placed = await executeShelfEntryOnHost(h, entry);
+                if (placed) refreshViewport();
+                return placed;
               }}
               onGroundSnap={() => {
                 const ground = h.groundSelectedEntity as (() => void) | undefined;
@@ -654,12 +683,8 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                 const applyCam = h.applyCameraPreset as ((presetId: string) => void) | undefined;
                 applyCam?.(shot.id === "reverse" ? "reverse" : "threeQuarter");
               }}
-              onTransferTemplatePose={() => {
-                const updateLt = h.updateLtLineSettings as ((patch: Record<string, unknown>) => void) | undefined;
-                const updateLight = h.updateLightingSettings as ((patch: Record<string, unknown>) => void) | undefined;
-                updateLt?.({ edgeStrength: 1.05 });
-                updateLight?.({ presetId: "dramatic" });
-              }}
+              supportsTemplatePose={(slot) => supportsStageTemplatePose(h, slot)}
+              onTransferTemplatePose={({ slot }) => applyStageTemplatePose(h, slot)}
               outliner={<StudioBg3dSceneOutliner controller={h.outlinerController} variant="dock" />}
               viewport={viewportSlot}
               inspector={
@@ -671,6 +696,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                   />
                 ) : (
                   <StudioUnifiedStageInspector
+                    initialFullTabsOpen={initialInspectorRequested}
                     h={h}
                     activeStage={activeUnifiedStage}
                     onSelectStage={setActiveUnifiedStage}
@@ -680,16 +706,16 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                     }
                     activeAtmosphereId={activeWebtoonAtmosphereId}
                     onApplyAtmosphere={handleApplyWebtoonAtmosphere}
-                    onBakeToManuscriptCut={() => {
-                      void (h.handleInsert as (() => void | Promise<void>) | undefined)?.();
-                    }}
+                    onBakeToManuscriptCut={insertBlocked ? undefined : h.handleInsert}
                   />
                 )
               }
             />
           )}
+          </StageDialoguePairBoundary>
           {viewportMount && createPortal(<StudioBg3dEditorViewport h={h} simplified={experienceMode === "simple"} />, viewportMount)}
         </StudioBg3dCaptureInteractionBoundary>
+        </StudioStageFramingTraceBoundary>
         </StoryRenderCapture.Provider>
       </div>
     </div>

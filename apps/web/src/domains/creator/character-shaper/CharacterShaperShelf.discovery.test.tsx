@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { STUDIO_VRM_HAIR_CLIPS } from "../vrm/studio-vrm-hair-clips";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CHARACTER_FAVORITES_KEY } from "./character-shaper-favorites";
 import { pushCharacterShaperKeyLayer } from "./character-shaper-ui-model";
@@ -10,6 +11,8 @@ import { CharacterShaperShelf } from "./CharacterShaperShelf";
 import type { CharacterRecipe, CharacterSlotEntry } from "./character-shaper-contract";
 import type { CharacterShaperBinding, CharacterShaperShelfProps } from "./character-shaper-ui-contract";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 const translations = vi.hoisted(() => new Map<string, string>());
 vi.mock("@/shared/lib/i18n", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -17,7 +20,13 @@ vi.mock("@/shared/lib/i18n", async (importOriginal) => ({
   useT: () => (key: string, fallback: string) => translations.get(key) ?? fallback,
 }));
 vi.mock("./character-shaper-preview", () => ({ CharacterSlotPreview: () => <svg aria-hidden /> }));
-vi.mock("./character-shaper-catalog", () => ({ CHARACTER_GENRE_TAG_LABELS: { school: "학원", daily: "일상" } }));
+vi.mock("./character-shaper-catalog", () => ({
+  CHARACTER_GENRE_TAG_LABELS: { school: "학원", daily: "일상" },
+  CHARACTER_POSE_GROUPS: [
+    { id: "daily", orderBase: 100, label: "일상" },
+    { id: "sitting", orderBase: 400, label: "앉기/눕기" },
+  ],
+}));
 
 const entry = (id: string, label: string, slot: "accessory" | "hand-pose", featured = false): CharacterSlotEntry => ({
   id, label, slot, featured, hint: "프리셋", tags: ["school"], keywords: [],
@@ -63,6 +72,75 @@ beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); localStorage.clear(); translations.clear(); });
 
 describe("CharacterShaperShelf discovery integration", () => {
+  it.each(STUDIO_VRM_HAIR_CLIPS)("$id 추천·즐겨찾기·장착 명칭을 바꾸고 원본 카드로 적용한다", (clip) => {
+    const originalLang = useI18n.getState().lang;
+    const item: CharacterSlotEntry = {
+      ...entry(`accessory:${clip.id}`, clip.label, "accessory", true),
+      labelEn: clip.labelEn, hint: clip.hint, apply: { kind: "prop", propId: clip.id },
+    };
+    const onCommitEntry = vi.fn();
+    const p = props({ onCommitEntry, binding: binding({
+      catalog: { ...binding().catalog, entries: [item] },
+      recipe: { ...recipe, slots: { ...recipe.slots, accessory: [item.id] } },
+    }) });
+    try {
+      useI18n.setState({ lang: "ko" });
+      render(<CharacterShaperShelf {...p} />);
+      expect(cards()[0]?.title).toBe(`${clip.label} · ${clip.hint}`);
+      act(() => useI18n.setState({ lang: "en" }));
+      const [card] = cards();
+      if (!card) throw new Error("머리핀 카드가 없어요.");
+      expect(card.title).toBe(`${clip.labelEn} · ${clip.hintEn}`);
+      expect(document.querySelector("[data-character-shaper-featured]")?.textContent).toContain(clip.labelEn);
+      expect(screen.getByRole("button", { name: `Remove ${clip.labelEn}` })).toBeTruthy();
+      expect(screen.getByRole("button", { name: `Add ${clip.labelEn} to favorites` })).toBeTruthy();
+      fireEvent.click(card);
+      expect(onCommitEntry.mock.calls[0]?.[0]).toBe(item);
+    } finally {
+      act(() => useI18n.setState({ lang: originalLang }));
+    }
+  });
+
+  it.each([false, true])("포즈를 상황별로 좁히고 미리보기를 취소한다 (휴대전화 %s)", (phone) => {
+    const base = binding();
+    const pose = (presetId: string, order: number): CharacterSlotEntry => ({
+      ...entry("pose:" + presetId, presetId, "accessory"), slot: "pose", order, apply: { kind: "pose", presetId },
+    });
+    const cancelPreview = vi.fn();
+    const items = [pose("ni_weight_right", 101), pose("xp_wave_greeting", 104), pose("xp_chair_sit", 400)];
+    const p = props({ compact: true, phone, slot: "pose",
+      binding: { ...base, cancelPreview, catalog: { ...base.catalog, entries: items } } });
+    render(<CharacterShaperShelf {...p} />);
+    expect(cardIds()).toEqual(["pose:xp_wave_greeting", "pose:xp_chair_sit", "pose:ni_weight_right"]);
+    if (phone) fireEvent.click(screen.getByRole("button", { name: "필터" }));
+    const picker = screen.getByRole("combobox", { name: "포즈 종류" });
+    fireEvent.change(picker, { target: { value: "sitting" } });
+    expect(cancelPreview).toHaveBeenCalled();
+    expect(p.onHoverEntry).toHaveBeenCalledWith(null);
+    expect(cardIds()).toEqual(["pose:xp_chair_sit"]);
+    expect(cards()[0]?.tabIndex).toBe(0);
+    fireEvent.change(picker, { target: { value: "" } });
+    expect(cards()).toHaveLength(items.length);
+  });
+
+  it.each(["grid", "featured"] as const)("%s에서 미리보기 예약을 취소하고 클릭 순간의 수정키를 보낸다", (kind) => {
+    const preview = vi.fn();
+    const p = props({ binding: binding({ preview, recipe: { ...recipe, slots: { ...recipe.slots, accessory: [] } } }) });
+    render(<CharacterShaperShelf {...p} />);
+    const attribute = kind === "grid" ? "data-character-slot-card" : "data-character-shaper-featured";
+    const card = document.querySelector<HTMLButtonElement>(`[${attribute}="accessory:glasses"]`);
+    if (!card) throw new Error("프리셋 버튼이 없습니다.");
+    fireEvent.pointerEnter(card, { pointerType: "mouse" });
+    fireEvent.click(card, { ctrlKey: true });
+    fireEvent.click(card, { metaKey: true });
+    fireEvent.click(card, { altKey: true });
+    advance(180);
+    expect(preview).not.toHaveBeenCalled();
+    expect(p.onCommitEntry).toHaveBeenNthCalledWith(1, entries[0], { preserveColor: true, mirrorPose: false });
+    expect(p.onCommitEntry).toHaveBeenNthCalledWith(2, entries[0], { preserveColor: true, mirrorPose: false });
+    expect(p.onCommitEntry).toHaveBeenNthCalledWith(3, entries[0], { preserveColor: false, mirrorPose: true });
+  });
+
   it("모바일에서는 필터를 접고 카드를 먼저 보여주며 데스크톱 기본 계약을 보존한다", () => {
     const p = props(); const view = render(<CharacterShaperShelf {...p} compact />);
     const toggle = screen.getByRole("button", { name: "필터" });
@@ -217,6 +295,54 @@ describe("CharacterShaperShelf discovery integration", () => {
     expect(p.onCommitEntry).toHaveBeenCalledWith(experimental);
     fireEvent.click(screen.getByRole("button", { name: "실험 의상 표시" }));
     expect(cardIds()).toEqual(["top:original"]);
+  });
+
+  it("세로 휴대폰에서 동의한 뒤에만 실험 의상을 열고 미리보기나 적용을 시작하지 않는다", () => {
+    const original: CharacterSlotEntry = { ...entry("top:original", "원본 유지", "accessory"), slot: "top",
+      apply: { kind: "costume-original", wardrobeSlot: "top", costumeSlots: ["tops"] } };
+    const experimental: CharacterSlotEntry = { ...entry("top:tshirt", "티셔츠", "accessory"), slot: "top",
+      apply: { kind: "wardrobe", slot: "top", itemId: "tshirt", color: "#ffffff" } };
+    const preview = vi.fn();
+    const p = props({ slot: "top", phone: true, compact: true, columns: 3,
+      binding: binding({ preview, catalog: { ...binding().catalog, entries: [original, experimental] } }) });
+    render(<CharacterShaperShelf {...p} />);
+    const filters = screen.getByRole("button", { name: "필터" });
+    expect(cardIds()).toEqual(["top:original"]);
+    fireEvent.click(screen.getByRole("button", { name: "실험 의상 표시" }));
+    advance(200);
+    expect(document.activeElement).toBe(filters);
+    expect(cardIds()).toEqual(["top:original", "top:tshirt"]);
+    expect(screen.getByText("실험 의상 · 원고 적용 전 형태 확인")).not.toBeNull();
+    expect(preview).not.toHaveBeenCalled();
+    expect(p.onCommitEntry).not.toHaveBeenCalled();
+    fireEvent.click(filters);
+    fireEvent.click(screen.getByRole("button", { name: "실험 의상 표시" }));
+    expect(cardIds()).toEqual(["top:original"]);
+  });
+
+  it("세로 휴대폰에서 목록을 내린 뒤에도 필터와 새 검색 결과가 처음부터 보인다", () => {
+    render(<CharacterShaperShelf {...props({ phone: true, compact: true, columns: 3 })} />);
+    const list = document.querySelector<HTMLElement>("[data-character-shelf-list]");
+    if (!list) throw new Error("프리셋 목록이 없습니다.");
+    list.scrollTop = 320;
+    fireEvent.click(screen.getByRole("button", { name: "필터" }));
+    expect(list.scrollTop).toBe(0);
+    list.scrollTop = 160;
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "머리핀" } });
+    expect(list.scrollTop).toBe(0);
+  });
+
+  it("휴대폰 카드에는 추천 이미지를 중복해서 그리지 않고 위아래 화살표로 세 칸씩 이동한다", () => {
+    const b = binding();
+    const catalog = { ...b.catalog, entries: [...entries, entry("accessory:ring", "반지", "accessory")] };
+    render(<CharacterShaperShelf {...props({ phone: true, compact: true, columns: 3, binding: { ...b, catalog } })} />);
+    expect(document.querySelector("[data-character-shaper-featured]")).toBeNull();
+    const buttons = cards();
+    expect(buttons).toHaveLength(4);
+    fireEvent.keyDown(buttons[0], { key: "ArrowDown" });
+    expect(document.activeElement).toBe(buttons[3]);
+    fireEvent.keyDown(buttons[3], { key: "ArrowUp" });
+    expect(document.activeElement).toBe(buttons[0]);
   });
 
   it("keeps a previously saved experimental selection visible without silently replacing it", () => {

@@ -1,5 +1,6 @@
 import { flushSync } from "react-dom";
 import { captureStudioBg3dFramedBatchShot } from "./studio-bg3d-framed-batch-capture";
+import { markedFramingOverviewLayout } from "./studio-stage-framing-export";
 import { STUDIO_BG3D_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { createStudioBg3dShotBatchSceneOwner, type StudioBg3dShotBatchSceneOwnerPorts } from "./studio-bg3d-shot-batch-scene-owner";
 import type { CaptureState } from "./StudioBackground3DTypes";
@@ -46,10 +47,11 @@ import {
   projectStudioBg3dShotVisibilityToRuntime,
 } from "./studio-bg3d-shot-runtime";
 import type { StudioBg3dCaptureAdapter } from "./studio-bg3d-capture-adapter";
-import type {
-  StudioBg3dSharedCharacterCaptureAuthorityLease,
-  StudioBg3dSharedCharacterCaptureAuthorityLeaseResult,
-  StudioBg3dSharedCharacterCaptureAuthorityVerificationResult,
+import {
+  studioBg3dCapturedCharacterDigest,
+  type StudioBg3dSharedCharacterCaptureAuthorityLease,
+  type StudioBg3dSharedCharacterCaptureAuthorityLeaseResult,
+  type StudioBg3dSharedCharacterCaptureAuthorityVerificationResult,
 } from "./studio-bg3d-shared-character-capture-authority";
 import type {
   StudioBg3dShotBatchBuildOptions,
@@ -92,6 +94,7 @@ export interface StudioBg3dShotBatchRecoverySummary {
   readonly totalShots: number;
   readonly mode: "durable" | "memory";
   readonly downloadRequested?: boolean;
+  readonly contactSheet?: "included" | StudioBg3dShotBatchContactSheetFallback;
   readonly degradedReason?: StudioBg3dShotBatchRecoverySession["degradedReason"];
 }
 
@@ -119,6 +122,7 @@ export interface StudioBg3dShotBatchExportRunContext extends StudioBg3dShotBatch
   readonly shotBatchIncludeContactSheet: boolean;
   readonly shotBatchIncludeLayeredPsd: boolean;
   readonly shotBatchSelectedIds: readonly string[];
+  readonly markedFramingExport?: boolean;
   readonly setCaptureBackgroundSnapshot: Dispatch<SetStateAction<StudioBg3dCaptureBackgroundSnapshot | null>>;
   readonly setCustomModels: (value: BgCustomModelInstance[]) => void;
   readonly setError: (value: string | null) => void;
@@ -143,13 +147,7 @@ export interface StudioBg3dShotBatchExportRunContext extends StudioBg3dShotBatch
   ) => StudioBg3dSharedCharacterCaptureAuthorityVerificationResult | null;
 }
 const STUDIO_BG3D_SHOT_CONTACT_SHEET_PASS_PRIORITY: readonly StudioBg3dShotBatchPass[] = [
-  "lt-composite",
-  "beauty",
-  "color",
-  "tone",
-  "main-line",
-  "texture-line",
-  "depth",
+  "lt-composite", "beauty", "color", "tone", "main-line", "texture-line", "depth",
 ];
 /**
  * Builds the editor's shot batch render → recovery → archive orchestration over one explicit
@@ -236,6 +234,10 @@ export function createStudioBg3dShotBatchExportRunner(
       return;
     }
     const sharedCharacterAuthorityLease = sharedCharacterAuthorityResult.lease;
+    const isCastCurrent = () => verifySharedCharacterCaptureAuthority(sharedCharacterAuthorityLease, "receipt")?.ok === true;
+    const assertCastCurrent = () => {
+      if (!isCastCurrent()) throw new Error(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
+    };
     shotBatchAbortRef.current?.abort();
     const controller = new AbortController();
     shotBatchAuthorizationEpochRef.current += 1;
@@ -311,7 +313,6 @@ export function createStudioBg3dShotBatchExportRunner(
       studioBg3dShotBatchQueueCompletedCount,
       waitForStudioBg3dBatchDocumentVisible,
     } = shotBatchRuntime;
-    const originalLineArtPreview = lineArtPreview;
     let shotBatchRecoveryStore: StudioBg3dShotBatchRecoveryStore;
     let originalPrimitives: BgPrimitive[];
     let originalCustomModels: BgCustomModelInstance[];
@@ -332,9 +333,6 @@ export function createStudioBg3dShotBatchExportRunner(
     let recoveryAccessRevoked = false;
     const assertRecoveryAccess = async () => {
       ownership.assertCurrent();
-      if (controller.signal.aborted) {
-        throw Object.assign(new Error("취소됨"), { name: "AbortError" });
-      }
       let allowed = false;
       try {
         allowed = await validateRecoveryAccess(recoveryScope, controller.signal);
@@ -344,7 +342,7 @@ export function createStudioBg3dShotBatchExportRunner(
         }
       }
       ownership.assertCurrent();
-      if (allowed) return;
+      if (allowed) return assertCastCurrent();
       if (!controller.signal.aborted) recoveryAccessRevoked = true;
       controller.abort();
       throw Object.assign(new Error("컷 배치 복구 접근 권한이 변경됐어요."), {
@@ -443,6 +441,7 @@ export function createStudioBg3dShotBatchExportRunner(
         selectedShotIds: shotBatchSelectedIds,
         passes: selectedShotBatchPasses,
         sourceRevision: batchSourceRevision,
+        characterDigest: studioBg3dCapturedCharacterDigest(sharedCharacterAuthorityLease),
         scope: recoveryScope,
         capture: {
           owner: {
@@ -478,11 +477,12 @@ export function createStudioBg3dShotBatchExportRunner(
         needsTiles: (width, height) => studioBg3dBatchNeedsTiles(planningAdapter, width * height, captureQuality.maxRenderPixels, false),
       });
       await assertRecoveryAccess();
-      recoverySession = await shotBatchRecoveryStore.acquire(batchPlan, batchSourceRevision, {
-        signal: controller.signal,
-      });
+      recoverySession = await shotBatchRecoveryStore.acquire(batchPlan, batchSourceRevision, { signal: controller.signal });
       provisionalRecoverySession = recoverySession;
       await assertRecoveryAccess();
+      if (recoverySession.plan.resumeKey !== batchPlan.resumeKey || recoverySession.plan.characterDigest !== batchPlan.characterDigest) {
+        throw new StudioBg3dShotBatchRecoveryError("corrupt", "corrupt.planDigestCorrupt");
+      }
       shotBatchRecoveryRef.current = recoverySession;
     } catch (cause) {
       if (provisionalRecoverySession) {
@@ -672,9 +672,7 @@ export function createStudioBg3dShotBatchExportRunner(
               sharedCharacterAuthorityLease,
               "raster",
             );
-            if (!rasterAuthority?.ok) {
-              throw new Error(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
-            }
+            if (!rasterAuthority?.ok) throw new Error(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
             const framed = await captureStudioBg3dFramedBatchShot({
               runtime: shotBatchRuntime, adapter: captureAdapter,
               camera: captureRef.current.adapter === captureAdapter ? captureRef.current.camera ?? null : null,
@@ -716,9 +714,7 @@ export function createStudioBg3dShotBatchExportRunner(
           sharedCharacterAuthorityLease,
           "receipt",
         );
-        if (!receiptAuthority?.ok) {
-          throw new Error(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
-        }
+        if (!receiptAuthority?.ok) throw new Error(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
         const shotArtifacts = tiledArtifacts ?? await buildStudioBg3dShotArtifacts({
           shot,
           captured: captured!,
@@ -760,7 +756,7 @@ export function createStudioBg3dShotBatchExportRunner(
                 assertStudioBg3dCaptureEnvironmentCurrent(shotArtifacts, expectedEnvironmentFingerprint);
                 return ownership.isCurrent() && componentActiveRef.current && !controller.signal.aborted &&
                   shotBatchAbortRef.current === controller &&
-                  shotBatchAuthorizationEpochRef.current === authorizationEpoch;
+                  shotBatchAuthorizationEpochRef.current === authorizationEpoch && isCastCurrent();
               },
             };
           },
@@ -803,22 +799,17 @@ export function createStudioBg3dShotBatchExportRunner(
           `${image.shotId}:${image.pass ?? image.output ?? "beauty"}`,
           image,
         ] as const));
-        const contactSources = batchPlan.shots.map((shot): StudioBg3dShotContactSheetImage | null => {
+        const contactSources: StudioBg3dShotContactSheetImage[] = [];
+        for (const shot of batchPlan.shots) {
           for (const pass of STUDIO_BG3D_SHOT_CONTACT_SHEET_PASS_PRIORITY) {
             const image = imageByKey.get(`${shot.shotId}:${pass}`);
-            if (image) {
-              return {
-                shotId: image.shotId,
-                shotName: image.shotName,
-                width: image.width,
-                height: image.height,
-                png: image.png,
-              };
-            }
+            if (!image) continue;
+            const { shotId, shotName, width, height, png } = image;
+            contactSources.push({ shotId, shotName, width, height, png });
+            break;
           }
-          return null;
-        });
-        if (contactSources.some((source) => source === null)) {
+        }
+        if (contactSources.length !== batchPlan.shots.length) {
           contactSheetFallback = "source-unavailable";
         } else if (typeof Worker !== "function") {
           contactSheetFallback = "unavailable";
@@ -831,8 +822,9 @@ export function createStudioBg3dShotBatchExportRunner(
           });
           try {
             const result = await buildStudioBg3dShotContactSheetsInWorker(
-              contactSources as StudioBg3dShotContactSheetImage[],
+              contactSources,
               {
+                layout: ctx.markedFramingExport ? markedFramingOverviewLayout(contactSources) : undefined,
                 signal: controller.signal,
                 timeoutMs: 120_000,
                 onProgress: (progress) => setShotBatchProgress({
@@ -893,7 +885,9 @@ export function createStudioBg3dShotBatchExportRunner(
       try {
         const anchor = document.createElement("a");
         anchor.href = downloadUrl;
-        anchor.download = "toonstudio-3d-shot-passes.zip";
+        anchor.download = ctx.markedFramingExport
+          ? `toonstudio-framing-${batchPlan.shots.length}.zip`
+          : "toonstudio-3d-shot-passes.zip";
         anchor.rel = "noopener";
         document.body.append(anchor);
         try {
@@ -902,6 +896,7 @@ export function createStudioBg3dShotBatchExportRunner(
             signal: controller.signal,
             isActive: ownership.isCurrent,
             assertAccess: assertRecoveryAccess,
+            assertCastCurrent,
             markDownloadRequested: () =>
               shotBatchRecoveryStore.markDownloadRequested(recoverySession),
             download: () => anchor.click(),
@@ -915,6 +910,7 @@ export function createStudioBg3dShotBatchExportRunner(
             totalShots: batchPlan.shots.length,
             mode: recoverySession.mode,
             downloadRequested: true,
+            contactSheet: contactSheets.length ? "included" : contactSheetFallback,
             degradedReason: recoverySession.degradedReason,
           });
         }
@@ -994,7 +990,7 @@ export function createStudioBg3dShotBatchExportRunner(
           setCustomModels(originalCustomModels);
           setSceneBaseDocument(originalSceneBaseDocument);
           ownedBackground = null; setCaptureBackgroundSnapshot(null);
-          setLineArtPreview(originalLineArtPreview);
+          setLineArtPreview(lineArtPreview);
         },
       });
       const recoveryRelease = shotBatchRecoveryStore.release(recoverySession);

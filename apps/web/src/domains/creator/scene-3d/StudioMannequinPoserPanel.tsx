@@ -15,7 +15,6 @@ import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, us
 import { createPortal } from "react-dom";
 
 import { useStudioModalSheet } from "../useStudioModalSheet";
-import { useScrollClippedControls } from "../studio-shell/studio-scroll-clip-visibility";
 import { confirmStudioDestructiveAction } from "../studio-destructive-action-preview";
 import { studioDiscardUnpersistedMannequinStateRequest } from "../studio-destructive-command-catalog";
 import { frozenStatus2Text } from "../status-i18n/studio-frozen2-status-i18n";
@@ -26,6 +25,7 @@ import { StudioVrmPhotoPoseScanner, type StudioVrmPhotoPoseApplyPayload } from "
 import { getWebtoonPosePresetById } from "./studio-3d-advanced-poses-library";
 import { StudioMannequinDuoFigureSwitch, StudioMannequinDuoPartnerCard } from "./StudioMannequinDuoPartnerCard";
 import { StudioMannequinHandReplaceDrop } from "./StudioMannequinHandReplaceDrop";
+import { StudioMannequinFingerControls } from "./StudioMannequinFingerControls";
 import { StudioMannequinEngineStatusBadge, StudioMannequinSceneErrorStage } from "./StudioMannequinEngineReadiness";
 import { StudioMannequinModalCloseButton, StudioMannequinViewportNotices } from "./StudioMannequinWebglRecoveryBanner";
 import { isStudioMannequinWebglUnavailableError } from "./studio-mannequin-webgl-probe";
@@ -40,13 +40,14 @@ import { studioMannequinPosesNearlyEqual, useStudioMannequinViewportGestures } f
 import { getProductStudioMannequinStateSqliteRepository } from "./studio-mannequin-bg3d-preset-sqlite-repository";
 import { applyStudioBodyMorph, type StudioBodyMorph } from "./studio-body-morphs";
 import type { StudioMannequinSurfaceMode } from "./studio-mannequin-ecorche-anatomy";
-import { resolveStudioMannequinLibraryHandState, useStudioMannequinHandPose } from "./use-studio-mannequin-hand-pose";
+import { useStudioMannequinHandGestures } from "./use-studio-mannequin-hand-gestures";
+import { handsForMannequinDocument, relaxedMannequinHands, resolveStudioMannequinLibraryHandState, useStudioMannequinHandPose } from "./use-studio-mannequin-hand-pose";
 import {
   analyzeStudioMannequinGesture, applyStudioMannequinBreathingParams, applyStudioMannequinGazeTarget, type StudioMannequinHandContactTargetId,
 } from "./studio-mannequin-gesture-dynamics";
-import { getStudioMannequinHandPreset } from "./studio-mannequin-hand-presets";
-import { applyPinPreservingPoseEdit, applyScreenSpaceDragToJoint, copyPoseSideMirrored, HAND_GRIP_QUICK_PRESETS, mirrorPoseAndHands, QUICK_BODY_REGION_OPTIONS, QUICK_CAMERA_LENS_PRESETS, resolveHandGripQuickPreset, type AiSceneStagingRecommendation, type AnatomicalPinState, type GizmoManipulationMode, type HandGripQuickPresetId, type QuickBodyRegionId, type QuickCameraLensPresetId, type QuickExpressionPresetId } from "./studio-3d-tactile-pose-controls";
-import { Studio3dPoseQuickGizmoBar } from "./Studio3dPoseQuickGizmoBar";
+import { matchingBodyRegion, matchingHandGrip, UNPINNED, quickHandGripEdit, quickSideEdit, rotateJointByStep } from "./studio-mannequin-quick-pose-edit";
+import { applyPinPreservingPoseEdit, QUICK_BODY_REGION_OPTIONS, QUICK_CAMERA_LENS_PRESETS, type AiSceneStagingRecommendation, type AnatomicalPinState, type GizmoManipulationMode, type HandGripQuickPresetId, type QuickBodyRegionId, type QuickCameraLensPresetId, type QuickExpressionPresetId } from "./studio-3d-tactile-pose-controls";
+import { Studio3dPoseQuickGizmoBar, type Studio3dPoseQuickGizmoBarProps } from "./Studio3dPoseQuickGizmoBar";
 import {
   STUDIO_MANNEQUIN_BODY_PRESETS, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, STUDIO_MANNEQUIN_HEAD_PRESETS,
   buildStudioMannequinSpec, clampStudioMannequinBodyParams, clampStudioMannequinJointRotation,
@@ -54,7 +55,7 @@ import {
   type StudioMannequinJointId, type StudioMannequinMaterialStyle, type StudioMannequinVec3,
 } from "./studio-mannequin-model";
 import { STUDIO_MANNEQUIN_FOV_DEFAULT_DEG, clampStudioMannequinFovDeg } from "./studio-mannequin-quad-view";
-import { createStudioMannequinPhotoPoseApplyPlan } from "./studio-mannequin-photo-pose-apply";
+import { createStudioMannequinPhotoPoseApplyPlan, hasSufficientStudioMannequinPhotoJoints } from "./studio-mannequin-photo-pose-apply";
 import {
   createStudioMannequinHandFrameResult, disposeStudioMannequinHandLandmarker,
   getStudioMannequinHandTrackingErrorMessage, initStudioMannequinHandLandmarker, type StudioMannequinHandLandmarker,
@@ -69,7 +70,7 @@ import {
 } from "./studio-mannequin-pro-kinematics";
 import { StudioMannequinBodySection, StudioMannequinJointSection } from "./StudioMannequinProSections";
 import { StudioMagicPoserPanel, type StudioMagicPoserScene } from "./StudioMagicPoserPanel";
-import { createStudioPoseHistory, describeStudioPoseHistory, recordStudioPoseHistory, type StudioMannequinPoseSemanticMeta, type StudioPoseHistory } from "./studio-pose-history";
+import { createStudioPoseHistory, describeStudioPoseHistory, nextLinkedPoseEdit, recordStudioPoseHistory, type StudioMannequinPoseSemanticMeta, type StudioPoseHistory } from "./studio-pose-history";
 import { createStudioMannequinScene, type StudioMannequinCameraPreset, type StudioMannequinProjection, type StudioMannequinSceneHandle } from "./studio-mannequin-scene";
 import type { CompositionCameraSnapshot } from "../ai/studio-composition-generation-brief";
 import { buildStudioMannequinCompositionSnapshot } from "./studio-mannequin-composition-snapshot";
@@ -114,15 +115,13 @@ export { StudioMannequinBodySection, StudioMannequinCameraSection, StudioMannequ
 export type { StudioMannequinCaptureResult } from "./studio-mannequin-scene";
 
 export function StudioMannequinPoserPanel({
-  open, onClose, onInsert, initialPosePresetId, applyBodyRef, quickActionRef, showQuickGizmoBar = true, isKo = true,
+  open, onClose, onInsert, initialPosePresetId, applyBodyRef, quickActionRef, renderPageQuickGizmoBar, showQuickGizmoBar = true, isKo = true,
   captureTarget = "canvas", presentation = "modal", externalCameraRequest, externalSolverRequest, generationContextKey: requestedGenerationContextKey = "standalone-poser",
 }: StudioMannequinPoserPanelProps): ReactElement | null {
   const dialogTitleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const modalRootRef = useRef<HTMLElement | null>(typeof document !== "undefined" ? document.body : null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const asideScrollRef = useRef<HTMLElement | null>(null);
-  useScrollClippedControls(asideScrollRef, { axis: "y", mode: "partial", epsilonPx: 2 });
   const sceneRef = useRef<StudioMannequinSceneHandle | null>(null);
   const lightingRigRef = useRef<StudioMannequinLightingRig | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -137,16 +136,12 @@ export function StudioMannequinPoserPanel({
   const [pectoralVolume, setPectoralVolume] = useState(1);
   const [muscleDefinition, setMuscleDefinition] = useState(1);
   const [breathPhase, setBreathPhase] = useState(0);
-  const {
-    fingerPose, handsRef, commitHands, handScannerPose, leftSplayDeg, rightSplayDeg, setFingerSpread, setFingerCurls,
-    handleApplyHandPad, handleScannerHandPoseChange,
-  } = useStudioMannequinHandPose();
+  const { fingerPose, handsRef, commitHands, leftSplayDeg, rightSplayDeg, fingerLocks, lockLead } = useStudioMannequinHandPose(open);
+  const { clear: clearFingerLocks } = fingerLocks;
   const [jointLocks, setJointLocks] = useState<StudioMannequinJointLockMap>({});
   const [gizmoMode, setGizmoMode] = useState<GizmoManipulationMode>("rotate");
-  const [pins, setPins] = useState<AnatomicalPinState>({ leftFoot: false, rightFoot: false, pelvis: false, leftHand: false, rightHand: false });
-  const [activeRegion, setActiveRegion] = useState<QuickBodyRegionId>("head");
-  const [activeHandGrip, setActiveHandGrip] = useState<HandGripQuickPresetId>("open-hand");
-  const [multiHandSync, setMultiHandSync] = useState(true);
+  const [pins, setPins] = useState<AnatomicalPinState>(UNPINNED);
+  const [multiHandSync, setMultiHandSync] = useState(false);
   const [activeQuickLens, setActiveQuickLens] = useState<QuickCameraLensPresetId>("low-18mm");
   const [activeExpression, setActiveExpression] = useState<QuickExpressionPresetId>("calm");
   const [activeBodyPreset, setActiveBodyPreset] = useState<StudioMannequinBodyPresetId>("neutral");
@@ -177,7 +172,7 @@ export function StudioMannequinPoserPanel({
   const [webglContextLost, setWebglContextLost] = useState(false);
   const [sceneRetryNonce, setSceneRetryNonce] = useState(0);
   const [persistenceStatus, setPersistenceStatus] = useState<StudioMannequinPersistenceStatus>("idle");
-  const [photoPoseApplyStatus, setPhotoPoseApplyStatus] = useState<StudioMannequinPhotoPoseApplyStatus | null>(null);
+  const [lastPhoto, setLastPhoto] = useState<(StudioMannequinPhotoPoseApplyStatus & { pose: StudioMannequinPose; partner: boolean }) | null>(null);
   const footGrounding = useStudioMannequinFootGrounding();
   const groundFootPose = footGrounding.groundPose;
 
@@ -215,6 +210,7 @@ export function StudioMannequinPoserPanel({
   const persistenceGenerationRef = useRef(0);
   const stateRevisionRef = useRef(0);
   const poseRef = useRef(pose);
+  const poseSourceRef = useRef<"scene" | "gaze" | "panel">("panel");
   const jointLocksRef = useRef(jointLocks);
   const rhythmRef = useRef(scapulohumeralRhythm);
   const activeContrappostoRef = useRef<"left" | "right" | null>(activeContrapposto);
@@ -262,13 +258,18 @@ export function StudioMannequinPoserPanel({
       writePartner: (partner) => { duoPartnerRef.current = partner; },
       markEdited: () => { stateRevisionRef.current += 1; },
       readRig: buildCurrentCanonicalRig,
+      readHands: () => handsForMannequinDocument(handsRef.current),
       resetPartnerHistory: (partner) => restoreDuoPartner(partner, { userEdit: false }),
     });
   const importedCopy = useStudioMannequinImportedMessages();
   const [modelImporting, setModelImporting] = useState(false);
 
-  const duo = useStudioMannequinDuoPartner({ sceneRef, onPartnerCommitted: commitDuoPartnerState, groundPose: groundFootPose });
+  const duo = useStudioMannequinDuoPartner({ sceneRef, fingerLocks, onSelectJoint: setSelectedJointId, onPartnerCommitted: commitDuoPartnerState, groundPose: groundFootPose });
   const { attachScene: attachDuoScene, placeDuo, applyPoseToPartner, restorePartner: restoreDuoPartner } = duo;
+  const editingPartner = duo.activeFigure === "partner" && duo.partner !== null;
+  const activePose = editingPartner && duo.partner ? duo.partner.pose : pose;
+  const photoPoseApplyStatus = lastPhoto?.partner === editingPartner && lastPhoto.pose === activePose ? lastPhoto : null;
+  const activeRegion = matchingBodyRegion(selectedJointId);
   duoPartnerRef.current = duo.partner;
   stateRef.current = composePersistentState({ params, pose, rig: buildCurrentCanonicalRig() }, duo.partner);
 
@@ -311,9 +312,9 @@ export function StudioMannequinPoserPanel({
     setParams(nextParams);
   }, [handsRef, readCurrentSemanticMeta, syncStateSnapshot, importedModelsRef, importedCopy.bodyLocked]);
 
-  const commitPose = useCallback((nextPose: StudioMannequinPose): StudioMannequinPose => {
+  const commitPose = useCallback((nextPose: StudioMannequinPose, source: "scene" | "gaze" | "panel" = "panel"): StudioMannequinPose => {
     if (!canApplyStudioMannequinImportedPose(importedModelsRef.current?.lead, nextPose)) { setError(importedCopy.poseLocked); return poseRef.current; }
-
+    poseSourceRef.current = source;
     stateRevisionRef.current += 1;
     poseRef.current = nextPose;
     syncStateSnapshot(stateRef.current.params, nextPose);
@@ -321,35 +322,43 @@ export function StudioMannequinPoserPanel({
     return nextPose;
   }, [syncStateSnapshot, importedModelsRef, importedCopy.poseLocked]);
 
-  const recordPoseHistory = useCallback((hands?: StudioMannequinPoseSemanticMeta["hands"]) => {
-    poseHistoryRef.current = recordStudioPoseHistory(poseHistoryRef.current, poseRef.current, { ...readCurrentSemanticMeta(), hands });
+  const recordPoseHistory = useCallback((hands?: StudioMannequinPoseSemanticMeta["hands"], linkedEdit?: symbol, gazeOnly?: boolean) => {
+    poseHistoryRef.current = recordStudioPoseHistory(poseHistoryRef.current, poseRef.current, { ...readCurrentSemanticMeta(), hands, linkedEdit, gazeOnly });
     setPoseHistorySnapshot(poseHistoryRef.current);
   }, [readCurrentSemanticMeta]);
 
   const commitPoseWithHistory = useCallback(
-    (nextPose: StudioMannequinPose, nextMeta: StudioMannequinPoseSemanticMeta = {}): StudioMannequinPose => {
+    (nextPose: StudioMannequinPose, nextMeta: StudioMannequinPoseSemanticMeta = {}, edit?: { reconcileContacts?: boolean; preservePlacement?: boolean }): StudioMannequinPose => {
       const locked = applyStudioMannequinJointLocks(poseRef.current, nextPose, jointLocksRef.current);
-      const acceptedPose = importedModelsRef.current?.lead ? locked : groundFootPose(locked, stateRef.current.params).pose;
-    if (!canApplyStudioMannequinImportedPose(importedModelsRef.current?.lead, acceptedPose)) { setError(importedCopy.poseLocked); return poseRef.current; }
-    recordPoseHistory(nextMeta.hands ? handsRef.current : undefined);
+      const acceptedPose = importedModelsRef.current?.lead || edit?.preservePlacement ? locked : groundFootPose(locked, stateRef.current.params).pose;
+      if (!canApplyStudioMannequinImportedPose(importedModelsRef.current?.lead, acceptedPose)) { setError(importedCopy.poseLocked); return poseRef.current; }
+      recordPoseHistory(nextMeta.hands ? handsRef.current : undefined, nextMeta.linkedEdit, nextMeta.gazeOnly);
       rotateGestureRecordedRef.current = true;
-      applySemanticMeta(nextMeta);
-      return commitPose(acceptedPose);
+      applySemanticMeta({
+        ...(edit?.reconcileContacts ? reconcileStudioMannequinSemanticContactsAfterManualEdit(poseRef.current, acceptedPose, readCurrentSemanticMeta()) : {}),
+        ...nextMeta, hands: nextMeta.hands && lockLead(nextMeta.hands),
+      });
+      return commitPose(acceptedPose, nextMeta.gazeOnly ? "gaze" : "panel");
     },
-    [applySemanticMeta, commitPose, groundFootPose, handsRef, recordPoseHistory, importedModelsRef, importedCopy.poseLocked],
+    [applySemanticMeta, commitPose, groundFootPose, handsRef, lockLead, readCurrentSemanticMeta, recordPoseHistory, importedModelsRef, importedCopy.poseLocked],
   );
 
-  const resetPoseHistoryGesture = useCallback(() => {
-    rotateGestureRecordedRef.current = false;
-    duo.resetPartnerHandHistoryGesture();
-  }, [duo]);
+  const { hands: activeHands, fingerControls, reset: resetHandGesture, setFingerCurls, setFingerSpread, applyHandPresetToPartner,
+    setPartnerFingerCurl, handScannerPose, handleApplyHandPad, handleScannerHandPoseChange } = useStudioMannequinHandGestures({
+    duo, fingerLocks, readLead: () => handsRef.current,
+    recordLead: (before, edit) => { recordPoseHistory(before, edit); rotateGestureRecordedRef.current = true; },
+    writeLead: next => {
+      commitHands(next); stateRevisionRef.current += 1;
+      syncStateSnapshot(stateRef.current.params, poseRef.current);
+    },
+  });
+  const resetPoseHistoryGesture = useCallback(() => { rotateGestureRecordedRef.current = false; resetHandGesture(); }, [resetHandGesture]);
 
   const recordPoseHistoryOncePerGesture = useCallback(() => {
     if (rotateGestureRecordedRef.current) return;
     rotateGestureRecordedRef.current = true;
-    poseHistoryRef.current = recordStudioPoseHistory(poseHistoryRef.current, poseRef.current, readCurrentSemanticMeta());
-    setPoseHistorySnapshot(poseHistoryRef.current);
-  }, [readCurrentSemanticMeta]);
+    recordPoseHistory();
+  }, [recordPoseHistory]);
 
   const resetPoseHistoryGestureOnKey = (event: React.KeyboardEvent) => {
     if (!event.repeat) resetPoseHistoryGesture();
@@ -363,17 +372,21 @@ export function StudioMannequinPoserPanel({
   const magicPoserScene = useMemo<StudioMagicPoserScene>(
     () => ({
       setPose: (nextPose: StudioMannequinPose) => {
+        if (duo.editPartner(() => ({ pose: nextPose }), { gesture: true })) return nextPose;
         const prevPose = poseRef.current;
         const grounded = groundFootPose(applyStudioMannequinJointLocks(prevPose, nextPose, jointLocksRef.current), stateRef.current.params).pose;
         recordPoseHistoryOncePerGesture();
         applySemanticMeta(reconcileStudioMannequinSemanticContactsAfterManualEdit(prevPose, grounded, readCurrentSemanticMeta()));
         return commitPose(grounded);
       },
-      getPose: () => poseRef.current,
+      getPose: () => editingPartner && duoPartnerRef.current ? duoPartnerRef.current.pose : poseRef.current,
       setJointRotation: (jointId, rotation) => {
+        const clamped = clampStudioMannequinJointRotation(jointId, rotation);
+        if (duo.editPartner(({ pose }) => ({
+          pose: normalizeStudioMannequinPose({ ...pose, joints: { ...pose.joints, [jointId]: clamped } }),
+        }), { gesture: true })) return;
         if (jointLocksRef.current[jointId]) return;
         const prevPose = poseRef.current;
-        const clamped = clampStudioMannequinJointRotation(jointId, rotation);
         recordPoseHistoryOncePerGesture();
         let next = normalizeStudioMannequinPose({
           joints: { ...prevPose.joints, [jointId]: clamped },
@@ -388,16 +401,15 @@ export function StudioMannequinPoserPanel({
       setFingerSpread,
       setFingerCurls,
       // 다중 손 동시 조절 — 상대 손은 2인 구도 훅이 손 상태·포즈 관절을 함께 바꾼다.
-      hasPartnerFigure: duo.partner !== null,
-      applyHandPresetToPartner: duo.applyHandPresetToPartner,
-      setPartnerFingerCurl: duo.setPartnerFingerCurl,
+      hasPartnerFigure: !editingPartner && duo.partner !== null,
+      applyHandPresetToPartner, setPartnerFingerCurl,
       setLightingRig: (rig: StudioMannequinLightingRig) => {
         lightingRigRef.current = rig;
         sceneRef.current?.setLightingRig(rig);
       },
       getLightingRig: () => sceneRef.current?.getLightingRig() ?? lightingRigRef.current,
     }),
-    [applySemanticMeta, commitPose, duo.applyHandPresetToPartner, duo.partner, duo.setPartnerFingerCurl, groundFootPose, readCurrentSemanticMeta, recordPoseHistoryOncePerGesture, setFingerCurls, setFingerSpread],
+    [applySemanticMeta, commitPose, duo, editingPartner, applyHandPresetToPartner, setPartnerFingerCurl, groundFootPose, readCurrentSemanticMeta, recordPoseHistoryOncePerGesture, setFingerCurls, setFingerSpread],
   );
 
   const morphBaseParamsRef = useRef<StudioMannequinBodyParams | null>(null);
@@ -427,13 +439,16 @@ export function StudioMannequinPoserPanel({
     poseHistoryRef.current = resolved.history;
     setPoseHistorySnapshot(resolved.history);
     applySemanticMeta(resolved.meta);
-    commitPose(resolved.pose);
+    commitPose(resolved.pose, resolved.meta.gazeOnly ? "gaze" : "panel");
   }, [applySemanticMeta, commitPose, handsRef, readCurrentSemanticMeta, spec]);
 
-  const handleUndoPose = useCallback(() => stepHistory("undo"), [stepHistory]);
-  const handleRedoPose = useCallback(() => stepHistory("redo"), [stepHistory]);
-
-  const poseHistoryDescription = useMemo(() => describeStudioPoseHistory(poseHistorySnapshot), [poseHistorySnapshot]);
+  const stepFigure = (direction: "undo" | "redo", partner = editingPartner) => {
+    const id = nextLinkedPoseEdit(poseHistoryRef.current, direction);
+    const both = id && id === duo.nextLinkedEdit(direction);
+    if (both || !partner) stepHistory(direction);
+    if (both || partner) (direction === "undo" ? duo.undoPartner : duo.redoPartner)();
+  };
+  const poseHistoryDescription = editingPartner ? duo.history : describeStudioPoseHistory(poseHistorySnapshot);
 
   const compositionSnapshot = useMemo(
     () =>
@@ -617,13 +632,6 @@ export function StudioMannequinPoserPanel({
 
   poseRef.current = pose;
 
-  const photoPoseAppliedPoseRef = useRef<StudioMannequinPose | null>(null);
-  useEffect(() => {
-    if (!photoPoseAppliedPoseRef.current || pose === photoPoseAppliedPoseRef.current) return;
-    photoPoseAppliedPoseRef.current = null;
-    setPhotoPoseApplyStatus(null);
-  }, [pose]);
-
   useEffect(() => {
     if (!webcamActive) return;
     let lastVideoTime = -1;
@@ -709,14 +717,14 @@ export function StudioMannequinPoserPanel({
     };
   }, [commitPose, releaseHandTrackingResources, releaseWebcamResources, webcamActive]);
 
-  const poseFromSceneRef = useRef(false);
-
   const hydrateLoadedMannequinBase = useCallback((loaded: StudioMannequinPersistentState, userEdit = false) => {
+    clearFingerLocks(); setMultiHandSync(false);
+    commitHands(loaded.hands ?? relaxedMannequinHands());
     applyStudioMannequinLoadedState({ handsRef, breathPhaseRef, projectionRef, quadViewRef, cameraFovDegRef, perspectiveExaggerationRef, setPerspectiveExaggeration,
       activeHandContactsRef, activeContrappostoRef, morphBaseParamsRef, poseRef, duoPartnerRef, stateRevisionRef,
       stateRef, sceneRef, composePersistentState, setProjection, setQuadView, setCameraFovDeg, setActiveHandContacts,
       setActiveContrapposto, setParams, setPose, restoreDuoPartner }, loaded, userEdit);
-  }, [composePersistentState, handsRef, restoreDuoPartner]);
+  }, [clearFingerLocks, commitHands, composePersistentState, handsRef, restoreDuoPartner]);
   const { hydrateLoadedMannequinState, restoring: modelRestoring } = useStudioMannequinImportedRestore({
     active: open, getContextKey: () => generationContextKey, getScene: () => sceneRef.current,
     getRevision: () => stateRevisionRef.current, createSpec: (nextParams) => buildStudioMannequinSpec(nextParams, handsRef.current.fingerPose),
@@ -732,7 +740,7 @@ export function StudioMannequinPoserPanel({
       readSnapshot: () => stateRef.current,
       getFallbackParams: () => stateRef.current.params,
       hydrate: hydrateLoadedMannequinState,
-      recordHistory: () => { recordPoseHistory(); rotateGestureRecordedRef.current = true; },
+      recordHistory: () => { recordPoseHistory(handsRef.current); rotateGestureRecordedRef.current = true; },
       setError,
       setCaptureNotice,
       failureMessage: importedCopy.restoreFailed,
@@ -887,8 +895,7 @@ export function StudioMannequinPoserPanel({
             recordPoseHistoryOncePerGesture();
             applySemanticMeta(reconcileStudioMannequinSemanticContactsAfterManualEdit(prevPose, grounded.pose, readCurrentSemanticMeta()));
           }
-          poseFromSceneRef.current = !grounded.applied;
-          commitPose(grounded.pose);
+          commitPose(grounded.pose, grounded.applied ? "panel" : "scene");
         },
         onContextLost: () => setWebglContextLost(true),
         onContextRestored: () => setWebglContextLost(false),
@@ -957,11 +964,10 @@ export function StudioMannequinPoserPanel({
   }, [cameraFovDeg]);
 
   useEffect(() => {
-    if (poseFromSceneRef.current) {
-      poseFromSceneRef.current = false;
-      return;
-    }
-    sceneRef.current?.setPose(pose);
+    const source = poseSourceRef.current;
+    poseSourceRef.current = "panel";
+    if (source === "gaze") sceneRef.current?.setPose(pose, { preserveCamera: true });
+    else if (source !== "scene") sceneRef.current?.setPose(pose);
   }, [pose]);
 
   const handleModalDismiss = useCallback(() => {
@@ -1032,24 +1038,9 @@ export function StudioMannequinPoserPanel({
     }
   }, [open, initialPosePresetId, applyPosePreset, applyWebtoonPosePreset]);
 
-  const handleRotateSelected = useCallback(
-    (rotation: StudioMannequinVec3) => {
-      if (!selectedJointId || jointLocksRef.current[selectedJointId]) return;
-      const prevPose = poseRef.current;
-      recordPoseHistoryOncePerGesture();
-      const clamped = clampStudioMannequinJointRotation(selectedJointId, rotation);
-      let next = normalizeStudioMannequinPose({
-        joints: { ...prevPose.joints, [selectedJointId]: clamped },
-        pelvisOffset: prevPose.pelvisOffset,
-      });
-      if (rhythmRef.current && (selectedJointId === "leftUpperArm" || selectedJointId === "rightUpperArm")) {
-        next = applyStudioMannequinScapulohumeralRhythm(next, jointLocksRef.current, 1);
-      }
-      applySemanticMeta(reconcileStudioMannequinSemanticContactsAfterManualEdit(prevPose, next, readCurrentSemanticMeta()));
-      commitPose(next);
-    },
-    [applySemanticMeta, commitPose, readCurrentSemanticMeta, recordPoseHistoryOncePerGesture, selectedJointId],
-  );
+  const handleRotateSelected = useCallback((rotation: StudioMannequinVec3) => {
+    if (selectedJointId) magicPoserScene.setJointRotation(selectedJointId, rotation);
+  }, [magicPoserScene, selectedJointId]);
 
   const handleBreathPhaseChange = useCallback((nextBreath: number) => {
     breathPhaseRef.current = nextBreath;
@@ -1105,7 +1096,8 @@ export function StudioMannequinPoserPanel({
   }, [applySemanticMeta, readCurrentSemanticMeta, recordPoseHistory]);
 
   const handleMirrorPose = useCallback(() => {
-    recordPoseHistory();
+    if (duo.editPartner(({ pose }, hands) => quickSideEdit(pose, hands, "mirror"))) return;
+    recordPoseHistory(handsRef.current);
     rotateGestureRecordedRef.current = true;
     const mirroredBase = resolveStudioMannequinRenderFrame({ params, pose: poseRef.current, mirror: true, ground: true }).pose;
     const mirroredLocked = applyStudioMannequinJointLocks(poseRef.current, mirroredBase, jointLocksRef.current);
@@ -1114,9 +1106,9 @@ export function StudioMannequinPoserPanel({
     const nextPose = hasActiveStudioMannequinSemanticContacts(mirroredMeta)
       ? retargetStudioMannequinSemanticPose(spec, mirroredLocked, mirroredMeta, jointLocksRef.current)
       : groundFootPose(mirroredLocked, stateRef.current.params).pose;
-    commitHands({ ...handsRef.current, fingerPose: mirrorPoseAndHands(poseRef.current, handsRef.current.fingerPose).fingerPose });
+    commitHands(lockLead(quickSideEdit(poseRef.current, handsRef.current, "mirror").hands));
     commitPose(nextPose);
-  }, [applySemanticMeta, commitHands, commitPose, groundFootPose, handsRef, params, readCurrentSemanticMeta, recordPoseHistory, spec]);
+  }, [applySemanticMeta, commitHands, commitPose, duo, groundFootPose, handsRef, lockLead, params, readCurrentSemanticMeta, recordPoseHistory, spec]);
 
   const handleLookAtCamera = useCallback(() => {
     const target = sceneRef.current?.getCameraWorldPosition?.() ?? [0, spec.heightM * 0.88, 3.1];
@@ -1130,38 +1122,24 @@ export function StudioMannequinPoserPanel({
 
   const handleRotateDirection = useCallback(
     (event: StudioMannequinRotationCommand) => {
-      if (!selectedJointId || jointLocksRef.current[selectedJointId]) return;
-      const stepRad = ((event.shiftKey ? 0.5 : 2) * Math.PI) / 180;
-      const prevPose = poseRef.current;
-      const cur = prevPose.joints[selectedJointId] ?? [0, 0, 0];
-      let nextRot: [number, number, number] | null = null;
-      if (event.key === "ArrowUp") nextRot = [cur[0] - stepRad, cur[1], cur[2]];
-      else if (event.key === "ArrowDown") nextRot = [cur[0] + stepRad, cur[1], cur[2]];
-      else if (event.key === "ArrowLeft") nextRot = event.altKey ? [cur[0], cur[1] - stepRad, cur[2]] : [cur[0], cur[1], cur[2] + stepRad];
-      else if (event.key === "ArrowRight") nextRot = event.altKey ? [cur[0], cur[1] + stepRad, cur[2]] : [cur[0], cur[1], cur[2] - stepRad];
-      if (!nextRot) return;
+      if (!selectedJointId) return;
       if (!event.repeat) resetPoseHistoryGesture();
+      const shared = { rhythm: rhythmRef.current, mode: gizmoModeRef.current };
+      if (duo.editPartner(({ pose, params }, hands) => ({
+        pose: rotateJointByStep(event, selectedJointId, pose, params, hands,
+          { ...shared, locks: {}, pins: UNPINNED }) ?? pose,
+      }), { gesture: true })) return;
+      if (jointLocksRef.current[selectedJointId]) return;
+      const prevPose = poseRef.current;
+      const next = rotateJointByStep(event, selectedJointId, prevPose, stateRef.current.params, handsRef.current,
+        { ...shared, locks: jointLocksRef.current, pins: pinsRef.current });
+      if (!next) return;
       recordPoseHistoryOncePerGesture();
-      const clamped = clampStudioMannequinJointRotation(selectedJointId, nextRot);
-      let next = normalizeStudioMannequinPose({
-        joints: { ...prevPose.joints, [selectedJointId]: clamped },
-        pelvisOffset: prevPose.pelvisOffset,
-      });
-      if (rhythmRef.current && (selectedJointId === "leftUpperArm" || selectedJointId === "rightUpperArm")) {
-        next = applyStudioMannequinScapulohumeralRhythm(next, jointLocksRef.current, 1);
-      }
-      if (gizmoModeRef.current === "screen-drag-ik") {
-        const dx = event.key === "ArrowLeft" ? -18 : event.key === "ArrowRight" ? 18 : 0;
-        const dy = event.key === "ArrowUp" ? -18 : event.key === "ArrowDown" ? 18 : 0;
-        next = applyScreenSpaceDragToJoint({ pose: prevPose, jointId: selectedJointId, deltaX: dx, deltaY: dy, spec: buildStudioMannequinSpec(stateRef.current.params, handsRef.current.fingerPose), pins: pinsRef.current });
-      } else if (pinsRef.current.leftFoot || pinsRef.current.rightFoot || pinsRef.current.pelvis || pinsRef.current.leftHand || pinsRef.current.rightHand) {
-        next = applyPinPreservingPoseEdit(buildStudioMannequinSpec(stateRef.current.params, handsRef.current.fingerPose), prevPose, next, pinsRef.current);
-      }
       const grounded = groundFootPose(next, stateRef.current.params).pose;
       applySemanticMeta(reconcileStudioMannequinSemanticContactsAfterManualEdit(prevPose, grounded, readCurrentSemanticMeta()));
       commitPose(grounded);
     },
-    [applySemanticMeta, commitPose, groundFootPose, handsRef, readCurrentSemanticMeta, recordPoseHistoryOncePerGesture, resetPoseHistoryGesture, selectedJointId],
+    [applySemanticMeta, commitPose, duo, groundFootPose, handsRef, readCurrentSemanticMeta, recordPoseHistoryOncePerGesture, resetPoseHistoryGesture, selectedJointId],
   );
 
   const handleProjectionChange = useCallback((next: StudioMannequinProjection) => {
@@ -1195,27 +1173,27 @@ export function StudioMannequinPoserPanel({
     handleCameraFovChange(externalCameraRequest.fovDeg);
   }, [externalCameraRequest, handleCameraFovChange, open]);
 
+  const selectFigureJoint = useCallback((joint: StudioMannequinJointId) => {
+    setSelectedJointId(joint);
+    sceneRef.current?.selectJoint(joint, duo.activeFigure);
+  }, [duo.activeFigure]);
   const handleQuickSelectRegion = useCallback((region: QuickBodyRegionId) => {
-    setActiveRegion(region);
-    const target = QUICK_BODY_REGION_OPTIONS.find((item) => item.id === region)?.primaryJoint ?? "head";
-    setSelectedJointId(target);
-    sceneRef.current?.selectJoint(target);
-  }, []);
+    selectFigureJoint(QUICK_BODY_REGION_OPTIONS.find(item => item.id === region)?.primaryJoint ?? "head");
+  }, [selectFigureJoint]);
 
   const handleQuickCopySide = useCallback((direction: "left-to-right" | "right-to-left") => {
-    const next = copyPoseSideMirrored(poseRef.current, handsRef.current.fingerPose, direction);
-    commitHands({ ...handsRef.current, fingerPose: next.fingerPose });
-    commitPoseWithHistory(next.pose, readCurrentSemanticMeta());
-  }, [commitHands, commitPoseWithHistory, handsRef, readCurrentSemanticMeta]);
+    if (duo.editPartner(({ pose }, hands) => quickSideEdit(pose, hands, direction))) return;
+    const next = quickSideEdit(poseRef.current, handsRef.current, direction);
+    commitPoseWithHistory(next.pose, { hands: next.hands }, { reconcileContacts: true });
+  }, [commitPoseWithHistory, duo, handsRef]);
 
-  const handleQuickApplyHandGrip = useCallback((gripId: HandGripQuickPresetId, syncPartner = multiHandSync) => {
-    setActiveHandGrip(gripId);
-    const resolved = resolveHandGripQuickPreset(gripId, "both");
-    commitHands({ ...handsRef.current, fingerPose: resolved.fingerPose });
-    commitPoseWithHistory(normalizeStudioMannequinPose({ joints: { ...poseRef.current.joints, ...resolved.angles }, pelvisOffset: poseRef.current.pelvisOffset }), readCurrentSemanticMeta());
-    const presetObj = getStudioMannequinHandPreset(HAND_GRIP_QUICK_PRESETS.find((g) => g.id === gripId)?.mannequinPresetId ?? "open");
-    if (syncPartner && duo.partner && presetObj) duo.applyHandPresetToPartner(presetObj, ["left", "right"], true);
-  }, [commitHands, commitPoseWithHistory, duo, handsRef, multiHandSync, readCurrentSemanticMeta]);
+  const handleQuickApplyHandGrip = useCallback((id: HandGripQuickPresetId, sync = multiHandSync) => {
+    const linkedEdit = sync && duo.partner ? Symbol("hand-grip") : undefined;
+    const partnerEdited = duo.editPartner(({ pose }) => quickHandGripEdit(pose, id), { linkedEdit });
+    if (partnerEdited && !linkedEdit) return;
+    const next = quickHandGripEdit(poseRef.current, id);
+    commitPoseWithHistory(next.pose, { hands: next.hands, linkedEdit }, { reconcileContacts: true });
+  }, [commitPoseWithHistory, duo, multiHandSync]);
 
   const handleQuickApplyLens = useCallback((lensId: QuickCameraLensPresetId) => {
     setActiveQuickLens(lensId);
@@ -1319,17 +1297,22 @@ export function StudioMannequinPoserPanel({
       return false;
     }
     const plan = createStudioMannequinPhotoPoseApplyPlan({
-      currentPose: poseRef.current, mediaPipeLandmarks: payload.worldLandmarks, handDetections: payload.handDetections ?? [], mirrorMode: false, minimumVisibility: 0.35,
+      currentPose: activePose, jointScope: payload.applyScope, mediaPipeLandmarks: payload.worldLandmarks,
+      handDetections: payload.handDetections ?? [], mirrorMode: false, minimumVisibility: 0.35,
     });
-    if (plan.appliedJoints.length < STUDIO_MANNEQUIN_PHOTO_MIN_APPLIED_JOINTS) {
+    const appliedJointCount = plan.appliedJoints.filter(id => editingPartner || !jointLocks[id]).length;
+    if (!appliedJointCount || !hasSufficientStudioMannequinPhotoJoints(plan.appliedJoints, payload.applyScope, STUDIO_MANNEQUIN_PHOTO_MIN_APPLIED_JOINTS)) {
       setError("사진에서 안전하게 적용할 수 있는 관절이 부족해 기존 포즈를 유지했어요. 팔·다리가 선명한 전신 사진을 다시 선택해 주세요.");
       return false;
     }
-    photoPoseAppliedPoseRef.current = commitPoseWithHistory(plan.pose, {});
-    setPhotoPoseApplyStatus({ sourceName: payload.sourceName, confidencePercent: Math.round(payload.confidence.overall * 100), appliedJointCount: plan.appliedJoints.length });
+    const preservePlacement = payload.applyScope === "upper" || payload.applyScope === "arms";
+    if (editingPartner && !duo.editPartner(() => ({ pose: plan.pose }), { preservePlacement })) return false;
+    const applied = editingPartner ? duoPartnerRef.current?.pose : commitPoseWithHistory(plan.pose, {}, { reconcileContacts: true, preservePlacement });
+    if (!applied || applied === activePose) return false;
+    setLastPhoto({ pose: applied, partner: editingPartner, sourceName: payload.sourceName, confidencePercent: Math.round(payload.confidence.overall * 100), appliedJointCount });
     setError(null);
     return true;
-  }, [commitPoseWithHistory]);
+  }, [activePose, commitPoseWithHistory, duo, editingPartner, jointLocks]);
 
   const handleShaperSelectionChange = useCallback((sel: ShaperPresetSelection) => {
     let nextParams = { ...params };
@@ -1480,7 +1463,7 @@ export function StudioMannequinPoserPanel({
 
   if (!open) return null;
 
-  const selectedRotation: StudioMannequinVec3 = selectedJointId ? pose.joints[selectedJointId] ?? [0, 0, 0] : [0, 0, 0];
+  const selectedRotation: StudioMannequinVec3 = selectedJointId ? activePose.joints[selectedJointId] ?? [0, 0, 0] : [0, 0, 0];
   const engineState = sceneError ? "error" : sceneReady ? "ready" : "initializing";
   const closePanel = sceneError && persistenceStatus !== "ready"
     ? onClose
@@ -1488,6 +1471,18 @@ export function StudioMannequinPoserPanel({
       ? closeWithoutPersist
       : closeWithPersist;
 
+  const quickControls: Studio3dPoseQuickGizmoBarProps = {
+    isKo, gizmoMode, onChangeGizmoMode: setGizmoMode, pins: editingPartner ? UNPINNED : pins,
+    onTogglePin: (key) => setPins(prev => ({ ...prev, [key]: !prev[key] })),
+    onToggleFeetPin: () => setPins(prev => { const next = !(prev.leftFoot && prev.rightFoot); return { ...prev, leftFoot: next, rightFoot: next }; }),
+    activeRegion, onSelectBodyRegion: handleQuickSelectRegion, onMirrorPose: handleMirrorPose, onCopySideMirrored: handleQuickCopySide,
+    activeHandGrip: matchingHandGrip(activeHands), activeFigure: duo.partner ? duo.activeFigure : undefined, multiHandSync: Boolean(duo.partner && multiHandSync),
+    onToggleMultiHandSync: () => setMultiHandSync(v => !v), onApplyHandGrip: handleQuickApplyHandGrip,
+    activeCameraLens: activeQuickLens, onApplyCameraLens: handleQuickApplyLens, activeExpression, onApplyExpression: setActiveExpression, activeBodyPreset,
+    onApplyBodyPreset: (id) => { setActiveBodyPreset(id); const next = STUDIO_MANNEQUIN_BODY_PRESETS[id].params; morphBaseParamsRef.current = next; commitParams(next); },
+    history: { ...poseHistoryDescription, step: stepFigure }, onApplyAiRecommendation: handleQuickApplyAi,
+  };
+  const pageTools = presentation === "page" && showQuickGizmoBar ? renderPageQuickGizmoBar?.(quickControls) : null;
   const panelContent = (
     <div
       ref={dialogRef}
@@ -1506,8 +1501,8 @@ export function StudioMannequinPoserPanel({
       <input ref={fileInputRef} type="file" accept=".mannequin,.json" className="hidden" onChange={handleImportJson} />
       <input ref={cspPepInputRef} type="file" accept=".pep,.xml" className="hidden" onChange={handleImportCspPep} />
       <input ref={csp3dpInputRef} type="file" accept=".3dp,.xml" className="hidden" onChange={handleImportCsp3dp} />
-      <div data-studio-mannequin-surface="true" className={presentation === "page" ? "flex w-full flex-col rounded-[var(--atelier-radius-outer,14px)] border border-line bg-panel shadow-[var(--atelier-elevation-dock)] md:h-[clamp(28rem,calc(100dvh-18rem),42rem)] md:overflow-hidden" : "mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl"}>
-        <header data-studio-mannequin-header="true" className="flex flex-wrap items-center justify-between gap-1.5 border-b border-line/70 px-3 py-1.5">
+      <div data-studio-mannequin-surface="true" className={presentation === "page" ? "flex w-full flex-col rounded-[var(--atelier-radius-outer,14px)] border border-line bg-panel shadow-[var(--atelier-elevation-dock)] md:h-[clamp(28rem,calc(100dvh-18rem),42rem)] md:overflow-hidden" : "mx-auto flex h-full w-full max-w-6xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel shadow-2xl"}>
+        <header data-studio-mannequin-header="true" className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-line/70 px-3 py-1.5">
           <div className="flex min-w-0 items-center gap-2">
             <h2 id={dialogTitleId} className="flex shrink-0 items-center gap-1.5 text-sm font-bold tracking-tight"><StudioToolArtwork tool="mannequin" className="[--studio-tool-art-size:20px]" />3D 데생 인형</h2>
             <StudioMannequinEngineStatusBadge state={engineState} />
@@ -1523,7 +1518,7 @@ export function StudioMannequinPoserPanel({
               <StudioMannequinPoserHeaderActions onExportJson={handleExportJson} onImportJson={() => fileInputRef.current?.click()} onCopyShareLink={handleCopyShareLink} copiedLink={copiedLink} onOpenPhotoPose={() => setTab("pose")} />
           </div>
           <div className="flex min-w-0 items-center gap-1.5">
-            <ModalStatusSlot className="flex min-w-0 justify-end" />
+            <ModalStatusSlot className="flex min-w-0 items-center justify-end [&>[data-service-status-placement]]:max-h-11 [&_button]:size-11" />
             {presentation === "page" ? null : (
               <StudioMannequinModalCloseButton
                 disabled={!sceneError && (persistenceStatus === "idle" || persistenceStatus === "loading" || persistenceStatus === "saving")}
@@ -1534,24 +1529,14 @@ export function StudioMannequinPoserPanel({
           </div>
         </header>
 
-        {showQuickGizmoBar ? (
-          <div className="border-b border-line/70 px-3 py-2">
-            <Studio3dPoseQuickGizmoBar
-              compact isKo={isKo} gizmoMode={gizmoMode} onChangeGizmoMode={setGizmoMode} pins={pins}
-              onTogglePin={(k) => setPins((prev) => ({ ...prev, [k]: !prev[k] }))}
-              onToggleFeetPin={() => setPins((prev) => { const next = !(prev.leftFoot && prev.rightFoot); return { ...prev, leftFoot: next, rightFoot: next }; })}
-              activeRegion={activeRegion} onSelectBodyRegion={handleQuickSelectRegion} onMirrorPose={handleMirrorPose} onCopySideMirrored={handleQuickCopySide}
-              activeHandGrip={activeHandGrip} multiHandSync={multiHandSync} onToggleMultiHandSync={() => setMultiHandSync((v) => !v)}
-              onApplyHandGrip={(id) => handleQuickApplyHandGrip(id, multiHandSync)} activeCameraLens={activeQuickLens} onApplyCameraLens={handleQuickApplyLens}
-              activeExpression={activeExpression} onApplyExpression={setActiveExpression} activeBodyPreset={activeBodyPreset}
-              onApplyBodyPreset={(id) => { setActiveBodyPreset(id); const next = STUDIO_MANNEQUIN_BODY_PRESETS[id].params; morphBaseParamsRef.current = next; commitParams(next); }}
-              onApplyAiRecommendation={handleQuickApplyAi}
-            />
+        {showQuickGizmoBar && !pageTools ? (
+          <div className="max-h-[clamp(8rem,30dvh,24rem)] shrink-0 overflow-y-auto overscroll-contain border-b border-line/70 px-3 py-2">
+            <Studio3dPoseQuickGizmoBar {...quickControls} compact />
           </div>
         ) : null}
 
-        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <div data-studio-mannequin-stage="true" className={presentation === "page" ? "relative min-h-[16rem] w-full md:min-h-[30rem] md:flex-1" : "relative min-h-0 flex-1 basis-1/2"}>
+        <div className={cn("flex flex-1 flex-col md:flex-row", presentation === "page" ? "min-h-0" : "min-h-[19rem] md:min-h-[11.5rem]")}>
+          <div data-studio-mannequin-stage="true" className={presentation === "page" ? "relative min-h-[16rem] w-full md:min-h-0 md:flex-1" : "relative min-h-[11.5rem] flex-1 basis-1/2"}>
             {sceneError ? (
               <StudioMannequinSceneErrorStage message={sceneError} presentation={presentation} onRetry={() => { setSceneError(null); setSceneReady(false); setSceneRetryNonce((n) => n + 1); }} onReturnToStudio={closePanel} />
             ) : (
@@ -1563,12 +1548,12 @@ export function StudioMannequinPoserPanel({
                 {...viewportGestures.handlers}
               />
             )}
-            {sceneError ? null : <StudioMannequinRotationControls disabled={!selectedJointId || !!jointLocks[selectedJointId]} onRotate={handleRotateDirection} />}
+            {sceneError ? null : <StudioMannequinRotationControls disabled={!selectedJointId || (!editingPartner && !!jointLocks[selectedJointId])} onRotate={handleRotateDirection} />}
             {sceneError ? null : <StudioMannequinDuoFigureSwitch duo={duo} />}
             <StudioMannequinViewportNotices error={error} webglContextLost={webglContextLost} sceneError={sceneError} onRetryWebgl={() => { setWebglContextLost(false); setSceneReady(false); setSceneRetryNonce((n) => n + 1); }} onReturnTo2d={closePanel} />
           </div>
 
-          <aside ref={asideScrollRef} data-studio-mannequin-aside-scroll="true" className={presentation === "page" ? "flex w-full flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:min-h-0 md:w-[320px] md:flex-none md:border-l md:border-t-0" : "flex min-h-0 w-full flex-1 basis-1/2 flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:w-[320px] md:flex-none md:basis-auto md:border-l md:border-t-0"}>
+          <aside data-studio-mannequin-aside-scroll="true" className={presentation === "page" ? "flex w-full flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:min-h-0 md:w-[320px] md:flex-none md:border-l md:border-t-0" : "flex min-h-0 w-full flex-1 basis-1/2 flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:w-[320px] md:flex-none md:basis-auto md:border-l md:border-t-0"}>
             <nav className="grid shrink-0 grid-cols-3 gap-1 border-b border-line/60 p-2" aria-label="데생 인형 설정 탭">
               {TABS.map((entry) => (
                 <button
@@ -1587,7 +1572,7 @@ export function StudioMannequinPoserPanel({
             <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line/60 px-3 py-2" aria-label="포즈 변경 히스토리">
               <button
                 type="button"
-                onClick={handleUndoPose}
+                onClick={() => stepFigure("undo")}
                 disabled={!poseHistoryDescription.canUndo}
                 title={poseHistoryDescription.canUndo ? `이전 포즈로 되돌리기 (${poseHistoryDescription.undoCount}개)` : frozenStatus2Text("studio.frozenStatus2.mannequin.undoUnavailable", "되돌릴 변경이 없어요")}
                 aria-label={`되돌리기${poseHistoryDescription.canUndo ? ` (${poseHistoryDescription.undoCount}개 가능)` : ""}`}
@@ -1597,7 +1582,7 @@ export function StudioMannequinPoserPanel({
               </button>
               <button
                 type="button"
-                onClick={handleRedoPose}
+                onClick={() => stepFigure("redo")}
                 disabled={!poseHistoryDescription.canRedo}
                 title={poseHistoryDescription.canRedo ? `다시 실행하기 (${poseHistoryDescription.redoCount}개)` : frozenStatus2Text("studio.frozenStatus2.mannequin.redoUnavailable", "다시 실행할 변경이 없어요")}
                 aria-label={`다시실행${poseHistoryDescription.canRedo ? ` (${poseHistoryDescription.redoCount}개 가능)` : ""}`}
@@ -1606,12 +1591,16 @@ export function StudioMannequinPoserPanel({
                 <Redo2 size={13} aria-hidden /> 다시실행
               </button>
               <span className="text-xs text-fg-3">
-                되돌리기 {poseHistoryDescription.undoCount} · 다시실행 {poseHistoryDescription.redoCount}
+                {editingPartner ? (isKo ? "상대 · " : "Partner · ") : null}되돌리기 {poseHistoryDescription.undoCount} · 다시실행 {poseHistoryDescription.redoCount}
               </span>
               <StudioMannequinFootGroundingToggle enabled={footGrounding.enabled} onToggle={footGrounding.onToggle} lastResult={footGrounding.lastResult} />
             </div>
 
-            <div className="shrink-0 p-3">
+            <div className="shrink-0 p-3" onPointerDownCapture={resetPoseHistoryGesture} onKeyDownCapture={resetPoseHistoryGestureOnKey}
+              onClickCapture={resetPoseHistoryGesture} onDropCapture={resetPoseHistoryGesture}>
+              {(tab === "pose" || tab === "magic" || tab === "joint") && !stateRef.current.imported ? (
+                <StudioMannequinFingerControls {...fingerControls} disabled={capturing || modelImporting || modelRestoring} isKo={isKo} sync={multiHandSync} onSync={setMultiHandSync} />
+              ) : null}
               {tab === "shaper" ? (
                 <fieldset disabled={Boolean(stateRef.current.imported) || modelImporting || modelRestoring} className="min-w-0 border-0 p-0 disabled:opacity-60">
                   <StudioShaperPanel supportedCategories={SHAPER_MANNEQUIN_SUPPORTED_CATEGORIES} onSelectionChange={handleShaperSelectionChange} onBodyParamsChange={handleShaperBodyParamsChange} onExportPsd={handleExportPsdFromScene} onTriggerPoseScanner={() => setTab("pose")} onInsertCanvas={handleCapture} />
@@ -1633,7 +1622,13 @@ export function StudioMannequinPoserPanel({
               ) : null}
               {tab === "pose" ? (
                 <>
-              <StudioVrmPhotoPoseScanner disabled={webcamActive || webcamLoading || capturing} includeHandDetection minimumApplyQuality="medium" onApply={handleApplyPhotoPose} />
+                  <StudioMannequinDuoPartnerCard
+                    duo={{ ...duo, undoPartner: () => stepFigure("undo", true), redoPartner: () => stepFigure("redo", true) }}
+                    gazeDisabled={capturing || modelImporting || modelRestoring || (webcamActive && !poseFrozen)}
+                    onMatchGaze={stateRef.current.imported ? undefined : () => duo.matchGaze({ spec, pose: poseRef.current, locks: jointLocksRef.current },
+                      (next, linkedEdit) => commitPoseWithHistory(next, { ...readCurrentSemanticMeta(), linkedEdit, gazeOnly: true }, { preservePlacement: true }))}
+                  />
+                  <StudioVrmPhotoPoseScanner disabled={webcamActive || webcamLoading || capturing} includeHandDetection minimumApplyQuality="medium" onApply={handleApplyPhotoPose} />
                   {photoPoseApplyStatus ? (
                     <div role="status" aria-live="polite" className="mb-3 rounded-lg border border-accent/35 bg-accent-soft/60 p-2 text-xs leading-relaxed text-fg-2">
                       <div className="flex items-center justify-between gap-2">
@@ -1644,18 +1639,17 @@ export function StudioMannequinPoserPanel({
                       </div>
                     </div>
                   ) : null}
-                  <fieldset disabled={Boolean(stateRef.current.imported) || modelImporting || modelRestoring} className="min-w-0 border-0 p-0 disabled:opacity-60">
+                  <fieldset disabled={capturing || Boolean(stateRef.current.imported) || modelImporting || modelRestoring} className="min-w-0 border-0 p-0 disabled:opacity-60">
                     <StudioMannequinPoseSection
-                      selectedCategory={poseCategory}
-                      onCategorySelect={setPoseCategory}
-                      onApplyPreset={applyPosePreset}
-                      onApplyWebtoonPreset={applyWebtoonPosePreset}
-                      applyDisabled={capturing}
-                      onMirror={handleMirrorPose}
-                      onResetJoints={() => commitPoseWithHistory(createStudioMannequinRestPose(), {})}
-                      handPose={handScannerPose}
-                      onHandPoseChange={handleScannerHandPoseChange}
-                      handWebcamActive={webcamActive && handTracking}
+                      selectedCategory={poseCategory} onCategorySelect={setPoseCategory}
+                      onApplyPreset={applyPosePreset} onApplyWebtoonPreset={applyWebtoonPosePreset}
+                      applyDisabled={capturing} onMirror={handleMirrorPose}
+                      onResetJoints={() => {
+                        clearFingerLocks(duo.activeFigure);
+                        const rest = { pose: createStudioMannequinRestPose(), hands: relaxedMannequinHands() };
+                        if (!duo.editPartner(() => rest)) commitPoseWithHistory(rest.pose, { hands: rest.hands });
+                      }}
+                      handPose={handScannerPose} onHandPoseChange={handleScannerHandPoseChange} handWebcamActive={webcamActive && handTracking}
                       onToggleHandWebcam={async () => {
                         if (!webcamActiveRef.current) {
                           const pendingCamera = handleToggleWebcam(), session = webcamSessionRef.current;
@@ -1666,41 +1660,39 @@ export function StudioMannequinPoserPanel({
                       }}
                     />
                   </fieldset>
-                  <StudioMannequinDuoPartnerCard duo={duo} />
                 </>
               ) : null}
               {tab === "magic" ? (
-                <div onPointerDownCapture={resetPoseHistoryGesture} onKeyDownCapture={resetPoseHistoryGestureOnKey}>
-                  <fieldset disabled={Boolean(stateRef.current.imported) || modelImporting || modelRestoring} className="min-w-0 border-0 p-0 disabled:opacity-60">
+                <div>
+                  <fieldset disabled={capturing || Boolean(stateRef.current.imported) || modelImporting || modelRestoring} className="min-w-0 border-0 p-0 disabled:opacity-60">
                     <StudioMagicPoserPanel
                       scene={magicPoserScene}
-                      currentPose={pose}
-                      currentFingerPose={fingerPose}
+                      currentPose={activePose}
+                      currentFingerPose={activeHands.fingerPose}
                       hostOwnsHistory
                       onBodyMorphChange={handleMagicBodyMorphChange}
                     />
                   </fieldset>
-                  <fieldset disabled={Boolean(stateRef.current.imported) || modelImporting || modelRestoring} className="min-w-0 border-0 p-0 disabled:opacity-60">
+                  <fieldset disabled={capturing || Boolean(stateRef.current.imported) || modelImporting || modelRestoring} className="min-w-0 border-0 p-0 disabled:opacity-60">
                     <StudioMannequinHandReplaceDrop scene={magicPoserScene} />
                   </fieldset>
                 </div>
               ) : null}
               {tab === "joint" ? (
-                <div onPointerDownCapture={resetPoseHistoryGesture} onKeyDownCapture={resetPoseHistoryGestureOnKey}>
+                <div>
                   <StudioMannequinJointSection
-                    selectedJointId={selectedJointId} rotation={selectedRotation} jointLocks={jointLocks} scapulohumeralRhythm={scapulohumeralRhythm}
-                    guideVisibility={guideVisibility} balanceReport={balanceReport} gestureAnalysis={gestureAnalysis}
-                    activeContrapposto={activeContrapposto} activeHandContacts={activeHandContacts}
+                    selectedJointId={selectedJointId} rotation={selectedRotation} onSelectJoint={selectFigureJoint}
                     noJointSelectedText={frozenStatus2Text("studio.frozenStatus2.mannequin.noJointSelected", "선택된 관절이 없어요. 뷰포트의 마네킹을 클릭하면 해당 부위 관절이 선택돼요.")}
-                    onSelectJoint={(jointId) => { setSelectedJointId(jointId); sceneRef.current?.selectJoint(jointId); }}
                     onRotate={handleRotateSelected} onResetJoint={() => handleRotateSelected([0, 0, 0])}
-                    onToggleJointLock={(jointId) => setJointLocks((prev) => toggleStudioMannequinJointLock(prev, jointId))}
-                    onClearAllJointLocks={() => setJointLocks({})} onToggleScapulohumeralRhythm={setScapulohumeralRhythm}
-                    onGuideVisibilityChange={(patch) => setGuideVisibility((prev) => ({ ...prev, ...patch }))}
-                    onAutoBalance={handleAutoBalance} onApplyContrapposto={handleApplyContrapposto}
-                    onApplyHandContact={handleApplyHandContact} onClearSemanticContacts={handleClearSemanticContacts}
-                    onLookAtCamera={handleLookAtCamera} onApplyHandPad={handleApplyHandPad}
-                    onImportCspPep={() => cspPepInputRef.current?.click()} onExportCspPep={handleExportCspPep}
+                    {...(editingPartner ? {} : {
+                      jointLocks, scapulohumeralRhythm, guideVisibility, balanceReport, gestureAnalysis, activeContrapposto, activeHandContacts,
+                      onToggleJointLock: (id: StudioMannequinJointId) => setJointLocks(prev => toggleStudioMannequinJointLock(prev, id)),
+                      onClearAllJointLocks: () => setJointLocks({}), onToggleScapulohumeralRhythm: setScapulohumeralRhythm,
+                      onGuideVisibilityChange: (patch: Partial<StudioMannequinGuideVisibility>) => setGuideVisibility(prev => ({ ...prev, ...patch })),
+                      onAutoBalance: handleAutoBalance, onApplyContrapposto: handleApplyContrapposto, onApplyHandContact: handleApplyHandContact,
+                      onClearSemanticContacts: handleClearSemanticContacts, onLookAtCamera: handleLookAtCamera, onApplyHandPad: handleApplyHandPad,
+                      onImportCspPep: () => cspPepInputRef.current?.click(), onExportCspPep: handleExportCspPep,
+                    })}
                   />
                 </div>
               ) : null}
@@ -1752,5 +1744,5 @@ export function StudioMannequinPoserPanel({
       </div>
     </div>
   );
-  return presentation === "page" ? panelContent : createPortal(panelContent, document.body);
+  return presentation === "page" ? <>{panelContent}{pageTools}</> : createPortal(panelContent, document.body);
 }

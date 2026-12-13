@@ -76,7 +76,7 @@ function statusText(input: {
   return { text: parts.join(" · "), accent: false };
 }
 
-export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, onInsertLtLayers }: CharacterShaperViewportHudProps) {
+export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, onInsertLtLayers, detailId }: CharacterShaperViewportHudProps & { detailId?: string }) {
   const settings = useCharacterShaperSessionSettings();
   const locale = useI18n((state) => state.lang);
   const bt = useBilingual("CharacterShaperViewportHud");
@@ -91,7 +91,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
     label: "3D 뷰 캡처",
   });
   const status: LoadStatus = h.status ?? "empty";
-  const activeCameraId: string = typeof h.activeCameraId === "string" ? h.activeCameraId : "front";
+  const activeCameraId: string = detailId ?? (typeof h.activeCameraId === "string" ? h.activeCameraId : "front");
   const turntable = Boolean(h.turntable);
   const transparent = Boolean(h.transparentBackground);
   const paintMode = Boolean(h.texturePaintModeSelected);

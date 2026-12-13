@@ -176,24 +176,7 @@ export function buildStudioGen3dSlotGenerationPlan(input: {
   });
 }
 
-export function resolvePresetClickModifiers(input: {
-  readonly ctrlKey?: boolean;
-  readonly metaKey?: boolean;
-  readonly altKey?: boolean;
-}): {
-  readonly preserveColor: boolean;
-  readonly mirrorPose: boolean;
-  readonly badgeLabel: string | null;
-} {
-  const preserveColor = Boolean(input.ctrlKey || input.metaKey);
-  const mirrorPose = Boolean(input.altKey);
-  const badgeLabel = preserveColor
-    ? "Ctrl+클릭: 현재 색상 유지"
-    : mirrorPose
-      ? "Alt+클릭: 포즈 좌우 반전"
-      : null;
-  return Object.freeze({ preserveColor, mirrorPose, badgeLabel });
-}
+export { resolvePresetClickModifiers } from "./character-preset-click";
 
 export function evaluateVrmStudioGen3dPreflight(input: {
   readonly humanoidReady: boolean;

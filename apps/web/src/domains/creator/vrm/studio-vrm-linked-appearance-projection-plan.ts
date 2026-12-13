@@ -3,6 +3,8 @@ import { sha256HexPortable } from "../studio-sha256";
 import {
   inspectVrmPropsDocumentForProjection,
   propDefById,
+  type PropAttachBone,
+  type PropDef,
   type PropHandBone,
   type PropInstance,
   type VrmPropsProjectionIssue,
@@ -28,7 +30,7 @@ import type { StudioVrmSceneDocument } from "./studio-vrm-scene-document";
 export const STUDIO_VRM_LINKED_APPEARANCE_PROJECTION_PLAN_KIND =
   "studio-vrm-linked-appearance-projection-plan" as const;
 export const STUDIO_VRM_LINKED_APPEARANCE_PROJECTION_PLAN_VERSION = 1 as const;
-/** Per-character cap; a shared stage may already contain twelve independently animated VRMs. */
+/** 머리·몸에 장착하는 소품도 손 소품과 같은 캐릭터당 GPU 예산을 나눠 쓴다. */
 export const STUDIO_VRM_LINKED_APPEARANCE_MAX_HAND_PROPS = 8;
 
 export type StudioVrmLinkedAppearanceProjectionFeature = "wardrobe" | "hand-props";
@@ -94,12 +96,29 @@ export interface StudioVrmLinkedAppearanceHandPropProjection {
   readonly instance: PropInstance;
 }
 
+type WornBone = Exclude<PropAttachBone, PropHandBone>;
+
+interface WornPropProjection extends Omit<StudioVrmLinkedAppearanceHandPropProjection,
+  "bone" | "autoGripHand" | "gripFit" | "secondaryHand"> {
+  readonly bone: WornBone;
+  readonly autoGripHand: null;
+  readonly gripFit: null;
+  readonly secondaryHand: null;
+}
+
+type LinkedProp = StudioVrmLinkedAppearanceHandPropProjection | WornPropProjection;
+
+/** 원고의 소품 순서와 서명을 유지하면서 손 접촉 계산에만 쓸 항목을 분리한다. */
+export function isStudioVrmLinkedHandProp(prop: LinkedProp): prop is StudioVrmLinkedAppearanceHandPropProjection {
+  return prop.bone === "leftHand" || prop.bone === "rightHand";
+}
+
 export type StudioVrmLinkedAppearanceHandPropsProjection =
   | Readonly<{ readonly status: "empty" }>
   | Readonly<{
       readonly status: "supported";
       readonly sourceVersion: Exclude<VrmPropsProjectionSourceVersion, "absent" | "unknown">;
-      readonly props: readonly StudioVrmLinkedAppearanceHandPropProjection[];
+      readonly props: readonly LinkedProp[];
     }>
   | Readonly<{
       readonly status: "unsupported";
@@ -387,7 +406,22 @@ function unsupportedHandProps(
   return Object.freeze({ status: "unsupported" as const, reasons: Object.freeze([...reasons]) });
 }
 
-function inspectHandProps(
+/** 몸 카테고리에는 의자·배경 소품도 있다. 실제 착용용으로 제작한 접점과 본만 허용한다. */
+function isWearableAttachment(definition: PropDef, bone: PropAttachBone): bone is WornBone {
+  if (bone !== definition.defaultBone || definition.grip || !definition.anchors.length
+    || definition.anchors.some(anchor => anchor.role !== "surface")) return false;
+  const reference = definition.fit.reference;
+  if (definition.category === "head") {
+    return (bone === "head" && (reference === "head" || reference === "eyeDistance"))
+      || (bone === "neck" && reference === "none");
+  }
+  return definition.category === "body" && definition.anchors.length === 1 && definition.anchors[0].id === "surface"
+    && ((bone === "chest" && reference === "shoulder")
+      || (bone === "hips" && reference === "hip")
+      || (bone === "neck" && reference === "none"));
+}
+
+function inspectAttachedProps(
   raw: unknown,
 ): StudioVrmLinkedAppearanceHandPropsProjection {
   const inspection = inspectVrmPropsDocumentForProjection(raw);
@@ -410,25 +444,37 @@ function inspectHandProps(
     ]);
   }
 
-  const categoryReasons = inspection.document.items.flatMap((item, index) => {
+  const props: LinkedProp[] = [];
+  const reasons: StudioVrmLinkedAppearanceProjectionUnsupportedReason[] = [];
+  for (const [index, item] of inspection.document.items.entries()) {
     const definition = propDefById(item.propId);
-    return definition?.category === "hand" && (item.bone === "leftHand" || item.bone === "rightHand")
-      ? []
-      : [reason("hand-props", "unsupported-prop-category", `props.items[${index}]`)];
-  });
-  if (categoryReasons.length > 0) return unsupportedHandProps(categoryReasons);
-
-  const props = inspection.document.items.map((item) => {
-    const rig = item.rig;
-    const definition = propDefById(item.propId)!;
-    const bone = item.bone as PropHandBone;
-    return Object.freeze({
-      uid: item.uid,
-      propId: item.propId,
-      bone,
+    const { bone, rig } = item;
+    const path = `props.items[${index}]`;
+    const binding = {
       attachmentMode: rig ? "smart-rig-v2" as const : "legacy-transform" as const,
       primaryAnchorId: rig?.anchorId ?? null,
       autoScale: rig?.autoScale ?? false,
+    };
+    if (definition && isWearableAttachment(definition, bone)) {
+      if (rig?.autoFingerPose || rig?.secondary) {
+        reasons.push(reason("hand-props", "unsupported-rig", `${path}.rig`));
+        continue;
+      }
+      props.push(Object.freeze({
+        uid: item.uid, propId: item.propId, bone, ...binding,
+        autoGripHand: null, gripFit: null, secondaryHand: null, instance: item,
+      }));
+      continue;
+    }
+    if (definition?.category !== "hand" || (bone !== "leftHand" && bone !== "rightHand")) {
+      reasons.push(reason("hand-props", "unsupported-prop-category", path));
+      continue;
+    }
+    props.push(Object.freeze({
+      uid: item.uid,
+      propId: item.propId,
+      bone,
+      ...binding,
       autoGripHand: rig?.autoFingerPose && definition.grip ? bone : null,
       gripFit: rig?.autoFingerPose && definition.grip ? rig.gripFit : null,
       secondaryHand: rig?.secondary?.enabled
@@ -439,8 +485,9 @@ function inspectHandProps(
           })
         : null,
       instance: item,
-    });
-  });
+    }));
+  }
+  if (reasons.length) return unsupportedHandProps(reasons);
   return Object.freeze({
     status: "supported" as const,
     sourceVersion: inspection.sourceVersion,
@@ -466,7 +513,7 @@ export function createStudioVrmLinkedAppearanceProjectionPlan(
   scene: Pick<StudioVrmSceneDocument, "appearance" | "props">,
 ): StudioVrmLinkedAppearanceProjectionPlan {
   const wardrobe = inspectStudioVrmWardrobeForLinkedProjection(scene.appearance.wardrobe);
-  const handProps = inspectHandProps(scene.props);
+  const handProps = inspectAttachedProps(scene.props);
   return Object.freeze({
     kind: STUDIO_VRM_LINKED_APPEARANCE_PROJECTION_PLAN_KIND,
     version: STUDIO_VRM_LINKED_APPEARANCE_PROJECTION_PLAN_VERSION,

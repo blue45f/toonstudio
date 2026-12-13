@@ -209,13 +209,13 @@ export function StudioVrmAvatarForgeGenerateSection({
 
   // 폼을 칠 때마다 레시피를 새로 만들면 미리보기·묶음 계산이 매번 새 상태를 받는다. 조형이 바뀔 때만 만든다.
   const previewRecipe = useMemo(
-    () => createStudioVrmGenerateRecipe({ presetId: state.presetId, state, allowDefaultPreset }, "srgb"),
+    () => createStudioVrmGenerateRecipe({ presetId: state.presetId, state, allowDefaultPreset }, "srgb", "scalp"),
     [state, allowDefaultPreset],
   );
   // 흔들리는 가닥은 외형으로만 정해진다. 표정·흔들림만 바꿀 때는 외형 서명이 같아 다시 세우지 않는다.
   const swayAppearanceKey = avatarForgeAppearanceSignature(previewRecipe.state);
   const swayChains = useMemo(
-    () => listStudioVrmGenerateHairSwayChains(JSON.parse(swayAppearanceKey) as AvatarForgeState),
+    () => listStudioVrmGenerateHairSwayChains(JSON.parse(swayAppearanceKey) as AvatarForgeState, true),
     [swayAppearanceKey],
   );
   // 치마 길이를 바꿀 수 있는지는 생성될 체형(비율·얼굴)으로 정해진다. 조형이 바뀔 때만 잰다.

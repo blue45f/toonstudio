@@ -1,5 +1,7 @@
+"use no memo";
+// 조명 평면도가 읽는 편집기 호스트는 카메라가 바뀌어도 같은 참조를 유지한다.
 import { Camera, Check, Moon, ScanLine, Compass, Sun, Sunset } from "lucide-react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -8,6 +10,8 @@ import {
   type StudioBg3dWebtoonAtmospherePreset,
   type StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
+import { StudioStageLightingPlan } from "./StudioStageLightingPlan";
+import type { StageLightHost } from "./studio-stage-light-plan";
 import { STUDIO_BG3D_ASSISTANT_CAMERA_PRESETS } from "./studio-bg3d-scene-assistant";
 
 const ASSISTANT_QUICK_MOOD_IDS: readonly StudioBg3dWebtoonAtmospherePresetId[] = Object.freeze([
@@ -37,6 +41,11 @@ function QuickMoodIcon({ id }: { readonly id: StudioBg3dWebtoonAtmospherePresetI
 }
 
 export interface StudioBg3dAssistantFrameStepProps {
+  readonly aspectControls?: ReactNode;
+  readonly guideControls?: ReactNode;
+  readonly dialogueControls?: ReactNode;
+  readonly backdropControls?: ReactNode;
+  readonly lightingHost?: StageLightHost;
   readonly activeCameraPreset: string;
   readonly activeAtmosphereId?: StudioBg3dWebtoonAtmospherePresetId | null;
   readonly lineArtPreview: boolean;
@@ -53,6 +62,11 @@ export interface StudioBg3dAssistantFrameStepProps {
  */
 export function StudioBg3dAssistantFrameStep({
   activeCameraPreset,
+  backdropControls,
+  lightingHost,
+  aspectControls,
+  guideControls,
+  dialogueControls,
   activeAtmosphereId = null,
   lineArtPreview,
   busy,
@@ -75,6 +89,9 @@ export function StudioBg3dAssistantFrameStep({
         </div>
       </section>
 
+      {aspectControls && <section className="scene-assistant__apply-benefits">{aspectControls}</section>}
+      {guideControls}
+      {dialogueControls}
       <section aria-labelledby="scene-assistant-camera-title">
         <div className="scene-assistant__section-title compact">
           <h4 id="scene-assistant-camera-title">추천 구도</h4>
@@ -109,6 +126,7 @@ export function StudioBg3dAssistantFrameStep({
         </div>
       </section>
 
+      {backdropControls}
       {onApplyAtmosphere ? (
         <section aria-labelledby="scene-assistant-mood-title" data-testid="scene-assistant-quick-moods">
           <div className="scene-assistant__section-title compact">
@@ -144,6 +162,9 @@ export function StudioBg3dAssistantFrameStep({
               );
             })}
           </div>
+          {lightingHost?.sceneBaseDocument?.lighting && !lightingHost.immersiveSceneActive && (
+            <StudioStageLightingPlan h={lightingHost} />
+          )}
         </section>
       ) : null}
 

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { StudioMToonNodeMaterial } from "../mesh-materials/studio-mtoon-node-material";
 import { updateStudioMToonInstanceMaterials } from "../mesh-materials/studio-mtoon-instance-materials";
+import { registerStudioBg3dManuscriptActor } from "./studio-bg3d-manuscript-ink";
 import { createStudioBg3dThreeWebGpuCaptureAdapter } from "./studio-bg3d-three-webgpu-capture";
 
 /** 실제 material/adapter를 사용하고 GPU draw/readback만 기록기로 대체한다. 픽셀 증거가 아니다. */
@@ -16,9 +17,14 @@ describe("실제 WebGPU capture의 툰 기하 제출과 수명", () => {
     body.uvAnimationScrollXSpeedFactor = .4; body.update(.5);
     body.clippingPlanes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -.1)];
     const outline = body.clone(); outline.isOutline = true; outline.side = THREE.BackSide;
+    outline.outlineWidthMode = "worldCoordinates"; outline.outlineWidthFactor = 0.0008;
     const geometry = new THREE.BoxGeometry(); geometry.clearGroups();
     geometry.addGroup(0, geometry.index!.count, 0); geometry.addGroup(0, geometry.index!.count, 1);
-    const original = [body, outline], mesh = new THREE.Mesh(geometry, original), scene = new THREE.Scene(); scene.add(mesh);
+    const original = [body, outline], mesh = new THREE.Mesh(geometry, original), scene = new THREE.Scene();
+    const root = new THREE.Group();
+    root.position.z = -3; root.add(mesh); scene.add(root);
+    const remove = registerStudioBg3dManuscriptActor({ scene: root, materials: original, humanoid: { getRawBoneNode: () => null } }, "bundled");
+    const widths: number[] = [];
     const fences = Array.from({ length: finish === "submit-failure" ? 1 : 3 }, () => Promise.withResolvers<Uint8Array>());
     const passDisposed = vi.fn(), snapshotsDisposed = vi.fn();
     const sourceVersion = map.source.version, maskVersion = mask.source.version, originalGroups = JSON.stringify(geometry.groups);
@@ -31,7 +37,9 @@ describe("실제 WebGPU capture의 툰 기하 제출과 수명", () => {
       getViewport: (value: THREE.Vector4) => value.set(0, 0, 2, 2), getScissor: (value: THREE.Vector4) => value.set(0, 0, 2, 2),
       getScissorTest: () => false, setViewport: () => undefined, setScissor: () => undefined, setScissorTest: () => undefined,
       render(current: THREE.Object3D) {
-        if (current !== scene || mesh.material === original) return;
+        if (current !== scene) return;
+        widths.push(outline.outlineWidthFactor);
+        if (mesh.material === original) return;
         geometryDraws += 1; expect(scene.overrideMaterial).toBeNull(); expect(mesh.frustumCulled).toBe(false); expect(mrt).not.toBeNull();
         if (!Array.isArray(mesh.material) || !(mesh.material[0] instanceof MeshBasicNodeMaterial)) throw new Error("실제 Node 기하 pass가 없습니다.");
         const pass = mesh.material[0]; pass.addEventListener("dispose", passDisposed);
@@ -48,9 +56,11 @@ describe("실제 WebGPU capture의 툰 기하 제출과 수명", () => {
     };
     const adapter = createStudioBg3dThreeWebGpuCaptureAdapter({ renderer: recorder as unknown as WebGPURenderer, scene, camera: new THREE.PerspectiveCamera() });
     try {
-      const pending = adapter.capture({ width: 2, height: 2, includeDepth: true, includeNormals: true, background: { color: "#ffffff", alpha: 0 } });
+      const pending = adapter.capture({ width: 2, height: 2, includeDepth: true, includeNormals: true, manuscriptCastInk: true, background: { color: "#ffffff", alpha: 0 } });
       const verification = finish === "resolve" ? expect(pending).resolves.toMatchObject({ width: 2, height: 2 })
         : expect(pending).rejects.toThrow(finish === "submit-failure" ? "기하 제출 실패" : undefined);
+      expect(widths).toEqual([0.0008 * 3, 0.0008]);
+      expect(outline.outlineWidthFactor).toBe(0.0008);
       expect(reads).toBe(fences.length); expect(geometryDraws).toBe(1); expect(mesh.material).toBe(original); expect(mesh.frustumCulled).toBe(true);
       expect(scene.overrideMaterial).toBeNull(); expect(target).toBeNull(); expect(mrt).toBeNull();
       expect(JSON.stringify(geometry.groups)).toBe(originalGroups); expect(map.source.version).toBe(sourceVersion); expect(mask.source.version).toBe(maskVersion);
@@ -66,6 +76,6 @@ describe("실제 WebGPU capture의 툰 기하 제출과 수명", () => {
       await verification;
       expect(passDisposed).toHaveBeenCalledOnce(); expect(snapshotsDisposed).toHaveBeenCalledOnce();
       updateStudioMToonInstanceMaterials([body], .25); expect(body.uvAnimationScrollXOffset).toBeCloseTo(.3);
-    } finally { adapter.dispose?.(); body.dispose(); outline.dispose(); geometry.dispose(); map.dispose(); mask.dispose(); }
+    } finally { remove?.(); adapter.dispose?.(); body.dispose(); outline.dispose(); geometry.dispose(); map.dispose(); mask.dispose(); }
   });
 });

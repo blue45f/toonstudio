@@ -77,6 +77,20 @@ describe("studio-vrm-semantic-face-morph", () => {
     expect(mesh.morphTargetInfluences).toEqual([0.2, 0.1, 0.25]);
   });
 
+  it("공유 장면은 실제로 적용된 방향과 수치만 허용하고 해제된 조형을 재사용하지 않는다", () => {
+    const vrm = vrmWithMorphs(["eyeSizeBig"]);
+    const ref: { current: (() => boolean) | null } = { current: null };
+    const release = applyStudioVrmSemanticFaceMorphs(vrm, { eyeSize: 0.35 }, ref);
+    expect(ref.current?.()).toBe(true);
+    firstMorphMesh(vrm).morphTargetInfluences = [0];
+    expect(ref.current?.()).toBe(false);
+    release();
+    expect(ref.current).toBeNull();
+    const releaseMissing = applyStudioVrmSemanticFaceMorphs(vrm, { eyeSize: -0.35 }, ref);
+    expect(ref.current?.()).toBe(false);
+    releaseMissing();
+  });
+
   it("reports one-sided native ranges without inventing the missing direction", () => {
     const positiveOnly = inspectStudioVrmSemanticFaceMorphProfile(
       vrmWithMorphs(["avatarMouthWidthWide"]),

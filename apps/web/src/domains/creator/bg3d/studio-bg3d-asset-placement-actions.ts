@@ -1,3 +1,4 @@
+import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
 import { transitionStudioBg3dPlacementSession, type StudioBg3dPlacementPointerTarget, type StudioBg3dPlacementPreviewState, type StudioBg3dPlacementSessionState } from "./studio-bg3d-placement-session";
 import { resolveStudioBg3dAssetPlacementTransform } from "./studio-bg3d-smart-placement-geometry";
 import type { StudioBg3dPlacementPreviewAsset } from "./StudioBg3dSceneNodes";
@@ -71,7 +72,10 @@ export function createStudioBg3dAssetPlacementActions(ports: StudioBg3dAssetPlac
     const plan = committed.ok ? committed.commitPlan : null;
     if (!committed.ok || !plan || plan.storageId !== asset.modelId) return;
     const transform = resolveStudioBg3dAssetPlacementTransform(asset, plan.placement);
-    if (!transform) { ports.setError("위치 또는 배율 범위를 벗어나 배치를 확정하지 않았어요."); return; }
+    if (!transform) {
+      ports.setError(frozenStatus6Text("studio.frozenStatus6.placement.outOfBounds", "위치 또는 배율 범위를 벗어나 배치를 확정하지 않았어요."));
+      return;
+    }
     if (!ports.commitInstance(asset, transform)) return;
     if (repeat) ports.publishSession(Object.freeze({ ...aimed, identity: Object.freeze({ ...aimed.identity, placementToken: ports.nextToken() }) }));
     else { ports.publishSession(committed.state); ports.clearAsset(); }

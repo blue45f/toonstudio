@@ -24,6 +24,12 @@ const BODY_BONES = STUDIO_HUMANOID_BONE_NAMES.filter((bone) => getStudioHumanoid
 
 export function isCharacterPoseBodyBone(name: string): boolean { return BODY_BONES.some((bone) => bone === name); }
 
+/** 몸 자세를 바꿀 때도 원고에 확정한 손가락만 이어받고 화면의 임시 동작은 저장하지 않는다. */
+export function characterPoseFingerBones(pose: CharacterPoseDocumentV3) {
+  return Object.fromEntries(Object.entries(pose.bones).filter(([name]) =>
+    isStudioHumanoidBoneName(name) && getStudioHumanoidBoneDescriptor(name).region === "finger"));
+}
+
 export const CHARACTER_POSE_EFFECTOR_BONES = ["leftHand", "rightHand", "leftFoot", "rightFoot"] as const;
 export type CharacterPoseEffectorBone = typeof CHARACTER_POSE_EFFECTOR_BONES[number];
 const CHAINS = {

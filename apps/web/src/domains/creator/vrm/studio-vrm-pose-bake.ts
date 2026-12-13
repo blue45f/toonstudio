@@ -1,3 +1,4 @@
+import { STUDIO_VRM_HUMANOID_BONES } from "@toonstudio/contracts/studio-vrm-scene-fields";
 import * as THREE from "three";
 
 import { STUDIO_HUMANOID_BONE_NAMES } from "../studio-humanoid-bones";
@@ -52,6 +53,16 @@ export function restoreStudioVrmBakedRotation(bone: VRMHumanBoneName, rotation: 
   const pitch = Math.atan2(-matrix[9], cosPitch);
   if (cosPitch <= 1e-12) return [pitch, Math.atan2(-matrix[2], matrix[0]), 0];
   return [pitch, Math.atan2(matrix[8], matrix[10]), Math.atan2(matrix[1], matrix[5])];
+}
+
+/** 원고와 PNG에 저장한 XYZ를 제어축으로 돌린다. 손가락은 별도 저작값이라 여기서 변환하지 않는다. */
+export function restoreStudioVrmBakedPose(bones: PoseBoneMap): PoseBoneMap {
+  const controls: PoseBoneMap = {};
+  for (const name of STUDIO_VRM_HUMANOID_BONES) {
+    const bone = bones[name];
+    if (bone?.rotation) controls[name] = { rotation: restoreStudioVrmBakedRotation(name, bone.rotation) };
+  }
+  return controls;
 }
 
 function finiteQuaternion(node: THREE.Object3D): THREE.Quaternion | null {

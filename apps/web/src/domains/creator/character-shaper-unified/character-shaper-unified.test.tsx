@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CharacterShaperLandingPage } from "../CharacterShaperLandingPage";
@@ -30,7 +30,7 @@ import {
   validateCharacterExportCompliance,
   type CharacterShaperUnifiedState,
 } from "./character-shaper-unified-engine";
-import { StudioCharacterShaperUnifiedPanel } from "./StudioCharacterShaperUnifiedPanel";
+import { CHARACTER_SHAPER_HANDOFF_STORAGE_KEY, StudioCharacterShaperUnifiedPanel } from "./StudioCharacterShaperUnifiedPanel";
 
 afterEach(() => {
   cleanup();
@@ -336,13 +336,13 @@ describe("character-shaper-unified architecture and styling guards", () => {
 });
 
 describe("StudioCharacterShaperUnifiedPanel interactions", () => {
-  it("renders initial rofan-noble preset, live silhouette stage, and passing VRM 1.0 compliance", () => {
+  it("첫 화면에 기본 체형의 실루엣과 초안 점검 상태를 표시한다", () => {
     render(<StudioCharacterShaperUnifiedPanel />);
 
     expect(screen.getByTestId("studio-character-shaper-unified-panel")).toBeTruthy();
     expect(screen.getByTestId("csu-silhouette-stage")).toBeTruthy();
     expect(screen.getByTestId("csu-base-rofan-noble").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("csu-compliance-badge").textContent).toContain("VRM 1.0 규격 통과");
+    expect(screen.getByTestId("csu-compliance-badge").textContent).toContain("VRM 1.0 초안 설정 확인");
   });
 
   it("switches between the 6 webtoon body bases and updates height badge", () => {
@@ -410,21 +410,40 @@ describe("StudioCharacterShaperUnifiedPanel interactions", () => {
     render(<StudioCharacterShaperUnifiedPanel />);
 
     expect(screen.queryByRole("tablist")).toBeNull();
-    expect(screen.getByRole("region", { name: "3D 캐릭터 프리셋 빠른 투입" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "캐릭터 실루엣 초안" })).toBeTruthy();
     expect(screen.queryByText(/페이지 중복 정리/u)).toBeNull();
 
     fireEvent.click(screen.getByTestId("csu-handoff-canvas-btn"));
     const status = screen.getByTestId("csu-handoff-status");
-    expect(status.textContent).toContain("스튜디오 2D 캔버스로 보낼 준비가 끝났어요.");
-    expect(status.textContent).toContain(CHARACTER_SHAPER_HANDOFF_SCHEMA);
-    expect(status.textContent).toContain("/studio");
+    expect(status.textContent).toContain("2D 원고용 초안을 이 탭에 저장했어요.");
+    const readDraft = () => JSON.parse(sessionStorage.getItem(CHARACTER_SHAPER_HANDOFF_STORAGE_KEY) ?? "null") as unknown;
+    expect(readDraft()).toMatchObject({ schema: CHARACTER_SHAPER_HANDOFF_SCHEMA, targetRoute: "/studio" });
     expect(screen.getByTestId("csu-handoff-open-target-btn").getAttribute("href")).toBe("/studio");
 
     fireEvent.click(screen.getByRole("button", { name: "GLB 2.0" }));
-    fireEvent.click(screen.getByTestId("csu-handoff-bg3d-btn"));
-    expect(screen.getByTestId("csu-handoff-status").textContent).toContain("3D 배경 스테이지로 보낼 준비가 끝났어요.");
-    expect(screen.getByTestId("csu-handoff-status").textContent).toContain("/studio/bg3d");
-    expect(screen.getByTestId("csu-handoff-status").textContent).toContain("glb-2.0");
+    expect(screen.queryByTestId("csu-handoff-status")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "3D 배경용 초안 준비" }));
+    expect(screen.getByTestId("csu-handoff-status").textContent).toContain("3D 배경용 초안을 이 탭에 저장했어요.");
+    expect(screen.getByTestId("csu-handoff-open-target-btn").getAttribute("href")).toBe("/studio/bg3d");
+    expect(readDraft()).toMatchObject({ targetRoute: "/studio/bg3d", exportSpec: { format: "glb-2.0" } });
+    fireEvent.change(screen.getByLabelText("등신 비율"), { target: { value: "6.0" } });
+    expect(screen.queryByTestId("csu-handoff-status")).toBeNull();
+  });
+
+  it("체형 초안으로 이동할 때 원고와 페이지를 유지하고 설정용 매개변수는 지운다", () => {
+    function Destination() {
+      const location = useLocation();
+      return <output data-testid="draft-destination">{location.pathname + location.search}</output>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/studio/assets/characters/new?id=story&guide=1&page=4&section=quick-setup"]}>
+        <StudioCharacterShaperUnifiedPanel />
+        <Destination />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "3D 배경용 초안 준비" }));
+    fireEvent.click(screen.getByRole("button", { name: "3D 배경에서 키와 등신 보기" }));
+    expect(screen.getByTestId("draft-destination").textContent).toBe("/studio/bg3d?id=story&page=4");
   });
 
   it("restores current base defaults when clicking the reset button", () => {

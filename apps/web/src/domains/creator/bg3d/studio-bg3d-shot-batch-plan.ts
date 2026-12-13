@@ -177,9 +177,9 @@ export interface StudioBg3dShotBatchPlan {
   readonly sourceDigest: string;
   /** SHA-256 over the normalized auth/work/page/element scope. */
   readonly scopeDigest: string;
-  /** SHA-256 over every deterministic plan field, excluding this digest and resumeKey. */
+  /** 공개 렌더 명세의 지문. 비공개 인물 및 원고 범위는 복구 키에서만 사용한다. */
   readonly planDigest: string;
-  /** SHA-256 over `{scopeDigest, planDigest}`; used only for local recovery partitioning. */
+  readonly characterDigest: string | null;
   readonly recoveryDigest: string;
   readonly resumeKey: string;
   /** Retained only in local plan/recovery state; archive manifests expose no raw scope values. */
@@ -230,6 +230,8 @@ export interface CreateStudioBg3dShotBatchPlanOptions {
   readonly passes?: readonly StudioBg3dShotBatchPass[];
   /** Canonical scene serialization. It is hashed and never retained in the plan. */
   readonly sourceRevision: string;
+  /** 배경 문서 밖에 연결된 촬영 대상의 지문. 배경만 촬영할 때는 비워 둔다. */
+  readonly characterDigest?: string | null;
   /** Required durable ownership boundary. */
   readonly scope: StudioBg3dShotBatchRecoveryScope;
   /** Required, already budgeted capture requests for every source shot. */
@@ -511,6 +513,7 @@ function copyCanonicalPlan(plan: StudioBg3dShotBatchPlan): StudioBg3dShotBatchPl
     sourceDigest: plan.sourceDigest,
     scopeDigest: plan.scopeDigest,
     planDigest: plan.planDigest,
+    characterDigest: plan.characterDigest,
     recoveryDigest: plan.recoveryDigest,
     resumeKey: plan.resumeKey,
     scope: {
@@ -541,7 +544,7 @@ async function sha256Hex(value: string): Promise<string | null> {
   }
 }
 
-function canonicalRenderIdentity(input: Pick<
+type PublicRenderIdentity = Pick<
   StudioBg3dShotBatchPlan,
   | "sourceDigest"
   | "captureOwner"
@@ -550,7 +553,9 @@ function canonicalRenderIdentity(input: Pick<
   | "exportHeight"
   | "includeLayeredPsd"
   | "includeContactSheet"
->): string {
+>;
+
+function canonicalRenderIdentity(input: PublicRenderIdentity): string {
   return JSON.stringify({
     kind: "toonstudio-bg3d-shot-batch-plan",
     version: 2,
@@ -573,16 +578,7 @@ function canonicalRenderIdentity(input: Pick<
  * Recomputes the scope-independent Plan-v2 render digest from a canonical identity snapshot. Public
  * archive code uses this to reject a structurally valid manifest whose digest does not own its fields.
  */
-export async function computeStudioBg3dShotBatchRenderDigest(input: Pick<
-  StudioBg3dShotBatchPlan,
-  | "sourceDigest"
-  | "captureOwner"
-  | "shots"
-  | "passes"
-  | "exportHeight"
-  | "includeLayeredPsd"
-  | "includeContactSheet"
->): Promise<string | null> {
+export async function computeStudioBg3dShotBatchRenderDigest(input: PublicRenderIdentity): Promise<string | null> {
   let identity: string;
   try {
     identity = canonicalRenderIdentity(input);
@@ -592,12 +588,14 @@ export async function computeStudioBg3dShotBatchRenderDigest(input: Pick<
   return sha256Hex(identity);
 }
 
-function canonicalRecoveryIdentity(scopeDigest: string, planDigest: string): string {
+function canonicalRecoveryIdentity(scopeDigest: string, planDigest: string, characterDigest: string | null): string {
   return JSON.stringify({
     kind: "toonstudio-bg3d-shot-batch-recovery",
     version: 2,
     scopeDigest,
     planDigest,
+    // 배경만 촬영해도 null을 기록해 이전의 배역 미확인 결과와 섞이지 않게 한다.
+    characterDigest,
   });
 }
 
@@ -622,27 +620,16 @@ export function isStudioBg3dShotBatchPlan(value: unknown): value is StudioBg3dSh
   const plan = value as Partial<StudioBg3dShotBatchPlan>;
   if (
     !hasExactKeys(value, [
-      "kind",
-      "version",
-      "sourceDigest",
-      "scopeDigest",
-      "planDigest",
-      "recoveryDigest",
-      "resumeKey",
-      "scope",
-      "captureOwner",
-      "passes",
-      "exportHeight",
-      "includeLayeredPsd",
-      "includeContactSheet",
-      "shots",
-      "files",
+      "kind", "version", "sourceDigest", "scopeDigest", "planDigest", "characterDigest",
+      "recoveryDigest", "resumeKey", "scope", "captureOwner", "passes", "exportHeight",
+      "includeLayeredPsd", "includeContactSheet", "shots", "files",
     ]) ||
     plan.kind !== "toonstudio-bg3d-shot-batch-plan" ||
     plan.version !== 2 ||
     typeof plan.sourceDigest !== "string" || !SHA256_HEX_PATTERN.test(plan.sourceDigest) ||
     typeof plan.scopeDigest !== "string" || !SHA256_HEX_PATTERN.test(plan.scopeDigest) ||
     typeof plan.planDigest !== "string" || !SHA256_HEX_PATTERN.test(plan.planDigest) ||
+    (plan.characterDigest !== null && (typeof plan.characterDigest !== "string" || !SHA256_HEX_PATTERN.test(plan.characterDigest))) ||
     typeof plan.recoveryDigest !== "string" || !SHA256_HEX_PATTERN.test(plan.recoveryDigest) ||
     plan.resumeKey !== `bg3d-batch-v2-${plan.recoveryDigest}` ||
     !validScope(plan.scope) ||
@@ -744,7 +731,7 @@ export async function hydrateStudioBg3dShotBatchPlan(
   ]);
   if (!scopeDigest || !planDigest ||
     scopeDigest !== canonical.scopeDigest || planDigest !== canonical.planDigest) return null;
-  const recoveryDigest = await sha256Hex(canonicalRecoveryIdentity(scopeDigest, planDigest));
+  const recoveryDigest = await sha256Hex(canonicalRecoveryIdentity(scopeDigest, planDigest, canonical.characterDigest));
   if (!recoveryDigest || recoveryDigest !== canonical.recoveryDigest ||
     canonical.resumeKey !== `bg3d-batch-v2-${recoveryDigest}`) return null;
   return freezePlan(canonical);
@@ -823,7 +810,9 @@ export async function createStudioBg3dShotBatchPlan(
   }
   const passes = canonicalPasses(options.passes);
   if ("ok" in passes) return passes;
+  const characterDigest = options.characterDigest ?? null;
   if (
+    (characterDigest !== null && (typeof characterDigest !== "string" || !SHA256_HEX_PATTERN.test(characterDigest))) ||
     !options.capture || typeof options.capture !== "object" ||
     !validCaptureOwner(options.capture.owner) || !Array.isArray(options.capture.shots) ||
     options.capture.shots.length !== shots.length ||
@@ -979,7 +968,7 @@ export async function createStudioBg3dShotBatchPlan(
   if (!planDigest) {
     return failure("digest-unavailable", "planDigest");
   }
-  const recoveryDigest = await sha256Hex(canonicalRecoveryIdentity(scopeDigest, planDigest));
+  const recoveryDigest = await sha256Hex(canonicalRecoveryIdentity(scopeDigest, planDigest, characterDigest));
   if (!recoveryDigest) {
     return failure("digest-unavailable", "recoveryScopeDigest");
   }
@@ -992,6 +981,7 @@ export async function createStudioBg3dShotBatchPlan(
       sourceDigest,
       scopeDigest,
       planDigest,
+      characterDigest,
       recoveryDigest,
       resumeKey: `bg3d-batch-v2-${recoveryDigest}`,
       scope,

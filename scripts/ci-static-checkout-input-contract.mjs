@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { assertTrackedDocumentInputs, fixtureGitEnvironment, sparsePatterns } from "./ci-checkout-test-helpers.mjs";
+import { assertTrackedDocumentInputs, expandStageCheckoutInputs, fixtureGitEnvironment, sparsePatterns } from "./ci-checkout-test-helpers.mjs";
 
 /** 문서 없는 preflight에서도 Git 인덱스만 권위로 사용하는지 독립 검증한다. */
 export function assertTrackedDocumentCheckoutContract(typecheckJob) {
@@ -100,10 +100,35 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "/apps/web/public/vrm/LICENSES.md",
     ...["Sendagaya_Shino", "Sendagaya_Shibu", "Kate", "Jennifer", "Erika", "Olivia", "Jimmy", "Anna", "Cyberpal"].map((id) => `/apps/web/public/vrm/${id}.vrm`),
   ];
-  const heroInputs = [
-    "romance-female", "romance-male", "academy-female", "academy-female-blazer", "academy-male",
+  const heroIds = [
+    "romance-female", "romance-male", "academy-female", "academy-male",
     "rofan-empress", "rofan-duke", "action-hunter", "chibi-mascot",
-  ].map((id) => `/apps/web/public/vrm/toonstudio-hero-v1/${id}.vrm`);
+  ];
+  const heroInputs = [...heroIds, "academy-female-blazer"].map((id) => `/apps/web/public/vrm/toonstudio-hero-v1/${id}.vrm`);
+  const scenes = `${asset}3d/webtoon-scenes/`;
+  const scenePreviews = [`${scenes}*.webp`, `${scenes}catalog/*.webp`, `${scenes}previews/*.webp`];
+  const sceneModels = [
+    "seoyun", "dojin", "miryeo", "hajun", "eunha", "taeoh", "station", "garden", "mint",
+    "patisserie", "camellia", "orangerie", "coffeehouse", "nightmart", "archive", "atelier", "rooftop",
+    "linden-stool", "linden-tea",
+  ];
+  const stageInputs = [
+    ...heroInputs,
+    ...["Erika", "Robert", "Sendagaya_Shibu", "Rose", "Avatar_Orion"].map((id) => `/apps/web/public/vrm/${id}.vrm`),
+    // 재킷 파생판은 원본의 썸네일을 공유한다.
+    ...heroIds.map((id) => `${asset}3d/characters/thumbnails/toonstudio-hero-v1/${id}.png`),
+    ...["sample-vrm", "erika", "robert", "shion", "rose", "orion"].map((id) => `${asset}3d/characters/thumbnails/refined-v2/${id}.png`),
+    `${asset}3d/sofa.glb`,
+    `${asset}studio/cc0-20260906/assets/polyhaven-outdoor-table-chair-set-01/outdoor_table_chair_set_01.glb`,
+    `${asset}studio/cc0-20260906/previews/polyhaven-outdoor-table-chair-set-01.png`,
+    `${asset}studio/cc0-20260906/assets/kenney-furniture/bed-single.glb`,
+    `${asset}studio/cc0-20260906/previews/kenney-furniture-bed-single.png`,
+    `${scenes}webtoon-scene-manifest.json`, ...scenePreviews,
+    ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
+  ];
+  const stageSet = new Set(stageInputs);
+  assert.equal(stageSet.size, 74);
+  assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
     `${asset}studio/generated-backgrounds/gpt25-v1/romance/gpt25-bg-romance-cherry-path-vertical-depth/background.png`,
@@ -163,7 +188,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
       ...foundationDocumentInputs,
     ],
     "studio-editing": [],
-    "studio-3d": [`${asset}3d/environments/authored-v1/`, ...bundleSnapshots],
+    "studio-3d": [`${asset}3d/environments/authored-v1/`, ...bundleSnapshots, ...stageInputs],
     "studio-character": ["Sendagaya_Shibu", "Sendagaya_Shino", "Sakurada_Fumiriya", "AliciaSolid", "Darkness_Shibu", "Jimmy", "Jennifer"].map((id) => `/apps/web/public/vrm/${id}.vrm`),
   };
   assert.equal(foundationInputs.length, 63);
@@ -180,15 +205,20 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assert.equal(foundationDocumentSet.size, 19);
   assert.ok(foundationDocumentInputs.every((path) => path.endsWith(".md") && !path.includes("*")), "문서 입력은 정확한 개별 Markdown 파일이어야 합니다.");
   assertTrackedDocumentInputs(foundationDocumentInputs, { cwd: repoRoot });
-  assert.deepEqual(Object.values(owned).map((paths) => paths.filter((path) => !heroSet.has(path) && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path)).length), [13, 91, 0, 3, 7]);
-  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 134, 0, 3, 7]);
-  const declarations = [...staticJob.matchAll(/\$\{\{ matrix\.shard == '([^']+)' && '([^']+)' \|\| '' \}\}/gu)];
+  const isStageInput = (shard, path) => shard === "studio-3d" && stageSet.has(path);
+  const isOriginalInput = (shard, path) => !isStageInput(shard, path) && !heroSet.has(path)
+    && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path);
+  assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 91, 0, 3, 7]);
+  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 134, 0, 73, 7]);
+  const declarations = [...expandStageCheckoutInputs(staticJob).matchAll(/\$\{\{ matrix\.shard == '([^']+)' && '([^']+)' \|\| '' \}\}/gu)];
   assert.match(staticJob, /persist-credentials: false/u);
   assert.match(staticJob, /sparse-checkout-cone-mode: false/u);
-  const originalDeclarations = declarations.filter((match) => !heroSet.has(match[2]) && !routeVisualSet.has(match[2]) && !foundationDocumentSet.has(match[2]) && !atelierSet.has(match[2]));
+  const originalDeclarations = declarations.filter((match) => isOriginalInput(match[1], match[2]));
   const heroDeclarations = declarations.filter((match) => heroSet.has(match[2]));
-  assert.deepEqual(heroDeclarations.map((match) => match[2]).sort(), [...heroInputs].sort());
-  assert.ok(heroDeclarations.every((match) => match[1] === "studio-foundation"), "hero 모델은 foundation만 소유해야 합니다.");
+  for (const path of heroInputs) {
+    assert.deepEqual(heroDeclarations.filter((match) => match[2] === path).map((match) => match[1]).sort(),
+      ["studio-3d", "studio-foundation"], `두 장면 검사가 같은 hero 모델을 한 번씩 받아야 합니다: ${path}`);
+  }
   const routeVisualDeclarations = declarations.filter((match) => routeVisualSet.has(match[2]));
   const foundationDocumentDeclarations = declarations.filter((match) => foundationDocumentSet.has(match[2]));
   assert.equal(originalDeclarations.length, 114, "기존 112개 선언과 3D 번들 스냅샷 패턴 2개를 보존합니다.");
@@ -200,19 +230,22 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   const atelierDeclarations = declarations.filter((match) => atelierSet.has(match[2]));
   assert.deepEqual(atelierDeclarations.map((match) => match[2]), atelierInputs, "Atelier 예제 아트는 정확히 한 번 선언합니다.");
   assert.ok(atelierDeclarations.every((match) => match[1] === "studio-foundation"), "Atelier 예제 아트는 foundation만 소유합니다.");
-  assert.equal(declarations.length, 157, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 152, "공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
+  const existing = declarations.filter((match) => !isStageInput(match[1], match[2]));
+  assert.equal(existing.length, 157, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
+  assert.equal(new Set(existing.map((match) => match[2])).size, 152, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
+  assert.equal(declarations.length, 157 + stageInputs.length);
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 211, "hero 9종과 Erika·Sendagaya_Shibu는 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }
-  // 모의 저장소의 sparse checkout에도 Git이 추적하는 실제 스냅샷 이름을 사용한다.
+  // 모의 저장소에서도 Git이 추적하는 실제 스냅샷과 장면 미리보기 이름을 사용한다.
   const projected = {
     ...owned,
     "studio-3d": owned["studio-3d"].flatMap((path) => {
-      if (!bundleSnapshots.includes(path)) return [path];
+      if (!bundleSnapshots.includes(path) && !scenePreviews.includes(path)) return [path];
       const tracked = spawnSync("git", ["ls-files", "--", `:(top,glob)${path.slice(1)}`], { cwd: repoRoot, encoding: "utf8" });
       assert.equal(tracked.status, 0, tracked.stderr);
-      assert.ok(tracked.stdout.trim(), `Git에 번들 스냅샷이 없습니다: ${path}`);
+      assert.ok(tracked.stdout.trim(), `Git에 장면 검사 입력이 없습니다: ${path}`);
       return tracked.stdout.trim().split("\n").map((file) => `/${file}`);
     }),
   };
@@ -224,12 +257,17 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   };
   const input = (path) => `${path.slice(1)}${path.endsWith("/") ? "fixture-payload.bin" : ""}`;
   const world = "apps/web/public/assets/virtual-studio/world/default-world.json";
-  const commonManifests = [world, ...["boatyard-v1", "coast-v1", "specimen-v1", "glasshouse-v1"]
+  const commonManifests = [world, "apps/web/public/vrm/toonstudio-hero-v1/manifest.json", ...["boatyard-v1", "coast-v1", "specimen-v1", "glasshouse-v1"]
     .map((pack) => `apps/web/public/assets/3d/environments/${pack}/manifest.json`)];
   const atelierThemeFiles = ["comic-gallery", "fantasy-guild-hall", "midnight-manga-cafe", "reference-library", "rooftop-terrace", "wood-atelier"]
     .map((id) => `apps/web/public/assets/atelier/spaces/${id}.webp`);
   const unrelated = ["apps/web/public/assets/unrelated/large.glb", "apps/web/public/vrm/unrelated.vrm", "artifacts/unrelated.bin",
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
+    "apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/unrelated.png",
+    "apps/web/public/assets/studio/cc0-20260906/assets/kenney-furniture/unrelated.glb",
+    "apps/web/public/assets/3d/webtoon-scenes/unrelated-desktop.glb",
+    "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
+    "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",
     "apps/web/public/assets/virtual-studio/studio-art-v11/unrelated-large.webp",
     "apps/web/public/assets/3d/environments/bundle-v1/unrelated-large.glb"];
   const unrelatedDocuments = ["docs/third-party/unrelated.md", "docs/adr/9999-unrelated.md", "docs/unrelated/large.bin"];
@@ -265,7 +303,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     writeFileSync(join(root, ".git/info/sparse-checkout"), `${sparsePatterns(typecheckJob).join("\n")}\n`);
     git("read-tree", "-mu", "HEAD");
     for (const file of commonManifests) assert.ok(existsSync(join(root, file)), `typecheck: 공통 메타데이터 누락 ${file}`);
-    for (const path of heroInputs) assert.equal(existsSync(join(root, input(path))), false, `typecheck: 불필요한 hero 모델 ${path}`);
+    for (const path of projected["studio-3d"]) assert.equal(existsSync(join(root, input(path))), false, `typecheck: 불필요한 3D 자산 ${path}`);
     for (const file of atelierThemeFiles) assert.equal(existsSync(join(root, file)), false, `typecheck: 불필요한 작업실 이미지 ${file}`);
     for (const path of foundationDocumentInputs) {
       assert.equal(existsSync(join(root, path.slice(1))), false, `preflight에 불필요한 문서 본문: ${path}`);

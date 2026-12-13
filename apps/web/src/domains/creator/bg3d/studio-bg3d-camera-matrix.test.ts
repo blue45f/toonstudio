@@ -41,6 +41,20 @@ describe("studio-bg3d-camera-matrix", () => {
     expect(longShot.position[1]).toBeGreaterThan(ecu.position[1]);
   });
 
+  it("배우의 실제 키와 회전에 따라 샷 거리와 촬영 방향을 함께 조정한다", () => {
+    const view = computeStageCameraMatrixTransform({
+      shotId: "bust",
+      angleId: "eye-level",
+      orbitId: "front",
+      lensId: "standard",
+      subjectCenter: [1, -5, 3],
+      subjectHeightMeters: 3.4,
+      subjectYawRadians: Math.PI / 2,
+    });
+    expect(view.target).toEqual([1, -2.416, 3]);
+    expect(view.position).toEqual([5, -2.416, 3]);
+  });
+
   it("maps asymmetric left/right eyebrow, eye, and mouth morph targets without bleed", () => {
     const weights = buildAsymmetricExpressionMorphWeights(
       [

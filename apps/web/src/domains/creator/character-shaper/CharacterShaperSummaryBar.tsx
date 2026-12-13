@@ -3,6 +3,7 @@
  * count, undo/redo, hold-to-compare, reset-to-baseline (confirm), save variant (named), 고급 편집
  * toggle and close. Below the tablet breakpoint the secondary actions fold into a "더 보기" panel.
  */
+import { CharacterEditorSheet } from "./CharacterEditorSheet";
 import { CharacterShaperSavedVariants } from "./CharacterShaperSavedVariants";
 import { ChevronDown, Ellipsis, Eye, Redo2, RotateCcw, Save, SlidersHorizontal, Undo2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -12,7 +13,7 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { resolveVrmLibraryEntryDisplayName } from "../vrm/studio-vrm-display-name";
 
 import { describeCharacterRecipe, diffCharacterRecipes } from "./character-shaper-recipe";
-import { CHARACTER_SHAPER_TABLET_QUERY, CHARACTER_SHAPER_TOUCH_LANDSCAPE_QUERY, CHARACTER_SHAPER_TOUCH_PORTRAIT_QUERY, pushCharacterShaperKeyLayer } from "./character-shaper-ui-model";
+import { CHARACTER_SHAPER_TABLET_QUERY, CHARACTER_SHAPER_TOUCH_LANDSCAPE_QUERY, CHARACTER_SHAPER_TOUCH_PORTRAIT_QUERY } from "./character-shaper-ui-model";
 
 import type { CharacterRecipeColors, CharacterSlotKind } from "./character-shaper-contract";
 import type { CharacterShaperSummaryBarProps } from "./character-shaper-ui-contract";
@@ -20,6 +21,7 @@ import type { VrmLibraryEntry } from "../vrm/vrm-library";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
+import { defineBilingualMap } from "@/shared/lib/i18n-bilingual-copy";
 
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 import { cn } from "@/shared/lib/utils";
@@ -54,6 +56,20 @@ const SWATCHES: readonly { readonly key: keyof CharacterRecipeColors; readonly l
 ];
 
 const SAVED_NOTICE_MS = 3200;
+
+const HISTORY_TEXT = defineBilingualMap("CharacterShaperSummaryBar", {
+  undo: { ko: "실행 취소", en: "Undo" },
+  redo: { ko: "다시 실행", en: "Redo" },
+});
+
+const COMPARE_TEXT = defineBilingualMap("CharacterShaperSummaryBar", {
+  label: { ko: "기준 상태와 비교 (누르고 있기)", en: "Hold to compare with opening state" },
+  hint: { ko: "누르고 있는 동안 열었을 때 상태를 보여줘요", en: "Hold to see how the character looked when you opened it." },
+  candidate: { ko: "미리보기를 적용하거나 취소한 뒤 비교해 주세요.", en: "Apply or cancel the preview before comparing." },
+  hold: { ko: "꾹 눌러", en: "Hold" },
+  compact: { ko: "비교", en: "A/B" },
+  compare: { ko: "비교", en: "Compare" },
+});
 
 function PaletteSwatches({ colors, compact }: { readonly colors: CharacterRecipeColors; readonly compact: boolean }) {
   return (
@@ -97,7 +113,7 @@ export function CharacterShaperSummaryBar({
   const selectId = useId();
   const saveInputId = useId();
   const resetTitleId = useId();
-  const popoverRef = useRef<HTMLDivElement>(null);
+  const popoverId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [popover, setPopover] = useState<SummaryPopover | null>(null);
   const [saveName, setSaveName] = useState("");
@@ -112,14 +128,19 @@ export function CharacterShaperSummaryBar({
   const loading = h.status === "loading";
   const capturing = Boolean(h.isCapturing);
   const summary = describeCharacterRecipe(binding.recipe, binding.catalog);
-  const changedSlots = diffCharacterRecipes(binding.baselineRecipe, binding.recipe);
+  const changedSlots = diffCharacterRecipes(binding.baselineRecipe, binding.recipe, binding.hairSettingsChanged);
   const changedCount = changedSlots.length;
   const slotLabel = (slot: CharacterSlotKind) => binding.catalog.slots.find((meta) => meta.id === slot)?.label ?? slot;
   const changedTitle = changedCount > 0 ? `변경된 슬롯: ${changedSlots.map(slotLabel).join(", ")}` : r3c04StatusText("studio.r3c04Status.shaper.summaryBar.noChangedSlots", "아직 바꾼 슬롯이 없어요");
   const styleText = summary.style.trim().length > 0 ? summary.style : "직접 조합";
-  const recentLabel = binding.history.recentLabels[0] ?? null;
+  const undoLabel = binding.history.canUndo ? binding.history.recentLabels[0] : null;
+  const redoLabel = binding.history.canRedo ? binding.history.redoLabel : null;
   const previewActive = binding.previewEntryId != null;
-  const canCompare = changedCount > 0 && binding.busyReason === null && !previewActive;
+  // 비교 중 기준 상태가 호스트에 반영되어 변경 수가 0이 돼도 손을 떼는 입력을 받아야 한다.
+  const canCompare = binding.compareActive || (changedCount > 0 && binding.busyReason === null && !previewActive);
+  const compareTitle = canCompare ? t(COMPARE_TEXT.hint) : binding.busyReason ?? (previewActive
+    ? t(COMPARE_TEXT.candidate)
+    : r3c04StatusText("studio.r3c04Status.shaper.summaryBar.compareEmpty", "바꾼 슬롯이 없어 비교할 내용이 없어요"));
   const fullStateName: string = typeof h.fullStateName === "string" ? h.fullStateName : "";
 
   // Save flow: the host's handleSaveFullLocal reads `fullStateName` from its own render, so we
@@ -149,14 +170,11 @@ export function CharacterShaperSummaryBar({
     return () => window.clearTimeout(timer);
   }, [savedNotice]);
 
-  const closePopover = (restoreFocus: boolean) => {
-    setPopover(null);
-    if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
-  };
+  const closePopover = () => setPopover(null);
 
   const openPopover = (next: SummaryPopover, trigger: HTMLButtonElement) => {
     if (popover === next) {
-      closePopover(false);
+      closePopover();
       return;
     }
     triggerRef.current = trigger;
@@ -166,33 +184,8 @@ export function CharacterShaperSummaryBar({
     setPopover(next);
   };
 
-  useEffect(() => {
-    if (popover === null) return;
-    const panel = popoverRef.current;
-    panel?.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (panel?.contains(target) || triggerRef.current?.contains(target)) return;
-      setPopover(null);
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    const release = pushCharacterShaperKeyLayer((event) => {
-      if (event.key !== "Escape") return false;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      setPopover(null);
-      triggerRef.current?.focus({ preventScroll: true });
-      return true;
-    }, window);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      release();
-    };
-  }, [popover]);
-
   const startCompare = () => {
-    if (!canCompare) return;
+    if (!canCompare || binding.compareActive) return;
     binding.setCompareActive(true);
   };
   const stopCompare = () => {
@@ -227,18 +220,18 @@ export function CharacterShaperSummaryBar({
     if (!name) return;
     h.setFullStateName(name);
     setPendingSave(name);
-    closePopover(true);
+    closePopover();
   };
 
   const confirmReset = () => {
     binding.resetToBaseline();
-    closePopover(true);
+    closePopover();
   };
 
   const savedConfirmed = savedNotice?.phase === "saved";
 
   const modelPicker = entries.length > 0 ? (
-    <div className="relative shrink-0">
+    <div className={compact ? "relative min-w-0 flex-1" : "relative shrink-0"}>
       <label htmlFor={selectId} className="sr-only">
         모델
       </label>
@@ -255,6 +248,7 @@ export function CharacterShaperSummaryBar({
         }}
         className={cn(
           "min-h-11 h-11 max-w-[12rem] appearance-none truncate rounded-lg border border-line bg-card pl-2.5 pr-7 text-[0.75rem] font-semibold text-fg",
+          compact && "w-full min-w-0 max-w-full",
           "hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50",
           STUDIO_FOCUS_RING,
         )}
@@ -281,7 +275,7 @@ export function CharacterShaperSummaryBar({
         이 세션에서 바꾼 슬롯 {changedCount}개를 열었을 때 상태로 되돌려요.
       </p>
       <div className="flex justify-end gap-2">
-        <button type="button" className={TEXT_BUTTON} onClick={() => closePopover(true)}>
+        <button type="button" className={TEXT_BUTTON} onClick={closePopover}>
           취소
         </button>
         <button type="button" className={PRIMARY_BUTTON} onClick={confirmReset}>
@@ -300,7 +294,7 @@ export function CharacterShaperSummaryBar({
         submitSave();
       }}
     >
-      <CharacterShaperSavedVariants h={h} disabled={loading || previewActive || binding.compareActive || binding.busyReason !== null} onRestore={() => closePopover(true)} />
+      <CharacterShaperSavedVariants h={h} disabled={loading || previewActive || binding.compareActive || binding.busyReason !== null} onRestore={closePopover} />
       <label htmlFor={saveInputId} className="text-sm font-bold text-fg">
         변형 이름
       </label>
@@ -320,7 +314,7 @@ export function CharacterShaperSummaryBar({
       />
       <p className="text-xs leading-relaxed text-fg-3">전체 상태(조형, 의상, 포즈, 표정)를 이 기기의 라이브러리에 저장해요.</p>
       <div className="flex justify-end gap-2">
-        <button type="button" className={TEXT_BUTTON} onClick={() => closePopover(true)}>
+        <button type="button" className={TEXT_BUTTON} onClick={closePopover}>
           취소
         </button>
         <button type="submit" className={PRIMARY_BUTTON} disabled={saveName.trim().length === 0 || Boolean(h.vrmCreativeReadOnly)}>
@@ -335,9 +329,9 @@ export function CharacterShaperSummaryBar({
     <div role="group" aria-label="편집 기록" className="flex shrink-0 items-center gap-1">
       <button
         type="button"
-        aria-label="실행 취소"
+        aria-label={t(HISTORY_TEXT.undo)}
         aria-keyshortcuts="Meta+Z Control+Z"
-        title={recentLabel && binding.history.canUndo ? `실행 취소: ${recentLabel} (⌘Z)` : "실행 취소 (⌘Z)"}
+        title={`${t(HISTORY_TEXT.undo)}${undoLabel ? " · " + undoLabel : ""} (⌘Z)`}
         disabled={!binding.history.canUndo}
         onClick={() => binding.undo()}
         className={ICON_BUTTON}
@@ -346,9 +340,9 @@ export function CharacterShaperSummaryBar({
       </button>
       <button
         type="button"
-        aria-label="다시 실행"
+        aria-label={t(HISTORY_TEXT.redo)}
         aria-keyshortcuts="Meta+Shift+Z Control+Shift+Z"
-        title="다시 실행 (⇧⌘Z)"
+        title={`${t(HISTORY_TEXT.redo)}${redoLabel ? " · " + redoLabel : ""} (⇧⌘Z)`}
         disabled={!binding.history.canRedo}
         onClick={() => binding.redo()}
         className={ICON_BUTTON}
@@ -362,8 +356,8 @@ export function CharacterShaperSummaryBar({
     <button
       type="button"
       aria-pressed={binding.compareActive}
-      aria-label="기준 상태와 비교 (누르고 있기)"
-      title={canCompare ? "누르고 있는 동안 열었을 때 상태를 보여줘요" : r3c04StatusText("studio.r3c04Status.shaper.summaryBar.compareEmpty", "바꾼 슬롯이 없어 비교할 내용이 없어요")}
+      aria-label={t(COMPARE_TEXT.label)}
+      title={compareTitle}
       disabled={!canCompare}
       data-character-shaper-compare="true"
       onPointerDown={handleComparePointerDown}
@@ -376,11 +370,18 @@ export function CharacterShaperSummaryBar({
       onContextMenu={(event) => event.preventDefault()}
       className={cn(
         compact ? ICON_BUTTON : TEXT_BUTTON,
+        "touch-none select-none",
         binding.compareActive && "border-accent/60 bg-accent-soft text-accent",
       )}
     >
-      <Eye size={16} aria-hidden />
-      {compact ? null : "비교"}
+      {compact ? (
+        <span className="grid min-w-0 max-w-full text-xs font-semibold leading-tight">
+          <span className="truncate">{t(COMPARE_TEXT.hold)}</span>
+          <span className="truncate">{t(COMPARE_TEXT.compact)}</span>
+        </span>
+      ) : (
+        <><Eye size={16} aria-hidden />{t(COMPARE_TEXT.compare)}</>
+      )}
     </button>
   );
 
@@ -425,7 +426,7 @@ export function CharacterShaperSummaryBar({
         </div>
         {compact ? null : (
           <>
-            {modelPicker ?? <span className="text-[0.75rem] text-fg-3">모델 없음</span>}
+            {popover !== "more" && (modelPicker ?? <span className="text-[0.75rem] text-fg-3">모델 없음</span>)}
             <span aria-hidden className="hidden h-6 w-px shrink-0 bg-line xl:inline-block" />
             <span className="hidden min-w-0 truncate text-[0.75rem] font-medium text-fg-2 xl:inline" title={summary.lines.join("\n")}>
               {styleText}
@@ -446,8 +447,10 @@ export function CharacterShaperSummaryBar({
             <button
               type="button"
               aria-label="더 보기"
+              data-character-summary-more=""
               aria-haspopup="dialog"
               aria-expanded={popover === "more"}
+              aria-controls={popover === "more" ? popoverId : undefined}
               title="되돌리기 · 저장 · 고급 편집"
               onClick={(event) => openPopover("more", event.currentTarget)}
               className={cn(ICON_BUTTON, popover === "more" && "border-accent/60 bg-accent-soft text-accent")}
@@ -462,6 +465,7 @@ export function CharacterShaperSummaryBar({
                 type="button"
                 aria-haspopup="dialog"
                 aria-expanded={popover === "reset"}
+                aria-controls={popover === "reset" ? popoverId : undefined}
                 title="열었을 때 상태로 되돌리기"
                 disabled={changedCount === 0}
                 onClick={(event) => openPopover("reset", event.currentTarget)}
@@ -476,6 +480,7 @@ export function CharacterShaperSummaryBar({
                 type="button"
                 aria-haspopup="dialog"
                 aria-expanded={popover === "save"}
+                aria-controls={popover === "save" ? popoverId : undefined}
                 title="현재 캐릭터를 이름 붙여 이 기기의 라이브러리에 저장 (PNG·PSD 파일은 아래 도크에서 저장)"
                 data-character-primary-save="true"
                 disabled={loading || h.status === "empty" || Boolean(h.vrmCreativeReadOnly || binding.busyReason)}
@@ -534,39 +539,31 @@ export function CharacterShaperSummaryBar({
       ) : null}
 
       {popover !== null ? (
-        <div
-          ref={popoverRef}
-          role="dialog"
-          aria-label={popover === "reset" ? "처음 상태로 되돌리기" : popover === "save" ? "변형 저장" : "더 보기"}
-          data-character-shaper-popover={popover}
-          className={cn(
-            "absolute top-full z-40 mt-1 w-80 max-w-[calc(100%-1rem)] rounded-2xl border border-line bg-card p-3 shadow-[0_18px_48px_oklch(0.05_0.01_70/0.5)]",
-            compact ? "right-2" : "right-14",
-          )}
+        <CharacterEditorSheet
+          id={popoverId}
+          triggerRef={triggerRef}
+          kind={popover}
+          label={popover === "reset" ? "처음 상태로 되돌리기" : popover === "save" ? "변형 저장" : "더 보기"}
+          onDismiss={closePopover}
         >
           {popover === "reset" ? resetPanel : null}
           {popover === "save" ? savePanel : null}
           {popover === "more" ? (
-            <div className="flex flex-col gap-3">
-              {modelPicker}
-              <div className="flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-[0.75rem] font-medium text-fg-2">{styleText}</span>
+            <div className="flex min-w-0 flex-col gap-3">
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                {modelPicker}
                 {changedPill}
               </div>
-              <PaletteSwatches colors={binding.recipe.colors} compact />
-              <div className="border-t border-line pt-3">
-                {changedCount > 0 ? (
-                  resetPanel
-                ) : (
-                  <p className="text-xs text-fg-3">{r3c04StatusText("studio.r3c04Status.shaper.summaryBar.noChangedSlotsNotice", "아직 바꾼 슬롯이 없어요.")}</p>
-                )}
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <span className="min-w-0 truncate text-[0.75rem] font-medium text-fg-2">{styleText}</span>
+                <PaletteSwatches colors={binding.recipe.colors} compact />
               </div>
-              <div className="border-t border-line pt-3">{savePanel}</div>
+              <div className="border-t border-line pt-2">{savePanel}</div>
               <button
                 type="button"
                 aria-pressed={advanced}
                 onClick={() => {
-                  closePopover(false);
+                  closePopover();
                   onToggleAdvanced();
                 }}
                 className={cn(TEXT_BUTTON, "justify-center", advanced && "border-accent/60 bg-accent-soft text-accent")}
@@ -574,9 +571,14 @@ export function CharacterShaperSummaryBar({
                 <SlidersHorizontal size={14} aria-hidden />
                 고급 편집
               </button>
+              <div className="border-t border-line pt-3">
+                {changedCount > 0 ? resetPanel : (
+                  <p className="text-xs text-fg-3">{r3c04StatusText("studio.r3c04Status.shaper.summaryBar.noChangedSlotsNotice", "아직 바꾼 슬롯이 없어요.")}</p>
+                )}
+              </div>
             </div>
           ) : null}
-        </div>
+        </CharacterEditorSheet>
       ) : null}
     </header>
   );

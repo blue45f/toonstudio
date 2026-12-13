@@ -11,6 +11,7 @@ interface StudioBg3dCameraNavigationInput {
   readonly open: boolean;
   readonly sessionKey: string;
   readonly busy: boolean;
+  readonly frameLocked?: boolean;
   readonly isBlocked?: () => boolean;
   readonly quadView: boolean;
   readonly immersive: boolean;
@@ -102,12 +103,13 @@ export function useStudioBg3dCameraNavigation(input: StudioBg3dCameraNavigationI
     };
   }, [bindings, input.open, input.sessionKey]);
   useLayoutEffect(() => {
-    if (bindings.blocked()) bindings.controller.endPan(true);
-  }, [bindings, input.busy, input.open, input.document, input.revision, input.quadView, input.immersive]);
+    if (input.frameLocked || bindings.blocked()) bindings.controller.endPan(true);
+  }, [bindings, input.busy, input.frameLocked, input.open, input.document, input.revision, input.quadView, input.immersive]);
   useEffect(() => {
     if (!input.open) return;
     const handlers = createStudioBg3dCameraNavigationInput({
       readScope: () => live.current.scopeRef.current, readViewport: () => live.current.viewportHostRef.current,
+      frameLocked: () => live.current.frameLocked === true,
       active: () => live.current.open, step: direction => bindings.controller.step(direction),
     });
     window.addEventListener("keydown", handlers.keydown);
@@ -131,7 +133,7 @@ export function useStudioBg3dCameraNavigation(input: StudioBg3dCameraNavigationI
   }, [bindings, state.restoring]);
   const engine = input.captureRef.current.adapter?.engineId;
   const unavailableReason: "quad" | "immersive" | "engine" | null = input.quadView ? "quad" : input.immersive ? "immersive" : engine && engine !== "three" ? "engine" : null;
-  return { ...bindings, state, unavailableReason, busy: input.busy || input.captureInFlightRef.current };
+  return { ...bindings, state, unavailableReason, busy: input.busy || input.frameLocked === true || input.captureInFlightRef.current };
 }
 
 export type StudioBg3dCameraNavigation = ReturnType<typeof useStudioBg3dCameraNavigation>;

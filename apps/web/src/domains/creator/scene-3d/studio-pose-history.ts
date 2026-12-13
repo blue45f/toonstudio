@@ -21,6 +21,10 @@ export const STUDIO_POSE_HISTORY_MAX_DEPTH = 30 as const;
 export interface StudioMannequinPoseSemanticMeta {
   /** 손가락까지 변경한 명령만 양손의 굽힘과 벌림을 함께 되돌린다. */
   readonly hands?: StudioMannequinHandState;
+  /** 두 인형이 함께 바뀐 명령을 연결한다. 저장 파일에는 쓰지 않는다. */
+  readonly linkedEdit?: symbol;
+  /** 시선 편집은 복원할 때도 목과 머리만 바꾼다. */
+  readonly gazeOnly?: boolean;
   readonly handContacts?: StudioMannequinHandContactMap;
   readonly contrapposto?: StudioMannequinContrappostoSide | null;
 }
@@ -36,6 +40,10 @@ export interface StudioPoseHistory<TPose = StudioMannequinPose> {
   readonly futureMeta?: readonly (StudioMannequinPoseSemanticMeta | undefined)[];
 }
 
+export function nextLinkedPoseEdit<T>(history: StudioPoseHistory<T>, direction: "undo" | "redo"): symbol | undefined {
+  return (direction === "undo" ? history.pastMeta?.at(-1) : history.futureMeta?.[0])?.linkedEdit;
+}
+
 /** 빈 히스토리를 만든다. */
 export function createStudioPoseHistory<TPose = StudioMannequinPose>(): StudioPoseHistory<TPose> {
   return { past: [], future: [] };
@@ -49,11 +57,11 @@ function trimTail<T>(entries: readonly T[]): readonly T[] {
 
 function normalizeHistoryMeta(
   meta: StudioMannequinPoseSemanticMeta | undefined,
-  includeHands = true,
+  action: StudioMannequinPoseSemanticMeta | undefined,
 ): StudioMannequinPoseSemanticMeta | undefined {
-  if (!meta) return undefined;
-  const left = meta.handContacts?.left;
-  const right = meta.handContacts?.right;
+  const linkedEdit = action?.linkedEdit;
+  const left = meta?.handContacts?.left;
+  const right = meta?.handContacts?.right;
   const handContacts =
     left || right
       ? {
@@ -62,12 +70,14 @@ function normalizeHistoryMeta(
         }
       : undefined;
   const contrapposto =
-    meta.contrapposto === "left" || meta.contrapposto === "right"
+    meta?.contrapposto === "left" || meta?.contrapposto === "right"
       ? meta.contrapposto
       : undefined;
-  const hands = includeHands ? meta.hands : undefined;
-  if (!handContacts && !contrapposto && !hands) return undefined;
+  const hands = action?.hands ? meta?.hands : undefined;
+  if (!handContacts && !contrapposto && !hands && !linkedEdit && !action?.gazeOnly) return undefined;
   return {
+    ...(linkedEdit ? { linkedEdit } : {}),
+    ...(action?.gazeOnly ? { gazeOnly: true } : {}),
     ...(hands ? { hands } : {}),
     ...(handContacts ? { handContacts } : {}),
     ...(contrapposto ? { contrapposto } : {}),
@@ -84,7 +94,7 @@ export function recordStudioPoseHistory<TPose>(
   currentMeta?: StudioMannequinPoseSemanticMeta,
 ): StudioPoseHistory<TPose> {
   const nextPast = trimTail([...history.past, current]);
-  const normalizedMeta = normalizeHistoryMeta(currentMeta);
+  const normalizedMeta = normalizeHistoryMeta(currentMeta, currentMeta);
   if (!history.pastMeta && !normalizedMeta) {
     return { past: nextPast, future: [] };
   }
@@ -132,7 +142,7 @@ export function undoStudioPoseHistory<TPose>(
   const nextPast = history.past.slice(0, -1);
   const nextFuture = trimTail([current, ...history.future]);
 
-  const normalizedCurrentMeta = normalizeHistoryMeta(currentMeta, Boolean(meta?.hands));
+  const normalizedCurrentMeta = normalizeHistoryMeta(currentMeta, meta);
   const hasAnyMeta =
     Boolean(history.pastMeta?.some(Boolean)) ||
     Boolean(history.futureMeta?.some(Boolean)) ||
@@ -178,7 +188,7 @@ export function redoStudioPoseHistory<TPose>(
   const meta = history.futureMeta?.[0];
   const nextPast = trimTail([...history.past, current]);
 
-  const normalizedCurrentMeta = normalizeHistoryMeta(currentMeta, Boolean(meta?.hands));
+  const normalizedCurrentMeta = normalizeHistoryMeta(currentMeta, meta);
   const hasAnyMeta =
     Boolean(history.pastMeta?.some(Boolean)) ||
     Boolean(history.futureMeta?.some(Boolean)) ||

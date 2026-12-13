@@ -3,16 +3,20 @@
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
+import { useStudioBg3dFrameLockMode } from "./useStudioBg3dCameraFrameLock";
 import { StudioBg3dCameraNavigationBridge } from "./StudioBg3dCameraNavigationBridge";
 import { StudioBg3dCameraNavigationPanel } from "./StudioBg3dCameraNavigationPanel";
-import { TriangleAlert } from "lucide-react";
+import { Pin, PinOff, TriangleAlert } from "lucide-react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE } from "./studio-bg3d-editor-ui";
 import { StudioBg3dEnvironmentCameraButton } from "./StudioBg3dEnvironmentCameraButton";
+import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { CaptureBridge } from "./StudioBg3dCaptureBridge";
 import { StudioBg3dCanvasErrorBoundary } from "./StudioBg3dCanvasErrorBoundary";
 import { StudioBg3dCompositionOverlay } from "./StudioBg3dCompositionOverlay";
+import { StudioStageFramingTraceFrame } from "./StudioStageFramingTrace";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 import { StudioBg3dEngineRecoveryActions } from "./StudioBg3dEngineRecoveryActions";
 import { StudioBg3dInferenceHud } from "./StudioBg3dInferenceHud";
@@ -20,7 +24,7 @@ import { StudioBg3dMobileViewportToolbar } from "./StudioBg3dMobileViewportToolb
 import { createStudioBg3dMobileViewportControls } from "./studio-bg3d-mobile-viewport-controls";
 import { StudioBg3dPlacementControls } from "./StudioBg3dPlacementControls";
 import { StudioBg3dSmartPlacementButton } from "./StudioBg3dSmartPlacementButton";
-import type { StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-guide";
+import { STUDIO_BG3D_COMPOSITION_GUIDE_MODES } from "./studio-bg3d-composition-guide";
 import { StudioBg3dViewFrameClear } from "./StudioBg3dViewFrameClear";
 import { StudioBg3dViewportReadinessOverlay } from "./StudioBg3dViewportReadinessOverlay";
 import { acceptStudioBg3dViewportRenderer, isStudioBg3dCanvasFactoryPending } from "./studio-bg3d-canvas-renderer-admission";
@@ -34,255 +38,74 @@ const StudioBg3dTurntableMotion = lazyRetry(() => import("./StudioBg3dTurntableM
 export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<string, any>; simplified?: boolean }) {
   const proSuiteHint = useStudioBg3dProSuiteHint();
   const {
-    THREE, OrbitControls, OrthographicCamera, PerspectiveCamera, TransformControls, View, Canvas, useThree, Aperture, Boxes, Camera, ChevronDown, CircleDashed, Copy, Crosshair, Eye,
-    EyeOff, Globe, Hexagon, Home, Layers, LayoutTemplate, Loader2, LocateFixed, Lock, Magnet, Maximize2, Move, MoveDown, PencilLine, Redo2, RotateCcw, RotateCw, Ruler, Save, ScanLine,
-    Scissors, Trash2, SunMoon, Undo2, Unlock, Upload, SlidersVertical, X, ZoomIn, ZoomOut, Suspense, useEffect, useEffectEvent, useCallback, useLayoutEffect, useRef, useState,
-    Fragment, lazy, createPortal, flushSync, createStudioBg3dAiMethodReferenceCapture, COMPOSITE_CATEGORIES, COMPOSITE_CATEGORY_LABELS, COMPOSITE_PRESETS,
-    instantiateCompositePreset, cloneBgCustomModelInstances, createBgCustomModelInstance, duplicateBgCustomModelInstance, isStudioBg3dThreeTwoBoneIkChainSupported,
-    measureBg3dObjectSize, parseBg3dSceneWithModelsFromDataUrl, StudioBg3dThreeOperationError, clonePrimitives, createPrimitive, duplicatePrimitive, PRIMITIVE_DEFS, BG_SCENE_TEMPLATES,
-    instantiateSceneTemplate, BG_SKY_PRESETS, getSkyPreset, normalizePanoramaRotationDegrees, createStudioGeneric3dRightsFromAttachment, createStudioGeneric3dVerifiedManifest,
-    createStudioGeneric3dPoseProxies, mergeStudioGeneric3dWorkflowMaps, normalizeStudioGeneric3dClassification, normalizeStudioGeneric3dSourceFormat,
-    parseStudioGeneric3dWorkflowMetadata, createTwoBoneDefaultPoleTarget, createStudioShared3dCharacterShadowEntity, StudioGeneric3dModelModePanel,
-    StudioToolHintTarget, useStudioBg3dSharedCharacterStatus, useStudioModalSheet, snapshotStudioBg3dLiveAnimationPlayback, STUDIO_BG3D_ARTIFACT_CAPTURE_VERSION,
-    STUDIO_BG3D_BEAUTY_RGBA8_PROFILE, STUDIO_BG3D_DEPTH_FLOAT32_PROFILE, STUDIO_BG3D_NORMAL_PROFILE, STUDIO_BG3D_STABLE_ID_PROFILE,
-    normalizeStudioBg3dArtifactCaptureResultV2, copyStudioBg3dBundledEnvironmentLibraryEntries, isStudioBg3dViewportControlTarget, readStudioBg3dObjectWorldBounds,
-    readStudioBg3dWorldSurfaceHit, fitStudioBg3dCameraToBounds, applyOrDeferStudioBg3dHistoryCamera, resolveStudioBg3dCameraGestureCommitView,
-    createStudioBg3dCameraUpForDutchRoll, readStudioBg3dCameraDutchRollDegrees, resolveStudioBg3dCameraDistanceLimits, resolveStudioBg3dCameraNearClip,
-    resolveStudioBg3dCameraUpVector, createStudioBg3dCaptureBackgroundSnapshot, studioBg3dCaptureBackgroundRequestFromSnapshot, registerStudioBg3dCaptureExcludedObject,
-    STUDIO_BG3D_CAPTURE_ASPECT_PRESETS, createStudioBg3dDocumentCaptureAspectPreset, matchStudioBg3dCaptureAspectPreset, normalizeStudioBg3dCaptureAspectRatio,
-    resolveStudioBg3dCaptureFrame, resolveStudioBg3dCaptureFrameCameraSettings, applyStudioBg3dCaptureFrameViewOffset, BgAnimationPlayhead, LtRangeControl, LtToggleRow,
-    PanoramaRotationNumberField, Vec3Field, StudioBg3dDestructiveMutationGuard, deriveStudioBg3dGlbValidationPolicy, resolveStudioBg3dDeviceQuality,
-    acquireStudioBg3dCaptureAdapterAfterViewTransition, CAMERA_PRESETS, canonicalSceneDocument, captureStudioBg3dRaster, collectDeviceSignals, createStudioBg3dHistorySnapshot,
-    createStudioBg3dShotId, degToRad, describeStudioBg3dPhysicsStatus, eulerDegreesToQuaternion, formatBg3dSunTime, generateLtUserPresetId, getStudioBg3dCaptureSourceSize,
-    loadStudioBg3dThreeWebglCaptureRuntime, ltTonePreviewStyle, ltUserPresetFailureMessage, matchingLtPreset, quaternionToEulerDegrees, radToDeg, resolveDeviceQuality,
-    SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE, studioBg3dHistoryDocumentAtView, studioBg3dMagicCaptureCompatibilityMessage, waitForStudioBg3dPaintFrame,
-    createStudioBg3dModelImportActions, CONTROL_BUTTON, ICON_BUTTON, cx, canSetStudioBg3dParent, collectStudioBg3dEffectivelyVisibleEntityIds, resolveStudioBg3dHierarchy,
-    planStudioBg3dImmersiveStage, studioBg3dImmersiveStageFailureMessage, resolveStudioBg3dInsertBackgroundFromDocument, resolveStudioBg3dInsertBackgroundMode,
-    STUDIO_BG3D_LENS_MAX_FOCAL_MM, STUDIO_BG3D_LENS_MIN_FOCAL_MM, STUDIO_BG3D_LENS_PRESETS, computeStudioBg3dTwoPointPerspective, isStudioBg3dTwoPointPerspectiveActive,
-    studioBg3dFocalLengthToFovDegrees, studioBg3dFovDegreesToFocalLength, resolveStudioBg3dLtCaptureSize, encodeStudioBg3dLtLayers,
-    EMPTY_STUDIO_BG3D_LT_USER_PRESET_PAYLOAD, createStudioBg3dLtUserPreset, deleteStudioBg3dLtUserPreset, renameStudioBg3dLtUserPreset, upsertStudioBg3dLtUserPreset,
-    getProductStudioBg3dLtPresetSqliteRepository, STUDIO_BG3D_LT_BUILT_IN_PRESETS,
-    STUDIO_BG3D_LT_PRESET_MAX_COUNT, STUDIO_BG3D_LT_PRESET_MAX_DESCRIPTION_LENGTH,
-    STUDIO_BG3D_LT_PRESET_MAX_NAME_LENGTH, applyStudioBg3dLtPreset,
-    STUDIO_BG3D_LT_RENDER_MAX_PIXELS, renderStudioBg3dLtLayersInWorker,
-    StudioBg3dLtRenderWorkerError, buildStudioBg3dMagicFilterMask,
-    encodeStudioBg3dMagicMaskPngDataUrl, captureStudioBg3dMagicObjectIds,
-    STUDIO_BG3D_MAGIC_OBJECT_ID_RUNTIME_CAPABILITIES, resolveStudioBg3dMagicSelection,
-    STUDIO_BG3D_MEASUREMENT_MAX_REFERENCES, classifyStudioBg3dMeasurementInference,
-    createStudioBg3dMeasurementDocument, formatStudioBg3dMeasurementLength,
-    lockStudioBg3dMeasurementLength, measureStudioBg3dWorldPoints,
-    resolveStudioBg3dMeasurementGuide, readStudioBg3dMeasurementPointFromThreeEvent,
-    StudioBg3dStaleModalOperationError, studioBg3dModalOperationCoordinator,
-    createStudioBg3dModelAttachment, getStoredBg3dModel, getStoredBg3dModelByHash,
-    listBg3dModelLibraryEntries, resolveBg3dModelHash, assertStudioBg3dModelAttachmentAdmission,
-    calculateStudioBg3dPlacedModelBytes, StudioBg3dModelPlacementAdmissionError,
-    totalStudioBg3dModelAttachmentBytes, admitAndCacheModel, attachmentMatchesRecord,
-    bindModelAttachment, disposeModelCache, readGenericWorkflowMapsFromAttachments,
-    withStudioGeneric3dWorkflowMetadata, encodeStudioBg3dModelThumbnailPng,
-    applyStudioBg3dMoodRig, resolveStudioBg3dAppliedMoodRig, STUDIO_BG3D_MOOD_RIGS,
-    applyStudioBg3dSnapToTransform, DEFAULT_STUDIO_BG3D_SNAP_SETTINGS,
-    filterStudioBg3dLayerItems, groundModelTransform, groundPrimitiveTransform,
-    isBgObjectLocked, isBgObjectTransformBlocked, isBgObjectVisible,
-    normalizeStudioBg3dSnapSettings, STUDIO_BG3D_ROTATE_STEP_OPTIONS_DEG,
-    STUDIO_BG3D_TRANSLATE_STEP_OPTIONS, studioBg3dSnapSettingsSummary,
-    deriveStudioBg3dVanishingPoints, applyStudioBg3dPhysicsTransforms,
-    createStudioBg3dPhysicsWorld, STUDIO_BG3D_PHYSICS_MAX_DYNAMIC_BODIES,
-    createStudioBg3dPhysicsSessionSourceToken, isStudioBg3dPhysicsSessionSourceCurrent,
-    createStudioBg3dPhysicsThreeJob, measureStudioBg3dPhysicsModelLocalBounds,
-    projectStudioBg3dPhysicsSamples, STUDIO_BG3D_PHYSICS_PROJECTION_ROOT_USER_DATA_KEY,
-    sampleStudioBg3dPhysicsTimeline, isStudioBg3dPhysicsTransientPhase,
-    STUDIO_BG3D_PHYSICS_GRAVITY, planStudioBg3dModelPlacementRecipe,
-    createStudioBg3dPlacementSession, transitionStudioBg3dPlacementSession,
-    calculateStudioBg3dProceduralSceneUsage, getStudioBg3dProceduralStarterAsset,
-    planStudioBg3dProceduralStarterInsertion, StudioBg3dPrimitiveGeometryPool,
-    resolveStudioBg3dFrameLoop, resolveStudioBg3dReturnFocus,
-    createStudioBg3dRigPoseBakeHistoryTransition, mutateStudioBg3dAimConstraint,
-    mutateStudioBg3dPoseOverride, mutateStudioBg3dTwoBoneIkConstraint,
-    resolveStudioBg3dRigSelection, clampStudioBg3dRoomSpec, getStudioBg3dRoomPreset,
-    instantiateStudioBg3dRoomBuild, createStudioBg3dRuntimeSnapshot,
-    DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, DEFAULT_STUDIO_BG3D_CONSTRAINT_LAYER,
-    DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE, DEFAULT_STUDIO_BG3D_POSE_LAYER,
-    DEFAULT_STUDIO_BG3D_MORPH_LAYER, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
-    STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS, STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
-    STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS, STUDIO_BG3D_MAX_TWO_BONE_IK_CONSTRAINTS,
-    applyStudioBg3dShot, captureStudioBg3dShot, duplicateStudioBg3dShot, moveStudioBg3dShot,
-    normalizeStudioBg3dSceneDocument, removeStudioBg3dShot, STUDIO_BG3D_FOG_MIN_GAP,
-    STUDIO_BG3D_FOG_PRESETS, planStudioBg3dDeletedAttachmentReconciliation,
-    planStudioBg3dSceneEntityRemoval, hydrateStudioBg3dDocumentToRuntime,
-    tryAdaptStudioBg3dRuntimeToDocument, DEFAULT_STUDIO_BG3D_SECTION_PLANE_STATE,
-    STUDIO_BG3D_SECTION_AXES, STUDIO_BG3D_SECTION_AXIS_LABELS, STUDIO_BG3D_SECTION_OFFSET_LIMIT,
-    createStudioBg3dSemanticRenderPassPlan, collectStudioBg3dShadowSceneBounds,
-    fitStudioBg3dDirectionalShadowFrustum, readStudioBg3dShadowGeometryLocalBounds,
-    readStudioBg3dShadowModelLocalBounds, acquireStudioBg3dSharedCharacterCaptureAuthorityLease,
-    verifyStudioBg3dSharedCharacterCaptureAuthorityLease,
-    createStudioBg3dLinkedCharacterCapture,
-    createStudioBg3dSharedCharacterGroundSurfaceRevision,
-    resolveStudioBg3dSharedStageMutationBlockedReason, createStudioBg3dShotBatchExportRunner,
-    STUDIO_BG3D_SHOT_BATCH_PASSES, STUDIO_BG3D_SHOT_BATCH_PASS_LABELS,
-    projectStudioBg3dShotVisibilityToRuntime, createStudioBg3dBabylonDiagnosticDocument,
-    hasStudioBg3dBabylonDiagnosticBeautyVariation, hasStudioBg3dBabylonDiagnosticDepthVariation,
-    hasStudioBg3dBabylonDiagnosticNormalVariation, hasStudioBg3dBabylonDiagnosticStableIds,
-    studioBg3dBabylonDiagnosticErrorMessage, DEFAULT_STUDIO_BG3D_SUN_RIG_CONFIG,
-    STUDIO_BG3D_SUN_TIME_PRESETS, applyStudioBg3dSunRig, resolveStudioBg3dSunLightState,
-    buildStudioBg3dSurfacePresetOverride, STUDIO_BG3D_SURFACE_PRESETS,
-    collectStudioBg3dSurfaceSelectionSubtreeIds, collectStudioBg3dSurfaceTargetPathIds,
-    planStudioBg3dMultiSurfaceSnap, STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS,
-    deleteBg3dTemplate, instantiateBg3dTemplateDocument, listBg3dTemplates, saveBg3dTemplate,
-    calculateStudioBg3dThreeReparentTransform, calculateStudioBg3dThreeWorldMatrix,
-    calculateStudioBg3dThreeWorldDeltaTransform,
-    resolveStudioBg3dThreeCenterGroundLocalPosition, applyStudioBg3dThreeWebglRenderSettings,
-    ADD_BUTTONS, BG_PANEL_TABS, BG3D_VIEWPORT_HINTS, DEFAULT_LT_USER_PRESET_DESCRIPTION,
-    EMPTY_THREE_ANIMATION_CLIPS, EMPTY_THREE_JOINTS, EMPTY_THREE_MORPH_TARGETS,
-    loadStudioBg3dBabylonSpecialistEntry, loadStudioBg3dModelThumbnailRuntime,
-    LT_EXPORT_HEIGHTS, LT_TONE_MODE_LABELS, LT_TONE_PATTERN_LABELS, LT_TONE_TYPE_LABELS,
-    SEMANTIC_MATERIAL_CONFIDENCE_LABELS, SEMANTIC_MATERIAL_SLOT_LABELS,
-    STUDIO_BG3D_LT_INSERT_WORKER_TIMEOUT_MS,
-    TRANSFORM_MODES, VIEW_EDITOR_SECTIONS, VIEWPORT_BTN, StudioBg3dActionFooter, StudioBg3dDirectionalShadowLight, StudioBg3dImmersivePanel, StudioBg3dLtPanel,
-    StudioBg3dMeasurementPanel, StudioBg3dMeasurementViewport, StudioBg3dPhysicsPanel, StudioBg3dPhysicsTransport, StudioBg3dPlacementPointerController,
-    StudioBg3dRoomBuilderPanel, StudioBg3dSceneFog, BgAdaptiveDprController, BgCustomModelInstanceBatch, BgCustomModelMesh, BgGroundHelper, BgPlacementPreview,
-    BgPrimitiveMesh, BgScaleGuide, BgSectionPlaneController, BgViewportController, SkyClearColorController, StudioBg3dThreeRenderSettingsController, StudioBg3dScenePanorama,
-    StudioBg3dSceneTemplatePanel, StudioBg3dShapesPanel, StudioBg3dSharedCharacterSceneContent, StudioBg3dSharedCharacterStatusOverlay, StudioBg3dSharedStagePanel, StudioBg3dViewPanel,
-    StudioBg3dImmersiveRenderBridge, StudioBg3dWebXrSessionBridge, StudioBg3dCaptureAdapter, StudioBg3dCaptureRequest, StudioBg3dImmersiveStagePlan, StudioBg3dImportProgress,
-    StudioBg3dModelThumbnailCaptureController, StudioBg3dModelThumbnailThreeCaptureHandle, StudioBg3dPhysicsTimelineWorkerSession, StudioBg3dShotBatchPass,
-    StudioBg3dShotBatchRecoveryScope, StudioBg3dShotBatchRecoverySession, StudioBg3dShotBatchRecoveryStore, StudioBackground3DInsertResult, StudioToolHintSpec,
-    StudioWebXrMode, StudioWebXrSessionController, StudioWebXrSessionState, StudioWebXrSupportSnapshot, open, initialDataUrl, initialScene, seedSceneTemplateId,
-    seedPrimitiveKind, onSeedObjectInsertConsumed, sharedSceneSession, sharedStageResolution, sharedStageSessionScopeKey, sharedCharactersLinkedToOtherBackgroundCount, operation,
-    recoveryScope, validateRecoveryAccess, onWebXrCleanupPendingChange, onClose, onInsert, onUseAsAiMethodReference, documentCanvasSize, primitiveGeometryPool, adaptiveDprScale,
-    engineRuntime, applyStudioBg3dThreeRenderSettings, setEngineFrameTimeMs, setAdaptiveDprScale, sharedCharacterCaptureAuthorityDraft,
-    sharedCharacterCaptureAuthorityPayloadKey, readSharedCharacterCaptureAuthorityDraft, sharedCharacterCaptureAuthorityPayloadKeyRef, sharedCharacterCaptureAuthorityRevisionRef,
-    sharedCharacterCaptureStatusFenceRef, updateSharedCharacterStatusWithCaptureFence, acquireSharedCharacterCaptureAuthority, verifySharedCharacterCaptureAuthority, primitives,
-    setPrimitives, selectedIds, setSelectedIds, transformMode, setTransformMode, lineArtPreview, setLineArtPreview, magicLayerEnabled, setMagicLayerEnabled, isTransforming,
-    setIsTransforming, isQuadView, setIsQuadView, webXrBridgeGeneration, setWebXrBridgeGeneration, webXrCanvasGeneration, setWebXrCanvasGeneration,
-    webXrSessionStateRef, webXrControllerRef, webXrRestoreCameraRef, webXrCleanupPromiseRef, webXrRendererRecreationPendingRef, webXrCloseRequestedRef, webXrOpenRef, webXrMountedRef,
-    viewTopRef, viewFrontRef, viewRightRef, viewPerspRef, isCapturing, setIsCapturing, error, setError, activePanelTab, setActivePanelTab, modelsPanelActivated, setModelsPanelActivated,
-    viewEditorSection, setViewEditorSection, babylonDiagnosticAbortRef, babylonDiagnosticGenerationRef, physicsPhase, setPhysicsPhase, physicsDurationSeconds,
-    setPhysicsDurationSeconds, physicsGroundEnabled, setPhysicsGroundEnabled, physicsProgress, setPhysicsProgress, physicsCurrentSeconds, setPhysicsCurrentSeconds, physicsError,
-    setPhysicsError, physicsPreviewRevision, setPhysicsPreviewRevision, ltEditorSection, setLtEditorSection, ltPresetPanelActivated, setLtPresetPanelActivated,
-    ltUserPresetRepository, ltUserPresetHydrationGenerationRef, ltUserPresetMutationGenerationRef, ltUserPresetPayload, setLtUserPresetPayload,
-    ltUserPresetNotice, setLtUserPresetNotice, ltPreferredPresetId, setLtPreferredPresetId, ltManagedUserPresetId, setLtManagedUserPresetId, ltDeleteConfirmId, setLtDeleteConfirmId,
-    ltUserPresetName, setLtUserPresetName, ltUserPresetDescription, setLtUserPresetDescription, viewportHinted, setViewportHinted, canUndo, setCanUndo, canRedo, setCanRedo, shotNameDraft,
-    setShotNameDraft, shotBatchExcludedIds, setShotBatchExcludedIds, shotBatchPasses, setShotBatchPasses, shotBatchIncludeLayeredPsd, setShotBatchIncludeLayeredPsd,
-    shotBatchIncludeContactSheet, setShotBatchIncludeContactSheet, shotBatchExportHeight, setShotBatchExportHeight, shotBatchProgress, setShotBatchProgress, shotBatchRecoverySummary,
-    setShotBatchRecoverySummary, isBatchRenderingShots, compositeCategory, setCompositeCategory, sceneTemplateCategory, setSceneTemplateCategory, roomBuilderSpec, setRoomBuilderSpec,
-    sunRigConfig, setSunRigConfig, sectionPlane, setSectionPlane, scaleGuideVisible, setScaleGuideVisible, measurementActive, setMeasurementActive, measurementStatus,
-    setMeasurementStatus, measurementActiveRef, snapSettings, setSnapSettings, surfaceSnapArmed, setSurfaceSnapArmed, surfaceSnapAlignNormal, setSurfaceSnapAlignNormal, surfaceSnapStatus,
-    setSurfaceSnapStatus, layerQuery, setLayerQuery, customModels, setCustomModels, modelLibrary, setModelLibrary, placementSession, setPlacementSession, placementSessionRef,
-    placementTokenSequenceRef, modelRenderer, setModelRenderer, modelRendererRef, isUploadingModel, setIsUploadingModel, modelImportProgress, setModelImportProgress,
-    modelImportAbortRef, modelThumbnailCaptureAbortRef, modelThumbnailCaptureEpochRef, modelThumbnailGpuLeaseRef, modelAnimationTimeReadersRef, modelRigBakeReadersRef,
-    ikEndJointSelection, setIkEndJointSelection, morphTargetSelection, setMorphTargetSelection, deletingModelId, setDeletingModelId, isRestoringScene, setIsRestoringScene,
-    sceneRestoreAbortRef, templateLibrary, setTemplateLibrary, templateLibraryStatus, setTemplateLibraryStatus, isSavingTemplate, setIsSavingTemplate, applyingTemplateId,
-    setApplyingTemplateId, generateId, handleSaveSceneAsTemplate, handleDeleteTemplate, failedCloneIds, setFailedCloneIds, readyCloneIds, setReadyCloneIds, unbatchableModelIds,
-    setUnbatchableModelIds, sceneBaseDocument, setSceneBaseDocument, savedShots, shotBatchSelectedIds, selectedShotBatchPasses, deviceSignals, setDeviceSignals, skyPresetId,
-    insertBackgroundIntent, transparentInsert, captureRef, modalDialogRef, modalRootRef, viewportApiRef, pendingInitialCameraRef, cameraLensGestureBeforeViewRef,
-    cameraLensGestureLatestViewRef, cameraLensGestureTimerRef, viewportHostRef, viewportBoxSize, setViewportBoxSize, primitiveObjectsRef, surfaceSnapArmedRef,
-    dragInitialSelectedTransformsRef, dragInitialFirstTransformRef, panelScrollRef, modelRootCacheRef, modelLoadPendingRef, attachmentByStorageModelIdRef,
-    storageModelIdByAttachmentIdRef, componentActiveRef, modalAssetSessionRef, captureInFlightRef, invalidateModelThumbnailCaptures, ltInsertAbortRef,
-    aiMethodReferenceAbortRef, ltInsertSceneEpochRef, ltMagicSelectionEpochRef, ltMagicCaptureGenerationRef, ltInsertRestoreLineArtPreviewRef, destructiveMutationGuardRef,
-    shotBatchAbortRef, shotBatchRecoveryRef, shotBatchRecoveryScopeRef, shotBatchRecoveryStoreRef, shotBatchAuthorizationEpochRef, physicsPhaseRef, physicsAbortRef,
-    physicsAnimationFrameRef, physicsGenerationRef, physicsPlaybackStartedAtRef, physicsPlaybackOffsetRef, physicsLastUiUpdateRef, physicsLastFrameTimestampRef,
-    latestPhysicsSamplesRef, physicsSessionRef, physicsWorkerSessionRef, physicsRuntimeSourceRef, physicsStartButtonRef, physicsTransportActionRef,
-    shouldTransferPhysicsFocusRef, isModalAssetSessionCurrent, getModelThumbnailCaptureController, acquireModelThumbnailGpuLease,
-    startModelThumbnailCaptureBatch, invalidateModalAssetSession, cancelSurfaceSnap, handleViewportReady, resetWebXrPresentationUi, finishWebXrControllerCleanup,
-    disposeCurrentWebXrControllerGeneration, disposeWebXrControllerForOpenChange, handleWebXrControllerReady, handleWebXrSessionStateChange, historyRef, historyIndexRef,
-    deviceQuality, hasCloneFailure, hasPendingClone, hasPendingSharedCharacter,
-    hasUnavailableSharedCharacter, physicsInteractionLocked, insertBlocked,
-    magicLayerSelectedPrimitive, magicLayerLensShift, magicLayerUnavailableReason,
-    shotBatchBlockedReason, transitionPhysicsPhase, commitImmediateHistoryTransition, doUndo,
-    doRedo, canAdmitSceneNodes, addPrimitive, addComposite, proceduralStarterDisabledReason,
-    addProceduralStarterAsset, addSceneTemplate, addPrimitiveRef, addSceneTemplateRef,
-    objectInsertSeedKeyRef, addRoomBuild, applyRoomBuilderPreset, handleRoomBuilderSpecChange,
-    commitSceneEntityRemoval, removeSceneEntities, deleteSelected, deleteSelectedCustomModel,
-    deleteSelectedEntity, duplicateSelected, duplicateSelectedCustomModel,
-    applyMultiSelectDelta, updateTransform, updateCustomModelTransform,
-    updateCustomModelMaterial, updateCustomModelAnimation, updateCustomModelPose,
-    updateCustomModelMorph, updateCustomModelConstraints, reparentSceneEntity,
-    registerModelAnimationTime, registerModelRigBake, bakeCustomModelRigConstraints,
-    finishModelAnimation, updateColor, applySurfacePreset, togglePrimitiveFlag,
-    toggleCustomModelFlag, renameBgObject, groundSelectedEntity, placeSelectedModelRecipe,
-    centerAndGroundSelectedEntity, commitCameraViewCommand, zoomCameraBy, applyCameraPreset,
-    focusSelectedEntity, registerPrimitiveRef, ensureModelRootCached, publishPlacementSession,
-    cancelCustomModelPlacement, moveCustomModelPlacement, rotateCustomModelPlacement,
-    commitCustomModelPlacement, addCustomModelToScene, applyUserTemplate, handlePanelTabChange,
-    reportLtUserPresetMutationFailure, persistLtUserPresetMutation, currentLtUserPresetDraft,
-    saveCurrentLtAsUserPreset, updateManagedLtUserPreset, renameManagedLtUserPreset,
-    deleteManagedLtUserPreset, applyLtPreset, updateLtLineSettings, updateLtToneSettings,
-    updateLtExportHeight, updateLtExportAspectRatio, updateBackgroundSettings,
-    updateLightingSettings, updateRenderExposure, applyMoodRig, applySunRigConfig,
-    cameraLensInteractionLocked, commitCameraLensView, finishCameraLensGesture,
-    previewCameraLens, updateCameraLens, applyTwoPointPerspective, resetTwoPointPerspective,
-    readCurrentCanonicalSceneForShot, commitAppliedShot, captureCurrentShot, applySavedShot,
-    duplicateActiveShot, moveSavedShot, removeSavedShot, exportSavedShotsAsZip,
-    updateBackgroundTransparency, selectedIdsRef, undoRef, redoRef, deleteSelectedRef,
-    onCaptureUpdate, requestModalDismiss, requestUserClose, handleSaveToLibrary,
-    handleUseAsAiMethodReference, handleInsert, firstSelectedId, selectedPrimitive,
-    selectedCustomModel, selectedEntity, selectedModelCacheEntry, selectedSemanticMaterials,
-    selectedSemanticAssignments, selectedCharacterPassPlan, selectedBackgroundPassPlan,
-    selectedModelAnimations, selectedModelJoints, selectedGenericModelManifest,
-    selectedGenericModelProxies, effectiveGenericModelProxyId,
-    changeSelectedGenericModelClassification, changeGenericModelControlMode,
-    selectGenericModelProxy, selectedJointByKey, selectedPoseRigSelection, selectedPoseJointKey,
-    selectedPoseCanonicalKey, selectedPoseJoint, selectedHasEffectiveRigConstraint,
-    selectedRigBakeDisabledReason, selectedAimConstraint, selectedIkProtectedJointKeys,
-    selectedAimSuppressedByIk, selectedIkEndCandidates, savedIkEndJointKey,
-    requestedIkEndJointKey, selectedIkEndJointKey, selectedIkRigSelection, selectedIkEndJoint,
-    selectedIkMiddleJoint, selectedIkUpperJoint, selectedTwoBoneIkConstraint,
-    selectedIkChainKeys, selectedIkHasOverlap, selectedIkLimitReached, selectedIkWorldMatrix,
-    selectedIkSourceRoot, selectedIkTransformSupported, selectedPoseEulerDegrees,
-    selectedModelMorphTargets, selectedMorphTargetCandidateKey, selectedMorphTargetKey,
-    selectedMorphOverride, selectedAnimationClip, selectedAnimationDuration,
-    commitSelectedPoseOverride, commitSelectedAimConstraint, commitSelectedTwoBoneIkConstraint,
-    selectedIsLocked, selectedEntities, canGroundSelection, selectedPlaceableModels,
-    snapSettingsSummary, sceneHierarchy, effectivelyVisibleLayerIds, surfaceSnapDisabledReason,
-    measurementDisabledReason, focusSelectionDisabledReason, cancelMeasurement,
-    measurementInferenceReferences, resolveMeasurementCandidate, updateMeasurementPreview,
-    pickMeasurementPoint, handleMeasurementSurfacePreview, handleMeasurementLengthLockChange,
-    toggleMeasurement, toggleSurfaceSnap, handleSurfaceSnapPick,
-    physicsSelectionUnavailableReason, filteredLayerItems, ltLineSettings, ltToneSettings,
-    hasFilledOutput, appliedLtPreset, appliedLtPresetId, appliedMoodRig, managedLtUserPreset,
-    ltExportAspectRatio, ltCaptureSafeFrame, ltCaptureSizePreview, ltDocumentAspectPreset,
-    ltCaptureAspectPresets, ltCaptureAspectPresetId, ltCaptureAspectLabel, hideOnTab,
-    cancelPhysicsAnimationFrame, updatePhysicsProgress, restorePhysicsInitialPose,
-    resetPhysicsPreview, failPhysicsPreview, physicsPlaybackFrame, startPhysicsPlayback,
-    pausePhysicsPreview, resumePhysicsPreview, startPhysicsPreview, handleStartPhysicsPreview,
-    bakePhysicsPreview, runBabylonDiagnostic, pausePhysicsWhenHidden, immersiveSceneActive,
-    immersiveTransitionActive, effectiveIsQuadView, mainViewTrackRef, bg3dFrameLoop,
-    isMainOrtho, currentFocalLengthMm, sunLightState, selectedSky, panoramaRotation,
-    renderedSkyPresetId, fogNear, fogFar, fogSliderMax, selectSceneEntity,
-    updateModelCloneStatuses, primitiveById, customModelById, batchCandidatesByModelId,
-    batchedNodeIds, renderSceneEntity, sharedCharacterSceneContent, shadowSceneBounds,
-    shadowMapSize, keyShadowFit, fillShadowFit, webXrDisabledReason, startStudioBg3dWebXr,
-    endStudioBg3dWebXr, sceneContent, mainCameraNearClip, mainCameraUp, applyLensShift,
-    mainCameraNode, immersiveCameraNode, mainScenePresentationNode, commonOrbitControls,
-    commitSharedCharacterTransform, effectiveSelectedSharedCharacter,
-    effectiveSelectedSharedCharacterElementId, includeSharedCharactersInCapture,
-    mayApplyEmptySharedStageMutation, selectSharedStageMutation,
-    setSelectedSharedCharacterElementId, setSharedStageMaterializationKind,
-    setSharedStageMutationKind, sharedCharacterCaptureElementIds,
-    sharedCharacterCaptureReadiness, sharedCharacterGroundings,
-    sharedCharacterPreviewOmissionCount, sharedCharacterReadyCount,
-    sharedCharacterRelationshipLabel, sharedCharacterStatuses, sharedCharacterUnavailableCount,
-    sharedCharacters, sharedStageMaterializationKind, sharedStageMutationKind,
-    shouldStartOnSharedStageLayerTab, targetHasLinkedCharacters, targetHasSavedSharedScene,
-    updateSharedCharacterGrounding, updateSharedCharacterStatus, handleUploadModelFiles,
-    handleDeleteModelFromLibrary, placementActive, twoPointPerspectiveActive,
-    renderedPanoramaRotation, renderedBackgroundSettings, sharedCharacterGroundSurfaceRevision,
-    staticModelBatches, mainCameraFarClip, mainCameraMaxOrbitDistance, quadViewHint,
-    snapToggleHint, lineArtPreviewHint, surfaceSnapHint,
-    // 파일 분할 때 목록에서 빠져 ReferenceError 를 던지던 식별자들(런타임 값 위치) — 복구.
-    canPlaceSelectedModelRecipe, centerGroundSelectionDisabledReason, groundSelectionDisabledReason, measurementDraft, measurementStartWorld, placementPreviewAsset, setTransformSpaceOverride, setWebXrSupport, transformSpace,
-  } = { ...R, ...h, CaptureBridge } as typeof R & Record<string, any>;
-  const [compositionGuideMode, setCompositionGuideMode] = useState<StudioBg3dCompositionGuideMode>("none");
+    THREE, OrbitControls, OrthographicCamera, View, Canvas, Aperture, Boxes, Crosshair, LayoutTemplate,
+    LocateFixed, Magnet, Maximize2, MoveDown, Redo2, Ruler, ScanLine, Undo2, SlidersVertical, X, ZoomIn,
+    ZoomOut, Suspense, useState, Fragment, getSkyPreset, StudioToolHintTarget,
+    isStudioBg3dViewportControlTarget, describeStudioBg3dPhysicsStatus, cx, normalizeStudioBg3dSnapSettings,
+    isStudioBg3dPhysicsTransientPhase, BG3D_VIEWPORT_HINTS, TRANSFORM_MODES, VIEWPORT_BTN,
+    StudioBg3dPhysicsTransport, StudioBg3dPlacementPointerController, BgAdaptiveDprController,
+    BgViewportController, StudioBg3dSharedCharacterStatusOverlay, StudioBg3dImmersiveRenderBridge,
+    StudioBg3dWebXrSessionBridge, open, sharedSceneSession, sharedStageResolution, adaptiveDprScale,
+    engineRuntime, applyStudioBg3dThreeRenderSettings, setEngineFrameTimeMs, setAdaptiveDprScale, primitives,
+    selectedIds, setSelectedIds, transformMode, setTransformMode, lineArtPreview, setLineArtPreview,
+    isTransforming, isQuadView, setIsQuadView, webXrBridgeGeneration, webXrCanvasGeneration, viewTopRef,
+    viewFrontRef, viewRightRef, viewPerspRef, isCapturing, error, setError, activePanelTab, viewEditorSection,
+    setViewEditorSection, physicsPhase, physicsDurationSeconds, physicsProgress, physicsCurrentSeconds,
+    physicsError, physicsPreviewRevision, viewportHinted, canUndo, canRedo, isBatchRenderingShots,
+    measurementActive, measurementStatus, measurementActiveRef, snapSettings, setSnapSettings,
+    surfaceSnapArmed, surfaceSnapAlignNormal, setSurfaceSnapAlignNormal, surfaceSnapStatus,
+    setSurfaceSnapStatus, customModels, modelLibrary, placementSession, modelRenderer, setModelRenderer,
+    modelRendererRef, isRestoringScene, sceneBaseDocument, transparentInsert, modalDialogRef, viewportApiRef,
+    viewportHostRef, viewportBoxSize, primitiveObjectsRef, surfaceSnapArmedRef, modelRootCacheRef,
+    attachmentByStorageModelIdRef, captureInFlightRef, physicsPhaseRef, latestPhysicsSamplesRef,
+    physicsSessionRef, physicsTransportActionRef, handleViewportReady, handleWebXrControllerReady,
+    handleWebXrSessionStateChange, deviceQuality, physicsInteractionLocked, doUndo, doRedo,
+    groundSelectedEntity, placeSelectedModelRecipe, centerAndGroundSelectedEntity, commitCameraViewCommand,
+    zoomCameraBy, applyCameraPreset, focusSelectedEntity, cancelCustomModelPlacement, moveCustomModelPlacement,
+    rotateCustomModelPlacement, commitCustomModelPlacement, handlePanelTabChange, onCaptureUpdate,
+    requestUserClose, snapSettingsSummary, surfaceSnapDisabledReason, measurementDisabledReason,
+    focusSelectionDisabledReason, cancelMeasurement, toggleMeasurement, toggleSurfaceSnap, ltCaptureSafeFrame,
+    ltCaptureAspectLabel, resetPhysicsPreview, pausePhysicsPreview, resumePhysicsPreview, bakePhysicsPreview,
+    immersiveSceneActive, effectiveIsQuadView, mainViewTrackRef, bg3dFrameLoop, renderedSkyPresetId,
+    primitiveById, customModelById, sceneContent, mainCameraNearClip, mainCameraUp, mainCameraNode,
+    immersiveCameraNode, mainScenePresentationNode, commonOrbitControls, includeSharedCharactersInCapture,
+    setSelectedSharedCharacterElementId, sharedCharacterPreviewOmissionCount, sharedCharacterReadyCount,
+    sharedCharacterRelationshipLabel, sharedCharacterUnavailableCount, sharedCharacters, placementActive,
+    renderedBackgroundSettings, quadViewHint, snapToggleHint, lineArtPreviewHint, surfaceSnapHint,
+    canPlaceSelectedModelRecipe, centerGroundSelectionDisabledReason, groundSelectionDisabledReason,
+    measurementDraft, measurementStartWorld, placementPreviewAsset, setTransformSpaceOverride, setWebXrSupport,
+    transformSpace,
+  } = readStudioBg3dEditorBindings(R, h);
+  const cameraFrameLocked = h.cameraFrameLocked === true;
+  useStudioBg3dFrameLockMode(simplified, cameraFrameLocked, h.setCameraFrameLocked);
+  const guide = STUDIO_BG3D_COMPOSITION_GUIDE_MODES.find(item => item.id === h.compositionGuideMode)
+    ?? STUDIO_BG3D_COMPOSITION_GUIDE_MODES[0];
+  const compositionGuideMode = guide.id;
   const [turntableRunning, setTurntableRunning] = useState(false);
   const [turntableSpeedRpm, setTurntableSpeedRpm] = useState(2);
   const [extraCanvasToolsOpen, setExtraCanvasToolsOpen] = useState(false);
-  const cycleCompositionGuide = () => setCompositionGuideMode((current) => ({ none: "ruleOfThirds", ruleOfThirds: "verticalWebtoon", verticalWebtoon: "goldenSpiral", goldenSpiral: "crosshair", crosshair: "none" } as const)[current]);
+  const bt = useBilingual("StudioBg3dEditorViewport");
+  const [pinViewport, setPinViewport] = useState(true);
+  const PinIcon = pinViewport ? Pin : PinOff;
+  const cycleCompositionGuide = () => {
+    const modes = STUDIO_BG3D_COMPOSITION_GUIDE_MODES;
+    const next = modes[modes.indexOf(guide) + 1] ?? modes[0];
+    h.setCompositionGuideMode?.(next.id);
+  };
   const framingModel = selectedIds.size === 1 ? customModelById.get(selectedIds.values().next().value) : undefined;
   const sceneIsEmpty = primitives.length === 0 && customModels.length === 0 && sharedCharacters.length === 0;
-  const turntablePaused = isCapturing || isTransforming || physicsInteractionLocked || placementActive || measurementActive || immersiveSceneActive;
+  const canPin = !simplified && !immersiveSceneActive && !placementActive && !sceneIsEmpty;
+  const turntablePaused = cameraFrameLocked || isCapturing || isTransforming || physicsInteractionLocked || placementActive || measurementActive || immersiveSceneActive;
+  const environmentShots = framingModel && !placementActive && !isCapturing && !immersiveSceneActive
+    ? <StudioBg3dEnvironmentCameraButton assetHash={attachmentByStorageModelIdRef.current.get(framingModel.modelId)?.hash} blockedReason={focusSelectionDisabledReason} isCaptureActive={() => captureInFlightRef.current} readView={() => viewportApiRef.current?.readView()} readInstance={() => primitiveObjectsRef.current.get(framingModel.id)} readSource={() => R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, framingModel.modelId, h.engineRuntime?.plan?.backend)?.root} onCommit={commitCameraViewCommand} onError={setError} />
+    : null;
   const viewportTransparent = transparentInsert || renderedBackgroundSettings.mode === "transparent";
   return (
           <section
             data-bg3d-simplified={simplified || undefined}
+            data-mobile-scene-pin={canPin ? String(pinViewport) : undefined}
+            data-bg3d-camera-frame-locked={cameraFrameLocked || undefined}
+            data-bg3d-placement-tools-hidden={h.hidePlacementTools || undefined}
             className="relative flex min-h-0 scroll-pt-11 flex-col overflow-x-hidden overflow-y-auto bg-[oklch(0.98_0_0)] lg:scroll-pt-0"
           >
             {/* Keep a finger-sized scroll surface outside the canvas's touch-action:none region. */}
@@ -290,7 +113,20 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
               data-testid="bg3d-scroll-handle"
               className="sticky top-0 z-40 flex h-11 min-h-11 shrink-0 touch-pan-y items-center justify-center border-b border-line bg-panel px-3 text-xs font-medium text-fg-2 lg:hidden"
             >
-              위아래로 밀어 도구와 안내 보기
+              <span>{bt("위아래로 밀어 도구와 안내 보기", "Swipe up or down to see tools")}</span>
+              {canPin && (
+                <button type="button" data-mobile-pin-control aria-pressed={pinViewport}
+                  title={bt("장면을 화면 위에 고정", "Pin the scene above the tools")}
+                  onClick={event => {
+                    const handle = event.currentTarget;
+                    setPinViewport(!pinViewport);
+                    requestAnimationFrame(() => handle.isConnected && handle.scrollIntoView({ block: "nearest" }));
+                  }}
+                  className="ml-auto hidden min-h-11 items-center gap-1 px-2 text-xs font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent aria-pressed:text-accent">
+                  <PinIcon size={15} aria-hidden />
+                  {bt("장면 고정", "Pin scene")}
+                </button>
+              )}
             </div>
             {/* Mobile rows need 304+34px; the tablet rail needs 650+62px including padding. */}
             <div data-bg3d-viewport-frame="true" className="relative mx-auto flex h-full max-h-full min-h-[338px] w-full max-w-[min(92vw,960px)] shrink-0 items-center justify-center p-2 sm:min-h-[712px] sm:p-5 lg:max-h-[calc(100dvh-12rem)] lg:min-h-[420px]">
@@ -383,7 +219,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   }}
                   onPointerMissed={(event: MouseEvent) => {
                     if (immersiveSceneActive) return;
-                    if (isStudioBg3dViewportControlTarget(event.target)) return;
+                    if (h.hidePlacementTools || isStudioBg3dViewportControlTarget(event.target)) return;
                     if (placementActive) return;
                     if (surfaceSnapArmedRef.current) {
                       setSurfaceSnapStatus({
@@ -421,22 +257,23 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       <View track={viewTopRef as unknown as React.RefObject<HTMLElement>}>
                         <OrthographicCamera makeDefault position={[0, 15, 0]} rotation={[-Math.PI / 2, 0, 0]} zoom={40} near={-100} far={100} />
                         {sceneContent}
-                        <OrbitControls makeDefault enableRotate={false} enableDamping dampingFactor={0.08} enablePan enabled={!isTransforming && !isCapturing && !placementActive && !measurementActive} />
+                        <OrbitControls makeDefault enableRotate={false} enableDamping dampingFactor={0.08} enablePan enabled={!cameraFrameLocked && !isTransforming && !isCapturing && !placementActive && !measurementActive} />
                       </View>
                       <View track={viewFrontRef as unknown as React.RefObject<HTMLElement>}>
                         <OrthographicCamera makeDefault position={[0, 0, 15]} rotation={[0, 0, 0]} zoom={40} near={-100} far={100} />
                         {sceneContent}
-                        <OrbitControls makeDefault enableRotate={false} enableDamping dampingFactor={0.08} enablePan enabled={!isTransforming && !isCapturing && !placementActive && !measurementActive} />
+                        <OrbitControls makeDefault enableRotate={false} enableDamping dampingFactor={0.08} enablePan enabled={!cameraFrameLocked && !isTransforming && !isCapturing && !placementActive && !measurementActive} />
                       </View>
                       <View track={viewRightRef as unknown as React.RefObject<HTMLElement>}>
                         <OrthographicCamera makeDefault position={[15, 0, 0]} rotation={[0, Math.PI / 2, 0]} zoom={40} near={-100} far={100} />
                         {sceneContent}
-                        <OrbitControls makeDefault enableRotate={false} enableDamping dampingFactor={0.08} enablePan enabled={!isTransforming && !isCapturing && !placementActive && !measurementActive} />
+                        <OrbitControls makeDefault enableRotate={false} enableDamping dampingFactor={0.08} enablePan enabled={!cameraFrameLocked && !isTransforming && !isCapturing && !placementActive && !measurementActive} />
                       </View>
                     </Fragment>
                   ) : null}
                   <View
                     key="studio-bg3d-main-view"
+                    copyFrame={h.framingPreviews?.copyFrame}
                     track={mainViewTrackRef as unknown as React.RefObject<HTMLElement>}
                     visible={!immersiveSceneActive}
                   >
@@ -451,7 +288,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     {!immersiveSceneActive ? (
                       <Fragment>
                         <CaptureBridge onCaptureUpdate={onCaptureUpdate} />
-                        <BgViewportController onReady={h.dollyZoom?.onViewportReady ?? handleViewportReady} viewportElementRef={mainViewTrackRef} />{h.cameraNavigation ? <StudioBg3dCameraNavigationBridge navigation={h.cameraNavigation} /> : null}
+                        <BgViewportController onReady={h.dollyZoom?.onViewportReady ?? handleViewportReady} viewportElementRef={mainViewTrackRef} />{h.cameraNavigation ? <StudioBg3dCameraNavigationBridge navigation={h.cameraNavigation} frameLocked={cameraFrameLocked} /> : null}
                       </Fragment>
                     ) : null}
                     {mainScenePresentationNode}
@@ -475,6 +312,14 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   viewportHostRef={viewportHostRef}
                   onReturnTo2d={h.resourceRecovery?.returnTo2d ?? requestUserClose}
                 />
+
+                {simplified && open && !immersiveSceneActive && !effectiveIsQuadView && !isCapturing
+                && !isBatchRenderingShots && !isRestoringScene && !h.hideCompositionGuides && viewportBoxSize && ltCaptureSafeFrame ? (
+                  <StudioStageFramingTraceFrame frame={ltCaptureSafeFrame}
+                    colorCanvas={!lineArtPreview && !h.recoveryQuality?.active && engineRuntime.plan.status === "available"
+                      && engineRuntime.canvasStage === "rendered" && modelRenderer?.isWebGLRenderer
+                      ? modelRenderer.domElement : null} />
+                ) : null}
 
                 {!immersiveSceneActive
                 && !effectiveIsQuadView
@@ -513,10 +358,16 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   </div>
                 ) : null}
 
-                {!immersiveSceneActive && !isCapturing ? (
-                  <StudioBg3dCompositionOverlay mode={compositionGuideMode} viewportSize={viewportBoxSize} />
+                {!immersiveSceneActive && !effectiveIsQuadView && !isCapturing && !h.hideCompositionGuides && viewportBoxSize && ltCaptureSafeFrame ? (
+                  <StudioBg3dCompositionOverlay mode={compositionGuideMode} viewportSize={viewportBoxSize} captureFrame={ltCaptureSafeFrame} />
                 ) : null}
 
+                {simplified && !h.hidePlacementTools && environmentShots ? (
+                  <div data-bg3d-viewport-control="true" data-bg3d-location-shots="true"
+                    className="absolute inset-x-2 bottom-12 z-10 flex flex-wrap items-end justify-center gap-1.5 pointer-events-none [&>button]:pointer-events-auto">
+                    {environmentShots}
+                  </div>
+                ) : null}
                   <StudioBg3dPlacementControls
                     session={placementSession} asset={placementPreviewAsset} smart={h.smartPlacement?.readControls()}
                     modelLibrary={modelLibrary}
@@ -682,9 +533,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       법선 정렬
                     </button>
                   </StudioToolHintTarget>
-                  {framingModel && (
-                    <StudioBg3dEnvironmentCameraButton assetHash={attachmentByStorageModelIdRef.current.get(framingModel.modelId)?.hash} blockedReason={focusSelectionDisabledReason} isCaptureActive={() => captureInFlightRef.current} readView={() => viewportApiRef.current?.readView()} readInstance={() => primitiveObjectsRef.current.get(framingModel.id)} readSource={() => R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, framingModel.modelId, h.engineRuntime?.plan?.backend)?.root} onCommit={commitCameraViewCommand} onError={setError} />
-                  )}
+                  {!simplified && environmentShots}
                   <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.focus} disabled={Boolean(focusSelectionDisabledReason)} unavailableReason={focusSelectionDisabledReason ?? undefined} preferredSide="right">
                     <button type="button" aria-label="선택 객체 화면 맞춤" disabled={Boolean(focusSelectionDisabledReason)} className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")} onClick={focusSelectedEntity}>
                       <ScanLine size={16} aria-hidden />
@@ -745,7 +594,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   </StudioToolHintTarget>
                   <div className={extraCanvasToolsOpen ? "col-span-2 flex flex-col gap-1.5" : "hidden"}>
                   <StudioToolHintTarget hint={{ id: "bg3d:viewport:composition-guide", title: "구도 가이드", description: "웹툰 컷 프레임, 3분할 황금비율 격자, 황금나선, 소점 중심선 가이드를 순환 전환해요.", preview: "camera-orbit" }} preferredSide="left">
-                    <button type="button" aria-label={`구도 가이드 전환 · 현재: ${compositionGuideMode}`} aria-pressed={compositionGuideMode !== "none"} data-testid="bg3d-composition-guide-toggle" className={cx(VIEWPORT_BTN, compositionGuideMode !== "none" && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={cycleCompositionGuide}>
+                    <button type="button" aria-label={`구도 가이드 전환 · 현재 ${guide.label}`} aria-pressed={compositionGuideMode !== "none"} data-testid="bg3d-composition-guide-toggle" className={cx(VIEWPORT_BTN, compositionGuideMode !== "none" && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={cycleCompositionGuide}>
                       <Aperture size={16} aria-hidden />
                     </button>
                   </StudioToolHintTarget>

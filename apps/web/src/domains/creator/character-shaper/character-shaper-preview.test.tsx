@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { STUDIO_VRM_HAIR_CLIPS } from "../vrm/studio-vrm-hair-clips";
 import { cleanup, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
@@ -197,10 +198,14 @@ describe("CharacterSlotPreview", () => {
     expect(seen.size).toBe(glyphs.length);
 
     const propIds = ["cap", "beret", "beanie", "surgicalCap", "glasses", "sunglasses", "goggles", "eyepatch", "headphones", "earmuffs",
-      "catEars", "elfEars", "horns", "halo", "crown", "flowerCrown", "ribbon", "hairpin", "headband", "faceMask", "choker",
+      "catEars", "elfEars", "horns", "halo", "crown", "flowerCrown", "ribbon", "hairpin", ...STUDIO_VRM_HAIR_CLIPS.map(clip => clip.id), "headband", "faceMask", "choker",
       "gat", "binyeo", "tiara", "strawHat", "gradCap", "bunnyEars", "mystery"];
     const headSeen = new Set(propIds.map((propId) => markup({ kind: "prop", propId, category: "head", color: "#d8a657" })));
     expect(headSeen.size).toBe(propIds.length);
+    for (const clip of STUDIO_VRM_HAIR_CLIPS) {
+      expect(markup({ kind: "prop", propId: clip.id, category: "head", color: clip.defaultColor }))
+        .toContain(`href="${clip.thumbnailUrl}"`);
+    }
     const bodyIds = ["cape", "backpack", "shoulderbag", "wings", "backwing", "apron", "belt", "holster", "stethoscope", "idBadge", "nameTag",
       "scarf", "gloves", "guitar", "quiver", "tail", "mystery"];
     const bodySeen = new Set(bodyIds.map((propId) => markup({ kind: "prop", propId, category: "body", color: "#5b6ee1" })));

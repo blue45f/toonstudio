@@ -2,9 +2,31 @@ import { describe, expect, it } from "vitest";
 
 import { buildAvatarForgeHairParts, createAvatarForgeState } from "./studio-vrm-avatar-forge";
 import { addGeneratedPonytail, fitGeneratedPonytail } from "./studio-vrm-generated-ponytail";
+import { buildStudioVrmHumanoidMesh } from "./studio-vrm-humanoid-mesh";
 import { applyTrs, eulerXyzMatrix, FULL_UV_RECT, SurfaceBuilder } from "./studio-vrm-humanoid-mesh-geometry";
 
 describe("생성 VRM 포니테일", () => {
+  it.each([0, 0.5, 1])("새 생성의 묶음 높이 %s에서 꼬리 끝과 스프링이 어깨 뒤에 남는다", (tailHeight) => {
+    const state = createAvatarForgeState();
+    state.hair = { ...state.hair, style: "ponytail", length: 1.15, tailHeight };
+    const { hairRig, rig, parts } = buildStudioVrmHumanoidMesh(state, 2, "srgb", true);
+    const chain = hairRig?.chains.find(item => item.id === "pony-tail");
+    const tip = chain?.joints.at(-1)?.worldRest;
+    const positions = parts.find(part => part.nodeName === "Hair")?.primitives[0]?.positions;
+    if (!chain || !tip || !positions) throw new Error("포니테일의 표면 또는 스프링 누락");
+    const headScale = rig.nodeScale.head ?? [1, 1, 1];
+    const depth = rig.worldRest.head[2] + headScale[2] * (rig.head.center[2] - rig.worldRest.head[2] - 1.5 * rig.head.radiusZ);
+    expect(tip[2]).toBeLessThan(depth);
+    for (let i = 1; i < chain.joints.length; i++) {
+      expect(chain.joints[i].worldRest[1]).toBeLessThan(chain.joints[i - 1].worldRest[1]);
+    }
+    // 닫힌 단면 끝과 최종 본이 정확히 한 점에 있어야 머리를 돌려도 끝단만 분리되지 않는다.
+    const vertices = Array.from(positions);
+    const hasTip = vertices.some((x, index) => index % 3 === 0
+      && Math.hypot(x - tip[0], vertices[index + 1] - tip[1], vertices[index + 2] - tip[2]) < 1e-6);
+    expect(hasTip).toBe(true);
+  });
+
   it.each([0, 0.5, 1])("묶음 높이 %s에서 스프링과 닫힌 꼬리의 시작점이 매듭 안에 함께 놓인다", (tailHeight) => {
     const state = createAvatarForgeState("action-pony");
     const parts = buildAvatarForgeHairParts({ ...state, hair: { ...state.hair, tailHeight } });

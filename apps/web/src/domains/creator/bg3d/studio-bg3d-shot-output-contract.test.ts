@@ -39,6 +39,7 @@ describe("컷 배치 요청 출력 계약", () => {
     const requestedOutput = { includeLayeredPsd: true, shots, layeredPsds: [], psdFallbacks: shots };
     const input = {
       signal: new AbortController().signal, isActive: () => true,
+      assertCastCurrent: vi.fn(),
       assertAccess: async () => undefined, markDownloadRequested, download, requestedOutput,
     };
     await expect(commitStudioBg3dShotBatchDownload(input)).rejects.toThrow("다운로드를 중단");

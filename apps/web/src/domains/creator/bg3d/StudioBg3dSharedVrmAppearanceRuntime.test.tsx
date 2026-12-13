@@ -5,8 +5,8 @@ import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
-import { DEFAULT_VRM_PROP_RIG_METRICS } from "../vrm/studio-vrm-prop-rig";
-import { createPropInstance, serializeVrmProps } from "../vrm/studio-vrm-props";
+import { DEFAULT_VRM_PROP_RIG_METRICS, resolvePropAttachment } from "../vrm/studio-vrm-prop-rig";
+import { createPropInstance, propDefById, serializeVrmProps, type PropInstance } from "../vrm/studio-vrm-props";
 import {
   createStudioVrmSceneDocument,
   type StudioVrmCanonicalData,
@@ -21,6 +21,8 @@ import { StudioBg3dSharedVrmAppearanceRuntime } from "./StudioBg3dSharedVrmAppea
 
 import type { StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
 
+type RegisterProp = (uid: string, object: THREE.Object3D, follower: THREE.Group | null) => void | (() => void);
+
 const runtimeMocks = vi.hoisted(() => ({
   prepare: vi.fn(),
   applyCostume: vi.fn(),
@@ -32,6 +34,8 @@ const runtimeMocks = vi.hoisted(() => ({
     status: "ready" | "unavailable" | "detached",
   ) => void>(),
   propRigRevisions: [] as number[],
+  pending: new Set<string>(),
+  mounts: new Map<string, RegisterProp>(),
   wardrobeCallbacks: new Map<string, (
     slot: string,
     itemId: string,
@@ -43,13 +47,21 @@ const runtimeMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@react-three/fiber", () => ({
+  createPortal: () => null,
   useThree: (selector: (state: { invalidate: typeof runtimeMocks.invalidate }) => unknown) =>
     selector({ invalidate: runtimeMocks.invalidate }),
 }));
 
-vi.mock("../vrm/studio-vrm-costume-runtime", () => ({
-  applyStudioVrmCostumeState: runtimeMocks.applyCostume,
-}));
+vi.mock("../vrm/studio-vrm-costume-runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../vrm/studio-vrm-costume-runtime")>();
+  return {
+    ...actual,
+    applyStudioVrmCostumeState: (...args: Parameters<typeof actual.applyStudioVrmCostumeState>) => {
+      runtimeMocks.applyCostume(...args);
+      actual.applyStudioVrmCostumeState(...args);
+    },
+  };
+});
 
 vi.mock("../vrm/StudioVrmWardrobePropsProjection", async () => {
   const { useLayoutEffect } = await import("react");
@@ -57,24 +69,27 @@ vi.mock("../vrm/StudioVrmWardrobePropsProjection", async () => {
     StudioVrmPropAttachment: (props: {
       instance: { uid: string; propId: string };
       rigRevision?: number;
+      onProjectionMount?: RegisterProp;
       onAttachmentStatus?: (
         uid: string,
         propId: string,
         status: "ready" | "unavailable" | "detached",
       ) => void;
     }) => {
-      const { instance, onAttachmentStatus, rigRevision } = props;
+      const { instance, onAttachmentStatus, rigRevision, onProjectionMount } = props;
       useLayoutEffect(() => {
         if (rigRevision !== undefined) runtimeMocks.propRigRevisions.push(rigRevision);
         if (onAttachmentStatus) {
           runtimeMocks.propCallbacks.set(instance.uid, onAttachmentStatus);
         }
-        onAttachmentStatus?.(
+        if (onProjectionMount) runtimeMocks.mounts.set(instance.uid, onProjectionMount);
+        if (!runtimeMocks.pending.has(instance.uid)) onAttachmentStatus?.(
           instance.uid,
           instance.propId,
           runtimeMocks.propStatus,
         );
         return () => {
+          runtimeMocks.mounts.delete(instance.uid);
           if (runtimeMocks.propCallbacks.get(instance.uid) === onAttachmentStatus) {
             runtimeMocks.propCallbacks.delete(instance.uid);
           }
@@ -84,7 +99,7 @@ vi.mock("../vrm/StudioVrmWardrobePropsProjection", async () => {
             "detached",
           );
         };
-      }, [instance.propId, instance.uid, onAttachmentStatus, rigRevision]);
+      }, [instance.propId, instance.uid, onAttachmentStatus, onProjectionMount, rigRevision]);
       return null;
     },
     StudioVrmWardrobeAttachment: (props: {
@@ -134,10 +149,10 @@ vi.mock("../vrm/StudioVrmWardrobePropsProjection", async () => {
   };
 });
 
-function supportedSource(positionX = 0): StudioShared3dCharacterSource {
+function supportedSource(positionX = 0, wear: PropInstance[] = []): StudioShared3dCharacterSource {
   const scene = createStudioVrmSceneDocument();
   const wardrobe = serializeWardrobe({ top: createWardrobeEquip("shirt")! })!;
-  const props = serializeVrmProps([createPropInstance("mug", "shared-mug")!])!;
+  const props = serializeVrmProps([createPropInstance("mug", "shared-mug")!, ...wear])!;
   const projectedScene = {
     ...scene,
     appearance: {
@@ -153,12 +168,30 @@ function supportedSource(positionX = 0): StudioShared3dCharacterSource {
   }]).characters[0]!;
 }
 
+function sourceWithAppearance(
+  appearance: Partial<StudioShared3dCharacterSource["scene"]["appearance"]>,
+  expressions: Readonly<Record<string, number>> = {},
+) {
+  const base = supportedSource();
+  const [source] = createStudioShared3dSceneSession([{
+    elementId: base.elementId,
+    scene: { ...base.scene, appearance: { ...base.scene.appearance, ...appearance }, expressions },
+  }]).characters;
+  if (!source) throw new Error("연결 캐릭터 원본을 구성하지 못했어요.");
+  return source;
+}
+
 function renderRuntime(
   source: StudioShared3dCharacterSource,
   onStatus = vi.fn(),
+  { head, strict = false }: { head?: THREE.Bone; strict?: boolean } = {},
 ) {
+  const scene = new THREE.Group();
+  if (head) scene.add(head);
+  const headBone = (bone: string) => bone === "head" ? head : null;
   const vrm = {
-    scene: new THREE.Group(),
+    scene,
+    humanoid: head && { getNormalizedBoneNode: headBone, getRawBoneNode: headBone },
     update: vi.fn(),
   } as never;
   const costumeMeshes = [{
@@ -184,6 +217,7 @@ function renderRuntime(
       costumeMeshes={costumeMeshes}
       onStatus={onStatus}
     />,
+    { reactStrictMode: strict },
   );
   return { ...result, costumeMeshes, onStatus, runtimeOwner, vrm };
 }
@@ -200,6 +234,8 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     runtimeMocks.commitCallbacks.length = 0;
     runtimeMocks.propCallbacks.clear();
     runtimeMocks.propRigRevisions.length = 0;
+    runtimeMocks.mounts.clear();
+    runtimeMocks.pending.clear();
     runtimeMocks.wardrobeCallbacks.clear();
     runtimeMocks.wardrobeRigRevisions.length = 0;
     runtimeMocks.propStatus = "ready";
@@ -226,6 +262,77 @@ describe("Shared Stage linked VRM appearance runtime", () => {
 
   afterEach(() => cleanup());
 
+  it.each(["틴트", "옷 가림"])("안경이 준비된 뒤 컵·의상과 함께 나타나고 %s 손실도 감지한다", (loss) => {
+    const item = createPropInstance("glasses", "eyes")!;
+    item.color = "#3967bb";
+    const source = supportedSource(0, [item]);
+    const before = JSON.stringify(source.scene);
+    expect(source.compatibility.previewOmissions).toEqual([]);
+    runtimeMocks.pending.add(item.uid);
+    const { onStatus, vrm, costumeMeshes } = renderRuntime(source, vi.fn(), { head: new THREE.Bone() });
+    const scene = (vrm as { scene: THREE.Group }).scene;
+    const commit = latestCommitCallback();
+    act(() => commit(0));
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("loading");
+    expect(scene.visible).toBe(false);
+    const binding = resolvePropAttachment(propDefById(item.propId)!, item, DEFAULT_VRM_PROP_RIG_METRICS);
+    const follower = new THREE.Group();
+    new THREE.Scene().add(scene, follower);
+    const material = new THREE.MeshBasicMaterial({ color: item.color });
+    material.userData.toonspectrum_tintable = true;
+    const glasses = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.005), material);
+    follower.add(glasses);
+    follower.position.set(...binding.position);
+    const [x, y, z] = binding.rotationDeg;
+    follower.rotation.set(THREE.MathUtils.degToRad(x), THREE.MathUtils.degToRad(y), THREE.MathUtils.degToRad(z));
+    follower.scale.setScalar(binding.scale);
+    const release = runtimeMocks.mounts.get(item.uid)?.(item.uid, glasses, follower);
+    expect(follower.visible).toBe(false);
+    act(() => {
+      runtimeMocks.propCallbacks.get(item.uid)?.(item.uid, item.propId, "ready");
+      commit(1);
+    });
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("loading");
+    expect(scene.visible || follower.visible).toBe(false);
+    act(() => commit(2));
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
+    expect(scene.visible && follower.visible).toBe(true);
+    if (loss === "틴트") material.color.set("#882233");
+    else (costumeMeshes as [{ mesh: THREE.Mesh }])[0].mesh.visible = true;
+    act(() => commit(3));
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("unavailable");
+    expect(scene.visible || follower.visible).toBe(false);
+    expect(runtimeMocks.propCallbacks.size).toBe(0);
+    expect(JSON.stringify(source.scene)).toBe(before);
+    release?.();
+    glasses.geometry.dispose();
+    material.dispose();
+  });
+
+  it("장착 상태만 준비됐다고 알려도 실제 머리 장식이 없으면 원고를 캡처하지 않는다", () => {
+    const source = supportedSource(0, [createPropInstance("tiara", "jewel")!]);
+    const { onStatus } = renderRuntime(source, vi.fn(), { head: new THREE.Bone() });
+    expect(runtimeMocks.propCallbacks.size).toBe(2);
+    act(() => latestCommitCallback()(0));
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("unavailable");
+    expect(runtimeMocks.propCallbacks.size).toBe(0);
+  });
+
+  it("컵과 의상이 준비된 뒤 머리 장식 파일을 불러오지 못해도 부분 적용하지 않는다", () => {
+    runtimeMocks.pending.add("hair");
+    const source = supportedSource(0, [createPropInstance("ribbon", "hair")!]);
+    const { onStatus, vrm } = renderRuntime(source);
+    const commit = latestCommitCallback();
+    act(() => commit(0));
+    act(() => {
+      runtimeMocks.propCallbacks.get("hair")?.("hair", "ribbon", "unavailable");
+      commit(1);
+    });
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("unavailable");
+    expect((vrm as { scene: THREE.Group }).scene.visible).toBe(false);
+    expect(runtimeMocks.propCallbacks.size + runtimeMocks.wardrobeCallbacks.size).toBe(0);
+  });
+
   it("requires attachments, a runtime commit, and a strictly later demand frame before ready", () => {
     const { onStatus, vrm } = renderRuntime(supportedSource());
     const commit = latestCommitCallback();
@@ -247,6 +354,65 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     act(() => commit(1));
     expect(onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
     expect((vrm as { scene: THREE.Group }).scene.visible).toBe(true);
+  });
+
+  it("효과 재연결 뒤에도 얼굴형을 적용하고 실제로 닫으면 머리 비율을 복원한다", () => {
+    const head = new THREE.Bone();
+    const original = head.scale.clone();
+    const source = sourceWithAppearance({
+      avatarForge: { version: 4, face: { headWidth: 0.94, headHeight: 1.05 } },
+    });
+    const actor = renderRuntime(source, vi.fn(), { head, strict: true });
+    const commit = latestCommitCallback();
+    act(() => commit(0));
+    act(() => commit(1));
+    expect(actor.onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
+    expect(head.scale.x).toBeCloseTo(0.94, 4);
+    expect(head.scale.y).toBeCloseTo(1.05, 4);
+    actor.unmount();
+    expect(head.scale.equals(original)).toBe(true);
+  });
+
+  it("원고에서 지정한 의상 색은 적용하지만 모델에 없는 의상 키는 거부한다", () => {
+    const costume = { version: 1, recolor: { "baked-shirt": "#845933" }, hidden: [] };
+    const available = renderRuntime(sourceWithAppearance({ costume }));
+    const commit = latestCommitCallback();
+    act(() => commit(0));
+    act(() => commit(1));
+    expect(available.onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
+    available.unmount();
+    const missing = renderRuntime(sourceWithAppearance({ costume: { ...costume, hidden: ["jacket"] } }));
+    act(() => latestCommitCallback()(2));
+    expect(missing.onStatus.mock.calls.at(-1)?.[1]).toBe("unavailable");
+  });
+
+  it("생성 헤어를 올릴 머리 본이 없으면 가짜 준비 완료 신호를 보내지 않는다", () => {
+    const { onStatus } = renderRuntime(sourceWithAppearance({
+      avatarForge: { version: 4, hair: { style: "bob", shadowColor: "#883322" } },
+    }));
+    const commit = latestCommitCallback();
+    act(() => commit(1));
+    act(() => commit(2));
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("unavailable");
+    expect(onStatus.mock.calls.map((call) => call[1])).not.toContain("ready");
+  });
+
+  it("처음 준비된 표정이 나중에 사라지면 기존 캡처 상태를 철회한다", () => {
+    const { vrm, onStatus } = renderRuntime(sourceWithAppearance({}, { happy: 0.6 }));
+    let weight = 0.6;
+    Object.assign(vrm, {
+      expressionManager: {
+        getValue: () => weight,
+        getExpression: () => ({ binds: [{}], outputWeight: weight }),
+      },
+    });
+    const commit = latestCommitCallback();
+    act(() => commit(0));
+    act(() => commit(1));
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
+    weight = 0;
+    act(() => commit(2));
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("unavailable");
   });
 
   it("does not mount attachments or a commit gate before proportion preparation succeeds", () => {

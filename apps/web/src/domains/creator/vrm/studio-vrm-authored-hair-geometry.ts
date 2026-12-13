@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { blendStudioVrmHairRoots } from "./studio-vrm-hair-lock-spine";
+import { blendStudioVrmHairRoots, createStudioVrmHairRootBlend } from "./studio-vrm-hair-lock-spine";
 import { createStudioVrmHairDrape } from "./studio-vrm-hair-drape";
 import { avatarForgeHairTipMix } from "./studio-vrm-avatar-forge-hair-color";
 import { smoothStudioVrmCoincidentNormals } from "./studio-vrm-custom-part-material";
@@ -11,6 +11,8 @@ import {
   type StudioVrmHairScalpFitOptions,
 } from "./studio-vrm-hair-hand-equip-refiner";
 
+import { shortHairCapAngle, shortHairCapStyle, shortHairCrown } from "./studio-vrm-short-hair-fit";
+import type { ShortHairStyle } from "./studio-vrm-short-hair";
 import type { AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
 
 /**
@@ -29,6 +31,8 @@ export type StudioVrmAuthoredHairSpine = Readonly<{
 
 export type StudioVrmAuthoredHairInstance = Readonly<{
   part: AvatarForgeHairPart;
+  /** 매듭에서 추가한 보조 가닥은 원래 다발의 색을 따른다. */
+  colorSourceIndex?: number;
   matrix: THREE.Matrix4;
   /** 매듭에 묶인 뿌리의 폭·두께 배율. 가닥 아래쪽은 작가가 정한 굵기를 유지한다. */
   rootGirthScale?: number;
@@ -190,7 +194,7 @@ export function resolveStudioVrmAuthoredHairClumpCenter(
   const hasLateralOffset = Number.isFinite(part.position[0]) && Math.abs(part.position[0]) > 1e-4;
   const isSide = part.role === "side" && hasLateralOffset;
   const sideInward = isSide ? (part.position[0] < 0 ? 1 : -1) : 1;
-  const waveSign = (isSide || (part.role === "back" && hasLateralOffset))
+  const waveSign = (isSide || part.id === "twin-left" || part.id === "twin-right" || (part.role === "back" && hasLateralOffset))
     ? (part.position[0] < 0 ? 1 : -1)
     : 1;
 
@@ -230,7 +234,7 @@ function clumpDepth(part: AvatarForgeHairPart, t: number, width: number): { fron
   return { front: depth, back: depth * 0.42 };
 }
 
-function clumpWidth(t: number, taper: number): number {
+function clumpWidth(t: number, taper: number, tied: boolean): number {
   const safeTaper = clamp01(Number.isFinite(taper) ? taper : 0.4);
   if (safeTaper <= 0.1) {
     const bluntTip = 1 - 0.92 * smoothstep(0.92, 1, t) * (0.4 + safeTaper * 6);
@@ -238,44 +242,65 @@ function clumpWidth(t: number, taper: number): number {
   }
   const rootSwell = 0.88 + 0.12 * Math.sin(Math.min(1, t * 2.6) * Math.PI * 0.5);
   // 모발 다발의 중간 폭을 남겨 옆모습에서도 여러 개의 실 같은 삼각형으로 갈라지지 않게 한다.
-  const tip = Math.pow(Math.max(0, 1 - t ** 1.85), 0.64 + safeTaper * 0.68);
+  // 묶은 다발은 중간까지 숱을 유지하고 아래쪽에서 둥글게 모인다.
+  const tip = tied
+    ? Math.pow(Math.max(0, 1 - t ** 3.1), 0.46 + safeTaper * 0.36)
+    : Math.pow(Math.max(0, 1 - t ** 1.85), 0.64 + safeTaper * 0.68);
   const featherFinish = 1 - 0.24 * safeTaper * smoothstep(0.65, 1, t);
   return Math.max(0.012, rootSwell * tip * featherFinish);
 }
 
-function createClumpSurface(part: AvatarForgeHairPart, rootGirthScale = 1): THREE.BufferGeometry {
-  const columns = CLUMP_CROSS_SEGMENTS + 1;
-  const rows = CLUMP_LENGTH_SEGMENTS + 1;
-  const layerStride = rows * columns;
-  const positions: number[] = [];
-  const colors: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
-  const palette = hairPalette(part);
-  const { highlight } = palette;
+type HairAttribute = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 
+function paintClump(colors: HairAttribute, offset: number, part: AvatarForgeHairPart): void {
+  const palette = hairPalette(part);
   for (const back of [false, true]) {
-    for (let row = 0; row < rows; row += 1) {
+    for (let row = 0; row <= CLUMP_LENGTH_SEGMENTS; row += 1) {
       const t = row / CLUMP_LENGTH_SEGMENTS;
-      const y = 1 - t * 2;
-      const width = clumpWidth(t, part.taper) * THREE.MathUtils.lerp(rootGirthScale, 1, smoothstep(0, 0.2, t));
-      const depth = clumpDepth(part, t, width);
-      const [centerX, centerZ] = resolveStudioVrmAuthoredHairClumpCenter(part, t);
-      for (let column = 0; column < columns; column += 1) {
-        const u = column / CLUMP_CROSS_SEGMENTS;
-        const cross = u * 2 - 1;
-        const crown = Math.pow(Math.max(0, 1 - cross * cross), 0.72);
-        const z = centerZ + (back ? -depth.back : depth.front) * crown;
-        positions.push(centerX + cross * width, y, z);
-        const color = paletteColor(part, palette, t, cross, back, clumpAccent(part, t, back));
+      const accent = clumpAccent(part, t, back);
+      for (let column = 0; column <= CLUMP_CROSS_SEGMENTS; column += 1) {
+        const cross = column / CLUMP_CROSS_SEGMENTS * 2 - 1;
+        const color = paletteColor(part, palette, t, cross, back, accent);
         if (!back) {
           // 앞머리·옆머리 가닥 상중단에 좁고 또렷한 아치형 엔젤링 대역을 얹되 어두운 모발색이 바래지 않게 제한한다.
           const ringCenter = 0.32 - cross * cross * 0.05;
           const ringBand = Math.exp(-(((t - ringCenter) / 0.115) ** 2));
           const ringLift = ringBand * (0.64 + 0.36 * (1 - Math.abs(cross))) * (0.04 + clamp01(part.shine) * 0.24);
-          if (ringLift > 0) color.lerp(highlight, clamp01(ringLift));
+          if (ringLift > 0) color.lerp(palette.highlight, clamp01(ringLift));
         }
-        colors.push(color.r, color.g, color.b);
+        colors.setXYZ(offset++, color.r, color.g, color.b);
+      }
+    }
+  }
+}
+
+function createClumpSurface(part: AvatarForgeHairPart, rootGirthScale = 1): THREE.BufferGeometry {
+  const flowing = part.role === "side" || part.role === "back";
+  const tied = part.id === "pony-tail" || part.id === "twin-left" || part.id === "twin-right";
+  const columns = CLUMP_CROSS_SEGMENTS + 1;
+  const rows = CLUMP_LENGTH_SEGMENTS + 1;
+  const layerStride = rows * columns;
+  const positions: number[] = [];
+  const colors = new THREE.BufferAttribute(new Float32Array(layerStride * 2 * 3), 3);
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  paintClump(colors, 0, part);
+
+  for (const back of [false, true]) {
+    for (let row = 0; row < rows; row += 1) {
+      const t = row / CLUMP_LENGTH_SEGMENTS;
+      const y = 1 - t * 2;
+      const width = clumpWidth(t, part.taper, tied) * THREE.MathUtils.lerp(rootGirthScale, 1, smoothstep(0, 0.2, t));
+      const depth = clumpDepth(part, t, width);
+      const [centerX, centerZ] = resolveStudioVrmAuthoredHairClumpCenter(part, t);
+      for (let column = 0; column < columns; column += 1) {
+        const u = column / CLUMP_CROSS_SEGMENTS;
+        const cross = u * 2 - 1;
+        // 얇은 옆면도 두께를 남겨 앞뒤 면이 맞닿아 검은 점으로 끊기지 않도록 한다.
+        const section = Math.pow(Math.max(0, 1 - cross * cross), 0.72);
+        const crown = flowing ? 0.045 + 0.955 * section : section;
+        const z = centerZ + (back ? -depth.back : depth.front) * crown;
+        positions.push(centerX + cross * width, y, z);
         uvs.push(u, t);
       }
     }
@@ -324,7 +349,7 @@ function createClumpSurface(part: AvatarForgeHairPart, rootGirthScale = 1): THRE
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("color", colors);
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   return geometry;
@@ -349,16 +374,23 @@ export function createStudioVrmAuthoredHairClumpGeometry(
 
 const CAP_PARTING_X = -0.18;
 
+type HairShell = { position: HairAttribute; normal: HairAttribute; box: THREE.Box3 };
+
 function setShellColors(geometry: THREE.BufferGeometry, part: AvatarForgeHairPart): void {
   geometry.computeBoundingBox();
   const position = geometry.getAttribute("position");
   const normal = geometry.getAttribute("normal");
   const box = geometry.boundingBox;
   if (!position || !box) return;
+  const colors = new THREE.BufferAttribute(new Float32Array(position.count * 3), 3);
+  paintShell(colors, 0, part, { position, normal, box });
+  geometry.setAttribute("color", colors);
+}
+
+function paintShell(colors: HairAttribute, offset: number, part: AvatarForgeHairPart, { position, normal, box }: HairShell): void {
   const height = Math.max(1e-5, box.max.y - box.min.y);
   const palette = hairPalette(part);
   const { highlight, shadow } = palette;
-  const colors = new Float32Array(position.count * 3);
   for (let index = 0; index < position.count; index += 1) {
     const px = position.getX(index);
     const py = position.getY(index);
@@ -386,15 +418,12 @@ function setShellColors(geometry: THREE.BufferGeometry, part: AvatarForgeHairPar
       const ringLift = Math.min(0.24, evaluateStudioVrmHairHighlightRing(py, part.shine, cross * 0.55) * 1.05);
       if (ringLift > 0) color.lerp(highlight, clamp01(ringLift));
     }
-    colors[index * 3] = color.r;
-    colors[index * 3 + 1] = color.g;
-    colors[index * 3 + 2] = color.b;
+    colors.setXYZ(offset + index, color.r, color.g, color.b);
   }
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
 }
 
 function shapeCapToScalp(
-  geometry: THREE.BufferGeometry,
+  geometry: THREE.BufferGeometry, cut: ShortHairStyle | undefined,
   options?: StudioVrmHairScalpFitOptions,
 ): void {
   const position = geometry.getAttribute("position");
@@ -425,7 +454,8 @@ function shapeCapToScalp(
         nz *= gain;
       }
     }
-    position.setXYZ(index, nx, ny, nz);
+    const gain = cut ? 1 + shortHairCrown(cut, nx, ny, nz) : 1;
+    position.setXYZ(index, nx * gain, ny * gain, nz * gain);
   }
   position.needsUpdate = true;
   geometry.computeVertexNormals();
@@ -445,7 +475,8 @@ const CAP_FRONT_ARCH_POWER = 1.15;
  * 헤어라인(y≈0.14)까지 캡이 내려와 정수리~이마 상단을 매끄럽게 덮고, 관자놀이에서 귀 위·목덜미로
  * 부드럽게 이어진다. 정점 배치·감기 순서는 `THREE.SphereGeometry(…, phiStart=π/2)` 와 같다.
  */
-function capThetaAt(facing: number, pixie = false): number {
+function capThetaAt(facing: number, pixie: boolean | ShortHairStyle = false): number {
+  if (typeof pixie === "string") return shortHairCapAngle(pixie, facing);
   // 픽시는 눈썹 위의 사선 앞머리와 귀 위를 드러낸다. 같은 캡을 쓰면 짧은 가닥이 캡 안에 묻힌다.
   const crop = pixie ? 0.36 - 0.13 * Math.abs(facing) : 0;
   return CAP_THETA_SIDE
@@ -453,7 +484,7 @@ function capThetaAt(facing: number, pixie = false): number {
     + (CAP_THETA_BACK - CAP_THETA_SIDE) * Math.pow(Math.max(0, -facing), 1.2) - crop;
 }
 
-function createCapGeometry(pixie: boolean): THREE.BufferGeometry {
+function createCapGeometry(pixie: boolean | ShortHairStyle): THREE.BufferGeometry {
   const columns = RADIAL_SEGMENTS;
   const rows = CAP_HEIGHT_SEGMENTS;
   const positions: number[] = [];
@@ -534,8 +565,9 @@ function createShellGeometry(
   part: AvatarForgeHairPart,
   options?: StudioVrmHairScalpFitOptions,
 ): THREE.BufferGeometry {
-  const geometry = part.role === "cap" ? createCapGeometry(part.id === "cap-pixie") : new THREE.SphereGeometry(1, 28, 20);
-  if (part.role === "cap") shapeCapToScalp(geometry, options);
+  const cut = shortHairCapStyle(part.id);
+  const geometry = part.role === "cap" ? createCapGeometry(cut ?? (part.id === "cap-pixie")) : new THREE.SphereGeometry(1, 28, 20);
+  if (part.role === "cap") shapeCapToScalp(geometry, cut, options);
   else if (part.role === "back") shapeBackShellToDrape(geometry, part);
   else smoothStudioVrmCoincidentNormals(geometry, { creaseAngleDeg: 180 });
   setShellColors(geometry, part);
@@ -612,11 +644,10 @@ export function bendStudioVrmAuthoredHairAlongSpine(
  * 캡 헤어라인(`createCapGeometry`)의 단위 구 높이. `lateral` 은 단위 구 가로 위치(−1~1)이고, 앞쪽
  * 반구에서 그 가로 위치를 지나는 헤어라인 점의 y 를 돌려준다. 앞머리 뿌리를 캡 밑에 숨길 높이에 쓴다.
  */
-export function studioVrmAuthoredCapHairlineHeight(lateral: number): number {
+export function studioVrmAuthoredCapHairlineHeight(lateral: number, pixie: boolean | ShortHairStyle = false): number {
   const target = Math.min(0.98, Math.abs(Number.isFinite(lateral) ? lateral : 0));
   const edge = (phi: number) => {
-    const front = Math.pow(Math.max(0, Math.sin(phi)), CAP_FRONT_ARCH_POWER);
-    const theta = CAP_THETA_SIDE + (CAP_THETA_FRONT - CAP_THETA_SIDE) * front;
+    const theta = capThetaAt(Math.sin(phi), pixie);
     return { x: -Math.cos(phi) * Math.sin(theta), y: Math.cos(theta) };
   };
   // φ ∈ [π/2, π] 에서 가로 위치가 0 → sin θ 로 늘어난다(좌우 대칭이라 한쪽만 찾는다).
@@ -630,18 +661,77 @@ export function studioVrmAuthoredCapHairlineHeight(lateral: number): number {
   return edge((low + high) / 2).y;
 }
 
+/** 편집 화면이 현재 메시와 함께 소유한다. 카드·내보내기는 이 정보를 남기지 않는다. */
+export type StudioVrmHairColorLayer = {
+  source: number;
+  offset: number;
+  shell?: HairShell;
+  roots?: Float64Array;
+};
+
+/** 형상이나 파츠 순서가 달라지면 이전 정점 범위를 쓸 수 없다. */
+export function studioVrmHairShapeKey(parts: readonly AvatarForgeHairPart[]): string {
+  return JSON.stringify(parts.map(p => [p.id, p.role, p.primitive, p.position, p.rotation, p.scale, p.taper, p.curl, p.wave, p.waveFrequency, p.shortLock]));
+}
+
+export function repaintStudioVrmHair(
+  geometry: THREE.BufferGeometry, outline: THREE.BufferGeometry,
+  parts: readonly AvatarForgeHairPart[], layers: readonly StudioVrmHairColorLayer[],
+): void {
+  const colors = geometry.getAttribute("color");
+  const clumps = new Map<string, number>();
+  for (const { source, shell, offset } of layers) {
+    const part = parts[source];
+    if (shell) {
+      paintShell(colors, offset, part, shell);
+      continue;
+    }
+    // 같은 색의 가닥은 단면·길이 분할이 같다. 뿌리 혼합 전에 한 번만 칠해서 복사한다.
+    const key = [part.baseColor, part.shadowColor, part.tipColor, part.shine, part.accentMode, part.accentColor,
+      part.gradientPosition, part.gradientSoftness].join("/");
+    const start = clumps.get(key);
+    if (start === undefined) {
+      paintClump(colors, offset, part);
+      clumps.set(key, offset * 3);
+    } else {
+      colors.array.copyWithin(offset * 3, start, start + (CLUMP_LENGTH_SEGMENTS + 1) * (CLUMP_CROSS_SEGMENTS + 1) * 6);
+    }
+  }
+  const cap = layers.find(layer => parts[layer.source].role === "cap");
+  if (cap) {
+    const blend = createStudioVrmHairRootBlend(colors, colors, RADIAL_SEGMENTS, CAP_HEIGHT_SEGMENTS, cap.offset);
+    for (const { source, roots, offset } of layers) {
+      const part = parts[source];
+      if (!roots || part.accentMode || part.baseColor !== parts[cap.source].baseColor) continue;
+      for (let i = 0; i < roots.length; i += 4) blend(offset + roots[i], roots[i + 1], roots[i + 2], roots[i + 3]);
+    }
+  }
+  colors.needsUpdate = true;
+  const outlineColors = outline.getAttribute("color");
+  outlineColors.array.set(colors.array);
+  outlineColors.needsUpdate = true;
+}
+
 /** Bakes every authored clump into one head-local buffer, reducing a style to two draw calls. */
 export function mergeStudioVrmAuthoredHairGeometry(
   instances: readonly StudioVrmAuthoredHairInstance[],
   options?: StudioVrmHairScalpFitOptions,
+  layers?: StudioVrmHairColorLayer[],
 ): THREE.BufferGeometry | null {
-  const geometries = instances.map(({ part, matrix, spine, rootGirthScale, drapeLength }) => {
-    if (drapeLength !== undefined) {
-      const drape = createStudioVrmHairDrape(drapeLength, part.wave ?? 0);
-      setShellColors(drape, part);
-      return drape.applyMatrix4(matrix);
+  if (layers) layers.length = 0;
+  const geometries = instances.map(({ part, matrix, spine, rootGirthScale, drapeLength, colorSourceIndex }, index) => {
+    const layer: StudioVrmHairColorLayer | undefined = layers && { source: colorSourceIndex ?? index, offset: 0 };
+    if (layer) layers?.push(layer);
+    if (drapeLength !== undefined || part.primitive !== "tapered-capsule") {
+      const shell = drapeLength !== undefined ? createStudioVrmHairDrape(drapeLength, part.wave ?? 0) : createShellGeometry(part, options);
+      if (drapeLength !== undefined) setShellColors(shell, part);
+      // 모발 결·가르마·이너 컬러는 머리 본 변환과 옷깃 보정 전의 국소 좌표에서 계산한다.
+      if (layer && shell.boundingBox) layer.shell = {
+        position: shell.getAttribute("position").clone(), normal: shell.getAttribute("normal").clone(), box: shell.boundingBox.clone(),
+      };
+      return shell.applyMatrix4(matrix);
     }
-    if (spine && part.primitive === "tapered-capsule") {
+    if (spine) {
       if (Math.min(spine.points.length, spine.normals.length) < 2) {
         return createStudioVrmAuthoredHairClumpGeometry(part, rootGirthScale);
       }
@@ -653,16 +743,24 @@ export function mergeStudioVrmAuthoredHairGeometry(
     return createStudioVrmAuthoredHairGeometry(part, options, rootGirthScale).applyMatrix4(matrix);
   });
   if (geometries.length === 0) return null;
+  let offset = 0;
+  layers?.forEach((layer, index) => {
+    layer.offset = offset;
+    offset += geometries[index].getAttribute("position").count;
+  });
   const capIndex = instances.findIndex(({ part }) => part.role === "cap");
   const cap = instances[capIndex];
   const capGeometry = geometries[capIndex];
   if (cap && capGeometry) {
-    const thetaAt = (facing: number) => capThetaAt(facing, cap.part.id === "cap-pixie");
+    const profile = shortHairCapStyle(cap.part.id) ?? (cap.part.id === "cap-pixie");
+    const thetaAt = (facing: number) => capThetaAt(facing, profile);
     instances.forEach(({ part, spine, drapeLength }, index) => {
       if (!spine && drapeLength === undefined) return;
       const geometry = geometries[index];
+      const samples: number[] | undefined = layers && [];
       if (geometry) blendStudioVrmHairRoots(geometry, capGeometry, cap.matrix, RADIAL_SEGMENTS, CAP_HEIGHT_SEGMENTS,
-        thetaAt, cap.part.baseColor === part.baseColor && !part.accentMode);
+        thetaAt, cap.part.baseColor === part.baseColor && !part.accentMode, samples);
+      if (layers && samples?.length) layers[index].roots = new Float64Array(samples);
     });
   }
   const merged = mergeGeometries(geometries, false);

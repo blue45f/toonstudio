@@ -329,8 +329,8 @@ export function StudioBg3dStageStepperBar({
               <CheckCircle2 size={14} className="shrink-0 text-good" aria-hidden />
               <span>
                 {copy(
-                  `컷 #${lastBakedLayer.targetCutIndex + 1} 구움 · 비파괴`,
-                  `Cut #${lastBakedLayer.targetCutIndex + 1} baked`,
+                  `컷 #${lastBakedLayer.targetCutIndex + 1} 재촬영 사본`,
+                  `Reshoot copy of cut #${lastBakedLayer.targetCutIndex + 1}`,
                 )}
               </span>
             </span>

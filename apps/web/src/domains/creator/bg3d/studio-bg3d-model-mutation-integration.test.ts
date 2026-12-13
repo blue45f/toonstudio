@@ -16,6 +16,10 @@ const modelImportActionsSource = readFileSync(
   new URL("./studio-bg3d-editor-model-import-actions.ts", import.meta.url),
   "utf8",
 );
+const importBindingsSource = readFileSync(new URL("./studio-bg3d-import-source-binding.ts", import.meta.url), "utf8");
+const sessionModelSource = readFileSync(new URL("./studio-bg3d-session-model-storage.ts", import.meta.url), "utf8");
+const fallbackSource = readFileSync(new URL("./studio-bg3d-session-model-fallback.ts", import.meta.url), "utf8");
+const stageImportSource = readFileSync(new URL("./studio-bg3d-stage-import.ts", import.meta.url), "utf8");
 const generatedPartsSource = readFileSync(
   new URL("./studio-bg3d-generated-parts-command.ts", import.meta.url), "utf8",
 );
@@ -112,13 +116,18 @@ describe("Studio BG3D model placement and persistent deletion integration", () =
       "if (cached.runtimeVariant !== runtimeVariant)",
       "assertStudioBg3dModelPlacementAdmission({",
       "if (!cached.admissionPolicyKeys?.has(policyKey))",
-      "admitStoredBg3dModelForRendering(args.record.id",
+      "admitStudioModelSource(args.record, {",
       "if (!args.isActive() || !isPolicyCurrent()) throw new StudioBg3dStaleModalOperationError()",
       "cached.admissionPolicyKeys ??= new Set<string>()",
       "cached.admissionPolicyKeys.add(policyKey)",
       "cached.admittedProfiles.add(policy.profile)",
     ]);
     expect(cachedBranch.match(/assertStudioBg3dModelPlacementAdmission/gu)).toHaveLength(1);
+    expectInOrder(sessionModelSource, [
+      "export async function admitStudioModelSource(",
+      "if (!temporary.has(record)) return admitStoredBg3dModelForRenderingV12(record.id, options)",
+      "return library.revalidateStoredBg3dModelForRendering(record, options)",
+    ]);
   });
 
   it("calculates a queued add from the authoritative live ref rather than render closures", () => {
@@ -127,6 +136,8 @@ describe("Studio BG3D model placement and persistent deletion integration", () =
       "async function addCustomModelToScene(",
     );
     expectInOrder(ensure, [
+      "await resolveStudioBg3dLibrarySource(",
+      "const modelId = record.id",
       "const live = physicsRuntimeSourceRef.current",
       "calculateStudioBg3dPlacedModelBytes(",
       "live.customModels",
@@ -182,19 +193,35 @@ describe("Studio BG3D model placement and persistent deletion integration", () =
       "attachmentByStorageModelIdRef.current.clear()",
       "replaceCanonicalDocumentState(",
     ]);
-    expectInOrder(upload, [
-      "assertStudioBg3dModelAttachmentAdmission({",
-      "const stagedAttachments = new Map",
+    expectInOrder(importBindingsSource, [
+      "export async function planStudioBg3dImportBindings(",
       "const nextAttachmentByStorageId = new Map",
+      "const nextStorageIdByAttachment = new Map",
+      "findBoundStorageId(nextAttachmentByStorageId, incoming)",
+      "attachmentMatchesRecord(existing, incoming)",
+      "if (!bindModelAttachment({",
+      "attachmentByStorageModelId: nextAttachmentByStorageId",
+      "storageModelIdByAttachmentId: nextStorageIdByAttachment",
     ]);
-    const uploadCommit = upload.lastIndexOf("assertStudioBg3dModelAttachmentAdmission({");
-    expect(uploadCommit).toBeGreaterThan(-1);
-    expectInOrder(upload.slice(uploadCommit), [
-      "models: current.customModels",
-      "candidateAttachments",
-      "maximumCumulativeBytes: current.document.budgets.complexity.maxModelBytes",
-      "attachmentByStorageModelIdRef.current.clear()",
-      "replaceCanonicalDocumentState(",
+    for (const path of [upload, fallbackSource]) {
+      expectInOrder(path, [
+        "assertStudioBg3dModelAttachmentAdmission({",
+        "await planStudioBg3dImportBindings({",
+        "await admitAndCacheModel({",
+        "stagedPlacements.push(",
+        "assertStudioBg3dModelAttachmentAdmission({",
+        "models: current.customModels",
+        "candidateAttachments",
+        "maximumCumulativeBytes: current.document.budgets.complexity.maxModelBytes",
+        "attachmentByStorageModelIdRef.current.clear()",
+        "commitStudioBg3dModelImport(ctx, current, placements,",
+      ]);
+    }
+    expectInOrder(stageImportSource, [
+      "export function commitStudioBg3dModelImport(",
+      "const customModels = [...current.customModels, ...placements]",
+      "ctx.commitImmediateHistoryTransition(",
+      "ctx.replaceCanonicalDocumentState({ customModels,",
     ]);
   });
 
@@ -209,6 +236,8 @@ describe("Studio BG3D model placement and persistent deletion integration", () =
       "const removeSceneEntities = (",
     );
     expectInOrder(handler, [
+      "sessionUsesStudioModelStorage(",
+      "physicsRuntimeSourceRef.current.customModels, ctx.historyRef?.current",
       "preflightAndDeleteStudioBg3dPersistedModel({",
       "snapshot: physicsRuntimeSourceRef.current",
       "deletePersistedModel: (storageModelId) =>",
@@ -256,7 +285,19 @@ describe("Studio BG3D model placement and persistent deletion integration", () =
     expect(undoRedo.match(/applyOrDeferStudioBg3dHistoryCamera\(/gu)).toHaveLength(1);
     expect(undoRedo.match(/pendingInitialCameraRef/gu)).toHaveLength(1);
     expect(undoRedo.match(/snap\.document\.camera/gu)).toHaveLength(1);
-    expect(undoRedo.match(/replaceCanonicalDocumentState\(/gu)).toHaveLength(1);
+    // 배역 위치만 바뀌면 모델만 갱신하고 먼저 종료한다. 각 경로는 원본을 한 번만 교체한다.
+    const boundary = undoRedo.indexOf("const grade = ensureStudio3dGradeHistory(");
+    expect(boundary).toBeGreaterThan(0);
+    const placement = undoRedo.slice(0, boundary);
+    const scene = undoRedo.slice(boundary);
+    expect(placement.match(/replaceCanonicalDocumentState\(/gu)).toHaveLength(1);
+    expectInOrder(placement, [
+      "h.restoreSharedCharacterPlacement(placement, direction)", "if (reason)",
+      "replaceCanonicalDocumentState({ customModels: next })", "stepStudioBg3dCommandHistory(", "return;",
+    ]);
+    expect(placement).not.toContain("applyOrDeferStudioBg3dHistoryCamera(");
+    expect(scene.match(/replaceCanonicalDocumentState\(/gu)).toHaveLength(1);
+    expectInOrder(scene, ["stepUnifiedStudio3dHistory(", "replaceCanonicalDocumentState(", "applyOrDeferStudioBg3dHistoryCamera("]);
   });
   it("publishes the complete canonical revision before any React setter", () => {
     const canonical = readFileSync(new URL("./useStudioBg3dCanonicalDocumentState.ts", import.meta.url), "utf8");

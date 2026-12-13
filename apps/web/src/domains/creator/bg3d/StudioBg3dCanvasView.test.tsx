@@ -114,6 +114,21 @@ describe("Studio BG3D CanvasView", () => {
     expect(renderer.setScissor).toHaveBeenLastCalledWith(-1, -1, 679.109375, 382);
   });
 
+  it("주 뷰에 복사 요청이 생기면 새 프레임을 요청하고 렌더 직후에만 전달한다", () => {
+    const v = mount(new DOMRect(0, 0, 800, 600), new DOMRect(0, 0, 800, 600));
+    const copy = vi.fn();
+    v.invalidate.mockClear();
+    v.rerender(<StudioBg3dCanvasView track={v.track} copyFrame={copy}><mesh /></StudioBg3dCanvasView>);
+    expect(v.invalidate).toHaveBeenCalledOnce();
+    expect(copy).not.toHaveBeenCalled();
+    v.frame();
+    expect(copy).toHaveBeenCalledExactlyOnceWith(v.renderer.domElement, v.camera);
+    expect(v.renderer.render).toHaveBeenCalledBefore(copy);
+    v.setTrackRect(new DOMRect(0, 800, 800, 600));
+    v.frame();
+    expect(copy).toHaveBeenCalledOnce();
+  });
+
   it("트랙이 캔버스 밖으로 나가면 그 프레임부터 그리지 않고, 돌아오면 바로 다시 그린다", () => {
     const { renderer, frame, setTrackRect } = mount(new DOMRect(0, 0, 800, 600), new DOMRect(0, 0, 800, 600));
     frame();

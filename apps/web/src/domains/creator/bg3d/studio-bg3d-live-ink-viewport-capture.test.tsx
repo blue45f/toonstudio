@@ -1,15 +1,33 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRef, type PropsWithChildren, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { PerspectiveCamera } from "three";
+import { afterEach, describe, expect, expectTypeOf, it, onTestFinished, vi } from "vitest";
 
+import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-insert-contract";
+import { createPrimitive } from "../studio-background-3d-primitives";
 import {
   STUDIO_BG3D_CAPTURE_NORMAL_PROFILE_V1,
   STUDIO_BG3D_CAPTURE_PROFILE_RGBA8_DEPTH_V1,
   STUDIO_BG3D_THREE_WEBGL_CAPTURE_IMPLEMENTATION_V1,
+  acquireStudioBg3dCaptureAdapterAfterViewTransition,
+  getStudioBg3dCaptureSourceSize,
   type StudioBg3dCaptureAdapter,
+  type StudioBg3dCapturedRaster,
 } from "./studio-bg3d-capture-adapter";
+import {
+  createStudioBg3dCaptureBackgroundSnapshot,
+  studioBg3dCaptureBackgroundRequestFromSnapshot,
+} from "./studio-bg3d-capture-background";
+import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-bg3d-capture-document-environment";
+import {
+  resolveStudioBg3dCaptureFrame,
+  resolveStudioBg3dCaptureFrameCameraSettings,
+} from "./studio-bg3d-capture-frame-geometry";
+import { applyStudioBg3dCaptureFrameViewOffset } from "./studio-bg3d-capture-frame-view-offset";
+import { installCaptureSubmissionEnvironment } from "./studio-bg3d-capture-submission.test-fixture";
+import { attachStudioBg3dEditorInsertHost } from "./studio-bg3d-editor-insert-host";
 import {
   STUDIO_BG3D_BAKED_CUT_HANDOFF_EVENT,
   buildBakedManuscriptCutLayer,
@@ -26,7 +44,11 @@ import {
   buildLiveInkLineRgbaFromEdgeMask,
   captureStudioBg3dLiveInkSnapshot,
 } from "./studio-bg3d-live-ink-viewport-capture";
+import { resolveStudioBg3dLtCaptureSize } from "./studio-bg3d-lt-capture-size";
+import { encodeStudioBg3dLtLayers } from "./studio-bg3d-lt-layer-encoder";
+import { StudioBg3dLtRenderWorkerError } from "./studio-bg3d-lt-render-worker-client";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import { StudioBg3dEditorModal, type StudioBg3dEditorModalHost } from "./StudioBg3dEditorModal";
 import type { StudioBg3dSceneOutlinerController } from "./studio-bg3d-scene-outliner-controller";
 
@@ -88,7 +110,7 @@ function createSyntheticAdapter(): StudioBg3dCaptureAdapter {
     normalProfile: STUDIO_BG3D_CAPTURE_NORMAL_PROFILE_V1,
     getSourceSize: () => ({ width: 960, height: 540 }),
     dispose: vi.fn(),
-    capture: vi.fn(async (request) => {
+    capture: vi.fn<StudioBg3dCaptureAdapter["capture"]>(async (request) => {
       const { width, height } = request;
       const rgba = new Uint8ClampedArray(width * height * 4);
       const depth = new Float32Array(width * height);
@@ -112,8 +134,8 @@ function createSyntheticAdapter(): StudioBg3dCaptureAdapter {
         width,
         height,
         rgba,
-        depth,
-        normalRgba,
+        ...(request.includeDepth ? { depth } : {}),
+        ...(request.includeNormals ? { normalRgba } : {}),
       };
     }),
   };
@@ -145,6 +167,33 @@ function emptyOutlinerController(): StudioBg3dSceneOutlinerController {
 
 function RouterWrapper({ children }: PropsWithChildren) {
   return <MemoryRouter initialEntries={["/studio/bg3d"]}>{children}</MemoryRouter>;
+}
+
+function modalDefaults() {
+  return {
+    open: true,
+    webXrRendererLifetimeRetained: false,
+    modalDialogRef: createRef<HTMLDivElement>(),
+    isBatchRenderingShots: false,
+    shotBatchProgress: null,
+    shotBatchAbortRef: createRef<AbortController>(),
+    isCapturing: false,
+    deletingModelId: null,
+    webXrSessionState: { status: "idle" },
+    requestUserClose: vi.fn(),
+    outlinerController: emptyOutlinerController(),
+    sharedStageSessionScopeKey: "doc-live-ink-e2e",
+    sceneBaseDocument: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+  } satisfies StudioBg3dEditorModalHost;
+}
+
+type InsertCut = NonNullable<StudioBg3dEditorModalHost["onInsert"]>;
+
+async function openLiveInk() {
+  // 어댑터 응답과 선화 계산이 끝난 뒤 React가 미리보기를 그린 시점에 검사한다.
+  await act(async () => {
+    fireEvent.click(screen.getByTestId("studio-bg3d-stage-step-live-ink"));
+  });
 }
 
 afterEach(() => {
@@ -313,28 +362,16 @@ describe("AC-004 Live Ink multipass capture, 2D cut persistence & 3D re-shoot re
     window.removeEventListener(STUDIO_BG3D_BAKED_CUT_HANDOFF_EVENT, listener);
   });
 
-  it("wires StudioBg3dEditorModal live capture -> Split-Wipe real images -> bake to 2D cut -> 3D re-shoot restore", async () => {
+  it("독립 모달에서는 선화 미리보기를 로컬에 보관하고 원고 삽입 없이 재촬영 구도를 복원한다", async () => {
     stubCanvas2d();
     const adapter = createSyntheticAdapter();
     const applyView = vi.fn(() => true);
     const commitCameraViewCommand = vi.fn();
     const applyWebtoonAtmospherePreset = vi.fn();
-    const onInsert = vi.fn();
+    const onInsert = vi.fn<InsertCut>();
 
     const modalHost: StudioBg3dEditorModalHost = {
-      open: true,
-      webXrRendererLifetimeRetained: false,
-      modalDialogRef: createRef<HTMLDivElement>(),
-      isBatchRenderingShots: false,
-      shotBatchProgress: null,
-      shotBatchAbortRef: createRef<AbortController>(),
-      isCapturing: false,
-      deletingModelId: null,
-      webXrSessionState: { status: "idle" },
-      requestUserClose: vi.fn(),
-      outlinerController: emptyOutlinerController(),
-      sharedStageSessionScopeKey: "doc-live-ink-e2e",
-      sceneBaseDocument: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+      ...modalDefaults(),
       activeWebtoonAtmosphereId: "backlight",
       applyWebtoonAtmospherePreset,
       captureRef: { current: { adapter } },
@@ -361,8 +398,7 @@ describe("AC-004 Live Ink multipass capture, 2D cut persistence & 3D re-shoot re
     // 정밀 3D 작업공간으로 전환
     fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
 
-    // 4단계 Live Ink 버튼 클릭 -> 실제 WebGL 어댑터 캡처 자동 실행 + Split-Wipe 진입
-    fireEvent.click(screen.getByTestId("studio-bg3d-stage-step-live-ink"));
+    await openLiveInk();
 
     await waitFor(() => {
       expect(adapter.capture).toHaveBeenCalledTimes(1);
@@ -387,12 +423,13 @@ describe("AC-004 Live Ink multipass capture, 2D cut persistence & 3D re-shoot re
     fireEvent.click(screen.getByTestId("studio-bg3d-live-ink-pass-btn-ao"));
     expect(screen.getByTestId("studio-bg3d-live-ink-wipe-pane").getAttribute("data-live-ink-pass")).toBe("ao");
 
-    // 원고 컷에 바로 굽기 -> 영속 저장 + 2D 호스트 삽입 + 성공 배지 + 3D 재촬영 복원
+    // 유효한 삽입 핸들러가 없는 독립 모달은 재촬영용 사본만 저장한다.
+    expect(screen.getByTestId("studio-bg3d-bake-to-cut").textContent).toContain("미리보기 보관");
     fireEvent.click(screen.getByTestId("studio-bg3d-bake-to-cut"));
     await waitFor(() => {
-      expect(onInsert).toHaveBeenCalledTimes(1);
       expect(screen.getByTestId("studio-bg3d-bake-success-badge")).toBeDefined();
     });
+    expect(onInsert).not.toHaveBeenCalled();
 
     const persisted = getBakedManuscriptCutLayerForCut("doc-live-ink-e2e", 0);
     expect(persisted?.rightsBomAssetIds).toEqual(["hero-school-v1", "char-hana", "prim-floor"]);
@@ -410,5 +447,113 @@ describe("AC-004 Live Ink multipass capture, 2D cut persistence & 3D re-shoot re
     );
     expect(commitCameraViewCommand).toHaveBeenCalledTimes(1);
     expect(applyWebtoonAtmospherePreset).toHaveBeenCalledWith("backlight");
+  });
+
+  it("정밀 상단과 소재 패널이 최신 구도를 원고 삽입 계약으로 전달하고 거절된 컷은 보관하지 않는다", async () => {
+    expectTypeOf<InsertCut>().parameter(0).toEqualTypeOf<StudioBackground3DInsertResult>();
+    stubCanvas2d();
+    const adapter = createSyntheticAdapter();
+    const defaults = modalDefaults();
+    const { sceneBaseDocument } = defaults;
+    const environment = installCaptureSubmissionEnvironment(
+      adapter, createStudioBg3dCaptureDocumentEnvironmentFingerprint(sceneBaseDocument, "desktop"),
+    );
+    onTestFinished(environment.dispose);
+    const session = {};
+    // 뷰포트와 같은 16:9 비율에서 LT 출력의 최소 높이(256px)를 확보한다.
+    const pixelBudget = 960 * 540;
+    let fovDegrees = 35;
+    const onInsert = vi.fn<InsertCut>().mockResolvedValueOnce(false).mockResolvedValue(true);
+    const host = {
+      ...defaults,
+      defaultExperienceMode: "pro",
+      primitives: [createPrimitive("box", 0)],
+      customModels: [],
+      sharedCharacters: [],
+      deviceQuality: { profile: "desktop", maxRenderPixels: pixelBudget },
+      captureRef: { current: { adapter, camera: new PerspectiveCamera(35, 16 / 9, 0.1, 100) } },
+      viewportApiRef: { current: { readView: () => ({ ...sceneBaseDocument.camera, fovDegrees }) } },
+      viewportHostRef: { current: null },
+      insertBackgroundIntent: { ok: true },
+      transparentInsert: sceneBaseDocument.output.transparentBackground,
+      lineArtPreview: true,
+      captureInFlightRef: { current: false },
+      componentActiveRef: { current: true },
+      destructiveMutationGuardRef: { current: { blocksClose: false } },
+      physicsPhaseRef: { current: "idle" },
+      isStudioBg3dPhysicsTransientPhase: () => false,
+      modalAssetSessionRef: { current: session },
+      isModalAssetSessionCurrent: (value: unknown) => value === session,
+      attachmentByStorageModelIdRef: { current: new Map() },
+      ltInsertAbortRef: { current: null },
+      ltInsertSceneEpochRef: { current: 1 },
+      ltMagicSelectionEpochRef: { current: 1 },
+      ltInsertRestoreLineArtPreviewRef: { current: null },
+      sharedStageMutationKind: "background-only",
+      sharedStageMaterializationKind: "editable-lt-bundle",
+      acquireSharedCharacterCaptureAuthority: () => ({ ok: true, lease: {} }),
+      verifySharedCharacterCaptureAuthority: () => ({ ok: true, captureElementIds: [] }),
+      tryAdaptStudioBg3dRuntimeToDocument,
+      createStudioBg3dCaptureBackgroundSnapshot,
+      studioBg3dCaptureBackgroundRequestFromSnapshot,
+      acquireStudioBg3dCaptureAdapterAfterViewTransition,
+      getStudioBg3dCaptureSourceSize,
+      resolveStudioBg3dCaptureFrame,
+      resolveStudioBg3dCaptureFrameCameraSettings,
+      applyStudioBg3dCaptureFrameViewOffset,
+      resolveStudioBg3dLtCaptureSize,
+      STUDIO_BG3D_LT_RENDER_MAX_PIXELS: pixelBudget,
+      StudioBg3dLtRenderWorkerError,
+      waitForStudioBg3dPaintFrame: async () => undefined,
+      renderStudioBg3dLtLayersInWorker: ({ width, height, rgba }: StudioBg3dCapturedRaster) => ({
+        width, height, layers: [{ role: "main-line", width, height, data: rgba }],
+      }),
+      encodeStudioBg3dLtLayers,
+      deriveStudioBg3dVanishingPoints: () => [],
+      createStudioBg3dLinkedCharacterCapture: () => undefined,
+      setSceneBaseDocument: vi.fn(),
+      invalidateModalAssetSession: vi.fn(),
+      setError: vi.fn(),
+      setIsCapturing: vi.fn(),
+      setCaptureBackgroundSnapshot: vi.fn(),
+      setLineArtPreview: vi.fn(),
+      onClose: vi.fn(),
+      onInsert,
+    } satisfies StudioBg3dEditorModalHost;
+    attachStudioBg3dEditorInsertHost(host);
+    render(<StudioBg3dEditorModal h={host} />, { wrapper: RouterWrapper });
+    await openLiveInk();
+    const keepPreview = await screen.findByTestId("studio-bg3d-save-reshoot");
+    expect(adapter.capture).toHaveBeenCalledTimes(1);
+
+    // 미리보기는 35도다. 원고 적용 시점의 48도로 새 레이어 묶음을 만들어야 한다.
+    fovDegrees = 48;
+    fireEvent.click(screen.getByTestId("studio-bg3d-bake-to-cut"));
+    await waitFor(() => expect(host.setError).toHaveBeenCalledWith(expect.stringContaining("삽입할 수 없어요")));
+    expect(onInsert).toHaveBeenCalledTimes(1);
+    expect(onInsert.mock.calls[0]?.[0]).toMatchObject({
+      kind: "separated",
+      width: 960, height: 540,
+      bg3dScene: { camera: { fovDegrees: 48 }, nodes: [{ kind: "primitive" }] },
+      layers: [{ role: "main-line", pngDataUrl: expect.stringMatching(/^data:image\/png;base64,/) }],
+      compositePngDataUrl: expect.stringMatching(/^data:image\/png;base64,/),
+      perspectiveGuides: [],
+      materialization: { kind: "editable-lt-bundle" },
+    });
+    expect(adapter.capture).toHaveBeenCalledTimes(2);
+    expect(host.onClose).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("studio-bg3d-bake-success-badge")).toBeNull();
+    expect(getBakedManuscriptCutLayerForCut(host.sharedStageSessionScopeKey, 0)).toBeNull();
+
+    fireEvent.click(keepPreview);
+    expect(getBakedManuscriptCutLayerForCut(host.sharedStageSessionScopeKey, 0)?.camera?.fovDegrees).toBe(35);
+    expect(onInsert).toHaveBeenCalledTimes(1);
+    fovDegrees = 56;
+    fireEvent.click(screen.getByRole("button", { name: "소재 쉘프" }));
+    fireEvent.click(screen.getByTestId("studio-bg3d-bake-to-panel-cta"));
+    await waitFor(() => expect(host.onClose).toHaveBeenCalledOnce());
+    expect(onInsert).toHaveBeenCalledTimes(2);
+    expect(adapter.capture).toHaveBeenCalledTimes(3);
+    expect(onInsert.mock.calls[1]?.[0].bg3dScene.camera.fovDegrees).toBe(56);
   });
 });

@@ -392,11 +392,13 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
   xp("xp_chair_sit", "의자 앉기", "바른 자세 착석", gaze("camera", -1, -2, 0.28), {
     ...spineChain([-6, 2, 1.5], [5.5, -1, -1], [1.5, -1, -0.5], [1, -1, 0.5], [-1, 3, 1.5]),
     leftShoulder: r(0, -1.5, -3), rightShoulder: r(0, 1.5, 3.5),
-    leftUpperLeg: aim(0.17, -0.19, 0.96), rightUpperLeg: aim(0.12, -0.22, 0.97),
-    leftLowerLeg: aim(0.07, -0.9, -0.4), rightLowerLeg: aim(0.04, -0.93, -0.33),
+    // 골반을 기울인 뒤에는 두 다리의 기준 방향이 같은 쪽으로 쏠려 좌우를 직접 지정한다.
+    leftUpperLeg: { direction: [0.08, -0.155, 0.98] }, rightUpperLeg: { direction: [-0.07, -0.145, 0.98] },
+    leftLowerLeg: { direction: [0.02, -0.98, -0.2] }, rightLowerLeg: { direction: [-0.02, -0.98, -0.2] },
     leftUpperArm: aim(0.28, -0.82, 0.38), rightUpperArm: aim(0.33, -0.78, 0.42),
     leftLowerArm: aim(0.06, -0.74, 0.66), rightLowerArm: aim(0.1, -0.7, 0.7),
-    leftFoot: r(-6, -3, 0), rightFoot: r(-5, 4, 0),
+    // 정강이의 후방 경사와 양쪽 비틀림을 되돌려 밑창은 수평, 발끝은 바깥쪽 6°에 둔다.
+    leftFoot: r(-11.4, 3, -1.8), rightFoot: r(-11.4, -4.8, 1.4),
   }, ["relaxed", "relaxed"], -0.12),
   xp("xp_kneel", "무릎 꿇기", "정중한 자세", gaze("down", -12, 2, 0.42), {
     ...spineChain([4, -2, 1.2], [2, 1, -0.8], [-1, 1, -0.4], [2, -1, 0.5], [3, -2, 1.5]),

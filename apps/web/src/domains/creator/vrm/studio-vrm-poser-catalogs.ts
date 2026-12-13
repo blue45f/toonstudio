@@ -283,7 +283,7 @@ export const HAND_SHAPE_PRESETS = [
   { id: "point", label: "가리키기" },
   { id: "peace", label: "브이" },
   { id: "thumbsUp", label: "따봉" },
-  { id: "holding", label: "무기 쥐기" },
+  { id: "holding", label: "손잡이 쥐기" },
   { id: "phoneGrip", label: "스마트폰" },
   { id: "penGrip", label: "펜 쥐기" },
   { id: "fingerHeart", label: "손가락 하트" },

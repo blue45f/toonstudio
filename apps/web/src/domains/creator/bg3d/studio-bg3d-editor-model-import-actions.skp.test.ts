@@ -57,17 +57,9 @@ vi.mock("./studio-bg3d-model-placement-admission", () => ({
   assertStudioBg3dModelAttachmentAdmission: vi.fn(),
   calculateStudioBg3dPlacedModelBytes: () => 0,
 }));
-vi.mock("./studio-bg3d-model-runtime-admission", () => ({
+vi.mock("./studio-bg3d-model-runtime-admission", async importOriginal => ({
+  ...await importOriginal<typeof import("./studio-bg3d-model-runtime-admission")>(),
   admitAndCacheStudioBg3dModel: runtime.admit,
-  bindModelAttachment: (
-    maps: { attachmentByStorageModelId: Map<string, { id: string }>; storageModelIdByAttachmentId: Map<string, string> },
-    record: { id: string },
-    attachment: { id: string },
-  ) => {
-    maps.attachmentByStorageModelId.set(record.id, attachment);
-    maps.storageModelIdByAttachmentId.set(attachment.id, record.id);
-    return true;
-  },
   withStudioGeneric3dWorkflowMetadata: (attachment: unknown) => attachment,
 }));
 vi.mock("./studio-bg3d-skp-asset-metadata", () => ({
@@ -81,10 +73,18 @@ function storedRecord(id: string) {
   return {
     id,
     name: "방",
+    mime: "model/gltf-binary",
     contentHash: HASH,
     byteSize: 2_000,
     validatorMetrics: { triangles: 80, textures: 0 },
     rights: RIGHTS,
+  };
+}
+
+function attachmentFor(record: ReturnType<typeof storedRecord>) {
+  return {
+    id: "attachment-" + record.id, hash: record.contentHash, byteSize: record.byteSize,
+    mime: record.mime, source: "local", rights: record.rights,
   };
 }
 
@@ -157,7 +157,7 @@ beforeEach(() => {
   studioBg3dSkpImportSession.setActivity(null);
   runtime.list.mockResolvedValue([]);
   runtime.persist.mockResolvedValue("saved");
-  runtime.createAttachment.mockImplementation(async (record: { id: string }) => ({ id: `attachment-${record.id}`, hash: "h" }));
+  runtime.createAttachment.mockImplementation(async (record: ReturnType<typeof storedRecord>) => attachmentFor(record));
   runtime.admit.mockImplementation(async () => {
     const root = new Group();
     root.add(new Mesh(new BoxGeometry(20, 12, 8), new MeshBasicMaterial()));
@@ -327,7 +327,9 @@ describe("importModelFiles with a SketchUp file", () => {
 
   it("기존 연결 정책을 유지하며 새 천장등의 상단만 설치 높이에 맞춘다", async () => {
     const h = harness();
-    h.context.attachmentByStorageModelIdRef.current.set("model-1", { id: "attachment-model-1", hash: "h" });
+    const prior = attachmentFor(storedRecord("model-1"));
+    h.context.attachmentByStorageModelIdRef.current.set("model-1", prior);
+    h.context.storageModelIdByAttachmentIdRef.current.set(prior.id, "model-1");
     runtime.plan.mockReturnValue(planOf({ format: "glb", primaryPath: "light.glb" }));
     expect(await h.actions().importModelFiles([file("light.glb")], RIGHTS, undefined, { ceilingHeightMetres: 2.4 })).toBe(true);
     const mounted = h.context.replaceCanonicalDocumentState.mock.calls[0]?.[0]?.customModels[0];

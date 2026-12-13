@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { MToonMaterialLike, SceneTraverseObjectLike } from "../../studio-3d-pro/kwebtoon-npr-ink-contract";
@@ -429,7 +429,11 @@ describe("Wave 13D: UI 렌더링 · 점진적 공개 · 접근성 · StudioScene
     render(<Studio3dBgCharacterCompositorPanel />);
     expect(screen.getByLabelText("3D 배경 고르기")).toBeDefined();
     expect(screen.getByRole("button", { name: /인물 추가/ })).toBeDefined();
-    expect(screen.getByRole("button", { name: /AI 추천 구도·조명 자동 맞추기/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: "예시 구도·조명 맞추기" })).toBeDefined();
+    expect(screen.getByText(/현재 3D 장면과 원고에는 반영되지 않아요/u)).toBeDefined();
+    expect(screen.getByText(`① 예시 배경 (${STAGE_BACKGROUND_SLOTS.length})`)).toBeDefined();
+    expect(screen.queryByRole("button", { name: /컷 굽기|레이어 구성 전달|원고에 넣기/u })).toBeNull();
+    expect(screen.queryByRole("button", { name: /VRM 아바타/u })).toBeNull();
     expect(screen.getByTestId("stage-3d-compositor-preview")).toBeDefined();
 
     const advanced = screen.getByTestId("stage-3d-compositor-advanced");
@@ -437,7 +441,7 @@ describe("Wave 13D: UI 렌더링 · 점진적 공개 · 접근성 · StudioScene
     expect(advanced.open).toBe(false);
   });
 
-  it("배경 변경 · 인물 추가(3인) · AI 자동 맞추기 · 5레이어 분리 컷 굽기 상호작용이 즉시 반영된다", () => {
+  it("예시 배경과 인물 구도를 맞추고 연결된 호스트에만 레이어 계획을 전달한다", async () => {
     const onBake = vi.fn<(plan: CompositeCutLayerPlan) => void>();
     render(<Studio3dBgCharacterCompositorPanel onBakeCompositeCut={onBake} />);
 
@@ -447,14 +451,53 @@ describe("Wave 13D: UI 렌더링 · 점진적 공개 · 접근성 · StudioScene
     fireEvent.click(screen.getByRole("button", { name: /인물 추가/ }));
     expect(screen.getByText(/② 캐릭터 배치 \(3\/3인\)/)).toBeDefined();
 
-    fireEvent.click(screen.getByRole("button", { name: /AI 추천 구도·조명 자동 맞추기/ }));
-    expect(screen.getByRole("status").textContent).toContain("자동 동기화했어요");
-
-    fireEvent.click(screen.getByRole("button", { name: /5레이어 분리 컷 굽기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "예시 구도·조명 맞추기" }));
+    expect(screen.getByRole("status").textContent).toContain("구도와 조명을 조정했어요");
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "레이어 구성 전달" })); });
+    expect(screen.getByRole("status").textContent).toContain("예시 레이어 구성을 전달했어요");
     expect(onBake).toHaveBeenCalledOnce();
     const bakedPlan = onBake.mock.calls[0]?.[0];
     expect(bakedPlan?.layers).toHaveLength(5);
     expect(bakedPlan?.pngManifest.groundingVerified).toBe(true);
+  });
+
+  it("선택한 예시 인물의 좌우·앞뒤 위치를 이동하고 다른 인물도 선택할 수 있다", () => {
+    render(<Studio3dBgCharacterCompositorPanel />);
+    const preview = screen.getByTestId("stage-3d-compositor-preview");
+    const actor = preview.querySelector('[data-character-id="stage-char-1"] path');
+    const initial = actor?.getAttribute("transform");
+    expect(initial).toBeTruthy();
+    const sideways = screen.getByRole("slider", { name: /좌우 위치/u });
+    fireEvent.change(sideways, { target: { value: "-1.15" } });
+    const moved = actor?.getAttribute("transform");
+    expect(moved).not.toBe(initial);
+    fireEvent.change(screen.getByRole("slider", { name: /앞뒤 위치/u }), { target: { value: "1.1" } });
+    expect(actor?.getAttribute("transform")).not.toBe(moved);
+    const other = screen.getByRole("button", { name: /^슬롯 2 ·/u });
+    fireEvent.click(other);
+    expect(other.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByRole("slider", { name: /좌우 위치/u })).toHaveLength(1);
+  });
+
+  it("전달 대기 중 중복 요청을 막고 거절·오류 뒤 다시 시도할 수 있다", async () => {
+    let finish: (accepted: boolean) => void = () => { throw new Error("전달 대기 필요"); };
+    const send = vi.fn().mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve; }))
+      .mockRejectedValueOnce(new Error("전달 실패")).mockResolvedValueOnce(true);
+    render(<Studio3dBgCharacterCompositorPanel onBakeCompositeCut={send} />);
+    const button = screen.getByRole("button", { name: "레이어 구성 전달" });
+    fireEvent.click(button);
+    expect(button).toHaveProperty("disabled", true);
+    fireEvent.click(button);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/레이어 구성을 전달했어요/u)).toBeNull();
+    await act(async () => { finish(false); });
+    expect(screen.getByRole("alert").textContent).toContain("다시 시도");
+    await act(async () => { fireEvent.click(button); });
+    expect(screen.getByRole("alert").textContent).toContain("다시 시도");
+    await act(async () => { fireEvent.click(button); });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("예시 레이어 구성을 전달했어요.");
+    expect(send).toHaveBeenCalledTimes(3);
   });
 
   it("상세 설정(<details>)을 열어 잉크 굵기 · 레이어 토글 · 군중 밀도를 조작하면 SVG 프리뷰가 실시간 갱신된다", () => {
@@ -536,6 +579,17 @@ describe("Wave 13D: UI 렌더링 · 점진적 공개 · 접근성 · StudioScene
       await waitFor(() => {
         expect(screen.getByTestId("studio-3d-bg-char-compositor-panel")).toBeDefined();
       });
+      expect(screen.queryByRole("button", { name: /컷 굽기|레이어 구성 전달/u })).toBeNull();
+      const before = session.read();
+      const selector = screen.getByLabelText("3D 배경 고르기");
+      fireEvent.change(selector, { target: { value: "seoul-rooftop-cafe-terrace" } });
+      entry.open = false;
+      fireEvent(entry, new Event("toggle"));
+      entry.open = true;
+      fireEvent(entry, new Event("toggle"));
+      expect(screen.getByLabelText("3D 배경 고르기")).toHaveProperty("value", "seoul-rooftop-cafe-terrace");
+      expect(session.read()).toBe(before);
+      expect(rows.size).toBe(0);
     } finally {
       session.dispose();
     }

@@ -17,7 +17,6 @@ import {
   targetIsCovered,
   targetsByShard,
 } from "./ci-core-regression-shards.mjs";
-
 import { resolveRequiredTargets } from "./run-core-vitest.mjs";
 import { SERIAL_TEST_FILES } from "../vitest.serial-test-files.mjs";
 import { sparsePatterns } from "./ci-checkout-test-helpers.mjs";
@@ -759,10 +758,11 @@ test("6패스 원본 계약·GPU 계산·문서 복구·실제 DB 경계를 각�
   }
 });
 
-test("갈필·기본 배치·진단 원문·SVG 보존 회귀를 소유 Core shard에서 정확히 한 번 실행한다", () => {
+test("갈필·기본 배치·진단 원문·SVG 보존·3D 장면과 인물 원본 회귀를 소유 Core shard에서 정확히 한 번 실행한다", () => {
   const execution = executionTargetsByShard();
   const files = Object.fromEntries(SHARD_NAMES.map((name) => [name, resolveRequiredTargets(expandGlobTargets(execution[name]))]));
   for (const [name, targets] of Object.entries({
+    "studio-3d": ["actor-spawner", "mcp-asset-packs", "webtoon-scenes"].map((name) => `apps/web/src/domains/creator/bg3d/studio-stage-${name}.test.ts`),
     "studio-editing": [
       "apps/web/src/domains/creator/brush/wet-paper/StudioDrawNode.dry-brush-live.test.tsx",
       "apps/web/src/domains/creator/brush/wet-paper/studio-dry-brush-live-lifecycle.test.ts",

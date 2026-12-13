@@ -1,3 +1,5 @@
+import { paintedVrmPropRevisionId } from "./studio-vrm-prop-assets";
+
 /**
  * New-selection policy only. Existing documents retain their exact prop ID, color and transform.
  * Decisions are based on the rendered silhouette, not file size, triangle count or a 'Blender' name.
@@ -43,6 +45,11 @@ export const STUDIO_VRM_PROP_VISUAL_QUARANTINE: Readonly<Record<string, string>>
 
 export function isStudioVrmPropSelectable(id: string): boolean {
   return !Object.prototype.hasOwnProperty.call(STUDIO_VRM_PROP_VISUAL_QUARANTINE, id);
+}
+
+/** 레시피에 남긴 원본 ID는 새 선택이 실제로 입힐 개정판을 기준으로 판단한다. */
+export function isCurrentStudioVrmPropSelectable(id: string): boolean {
+  return isStudioVrmPropSelectable(paintedVrmPropRevisionId(id));
 }
 
 export function studioVrmPropQualityNotice(id: string): string | null {

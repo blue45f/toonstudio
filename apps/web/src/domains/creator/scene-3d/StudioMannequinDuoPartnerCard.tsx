@@ -2,12 +2,12 @@
  * 3D 데생 인형 2인 구도 — 상대 인형 카드와 뷰포트 조작 대상 전환(B-02).
  *
  * 카드(포즈 탭)는 배치 요약·조작 대상 전환·상대 되돌리기·두 인형 프레이밍·상대 제거를,
- * 전환 칩(뷰포트 왼쪽 위)은 어느 탭에서든 주인공 ↔ 상대 전환을 맡는다. 상대가 없으면 둘 다
+ * 뷰포트 상단의 전환 칩은 어느 탭에서든 주인공 ↔ 상대 전환을 맡는다. 상대가 없으면 둘 다
  * 그리지 않는다. 상태는 use-studio-mannequin-duo-partner 훅이 소유한다.
  */
 
-import { Focus, Redo2, Undo2, UserMinus, UserRound, Users } from "lucide-react";
-import { useId, type ReactElement } from "react";
+import { Eye, Focus, Redo2, Undo2, UserMinus, UserRound, Users } from "lucide-react";
+import { useId, useState, type ReactElement } from "react";
 
 import { studioSegmentChipClass } from "../studio-panel-ui";
 
@@ -51,7 +51,7 @@ function FigureToggle({
       role="group"
       aria-labelledby={labelId}
       aria-label={labelId ? undefined : t("studio.mannequinDuo.target", "조작할 인형")}
-      className="flex items-center gap-1"
+      className={cn("flex items-center gap-1", compact && "pointer-events-none absolute inset-x-3 top-3 z-10 justify-between lg:justify-start lg:gap-3")}
     >
       {FIGURES.map((figure) => (
         <button
@@ -60,7 +60,7 @@ function FigureToggle({
           aria-pressed={duo.activeFigure === figure}
           data-studio-mannequin-duo-figure={figure}
           onClick={() => duo.setActiveFigure(figure)}
-          className={cn(studioSegmentChipClass(duo.activeFigure === figure), compact ? "shadow-sm" : undefined)}
+          className={cn(studioSegmentChipClass(duo.activeFigure === figure), "min-h-11 min-w-11", compact && "pointer-events-auto shadow-sm ring-4 ring-panel/80")}
         >
           {figure === "lead" ? <UserRound size={12} aria-hidden /> : <Users size={12} aria-hidden />}
           {figure === "lead"
@@ -72,29 +72,34 @@ function FigureToggle({
   );
 }
 
-/** 뷰포트 왼쪽 위 전환 칩 — 관절·카메라 탭에서도 조작 대상을 바로 바꾼다. */
+/** 좁은 화면에서는 양쪽 모서리에 두어 두 인형의 얼굴과 중앙 드래그 영역을 비운다. */
 export function StudioMannequinDuoFigureSwitch({ duo }: { readonly duo: DuoView }): ReactElement | null {
   if (!duo.partner) return null;
-  return (
-    <div className="pointer-events-auto absolute left-2 top-2 z-10 rounded-full bg-panel/80 p-1 backdrop-blur-sm">
-      <FigureToggle duo={duo} compact />
-    </div>
-  );
+  return <FigureToggle duo={duo} compact />;
 }
 
+type MatchGaze = () => ReturnType<StudioMannequinDuoPartnerController["matchGaze"]>;
+
 /** 포즈 탭의 2인 구도 카드. */
-export function StudioMannequinDuoPartnerCard({ duo }: { readonly duo: DuoView }): ReactElement | null {
+export function StudioMannequinDuoPartnerCard({ duo, onMatchGaze, gazeDisabled }: {
+  readonly duo: DuoView;
+  readonly onMatchGaze?: MatchGaze;
+  readonly gazeDisabled?: boolean;
+}): ReactElement | null {
   const t = useT();
   const titleId = useId();
   const targetLabelId = useId();
+  const gazeHintId = useId();
+  const [notice, setNotice] = useState<{ action: MatchGaze; result: ReturnType<MatchGaze> } | null>(null);
+  const gazeResult = notice?.action === onMatchGaze ? notice?.result : undefined;
   const { partner, placement } = duo;
   if (!partner) return null;
-  const actionClass = buttonClass({ size: "sm", variant: "quiet", className: "gap-1 text-xs" });
+  const actionClass = buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 min-w-11 gap-1 text-xs" });
   return (
     <section
       aria-labelledby={titleId}
       data-studio-mannequin-duo-placement={placement?.compositionId ?? "restored"}
-      className="mt-3 space-y-2 rounded-xl border border-line bg-card px-3 py-2.5"
+      className="mb-3 space-y-2 rounded-xl border border-line bg-card px-3 py-2.5 [word-break:keep-all]"
     >
       <h3 id={titleId} className="text-xs font-bold text-fg">
         {t("studio.mannequinDuo.title", "2인 구도: 상대 인형")}
@@ -124,6 +129,27 @@ export function StudioMannequinDuoPartnerCard({ duo }: { readonly duo: DuoView }
           "상대를 고르면 뷰포트의 IK 핸들·관절 드래그와 1인 포즈 프리셋이 상대에게 적용돼요. 뷰포트에서 인형을 눌러도 바뀌어요.",
         )}
       </p>
+      {onMatchGaze ? (
+        <div className="space-y-1">
+          <button
+            type="button"
+            disabled={gazeDisabled}
+            aria-describedby={gazeHintId}
+            onClick={() => setNotice({ action: onMatchGaze, result: onMatchGaze() })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 min-w-11 w-full gap-1.5" })}
+          >
+            <Eye size={15} aria-hidden />
+            {t("studio.mannequinDuo.matchGaze", "서로 바라보기")}
+          </button>
+          <p id={gazeHintId} aria-live="polite" className="text-xs leading-relaxed text-fg-2">
+            {gazeResult === "blocked"
+              ? t("studio.mannequinDuo.gazeBlocked", "시선을 맞출 수 없어요. 두 인형의 간격과 몸 방향, 목·머리 잠금을 확인해 주세요.")
+              : gazeResult === "aligned"
+                ? t("studio.mannequinDuo.gazeAligned", "이미 서로 바라보고 있어요.")
+                : t("studio.mannequinDuo.gazeHint", "팔과 손은 그대로 두고 두 인형의 목과 머리만 돌려요.")}
+          </p>
+        </div>
+      ) : null}
       <div className="flex flex-wrap gap-1.5">
         <button type="button" onClick={duo.undoPartner} disabled={!duo.history.canUndo} className={actionClass}>
           <Undo2 size={12} aria-hidden />

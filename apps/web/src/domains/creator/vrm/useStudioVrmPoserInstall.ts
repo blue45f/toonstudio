@@ -82,6 +82,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
     setPoseTranslations,
     ikConstraints,
     setIkConstraints,
+    setLockedPoseBones,
     setIsViewportHandIkDragging,
     setActiveExpressionId,
     expressionWeights,
@@ -266,6 +267,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
     pendingPersistentIkCommandRef.current = null;
     setPersistentIkReconciling(false);
     setIkConstraints([]);
+    setLockedPoseBones([]);
     setJointHandleInteracting(false);
     setJointHandleSessionGeneration((generation: number) => generation + 1);
     avatarForgeFaceController.release();

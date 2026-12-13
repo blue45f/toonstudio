@@ -403,6 +403,8 @@ export interface StudioMannequinPersistentPartner {
 export interface StudioMannequinPersistentState {
   readonly params: StudioMannequinBodyParams;
   readonly pose: StudioMannequinPose;
+  /** 주인공 양손의 손가락 마디별 굽힘과 벌림 각도. */
+  readonly hands?: StudioMannequinHandState;
   /** 2인 구도의 상대 인형. 구버전(v1) 문서와 1인 작업에는 없다. */
   readonly partner?: StudioMannequinPersistentPartner;
   /** 비기본 손 접촉·콘트라포스토·사면도·화각 설정. 기본값만 있으면 생략된다. */
@@ -509,7 +511,7 @@ export function haveSameStudioMannequinBodyParams(a: StudioMannequinBodyParams, 
 }
 
 /** 손가락 벌림 각도(-90~90도)를 방어적으로 정규화한다. 유효값이 없으면 undefined. */
-function canonicalPartnerSplay(
+function canonicalHandSplay(
   input: unknown,
 ): Partial<Readonly<Record<StudioMannequinFingerName, number>>> | undefined {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return undefined;
@@ -525,11 +527,8 @@ function canonicalPartnerSplay(
   return found ? Object.freeze(resolved) : undefined;
 }
 
-/**
- * 상대 손 상태를 방어적으로 정규화한다. 손 상태 키가 아예 없으면 undefined를
- * 돌려 기존 문서(v1·handPresetId만 있는 문서)를 그대로 둔다.
- */
-function canonicalPartnerHands(input: unknown): StudioMannequinHandState | undefined {
+/** 두 인형의 손을 같은 규칙으로 정규화한다. 손 상태가 없으면 기존 문서의 필드를 유지한다. */
+export function canonicalizeStudioMannequinHands(input: unknown): StudioMannequinHandState | undefined {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return undefined;
   const source = input as {
     readonly fingerPose?: unknown;
@@ -545,8 +544,8 @@ function canonicalPartnerHands(input: unknown): StudioMannequinHandState | undef
   }
   return Object.freeze({
     fingerPose: clampStudioMannequinFingerPose(source.fingerPose),
-    leftSplayDeg: canonicalPartnerSplay(source.leftSplayDeg) ?? {},
-    rightSplayDeg: canonicalPartnerSplay(source.rightSplayDeg) ?? {},
+    leftSplayDeg: canonicalHandSplay(source.leftSplayDeg) ?? {},
+    rightSplayDeg: canonicalHandSplay(source.rightSplayDeg) ?? {},
   });
 }
 
@@ -561,7 +560,7 @@ function canonicalPartner(source: {
   const offset: readonly unknown[] = Array.isArray(source.offset) ? source.offset : [];
   const yaw = canonicalizeStudioMannequinAngle(source.yawRad);
   const handPreset = findStudioMannequinPosePreset(source.handPresetId);
-  const hands = canonicalPartnerHands(source.hands);
+  const hands = canonicalizeStudioMannequinHands(source.hands);
   return {
     params: clampStudioMannequinBodyParams(source.params),
     pose: normalizeStudioMannequinPose(source.pose),
@@ -586,35 +585,19 @@ export function canonicalizeStudioMannequinPartner(
 }
 
 function serializeStudioMannequinBaseState(input: StudioMannequinPersistentState): string {
+  const hands = canonicalizeStudioMannequinHands(input.hands);
   const partner = input.partner ? normalizeStudioMannequinPartner(input.partner) : null;
   const rig = input.rig ? canonicalizeStudioMannequinRigState(input.rig) : undefined;
-  const params = clampStudioMannequinBodyParams(input.params);
-  const pose = normalizeStudioMannequinPose(input.pose);
-
-  if (rig) {
-    return JSON.stringify({
-      kind: STUDIO_MANNEQUIN_STATE_DOC_KIND,
-      version: STUDIO_MANNEQUIN_STATE_DOC_RIG_VERSION,
-      params,
-      pose,
-      ...(partner ? { partner } : {}),
-      rig,
-    });
-  }
-  if (!partner) {
-    return JSON.stringify({
-      kind: STUDIO_MANNEQUIN_STATE_DOC_KIND,
-      version: STUDIO_MANNEQUIN_STATE_DOC_VERSION,
-      params,
-      pose,
-    });
-  }
   return JSON.stringify({
     kind: STUDIO_MANNEQUIN_STATE_DOC_KIND,
-    version: STUDIO_MANNEQUIN_STATE_DOC_DUO_VERSION,
-    params,
-    pose,
-    partner,
+    version: rig
+      ? STUDIO_MANNEQUIN_STATE_DOC_RIG_VERSION
+      : partner ? STUDIO_MANNEQUIN_STATE_DOC_DUO_VERSION : STUDIO_MANNEQUIN_STATE_DOC_VERSION,
+    params: clampStudioMannequinBodyParams(input.params),
+    pose: normalizeStudioMannequinPose(input.pose),
+    ...(hands ? { hands } : {}),
+    ...(partner ? { partner } : {}),
+    ...(rig ? { rig } : {}),
   });
 }
 
@@ -634,36 +617,25 @@ function parseStudioMannequinBaseState(raw: unknown): StudioMannequinPersistentS
     version?: unknown;
     params?: unknown;
     pose?: unknown;
+    hands?: unknown;
     partner?: unknown;
     rig?: unknown;
   };
   if (doc.kind !== STUDIO_MANNEQUIN_STATE_DOC_KIND) return null;
-  if (doc.version === STUDIO_MANNEQUIN_STATE_DOC_VERSION) {
-    return {
-      params: clampStudioMannequinBodyParams(doc.params),
-      pose: normalizeStudioMannequinPose(doc.pose),
-    };
-  }
-  if (doc.version === STUDIO_MANNEQUIN_STATE_DOC_DUO_VERSION) {
-    const partner = normalizeStudioMannequinPartner(doc.partner);
-    return {
-      params: clampStudioMannequinBodyParams(doc.params),
-      pose: normalizeStudioMannequinPose(doc.pose),
-      ...(partner ? { partner } : {}),
-    };
-  }
-  if (doc.version === STUDIO_MANNEQUIN_STATE_DOC_RIG_VERSION) {
-    const rig = canonicalizeStudioMannequinRigState(doc.rig);
-    if (!rig) return null;
-    const partner = normalizeStudioMannequinPartner(doc.partner);
-    return {
-      params: clampStudioMannequinBodyParams(doc.params),
-      pose: normalizeStudioMannequinPose(doc.pose),
-      ...(partner ? { partner } : {}),
-      rig,
-    };
-  }
-  return null;
+  const single = doc.version === STUDIO_MANNEQUIN_STATE_DOC_VERSION;
+  const withRig = doc.version === STUDIO_MANNEQUIN_STATE_DOC_RIG_VERSION;
+  if (!single && !withRig && doc.version !== STUDIO_MANNEQUIN_STATE_DOC_DUO_VERSION) return null;
+  const rig = withRig ? canonicalizeStudioMannequinRigState(doc.rig) : undefined;
+  if (withRig && !rig) return null;
+  const hands = canonicalizeStudioMannequinHands(doc.hands);
+  const partner = single ? null : normalizeStudioMannequinPartner(doc.partner);
+  return {
+    params: clampStudioMannequinBodyParams(doc.params),
+    pose: normalizeStudioMannequinPose(doc.pose),
+    ...(hands ? { hands } : {}),
+    ...(partner ? { partner } : {}),
+    ...(rig ? { rig } : {}),
+  };
 }
 
 // ── 공유 내보내기/가져오기 + 클립보드 해시 ────────────────────────────────
@@ -679,7 +651,9 @@ export function importStudioMannequinStateFromJSON(raw: unknown): StudioMannequi
 export function encodeStudioMannequinShareHash(input: StudioMannequinPersistentState): string {
   const json = serializeStudioMannequinState(input);
   try {
-    return `#mannequin=${encodeURIComponent(btoa(json))}`;
+    // btoa 범위를 벗어난 모델명만 JSON 이스케이프로 표현해 기존 링크의 바이트를 유지한다.
+    const encoded = json.replace(/[\u0100-\uffff]/g, unit => "\\u" + unit.charCodeAt(0).toString(16).padStart(4, "0"));
+    return `#mannequin=${encodeURIComponent(btoa(encoded))}`;
   } catch {
     return "";
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Group } from "three";
 
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES } from "./studio-bg3d-glb-validation";
 import { studioBg3dModalOperationCoordinator } from "./studio-bg3d-modal-operation-coordinator";
 import { tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade } from "./studio-bg3d-session-model-fallback";
@@ -53,7 +54,8 @@ function buildMinimalGlbFile(name = "artist_desk.glb"): File {
 }
 
 describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
-  it("OPFS/SQLite 잠금 충돌 시 검증된 GLB를 메모리 전용 레코드로 장면에 배치한다", async () => {
+  it.each([false, true])("OPFS/SQLite 잠금 충돌 시 검증된 GLB를 메모리에 배치한다 (첫 구도 포함 %s)", async (withCamera) => {
+    mocks.prepare.mockClear();
     const hash = `sha256:${"a".repeat(64)}` as const;
     mocks.prepare.mockResolvedValueOnce({
       id: "session-desk-1",
@@ -103,7 +105,9 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
       dispose: vi.fn(),
     });
 
-    const sceneDocument = createStudioBg3dBabylonDiagnosticDocument();
+    const sceneDocument = withCamera ? DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT : createStudioBg3dBabylonDiagnosticDocument();
+    const initialCamera = { position: [0, 2, 6], target: [0, 1, 0], fovDegrees: 31 } as const;
+    const applyView = vi.fn(() => true);
     const session = studioBg3dModalOperationCoordinator.beginSession();
     const commitImmediateHistoryTransition = vi.fn();
     const replaceCanonicalDocumentState = vi.fn();
@@ -118,9 +122,14 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
       session,
       importSignal: new AbortController().signal,
       plannedSourceFormats: ["glb"],
+      ...(withCamera ? { initialCamera, plannedPlacements: [{ label: "작업실 책상" }] } : {}),
       isImportCurrent: () => true,
       uploadOwnedCacheEntries: new Map(),
       ctx: {
+        stageCamera: {
+          isFresh: () => true, pendingInitialCameraRef: { current: null },
+          viewportApiRef: { current: { applyView, readFramingState: () => ({ view: sceneDocument.camera, viewportAspect: 16 / 9 }) } },
+        },
         attachmentByStorageModelIdRef: { current: new Map() },
         storageModelIdByAttachmentIdRef: { current: new Map() },
         modelLoadPendingRef: { current: new Map() },
@@ -139,6 +148,7 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
         commitImmediateHistoryTransition,
         replaceCanonicalDocumentState,
         setGenericModelSourceFormats: vi.fn(),
+        setGenericModelClassifications: vi.fn(),
         setSelectedIds,
         setRefTick: vi.fn(),
         setSurfaceSnapStatus,
@@ -150,6 +160,14 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
     expect(commitImmediateHistoryTransition).toHaveBeenCalledTimes(1);
     expect(replaceCanonicalDocumentState).toHaveBeenCalledTimes(1);
     expect(setSelectedIds).toHaveBeenCalledTimes(1);
+    if (withCamera) {
+      expect(applyView).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(initialCamera));
+      expect(replaceCanonicalDocumentState.mock.calls[0]?.[0]).toMatchObject({
+        customModels: [{ name: "작업실 책상 1" }], document: { camera: initialCamera },
+      });
+    } else {
+      expect(applyView).not.toHaveBeenCalled();
+    }
     expect(setSurfaceSnapStatus).toHaveBeenCalledWith(
       expect.objectContaining({ tone: "info" }),
     );
@@ -187,6 +205,7 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
         commitImmediateHistoryTransition: vi.fn(),
         replaceCanonicalDocumentState: vi.fn(),
         setGenericModelSourceFormats: vi.fn(),
+        setGenericModelClassifications: vi.fn(),
         setSelectedIds: vi.fn(),
         setRefTick: vi.fn(),
       },

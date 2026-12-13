@@ -51,3 +51,16 @@ export function resolveStudioVrmDisplayDpr(input: StudioVrmDisplayBudget): numbe
   const budgetDpr = Math.sqrt(pixelBudget) / Math.sqrt(width) / Math.sqrt(height);
   return Math.min(deviceDpr, dprCap, budgetDpr);
 }
+
+/** 정지한 편집 화면만 더 촘촘하게 그린다. 예산으로 기존 표시 배율을 높일 수 없으면 그대로 둔다. */
+export function resolveStudioVrmStillPreviewDpr(
+  input: StudioVrmDisplayBudget,
+  lowEndHardware: boolean,
+): number | undefined {
+  const { width, height, devicePixelRatio, coarse } = input;
+  if (lowEndHardware || input.lowEndMobile || !Number.isFinite(devicePixelRatio) || devicePixelRatio < 1
+    || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return undefined;
+  const pixelBudget = coarse ? 500_000 : 1_600_000;
+  const detailDpr = Math.min(2, Math.sqrt(pixelBudget) / Math.sqrt(width) / Math.sqrt(height));
+  return detailDpr > Math.min(1.5, devicePixelRatio) ? detailDpr : undefined;
+}

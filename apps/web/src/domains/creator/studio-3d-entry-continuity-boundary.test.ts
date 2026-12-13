@@ -18,6 +18,24 @@ const routedBg3dEntry = readFileSync(
 );
 
 describe("Studio 3D entry continuity boundary", () => {
+  it("두 편집기에서 같은 원본을 사용하고 작업실을 떠나면 닫는다", () => {
+    const end = host.indexOf("} = useStudioCharacterEditingSession();");
+    expect(end).toBeGreaterThan(0);
+    expect(end).toBeLessThan(host.indexOf("const previousRoutedSurfaceRef"));
+    const binding = host.slice(host.lastIndexOf("  const {", end), end);
+    for (const field of ["poserVrmOpen", "characterShaperOpen", "poserInitialDataUrl", "poserInitialElementId", "poserSeedPropId", "openCharacterShaperFromMenu"]) {
+      expect(binding).toContain(field);
+    }
+    const start = host.indexOf("if (!hybridDccRouteRequested) return;");
+    const finish = host.indexOf("}, [hybridDccRouteRequested,", start);
+    expect(start).toBeGreaterThan(0);
+    expect(finish).toBeGreaterThan(start);
+    const handoff = host.slice(start, finish);
+    for (const close of ["setBg3dOpen", "setPoserVrmOpen", "setCharacterShaperOpen"]) {
+      expect(handoff).toContain(close + "(false)");
+    }
+  });
+
   it("keeps seeded asset insertion on the routed open-edge path", () => {
     const start = host.indexOf("function openStudioObjectInsert(");
     const end = host.indexOf("function clearStudioObjectInsertSeeds()", start);

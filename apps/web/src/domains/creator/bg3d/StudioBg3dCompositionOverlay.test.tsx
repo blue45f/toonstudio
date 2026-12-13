@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { STUDIO_BG3D_COMPOSITION_GUIDE_MODES } from "./studio-bg3d-composition-guide";
+import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import { StudioBg3dCompositionOverlay } from "./StudioBg3dCompositionOverlay";
 
 describe("StudioBg3dCompositionOverlay", () => {
@@ -38,6 +39,38 @@ describe("StudioBg3dCompositionOverlay", () => {
     expect(attribute("y") * 2 + attribute("height")).toBeCloseTo(1_000);
     expect(width).toBeLessThanOrEqual(viewportSize.width);
     expect(height).toBeLessThanOrEqual(viewportSize.height);
+  });
+
+  it.each([
+    { width: 375, height: 812, ratio: 16 / 9 },
+    { width: 1440, height: 900, ratio: 9 / 16 },
+    { width: 812, height: 375, ratio: 4 / 5 },
+    { width: 375, height: 812, ratio: null },
+  ])("실제 출력 사각형에 모든 안내선을 맞추고 세로 안내선을 다시 자르지 않는다 (%o)", ({ width, height, ratio }) => {
+    const frame = resolveStudioBg3dCaptureFrame({ viewportWidth: width, viewportHeight: height, aspectRatio: ratio });
+    if (!frame) throw new Error("촬영 영역을 계산하지 못했어요.");
+    for (const { id } of STUDIO_BG3D_COMPOSITION_GUIDE_MODES) {
+      if (id === "none") continue;
+      const html = renderToStaticMarkup(
+        <StudioBg3dCompositionOverlay mode={id} viewportSize={{ width, height }} captureFrame={frame} />,
+      );
+      const style = html.match(/style="([^"]+)"/u)?.[1] ?? "";
+      const value = (key: string) => Number.parseFloat(style.match(new RegExp(`(?:^|;)${key}:([^;]+)`, "u"))?.[1] ?? "");
+      expect(value("left")).toBeCloseTo(frame.x);
+      expect(value("top")).toBeCloseTo(frame.y);
+      expect(value("width")).toBeCloseTo(frame.width);
+      expect(value("height")).toBeCloseTo(frame.height);
+      if (id === "verticalWebtoon") {
+        expect(html).toContain('x="0" y="0" width="1000" height="1000"');
+      }
+    }
+  });
+
+  it("촬영 영역 계산에 실패하면 다른 비율의 안내선을 보여 주지 않는다", () => {
+    const html = renderToStaticMarkup(
+      <StudioBg3dCompositionOverlay mode="ruleOfThirds" viewportSize={{ width: 375, height: 812 }} captureFrame={null} />,
+    );
+    expect(html).toBe("");
   });
 
   it("waits for measured viewport dimensions before showing an aspect guide", () => {

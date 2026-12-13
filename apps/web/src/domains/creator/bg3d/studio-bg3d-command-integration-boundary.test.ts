@@ -45,7 +45,10 @@ describe("Studio BG3D command integration boundary", () => {
     expect(sceneOps).toContain("commitStudioBg3dHistoryTransition(commandHistoryRefs");
     expect(sceneOps).toContain("stepUnifiedStudio3dHistory(commandHistoryRefs, grade, direction)");
     expect(sceneOps).toContain("resetStudioBg3dCommandHistory(");
-    expect(restore).toContain("commitStudioBg3dDebouncedHistory(commandHistoryRefs");
+    const checkpoint = readCreatorSource("bg3d/studio-bg3d-scene-history-checkpoint.ts");
+    expect(restore).toContain("return scheduleStudioBg3dSceneHistoryCheckpoint({");
+    expect(restore).toContain("refs: commandHistoryRefs, scene: { primitives, customModels, document: sceneBaseDocument }");
+    expect(checkpoint).toContain("input.onCommit(commitStudioBg3dDebouncedHistory(input.refs,");
     expect(restore).toContain("clearStudioBg3dCommandHistory(commandHistoryRefs)");
     expect(restore).toContain("resetStudioBg3dCommandHistory(");
     expect(state).toContain("historyCommandTimelineRef");

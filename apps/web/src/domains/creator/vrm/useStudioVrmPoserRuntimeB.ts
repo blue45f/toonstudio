@@ -1,8 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect } from "react";
 import * as THREE from "three";
 import {
   resolveStudioVrmPaintRuntimeError,
@@ -31,6 +27,7 @@ import {
   extractStudioVrmFingerRotations,
 } from "./studio-vrm-poser-helpers";
 import {
+  applyExpressionWeightsToVrm,
   serializeFullVrmState,
   stripFingerBones,
   applyPoserVisualState,
@@ -45,12 +42,8 @@ import {
   stepStudioVrmFullStateHistory,
 } from "./studio-vrm-state-history";
 import { STUDIO_VRM_USER_IK_CHAINS } from "./studio-vrm-user-ik";
-import {
-  serializeWardrobe,
-} from "./studio-vrm-wardrobe";
-import type {
-  StudioVrmIkEffectorBone,
-} from "./StudioVrmJointHandles";
+import { serializeWardrobe } from "./studio-vrm-wardrobe";
+import type { StudioVrmIkEffectorBone } from "./StudioVrmJointHandles";
 import {
   isStudioVrmTexturePaintBrushProductBlocked,
   STUDIO_VRM_SURFACE_BRUSH_UNAVAILABLE_REASON,
@@ -89,7 +82,9 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserHost): void {
     isViewportHandIkDragging,
     setIsViewportHandIkDragging,
     activeExpressionId,
+    setActiveExpressionId,
     expressionWeights,
+    setExpressionWeights,
     activePanelTab,
     activeCharacterSection,
     texturePaintSettings,
@@ -380,6 +375,11 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserHost): void {
         bodyScale: pending.before.bodyScale ?? bodyScale,
       });
       applyRotationToVrm(vrm, pending.before.bodyRotation);
+      if (pending.before.expressionWeights !== pending.candidateAfter.expressionWeights) {
+        setActiveExpressionId(pending.before.expressionId ?? "neutral");
+        setExpressionWeights(pending.before.expressionWeights ?? {});
+        applyExpressionWeightsToVrm(vrm, pending.before.expressionWeights ?? {});
+      }
       setJointHandleStatus(`${message} 변경 전 상태로 되돌렸어요.`);
     };
     if (

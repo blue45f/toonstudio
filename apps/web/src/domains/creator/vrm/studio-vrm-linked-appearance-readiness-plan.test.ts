@@ -127,6 +127,26 @@ describe("linked VRM appearance readiness plan adapter", () => {
     expect(Object.isFrozen(result.state.expectedWardrobe[0])).toBe(true);
   });
 
+  it("머리·손·몸 소품별로 정확한 장착 확인을 요구하고 소품 본이 바뀐 계획을 거부한다", () => {
+    const props = serializeVrmProps([
+      createPropInstance("ribbon", "a-hair")!, createPropInstance("mug", "c-hand")!,
+      createPropInstance("backpack", "b-bag")!,
+    ]);
+    const plan = createStudioVrmLinkedAppearanceProjectionPlan(sceneWithAppearance({
+      props: props as unknown as StudioVrmCanonicalData,
+    }));
+    const result = createStudioVrmLinkedAppearanceReadinessPlan(plan, IDENTITY);
+    if (!result.ok || plan.handProps.status !== "supported") throw new Error("착용물 준비 계획이 필요합니다.");
+    expect(result.state.expectedProps).toEqual([
+      { uid: "a-hair", propId: "ribbon" }, { uid: "b-bag", propId: "backpack" }, { uid: "c-hand", propId: "mug" },
+    ]);
+    expectInvalidPlan({
+      ...plan, handProps: {
+        ...plan.handProps, props: plan.handProps.props.map(prop => prop.uid === "a-hair" ? { ...prop, bone: "rightHand" } : prop),
+      },
+    });
+  });
+
   it("keeps an empty appearance loading until runtime commit receipts arrive", () => {
     const plan = createStudioVrmLinkedAppearanceProjectionPlan(sceneWithAppearance());
     const result = createStudioVrmLinkedAppearanceReadinessPlan(plan, IDENTITY);

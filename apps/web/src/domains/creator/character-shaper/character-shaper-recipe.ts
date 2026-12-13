@@ -14,6 +14,7 @@ import {
   CHARACTER_SLOT_CATALOG,
   characterSlotMeta,
 } from "./character-shaper-catalog";
+import { sameHandEntries, selectedHandEntry } from "./character-hand-selection";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 
 import type {
@@ -293,6 +294,13 @@ export function deriveCharacterRecipe(
   catalog: CharacterSlotCatalog = CHARACTER_SLOT_CATALOG,
 ): CharacterRecipe {
   const index = indexOf(catalog);
+  const handSide = HAND_SIDES.includes(snapshot.handSide) ? snapshot.handSide : "both";
+  const handPoses = snapshot.handPoseTypes === undefined ? undefined : Object.fromEntries(
+    (["left", "right"] as const).flatMap((side) => {
+      const id = deriveById(entriesOf(index, "hand-pose"), snapshot.handPoseTypes?.[side] ?? null, "hand-pose");
+      return id ? [[side, id] as const] : [];
+    }),
+  );
   const slots: CharacterRecipeSlots = {
     "face-shape": deriveFaceShape(entriesOf(index, "face-shape"), snapshot.forgeFace),
     eyes: deriveMorphSlot(entriesOf(index, "eyes"), ["eyeSize", "eyeSpacing", "eyeTilt"], snapshot),
@@ -308,19 +316,15 @@ export function deriveCharacterRecipe(
     accessory: deriveAccessories(entriesOf(index, "accessory"), snapshot),
     expression: deriveExpression(entriesOf(index, "expression"), snapshot),
     pose: deriveById(entriesOf(index, "pose"), snapshot.activePoseId, "pose"),
-    "hand-pose": deriveById(entriesOf(index, "hand-pose"), snapshot.lastHandPoseType, "hand-pose"),
+    "hand-pose": handPoses ? selectedHandEntry(handPoses, handSide)
+      : deriveById(entriesOf(index, "hand-pose"), snapshot.lastHandPoseType, "hand-pose"),
   };
   return {
     version: 1,
     slots,
     colors: deriveColors(snapshot),
-    handSide: HAND_SIDES.includes(snapshot.handSide) ? snapshot.handSide : "both",
-    ...(snapshot.handPoseTypes === undefined ? {} : { handPoses: Object.fromEntries(
-      (["left", "right"] as const).flatMap((side) => {
-        const id = deriveById(entriesOf(index, "hand-pose"), snapshot.handPoseTypes?.[side] ?? null, "hand-pose");
-        return id ? [[side, id]] : [];
-      }),
-    ) }),
+    handSide,
+    ...(handPoses === undefined ? {} : { handPoses }),
   };
 }
 
@@ -381,10 +385,13 @@ function sameSelection(a: string | readonly string[] | null, b: string | readonl
   return a === b;
 }
 
-/** Slots whose selection differs between two recipes, in rail order. */
-export function diffCharacterRecipes(a: CharacterRecipe, b: CharacterRecipe): readonly CharacterSlotKind[] {
-  return CHARACTER_SLOT_KINDS.filter((slot) => !sameSelection(a.slots[slot], b.slots[slot])
-    || (slot === "hand-pose" && (a.handPoses?.left !== b.handPoses?.left || a.handPoses?.right !== b.handPoses?.right)));
+/** 카드·머리색·정밀 설정이 함께 바뀌어도 헤어는 한 부위로 센다. */
+export function diffCharacterRecipes(a: CharacterRecipe, b: CharacterRecipe, hairSettingsChanged = false): readonly CharacterSlotKind[] {
+  return CHARACTER_SLOT_KINDS.filter((slot) => {
+    if (slot === "hand-pose") return !sameHandEntries(a, b);
+    if (slot === "hair" && (hairSettingsChanged || a.colors.hairBase !== b.colors.hairBase || a.colors.hairTip !== b.colors.hairTip)) return true;
+    return !sameSelection(a.slots[slot], b.slots[slot]);
+  });
 }
 
 /* -------------------------------------------------------------------------- */

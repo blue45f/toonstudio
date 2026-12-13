@@ -35,6 +35,17 @@ describe("Studio Scene3D linked layer bridge", () => {
     expect(result.authority.sourceHash).toMatch(/^sha256:[a-f0-9]{64}$/u);
   });
 
+  it("자동 구도는 원고에 늘여 놓은 레이어 크기와 무관하게 선화의 픽셀 비율로 다시 연다", () => {
+    const { result, page } = roundTrip();
+    const layer = page.elements[0];
+    if (layer?.type !== "image") throw new Error("선화 레이어가 없습니다.");
+    const { artifact } = result.link.passRevision;
+    expect(layer.width / layer.height).not.toBe(artifact.width / artifact.height);
+    const { output } = result.authority.document;
+    expect(output.sourceAspectRatioMode).toBe("viewport");
+    expect(output.width).toBe(Math.round(output.height * artifact.width / artifact.height));
+  });
+
   it("projects a non-destructive edit back to the linked BG3D shot", () => {
     const { result } = roundTrip();
     const edited = {

@@ -26,7 +26,7 @@ import type { StudioVrmCutPresetSource } from "./studio-vrm-cut-preset-selection
 import {
   cloneStudioVrmIkConstraints,
 } from "./studio-vrm-ik-constraints";
-import { restoreStudioVrmBakedRotation } from "./studio-vrm-pose-bake";
+import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
 import {
   cloneStudioVrmPoseTranslations,
 } from "./studio-vrm-pose-translations";
@@ -42,7 +42,7 @@ import {
   hasVrmMToonMaterial,
   POSE_PRESETS,
   serializeFullVrmState,
-  buildFullVrmStateFromSharedDataUrl,
+  readStudioVrmSharedPoseForPlayback,
   normalizeFullVrmModelId,
   type PoseBoneMap,
   type FingerRotationMap,
@@ -58,7 +58,6 @@ import {
 } from "./studio-vrm-poser-ux";
 import {
   STUDIO_VRM_FINGER_BONES,
-  STUDIO_VRM_HUMANOID_BONES,
   type StudioVrmCameraSettings,
   type StudioVrmIkConstraint,
   type StudioVrmPoseTranslations,
@@ -468,12 +467,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
       setFullBodyIkEnabled(initialScene.rig.fullBodyIk);
       setFootPlantEnabled(initialScene.rig.footPlant);
       setRigFloorHeight(initialScene.rig.floorHeight);
-      const poseBones: PoseBoneMap = {};
-      for (const boneName of STUDIO_VRM_HUMANOID_BONES) {
-        const bone = initialScene.pose.bones[boneName];
-        if (!bone) continue;
-        poseBones[boneName] = { rotation: restoreStudioVrmBakedRotation(boneName, bone.rotation) };
-      }
+      const poseBones = restoreStudioVrmBakedPose(initialScene.pose.bones);
       const fingerOverrides: FingerRotationMap = {};
       for (const boneName of STUDIO_VRM_FINGER_BONES) {
         const rotation = initialScene.pose.fingerOverrides[boneName];
@@ -515,7 +509,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
       if (poseData.modelId) setActiveModelId(poseData.modelId);
     } else if (open && initialDataUrl) {
       try {
-        const full = buildFullVrmStateFromSharedDataUrl(initialDataUrl);
+        const full = readStudioVrmSharedPoseForPlayback(initialDataUrl);
         if (!full) throw new Error("Invalid VRM pose metadata");
         const poseData: PendingPoseData = {
           poseId: full.poseId,

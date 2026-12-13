@@ -150,8 +150,9 @@ export function createStudioVrmHairStrandNormalTexture(): THREE.DataTexture {
     }
 
     const baked = new Uint8Array(size * size * 4);
-    const slopeX = 6.2;
-    const slopeY = 1.3;
+    // 골마다 반사가 끊겨 흰 점선이 되지 않도록 가로 기울기를 완만하게 한다.
+    const slopeX = 2.05;
+    const slopeY = 0.65;
     for (let y = 0; y < size; y += 1) {
       const ym = Math.max(0, y - 1);
       const yp = Math.min(size - 1, y + 1);

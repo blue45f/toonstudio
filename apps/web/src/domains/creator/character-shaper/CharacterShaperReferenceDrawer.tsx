@@ -13,7 +13,7 @@
  */
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioVrmWebcamFreezeButton } from "../vrm/StudioVrmWebcamFreezeButton";
-import { ImagePlus, Info, LoaderCircle, PersonStanding, Pipette, TriangleAlert, Video, VideoOff, X } from "lucide-react";
+import { ImagePlus, Info, LoaderCircle, PersonStanding, TriangleAlert, Video, VideoOff, X } from "lucide-react";
 import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -26,17 +26,14 @@ import { StudioVrmPhotoPoseScanner } from "../vrm/StudioVrmPhotoPoseScanner";
 import { studioVrmAvatarReferenceCatalogueDiagnosticMessage } from "../vrm/useStudioVrmAvatarReferenceCatalogue";
 
 import { extractCharacterReferencePalette } from "./character-shaper-palette-extract";
-import {
-  REFERENCE_RECOMMEND_CONFIDENCE_LABELS,
-  REFERENCE_RECOMMEND_DIMENSION_LABELS,
-  recommendReferencePresetCombination,
-} from "./character-shaper-reference-recommend";
+import { recommendReferencePresetCombination } from "./character-shaper-reference-recommend";
+import { CharacterReferenceCombination } from "./CharacterReferenceCombination";
+import { CharacterReferenceColors } from "./CharacterReferenceColors";
 import { shouldSyncGradePoseAfterPhotoApply } from "./character-shaper-grade-photo-sync";
 import { ToggleRow } from "./CharacterDrawerToggleRow";
 
 import type { CharacterReferencePalette } from "./character-shaper-palette-extract";
-import type { ReferenceDimensionRecommendation, ReferencePresetCombination } from "./character-shaper-reference-recommend";
-import type { CharacterSlotEntry } from "./character-shaper-contract";
+import type { ReferencePresetCombination } from "./character-shaper-reference-recommend";
 import type { CharacterShaperReferenceDrawerProps } from "./character-shaper-ui-contract";
 import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
 import type { TrackingOptions } from "../vrm/studio-vrm-webcam-tracking";
@@ -186,6 +183,7 @@ export function CharacterShaperReferenceDrawer({
     const request = requestRef.current + 1;
     requestRef.current = request;
     setGradeImage(null);
+    setRecommend(IDLE_RECOMMEND);
     setPhotoHandoff(null);
     setSelectedColor(null);
     setApplied(null);
@@ -201,7 +199,6 @@ export function CharacterShaperReferenceDrawer({
     }
     setPickedImage(file);
     setPalette({ status: "reading", palette: null, fileName: file.name, message: null });
-    setRecommend(IDLE_RECOMMEND);
     void (async () => {
       try {
         const image = await decodeReferenceImageData(file);
@@ -227,6 +224,8 @@ export function CharacterShaperReferenceDrawer({
         setRecommend({ status: "ready", result: combination });
       } catch {
         if (requestRef.current !== request) return;
+        setGradeImage(null);
+        setRecommend(IDLE_RECOMMEND);
         setPalette({ status: "error", palette: null, fileName: file.name, message: frozenStatus3Text("studio.frozenStatus3.refDrawer.imageReadFailed", "이미지를 읽지 못했어요. 다른 파일로 다시 시도해 주세요.") });
       }
     })();
@@ -280,79 +279,38 @@ export function CharacterShaperReferenceDrawer({
       ? Boolean(h.avatarForgeReferenceInteractionBlocked())
       : !h.vrm;
   const activeSwatch = selectedColor ?? palette.palette?.swatches[0] ?? null;
-  /** CharacterShaperQuickPresets와 같은 잠금 조건 — 바쁠 때는 추천 적용도 막는다. */
-  const comboLocked = binding.busyReason !== null || binding.compareActive;
-
-  /**
-   * 추천 카드의 원클릭 적용. StudioCharacterShaperDialog의 commitEntry와 같은 경로
-   * (CharacterShaperQuickPresets가 쓰는 그 경로)를 그대로 쓴다.
-   */
-  const applyComboEntry = (entry: CharacterSlotEntry) => {
-    const result = binding.previewEntryId === entry.id && binding.commitPreview
-      ? binding.commitPreview(entry)
-      : binding.commit(entry);
-    setApplied(result.ok ? frozenStatus3Text("studio.frozenStatus3.refDrawer.presetApplied", { label: entry.label }, "{label} 프리셋을 적용했어요.") : (result.reason ?? frozenStatus3Text("studio.frozenStatus3.refDrawer.applyUnavailableNow", "지금은 적용할 수 없어요.")));
-  };
-
-  const applyComboAll = (dimensions: readonly ReferenceDimensionRecommendation[]) => {
-    let appliedCount = 0;
-    for (const dimension of dimensions) {
-      if (comboLocked || binding.evaluate(dimension.entry).status === "unavailable") continue;
-      const entry = dimension.entry;
-      const result = binding.previewEntryId === entry.id && binding.commitPreview
-        ? binding.commitPreview(entry)
-        : binding.commit(entry);
-      if (result.ok) appliedCount += 1;
-    }
-    setApplied(frozenStatus3Text("studio.frozenStatus3.refDrawer.comboApplied", { total: dimensions.length, applied: appliedCount }, "추천 조합 {total}개 중 {applied}개를 적용했어요."));
-  };
+  const modelChanged = binding.profile.modelId && h.activeModelId && binding.profile.modelId !== h.activeModelId;
+  const blockedReason = binding.busyReason ?? binding.modelSwitchLockReason
+    ?? (!h.vrm || h.status !== "ready" || modelChanged
+      ? bt("캐릭터를 불러온 뒤 적용할 수 있어요.", "Load the character before applying suggestions.")
+      : binding.compareActive
+        ? bt("원본 비교를 마친 뒤 적용해 주세요.", "Finish comparing looks before applying suggestions.")
+        : h.vrmCreativeReadOnly || referenceBlocked
+          ? bt("지금은 캐릭터를 편집할 수 없어요.", "Character editing is currently unavailable.")
+          : null);
+  const editingBlocked = blockedReason ?? (binding.previewEntryId
+    ? bt("미리보기를 마친 뒤 적용해 주세요.", "Finish previewing before applying changes.")
+    : null);
 
   const retryRecommendation = () => {
     if (!gradeImage) return;
+    const request = requestRef.current;
     setRecommend({ status: "analyzing", result: null });
     void Promise.resolve().then(() => {
+      if (requestRef.current !== request) return;
       const combination = recommendReferencePresetCombination(
         { width: gradeImage.width, height: gradeImage.height, data: gradeImage.rgba },
         { hairColor: palette.palette?.hair ?? null },
       );
       setRecommend({ status: "ready", result: combination });
+    }).catch(() => {
+      if (requestRef.current !== request) return;
+      const reason = bt("설정화를 분석하지 못했어요. 다른 이미지를 선택해 주세요.", "Could not analyze this character sheet. Try a different image.");
+      setRecommend({ status: "ready", result: { ok: false, reason } });
     });
   };
 
   const comboResult = recommend.status === "ready" ? recommend.result : null;
-
-  const topEquipped = Boolean((h.wardrobeState as Record<string, unknown> | undefined)?.top);
-  const applyTargets: readonly {
-    readonly id: string;
-    readonly label: string;
-    readonly blockedReason: string | null;
-    readonly apply: (color: string) => void;
-  }[] = [
-    {
-      id: "hair",
-      label: "헤어 색으로",
-      blockedReason: null,
-      apply: (color) => binding.commitColor("hairBase", color),
-    },
-    {
-      id: "iris",
-      label: "눈동자 색으로",
-      blockedReason: binding.profile.irisTintable === false ? frozenStatus3Text("studio.frozenStatus3.refDrawer.irisBlockedReason", "이 모델에서는 홍채 메시를 찾지 못했어요.") : null,
-      apply: (color) => binding.commitColor("iris", color),
-    },
-    {
-      id: "top",
-      label: "상의 색으로",
-      blockedReason: topEquipped ? null : "상의를 먼저 입혀야 색을 바꿀 수 있어요.",
-      apply: (color) => h.updateWardrobeEquip?.("top", { color }),
-    },
-  ];
-
-  const namedSwatches: readonly { readonly key: string; readonly label: string; readonly color: string | null }[] = [
-    { key: "hair", label: "머리색 추정", color: palette.palette?.hair ?? null },
-    { key: "skin", label: "피부색 추정", color: palette.palette?.skin ?? null },
-    { key: "accent", label: "포인트 색", color: palette.palette?.accent ?? null },
-  ];
 
   const referencePanel = (
     <div className="space-y-3">
@@ -431,85 +389,25 @@ export function CharacterShaperReferenceDrawer({
       </div>
 
       {palette.status === "ready" && palette.palette ? (
-        <section aria-label="뽑아낸 팔레트" className="rounded-2xl border border-line bg-card/60 p-3">
-          <h3 className="text-xs font-bold text-fg">뽑아낸 팔레트</h3>
-          <div role="group" aria-label="팔레트 색 고르기" className="mt-2 flex flex-wrap gap-1">
-            {palette.palette.swatches.map((color) => {
-              const active = activeSwatch === color;
-              return (
-                <button
-                  key={color}
-                  type="button"
-                  aria-pressed={active}
-                  aria-label={`색 ${color.toUpperCase()} 고르기`}
-                  title={color.toUpperCase()}
-                  onClick={() => setSelectedColor(color)}
-                  className={cn(
-                    "grid size-11 place-items-center rounded-lg border",
-                    STUDIO_FOCUS_RING,
-                    active ? "border-accent shadow-[0_0_0_1px_var(--color-accent)]" : "border-line hover:border-line-strong",
-                  )}
-                >
-                  <span aria-hidden className="size-7 rounded-md border border-line/60" style={{ backgroundColor: color }} />
-                </button>
-              );
-            })}
-          </div>
-          <dl className="mt-2 space-y-1">
-            {namedSwatches.map((row) => (
-              <div key={row.key} className="flex items-center justify-between gap-2 text-xs">
-                <dt className="font-semibold text-fg-2">{row.label}</dt>
-                <dd className="flex items-center gap-1.5 text-fg-3">
-                  {row.color ? (
-                    <>
-                      <span
-                        aria-hidden
-                        className="size-3.5 rounded-full border border-line-strong/70"
-                        style={{ backgroundColor: row.color }}
-                      />
-                      <span className="tabular-nums">{row.color.toUpperCase()}</span>
-                    </>
-                  ) : (
-                    frozenStatus3Text("studio.frozenStatus3.refDrawer.notFoundValue", "찾지 못했어요")
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <div className="mt-2 grid grid-cols-3 gap-1">
-            {applyTargets.map((target) => (
-              <button
-                key={target.id}
-                type="button"
-                disabled={activeSwatch === null || target.blockedReason !== null}
-                title={
-                  target.blockedReason
-                  ?? (activeSwatch ? `${activeSwatch.toUpperCase()}을(를) ${target.label.replace("으로", "")} 적용` : undefined)
-                }
-                onClick={() => {
-                  if (activeSwatch === null || target.blockedReason !== null) return;
-                  target.apply(activeSwatch);
-                  setApplied(frozenStatus3Text("studio.frozenStatus3.refDrawer.colorChanged", { name: target.label.replace(" 색으로", ""), color: activeSwatch.toUpperCase() }, "{name} 색을 {color}로 바꿨어요."));
-                }}
-                className={BUTTON}
-              >
-                <Pipette size={13} aria-hidden />
-                {target.label}
-              </button>
-            ))}
-          </div>
-          <p role="status" aria-label="팔레트 적용 결과" className="mt-1 min-h-4 text-xs leading-relaxed text-fg-3">
-            {applied ?? ""}
-          </p>
-        </section>
+        <CharacterReferenceColors
+          binding={binding}
+          palette={palette.palette}
+          activeSwatch={activeSwatch}
+          onSelect={setSelectedColor}
+          applied={applied}
+          onApplied={setApplied}
+          blockedReason={editingBlocked}
+          garment={h.wardrobeState?.outer ? "outer" : h.wardrobeState?.top ? "top" : null}
+        />
       ) : null}
 
       {gradeImage ? (
         <button
           type="button"
           className={cn(PRIMARY_BUTTON, "w-full")}
-          disabled={binding.busyReason !== null}
+          disabled={editingBlocked !== null || !binding.applyGradeRecommend}
           onClick={() => {
+            if (editingBlocked !== null) return;
             const result = binding.applyGradeRecommend?.(gradeImage);
             if (result?.ok) setApplied(frozenStatus3Text("studio.frozenStatus3.refDrawer.gradePresetApplied", "참고 이미지 프리셋 추천을 적용했어요."));
             else if (result?.reason) setApplied(result.reason);
@@ -523,7 +421,7 @@ export function CharacterShaperReferenceDrawer({
         <section
           aria-label={t("studio.character.reference.comboSection", "2D 설정화 프리셋 조합 추천")}
           data-character-reference-combo={recommend.status}
-          className="rounded-2xl border border-line bg-card/60 p-3"
+          className="min-w-0 rounded-2xl border border-line bg-card/60 p-3 [overflow-wrap:anywhere] [word-break:keep-all]"
         >
           <h3 className="text-xs font-bold text-fg">
             {t("studio.character.reference.comboTitle", "2D 설정화 AI 프리셋 추천")}
@@ -543,69 +441,16 @@ export function CharacterShaperReferenceDrawer({
           ) : null}
 
           {comboResult?.ok ? (
-            <>
-              <ul className="mt-2 space-y-1.5">
-                {comboResult.dimensions.map((dimension) => {
-                  const available = binding.evaluate(dimension.entry);
-                  const unavailable = comboLocked || available.status === "unavailable";
-                  return (
-                    <li
-                      key={dimension.dimension}
-                      data-character-combo-dimension={dimension.dimension}
-                      className="rounded-xl border border-line bg-card px-2.5 py-2"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-bold text-fg">
-                          {REFERENCE_RECOMMEND_DIMENSION_LABELS[dimension.dimension]}
-                          <span className="ml-1.5 rounded-full border border-line px-1.5 py-0.5 text-xs font-semibold text-fg-3">
-                            {REFERENCE_RECOMMEND_CONFIDENCE_LABELS[dimension.confidence]}
-                          </span>
-                        </p>
-                        {dimension.evidenceColor ? (
-                          <span className="flex items-center gap-1 text-xs tabular-nums text-fg-3">
-                            <span
-                              aria-hidden
-                              className="size-3 rounded-full border border-line-strong/70"
-                              style={{ backgroundColor: dimension.evidenceColor }}
-                            />
-                            {dimension.evidenceColor.toUpperCase()}
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="mt-0.5 text-xs font-semibold text-fg-2">{dimension.entry.label}</p>
-                      <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{dimension.reason}</p>
-                      <button
-                        type="button"
-                        className={cn(BUTTON, "mt-1.5 w-full")}
-                        disabled={unavailable}
-                        title={available.reason ?? dimension.entry.hint}
-                        onClick={() => applyComboEntry(dimension.entry)}
-                      >
-                        {t("studio.character.reference.comboApplyOne", "이 프리셋 적용")}
-                      </button>
-                      {available.status === "unavailable" && available.reason ? (
-                        <p className="mt-1 text-xs leading-relaxed text-fg-3">{available.reason}</p>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-              <button
-                type="button"
-                className={cn(PRIMARY_BUTTON, "mt-2 w-full")}
-                disabled={comboLocked}
-                onClick={() => applyComboAll(comboResult.dimensions)}
-              >
-                {t("studio.character.reference.comboApplyAll", "조합 전체 적용")}
-              </button>
-              <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                인물 영역 {Math.round(comboResult.coverage * 100)}% · 전신 설정화일수록 정확해요.
-                마음에 드는 조합이 없으면{" "}
-                <button type="button" className="font-semibold text-accent underline" onClick={onClose}>
-                  {t("studio.character.reference.browseManually", "프리셋 직접 고르기")}
-                </button>
-              </p>
-            </>
+            <CharacterReferenceCombination
+              key={binding.profile.modelId}
+              binding={binding}
+              blockedReason={blockedReason}
+              result={comboResult}
+              applyOneLabel={t("studio.character.reference.comboApplyOne", "이 프리셋 적용")}
+              applyAllLabel={t("studio.character.reference.comboApplyAll", "조합 전체 적용")}
+              browseLabel={t("studio.character.reference.browseManually", "프리셋 직접 고르기")}
+              onClose={onClose}
+            />
           ) : null}
 
           {comboResult && !comboResult.ok ? (
@@ -617,7 +462,7 @@ export function CharacterShaperReferenceDrawer({
                 <button
                   type="button"
                   className={BUTTON}
-                  disabled={!gradeImage || comboLocked}
+                  disabled={!gradeImage}
                   onClick={retryRecommendation}
                 >
                   {t("studio.character.reference.comboRetry", "다시 분석")}
