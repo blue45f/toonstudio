@@ -14,6 +14,7 @@
  */
 import { Matrix4, Mesh, SkinnedMesh, Vector3 } from "three";
 
+import { studioVrmAuthoringIndex } from "../../vrm/studio-vrm-blazer-surface";
 import { classifyMeshName } from "../../vrm/studio-vrm-costume";
 import { inspectStudioVrmAdaptiveFaceLandmarks } from "../../vrm/studio-vrm-adaptive-face-deformer";
 
@@ -235,7 +236,7 @@ export function characterInkAnchorModelPoint(
   toModel: Matrix4,
 ): CharacterFaceVec3 | null {
   const position = mesh.geometry.getAttribute("position");
-  const index = mesh.geometry.index;
+  const index = studioVrmAuthoringIndex(mesh.geometry);
   const triangle = anchor.triangleIndex;
   if (!position || !Number.isSafeInteger(triangle) || triangle < 0 || triangle * 3 + 2 >= (index?.count ?? position.count)) return null;
   const point = new Vector3();

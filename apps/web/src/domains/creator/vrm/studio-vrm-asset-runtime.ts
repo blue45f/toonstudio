@@ -6,6 +6,7 @@ import {
   inspectStudioVrmLicenseAuthority,
   type StudioVrmLicenseAuthority,
 } from "./studio-vrm-license-product-gate";
+import { repairStudioVrmBlazerSurface } from "./studio-vrm-blazer-surface";
 import { prepareStudioVrmExpressionContours } from "./studio-vrm-expression-contours";
 import { stampStudioVrmTexturePaintMaterialLocator } from "./studio-vrm-texture-paint-binding";
 import { isUsableVrmAssetResponse } from "./vrm-library";
@@ -331,6 +332,7 @@ async function loadResolvedVrm(
       loadedVrm,
       (gltf.parser as unknown as { readonly json?: unknown }).json,
     );
+    repairStudioVrmBlazerSurface(loadedVrm.scene, { bundledUrl: url });
     prepareStudioVrmExpressionContours(loadedVrm);
     if (loadedVrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(loadedVrm);
     return loadedVrm;

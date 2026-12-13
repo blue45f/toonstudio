@@ -8,6 +8,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { listCharacterSlotEntries } from "../../src/domains/creator/character-shaper/character-shaper-catalog";
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../../src/domains/creator/studio-pose-presets";
+import { repairStudioVrmBlazerSurface } from "../../src/domains/creator/vrm/studio-vrm-blazer-surface";
 import { prepareStudioVrmExpressionContours } from "../../src/domains/creator/vrm/studio-vrm-expression-contours";
 import { applyExpressionWeightsToVrm, applyPoseToVrm } from "../../src/domains/creator/vrm/studio-vrm-poser-utils";
 import { retargetStudioVrmPresetTorso } from "../../src/domains/creator/vrm/studio-vrm-preset-torso";
@@ -323,6 +324,7 @@ export async function renderCharacterPerformanceGallery(url: string, hands = fal
     const gltf = await loader.loadAsync(url);
     const vrm: VRM | undefined = gltf.userData.vrm;
     if (!vrm) throw new Error("VRM 캐릭터를 읽지 못했어요.");
+    repairStudioVrmBlazerSurface(vrm.scene, { bundledUrl: url });
     VRMUtils.combineSkeletons(gltf.scene);
     prepareStudioVrmExpressionContours(vrm);
     if (vrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(vrm);

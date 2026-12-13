@@ -13,6 +13,7 @@ import {
   createAvatarForgeState, sanitizeAvatarForgeState, type AvatarForgeState,
 } from "../../src/domains/creator/vrm/studio-vrm-avatar-forge";
 import { createStudioVrmAvatarForgeFaceController } from "../../src/domains/creator/vrm/studio-vrm-avatar-forge-face-controller";
+import { repairStudioVrmBlazerSurface } from "../../src/domains/creator/vrm/studio-vrm-blazer-surface";
 import { prepareStudioVrmExpressionContours } from "../../src/domains/creator/vrm/studio-vrm-expression-contours";
 import { mergeAvatarForgeHair } from "../../src/domains/creator/vrm/studio-vrm-hair-sections";
 import { buildStudioVrmHairGeometryIdentity } from "../../src/domains/creator/vrm/studio-vrm-hair-transition";
@@ -275,6 +276,7 @@ export async function renderCharacterHairGallery(url: string) {
     scene.add(gltf.scene);
     const vrm: VRM | undefined = gltf.userData.vrm;
     if (!vrm) throw new Error("VRM 캐릭터를 읽지 못했어요.");
+    repairStudioVrmBlazerSurface(vrm.scene, { bundledUrl: url });
     // 첫 스타일을 적용할 때와 똑같이 아직 교체하지 않은 원본 모발에서만 색을 읽는다.
     const colors = sampleOriginalVrmHairColors(vrm);
     const styles = recipes(colors);
