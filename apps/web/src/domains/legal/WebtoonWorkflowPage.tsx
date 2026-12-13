@@ -271,7 +271,7 @@ export function WebtoonWorkflowPage() {
                 {bi("모든 역할 보기", "Show all roles")}
               </button>
             </div>
-          )
+          )}
           <IntroNote
             icon={Save}
             className="mt-5"
