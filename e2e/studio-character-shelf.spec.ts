@@ -9,31 +9,31 @@ test.use({
   serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
 });
 
-test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할 대상을 바꾼다", async ({ page, baseURL }, info) => {
-  test.setTimeout(420_000);
-  const { prepare, diagnostics, openTool, assertClean } = createStudioStageJourney(baseURL, true);
-  const studio = page.locator('[data-character-shaper="true"]');
-  const presets = studio.locator("[data-character-phone-presets]");
-  const list = presets.locator("[data-character-shelf-list]");
-  const cards = list.locator("[data-character-slot-card]");
-  const cameras = studio.getByRole("group", { name: "카메라 프리셋" });
-  const zoom = async (name: string) => {
-    const button = cameras.getByRole("button", { name, exact: true });
-    await button.tap();
-    await expect(button).toHaveAttribute("aria-pressed", "true");
-  };
-  const category = (id: string) => studio.locator('[data-character-category="' + id + '"]').tap();
-  const examine = async (name: string) => {
-    await page.screenshot({ path: info.outputPath(name + ".png") });
-    await checkStageAssistantLayout(page, info, name, "character");
-  };
-  try {
-    await prepare(page, "/studio/draft/character-shelf-" + randomUUID() + "?workspace=draw");
-    await openTool(page, "vrm3d");
-    await expect(studio.locator("[data-character-shaper-stage] canvas").first()).toBeVisible({ timeout: PREPARE });
-    await expect(studio.locator('[data-character-dock-action="place-bg3d"]')).toBeEnabled({ timeout: PREPARE });
+for (const [width, height] of [[375, 812], [320, 568]] as const) {
+  test(width + "px 좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할 대상을 바꾼다", async ({ page, baseURL }, info) => {
+    test.setTimeout(420_000);
+    const { prepare, diagnostics, openTool, assertClean } = createStudioStageJourney(baseURL, true);
+    const studio = page.locator('[data-character-shaper="true"]');
+    const presets = studio.locator("[data-character-phone-presets]");
+    const list = presets.locator("[data-character-shelf-list]");
+    const cards = list.locator("[data-character-slot-card]");
+    const cameras = studio.getByRole("group", { name: "카메라 프리셋" });
+    const zoom = async (name: string) => {
+      const button = cameras.getByRole("button", { name, exact: true });
+      await button.tap();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+    };
+    const category = (id: string) => studio.locator('[data-character-category="' + id + '"]').tap();
+    const examine = async (name: string) => {
+      await page.screenshot({ path: info.outputPath(name + ".png") });
+      await checkStageAssistantLayout(page, info, name, "character");
+    };
+    try {
+      await prepare(page, "/studio/draft/character-shelf-" + randomUUID() + "?workspace=draw");
+      await openTool(page, "vrm3d");
+      await expect(studio.locator("[data-character-shaper-stage] canvas").first()).toBeVisible({ timeout: PREPARE });
+      await expect(studio.locator('[data-character-dock-action="place-bg3d"]')).toBeEnabled({ timeout: PREPARE });
 
-    for (const [width, height] of [[375, 812], [320, 568]]) {
       await page.setViewportSize({ width, height });
       await category("face");
       await studio.locator('[data-character-subslot-tabs] [data-character-slot="face-shape"]').tap();
@@ -209,9 +209,9 @@ test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할
         await expect(presets.locator("[data-character-outfit-warning]")).toHaveCount(1);
         await examine("garments-" + width);
       }
+      assertClean();
+    } finally {
+      await info.attach("shelf-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
     }
-    assertClean();
-  } finally {
-    await info.attach("shelf-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
-  }
-});
+  });
+}
