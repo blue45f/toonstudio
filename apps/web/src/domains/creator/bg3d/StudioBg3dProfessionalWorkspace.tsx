@@ -101,11 +101,10 @@ interface StudioBg3dProfessionalWorkspaceProps {
   readonly activeWebtoonAtmosphereId?: StudioBg3dWebtoonAtmospherePresetId | null;
   readonly onApplyWebtoonAtmosphere?: (preset: StudioBg3dWebtoonAtmospherePreset) => void;
   readonly isLiveCapturing?: boolean;
-  readonly onRequestLiveCapture?: (
-    stage: Stage3DMode,
-  ) => Promise<Scene3DCaptureSnapshot | null> | Scene3DCaptureSnapshot | null;
+  readonly onRequestLiveCapture?: (stage: Stage3DMode) => Promise<Scene3DCaptureSnapshot | null> | Scene3DCaptureSnapshot | null;
   readonly lastBakedLayer?: BakedManuscriptCutLayer | null;
   readonly onRestoreReshootFromBakedLayer?: (layer: BakedManuscriptCutLayer) => void;
+  readonly currentCut?: { readonly apply: () => void | Promise<void>; readonly disabled: boolean };
   readonly onBakeToManuscriptCut?: (layer: BakedManuscriptCutLayer) => void;
   readonly activeStage?: Bg3dShelfStageId;
   readonly onActiveStageChange?: (stage: Bg3dShelfStageId) => void;
@@ -169,6 +168,7 @@ export function StudioBg3dProfessionalWorkspace({
   onRestoreReshootFromBakedLayer,
   activeStage: controlledActiveStage,
   onActiveStageChange,
+  currentCut,
   onBakeToManuscriptCut,
   onInsertShelfAsset,
   onGroundSnap,
@@ -364,46 +364,42 @@ export function StudioBg3dProfessionalWorkspace({
     );
   };
 
-  const triggerBakeFlash = () => {
-    setBakeFlashActive(true);
-    if (bakeFlashTimerRef.current !== null) clearTimeout(bakeFlashTimerRef.current);
-    bakeFlashTimerRef.current = setTimeout(() => setBakeFlashActive(false), 620);
-  };
-
-  const handleBakeToManuscriptCut = async () => {
-    let resolvedCapture = captureSnapshot;
-    if (!resolvedCapture && onRequestLiveCapture) {
-      try {
-        resolvedCapture = await Promise.resolve(onRequestLiveCapture(shelfStageToStage3DMode(activeStage)));
-      } catch {
-        setBakeStatusMessage(bi("3D 뷰포트 실캡처 중 오류가 발생했어요. 다시 시도해 주세요.", "Live viewport capture failed."));
+  const saveReshoot = async () => {
+    try {
+      const capture = captureSnapshot ?? await onRequestLiveCapture?.(shelfStageToStage3DMode(activeStage));
+      if (!capture) {
+        setBakeStatusMessage(bi("먼저 장면을 촬영해 주세요.", "Capture the scene first."));
         return;
       }
+      const result = buildBakedManuscriptCutLayer({
+        capture, targetDocumentId: targetDocumentId ?? "", targetCutIndex, previewMode: liveInkMode, splitWipeRatio,
+      });
+      if (!result.ok) return setBakeStatusMessage(result.messageKo);
+      const { layer } = result;
+      onBakeToManuscriptCut?.(layer);
+      setLocalBakedLayer(layer);
+      setBakeFlashActive(true);
+      if (bakeFlashTimerRef.current !== null) clearTimeout(bakeFlashTimerRef.current);
+      bakeFlashTimerRef.current = setTimeout(() => setBakeFlashActive(false), 620);
+      setBakeStatusMessage(bi(
+        `컷 #${layer.targetCutIndex + 1} 재촬영 사본을 보관했어요. 출처 소재 ${layer.rightsBomAssetIds.length}건`,
+        `Kept a preview of cut #${layer.targetCutIndex + 1} for re-shooting (${layer.rightsBomAssetIds.length} source assets).`,
+      ));
+    } catch {
+      setBakeStatusMessage(bi("미리보기를 보관하지 못했어요. 다시 시도해 주세요.", "Could not keep the preview. Try again."));
     }
-    if (!resolvedCapture) {
-      setBakeStatusMessage(bi("3D 뷰포트 캡처 스냅샷을 먼저 준비해 주세요.", "Prepare a 3D viewport capture snapshot first."));
-      return;
+  };
+  const bakeDisabled = isLiveCapturing || currentCut?.disabled;
+  const handleBakeToManuscriptCut = async () => {
+    if (bakeDisabled) return;
+    if (!currentCut) return saveReshoot();
+    setBakeStatusMessage(null);
+    // 편집기가 거절 사유를 표시하고 원고가 갱신됐을 때만 닫힌다.
+    try {
+      await currentCut.apply();
+    } catch {
+      setBakeStatusMessage(bi("원고에 적용하지 못했어요. 다시 시도해 주세요.", "Could not apply the scene. Try again."));
     }
-    const result = buildBakedManuscriptCutLayer({
-      capture: resolvedCapture,
-      targetDocumentId: targetDocumentId ?? "",
-      targetCutIndex,
-      previewMode: liveInkMode,
-      splitWipeRatio,
-    });
-    if (!result.ok) {
-      setBakeStatusMessage(result.messageKo);
-      return;
-    }
-    setLocalBakedLayer(result.layer);
-    onBakeToManuscriptCut?.(result.layer);
-    triggerBakeFlash();
-    setBakeStatusMessage(
-      bi(
-        `컷 #${result.layer.targetCutIndex + 1}에 비파괴 3D 레이어(출처 소재 ${result.layer.rightsBomAssetIds.length}건)를 반영했어요.`,
-        `Baked non-destructive 3D layer (${result.layer.rightsBomAssetIds.length} Rights BOM assets) to cut #${result.layer.targetCutIndex + 1}.`,
-      ),
-    );
   };
 
   useEffect(() => {
@@ -567,16 +563,21 @@ export function StudioBg3dProfessionalWorkspace({
             </label>
           ) : null}
         </div>
-        {onBakeToManuscriptCut || captureSnapshot || onRequestLiveCapture ? (
+        {currentCut && captureSnapshot && liveInkMode !== "shaded-3d" && (
+          <button type="button" data-testid="studio-bg3d-save-reshoot" disabled={isLiveCapturing}
+            className="min-h-11 shrink-0 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:text-fg disabled:opacity-50"
+            onClick={() => void saveReshoot()}>{bi("미리보기 보관", "Keep preview")}</button>
+        )}
+        {currentCut || onBakeToManuscriptCut || captureSnapshot || onRequestLiveCapture ? (
           <button
             type="button"
-            disabled={isLiveCapturing}
-            title={isLiveCapturing ? bi("현재 3D 멀티패스 캡처가 끝난 뒤 원고 컷에 구울 수 있어요.", "Wait for capture to finish before baking.") : bi("현재 3D 장면을 비파괴 레이어로 원고 컷에 바로 구워요.", "Bake current 3D view into manuscript cut.")}
+            disabled={bakeDisabled}
+            title={currentCut ? bi("지금 편집 중인 장면을 다시 촬영해 원고에 넣어요.", "Capture the current scene for the manuscript.") : undefined}
             data-testid="studio-bg3d-bake-to-cut"
             onClick={() => void handleBakeToManuscriptCut()}
             className="ml-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-xl border border-accent bg-accent-soft px-3.5 text-xs font-bold text-accent transition-[transform,background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-accent hover:text-on-accent active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:transform-none"
           >
-            {isLiveCapturing ? bi("실캡처 중…", "Capturing…") : bi("원고 컷에 굽기", "Bake to manuscript cut")}
+            {isLiveCapturing ? bi("촬영 중…", "Capturing…") : currentCut ? bi("현재 컷에 적용", "Apply to current cut") : bi("미리보기 보관", "Keep preview")}
           </button>
         ) : null}
         {bakeStatusMessage && (!assetShelfOpen || shelf.placementNotice !== bakeStatusMessage) ? (
@@ -788,7 +789,7 @@ export function StudioBg3dProfessionalWorkspace({
           activeStage={activeStage}
           onSelectStage={handleSelectShelfStage}
           {...shelf}
-          onBakeToManuscriptCut={() => void handleBakeToManuscriptCut()}
+          onBakeToManuscriptCut={bakeDisabled ? undefined : () => void handleBakeToManuscriptCut()}
           onClose={() => setAssetShelfOpen(false)}
         />
       ) : null}

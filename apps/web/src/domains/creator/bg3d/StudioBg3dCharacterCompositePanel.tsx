@@ -6,7 +6,7 @@
  * - 자동 바닥 접지(Y=0) & 가구 스냅(서기 / 의자 착석 / 난간 기대기)
  * - 7종 배경 분위기 ↔ 캐릭터 MToon 셰이딩 자동 동기화
  * - 웹툰 2인·3인 연출 카메라 프리셋 5종
- * - 원클릭 통합 합성 3패스 캡처(선화·음영·깊이) 및 원고 컷 굽기
+ * - 선화·음영·깊이 합성 미리보기 촬영
  */
 
 import { Camera, Layers, Compass, UserMinus, UserPlus, Users } from "lucide-react";
@@ -192,7 +192,7 @@ export function StudioBg3dCharacterCompositePanel({
     onCaptureBaked?.(bundle);
     onBakeToManuscriptCut?.(bundle.bakedLayer);
     emitStatus(
-      `통합 3패스(선화, 음영, 깊이) 촬영 완료 · 컷 #${bundle.bakedLayer.targetCutIndex + 1}에 비파괴 레이어(소재 ${bundle.bakedLayer.rightsBomAssetIds.length}건)를 구웠어요.`,
+      `컷 #${bundle.bakedLayer.targetCutIndex + 1}의 선화·음영·깊이 미리보기를 만들었어요. 사용 소재 ${bundle.bakedLayer.rightsBomAssetIds.length}건`,
     );
   };
 
@@ -437,7 +437,7 @@ export function StudioBg3dCharacterCompositePanel({
           onClick={handleCaptureAndBake}
           className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-accent bg-accent px-3.5 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2 motion-reduce:transition-none"
         >
-          통합 패스 촬영 & 원고 컷 굽기
+          합성 미리보기 촬영
         </button>
       </div>
 

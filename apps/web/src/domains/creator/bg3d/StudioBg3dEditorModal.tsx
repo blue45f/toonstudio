@@ -71,7 +71,7 @@ import {
   DEFAULT_BG3D_WALL_CUTAWAY_CONFIG,
   type Bg3dWallCutawayConfig,
 } from "./studio-bg3d-wall-cutaway-runtime";
-import type { StudioBg3dExperienceMode } from "./StudioBackground3DTypes";
+import type { StudioBackground3DProps, StudioBg3dExperienceMode } from "./StudioBackground3DTypes";
 import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import { StoryRenderCapture, captureStoryRender } from "./story-render-input";
 
@@ -92,6 +92,8 @@ export interface StudioBg3dEditorModalHost {
   readonly deletingModelId: string | null;
   readonly webXrSessionState: StudioWebXrSessionState;
   readonly requestUserClose: () => void;
+  readonly handleInsert?: StudioBg3dSceneAssistantHost["handleInsert"];
+  readonly onInsert?: StudioBackground3DProps["onInsert"];
   readonly outlinerController: StudioBg3dSceneOutlinerController;
   readonly sharedStageSessionScopeKey?: string;
   readonly readinessState?: StudioBg3dReadinessSnapshot;
@@ -258,26 +260,11 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
     },
     [activeWebtoonAtmosphereId, h, liveCaptureSnapshot, resolvedTargetDocumentId, sceneDoc],
   );
-  const handleBakeToManuscriptCut = useCallback(
-    (layer: BakedManuscriptCutLayer) => {
-      saveBakedManuscriptCutLayer(layer);
-      setLastBakedLayer(layer);
-      const onInsertHost = h.onInsert as ((result: Record<string, unknown>) => void) | undefined;
-      if (typeof onInsertHost === "function" && layer.inkPassRef.startsWith("data:image/")) {
-        try {
-          onInsertHost({
-            dataUrl: layer.inkPassRef,
-            shadedDataUrl: layer.shadedPassRef,
-            sceneData: layer.sceneDocumentJson ?? "",
-            bakedManuscriptCutLayer: layer,
-          });
-        } catch {
-          // 2D 호스트 삽입 콜백이 단독 모달에서 거부되어도 영속 브리지 기록은 유지한다.
-        }
-      }
-    },
-    [h],
-  );
+  // 선화 미리보기는 재촬영용 사본이다. 원고용 레이어 생성과 적용은 편집기의 handleInsert가 맡는다.
+  const saveReshoot = useCallback((layer: BakedManuscriptCutLayer) => {
+    saveBakedManuscriptCutLayer(layer);
+    setLastBakedLayer(layer);
+  }, []);
   const handleRestoreReshootFromBakedLayer = useCallback(
     (layer: BakedManuscriptCutLayer) => {
       const payload = buildReshootRestorePayload(layer);
@@ -328,6 +315,11 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
   useStudio3dVisualViewport(modalDialogRef, open);
   const storyBlocked = !open || isCapturing || isLiveCapturing || isBatchRenderingShots
     || deletingModelId !== null || h.isRestoringScene === true || h.physicsInteractionLocked === true;
+  const hasContent = [h.primitives, h.customModels, h.sharedCharacterCaptureElementIds]
+    .some(items => Array.isArray(items) && items.length > 0);
+  const insertBlocked = storyBlocked || (!hasContent && !h.mayApplyEmptySharedStageMutation)
+    || Boolean(h.placementActive || h.insertBlocked || h.immersiveSceneActive
+      || h.sharedStageUpdateBlockedReason || h.sixPassLtInsertUnavailableReason);
   const sceneRevision = useRef(0);
   useLayoutEffect(() => {
     sceneRevision.current++;
@@ -675,7 +667,8 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
               onWallCutawayConfigChange={setWallCutawayConfig}
               sectionCapSummary={(h.sectionCapSummary as StudioBg3dSectionCapSummary | null | undefined) ?? null}
               lastBakedLayer={lastBakedLayer}
-              onBakeToManuscriptCut={handleBakeToManuscriptCut}
+              currentCut={h.handleInsert ? { apply: h.handleInsert, disabled: insertBlocked } : undefined}
+              onBakeToManuscriptCut={saveReshoot}
               onRestoreReshootFromBakedLayer={handleRestoreReshootFromBakedLayer}
               onInsertShelfAsset={async (entry) => {
                 const placed = await executeShelfEntryOnHost(h, entry);
@@ -713,9 +706,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
                     }
                     activeAtmosphereId={activeWebtoonAtmosphereId}
                     onApplyAtmosphere={handleApplyWebtoonAtmosphere}
-                    onBakeToManuscriptCut={() => {
-                      void (h.handleInsert as (() => void | Promise<void>) | undefined)?.();
-                    }}
+                    onBakeToManuscriptCut={insertBlocked ? undefined : h.handleInsert}
                   />
                 )
               }

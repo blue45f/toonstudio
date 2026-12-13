@@ -252,6 +252,39 @@ describe("Studio BG3D professional workspace layout", () => {
     expect(screen.queryByTestId("studio-bg3d-asset-shelf")).toBeNull();
   });
 
+  it("원고 적용이 잠기면 상단과 소재 패널 모두 멈추고 실패 시 미리보기 저장으로 대체하지 않는다", async () => {
+    const apply = vi.fn<() => Promise<void>>().mockRejectedValue(new Error("편집 잠금"));
+    const requestPreview = vi.fn(() => null);
+    const savePreview = vi.fn();
+    const workspace = (disabled: boolean) => (
+      <MemoryRouter>
+        <StudioBg3dProfessionalWorkspace
+          outliner={null}
+          viewport={<main>뷰포트</main>}
+          inspector={null}
+          currentCut={{ apply, disabled }}
+          onRequestLiveCapture={requestPreview}
+          onBakeToManuscriptCut={savePreview}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(workspace(true));
+    fireEvent.click(screen.getByRole("button", { name: "소재 쉘프" }));
+    for (const id of ["studio-bg3d-bake-to-cut", "studio-bg3d-bake-to-panel-cta"]) {
+      const button = screen.getByTestId(id);
+      expect(button.hasAttribute("disabled")).toBe(true);
+      fireEvent.click(button);
+    }
+    expect(apply).not.toHaveBeenCalled();
+    rerender(workspace(false));
+    fireEvent.click(screen.getByTestId("studio-bg3d-bake-to-cut"));
+    expect((await screen.findByTestId("studio-bg3d-bake-status")).textContent).toContain("원고에 적용하지 못했어요");
+    expect(apply).toHaveBeenCalledOnce();
+    expect(requestPreview).not.toHaveBeenCalled();
+    expect(savePreview).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("studio-bg3d-bake-success-badge")).toBeNull();
+  });
+
   it("supports Live Ink split-wipe preview controls and non-destructive manuscript cut baking with Rights BOM provenance", () => {
     const bakedLayers: unknown[] = [];
     render(
