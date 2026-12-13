@@ -62,7 +62,8 @@ describe("기본 캐릭터 작업실에서 내 포즈 적용", () => {
     expect(f.capture()).toEqual(f.before.pose);
     expect(f.h.savedPoses).toEqual([original]);
     const owner = { authority: f.authority, snapshot: f.authority.getSnapshot(), hydrated: true, dispatch: f.authority.dispatch.bind(f.authority) };
-    expect(applyCharacterSavedPose(f.h, owner, [], f.saved, "left-hand", "작별 인사").ok).toBe(true);
+    expect(applyCharacterSavedPose(f.h, owner, [], f.saved, "left-hand", "작별 인사"))
+      .toEqual({ ok: true, skipped: 0, unchanged: true });
     expect(f.authority.getSnapshot().historyLength).toBe(1);
     expect(f.authority.undo()).toBe(true);
     expect(f.authority.getSnapshot().document.pose).toEqual(f.before.pose);

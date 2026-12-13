@@ -18,7 +18,7 @@ import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 import type { CustomPose } from "../vrm/StudioVrmPoserTypes";
 import type { PoseBoneMap } from "../vrm/studio-vrm-poser-utils";
 
-export type SavedPoseResult = { readonly ok: true; readonly skipped: number }
+export type SavedPoseResult = { readonly ok: true; readonly skipped: number; readonly unchanged?: true }
   | { readonly ok: false; readonly reason: "busy" | "unavailable" | "constraints" | "translations" | "expression" };
 
 export type ApplyCharacterSavedPose = (pose: CustomPose, scope: StudioPoseScope, label: string) => SavedPoseResult;
@@ -96,7 +96,7 @@ export function applyCharacterSavedPose(
     const weights = document.expression.weights;
     const changeExpression = useExpression && [...Object.keys(weights), ...Object.keys(saved.expressionWeights)]
       .some(key => (weights[key] ?? 0) !== (saved.expressionWeights[key] ?? 0));
-    if (!changed && !changeExpression) return { ok: true, skipped };
+    if (!changed && !changeExpression) return { ok: true, skipped, unchanged: true };
     const slots = { ...document.recipe.slots };
     const body = changed && (scope === "full" || scope === "upper" || scope === "lower");
     if (body) delete slots.pose;
@@ -116,9 +116,8 @@ export function applyCharacterSavedPose(
       expectedDocumentId: document.documentId, expectedRevision: document.revision,
       operations: [{ kind: "restore-document", document: target }],
     });
-    return receipt.status === "applied" || receipt.status === "noop"
-      ? { ok: true, skipped }
-      : { ok: false, reason: "busy" };
+    if (receipt.status === "noop") return { ok: true, skipped, unchanged: true };
+    return receipt.status === "applied" ? { ok: true, skipped } : { ok: false, reason: "busy" };
   } catch {
     return { ok: false, reason: "constraints" };
   }

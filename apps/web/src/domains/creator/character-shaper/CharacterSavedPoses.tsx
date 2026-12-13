@@ -80,7 +80,8 @@ function SavedPoseList({ h, locked, poses }: Props & { readonly poses: readonly 
       return;
     }
     const skipped = result.skipped ? ` · ${bt("제외한 관절", "Joints skipped")} ${result.skipped}` : "";
-    setNotice({ text: `${label} · ${bt("적용 완료", "Applied")}${skipped}`, error: false });
+    const outcome = result.unchanged ? bt("이미 같은 포즈예요.", "Already in this pose.") : bt("적용 완료", "Applied");
+    setNotice({ text: `${label} · ${outcome}${skipped}`, error: false });
   };
   return <>
     <label className="relative block min-w-0">

@@ -44,6 +44,9 @@ describe("포즈 다듬기의 내 포즈 목록", () => {
     expect(h.handleCustomPoseSelect).not.toHaveBeenCalled();
     expect(h.handleSavePose).not.toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toContain("적용 완료");
+    h.applyCharacterSavedPose.mockReturnValue({ ok: true, skipped: 0, unchanged: true });
+    fireEvent.click(apply);
+    expect(screen.getByRole("status").textContent).toContain("WAVE · 왼손 · 이미 같은 포즈예요.");
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "right-hand" } });
     expect(screen.getByRole("button", { name: "WAVE 오른손 없음" })).toHaveProperty("disabled", true);
     expect(h.savedPoses.map(item => item.label)).toEqual(["WAVE", "걸음", "시작", "중간", "마지막"]);

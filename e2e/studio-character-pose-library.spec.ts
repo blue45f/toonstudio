@@ -88,7 +88,17 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const redo = editor.getByRole("button", { name: "다시 실행", exact: true });
         for (const [part, label] of [["upper", "상체"], ["left-hand", "왼손"]] as const) {
           await scope.selectOption(part);
-          await activate(editor.getByRole("button", { name: "반가운 인사 " + label + " 적용" }));
+          const useSavedPose = editor.getByRole("button", { name: "반가운 인사 " + label + " 적용" });
+          if (part === "left-hand") {
+            // 상체를 다시 실행하면 왼손이 이미 같다. 중복 기록을 만들지 않고 상체만 한 번 되돌린다.
+            await activate(useSavedPose);
+            await expect(editor.getByText("반가운 인사 · 왼손 · 이미 같은 포즈예요.")).toBeVisible();
+            await expect(undo).toHaveAttribute("title", /반가운 인사 · 상체/u);
+            await activate(undo);
+            await expect(redo).toHaveAttribute("title", /반가운 인사 · 상체/u);
+          }
+          await activate(useSavedPose);
+          await expect(redo).toBeDisabled();
           await expect(editor.getByText(new RegExp("반가운 인사 · " + label + " · 적용 완료", "u"))).toBeVisible();
           await expect(undo).toHaveAttribute("title", new RegExp("반가운 인사 · " + label, "u"));
           await inspect("applied-" + part);
