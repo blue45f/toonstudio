@@ -12,6 +12,7 @@ export function selectSeries(projects: readonly ProductionProjectSummary[], filt
   const visible = projects.filter((project) =>
     filter === "all" || (filter === "risk") === needsSeriesAttention(project));
   return {
+    filter,
     attentionCount,
     visible,
     projectIds: new Set(visible.map((project) => project.projectId)),

@@ -1,8 +1,9 @@
 import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardList, Kanban, MousePointerClick } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { ProductionPersonalInboxItem, ProductionProjectSummary } from "./production-dashboard-api";
-import { formatProductionDay } from "./production-format";
+import { formatProductionDay, productionReleaseSlot } from "./production-format";
 import { productionSurfacePath } from "./production-project-surfaces";
 import { ProductionPill, type ProductionTone } from "./production-ui";
 import { reviewInboxItemHref } from "./review-request-model";
@@ -52,9 +53,23 @@ export function ProductionLandingOverview({
   const lowestScore = projects.filter((project) => project.healthScore < 64)
     .sort((left, right) => left.healthScore - right.healthScore)[0];
 
-  const nextRelease = projects
-    .filter((project) => Number.isFinite(Date.parse(project.nextReleaseAt ?? "")))
-    .sort((left, right) => Date.parse(left.nextReleaseAt ?? "") - Date.parse(right.nextReleaseAt ?? ""))[0];
+  const [now, setNow] = useState(() => Date.now());
+  const nextRelease = projects.flatMap((project) => {
+    const slot = productionReleaseSlot(project.nextReleaseAt, locale);
+    return slot && slot.through >= now ? [{ project, slot }] : [];
+  }).sort((left, right) => left.slot.through - right.slot.through)[0];
+  const through = nextRelease?.slot.through;
+  useEffect(() => {
+    if (through === undefined) return;
+    const refresh = () => setNow(Date.now());
+    const delay = Math.max(10, Math.min(86_400_000, through + 1 - Math.max(now, Date.now())));
+    const timer = window.setTimeout(refresh, delay);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [through, now]);
   const nextAction = inboxItems[0];
   const nextBucket = nextAction ? BUCKET_COPY[nextAction.bucket] : null;
   const worstBlocked = projects.filter((project) => project.blockedTaskCount > 0)
@@ -88,11 +103,16 @@ export function ProductionLandingOverview({
             {bt(`게시 준비 ${readyBuffer}회`, `${readyBuffer} ready to publish`)}
           </p>
           {nextRelease ? (
-            <Link to={productionSurfacePath(nextRelease.projectId, "schedule")}
-              className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold tabular-nums text-accent hover:underline">
-              {bt(`다음 공개 ${nextRelease.title}`, `Next release ${nextRelease.title}`)}
-              {" · "}{formatProductionDay(nextRelease.nextReleaseAt, bt("미정", "TBD"), locale)}
-              <ArrowRight size={15} aria-hidden="true" />
+            <Link className="series-release" to={productionSurfacePath(nextRelease.project.projectId, "schedule")}>
+              <time dateTime={nextRelease.slot.iso}>
+                {nextRelease.slot.day}
+                <small>{nextRelease.slot.clock ? `${nextRelease.slot.clock} KST` : bt("시간 미정", "Time TBD")}</small>
+              </time>
+              <span>
+                {bt("다음 공개", "Next release")}{" "}
+                <strong>{nextRelease.project.title}</strong>
+              </span>
+              <ArrowRight size={17} aria-hidden="true" />
             </Link>
           ) : <p className="mt-2 text-sm text-fg-2">{bt("다음 공개 일정이 없어요", "No release scheduled")}</p>}
         </div>

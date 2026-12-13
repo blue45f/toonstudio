@@ -187,6 +187,7 @@ jobs:
             apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx \
             apps/web/src/domains/creator/workspace/StudioWorkspacePage.continuity.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionLandingOverview.test.tsx \
+            apps/web/src/domains/creator/production-hub/production-format.test.ts \
             apps/web/src/domains/creator/production-hub/ProductionHubPage.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionPortfolioLanding.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionLandingPage.export.test.tsx \
