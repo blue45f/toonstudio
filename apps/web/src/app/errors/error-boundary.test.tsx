@@ -47,6 +47,29 @@ function renderFailedChunk() {
 }
 
 describe("ErrorBoundary chunk recovery with durable reload guards", () => {
+  it("홈으로 이동할 수 있는 일반 오류에서만 재시도와 홈 안내를 현재 언어로 표시한다", () => {
+    const props = { analysis: classifyRuntimeError(new Error("render")), reloading: false, onRetry: reload, onBrowserHelp: vi.fn() };
+    const view = render(<RuntimeRecoveryPanel {...props} studio={false} />);
+    expect(screen.getByText("다시 시도하거나 홈으로 이동해 주세요.")).toBeTruthy();
+    act(() => useI18n.setState({ lang: "en" }));
+    expect(screen.getByText("Try again or go back home.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/");
+
+    view.rerender(<RuntimeRecoveryPanel {...props} studio />);
+    expect(screen.queryByText("Try again or go back home.")).toBeNull();
+    expect(screen.getByRole("link", { name: "My work" }).getAttribute("href")).toBe("/studio");
+  });
+
+  it("청크 자동 복구 실패 안내를 언어 전환과 함께 갱신한다", () => {
+    const analysis = classifyRuntimeError(new TypeError("Failed to fetch dynamically imported module"));
+    render(<RuntimeRecoveryPanel analysis={analysis} reloading={false} studio={false} onRetry={reload} onBrowserHelp={vi.fn()} />);
+    expect(screen.getByText("자동으로 복구하지 못했어요. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.")).toBeTruthy();
+    act(() => useI18n.setState({ lang: "en" }));
+    expect(screen.getByText("Automatic recovery failed. Check your network connection and try again.")).toBeTruthy();
+    expect(screen.queryByText("Try again or go back home.")).toBeNull();
+  });
+
   it("호환성 복구 안내도 언어 변경을 따라가고 분석기의 한국어 본문을 직접 노출하지 않는다", () => {
     const analysis = classifyRuntimeError(new TypeError("WebGL is not supported in this browser"));
     render(<RuntimeRecoveryPanel analysis={analysis} reloading={false} studio onRetry={reload} onBrowserHelp={vi.fn()} />);

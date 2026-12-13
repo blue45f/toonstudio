@@ -1,7 +1,10 @@
 import { EventEmitter } from "node:events";
 
+import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it, vi } from "vitest";
 
+import { creatorMarketplaceReviewAttachments } from "./creator-marketplace-review-attachment.schema";
+import { creatorMarketplaceReviewCurationAudits, creatorMarketplaceReviewCurations } from "./creator-marketplace-review-curation.schema";
 import {
   assertSeedTargetAllowed,
   isLocalSeedTarget,
@@ -243,7 +246,13 @@ describe("drizzle schema manifest completeness", () => {
     const dbDir = new URL(".", import.meta.url);
     const schemaDir = new URL("./schema/", import.meta.url);
     const schemaIndexSource = fs.readFileSync(new URL("./schema/index.ts", import.meta.url), "utf8");
-    const drizzleConfigSource = fs.readFileSync(new URL("../../../drizzle.config.ts", import.meta.url), "utf8");
+    // 실제 설정의 schema 배열만 검사한다. 접속하지 않고 격리된 로컬 주소를 주입한다.
+    vi.stubEnv("DATABASE_URL", "postgresql://127.0.0.1:55432/toonstudio");
+    const { default: config } = await import("../../../drizzle.config").finally(() => vi.unstubAllEnvs());
+    const paths = config.schema;
+    if (!Array.isArray(paths)) throw new Error("Drizzle 스키마 경로 목록이 필요합니다.");
+    const root = "./apps/api/src/platform/database";
+    expect(paths.filter(path => path === `${root}/schema/index.ts`)).toHaveLength(1);
 
     const nestedSchemas = fs
       .readdirSync(schemaDir)
@@ -259,7 +268,18 @@ describe("drizzle schema manifest completeness", () => {
       .filter((name) => name.endsWith(".schema.ts"))
       .sort();
     for (const file of topLevelSchemas) {
-      expect(drizzleConfigSource).toContain(`./apps/api/src/platform/database/${file}`);
+      // 첨부처럼 index.ts가 이미 내보낸 테이블은 직접 경로에 중복 등록하지 않는다.
+      const reexport = `export * from "../${file.replace(/\.ts$/u, "")}";`;
+      const throughIndex = schemaIndexSource.split(/\r?\n/u).filter(line => line.trim() === reexport);
+      const direct = paths.filter(path => path === `${root}/${file}`);
+      expect([...throughIndex, ...direct], file).toHaveLength(1);
+    }
+  });
+
+  it("후기 첨부·배치·감사 테이블은 마이그레이션 0161·0162와 동일하게 행 수준 보안을 켠다", () => {
+    for (const table of [creatorMarketplaceReviewAttachments, creatorMarketplaceReviewCurations, creatorMarketplaceReviewCurationAudits]) {
+      const config = getTableConfig(table);
+      expect(config.enableRLS, config.name).toBe(true);
     }
   });
 });
