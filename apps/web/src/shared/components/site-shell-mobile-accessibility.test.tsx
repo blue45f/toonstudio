@@ -28,12 +28,8 @@ vi.mock("@/shared/lib/i18n-runtime-translation", async (importOriginal) => {
   return { ...actual, loadRuntimeTranslationBundle: vi.fn(async () => undefined) };
 });
 
-/**
- * 헤더 1차 메뉴 목적지 (2026-12-02 가상 스튜디오 승격): 창작 여정 순서의 6개 축이다.
- * 협업(/production)은 내 작업 패널의 "함께 만들기" 묶음으로 들어갔다.
- */
-// 데스크톱 헤더 1차 링크는 내 작업 · 가상 스튜디오 · 작품 찾기 · 배우기 네 개다. 마켓·커뮤니티는 전체 메뉴가 품는다.
-const PRIMARY_ENTRY_HREFS = ["/studio", "/studio/space", "/discover", "/learn"];
+// 첫 줄에서 개인 원고와 연재 관리, 가상 스튜디오를 따로 연다.
+const PRIMARY_ENTRY_HREFS = ["/studio", "/production", "/studio/space", "/discover", "/learn"];
 
 const mediaMatches = new Map<string, boolean>();
 const mediaListeners = new Map<string, Set<(event: MediaQueryListEvent) => void>>();
@@ -179,7 +175,7 @@ describe("mobile site shell accessibility", () => {
     expect(pageAction.hasAttribute("aria-hidden")).toBe(false);
   });
 
-  it("keeps desktop destinations and four stable mobile actions on discovery routes", async () => {
+  it("keeps desktop destinations and five stable mobile actions on discovery routes", async () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/discover"]}>
         <SiteHeader />
@@ -190,10 +186,10 @@ describe("mobile site shell accessibility", () => {
     expect(Array.from(primaryNavigation?.querySelectorAll("a[data-navigation-entry]") ?? []).map((link) => link.getAttribute("href"))).toEqual(PRIMARY_ENTRY_HREFS);
 
     const quickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" });
-    expect(Array.from(quickNavigation.querySelectorAll("a")).map((link) => link.getAttribute("href"))).toEqual(["/", "/create", "/studio"]);
+    expect(Array.from(quickNavigation.querySelectorAll("a")).map((link) => link.getAttribute("href"))).toEqual(["/", "/create", "/studio", "/production"]);
     const grid = quickNavigation.querySelector<HTMLElement>(":scope > .grid");
-    expect(grid?.classList.contains("grid-cols-[repeat(4,minmax(0,1fr))]")).toBe(true);
-    expect(grid?.style.getPropertyValue("--tab-count")).toBe("4");
+    expect(grid?.classList.contains("grid-cols-[repeat(5,minmax(0,1fr))]")).toBe(true);
+    expect(grid?.style.getPropertyValue("--tab-count")).toBe("5");
     expect(within(quickNavigation).getByRole("button", { name: "더보기" }).getAttribute("aria-current")).toBe("true");
     const trigger = fullMenuTrigger();
     fireEvent.click(trigger);
@@ -205,11 +201,11 @@ describe("mobile site shell accessibility", () => {
     await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
-  it("공개 홈에도 같은 하단 탭 4칸이 있고, 더보기로 연 전체 메뉴를 닫으면 그 탭으로 돌아온다", async () => {
+  it("공개 홈에도 같은 하단 탭 5칸이 있고, 더보기로 연 전체 메뉴를 닫으면 그 탭으로 돌아온다", async () => {
     render(<MemoryRouter initialEntries={["/"]}><SiteHeader /></MemoryRouter>);
 
     const quickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" });
-    expect(Array.from(quickNavigation.querySelectorAll("a")).map((link) => link.getAttribute("href"))).toEqual(["/", "/create", "/studio"]);
+    expect(Array.from(quickNavigation.querySelectorAll("a")).map((link) => link.getAttribute("href"))).toEqual(["/", "/create", "/studio", "/production"]);
     expect(within(quickNavigation).getByRole("link", { name: "홈" }).getAttribute("aria-current")).toBe("page");
     const more = within(quickNavigation).getByRole("button", { name: "더보기" });
     more.focus();

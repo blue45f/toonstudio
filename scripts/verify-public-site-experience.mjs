@@ -396,10 +396,12 @@ try {
       await expect(page.locator('header').first()).toBeVisible();
       await page.screenshot({ path: `${output}/isolated-chunk-recovery.png`, animations: 'disabled', timeout: 20000 });
       assert.equal(attempts, 0, "소재 비교에서 작업실 파일을 먼저 요청하지 않음");
-      await page.goto(`${origin}/studio`, { waitUntil: "domcontentloaded" });
+      // /studio는 목록을 그리는 독립 화면이다. 캔버스가 열릴 때만 3D 호스트의 복구 경로를 확인한다.
+      await page.goto(`${origin}/studio/canvas`, { waitUntil: "domcontentloaded" });
       await expect.poll(() => attempts, { timeout: 30000 }).toBeGreaterThan(0);
       await expect(page.locator("#main-content")).toBeVisible({ timeout: 30000 });
       await page.goBack();
+      await expect.poll(() => new URL(page.url()).pathname).toBe("/market/compare");
       await expect(page.locator("main h1")).toBeVisible({ timeout: 30000 });
     } finally { await context.close(); }
   });

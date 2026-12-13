@@ -48,11 +48,11 @@ const menuTrigger = () => screen.findByRole("button", { name: "더보기" }, { t
 const linkTargets = (nav: HTMLElement) => within(nav).getAllByRole("link").map((link) => `${link.textContent?.trim()}→${link.getAttribute("href")}`);
 
 describe("Workspace의 공통 전체 메뉴", () => {
-  it("넓은 화면의 기본 내비 소비자는 다섯 링크와 원래 전체 기능 목적지를 유지한다", () => {
+  it("넓은 화면의 기본 내비 소비자는 여섯 링크와 원래 전체 기능 목적지를 유지한다", () => {
     widen();
     render(<MemoryRouter><WorkspaceNavigation /></MemoryRouter>);
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(5);
+    expect(within(nav).getAllByRole("link")).toHaveLength(6);
     expect(within(nav).getByRole("link", { name: "전체 메뉴" }).getAttribute("href")).toBe("/sitemap");
     expect(nav.hasAttribute("data-site-mobile-utilities")).toBe(false);
     expect(nav.hasAttribute("data-workspace-mobile-tabs")).toBe(false);
@@ -67,10 +67,10 @@ describe("Workspace의 공통 전체 메뉴", () => {
     expect(screen.queryByRole("navigation", { name: "제작 바로가기" })).toBeNull();
   });
 
-  it("폰의 기본 내비 소비자는 공개 셸과 같은 네 칸(홈·만들기·내 작업·더보기)을 그린다", () => {
+  it("폰의 기본 내비 소비자는 공개 셸과 같은 다섯 칸(홈·만들기·내 작업·연재 관리·더보기)을 그린다", () => {
     render(<MemoryRouter><WorkspaceNavigation /></MemoryRouter>);
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(linkTargets(nav)).toEqual(["홈→/", "만들기→/create", "내 작업→/studio", "더보기→/sitemap"]);
+    expect(linkTargets(nav)).toEqual(["홈→/", "만들기→/create", "내 작업→/studio", "연재 관리→/production", "더보기→/sitemap"]);
     expect(nav.getAttribute("data-workspace-mobile-tabs")).toBe("true");
     // 메뉴를 여는 처리기가 없으면 더보기는 사이트맵 링크로 남아 길이 끊기지 않는다.
     expect(within(nav).queryByRole("button")).toBeNull();
@@ -81,7 +81,7 @@ describe("Workspace의 공통 전체 메뉴", () => {
     view();
     const trigger = await menuTrigger();
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(linkTargets(nav)).toEqual(["홈→/", "만들기→/create", "내 작업→/studio"]);
+    expect(linkTargets(nav)).toEqual(["홈→/", "만들기→/create", "내 작업→/studio", "연재 관리→/production"]);
     expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(nav.getAttribute("data-site-mobile-utilities")).toBe("available");
@@ -173,7 +173,7 @@ describe("Workspace의 공통 전체 메뉴", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
     const link = within(nav).getByRole("link", { name: "전체 메뉴" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(5);
+    expect(within(nav).getAllByRole("link")).toHaveLength(6);
     expect(link.getAttribute("href")).toBe("/sitemap");
     expect(nav.hasAttribute("data-site-mobile-utilities")).toBe(false);
     await waitFor(() => expect(document.activeElement).toBe(link));

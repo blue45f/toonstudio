@@ -74,8 +74,11 @@ describe("PromoGoogleFlowBridge", () => {
 
     expect(screen.getByTestId("flow-bridge-counts").textContent).toContain("샷 3개");
     expect(screen.getByTestId("flow-bridge-credits").textContent).toContain("예상 30 크레딧");
-    expect(screen.getByTestId("flow-bridge-tier-badge").textContent).toContain("무료 일일 50 크레딧 내");
-    expect(screen.getByTestId("flow-bridge-overage-badge").textContent).toContain("추가 과금 차단");
+    expect(screen.getByTestId("flow-bridge-tier-badge").textContent).toContain("일일 지급량 기준");
+    expect(screen.getByTestId("flow-bridge-overage-badge").textContent).toContain("잔액 미확인");
+    expect(within(root).getByRole("heading", { name: "콘티로 예고편 만들기" })).toBeTruthy();
+    expect(within(root).getByRole("link", { name: /Google AI 크레딧 내역/u }).getAttribute("href"))
+      .toBe("https://one.google.com/ai/activity");
 
     // External Google Flow link uses https://flow.google.com, strict security attributes, and >= 44px hit target
     const flowLink = within(root).getByRole("link", { name: /Google Flow 열기/u });
@@ -88,12 +91,12 @@ describe("PromoGoogleFlowBridge", () => {
     // Progressive disclosure exposes Veo 3.1 / Nano Banana / Gemini Omni stack & per-shot prompts
     expect(screen.getByTestId("flow-bridge-models").textContent).toContain("Veo 3.1 · Nano Banana · Gemini Omni");
 
-    // Switching to Quality (20 credits/shot -> 60 credits) flags Pro/Ultra monthly pool
+    // Switching to Quality (20 credits/shot -> 60 credits) shows the estimated shortfall
     fireEvent.change(within(root).getByLabelText("Veo 3.1 크레딧 계산 기준"), {
       target: { value: "veo-3-1-quality" },
     });
     expect(screen.getByTestId("flow-bridge-credits").textContent).toContain("예상 60 크레딧");
-    expect(screen.getByTestId("flow-bridge-tier-badge").textContent).toContain("Pro·Ultra");
+    expect(screen.getByTestId("flow-bridge-tier-badge").textContent).toContain("일일 지급량보다 10크레딧 많음");
 
     // Copy prompts
     fireEvent.click(within(root).getByRole("button", { name: /Flow 프롬프트 복사/u }));
@@ -101,7 +104,7 @@ describe("PromoGoogleFlowBridge", () => {
     const copiedPayload = String(copyTextMock.mock.calls[0]?.[0] ?? "");
     expect(copiedPayload).toContain("은하수 레시피");
     expect(copiedPayload).toContain("Veo 3.1 · Nano Banana · Gemini Omni");
-    expect(copiedPayload).toContain("Paid API Auto-Billing: BLOCKED");
+    expect(copiedPayload).toContain("Check the Flow balance and cost before generating.");
     expect(within(root).getByRole("button", { name: /Flow 프롬프트 복사됨/u })).toBeTruthy();
 
     // Download JSON bundle
@@ -130,24 +133,28 @@ describe("PromoGoogleFlowBridge", () => {
     // Collapsible gflow CLI disclosure renders credits/character/image commands and copies them
     const cliDisclosure = within(root).getByTestId("flow-cli-disclosure") as HTMLDetailsElement;
     expect(cliDisclosure.open).toBe(false);
-    const cliSummary = within(cliDisclosure).getByText("gflow CLI · 무료 크레딧 실행 명령");
+    const cliSummary = within(cliDisclosure).getByText("gflow 연결과 명령 예시");
     fireEvent.click(cliSummary);
     expect(within(cliDisclosure).getByTestId("flow-cli-budget-note").textContent).toContain(
-      "추가 결제 차단 · 일일 무료/보유 크레딧 한도 엄수",
+      "복사한 예시는 잔액만 조회해요.",
     );
     expect(cliDisclosure.querySelector(".atelier-surface-card.ink-frame")).not.toBeNull();
     expect(within(cliDisclosure).getByTestId("flow-cli-auth-notice").textContent).toContain("gflow auth login");
-    expect(within(cliDisclosure).getByTestId("flow-cli-auth-notice").textContent).toContain("0건");
-    expect(cliDisclosure.textContent).toContain("gflow credits list");
+    expect(within(cliDisclosure).getByTestId("flow-cli-auth-notice").textContent).not.toContain("0건");
+    expect(cliDisclosure.textContent).toContain("toonstudio design-tools --check flow-credits");
     expect(cliDisclosure.textContent).toContain("gflow character create");
     expect(cliDisclosure.textContent).toContain("gflow image gen");
-    expect(cliDisclosure.textContent).toContain("gflow download");
+    expect(cliDisclosure.textContent).toContain("gflow data download");
 
-    fireEvent.click(within(cliDisclosure).getByRole("button", { name: /gflow CLI 명령 복사/u }));
+    fireEvent.click(within(cliDisclosure).getByRole("button", { name: /명령 예시 복사/u }));
     await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(4));
-    expect(String(copyTextMock.mock.calls[3]?.[0] ?? "")).toContain("gflow credits list");
-    expect(String(copyTextMock.mock.calls[3]?.[0] ?? "")).toContain("gflow download");
-    expect(within(cliDisclosure).getByRole("button", { name: /gflow CLI 명령 복사됨/u })).toBeTruthy();
+    expect(String(copyTextMock.mock.calls[3]?.[0] ?? "")).toContain("toonstudio design-tools --check flow-credits");
+    const cliText = String(copyTextMock.mock.calls[3]?.[0] ?? "");
+    expect(cliText).toContain("# gflow data download");
+    expect(cliText.split("\n").filter((line) => !line.startsWith("# "))).toEqual([
+      "toonstudio design-tools --check flow-credits",
+    ]);
+    expect(within(cliDisclosure).getByRole("button", { name: /명령 예시 복사됨/u })).toBeTruthy();
 
     // Mood reference image hides cleanly on error without leaving a broken img node
     fireEvent.error(moodImg);
@@ -189,7 +196,7 @@ describe("PromoGoogleFlowBridge", () => {
       />,
     );
 
-    const fileInput = screen.getByLabelText("Flow 영상(.mp4) 불러오기");
+    const fileInput = screen.getByLabelText("Flow 영상 불러오기 (MP4, WebM)");
 
     // 1. Reject unsupported file MIME with alert feedback
     const badFile = new File(["not-a-video"], "banner.png", { type: "image/png" });
@@ -255,7 +262,7 @@ describe("PromoGoogleFlowBridge", () => {
       />,
     );
 
-    const fileInput = screen.getByLabelText("Flow 영상(.mp4) 불러오기");
+    const fileInput = screen.getByLabelText("Flow 영상 불러오기 (MP4, WebM)");
     fireEvent.change(fileInput, {
       target: { files: [new File(["video"], "clip.webm", { type: "video/webm" })] },
     });
@@ -283,7 +290,7 @@ describe("StudioPromoPage Google Flow bridge wiring", () => {
     expect(bridge).toBeTruthy();
     expect(screen.getByText("0 / 12컷")).toBeTruthy();
 
-    const fileInput = within(bridge).getByLabelText("Flow 영상(.mp4) 불러오기");
+    const fileInput = within(bridge).getByLabelText("Flow 영상 불러오기 (MP4, WebM)");
     fireEvent.change(fileInput, {
       target: { files: [new File(["mp4-data"], "flow-opener.mp4", { type: "video/mp4" })] },
     });

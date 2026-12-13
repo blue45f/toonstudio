@@ -17,10 +17,10 @@ import { categoryKeys, modeKeys, useIntegrationCopy } from "./integration-center
 import type { IntegrationProviderStatus } from "./integration-platform-types";
 
 const NAVIGATION = [
-  ["/settings/integrations", "연동 센터"],
-  ["/automation", "자동화"],
-  ["/publish", "연재 센터"],
-  ["/developers", "개발자"],
+  ["/settings/integrations", "서비스 연결", "Service connections"],
+  ["/automation", "자동화", "Automation"],
+  ["/publish", "게시 정보 파일", "Publication details"],
+  ["/developers", "개발자", "Developers"],
 ] as const;
 
 export function IntegrationPage({
@@ -62,16 +62,16 @@ export function IntegrationPage({
       <details className="mb-4 rounded-xl border border-line bg-panel px-3">
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{bt("다른 연동 도구", "Other integration tools")}</summary>
       <nav className="grid grid-cols-2 gap-2 pb-3 sm:flex sm:flex-wrap" aria-label={bt("외부 연동", "External integrations")}>
-        {NAVIGATION.map(([href, label]) => {
+        {NAVIGATION.map(([href, label, english]) => {
           const active = location.pathname === href;
           return (
             <Link
               key={href}
               to={href}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center shrink-0 rounded-xl border px-4 py-2 text-sm font-semibold transition ${active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:text-fg"}`}
+              className={`inline-flex min-h-11 min-w-0 items-center rounded-xl border px-3 py-2 text-sm font-semibold transition [overflow-wrap:anywhere] ${active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:text-fg"}`}
             >
-              {label}
+              {bt(label, english)}
             </Link>
           );
         })}

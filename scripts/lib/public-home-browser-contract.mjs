@@ -229,8 +229,16 @@ export async function assertHomeIllustratedTour(page, { name, output, tour = tru
     await expect(page.locator("video")).toHaveCount(0);
     const gallery = page.locator("[data-home-product-steps]");
     await expect(gallery).toHaveAccessibleDescription(/예제 원고|sample pages/iu);
-    await gallery.focus();
-    await expect(gallery).toBeFocused();
+    const scenes = gallery.getByRole("button");
+    await expect(scenes).toHaveCount(3);
+    await tourTrigger.press("Tab");
+    await expect(scenes.first()).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(scenes.nth(1)).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(scenes.last()).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(scenes.first()).toBeFocused();
     for (const [item, index] of [["draw", 1], ["review", 4], ["export", 5]]) {
       const clip = gallery.locator(`[data-home-product-step="${item}"] button[aria-haspopup="dialog"]`);
       await clip.focus();

@@ -200,7 +200,7 @@
   .site-menu-utility { flex-direction: column; align-items: flex-start; min-height: 52px; }
 }
 
-/* 하단 네 칸 독과 현재 칸 표시. 공개 셸과 작업공간 셸이 같은 칸·같은 표시를 쓴다. */
+/* 하단 다섯 칸 탭과 현재 칸 표시. 공개 셸과 작업공간 셸이 같은 칸·같은 표시를 쓴다. */
 .site-bottom-tabs {
   background: var(--color-panel);
   -webkit-backdrop-filter: none;
@@ -235,7 +235,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: calc((100% - 0.5rem) / var(--tab-count, 4));
+  width: calc((100% - 0.5rem) / var(--tab-count, 5));
   height: 3px;
   margin-left: 0.25rem;
   pointer-events: none;
@@ -256,7 +256,7 @@
 }
 .site-bottom-tabs__ink[data-visible] { opacity: 1; }
 @media (min-width: 768px) {
-  .site-bottom-tabs__ink { width: calc((100% - 2rem) / var(--tab-count, 4)); margin-left: 1rem; }
+  .site-bottom-tabs__ink { width: calc((100% - 2rem) / var(--tab-count, 5)); margin-left: 1rem; }
 }
 
 /* 더보기 판은 연 곳에서 온다: 하단 탭에서 열면 아래에서 올라오는 판, 머리 '전체 메뉴'로 열면 위에서 내려앉는다.

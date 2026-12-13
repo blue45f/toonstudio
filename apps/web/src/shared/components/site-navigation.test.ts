@@ -29,6 +29,7 @@ describe("site navigation information architecture", () => {
     expect(TOONSTUDIO_PRIMARY_NAVIGATION.map((item) => item.id)).toEqual([
       "workspace-home",
       "studio",
+      "production",
       "explore",
       "community",
       "all-menu",
@@ -225,13 +226,13 @@ describe("site navigation information architecture", () => {
     expect(mobileSiteTabsForPath("/studio")).toBe(TOONSTUDIO_MOBILE_TABS);
   });
 
-  it("모든 모바일 문맥에서 홈·만들기·내 작업 정본을 같은 순서로 제공한다", () => {
-    const expected = [SITE_NAVIGATION_ITEMS.home, SITE_NAVIGATION_ITEMS.make, SITE_NAVIGATION_ITEMS.studio];
+  it("모든 모바일 문맥에서 홈·만들기·내 작업·연재 관리 정본을 같은 순서로 제공한다", () => {
+    const expected = [SITE_NAVIGATION_ITEMS.home, SITE_NAVIGATION_ITEMS.make, SITE_NAVIGATION_ITEMS.studio, SITE_NAVIGATION_ITEMS.production];
     for (const tabs of [TOONSTUDIO_MOBILE_TABS, TOONSPECTRUM_MOBILE_TABS, UNIFIED_MOBILE_TABS, MOBILE_SITE_TABS]) {
       expect(tabs).toEqual(expected);
-      expect(tabs.map((item) => item.href)).toEqual(["/", "/create", "/studio"]);
-      expect(tabs.map((item) => item.label.ko)).toEqual(["사이트 홈", "작품 시작하기", "내 작업"]);
-      expect(tabs.map((item) => item.label.en)).toEqual(["Site home", "Start a work", "My work"]);
+      expect(tabs.map((item) => item.href)).toEqual(["/", "/create", "/studio", "/production"]);
+      expect(tabs.map((item) => item.label.ko)).toEqual(["사이트 홈", "작품 시작하기", "내 작업", "연재 관리"]);
+      expect(tabs.map((item) => item.label.en)).toEqual(["Site home", "Start a work", "My work", "Manage series"]);
     }
     for (const pathname of ["/", "/discover", "/market", "/my", "/home", "/studio", "/studio/p/example/canvas", "/team", "/settings", "/help"]) {
       expect(mobileSiteTabsForPath(pathname), pathname).toBe(TOONSTUDIO_MOBILE_TABS);

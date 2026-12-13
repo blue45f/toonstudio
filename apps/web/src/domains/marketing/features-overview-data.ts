@@ -260,8 +260,8 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
         href: "/team/people",
       },
       {
-        name: { ko: "연재 센터", en: "Serialization center" },
-        description: { ko: "내 작품의 연재 현황과 게시 패키지를 한곳에서 확인", en: "Check serialization status and publication packages for your works in one place" },
+        name: { ko: "게시 정보 파일", en: "Publication details" },
+        description: { ko: "작품 제목과 대표 주소, 채널 정보를 JSON 파일로 받기", en: "Download the title, main URL and channel details as JSON" },
         href: "/publish",
       },
       {

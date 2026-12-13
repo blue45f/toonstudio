@@ -58,14 +58,14 @@ export function CreatorStudioIntroduction() {
 
       <section id="creator-tour" className="cf-shell mt-14 sm:mt-20" aria-labelledby="creator-tour-title">
         <h2 id="creator-tour-title" tabIndex={-1} className="mb-3 text-base font-bold text-fg">
-          {bi("작업실 화면 구성 · 번호를 눌러 보세요", "Studio screen tour · tap a number")}
+          {bi("번호를 눌러 작업실을 둘러보세요", "Choose a number to explore the studio")}
         </h2>
         <StudioAnnotatedTour />
       </section>
 
       <section id="creator-support" className="cf-shell mt-14 sm:mt-20" aria-labelledby="creator-support-title">
         <h2 id="creator-support-title" tabIndex={-1} className="mb-3 text-base font-bold text-fg">
-          {bi("작품 밖으로 나가지 않고, 찾고 배우고 함께 만드세요.", "Find, learn and collaborate without leaving the work.")}
+          {bi("그리다 막힐 때", "When you need a hand")}
         </h2>
         <StudioSupportLinks />
       </section>
@@ -76,8 +76,8 @@ export function CreatorStudioIntroduction() {
             locale={docLocale}
             heading={bi("작업실 둘러보기를 문서로 내려받기", "Download the studio tour")}
             description={bi(
-              "화면 구성 다섯 영역과 먼저 해 볼 행동, 지원 입구를 PDF·DOCX·Markdown 정리본으로 저장합니다.",
-              "Save the five screen areas, what to try first in each, and the support entries as a PDF, DOCX or Markdown summary.",
+              "다섯 가지 연습과 소재 찾기, 협업, 도움말 링크를 PDF·DOCX·Markdown으로 받아 보세요.",
+              "Save five exercises and links to assets, collaborators and help as PDF, DOCX or Markdown.",
             )}
           />
         </Suspense>

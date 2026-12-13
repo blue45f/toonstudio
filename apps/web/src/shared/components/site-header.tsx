@@ -64,10 +64,10 @@ const SiteBetaNoticeHost = lazyRetry(
  * 2단계 생성 양식이라 헤더가 직접 가리키지 않는다.
  */
 const CANONICAL_CREATE_HREF = "/create";
-/** 머리줄 링크는 넷이다. 가상 스튜디오는 진입이 어렵다는 지적으로 1차 축에 올린 항목이라 남긴다. 소재 찾기·커뮤니티는 전체 메뉴 시트와 ⌘K에서 닿는다. */
-const HEADER_LINK_IDS: readonly (typeof HEADER_PRIMARY_NAVIGATION)[number]["id"][] = ["studio", "virtual-studio", "explore", "learn"];
-/** 시작·작업 목록에서는 작업에 바로 필요한 두 목적지만 펼친다. 전체 지도와 검색은 같은 메뉴를 쓴다. */
-const CREATOR_HUB_LINK_IDS: typeof HEADER_LINK_IDS = ["studio", "virtual-studio"];
+/** 내 작업과 연재 관리를 나란히 두고, 가상 스튜디오는 한 번에 연다. */
+const HEADER_LINK_IDS: readonly (typeof HEADER_PRIMARY_NAVIGATION)[number]["id"][] = ["studio", "production", "virtual-studio", "explore", "learn"];
+/** 시작·작업 목록에서는 작업에 바로 필요한 세 목적지만 펼친다. 전체 지도와 검색은 같은 메뉴를 쓴다. */
+const CREATOR_HUB_LINK_IDS: typeof HEADER_LINK_IDS = ["studio", "production", "virtual-studio"];
 
 /** Exact destination state for drawer/utility items. A child page must not make
  * both its purpose hub and the child destination announce aria-current="page". 프로젝트 가상 스튜디오(/studio/p/:id/space)도 가상 스튜디오 목적지다. */
@@ -150,10 +150,6 @@ export function SiteHeader({
   const create = SITE_NAVIGATION_ITEMS.make;
   // ToonStudio is the user-facing product name across public and creator contexts. The
   // navigation contract may change by audience, but the brand must not appear to switch apps.
-  const brandDescription =
-    navigationContext === "studio"
-      ? SITE_NAVIGATION_ITEMS.production.description
-      : SITE_NAVIGATION_ITEMS.home.description;
   const brandTagline = bi("웹툰 제작과 연재 관리", "Create and manage webtoons");
   const currentSection = headerSectionForPath(pathname);
   const primaryNavRef = useRef<HTMLElement>(null);
@@ -235,7 +231,7 @@ export function SiteHeader({
                 <span className="site-header__brand-wordmark truncate font-display text-[1.05rem] font-semibold tracking-[-0.02em] text-fg transition-colors duration-150 group-hover:text-accent sm:text-lg"><ToonStudioWordmark /></span>{" "}
                 <span className="site-header__tagline">{brandTagline}</span>
               </span>
-              <span id={`${menuId}-brand-description`} className="sr-only">{siteNavigationText(brandDescription, locale)}</span>
+              <span id={`${menuId}-brand-description`} className="sr-only">{brandTagline}</span>
             </Link>
             {/* 베타 표시는 상태 칩이자 안내를 여는 단추다. 첫 방문에는 이 칩 아래에 말풍선이 한 번 뜨고, 누르면 언제든 다시 열린다. */}
             <button

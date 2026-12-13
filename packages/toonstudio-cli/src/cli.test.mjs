@@ -411,6 +411,12 @@ describe("toonstudio design-tools", () => {
   it("프로젝트의 문서·잔액 허용 목록에 생성 권한과 인증 정보가 없다", () => {
     const config = readFileSync(new URL("../../../.codex/config.toml", import.meta.url), "utf8");
     expect(config).toContain("[mcp_servers.openwiki]");
+    const flow = config.split("[mcp_servers.google_flow_balance]")[1].split("\n[")[0];
+    expect(flow).toContain('command = "gflow"');
+    expect(JSON.parse(flow.match(/^args = (.*)$/mu)[1])).toEqual(["mcp", "run", "--no-spend"]);
+    expect(JSON.parse(flow.match(/^enabled_tools = (.*)$/mu)[1])).toEqual(["gflow_auth_status", "gflow_get_credits"]);
+    expect(flow).toContain('default_tools_approval_mode = "prompt"');
+    expect(flow).not.toMatch(/env_vars|http_headers|bearer_token|--refresh|--profile/iu);
     const expected = {
       geminiDocs: ["https://gemini-api-docs-mcp.dev", ["gemini_search_docs", "gemini_get_doc"]],
       meshy_balance: ["https://mcp.meshy.ai/mcp", ["get_balance"]],
@@ -428,9 +434,9 @@ describe("toonstudio design-tools", () => {
     const result = await execCli(["design-tools"], { env: { PATH: "" } });
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({
-      cli: { "gemini-api": { installed: false } },
+      cli: { "gemini-api": { installed: false }, gflow: { installed: false } },
       googleAiStudio: { imageMode: "dry-run-only", videoMode: "dry-run-only", apiCredits: null }, accountCheck: "not_requested",
-      googleFlow: { credits: null }, tripoStudio: { credits: null }, generationAllowed: false,
+      googleFlow: { credits: null, balanceCheck: "--check flow-credits" }, tripoStudio: { credits: null }, generationAllowed: false,
     });
     const { workflows } = buildCliCreditCascadeReport({
       env: { MESHY_API_KEY: "placeholder" }, cliAvailability: { gemini: { installed: true } },
@@ -465,6 +471,48 @@ describe("toonstudio design-tools", () => {
         dailyVideoCredits: 50, extraMonthlyVideoCredits: { plus: 200, pro: 1000, ultra5x: 10000, ultra20x: 25000 },
       },
     });
+  });
+
+  it("명시적 요청만 gflow 기본 프로필에서 영상 크레딧을 읽고 개인 식별자와 구독 추정은 제외한다", async () => {
+    for (const credits of [0, 145]) {
+      const run = vi.fn(() => success({
+        status: "ok", authenticated: true, credits,
+        email: "hidden-output", profile: "hidden-output", sku: "hidden-output", subscription_credits: 42,
+      }));
+      const result = await command(["--check", "flow-credits"], run);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(run).toHaveBeenCalledWith("gflow", ["credits", "user", "--json"], expect.objectContaining({
+        shell: false, stdio: ["ignore", "pipe", "ignore"],
+      }));
+      expect(JSON.stringify(run.mock.calls)).not.toContain("hidden-input");
+      expect(result.exitCode).toBe(0);
+      expect(result.output).not.toContain("hidden-output");
+      expect(JSON.parse(result.output)).toMatchObject({
+        target: "flow-credits", scope: "default-profile", wallet: "google-flow-video", ok: true,
+        accountVerified: true, credits, loggedIn: true, remainingImages: null, plan: null, generationAllowed: false,
+      });
+    }
+  });
+
+  it("로그인과 프로필 오류, 알 수 없는 응답은 잔액 미확인으로 유지한다", async () => {
+    for (const [response, error] of [
+      [{ error: { code: "ENOENT" } }, "not_installed"], [{ status: 3 }, "auth_required"],
+      [{ status: 11 }, "profile_unavailable"], [{ status: 31 }, "unverified"],
+      [success({ authenticated: false, status: "ok", credits: 50 }), "unverified"],
+      [success({ authenticated: true, status: "ok", credits: 1, error: "hidden-output" }), "unverified"],
+      [success({ total_credits: 150, profiles: [] }), "unverified"],
+      ...[null, 0.3, -1, "100"].map((credits) => [success({ status: "ok", authenticated: true, credits }), "unverified"]),
+    ]) {
+      const run = vi.fn(() => ({ ...response, stderr: "hidden-output" }));
+      const result = await command(["--check", "flow-credits"], run);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(result.exitCode).toBe(1);
+      expect(result.output).not.toContain("hidden-output");
+      expect(JSON.parse(result.output)).toMatchObject({
+        ok: false, error, accountVerified: false, loggedIn: null, credits: null,
+        plan: null, remainingImages: null, generationAllowed: false,
+      });
+    }
   });
 
   it("AI Studio는 기존 로컬 설정만 요약하고 인증 성공이나 무료 이용 가능성을 추정하지 않는다", async () => {
@@ -600,6 +648,7 @@ describe("toonstudio design-tools", () => {
       ["--image-dry-run"], [...preview, "--execute"], ["--image-dry-run", "--model", "--execute"],
       ["--image-dry-run", "--model", "gemini-test --execute"], ["--check", "image"], ["--check", "toString"],
       ["--check", "meshy", "--confirm"], ["--prompt", "hidden-input"], ["--check", "flow", "--login"],
+      ["--check", "flow-credits", "--refresh"], ["--check", "flow-credits", "--profile", "hidden-input"],
       ["--check", "ai-studio", "--api-key", "hidden-input"], ["--check", "ai-studio", "--execute"],
     ]) {
       const result = await command(argv, run);

@@ -31,7 +31,7 @@ import {
 
 /**
  * 시안(s1/hub)의 좌측 메뉴가 한 목록에 두는 제작 하위 목적지.
- * 다섯 개 주 목적지 계약(TOONSTUDIO_PRIMARY_NAVIGATION)은 그대로 두고,
+ * 작업실의 주 메뉴 아래에,
  * 넓은 화면에서만 별도 "제작 바로가기" 묶음으로 이어 붙인다.
  * 이름은 단일 지도(SITE_NAVIGATION_ITEMS)의 정본 라벨을 그대로 쓴다.
  */
@@ -71,14 +71,15 @@ const WORKSPACE_SHORTCUTS: readonly SiteNavigationItem[] = [
 ];
 
 /**
- * 폰 하단 탭은 공개 셸(site-header-mobile-nav)과 한 벌이다: 홈 · 만들기 · 내 작업 · 더보기(같은 목록·같은 현재 칸 판정).
- * 다섯 개 주 목적지(데스크톱 레일)는 그대로 두고, 767px 이하 렌더만 이 네 칸으로 바꾼다.
+ * 폰 하단 탭은 공개 셸(site-header-mobile-nav)과 한 벌이다: 홈 · 만들기 · 내 작업 · 연재 관리 · 더보기(같은 목록·같은 현재 칸 판정).
+ * 767px 이하에서는 데스크톱의 여섯 항목을 공용 탭으로 바꾼다.
  * 작품 찾기는 더보기 판·⌘K에서 닿는다.
  */
 const WORKSPACE_MOBILE_TABS: readonly SiteNavigationItem[] = SITE_MOBILE_BOTTOM_TABS;
 const MOBILE_TAB_LABELS: Readonly<Record<string, { readonly ko: string; readonly en: string }>> = {
   home: { ko: "홈", en: "Home" },
   make: { ko: "만들기", en: "Create" },
+  production: { ko: "연재 관리", en: "Series" },
   "all-menu": { ko: "더보기", en: "More" },
 };
 
@@ -93,7 +94,7 @@ const SHORTCUT_MATCHERS: readonly {
   { id: "shortcut-assets", primaryToSuppress: "studio", test: (path) => path === "/studio/assets" || path.startsWith("/studio/assets/") },
   { id: "shortcut-canvas", primaryToSuppress: "studio", test: (path) => path === "/create" || path === "/studio/new" || path.startsWith("/studio/new/") || path === "/studio/import" || path.startsWith("/studio/import/") },
   { id: "shortcut-virtual-studio", primaryToSuppress: "workspace-home", test: (path) => path === "/studio/space" || /^\/studio\/p\/[^/]+\/space$/u.test(path) },
-  { id: "shortcut-team", primaryToSuppress: "community", test: (path) => path === "/team" || path.startsWith("/team/") },
+  { id: "shortcut-team", primaryToSuppress: "production", test: (path) => path === "/team" || path.startsWith("/team/") },
 ];
 
 /** 현재 경로에서 가장 구체적인 제작 바로가기 하나를 고른다. 없으면 null. */
@@ -218,7 +219,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
   const betaNotice = useSiteBetaNoticeRequest();
   useSiteTabInputModality();
   const primaryItems = mobileTabs ? WORKSPACE_MOBILE_TABS : TOONSTUDIO_PRIMARY_NAVIGATION;
-  // 폰 탭의 현재 칸은 공개 셸과 같은 규칙이다: 홈(/), 만들기(/create), 내 작업(새 작품 양식을 포함한 /studio·/production 아래), 그 밖은 더보기.
+  // 홈, 만들기, 내 작업, 연재 관리, 더보기 탭의 선택 기준은 공개 화면과 같다.
   const current = !mobileTabs ? selected : siteMobileBottomTabIdForPath(pathname) ?? "all-menu";
   const mobileTabIndex = mobileTabs ? WORKSPACE_MOBILE_TABS.findIndex((item) => item.id === current) : -1;
   const ink = useWorkspaceRailInk(railRef, shortcutActive, selected, detailsOpen);
@@ -237,7 +238,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
         data-workspace-mobile-tabs={mobileTabs ? "true" : undefined}
         data-site-mobile-utilities={onOpenMenu ? "available" : undefined}
         aria-label={isKo ? "주 메뉴" : "Main navigation"}
-        style={mobileTabs ? { "--tab-index": Math.max(0, mobileTabIndex) } as CSSProperties : undefined}
+        style={mobileTabs ? { "--tab-index": Math.max(0, mobileTabIndex), "--tab-count": WORKSPACE_MOBILE_TABS.length } as CSSProperties : undefined}
       >
         {/* 현재 칸 위의 잉크 선 하나(공개 셸 하단 탭과 같은 자리·같은 움직임). */}
         {mobileTabs ? <span aria-hidden="true" className="workspace-nav-tab-ink" data-visible={mobileTabIndex >= 0 ? "true" : undefined} /> : null}

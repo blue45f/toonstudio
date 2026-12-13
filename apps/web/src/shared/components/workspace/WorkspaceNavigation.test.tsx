@@ -83,14 +83,15 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     expect(within(shortcuts).getByRole("link", { name: "팀" }).getAttribute("href")).toBe(expected);
   });
 
-  it("주 메뉴 다섯 목적지는 그대로 유지한다", () => {
+  it("주 메뉴에서 내 작업과 연재 관리를 나란히 연다", () => {
     renderAt("/home");
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
     const links = within(nav).getAllByRole("link");
-    expect(links).toHaveLength(5);
+    expect(links).toHaveLength(6);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/home",
       "/studio",
+      "/production",
       "/discover",
       "/community",
       "/sitemap",
@@ -176,15 +177,16 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     expect(within(nav).getByRole("link", { name: "작업 홈" }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("팀 경로에서는 커뮤니티 대신 팀 바로가기가 현재 위치다", () => {
+  it("팀 경로에서는 연재 관리 안의 팀 바로가기만 현재 위치다", () => {
     renderAt("/team/people");
     const shortcuts = screen.getByRole("navigation", { name: "제작 바로가기" });
     expect(within(shortcuts).getByRole("link", { name: "팀" }).getAttribute("aria-current")).toBe("page");
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    expect(within(nav).getByRole("link", { name: "연재 관리" }).getAttribute("aria-current")).toBeNull();
     expect(within(nav).getByRole("link", { name: "커뮤니티" }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("폰에서는 공개 셸과 같은 네 칸(홈·만들기·내 작업·더보기)을 같은 순서로 그린다", () => {
+  it("폰에서는 공개 셸과 같은 다섯 칸(홈·만들기·내 작업·연재 관리·더보기)을 같은 순서로 그린다", () => {
     stubPhoneViewport();
     renderAt("/studio");
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
@@ -193,9 +195,10 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
       ["홈", "/"],
       ["만들기", "/create"],
       ["내 작업", "/studio"],
+      ["연재 관리", "/production"],
       ["더보기", "/sitemap"],
     ]);
-    // 작품 찾기는 더보기 판과 ⌘K에서 닿는다. 폰 탭에는 다섯 번째 칸이 없다.
+    // 작품 찾기는 더보기 판과 ⌘K에서 닿는다.
     expect(within(nav).queryByRole("link", { name: "탐색" })).toBeNull();
     // 현재 칸 위 잉크 선은 내 작업(세 번째 칸)에 선다.
     const ink = nav.querySelector(".workspace-nav-tab-ink");
@@ -213,11 +216,13 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBeNull();
   });
 
-  it.each(["/production", "/studio/assets"])("폰의 %s(내 작업 아래)에서는 내 작업 탭이 현재 위치다", (pathname) => {
+  it.each([["/production", "연재 관리"], ["/studio/assets", "내 작업"], ["/publish", "연재 관리"]])("폰의 %s에서 %s 한 곳만 선택한다", (pathname, selected) => {
     stubPhoneViewport();
     renderAt(pathname);
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: selected }).getAttribute("aria-current")).toBe("page");
+    expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
+    expect(nav.style.getPropertyValue("--tab-count")).toBe("5");
   });
 
   it("폰의 / 에서는 홈 칸 하나만 켜진다", () => {
@@ -228,7 +233,7 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
 
-  // 공개 셸과 같은 규칙: 작품 찾기 화면도 네 칸 밖이라 더보기가 현재 칸이다.
+  // 공개 셸과 같은 규칙: 작품 찾기 화면도 다섯 칸 밖이라 더보기가 현재 칸이다.
   it.each(["/discover", "/explore", "/ranking", "/calendar", "/search", "/now", "/opportunities"])("폰의 %s(작품 찾기·더보기 안쪽)에서는 더보기 칸 하나만 켜진다", (pathname) => {
     stubPhoneViewport();
     renderAt(pathname);

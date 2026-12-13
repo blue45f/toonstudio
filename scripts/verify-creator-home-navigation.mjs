@@ -67,9 +67,9 @@ try {
         && target.y < height);
     }, { message: "The legacy support fragment must resolve below the public header" }).toBe(true);
 
-    await expect(page.locator('.cf-hero a[href="/studio/new"]')).toHaveCount(1);
+    await expect(page.locator('.cf-hero a[href="/create"]')).toHaveCount(1);
     await expect(page.locator('.cf-hero a[href="/studio"]')).toHaveCount(1);
-    // 소개 페이지는 탭 3개에서 한 번에 읽히는 서사 스크롤로 전환됐다. 구역은 앵커로-addressed 되고
+    // 소개 페이지는 탭 3개에서 한 번에 읽히는 서사 스크롤로 전환됐다. 원하는 구역은 제목의 주소로 열고
     // 모든 시작점이 문서 안에 있으므로 탭을 열거나 선택 상태를 검증하지 않는다.
     await expect(home.getByRole("tablist")).toHaveCount(0);
     await expect(page.locator('a[rel="prev"][href="/about"]')).toHaveCount(1);
@@ -79,7 +79,7 @@ try {
     await expect(page.locator("#creator-toolkit-title")).toHaveCount(1);
     await expect(page.locator("#creator-start .cf-intent-visual-nav a")).toHaveCount(6);
     assert.deepEqual(await page.locator("#creator-start .cf-intent-visual-nav a").evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
-      ["/story-lab", "/studio/new", "/studio/bg3d", "/studio/assets", "/production", "/studio/publish"]);
+      ["/story-lab", "/create", "/studio/bg3d", "/studio/assets", "/production", "/studio/publish"]);
     for (const artwork of await page.locator(".cf-intent-card-media").all()) {
       const box = await artwork.boundingBox();
       assert(box && box.width > 0 && box.height >= 80 && box.height < 300,

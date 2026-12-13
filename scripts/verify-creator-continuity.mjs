@@ -10,7 +10,7 @@ const output = "artifacts/creator-continuity";
 const storageKey = "toonstudio:creator-continuity:v1";
 const expectedIntentHrefs = [
   "/story-lab",
-  "/studio/new",
+  "/create",
   "/studio/bg3d",
   "/studio/assets",
   "/production",
@@ -90,13 +90,16 @@ try {
 
     const recent = intent.locator(".cf-recent-card");
     await expect(recent).toBeVisible();
-    await expect(recent).toHaveAttribute("href", "/studio?preset=illustration");
-    await expect(recent).toContainText("창작 스튜디오");
+    // 최근 도구와 현재 탭에서 연 원고는 다르다. 이 방문자에게는 연결할 원고가 없다.
+    await expect(recent).toHaveAttribute("href", "/home");
+    await expect(recent).toContainText("작업 홈 열기");
     assert.equal((await recent.getAttribute("href"))?.includes("workId"), false);
     assert.equal((await recent.getAttribute("href"))?.includes("token"), false);
 
     const normalizedBeforeReload = await page.evaluate((key) => localStorage.getItem(key), storageKey);
     assert(normalizedBeforeReload);
+    const normalized = JSON.parse(normalizedBeforeReload);
+    assert(normalized.recent.some(({ href }) => href === "/studio?preset=illustration"));
     assert.equal(normalizedBeforeReload.includes("private-document"), false);
     assert.equal(normalizedBeforeReload.includes("secret"), false);
 
@@ -105,8 +108,10 @@ try {
     await reloadedIntent.waitFor({ state: "visible" });
     await expect(reloadedIntent.locator(".cf-recent-card")).toHaveAttribute(
       "href",
-      "/studio?preset=illustration",
+      "/home",
     );
+    const afterReload = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), storageKey);
+    assert(afterReload.recent.some(({ href }) => href === "/studio?preset=illustration"));
 
     await page.evaluate(() => window.dispatchEvent(new Event("offline")));
     await expect(page.locator(".cf-intent")).toBeVisible();

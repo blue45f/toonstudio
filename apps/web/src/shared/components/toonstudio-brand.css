@@ -8,23 +8,23 @@
 
 .toonstudio-wordmark {
   display: inline;
-  color: var(--color-fg);
-  font-family: var(--font-display, var(--font-sans));
-  font-size: inherit;
-  font-weight: 600;
-  letter-spacing: -0.025em;
   white-space: nowrap;
-  word-break: keep-all;
-}
-
-.toonstudio-wordmark__studio {
   color: inherit;
 }
 
-@media (prefers-contrast: more), (forced-colors: active) {
-  .toonstudio-wordmark__studio {
-    background: none !important;
-    color: inherit !important;
-    -webkit-text-fill-color: currentColor !important;
-  }
+/* 글자 크기와 함께 확대하고 그림 도구, 옆의 상태 표시와 기준선을 맞춘다. */
+.toonstudio-wordmark > .toonstudio-wordmark__ink {
+  display: inline-block;
+  width: 5.9em;
+  height: 1.18em;
+  vertical-align: -.215em;
+  flex: none;
+}
+
+.toonstudio-wordmark__dot {
+  fill: var(--folio-signal, #f06538);
+}
+
+@media (prefers-contrast: more), (forced-colors: active), print {
+  .toonstudio-wordmark__dot { fill: currentColor; }
 }
