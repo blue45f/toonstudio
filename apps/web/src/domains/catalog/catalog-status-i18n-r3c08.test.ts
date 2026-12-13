@@ -68,6 +68,7 @@ const CONSUMERS = [
   "../community/components/community-activity-preview.tsx",
   "../community/components/community-scope-directory.tsx",
   "../community/components/fan-cafe-reply-section.tsx",
+  "../community/components/member-block-button.tsx",
   "../community/components/review-replies.tsx",
   "../engagement/CreatorGrowthLabPage.tsx",
   "../engagement/LibraryDiaryTab.tsx",
@@ -106,9 +107,9 @@ function placeholders(value: string): string[] {
 }
 
 describe("c08 status 사전 (등록 모듈 4종)", () => {
-  it("ko/en 키가 패리티를 이루고 95키이며 en에 한글이 없다", () => {
+  it("ko/en 키가 패리티를 이루고 103키이며 en에 한글이 없다", () => {
     expect(Object.keys(DICTS.en).sort()).toEqual(ALL_KEYS);
-    expect(ALL_KEYS).toHaveLength(95);
+    expect(ALL_KEYS).toHaveLength(103);
     for (const mod of MODULES) {
       const parsed = parseRegisterModule(readSource(mod.file));
       expect(Object.keys(parsed.en).sort(), mod.file).toEqual(Object.keys(parsed.ko).sort());
@@ -159,7 +160,7 @@ describe("c08 status 사전 (등록 모듈 4종)", () => {
   });
 });
 
-describe("c08 status 소비 계약 (이관 27파일과 연재 예정 모델)", () => {
+describe("c08 status 소비 계약 (이관 27파일과 연재 예정 모델·작성자 차단 버튼)", () => {
   it("등록된 전 키가 소비 파일에서 참조되고 미등록 참조가 없다", () => {
     const used = new Set(collectCalls().map((call) => call.key));
     expect([...used].sort()).toEqual(ALL_KEYS);
