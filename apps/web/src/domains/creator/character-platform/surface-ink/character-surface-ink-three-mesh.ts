@@ -13,6 +13,7 @@ import {
 
 import { createSha256Portable } from "../../studio-sha256";
 import { studioVrmAuthoringIndex } from "../../vrm/studio-vrm-blazer-surface";
+import { studioVrmAuthoringPositionRows } from "../../vrm/studio-vrm-authoring-positions";
 import { resolveStudioVrmAdaptiveFaceSourceGeometry } from "../../vrm/studio-vrm-adaptive-face-deformer";
 
 import { buildCharacterSurfaceInkRibbon } from "./character-surface-ink";
@@ -73,7 +74,14 @@ function geometryDigest(geometry: BufferGeometry): string {
     offset += 8;
     if (offset === bytes.length) { hash.update(bytes); offset = 0; }
   };
+  const originals = studioVrmAuthoringPositionRows(geometry);
+  let row = 0;
   for (let vertex = 0; vertex < (position?.count ?? 0); vertex += 1) {
+    if (originals && originals[row] === vertex) {
+      write(originals[row + 1]); write(originals[row + 2]); write(originals[row + 3]);
+      row += 4;
+      continue;
+    }
     write(position.getX(vertex)); write(position.getY(vertex)); write(position.getZ(vertex));
   }
   for (let vertex = 0; vertex < (index?.count ?? 0); vertex += 1) write(index!.getX(vertex));

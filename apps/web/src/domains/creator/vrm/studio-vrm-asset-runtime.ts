@@ -6,7 +6,8 @@ import {
   inspectStudioVrmLicenseAuthority,
   type StudioVrmLicenseAuthority,
 } from "./studio-vrm-license-product-gate";
-import { repairStudioVrmBlazerSurface } from "./studio-vrm-blazer-surface";
+import { prepareStudioVrmPortraitSurface } from "./studio-vrm-portrait-surface";
+import { identifyStudioVrmAttachment } from "./studio-vrm-wrist-surface";
 import { prepareStudioVrmExpressionContours } from "./studio-vrm-expression-contours";
 import { stampStudioVrmTexturePaintMaterialLocator } from "./studio-vrm-texture-paint-binding";
 import { isUsableVrmAssetResponse } from "./vrm-library";
@@ -314,9 +315,14 @@ async function loadResolvedVrm(
   } else {
     loader.register((parser) => new VRMLoaderPlugin(parser));
   }
-  const gltf = await withStudioVrmGltfLoaderCodecs(loader, { renderer }, () =>
-    loader.loadAsync(url),
-  );
+  let contentHash: string | undefined;
+  const gltf = await withStudioVrmGltfLoaderCodecs(loader, { renderer }, async () => {
+    if (!url.startsWith("blob:")) return loader.loadAsync(url);
+    // 팀 컷·보관함에서 연 모델도 같은 손목과 눈매를 쓴다. 검증과 파싱에 같은 버퍼를 재사용한다.
+    const buffer = await new THREE.FileLoader(loader.manager).setResponseType("arraybuffer").loadAsync(url);
+    if (typeof buffer !== "string") contentHash = await identifyStudioVrmAttachment(buffer);
+    return loader.parseAsync(buffer, THREE.LoaderUtils.extractUrlBase(url));
+  });
   try {
     stampStudioVrmGltfMaterialAssociations(
       (gltf.parser as unknown as {
@@ -332,7 +338,7 @@ async function loadResolvedVrm(
       loadedVrm,
       (gltf.parser as unknown as { readonly json?: unknown }).json,
     );
-    repairStudioVrmBlazerSurface(loadedVrm.scene, { bundledUrl: url });
+    prepareStudioVrmPortraitSurface(loadedVrm.scene, contentHash ? { contentHash } : { bundledUrl: url });
     prepareStudioVrmExpressionContours(loadedVrm);
     if (loadedVrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(loadedVrm);
     return loadedVrm;

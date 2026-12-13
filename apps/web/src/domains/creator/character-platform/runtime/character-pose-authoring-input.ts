@@ -71,7 +71,7 @@ export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInp
   }
   if (input.handPreset && input.kind === "manual") {
     for (const side of ["left", "right"] as const) {
-      fitStudioVrmHandPresetContact(isolated, side, input.handPreset, plan.fingerEdits);
+      fitStudioVrmHandPresetContact(isolated, side, input.handPreset, plan.fingerEdits, input.source);
     }
   }
   if (input.yOffset !== undefined) isolated.scene.position.y = input.yOffset;

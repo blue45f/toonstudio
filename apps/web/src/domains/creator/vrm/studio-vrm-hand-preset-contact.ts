@@ -1,5 +1,6 @@
 import { Vector3 } from "three";
 
+import { resolveStudioVrmFistPreset } from "./studio-vrm-fist-preset";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
 import { applyFingerRotations } from "./studio-vrm-poser-utils";
 import { getStudioVrmJointLimit } from "./studio-vrm-joint-limits";
@@ -23,7 +24,15 @@ function isContactGesture(gesture: StudioVrmHandPoseType) {
 /** 명시적으로 고른 접촉 제스처를 이미 보정된 모델 축 위에서 맞춘다. 일반 컬·추적 입력에는 적용하지 않는다. */
 export function fitStudioVrmHandPresetContact(
   vrm: VRM, side: StudioVrmHandSide, gesture: StudioVrmHandPoseType, authored: FingerRotationMap,
+  source: VRM = vrm,
 ): FingerRotationMap {
+  if (gesture === "fist") {
+    // 격리 뼈대에는 바디가 없다. 원본에서 체형만 읽고 선택한 한 손만 다시 적용한다.
+    const hand = resolveStudioVrmFistPreset(source, side, authored);
+    if (!hand) return authored;
+    applyFingerRotations(vrm, hand);
+    return { ...authored, ...hand };
+  }
   if (!isContactGesture(gesture)) return authored;
   const bone = (name: VRMHumanBoneName) => vrm.humanoid.getNormalizedBoneNode(name);
   const wrist = bone(`${side}Hand`), middleBase = bone(`${side}MiddleProximal`);
@@ -121,7 +130,12 @@ export function fitStudioVrmHandPresetContact(
 export function fitStudioVrmHandPresetEdits(
   source: VRM | null, side: StudioVrmHandSide, gesture: StudioVrmHandPoseType, authored: FingerRotationMap,
 ): FingerRotationMap {
-  if (!source?.humanoid?.normalizedRestPose || !isContactGesture(gesture)) return authored;
+  if (!source?.humanoid?.normalizedRestPose) return authored;
+  if (gesture === "fist") {
+    const hand = resolveStudioVrmFistPreset(source, side, authored);
+    return hand ? { ...authored, ...hand } : authored;
+  }
+  if (!isContactGesture(gesture)) return authored;
   const isolated = createStudioVrmPoseEvaluationRig(source);
   applyFingerRotations(isolated, authored);
   return fitStudioVrmHandPresetContact(isolated, side, gesture, authored);

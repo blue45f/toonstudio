@@ -1,7 +1,7 @@
 /** GLB의 일반·검증된 소비자가 같은 backend용 MToon parser를 지연 생성한다. */
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { repairStudioVrmBlazerSurface } from "../vrm/studio-vrm-blazer-surface";
+import { prepareStudioVrmPortraitSurface } from "../vrm/studio-vrm-portrait-surface";
 import { resolveStudioBg3dMaterialBackend, type StudioBg3dMaterialBackendRequest } from "./studio-bg3d-model-material-variant";
 import { restoreStudioBg3dSkpNodeVisibility } from "./studio-bg3d-skp-node-source";
 import type { StudioBg3dKtx2Renderer, StudioBg3dKtx2RendererRuntime } from "./studio-bg3d-ktx2-renderer-runtime";
@@ -29,7 +29,7 @@ export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLo
     afterRoot(result) {
       for (const scene of result.scenes) restoreStudioBg3dSkpNodeVisibility(scene);
       // 모델 소유권 스냅샷에 보정된 렌더링용 지오메트리까지 포함되도록 파싱 시점에 처리한다.
-      if (options.verifiedSha256) repairStudioVrmBlazerSurface(result.scene, { contentHash: options.verifiedSha256 });
+      if (options.verifiedSha256) prepareStudioVrmPortraitSurface(result.scene, { contentHash: options.verifiedSha256 });
       return Promise.resolve();
     },
   }));
