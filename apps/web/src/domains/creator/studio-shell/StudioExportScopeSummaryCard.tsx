@@ -36,6 +36,8 @@ export function StudioExportScopeSummaryCard({
   const bt = useBilingual("StudioExportScopeSummaryCard");
   const { actual, platformRecommendation, estimate } = summary;
   const formatUpper = format.trim().toUpperCase();
+  const firstSelected = actual.selectedPages[0];
+  const mixedWidths = actual.selectedPages.some((page) => page.width !== firstSelected?.width);
 
   const widthRuleText =
     platformRecommendation.exactWidth !== null
@@ -118,8 +120,8 @@ export function StudioExportScopeSummaryCard({
                 <dt className="text-fg-3">{bt("원고 원본 캔버스", "Source canvas")}</dt>
                 <dd className="font-semibold tabular-nums text-fg">
                   {bt(
-                    `1장 ${formatPixels(actual.sourceCanvasWidth)} × ${formatPixels(actual.sourceFirstPageHeight)} px · 총 ${actual.totalPageCount}P`,
-                    `${formatPixels(actual.sourceCanvasWidth)} × ${formatPixels(actual.sourceFirstPageHeight)} px · ${actual.totalPageCount}P`,
+                    `${firstSelected?.pageNumber ?? 1}페이지 ${formatPixels(actual.sourceCanvasWidth)} × ${formatPixels(actual.sourceFirstPageHeight)} px · 총 ${actual.totalPageCount}P`,
+                    `Page ${firstSelected?.pageNumber ?? 1} · ${formatPixels(actual.sourceCanvasWidth)} × ${formatPixels(actual.sourceFirstPageHeight)} px · ${actual.totalPageCount}P`,
                   )}
                 </dd>
               </div>
@@ -144,8 +146,20 @@ export function StudioExportScopeSummaryCard({
               >
                 <dt className="text-fg-3">{bt("선택 전체 세로 합산", "Selected total px")}</dt>
                 <dd className="font-semibold tabular-nums text-fg-2">
-                  {`${formatPixels(actual.plannedOutputWidth)} × ${formatPixels(actual.plannedTotalOutputHeight)} px (${actual.selectedPages.length}P)`}
+                  {mixedWidths
+                    ? `${formatPixels(actual.plannedTotalOutputHeight)} px (${actual.selectedPages.length}P)`
+                    : `${formatPixels(actual.plannedOutputWidth)} × ${formatPixels(actual.plannedTotalOutputHeight)} px (${actual.selectedPages.length}P)`}
                 </dd>
+              </div>
+            ) : null}
+
+            {mixedWidths && firstSelected ? (
+              <div className="text-sm leading-relaxed text-fg-2" data-testid="studio-export-mixed-widths">
+                <dt className="font-semibold">{bt("페이지마다 폭이 달라요", "Pages have different widths")}</dt>
+                <dd>{bt(
+                  `${firstSelected.pageNumber}페이지를 기준으로 같은 배율을 적용해요. 위에서 페이지별 크기를 확인하세요.`,
+                  `Each page uses the scale set by page ${firstSelected.pageNumber}. Check the size of each page above.`,
+                )}</dd>
               </div>
             ) : null}
 

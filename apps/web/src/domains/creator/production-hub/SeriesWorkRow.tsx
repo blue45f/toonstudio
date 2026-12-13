@@ -44,7 +44,7 @@ export function SeriesWorkRow({ project }: { readonly project: ProductionProject
         </Link>
         <Link to={productionSurfacePath(project.projectId, "schedule")} aria-describedby={title}>
           <CalendarDays size={18} aria-hidden="true" />
-          <span>{bt("다음 공개", "Release")}</span>
+          <span>{bt("공개 일정", "Release date")}</span>
           <strong>{date}</strong>
         </Link>
       </div>

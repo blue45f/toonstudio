@@ -1,4 +1,5 @@
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { collectStudioProjectWorkspaceSnapshots } from "../save-first/studio-project-workspace-snapshots";
 import { readStudioProjectDocuments, type StudioProjectDocumentEntry } from "../studio-project-document-reader";
 import type { StudioExportPageFact, StudioManuscriptExportFacts } from "../studio-project-export-snapshot";
@@ -76,7 +77,7 @@ export function readSyncLocalManuscriptExportFacts(
 
 /**
  * OPFS / SQLite / 호환 스냅샷에 저장된 실제 원고 페이지 목록(`pagesList`)을 읽기 전용으로 조회해
- * 실제 캔버스 폭(`STUDIO_CANVAS_WIDTH = 720`)·페이지별 높이·페이지 제목을 반환한다.
+ * 페이지별 폭과 높이, 제목을 반환한다. 폭이 없는 옛 원고만 기본 폭을 사용한다.
  */
 export async function loadPersistedManuscriptExportFacts(
   storage: Storage,
@@ -123,15 +124,16 @@ export async function loadPersistedManuscriptExportFacts(
             ? record.title.trim()
             : "";
       const label = rawName || `${index + 1}페이지`;
+      const width = studioPageCanvasWidth({ canvasW: record.canvasW });
       const height = positiveIntOrFallback(record.canvasH, 1280);
       const { issues, cutBounds } = extractPagePreflightDetails(
-        record, index + 1, id, label, STUDIO_CANVAS_WIDTH, height,
+        record, index + 1, id, label, width, height,
       );
       return Object.freeze({
         pageNumber: index + 1,
         id,
         label,
-        width: STUDIO_CANVAS_WIDTH,
+        width,
         height,
         ...(cutBounds.length > 0 ? { cutBounds } : {}),
         ...(issues.length > 0 ? { issues } : {}),

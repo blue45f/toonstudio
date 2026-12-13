@@ -187,12 +187,14 @@ jobs:
             apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx \
             apps/web/src/domains/creator/workspace/StudioWorkspacePage.continuity.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionLandingOverview.test.tsx \
+            apps/web/src/domains/creator/production-hub/production-format.test.ts \
             apps/web/src/domains/creator/production-hub/ProductionHubPage.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionPortfolioLanding.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionLandingPage.export.test.tsx \
             apps/web/src/domains/creator/production-hub/collab-notification-model.test.ts \
             apps/web/src/domains/creator/studio-cuttoon-editor/studio-visual-widgets.smoke.test.tsx \
             apps/web/src/domains/creator/studio-shell/StudioExportPanel.test.tsx \
+            apps/web/src/domains/creator/studio-project-export-snapshot.test.ts \
             apps/web/src/domains/marketing/BrandFilmPage.test.tsx \
             apps/web/src/domains/marketing/CreatorHomeExperience.test.ts \
             apps/web/src/domains/marketing/CreatorHomeExperience.tour.test.tsx \

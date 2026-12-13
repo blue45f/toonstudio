@@ -13,6 +13,11 @@ import {
   parsePortfolioHealthFilterParam,
 } from "./production-landing-csv";
 
+vi.mock("./ProductionMyReviewTriageSection", () => ({
+  ProductionMyReviewTriageSection: ({ aggregates }: { aggregates: readonly { projectId: string }[] }) =>
+    <span data-testid="review-queue-projects">{aggregates.map((project) => project.projectId).join(",")}</span>,
+}));
+
 vi.mock("./production-dashboard-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./production-dashboard-api")>();
   return {
@@ -71,17 +76,18 @@ vi.mock("./production-dashboard-api", async (importOriginal) => {
       })),
       counts: { dueToday: 0, inProgress: 9, review: 0, ready: 0, waitingInput: 0, blockingOthers: 0 },
     }),
-    getProductionProjectCollabRecord: vi.fn().mockResolvedValue({
+    getProductionProjectCollabRecord: vi.fn().mockImplementation(async (projectId: string) => ({
       aggregate: {
-        projectId: "proj-risk",
-        title: "위험 프로젝트",
+        projectId,
+        title: projectId,
+        episodes: [],
         parties: [],
         assignments: [],
         notifications: [],
         reviewDecisions: [],
         handoffs: [],
       },
-    }),
+    })),
   };
 });
 
@@ -154,6 +160,7 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
     );
 
     expect(await screen.findByText("안정 프로젝트")).toBeTruthy();
+    expect((await screen.findByTestId("review-queue-projects")).textContent).toBe("proj-ok");
 
     expect(screen.queryByText("수정할 컷 9")).toBeNull();
     expect(screen.queryByText("수정할 컷 1")).toBeNull();
@@ -169,6 +176,7 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
     fireEvent.click(risk);
     expect(risk.getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByText("안정 프로젝트")).toBeNull();
+    expect(screen.getByTestId("review-queue-projects").textContent).toBe("proj-risk");
     expect(screen.getByText("수정할 컷 8")).toBeTruthy();
     expect(screen.queryByText("수정할 컷 9")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "할 일 1건 더 보기" }));

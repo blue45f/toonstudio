@@ -228,6 +228,7 @@ function ModuleGrid() {
 
 function PortfolioSection({
   projects,
+  selection,
   inboxItems,
   loading,
   error,
@@ -238,6 +239,7 @@ function PortfolioSection({
   onMarkAllCollabRead,
 }: {
   readonly projects: readonly ProductionProjectSummary[];
+  readonly selection: ReturnType<typeof selectSeries>;
   readonly inboxItems: readonly ProductionPersonalInboxItem[];
   readonly loading: boolean;
   readonly error: string | null;
@@ -249,8 +251,8 @@ function PortfolioSection({
 }) {
   const bt = useBilingual("ProductionLandingPage");
   const { pathname } = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const healthFilter = parsePortfolioHealthFilterParam(searchParams.get("health"));
+  const [, setSearchParams] = useSearchParams();
+  const { filter: healthFilter, visible: visibleProjects, attentionCount, projectIds, unassigned } = selection;
   const [copiedPortfolioUrl, setCopiedPortfolioUrl] = useState(false);
   const [expandedTasks, setExpandedTasks] = useState(false);
 
@@ -268,7 +270,6 @@ function PortfolioSection({
     );
   };
 
-  const { visible: visibleProjects, attentionCount, projectIds, unassigned } = selectSeries(projects, healthFilter);
   const selectedTasks = inboxItems.filter((item) => projectIds.has(item.projectId));
   const selectedNotices = healthFilter === "all"
     ? collabItems
@@ -342,7 +343,7 @@ function PortfolioSection({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-fg">{bt("내가 맡은 일", "My tasks")}</h3>
-                <p className="mt-1 text-xs text-fg-2">{bt("마감이 급한 일부터 보여요.", "Urgent tasks come first.")}</p>
+                <p className="mt-1 text-xs text-fg-2">{bt("마감일은 한국 시간 기준이에요.", "Due dates use Korea Standard Time (KST).")}</p>
               </div>
               <ProductionPill tone="accent" className="tabular-nums">{bt(`전체 ${selectedTasks.length}건`, `${selectedTasks.length} items`)}</ProductionPill>
             </div>
@@ -398,7 +399,7 @@ function PortfolioSection({
         <ActionableEmptyState
           icon={LayoutDashboard}
           title={bt("첫 제작 프로젝트를 연결하세요", "Connect your first production project")}
-          description={bt("새 작품을 만들고 제작 관리에 연결하면 회차, 담당, 마감, 검수를 한곳에서 챙길 수 있어요.", "Create a work, then connect it to run episodes, owners, deadlines and reviews in one flow.")}
+          description={bt("작품을 팀에 연결하면 회차마다 담당자와 마감일을 정하고 원고를 함께 검수할 수 있어요.", "Create a work, then connect it to run episodes, owners, deadlines and reviews in one flow.")}
           primary={{ href: "/create", label: bt("작품 시작하기", "Start a work") }}
           secondary={{ href: "/studio", label: bt("기존 작품 열기", "Open existing works") }}
           sample={{ href: `${SAMPLE_BASE}/overview`, label: bt("샘플로 먼저 보기", "See the sample first") }}
@@ -432,6 +433,9 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const [projectsReloadToken, setProjectsReloadToken] = useState(0);
   const [guestCreateNoticeOpen, setGuestCreateNoticeOpen] = useState(false);
   const [collabDemoOpen, setCollabDemoOpen] = useState(hasCollabDeepLink);
+  const selection = selectSeries(projects, parsePortfolioHealthFilterParam(new URLSearchParams(search).get("health")));
+  const reviewProjects = projectsLoading || projectsError || collabLoading ? []
+    : loadedAggregates.filter((aggregate) => selection.projectIds.has(aggregate.projectId));
 
   useEffect(() => {
     if (hasCollabDeepLink) setCollabDemoOpen(true);
@@ -583,7 +587,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
                 {bt("실제 팀 제작 프로젝트를 만들려면 로그인이 필요해요.", "Sign in to create a saved team production project.")}
               </p>
               <p className="mt-1">
-                {bt("지금 바로 로그인해 내 작품을 연결하거나, 가입 없이 샘플 프로젝트에서 공정·검수 흐름을 먼저 체험해 볼 수 있어요.", "Sign in to connect your saved work, or explore the full production flow in the sample project first.")}
+                {bt("내 작품을 연결하려면 로그인하세요. 예시 작품은 가입 없이 검수해 볼 수 있어요.", "Sign in to connect your saved work, or explore the full production flow in the sample project first.")}
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 <button
@@ -635,6 +639,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           </header>
           <PortfolioSection
             projects={projects}
+            selection={selection}
             inboxItems={inboxItems}
             loading={projectsLoading}
             error={projectsError}
@@ -665,11 +670,11 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           <FlowCards />
         </>}
         {userId ? (
-          loadedAggregates.length > 0 ? (
+          reviewProjects.length > 0 ? (
             <ProductionMyReviewTriageSection
-              aggregates={loadedAggregates}
+              aggregates={reviewProjects}
               roleLens="art"
-              viewerAssignmentIds={loadedAggregates.flatMap((aggregate) =>
+              viewerAssignmentIds={reviewProjects.flatMap((aggregate) =>
                 aggregate.assignments
                   .filter((assignment) =>
                     aggregate.parties.some((party) => party.id === assignment.partyId && party.accountUserId === userId),

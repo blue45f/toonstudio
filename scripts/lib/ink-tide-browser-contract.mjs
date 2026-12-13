@@ -4,13 +4,19 @@ import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
-// 이 변경안의 공개 예시와 브라우저에서 만든 로컬 원고만 화면 검토에 사용한다.
 async function reviewSample(page, label, png) {
-  if (process.env.GITHUB_HEAD_REF !== "codex/episode-studio-identity" || process.env.GITHUB_EVENT_NAME !== "pull_request" || process.env.GITHUB_ACTIONS !== "true") return;
-  if (!/^(?:(?:cover|series|desk|about|strip|panel|story|finish)-(?:1440|375))$/u.test(label)) return;
+  if (process.env.GITHUB_HEAD_REF !== "codex/serial-workflow-proof" || process.env.GITHUB_EVENT_NAME !== "pull_request" || process.env.GITHUB_ACTIONS !== "true") return;
+  if (!/^(?:(?:cover|first|length|series|desk|about|strip|panel|story|finish)-(?:1440|375))$/u.test(label)) return;
   if (process.env.GITHUB_REPOSITORY !== "blue45f/toonstudio") return;
   const url = new URL(page.url());
-  if (url.search || url.hash || url.origin !== "http://127.0.0.1:5281" || !["/", "/about", "/about/studio", "/home", "/production"].includes(url.pathname)) return;
+  if (url.hash || url.origin !== "http://127.0.0.1:5281") return;
+  const matches = (name) => label.startsWith(name + "-");
+  const cover = ["cover", "first", "panel", "story", "finish"].some(matches) && url.pathname === "/" && !url.search;
+  const work = matches("desk") && url.pathname === "/home" && /^\?project=[\w-]+$/u.test(url.search);
+  const length = matches("length") && /^\/studio\/p\/[\w-]+\/export$/u.test(url.pathname) && !url.search;
+  const intro = !url.search && ((matches("about") && url.pathname === "/about") ||
+    (matches("strip") && url.pathname === "/about/studio") || (matches("series") && url.pathname === "/production"));
+  if (!(cover || work || length || intro)) return;
   if (!await page.evaluate(() => {
     const guest = JSON.parse(localStorage.getItem("toonstudio-guest-session-v1") ?? "null");
     return guest?.id === "guest_folio" && !document.querySelector("input[type=password], [data-account-id]");
@@ -19,7 +25,7 @@ async function reviewSample(page, label, png) {
     const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
     const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
     const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 860 / bitmap.width, 1100 / bitmap.height);
+    const scale = Math.min(1, 920 / bitmap.width, 1260 / bitmap.height);
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
     const context = canvas.getContext("2d");
@@ -28,7 +34,7 @@ async function reviewSample(page, label, png) {
     bitmap.close();
     return canvas.toDataURL("image/webp", .82);
   }, png.toString("base64"));
-  if (image.length > 120000) return;
+  if (image.length > 178000) return;
   console.log(`::group::로컬 예시 화면 ${label}`);
   for (let i = 0; i < image.length; i += 3072) console.log(`SAMPLE ${label} ${image.slice(i, i + 3072)}`);
   console.log("::endgroup::");
@@ -75,8 +81,8 @@ async function measure(page, section, output, label, controls) {
     });
     return { width: innerWidth, height: innerHeight, viewport, overflow: Math.max(0, document.documentElement.scrollWidth - viewport), actions };
   }, controls);
-  const shot = await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
-  await reviewSample(page, label, shot);
+  const sample = await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
+  await reviewSample(page, label, sample);
   await writeFile(`${output}/folio-${label}.json`, JSON.stringify(report, null, 2));
   console.log(`UI ${label} ${JSON.stringify(report)}`);
   assert.equal(report.overflow, 0, label + " 가로 넘침");
@@ -242,6 +248,9 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       const hero = await open("/", ".home-reel");
       await measure(page, hero, output, `cover-${width}`, ".home-reel__start, [data-scene-tab]");
       await firstPageResources(page, output, `cover-${width}`, true);
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      const first = await page.screenshot({ path: `${output}/first-${width}.png`, scale: "css", animations: "disabled" });
+      await reviewSample(page, `first-${width}`, first);
       // 키보드로 고른 첫 링크는 다른 페이지로 이동하기 전에 한 번만 준비한다.
       const browse = hero.locator(".home-reel__browse");
       await browse.focus();
@@ -487,8 +496,26 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       const map = panel.locator(".studio-export-page-map");
       await expect(map).toBeVisible();
       await expect(map.locator("figcaption b")).toHaveText(/\d+ × \d+ px/u);
-      await expect(map.locator("button[aria-pressed=true]")).toHaveCount(1);
-      await map.screenshot({ scale: "css", path: `${output}/folio-page-map-${width}.png`, animations: "disabled" });
+      await expect(map.locator(".studio-reading-window > svg")).toBeVisible();
+      const strip = map.locator(".studio-export-map-strip");
+      if (await strip.count()) {
+        await expect(strip.locator("button[aria-pressed=true]")).toHaveCount(1);
+      } else {
+        await expect(map.getByRole("button", { name: /페이지 규격 확인/u })).toHaveCount(0);
+      }
+      const slider = map.getByRole("slider", { name: "원고에서 볼 위치" });
+      if (await slider.count()) {
+        const viewport = map.locator("[data-reading-viewport]");
+        const first = await viewport.getAttribute("viewBox");
+        await slider.press("End");
+        await expect(slider).toHaveAttribute("aria-valuetext", /100%/u);
+        await expect(viewport).not.toHaveAttribute("viewBox", first);
+        await slider.press("Home");
+        await expect(viewport).toHaveAttribute("viewBox", first);
+      }
+      assert(await map.evaluate((node) => node.scrollWidth <= node.clientWidth + 1), "출력 순서 가로 넘침");
+      const geometry = await map.screenshot({ scale: "css", path: `${output}/folio-page-map-${width}.png`, animations: "disabled" });
+      await reviewSample(page, `length-${width}`, geometry);
       const afterExport = panel.getByTestId("studio-export-next-episode");
       await measure(page, afterExport, output, `next-episode-${width}`, "a");
       const nextLinks = afterExport.locator("a");
