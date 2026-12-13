@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CloudCreditHubDisclosure } from "./CloudCreditHubDisclosure";
 import { CloudCreditPriorityPanel, type CloudCreditPriorityPanelProps } from "./CloudCreditPriorityPanel";
 
 const mocks = vi.hoisted(() => ({
@@ -15,6 +16,7 @@ vi.mock("@/shared/lib/copy-text", () => ({
 }));
 
 const BASE_PROPS: CloudCreditPriorityPanelProps = {
+  manuscriptVisibility: "published",
   kind: "image-to-video",
   prompt: "주인공이 천천히 고개를 돌리고 머리카락이 흔들려요.",
   negative: "얼굴 왜곡",
@@ -41,6 +43,43 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("CloudCreditPriorityPanel", () => {
+  it("공개 여부만 바뀌어도 외부 링크·복사·미리보기·JSON을 닫고 소진 시뮬레이션에도 보호한다", () => {
+    const view = renderPanel({ hasUserApiKey: true });
+    expect(screen.getByRole("button", { name: "프롬프트 팩 복사" })).toBeTruthy();
+    view.rerender(
+      <MemoryRouter initialEntries={["/studio/generate"]}>
+        <CloudCreditPriorityPanel {...BASE_PROPS} hasUserApiKey manuscriptVisibility="unpublished" />
+      </MemoryRouter>,
+    );
+    const panel = view.container.querySelector("[data-generative-cloud-priority]");
+    expect(panel?.getAttribute("data-generative-cloud-priority")).toBe("user-key");
+    fireEvent.click(screen.getByRole("button", { name: "1순위 사용자 키 소진" }));
+    expect(panel?.getAttribute("data-generative-cloud-priority")).toBe("local-gpu");
+    expect(screen.getByText("비공개 원고 보호 차단")).toBeTruthy();
+    expect(panel?.querySelector('a[href^="https:"]')).toBeNull();
+    expect(screen.queryByRole("button", { name: /프롬프트 팩 복사|JSON 핸드오프 저장/u })).toBeNull();
+    expect(panel?.textContent).not.toContain("flow.google.com");
+    expect(panel?.textContent).not.toContain(BASE_PROPS.prompt);
+    expect(panel?.textContent).not.toContain(BASE_PROPS.negative);
+    expect(mocks.copyText).not.toHaveBeenCalled();
+  });
+
+  it("공용 허브의 내장 예문만 공개로 취급하고 사용자 아이디어는 모드를 바꿔도 보호한다", async () => {
+    const hub = (defaultPrompt?: string) => (
+      <MemoryRouter><CloudCreditHubDisclosure defaultPrompt={defaultPrompt} /></MemoryRouter>
+    );
+    const view = render(hub());
+    const details = screen.getByTestId("cloud-credit-hub-disclosure");
+    details.setAttribute("open", "");
+    fireEvent(details, new Event("toggle"));
+    expect(await screen.findByRole("link", { name: /Google AI Studio 열기/u })).toBeTruthy();
+    view.rerender(hub("신작 반전 장면"));
+    expect(screen.getByText("비공개 원고 보호 차단")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Meshy 3D" }));
+    expect(details.querySelector('a[href^="https:"]')).toBeNull();
+    expect(details.textContent).not.toContain("신작 반전 장면");
+  });
+
   it("prioritizes Tier 2 Google Flow free credits when no personal key or local GPU is ready", () => {
     renderPanel();
 
