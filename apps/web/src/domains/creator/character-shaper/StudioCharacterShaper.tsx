@@ -278,7 +278,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     handlePlaceInBackground: onOpenBackground && outputTarget === "canvas" && !linkedCutCapture
       && typeof h.handleInsertForBackground === "function"
       ? (destination?: string) => {
-        const stageCast = cast && !destination ? groundSeatedStageLead(cast, vrm?.scene) : undefined;
+        const stageCast = cast && !destination ? groundSeatedStageLead(cast, h.vrm?.scene) : undefined;
         return h.handleInsertForBackground((src: string) => {
           if (stageCast) onOpenBackground(src, undefined, stageCast);
           else onOpenBackground(src, destination);
