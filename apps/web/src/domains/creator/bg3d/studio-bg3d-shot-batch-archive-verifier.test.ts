@@ -197,13 +197,16 @@ describe("Studio BG3D shot batch archive response verifier", () => {
     await expect(verifyStudioBg3dShotBatchArchiveBlob(archive)).resolves.toBe(false);
   });
 
-  it("rejects raw source revision or recovery-scope fields while allowing public revision identities", async () => {
+  it.each([
+    ["sourceRevision", "private canonical scene bytes"],
+    ["characterDigest", "b".repeat(64)],
+  ])("공개 렌더 명세에 비공개 복구 정보 %s가 들어가면 ZIP을 거부한다", async (key, value) => {
     const plan = await validPublicPlan();
     const manifest = {
       ...publicManifest(plan),
       publicRenderPlan: {
         ...plan,
-        sourceRevision: "private canonical scene bytes",
+        [key]: value,
       },
     };
     const archive = await archiveWithManifest(manifest, "shots/001/beauty.png");

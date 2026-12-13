@@ -80,6 +80,8 @@ export function isJobRecord(value: unknown, plan: StudioBg3dShotBatchPlan): valu
     : null;
   return job.kind === "toonstudio-bg3d-shot-batch-job" && job.version === 1 &&
     job.recoveryKey === plan.resumeKey && job.plan?.resumeKey === plan.resumeKey &&
+    job.plan.characterDigest === plan.characterDigest && job.plan.recoveryDigest === plan.recoveryDigest &&
+    job.plan.planDigest === plan.planDigest && job.plan.scopeDigest === plan.scopeDigest &&
     typeof job.sourceRevision === "string" && isQueue(job.queue, plan) &&
     Number.isSafeInteger(job.revision) && job.revision >= 0 &&
     (job.activeRun === null || isActiveRun(job.activeRun, plan)) &&

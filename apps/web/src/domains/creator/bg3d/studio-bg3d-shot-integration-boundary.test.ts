@@ -165,6 +165,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "const sourceSize = await getStudioBg3dCaptureSourceSize(planningAdapter)",
       "const captureSpecs:",
       "const batchPlanResult = await createStudioBg3dShotBatchPlan(shots, {",
+      "characterDigest: studioBg3dCapturedCharacterDigest(sharedCharacterAuthorityLease)",
       "backend: planningAdapter.backend",
       "engineId: planningAdapter.engineId",
       "engineRevision: planningAdapter.engineVersion",
@@ -178,6 +179,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "signal: controller.signal",
       "provisionalRecoverySession = recoverySession",
       "await assertRecoveryAccess()",
+      "recoverySession.plan.characterDigest !== batchPlan.characterDigest",
       "shotBatchRecoveryRef.current = recoverySession",
     ]);
     expect(handler).toContain("selectedShotIds: shotBatchSelectedIds");
@@ -293,7 +295,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "assertStudioBg3dCaptureEnvironmentCurrent(shotArtifacts, expectedEnvironmentFingerprint)",
       "return ownership.isCurrent() && componentActiveRef.current && !controller.signal.aborted",
       "shotBatchAbortRef.current === controller",
-      "shotBatchAuthorizationEpochRef.current === authorizationEpoch",
+      "shotBatchAuthorizationEpochRef.current === authorizationEpoch && isCastCurrent()",
       "images.push(...shotArtifacts.images)",
     ]);
     expect(handler).toContain("if (activeRunToken && !recoveryAccessRevoked)");
@@ -330,6 +332,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "signal: controller.signal",
       "isActive: ownership.isCurrent",
       "assertAccess: assertRecoveryAccess",
+      "assertCastCurrent,",
       "markDownloadRequested: () =>",
       "shotBatchRecoveryStore.markDownloadRequested(recoverySession)",
       "download: () => anchor.click()",

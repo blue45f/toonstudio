@@ -452,6 +452,15 @@ export function acquireStudioBg3dSharedCharacterCaptureAuthorityLease(
   });
 }
 
+/** 같은 배역으로 다시 열어도 복구하도록 세션별 revision은 실행 중 검증에만 쓴다. */
+export function studioBg3dCapturedCharacterDigest(
+  lease: StudioBg3dSharedCharacterCaptureAuthorityLease,
+): string | null {
+  if (lease.captureElementIds.length === 0) return null;
+  // 발급된 lease는 모든 배역을 순서대로 포함하거나 배경만 촬영한다. 원본·배치와 순서를 함께 고정한다.
+  return sha256HexPortable(TEXT_ENCODER.encode(JSON.stringify(lease.snapshot.expectedCharacters)));
+}
+
 /**
  * Re-observe the live host state and call this at both checkpoints. Passing the capture-start
  * closure back as `currentAuthority` defeats the external fencing contract and is not supported.

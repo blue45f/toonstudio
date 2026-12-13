@@ -4,6 +4,12 @@ import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fi
 import { createStudioBg3dShotBatchExportRunner, type StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
 import { createStudioBg3dShotBatchRecoveryStore } from "./studio-bg3d-shot-batch-recovery-store";
 import { createStudioBg3dShotBatchSceneOwner } from "./studio-bg3d-shot-batch-scene-owner";
+import {
+  acquireStudioBg3dSharedCharacterCaptureAuthorityLease,
+  studioBg3dCapturedCharacterDigest,
+  verifyStudioBg3dSharedCharacterCaptureAuthorityLease,
+  type StudioBg3dSharedCharacterCaptureAuthorityInput,
+} from "./studio-bg3d-shared-character-capture-authority";
 import { deferredCapture } from "./studio-bg3d-capture-submission.test-fixture";
 import { registerStudioBg3dCaptureEnvironmentAdapter } from "./studio-bg3d-capture-environment-adapter";
 import { acquireStudioBg3dCaptureEnvironmentReceipt, publishStudioBg3dCaptureEnvironment } from "./studio-bg3d-capture-environment-receipt";
@@ -90,6 +96,61 @@ function fixture() {
 }
 
 describe("실제 컷 배치의 상위 복원 소유권", () => {
+  it("복구 조회 뒤 인물 위치가 바뀌면 이전 계획의 사진을 사용하지 않고 제어권을 돌려준다", async () => {
+    const s = fixture(), view = s.f.readView();
+    const store = s.context.shotBatchRecoveryStoreRef.current;
+    if (!store) throw new Error("복구 저장소가 필요합니다.");
+    const acquire = store.acquire.bind(store);
+    let moved = false;
+    const authority = (): StudioBg3dSharedCharacterCaptureAuthorityInput => ({
+      revision: 1, includeCharactersInCapture: true, readinessPhase: "ready",
+      expectedCharacters: [{
+        elementId: "lead", sourceHash: `sha256:${"a".repeat(64)}`,
+        placementHash: `sha256:${(moved ? "b" : "c").repeat(64)}`,
+        runtimeKey: `lead:sha256:${"a".repeat(64)}`, modelRuntimeKey: `lead:sha256:${"d".repeat(64)}`,
+      }],
+      capturableElementIds: ["lead"], previewOnlyElementIds: [], pendingElementIds: [], unavailableElementIds: [],
+    });
+    const initial = acquireStudioBg3dSharedCharacterCaptureAuthorityLease(authority());
+    if (!initial.ok) throw new Error(initial.code);
+    const query = vi.spyOn(store, "acquire").mockImplementationOnce(async (...args) => {
+      const session = await acquire(...args);
+      moved = true;
+      return session;
+    });
+    await createStudioBg3dShotBatchExportRunner({
+      ...s.context,
+      acquireSharedCharacterCaptureAuthority: () => initial,
+      verifySharedCharacterCaptureAuthority: (lease, checkpoint) =>
+        verifyStudioBg3dSharedCharacterCaptureAuthorityLease(lease, authority(), checkpoint),
+    })();
+    expect(query.mock.calls[0]?.[0].characterDigest).toBe(studioBg3dCapturedCharacterDigest(initial.lease));
+    expect(s.capture).not.toHaveBeenCalled();
+    expect(s.complete).not.toHaveBeenCalled();
+    expect(s.download).not.toHaveBeenCalled();
+    expect(s.release).toHaveBeenCalledOnce();
+    expect(s.context.captureInFlightRef.current).toBe(false);
+    expect(s.context.shotBatchRecoveryRef.current).toBeNull();
+    expect(s.context.physicsRuntimeSourceRef.current.document).toBe(s.f.original.document);
+    expect(s.f.readView()).toEqual(view);
+    expect(s.presentation).toEqual({ capturing: false, lineArt: true, background: null });
+  });
+
+  it("GPU 대기 중 촬영 권한이 바뀌면 이전 픽셀을 저장하지 않고 카메라를 복원한다", async () => {
+    const s = fixture(), view = s.f.readView();
+    const run = createStudioBg3dShotBatchExportRunner(s.context)();
+    const request = await s.waitForSubmission();
+    s.f.changeAuthority();
+    s.settle(request);
+    await run;
+    expect(s.complete).not.toHaveBeenCalled();
+    expect(s.download).not.toHaveBeenCalled();
+    expect(s.release).toHaveBeenCalledOnce();
+    expect(s.context.captureInFlightRef.current).toBe(false);
+    expect(s.context.physicsRuntimeSourceRef.current.document).toBe(s.f.original.document);
+    expect(s.f.readView()).toEqual(view);
+  });
+
   it("정상 취소는 GPU 정착 뒤 원래 장면·카메라·표시를 복원하고 자신의 잠금을 해제한다", async () => {
     const s = fixture(), view = s.f.readView();
     const run = createStudioBg3dShotBatchExportRunner(s.context)();

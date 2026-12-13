@@ -46,10 +46,11 @@ import {
   projectStudioBg3dShotVisibilityToRuntime,
 } from "./studio-bg3d-shot-runtime";
 import type { StudioBg3dCaptureAdapter } from "./studio-bg3d-capture-adapter";
-import type {
-  StudioBg3dSharedCharacterCaptureAuthorityLease,
-  StudioBg3dSharedCharacterCaptureAuthorityLeaseResult,
-  StudioBg3dSharedCharacterCaptureAuthorityVerificationResult,
+import {
+  studioBg3dCapturedCharacterDigest,
+  type StudioBg3dSharedCharacterCaptureAuthorityLease,
+  type StudioBg3dSharedCharacterCaptureAuthorityLeaseResult,
+  type StudioBg3dSharedCharacterCaptureAuthorityVerificationResult,
 } from "./studio-bg3d-shared-character-capture-authority";
 import type {
   StudioBg3dShotBatchBuildOptions,
@@ -143,13 +144,7 @@ export interface StudioBg3dShotBatchExportRunContext extends StudioBg3dShotBatch
   ) => StudioBg3dSharedCharacterCaptureAuthorityVerificationResult | null;
 }
 const STUDIO_BG3D_SHOT_CONTACT_SHEET_PASS_PRIORITY: readonly StudioBg3dShotBatchPass[] = [
-  "lt-composite",
-  "beauty",
-  "color",
-  "tone",
-  "main-line",
-  "texture-line",
-  "depth",
+  "lt-composite", "beauty", "color", "tone", "main-line", "texture-line", "depth",
 ];
 /**
  * Builds the editor's shot batch render → recovery → archive orchestration over one explicit
@@ -236,6 +231,10 @@ export function createStudioBg3dShotBatchExportRunner(
       return;
     }
     const sharedCharacterAuthorityLease = sharedCharacterAuthorityResult.lease;
+    const isCastCurrent = () => verifySharedCharacterCaptureAuthority(sharedCharacterAuthorityLease, "receipt")?.ok === true;
+    const assertCastCurrent = () => {
+      if (!isCastCurrent()) throw new Error(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
+    };
     shotBatchAbortRef.current?.abort();
     const controller = new AbortController();
     shotBatchAuthorizationEpochRef.current += 1;
@@ -332,9 +331,6 @@ export function createStudioBg3dShotBatchExportRunner(
     let recoveryAccessRevoked = false;
     const assertRecoveryAccess = async () => {
       ownership.assertCurrent();
-      if (controller.signal.aborted) {
-        throw Object.assign(new Error("취소됨"), { name: "AbortError" });
-      }
       let allowed = false;
       try {
         allowed = await validateRecoveryAccess(recoveryScope, controller.signal);
@@ -344,7 +340,7 @@ export function createStudioBg3dShotBatchExportRunner(
         }
       }
       ownership.assertCurrent();
-      if (allowed) return;
+      if (allowed) return assertCastCurrent();
       if (!controller.signal.aborted) recoveryAccessRevoked = true;
       controller.abort();
       throw Object.assign(new Error("컷 배치 복구 접근 권한이 변경됐어요."), {
@@ -443,6 +439,7 @@ export function createStudioBg3dShotBatchExportRunner(
         selectedShotIds: shotBatchSelectedIds,
         passes: selectedShotBatchPasses,
         sourceRevision: batchSourceRevision,
+        characterDigest: studioBg3dCapturedCharacterDigest(sharedCharacterAuthorityLease),
         scope: recoveryScope,
         capture: {
           owner: {
@@ -483,6 +480,9 @@ export function createStudioBg3dShotBatchExportRunner(
       });
       provisionalRecoverySession = recoverySession;
       await assertRecoveryAccess();
+      if (recoverySession.plan.resumeKey !== batchPlan.resumeKey || recoverySession.plan.characterDigest !== batchPlan.characterDigest) {
+        throw new StudioBg3dShotBatchRecoveryError("corrupt", "corrupt.planDigestCorrupt");
+      }
       shotBatchRecoveryRef.current = recoverySession;
     } catch (cause) {
       if (provisionalRecoverySession) {
@@ -672,9 +672,7 @@ export function createStudioBg3dShotBatchExportRunner(
               sharedCharacterAuthorityLease,
               "raster",
             );
-            if (!rasterAuthority?.ok) {
-              throw new Error(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
-            }
+            if (!rasterAuthority?.ok) throw new Error(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
             const framed = await captureStudioBg3dFramedBatchShot({
               runtime: shotBatchRuntime, adapter: captureAdapter,
               camera: captureRef.current.adapter === captureAdapter ? captureRef.current.camera ?? null : null,
@@ -716,9 +714,7 @@ export function createStudioBg3dShotBatchExportRunner(
           sharedCharacterAuthorityLease,
           "receipt",
         );
-        if (!receiptAuthority?.ok) {
-          throw new Error(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
-        }
+        if (!receiptAuthority?.ok) throw new Error(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
         const shotArtifacts = tiledArtifacts ?? await buildStudioBg3dShotArtifacts({
           shot,
           captured: captured!,
@@ -760,7 +756,7 @@ export function createStudioBg3dShotBatchExportRunner(
                 assertStudioBg3dCaptureEnvironmentCurrent(shotArtifacts, expectedEnvironmentFingerprint);
                 return ownership.isCurrent() && componentActiveRef.current && !controller.signal.aborted &&
                   shotBatchAbortRef.current === controller &&
-                  shotBatchAuthorizationEpochRef.current === authorizationEpoch;
+                  shotBatchAuthorizationEpochRef.current === authorizationEpoch && isCastCurrent();
               },
             };
           },
@@ -902,6 +898,7 @@ export function createStudioBg3dShotBatchExportRunner(
             signal: controller.signal,
             isActive: ownership.isCurrent,
             assertAccess: assertRecoveryAccess,
+            assertCastCurrent,
             markDownloadRequested: () =>
               shotBatchRecoveryStore.markDownloadRequested(recoverySession),
             download: () => anchor.click(),
