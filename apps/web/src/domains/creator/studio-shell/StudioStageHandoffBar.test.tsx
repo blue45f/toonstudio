@@ -31,24 +31,29 @@ afterEach(() => {
 });
 
 describe("StudioStageHandoffBar", () => {
-  it("renders all 6 stages with 1-click links and secondary 3D/comic shortcuts", () => {
+  it("작화 다음에 검수를 열고 선택 도구는 일곱 단계와 구분한다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/studio"]}>
         <StudioStageHandoffBar currentStageId="main-studio" projectId="p1" projectTitle="별빛 컷툰" cutCount={8} />
       </MemoryRouter>,
     );
 
-    const nav = screen.getByRole("navigation", { name: "전 공정 6단계 원클릭 동선" });
-    const list = within(nav).getByRole("list", { name: "6단계 제작 공정 목록" });
-    expect(list.querySelectorAll("[data-handoff-stage]")).toHaveLength(6);
+    const nav = screen.getByRole("navigation", { name: "웹툰 제작과 연재 관리" });
+    const list = within(nav).getByRole("list", { name: "제작 순서" });
+    expect(list.querySelectorAll("[data-handoff-stage]")).toHaveLength(7);
 
-    expect(container.querySelector('[data-handoff-stage-link="plan-conti"]')?.getAttribute("href")).toContain("/create?intent=my-story");
-    expect(container.querySelector('[data-handoff-stage-link="easy-stage-3d"]')?.getAttribute("href")).toContain("/studio/easy-comic");
-    expect(container.querySelector('[data-handoff-stage-secondary="easy-stage-3d"]')?.getAttribute("href")).toContain("/studio/bg3d");
+    expect(nav.querySelector('[data-handoff-next-link]')?.getAttribute("href")).toBe("/home");
+    expect(nav.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+    expect(nav.querySelector('[aria-current="step"]')?.textContent).toContain("작화");
+    expect(list.querySelector("[data-handoff-optional]")).toBeNull();
+    expect(container.querySelector('[data-handoff-stage-link="plan-conti"]')?.getAttribute("href")).toBe("/story-lab");
+    expect(container.querySelector('[data-handoff-stage-secondary="plan-conti"]')?.getAttribute("href")).toBe("/create?intent=my-story");
+    expect(container.querySelector('[data-handoff-stage-secondary="easy-stage-3d"]')?.getAttribute("href")).toContain("/studio/easy-comic");
+    expect(container.querySelector('[data-handoff-stage-secondary="bg3d"]')?.getAttribute("href")).toContain("/studio/bg3d");
     expect(container.querySelector('[data-handoff-stage-link="main-studio"]')?.getAttribute("href")).toContain("/studio");
-    expect(container.querySelector('[data-handoff-stage-secondary="main-studio"]')?.getAttribute("href")).toContain("/studio/comic");
-    expect(container.querySelector('[data-handoff-stage-link="motion-dubbing"]')?.getAttribute("href")).toContain("/studio/motion-webtoon");
-    expect(container.querySelector('[data-handoff-stage-link="promo-cards"]')?.getAttribute("href")).toContain("/showcase/promo");
+    expect(container.querySelector('[data-handoff-stage-link="easy-stage-3d"]')?.getAttribute("href")).toContain("/studio/comic");
+    expect(container.querySelector('[data-handoff-optional="motion-dubbing"]')?.getAttribute("href")).toContain("/studio/motion-webtoon");
+    expect(container.querySelector('[data-handoff-optional="promo-cards"]')?.getAttribute("href")).toContain("/showcase/promo");
     expect(container.querySelector('[data-handoff-stage-link="publish-release"]')?.getAttribute("href")).toContain("/studio/publish");
   });
 
@@ -69,7 +74,7 @@ describe("StudioStageHandoffBar", () => {
     const returnLink = second.container.querySelector('[data-handoff-return-link="true"]');
     expect(returnLink).not.toBeNull();
     expect(returnLink?.getAttribute("href")).toBe("/create?intent=my-story");
-    expect(returnLink?.textContent).toContain("기획·콘티 복귀");
+    expect(returnLink?.textContent).toContain("기획 돌아가기");
   });
 
   it("renders clean English copy with zero stray Korean characters and preserves Calm Atelier tokens", () => {

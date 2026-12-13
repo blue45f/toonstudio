@@ -1,0 +1,116 @@
+/* 같은 일곱 장면을 도구 모음의 실제 너비에 맞춰 세로 원고나 가로 띠로 읽는다. */
+.webtoon-route {
+  container: webtoon-route / inline-size;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+.webtoon-route__heading,
+.webtoon-route__moves,
+.webtoon-route__optional,
+.webtoon-route__alternatives {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .375rem 1rem;
+}
+.webtoon-route__heading { justify-content: space-between; margin-bottom: .625rem; }
+.webtoon-route__heading h2 { margin: 0; font-size: 1.13rem; line-height: 1.4; letter-spacing: -.03em; font-weight: 750; }
+.webtoon-route__heading p { color: var(--color-fg-2); margin: .25rem 0 0; font-size: .875rem; }
+.webtoon-route__moves > a,
+.webtoon-route__alternatives > a,
+.webtoon-route__optional > a,
+.webtoon-route__more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+  max-width: 100%;
+  text-decoration: none;
+  font-size: .875rem;
+  font-weight: 650;
+  color: var(--color-fg);
+}
+.webtoon-route__moves > a[data-handoff-next-link] { color: var(--color-accent); }
+.webtoon-route :is(a,summary):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.webtoon-route a:not(.webtoon-route__step):hover { text-decoration: underline; text-underline-offset: .25rem; }
+.webtoon-route__stages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  gap: 0 1rem;
+  list-style: none;
+}
+.webtoon-route__stages > li { min-inline-size: 0; }
+.webtoon-route__step {
+  display: grid;
+  height: 100%;
+  min-height: 44px;
+  grid-template-columns: clamp(4.375rem, 27cqi, 6rem) 1fr auto;
+  align-items: center;
+  gap: .75rem;
+  border-top: 1px solid var(--color-line);
+  padding: .5rem .35rem .5rem 0;
+  text-decoration: none;
+  color: var(--color-fg);
+}
+.webtoon-route__step[aria-current] {
+  box-shadow: inset 0 2px var(--color-accent);
+  border-color: var(--color-accent);
+}
+.webtoon-route__panel {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: .25rem;
+  background: var(--color-panel);
+}
+.webtoon-route__panel > .workflow-illustration { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; border: 0; }
+.webtoon-route__number {
+  position: absolute;
+  inset: 0 auto auto 0;
+  padding: .15rem .35rem;
+  color: var(--color-fg);
+  background: var(--color-panel);
+  border-bottom-right-radius: .175rem;
+  font: 750 .75rem/1.25 var(--folio-mono, monospace);
+}
+.webtoon-route__step[aria-current] .webtoon-route__number {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+.webtoon-route__words { min-width: 0; display: grid; gap: .2rem; }
+.webtoon-route__words > strong { font-size: .9375rem; line-height: 1.35; letter-spacing: -.025em; }
+.webtoon-route__words > span,
+.webtoon-route__optional > span,
+.webtoon-route__note { margin: 0; font-size: .8125rem; line-height: 1.52; color: var(--color-fg-2); }
+.webtoon-route__note { padding-block: .875rem; border-block: 1px solid var(--color-line); }
+.webtoon-route__arrow { flex: none; color: var(--color-fg-2); }
+.webtoon-route__step:is([aria-current],:focus-visible,:hover) :is(strong, .webtoon-route__arrow) { color: var(--color-accent); }
+.webtoon-route__more > summary { padding-block: .5rem; cursor: pointer; list-style: none; }
+.webtoon-route__more > summary::-webkit-details-marker { display: none; }
+.webtoon-route__more[open] > summary > svg { transform: rotate(180deg); }
+.webtoon-route__alternatives { align-items: stretch; gap: .35rem; }
+.webtoon-route__alternatives > a { border: 1px solid var(--color-line); padding: .35rem .75rem; border-radius: .25rem; }
+.webtoon-route__optional { margin-top: .75rem; }
+
+@container webtoon-route (min-width: 38rem) and (max-width: 54.999rem) {
+  .webtoon-route__stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .webtoon-route__stages > li:last-child { grid-column: 1 / -1; }
+}
+@container webtoon-route (min-width: 55rem) {
+  .webtoon-route__stages { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .625rem; }
+  .webtoon-route__step { display: flex; align-items: stretch; flex-direction: column; gap: .6rem; padding: .6rem 0 1rem; }
+  .webtoon-route__panel { aspect-ratio: 1.12; }
+  .webtoon-route__arrow { display: none; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .webtoon-route__panel > .workflow-illustration { transition: transform .2s ease-out; }
+  .webtoon-route__step:is(:hover,:focus-visible) .workflow-illustration { transform: scale(1.045); }
+}
+@media (forced-colors: active) {
+  .webtoon-route__step[aria-current] { border-block-start: .2rem solid Highlight; }
+  .webtoon-route__number { background: Canvas; color: CanvasText; }
+  .webtoon-route__step[aria-current] .webtoon-route__number { background: Highlight; color: HighlightText; }
+}

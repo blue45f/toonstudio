@@ -43,7 +43,7 @@ export function StudioProjectLibraryWorkflowDrawer() {
       <summary>
         <span className="studio-library-workflow-icon" aria-hidden="true"><PanelsTopLeft size={20} strokeWidth={1.6} /></span>
         <span className="studio-library-workflow-copy">
-          <span>{bt("단계별로 도구 찾기", "Find tools by step")}</span>
+          <span>{bt("제작 순서와 도구 찾기", "Production steps and tools")}</span>
           <span>{bt("기획부터 3D·작화·발행까지, 필요한 도구를 찾아요.", "Find tools for planning, 3D, drawing and publishing.")}</span>
         </span>
         <ChevronDown size={18} strokeWidth={1.6} className="studio-library-workflow-chevron" aria-hidden="true" />

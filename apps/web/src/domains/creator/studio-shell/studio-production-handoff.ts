@@ -1,16 +1,12 @@
-/**
- * 전 공정 6단계 원클릭 동선 및 세션 콘텍스트 인계 순수/브리지 모듈.
- *
- * - 1. 기획·콘티(/create?intent=my-story) → 2. 쉬운 컷·3D 무대(/studio/easy-comic · /studio/bg3d)
- *   → 3. 본편 작화(/studio) → 4. 모션·더빙(/studio/motion-webtoon)
- *   → 5. 홍보·카드뉴스(/showcase/promo) → 6. 연재 발행(/studio/publish)
- * - 마운트/렌더 시 브라우저 저장소에 절대 쓰지 않고, 사용자의 명시적 단계 이동 시에만
- *   sessionStorage(및 인메모리 미러)에 현재 세션 콘텍스트와 1클릭 복귀 경로를 기록한다.
- */
+import { WEBTOON_STAGES, type WebtoonStageId } from "@/shared/navigation/webtoon-stages";
 
+/** 제작 단계는 소개와 같은 순서로 둔다. 사용자가 이동할 때만 이 탭에 복귀 위치를 기록한다. */
 export type StudioProductionStageId =
   | "plan-conti"
+  | "character-world"
   | "easy-stage-3d"
+  | "team-review"
+  | "series-management"
   | "main-studio"
   | "motion-dubbing"
   | "promo-cards"
@@ -18,7 +14,8 @@ export type StudioProductionStageId =
 
 export interface StudioProductionStageSpec {
   readonly id: StudioProductionStageId;
-  readonly stepNumber: 1 | 2 | 3 | 4 | 5 | 6;
+  readonly stageKey: WebtoonStageId | null;
+  readonly stepNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7 | null;
   readonly titleKo: string;
   readonly titleEn: string;
   readonly shortKo: string;
@@ -49,60 +46,83 @@ export const STUDIO_PRODUCTION_HANDOFF_STORAGE_KEY = "toonstudio:production-hand
 
 export const STUDIO_PRODUCTION_HANDOFF_STAGES: readonly StudioProductionStageSpec[] = Object.freeze([
   {
-    id: "plan-conti", stepNumber: 1, tone: "character",
-    titleKo: "1. 기획·콘티", titleEn: "1. Plan & Storyboard",
-    shortKo: "기획·콘티", shortEn: "Plan & Board",
-    summaryKo: "이야기 질문과 한 줄 콘티로 컷·대사 골격을 잡아요",
-    summaryEn: "Shape story beats and panel dialogue from one line",
-    primaryHref: "/create?intent=my-story", primaryLabelKo: "기획·콘티 열기", primaryLabelEn: "Open Plan & Board",
-    secondaryHref: "/create#ai-composer", secondaryLabelKo: "한 줄 콘티", secondaryLabelEn: "1-Line Board",
+    id: "plan-conti", stageKey: "plan", stepNumber: 1, tone: "character",
+    titleKo: WEBTOON_STAGES.plan.ko, titleEn: WEBTOON_STAGES.plan.en,
+    shortKo: WEBTOON_STAGES.plan.ko, shortEn: WEBTOON_STAGES.plan.en,
+    summaryKo: "주인공과 첫 사건을 정해요.", summaryEn: "Choose a lead and an opening event.",
+    primaryHref: WEBTOON_STAGES.plan.href, primaryLabelKo: "기획 워크시트 열기", primaryLabelEn: "Open planning worksheet",
+    secondaryHref: "/create?intent=my-story", secondaryLabelKo: "내 이야기 쓰기", secondaryLabelEn: "Write my story",
   },
   {
-    id: "easy-stage-3d", stepNumber: 2, tone: "3d",
-    titleKo: "2. 쉬운 컷·3D 무대", titleEn: "2. Easy Cuts & 3D",
-    shortKo: "쉬운 컷·3D", shortEn: "Easy & 3D",
-    summaryKo: "쉬운 컷 조립이나 3D 배경·소품 무대로 구도를 잡아요",
-    summaryEn: "Assemble quick panels or stage 3D sets and props",
-    primaryHref: "/studio/easy-comic", primaryLabelKo: "쉬운 컷 열기", primaryLabelEn: "Open Easy Cuts",
-    secondaryHref: "/studio/bg3d", secondaryLabelKo: "3D 무대", secondaryLabelEn: "3D Stage",
+    id: "character-world", stageKey: "world", stepNumber: 2, tone: "character",
+    titleKo: WEBTOON_STAGES.world.ko, titleEn: WEBTOON_STAGES.world.en,
+    shortKo: WEBTOON_STAGES.world.ko, shortEn: WEBTOON_STAGES.world.en,
+    summaryKo: "인물의 외모와 배경을 정해요.", summaryEn: "Design your cast and setting.",
+    primaryHref: WEBTOON_STAGES.world.href, primaryLabelKo: "캐릭터 만들기", primaryLabelEn: "Create a character",
+    secondaryHref: "/studio/storyworld", secondaryLabelKo: "세계관", secondaryLabelEn: "Storyworld",
   },
   {
-    id: "main-studio", stepNumber: 3, tone: "draw",
-    titleKo: "3. 본편 작화", titleEn: "3. Main Drawing",
-    shortKo: "본편 작화", shortEn: "Main Studio",
-    summaryKo: "브러시·레이어·필터가 갖춰진 본편 작업실에서 그려요",
-    summaryEn: "Draw full episodes with brushes, layers, and filters",
-    primaryHref: "/studio", primaryLabelKo: "본편 작업실", primaryLabelEn: "Open Studio",
-    secondaryHref: "/studio/comic", secondaryLabelKo: "컷툰 캔버스", secondaryLabelEn: "Comic Canvas",
+    id: "easy-stage-3d", stageKey: "script", stepNumber: 3, tone: "3d",
+    titleKo: WEBTOON_STAGES.script.ko, titleEn: WEBTOON_STAGES.script.en,
+    shortKo: WEBTOON_STAGES.script.ko, shortEn: WEBTOON_STAGES.script.en,
+    summaryKo: "대사를 넣고 컷을 나눠요.", summaryEn: "Break the script into panels.",
+    primaryHref: WEBTOON_STAGES.script.href, primaryLabelKo: "웹툰 편집기 열기", primaryLabelEn: "Open webtoon editor",
+    secondaryHref: "/studio/easy-comic", secondaryLabelKo: "쉬운 웹툰", secondaryLabelEn: "Easy comic",
   },
   {
-    id: "motion-dubbing", stepNumber: 4, tone: "collab",
-    titleKo: "4. 모션·더빙", titleEn: "4. Motion & Dubbing",
-    shortKo: "모션·더빙", shortEn: "Motion & Dub",
-    summaryKo: "컷 움직임과 다국어 더빙·효과음을 더해 영상으로 엮어요",
-    summaryEn: "Animate panels with multilingual voice and audio cues",
-    primaryHref: "/studio/motion-webtoon", primaryLabelKo: "모션·더빙 열기", primaryLabelEn: "Open Motion",
+    id: "main-studio", stageKey: "art", stepNumber: 4, tone: "draw",
+    titleKo: WEBTOON_STAGES.art.ko, titleEn: WEBTOON_STAGES.art.en,
+    shortKo: WEBTOON_STAGES.art.ko, shortEn: WEBTOON_STAGES.art.en,
+    summaryKo: "원고에 선과 색을 더해요.", summaryEn: "Ink and color your episode.",
+    primaryHref: "/studio", primaryLabelKo: "내 작업 열기", primaryLabelEn: "Open my work",
+    secondaryHref: "/studio/new", secondaryLabelKo: "새 원고 설정", secondaryLabelEn: "Set up a page",
   },
   {
-    id: "promo-cards", stepNumber: 5, tone: "market",
-    titleKo: "5. 홍보·카드뉴스", titleEn: "5. Promo & Cards",
-    shortKo: "홍보·카드", shortEn: "Promo Cards",
-    summaryKo: "런칭 카드뉴스와 예고편 에셋을 한 번에 준비해요",
-    summaryEn: "Generate launch card news and trailer promos",
-    primaryHref: "/showcase/promo", primaryLabelKo: "홍보·카드뉴스", primaryLabelEn: "Open Promo",
+    id: "team-review", stageKey: "review", stepNumber: 5, tone: "collab",
+    titleKo: WEBTOON_STAGES.review.ko, titleEn: WEBTOON_STAGES.review.en,
+    shortKo: WEBTOON_STAGES.review.ko, shortEn: WEBTOON_STAGES.review.en,
+    summaryKo: "작업 홈에서 검수할 원고를 골라요.", summaryEn: "Choose a manuscript to review on Work home.",
+    primaryHref: "/home", primaryLabelKo: "검수할 원고 선택", primaryLabelEn: "Choose a manuscript",
+    secondaryHref: WEBTOON_STAGES.review.href, secondaryLabelKo: "검수 예시", secondaryLabelEn: "Sample review",
   },
   {
-    id: "publish-release", stepNumber: 6, tone: "market",
-    titleKo: "6. 연재 발행", titleEn: "6. Episode Publish",
-    shortKo: "연재 발행", shortEn: "Publish",
-    summaryKo: "회차 검수·권리 확인 후 발행용 산출물을 점검해요",
-    summaryEn: "Verify episode rights, quality, and release settings",
-    primaryHref: "/studio/publish", primaryLabelKo: "연재 발행 열기", primaryLabelEn: "Open Publish",
+    id: "publish-release", stageKey: "save", stepNumber: 6, tone: "market",
+    titleKo: WEBTOON_STAGES.save.ko, titleEn: WEBTOON_STAGES.save.en,
+    shortKo: WEBTOON_STAGES.save.ko, shortEn: WEBTOON_STAGES.save.en,
+    summaryKo: "휴대폰에서 읽을 길이와 파일 규격을 확인해요.", summaryEn: "Check the phone view and file format.",
+    primaryHref: WEBTOON_STAGES.save.href, primaryLabelKo: "검수·내보내기 열기", primaryLabelEn: "Open review and export",
+    secondaryHref: "/publish", secondaryLabelKo: "게시 정보 파일", secondaryLabelEn: "Publication details",
+  },
+  {
+    id: "series-management", stageKey: "release", stepNumber: 7, tone: "collab",
+    titleKo: WEBTOON_STAGES.release.ko, titleEn: WEBTOON_STAGES.release.en,
+    shortKo: WEBTOON_STAGES.release.ko, shortEn: WEBTOON_STAGES.release.en,
+    summaryKo: "다음 화 마감과 담당자를 정해요.", summaryEn: "Set a deadline and assign the next episode.",
+    primaryHref: WEBTOON_STAGES.release.href, primaryLabelKo: "연재 관리 열기", primaryLabelEn: "Manage series",
+    secondaryHref: "/studio/growth", secondaryLabelKo: "독자 반응", secondaryLabelEn: "Reader insights",
+  },
+]);
+
+/** 모션과 홍보는 별도로 선택한다. 원고를 마친 뒤 곧장 검수로 이동할 수 있다. */
+export const STUDIO_PRODUCTION_OPTIONAL_TOOLS: readonly StudioProductionStageSpec[] = Object.freeze([
+  {
+    id: "motion-dubbing", stageKey: null, stepNumber: null, tone: "collab",
+    titleKo: "모션·더빙", titleEn: "Motion & dubbing",
+    shortKo: "모션·더빙", shortEn: "Motion & dubbing",
+    summaryKo: "컷에 움직임과 목소리를 더해요.", summaryEn: "Animate panels and add voices.",
+    primaryHref: "/studio/motion-webtoon", primaryLabelKo: "모션·더빙 열기", primaryLabelEn: "Open motion tools",
+  },
+  {
+    id: "promo-cards", stageKey: null, stepNumber: null, tone: "market",
+    titleKo: "예고편·홍보 이미지", titleEn: "Trailers & promo art",
+    shortKo: "예고편", shortEn: "Trailers",
+    summaryKo: "작품을 소개할 예고편과 이미지를 만들어요.", summaryEn: "Prepare a trailer and artwork for your series.",
+    primaryHref: "/showcase/promo", primaryLabelKo: "예고편 만들기", primaryLabelEn: "Make a trailer",
   },
 ]);
 
 const STAGE_BY_ID: ReadonlyMap<StudioProductionStageId, StudioProductionStageSpec> = new Map(
-  STUDIO_PRODUCTION_HANDOFF_STAGES.map((stage) => [stage.id, stage]),
+  [...STUDIO_PRODUCTION_HANDOFF_STAGES, ...STUDIO_PRODUCTION_OPTIONAL_TOOLS].map((stage) => [stage.id, stage] as const),
 );
 
 let memoryContext: StudioProductionSessionContext | null = null;
@@ -119,7 +139,22 @@ function defaultSessionStorage(): Storage | null {
 function sanitizeSafeInternalHref(href: string | null | undefined): string | null {
   if (!href || typeof href !== "string") return null;
   const trimmed = href.trim();
-  return trimmed.startsWith("/") && !trimmed.startsWith("//") ? trimmed.slice(0, 320) : null;
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) return null;
+  try {
+    const base = "https://toonstudio.invalid";
+    const parsed = new URL(trimmed, base);
+    if (parsed.origin !== base || parsed.pathname.startsWith("//")) return null;
+    // 복귀 주소에는 작품 설정 원문이나 예전 화면의 임의 검색값을 옮기지 않는다.
+    const keep = new URLSearchParams();
+    for (const key of ["intent", "from", "section", "view", "fromStage"]) {
+      const value = parsed.searchParams.get(key);
+      if (value && /^[a-z0-9_-]{1,48}$/iu.test(value)) keep.set(key, value);
+    }
+    const hash = /^#[a-z0-9_-]{1,64}$/iu.test(parsed.hash) ? parsed.hash : "";
+    return parsed.pathname + (keep.size ? "?" + keep.toString() : "") + hash;
+  } catch {
+    return null;
+  }
 }
 
 function sanitizeOptionalText(value: string | null | undefined, maxLen = 140): string | null {
@@ -145,13 +180,15 @@ export function getPreviousProductionStage(stageId: StudioProductionStageId): St
 }
 
 export function inferProductionStageFromPath(pathname: string, _search = ""): StudioProductionStageId {
-  if (pathname.startsWith("/create") || pathname.startsWith("/story-lab")) return "plan-conti";
-  if (pathname.startsWith("/studio/easy-comic") || pathname.startsWith("/studio/bg3d") || pathname.startsWith("/studio/poser")) {
-    return "easy-stage-3d";
-  }
-  if (pathname.startsWith("/studio/motion-webtoon")) return "motion-dubbing";
-  if (pathname.startsWith("/showcase/promo")) return "promo-cards";
-  if (pathname.startsWith("/studio/publish")) return "publish-release";
+  const matches = (base: string) => pathname === base || pathname.startsWith(base + "/");
+  if (matches("/create") || matches("/story-lab")) return "plan-conti";
+  if (matches("/studio/storyworld") || matches("/studio/assets/characters")) return "character-world";
+  if (["/studio/easy-comic", "/studio/bg3d", "/studio/poser", "/studio/comic"].some(matches)) return "easy-stage-3d";
+  if (matches("/studio/motion-webtoon")) return "motion-dubbing";
+  if (matches("/showcase/promo")) return "promo-cards";
+  if (matches("/home") || /^\/(?:production\/projects|studio\/p)\/[^/]+\/review(?:\/|$)/u.test(pathname)) return "team-review";
+  if (matches("/studio/publish") || matches("/publish") || /^\/studio\/p\/[^/]+\/export(?:\/|$)/u.test(pathname)) return "publish-release";
+  if (matches("/production") || matches("/studio/growth")) return "series-management";
   return "main-studio";
 }
 
@@ -170,12 +207,15 @@ export function buildProductionStageHref(
   const params = new URLSearchParams(qIndex >= 0 ? withoutHash.slice(qIndex + 1) : "");
 
   const projectId = sanitizeOptionalText(context?.projectId, 80);
-  const ideaSummary = sanitizeOptionalText(context?.ideaSummary, 160);
-  const fromStage = context?.activeStageId;
-  if (projectId && stageId !== "plan-conti" && !params.has("projectId")) params.set("projectId", projectId);
-  if (ideaSummary && stageId === "plan-conti" && !params.has("idea")) params.set("idea", ideaSummary);
-  if (fromStage && fromStage !== stageId && !params.has("fromStage")) params.set("fromStage", fromStage);
-
+  // 개인 문서의 식별자를 공개 예시나 연재 팀 주소에 보내지 않는다.
+  // 새 원고와 기획 화면도 현재 작품 정보를 덧붙이지 않고 연다.
+  const linkedTool = ["/studio", "/studio/comic", "/studio/easy-comic", "/studio/bg3d",
+    "/studio/motion-webtoon", "/showcase/promo", "/studio/publish"].includes(pathname);
+  if (projectId && linkedTool) {
+    params.set("projectId", projectId);
+    const fromStage = context?.activeStageId;
+    if (fromStage && fromStage !== stageId) params.set("fromStage", fromStage);
+  }
   const serialized = params.toString();
   return `${pathname}${serialized ? `?${serialized}` : ""}${hash}`;
 }
@@ -232,14 +272,17 @@ export function recordProductionStageJump(
   },
   storage: Pick<Storage, "getItem" | "setItem"> | null = defaultSessionStorage(),
 ): StudioProductionSessionContext {
-  const existing = readProductionHandoffContext(storage);
+  const previous = readProductionHandoffContext(storage);
+  const nextProjectId = sanitizeOptionalText(input.projectId, 80);
+  const existing = previous?.activeStageId === input.fromStageId &&
+    (!nextProjectId || nextProjectId === previous.projectId) ? previous : null;
   const fromSpec = getProductionStageSpec(input.fromStageId);
   return writeProductionHandoffContext(
     {
       activeStageId: input.toStageId,
       previousStageId: input.fromStageId,
       returnHref: sanitizeSafeInternalHref(input.returnHref) ?? fromSpec.primaryHref,
-      projectId: sanitizeOptionalText(input.projectId, 80) ?? existing?.projectId ?? null,
+      projectId: nextProjectId ?? existing?.projectId ?? null,
       projectTitle: sanitizeOptionalText(input.projectTitle, 100) ?? existing?.projectTitle ?? null,
       ideaSummary: sanitizeOptionalText(input.ideaSummary, 160) ?? existing?.ideaSummary ?? null,
       cutCount: typeof input.cutCount === "number" && Number.isFinite(input.cutCount) ? input.cutCount : existing?.cutCount ?? null,
