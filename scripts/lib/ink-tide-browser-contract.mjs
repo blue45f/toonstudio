@@ -4,6 +4,34 @@ import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
+async function reviewSample(page, label, png) {
+  if (process.env.GITHUB_HEAD_REF !== "codex/ink-tide-studio" || process.env.GITHUB_ACTIONS !== "true") return;
+  if (!/^(?:(?:cover|series|desk|about|panel|story|finish)-(?:1440|375))$/u.test(label)) return;
+  const url = new URL(page.url());
+  if (url.origin !== "http://127.0.0.1:5281" || !["/", "/about", "/home", "/production"].includes(url.pathname)) return;
+  if (!await page.evaluate(() => {
+    const guest = JSON.parse(localStorage.getItem("toonstudio-guest-session-v1") ?? "null");
+    return guest?.id === "guest_folio" && !document.querySelector("input[type=password], [data-account-id]");
+  })) return;
+  const image = await page.evaluate(async (encoded) => {
+    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 860 / bitmap.width, 1100 / bitmap.height);
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext("2d");
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return canvas.toDataURL("image/webp", .82);
+  }, png.toString("base64"));
+  if (image.length > 120000) return;
+  console.log(`::group::로컬 예시 화면 ${label}`);
+  for (let i = 0; i < image.length; i += 3072) console.log(`SAMPLE ${label} ${image.slice(i, i + 3072)}`);
+  console.log("::endgroup::");
+}
+
 /** 합성 방문자와 로컬 빌드에서만 실행한다. 외부 링크와 생성 도구는 작동시키지 않는다. */
 async function measure(page, section, output, label, controls) {
   await expect(section).toBeVisible({ timeout: 25000 });
@@ -45,7 +73,8 @@ async function measure(page, section, output, label, controls) {
     });
     return { width: innerWidth, height: innerHeight, viewport, overflow: Math.max(0, document.documentElement.scrollWidth - viewport), actions };
   }, controls);
-  await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
+  const shot = await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
+  await reviewSample(page, label, shot);
   await writeFile(`${output}/folio-${label}.json`, JSON.stringify(report, null, 2));
   console.log(`UI ${label} ${JSON.stringify(report)}`);
   assert.equal(report.overflow, 0, label + " 가로 넘침");
@@ -245,6 +274,41 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await page.waitForLoadState("load");
       await firstPageResources(page, output, `discover-${width}`, false);
     });
+    await check(`컷에서 검수와 연재까지, 장면마다 같은 시작 버튼 ${width}`, async () => {
+      const hero = await open("/", ".home-reel");
+      for (const id of ["panel", "story", "finish"]) {
+        const tab = hero.locator(`[data-scene-tab="${id}"]`);
+        await tab.click();
+        await expect(tab).toHaveAttribute("aria-current", "true");
+        await expect(hero.locator(`[data-marks="${id}"]`)).toBeVisible();
+        await expect(hero.locator(".home-reel__start")).toHaveAttribute("href", "/create");
+        await measure(page, hero, output, `${id}-${width}`, ".home-reel__start, [data-scene-tab]");
+      }
+    });
+    await check(`작품 소개에서 회차별 할 일과 그림 보기 ${width}`, async () => {
+      const week = await open("/about", ".series-week");
+      const issues = week.locator(".series-week__issues button");
+      await expect(issues).toHaveCount(3);
+      await expect(issues.nth(1)).toHaveAttribute("aria-pressed", "true");
+      for (const [index, scene, due] of [[0, "sunset", "공개 전"], [2, "storyboard", "다음 주"], [1, "chase", "금요일 마감"]]) {
+        await issues.nth(index).press("Enter");
+        await expect(issues.nth(index)).toHaveAttribute("aria-pressed", "true");
+        await expect(week.locator("button[aria-pressed=true]")).toHaveCount(1);
+        await expect(week.locator("[role=status]")).toContainText(due);
+        await expect(week.locator("img")).toHaveAttribute("src", `/brand/ink-tide/${scene}-small.jpg`);
+      }
+      await measure(page, week, output, `about-${width}`, "button");
+    });
+    await check(`제작 안내에서 검수·내보내기와 연재 관리를 따로 열기 ${width}`, async () => {
+      await open("/about/workflow?stage=save", "#workflow-stage-title-save");
+      await expect(page.locator('#workflow-stage-6 a[href="/studio/publish"]')).toBeVisible();
+      await open("/about/workflow?stage=release", "#workflow-stage-title-release");
+      await page.locator('#workflow-stage-7 a[href="/production"]').press("Enter");
+      const series = page.locator(".production-front-intro");
+      await expect(series.locator(".series-week")).toBeVisible({ timeout: 30000 });
+      await measure(page, series, output, `series-${width}`, ".series-week button, .production-front-actions > a, .production-front-actions > button");
+      await expect(series.locator('.production-front-actions a[href="/create"]')).toBeVisible();
+    });
     await check(`수업 실습 값 전달과 초기화 ${width}`, async () => {
       const lesson = await open("/learn", ".learn-classroom-feature");
       const range = lesson.locator('input[type="range"]');
@@ -342,6 +406,21 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       expect(new URL(await back.getAttribute("href"), origin).pathname).toBe(path);
       await back.press("Enter");
       await expect.poll(() => new URL(page.url()).pathname, { timeout: 30000 }).toBe(path);
+    });
+    await check(`내 홈에서 같은 작품의 회차와 검수를 열고 연재 관리 구분하기 ${width}`, async () => {
+      assert.ok(projectPath, "새 원고의 프로젝트가 필요함");
+      const desk = await open("/home?project=" + projectPath.split("/").at(-1), ".workspace-home-layout");
+      await expect(desk.locator("[data-manuscript-shelf=selected]")).toBeVisible();
+      for (const [step, path] of [
+        ["story", projectPath + "/story?view=episodes"],
+        ["board", projectPath + "/production?view=board"],
+        ["review", projectPath + "/review?view=inbox"],
+        ["export", projectPath + "/export?view=preflight"],
+        ["series", "/production"],
+      ]) {
+        await expect(desk.locator(`a[data-work-link="${step}"]`)).toHaveAttribute("href", path);
+      }
+      await measure(page, desk, output, `desk-${width}`, ".workspace-current-actions a, .workspace-worklinks a");
     });
     await check(`검토 예시에서 말풍선 위치 변경과 원고 복귀 ${width}`, async () => {
       assert.ok(projectPath, "새 원고의 프로젝트가 필요함");
