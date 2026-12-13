@@ -143,7 +143,7 @@ async function firstPageResources(page, output, label, home) {
       .filter((item) => item.name.startsWith(location.origin + "/brand/ink-tide/courier"))
       .map((item) => ({ small: item.name.endsWith("-small.jpg"), by: item.initiatorType, kb: Math.round(item.encodedBodySize / 1024), start: Math.round(item.startTime) }));
     const ready = performance.getEntriesByType("navigation")[0];
-    const offRoute = /\/(?:MotionWebtoonPage|PersonalInferencePage|EasyComicStudioPage|StudioManualPage|CreatorAdaptiveOnboardingGate|ActiveProjectContextBridge|SiteThemeAmbientArt|RouteAmbientBackdropLayer)-[\w-]+\.js$/u;
+    const offRoute = /\/(?:DiscoverRecentShelf|MotionWebtoonPage|PersonalInferencePage|EasyComicStudioPage|StudioManualPage|CreatorAdaptiveOnboardingGate|ActiveProjectContextBridge|SiteThemeAmbientArt|RouteAmbientBackdropLayer)-[\w-]+\.js$/u;
     return {
       paint,
       encodedKB: Math.round(staticFiles.reduce((total, item) => total + item.encodedBodySize, 0) / 1024),
@@ -172,7 +172,7 @@ async function firstPageResources(page, output, label, home) {
   assert.equal(stats.home, home, "홈 초기 파일 범위");
   assert.equal(stats.discover, !home, "탐색 초기 파일 범위");
   assert.equal(stats.cover.length, home ? 1 : 0, "표지 요청 수");
-  assert.equal(stats.idleTools, 0, "첫 화면에서 무관한 편집 도구·계정 안내·선택형 배경을 받지 않음");
+  assert.equal(stats.idleTools, 0, "기록 없는 첫 화면에서 최근 작품·무관한 편집 도구·계정 안내·선택형 배경을 받지 않음");
   if (home) {
     assert.equal(stats.cover[0].by, "link", "홈 첫 표지 우선 요청");
     if (stats.dpr >= 3) assert(stats.cover[0].small, "고밀도 휴대폰에서는 작은 파일 사용");

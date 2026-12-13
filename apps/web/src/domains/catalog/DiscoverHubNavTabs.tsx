@@ -2,14 +2,14 @@ import { CalendarDays, Compass, Search, SlidersHorizontal, TrendingUp } from "lu
 import { useEffect, useRef } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
-import { UnderlineTabIndicator } from "@/shared/components/ui/segmented";
-import { UNDERLINE_TAB_LIST_CLASS, underlineTabTriggerClass } from "@/shared/components/ui/segmented-underline-style";
+import { UNDERLINE_INK_CLASS, UNDERLINE_TAB_LIST_CLASS, underlineTabTriggerClass } from "@/shared/components/ui/segmented-underline-style";
 import { useUnderlineTrack } from "@/shared/components/ui/segmented-underline-track";
 import { catalogDiscoveryHref } from "@/shared/lib/catalog-discovery-state";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
+import "@/shared/components/ui/segmented-underline.css";
 import "./catalog-reading-room.css";
 
 export type CatalogHubKey = "discover" | "explore" | "ranking" | "calendar" | "search";
@@ -115,7 +115,8 @@ export function DiscoverHubNavTabs({
                 className={cn("shrink-0", active ? "text-accent" : "text-fg-2")}
               />
               <span>{bt(...hub.label)}</span>
-              {active ? <UnderlineTabIndicator /> : null}
+              {/* 페이지 링크는 레이아웃 이동이 없어 공통 밑줄만 그린다. */}
+              {active ? <span aria-hidden="true" data-slot="tabs-indicator" className={UNDERLINE_INK_CLASS} /> : null}
             </Link>
           );
         })}

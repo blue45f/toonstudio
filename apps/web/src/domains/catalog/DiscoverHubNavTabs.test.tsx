@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { underlineTabTriggerClass } from "@/shared/components/ui/segmented-underline-style";
+import { UNDERLINE_INK_CLASS, underlineTabTriggerClass } from "@/shared/components/ui/segmented-underline-style";
 
 import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 
@@ -37,6 +37,9 @@ describe("작품 찾기 탭", () => {
     expect(current?.className).toBe(underlineTabTriggerClass(true));
     // 상자 채움(accent-soft·테두리 상자) 대신 밑줄 하나로 현재 위치를 보인다.
     expect(nav.innerHTML).not.toMatch(/bg-accent-soft|border-accent\/35|grid-cols-5/u);
-    expect(current?.querySelector('[data-slot="tabs-indicator"]')).not.toBeNull();
+    const ink = current?.querySelector('[data-slot="tabs-indicator"]');
+    expect(nav.querySelectorAll('[data-slot="tabs-indicator"]')).toHaveLength(1);
+    expect(ink?.getAttribute("aria-hidden")).toBe("true");
+    expect(ink?.className).toBe(UNDERLINE_INK_CLASS);
   });
 });

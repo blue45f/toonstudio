@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { DiscoverHubPage } from "./DiscoverHubPage";
+import { useApp } from "@/shared/lib/store";
 import { DISCOVER_SERIALIZATION_TRACKS } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
 const resource = vi.hoisted(() => ({ read: vi.fn(), reload: vi.fn(), memory: vi.fn() }));
@@ -31,7 +32,10 @@ const empty = { topRated: [], waitFree: [], newest: [], todayDay: "fri", todayRe
 function Probe() { const location = useLocation(); return <output data-testid="location">{location.pathname + location.search}</output>; }
 function page() { return render(<MemoryRouter initialEntries={["/discover"]}><DiscoverHubPage /><Probe /></MemoryRouter>); }
 beforeEach(() => { vi.clearAllMocks(); resource.read.mockReturnValue({ data: null, loading: false, error: "offline", reload: resource.reload }); });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useApp.setState({ recentlyViewed: [] });
+});
 
 describe("탐색 허브 작품 우선 배치", () => {
   it.each([
@@ -41,6 +45,7 @@ describe("탐색 허브 작품 우선 배치", () => {
     ["success", { ...empty, spotlight: { id: "qa-lead" } }, false, null, "true"],
   ])("%s 상태의 대표작 칼럼과 읽기 순서를 보존한다", async (_label, data, loading, error, hasSpotlight) => {
     resource.read.mockReturnValue({ data, loading, error, reload: resource.reload });
+    useApp.setState({ recentlyViewed: ["qa-recent"] });
     const { container } = page();
     const hero = container.querySelector(".discover-hub-hero");
     expect(hero?.getAttribute("data-has-spotlight")).toBe(hasSpotlight);
@@ -67,6 +72,18 @@ describe("탐색 허브 작품 우선 배치", () => {
     const shelves = container.querySelector(".discover-hub-shelves");
     expect(shelves).toBeTruthy();
     if (hero && shelves) expect(hero.compareDocumentPosition(shelves) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("기록이 있을 때만 최근 작품을 열고 비우면 같은 화면에서 거둔다", async () => {
+    useApp.setState({ recentlyViewed: [] });
+    page();
+    await vi.dynamicImportSettled();
+    expect(screen.queryByTestId("recent-history")).toBeNull();
+    act(() => useApp.setState({ recentlyViewed: ["first"] }));
+    expect(await screen.findByTestId("recent-history")).toBeTruthy();
+    act(() => useApp.setState({ recentlyViewed: [] }));
+    expect(screen.queryByTestId("recent-history")).toBeNull();
+    expect(screen.getByRole("searchbox")).toBeTruthy();
   });
 
   it("검색과 API 실패가 연재 트랙보다 먼저 나오고 재시도를 보존한다", async () => {

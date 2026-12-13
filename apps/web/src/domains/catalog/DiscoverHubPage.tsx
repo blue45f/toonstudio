@@ -438,9 +438,11 @@ export function DiscoverHubPage() {
               <DiscoverSpotlight snapshot={home.data} loading={home.loading} />
             </div>
           ) : null}
-          <Suspense fallback={null}>
-            <LazyDiscoverRecentShelf />
-          </Suspense>
+          {quickReturnModel.hasHistory ? (
+            <Suspense fallback={null}>
+              <LazyDiscoverRecentShelf />
+            </Suspense>
+          ) : null}
         </div>}
       </div>
 
