@@ -55,6 +55,6 @@ export const creatorMarketplaceReviewAttachments = pgTable("creator_marketplace_
       and ${table.contentType} = 'image/png' and ${table.byteLength} between 1 and 4194304
       and ${table.width} between 1 and 1600 and ${table.height} between 1 and 1600)
   `),
-]);
+]).enableRLS();
 
 export type MarketplaceReviewAttachmentRow = typeof creatorMarketplaceReviewAttachments.$inferSelect;

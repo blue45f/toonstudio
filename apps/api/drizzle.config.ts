@@ -8,13 +8,13 @@ if (!databaseUrl) {
 }
 const normalizedDatabaseUrl = normalizePgConnectionStringForTls(databaseUrl);
 
-// PostgreSQL. 로컬 검증은 docker postgres(:55432), 원격은 DATABASE_URL(sslmode=verify-full). 운영 원장은 Supabase PostgreSQL 이
-// 현재 권위이고 Neon 은 legacy 로 보존한다(docs/operations/canonical-database-topology.md).
+// 로컬 검증은 Docker PostgreSQL(:55432)을 사용한다. 운영 스키마와 권한은 승인된 SQL 마이그레이션으로 관리한다.
 export default defineConfig({
   schema: [
     "./apps/api/src/platform/database/schema/index.ts",
     "./apps/api/src/platform/database/creator-marketplace-resource.schema.ts",
     "./apps/api/src/platform/database/creator-marketplace-report.schema.ts",
+    "./apps/api/src/platform/database/creator-marketplace-review-curation.schema.ts",
     "./apps/api/src/platform/database/creator-marketplace-library.schema.ts",
     "./apps/api/src/platform/database/creator-marketplace-package-moderation.schema.ts",
     "./apps/api/src/platform/database/creator-asset-object-storage.schema.ts",
