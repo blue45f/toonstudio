@@ -24,15 +24,9 @@ import {
 } from "./studio-vrm-limb-profile";
 import { PHYSICS_PREVIEW_MAX_DELTA } from "./studio-vrm-physics";
 import { refineVrmGripFingerWrap } from "./studio-vrm-poser-utils";
-import {
-  acquireStudioVrmPropAsset,
-  type StudioVrmPropAssetLease,
-} from "./studio-vrm-prop-asset-runtime";
-import {
-  applyVrmTwoBoneGrip,
-  createVrmTwoBoneGripState,
-  releaseVrmTwoBoneGripState,
-} from "./studio-vrm-prop-ik";
+import { acquireStudioVrmPropAsset, type StudioVrmPropAssetLease } from "./studio-vrm-prop-asset-runtime";
+import { applyVrmTwoBoneGrip, createVrmTwoBoneGripState, releaseVrmTwoBoneGripState } from "./studio-vrm-prop-ik";
+import { createStudioVrmTempleContact, studioVrmTempleReference } from "./studio-vrm-temple-contact";
 import { applyStudioVrmPropTint } from "./studio-vrm-prop-material";
 import {
   resolvePropAttachment,
@@ -285,6 +279,10 @@ export function StudioVrmPropAttachment({
   const waitingForAsset = Boolean(boneNode && gltfUrl && !currentAsset);
   const object = proceduralObject ?? gltfObject;
   const resolved = definition ? resolvePropAttachment(definition, instance, metrics) : null;
+  const fitTemple = useMemo(() => instance.propId === "petalHairClip" && instance.bone === "head" && gltfObject && boneNode
+    ? createStudioVrmTempleContact(vrm.scene, boneNode, gltfObject) : null, [vrm, boneNode, gltfObject, instance.propId, instance.bone]);
+  const templeReference = useMemo(() => fitTemple && definition ? studioVrmTempleReference(definition, instance, metrics) : null,
+    [fitTemple, definition, instance, metrics]);
   const secondary = definition ? resolveSecondaryPropTarget(definition, instance) : null;
   const secondaryActive = Boolean(secondary && secondary.influence > 0);
   const secondaryBone = secondary?.bone ?? null;
@@ -396,9 +394,7 @@ export function StudioVrmPropAttachment({
     const frameDelta = THREE.MathUtils.clamp(rawDelta, 1e-4, STUDIO_VRM_PROP_MAX_FRAME_DELTA);
 
     boneNode.updateWorldMatrix(true, false);
-    // socket만 bone matrix로 world 변환하고, geometry anchor 보정은 scale이 제거된 rigid world
-    // quaternion으로 계산한다. 부모의 비균일 body/head scale이 소품을 찌그러뜨리거나 접점을
-    // 밀어내지 않으면서도 손바닥 위치 자체는 체형 변화를 정확히 따라간다.
+    // 소켓은 본의 변환을 따르고 단단한 소품의 회전에는 부모의 비균일 배율을 전파하지 않는다.
     const socketWorldPosition = localPositionRef.current.set(...resolved.socketPosition);
     boneNode.localToWorld(socketWorldPosition);
     const boneWorldQuaternion = boneNode.getWorldQuaternion(boneWorldQuaternionRef.current);
@@ -409,6 +405,7 @@ export function StudioVrmPropAttachment({
       "XYZ"
     ));
     group.quaternion.copy(boneWorldQuaternion).multiply(localQuaternion).normalize();
+    if (templeReference) fitTemple?.(socketWorldPosition, group.quaternion, resolved.scale, templeReference);
     group.scale.setScalar(resolved.scale);
     const anchorWorldOffset = anchorWorldOffsetRef.current
       .set(...resolved.anchor.position)

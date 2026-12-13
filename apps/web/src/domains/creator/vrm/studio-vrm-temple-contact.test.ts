@@ -1,0 +1,97 @@
+import * as THREE from "three";
+import { describe, expect, it, vi } from "vitest";
+
+import { createStudioVrmTempleContact, measureStudioVrmTempleContact } from "./studio-vrm-temple-contact";
+
+function surface(height: (x: number) => number, name = "Hair") {
+  const geometry = new THREE.PlaneGeometry(0.1, 0.1);
+  const vertices = geometry.getAttribute("position");
+  for (let i = 0; i < vertices.count; i++) vertices.setZ(i, height(vertices.getX(i)));
+  const material = new THREE.MeshStandardMaterial();
+  material.name = name;
+  return new THREE.Mesh(geometry, material);
+}
+
+const origin = new THREE.Vector3();
+const identity = new THREE.Quaternion();
+const petal = new THREE.Vector3(0.02, -0.012, 0.005);
+
+describe("머리핀 뒷면과 현재 헤어의 접촉", () => {
+  it("삼각형 내부를 보간해 집게와 닿는 곳을 찾고 꽃잎 아래로 올라온 가닥에 여유를 준다", () => {
+    const scene = new THREE.Group();
+    scene.add(surface((x) => 0.2 * x + 0.004));
+    // 집게 중앙 4mm, 꽃잎 위치 모발 8mm, 꽃잎 뒷면 5mm.
+    const fitted = measureStudioVrmTempleContact(scene, origin, identity, 1, [petal]);
+    expect(fitted.distance).toBeCloseTo(0.0035, 6);
+    scene.clear().add(surface(() => -0.005));
+    expect(measureStudioVrmTempleContact(scene, origin, identity, 1, [petal]).distance).toBeCloseTo(-0.0056, 6);
+  });
+
+  it("핀 한쪽의 모발이 솟으면 꽃 전체를 띄우기 전에 모발의 경사로 기울인다", () => {
+    const scene = new THREE.Group().add(surface((x) => 0.4 * x + 0.004));
+    const edge = new THREE.Vector3(0.02, 0, 0.002);
+    const fit = measureStudioVrmTempleContact(scene, origin, identity, 1, [edge]);
+    const tilted = edge.clone().applyQuaternion(fit.tilt);
+    expect(fit.tilt.angleTo(identity)).toBeGreaterThan(0.1);
+    expect(fit.tilt.angleTo(identity)).toBeLessThan(0.34);
+    expect(fit.distance).toBeLessThan(0.008);
+    expect(tilted.z + fit.distance).toBeGreaterThan(0.012);
+  });
+
+  it("보이지 않는 원본 모발과 윤곽선을 제외하고 회전된 착용면의 법선 방향을 유지한다", () => {
+    const scene = new THREE.Group();
+    const native = surface(() => 0.02);
+    native.visible = false;
+    const outline = surface(() => 0.026);
+    outline.userData.studioVrmCustomPartOutline = true;
+    const head = new THREE.Group();
+    head.add(native, outline, surface(() => 0.003));
+    head.quaternion.setFromEuler(new THREE.Euler(0.1, -Math.PI / 4, -0.2));
+    head.position.set(0.1, 1.5, -0.13);
+    scene.add(head);
+    expect(measureStudioVrmTempleContact(scene, head.position, head.quaternion, 1, [petal]).distance).toBeCloseTo(0.0024, 6);
+    expect(measureStudioVrmTempleContact(scene, origin, identity, 1, [petal]).distance).toBe(0);
+  });
+
+  it("깨진 정점 인덱스나 탐침 예산 초과는 원래 소켓으로 돌아간다", () => {
+    const mesh = surface(() => 0.004);
+    mesh.geometry.setIndex([0, 1, 100]);
+    const scene = new THREE.Group().add(mesh);
+    expect(measureStudioVrmTempleContact(scene, origin, identity, 1, [petal]).distance).toBe(0);
+    expect(measureStudioVrmTempleContact(scene, origin, identity, 1, Array(121).fill(petal)).distance).toBe(0);
+  });
+
+  it("매 프레임 정점을 다시 읽지 않고 실제 헤어가 교체될 때 접점을 갱신한다", () => {
+    const scene = new THREE.Group(), head = new THREE.Group(), asset = new THREE.Group();
+    const native = surface(() => 0.002);
+    head.add(native); scene.add(head);
+    const petals = surface(() => 0.008, "Camellia Petals");
+    petals.material.userData.toonspectrum_tintable = true;
+    asset.add(petals);
+    const read = vi.spyOn(native, "getVertexPosition");
+    const apply = createStudioVrmTempleContact(scene, head, asset);
+    const first = new THREE.Vector3(), second = new THREE.Vector3();
+    const neutral = { position: origin, rotation: identity };
+    apply(first, identity.clone(), 1, neutral);
+    const initialReads = read.mock.calls.length;
+    expect(initialReads).toBeGreaterThan(0);
+    // 꽃잎 네 귀퉁이 모두 삼각형에 닿는다.
+    expect(first.z).toBeCloseTo(0.0014, 6);
+    apply(second, identity.clone(), 1, neutral);
+    expect(second.toArray()).toEqual(first.toArray());
+    expect(read.mock.calls).toHaveLength(initialReads);
+    const moved = new THREE.Vector3(0.015, 0.002, -0.006);
+    apply(moved, identity.clone(), 1, neutral);
+    expect(moved.x).toBeCloseTo(0.015);
+    expect(moved.z).toBeCloseTo(-0.006 + first.z);
+    expect(read.mock.calls).toHaveLength(initialReads);
+    const forge = new THREE.Group(), replacement = surface(() => 0.009);
+    forge.userData.toonSpectrumAvatarForge = true;
+    replacement.userData.toonstudioComponent = "hair";
+    native.visible = false;
+    forge.add(replacement); head.add(forge);
+    const updated = new THREE.Vector3();
+    apply(updated, identity.clone(), 1, neutral);
+    expect(updated.z).toBeCloseTo(0.0084, 6);
+  });
+});
