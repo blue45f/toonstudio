@@ -176,13 +176,13 @@ export function StudioUnifiedStageShotSection({
             {bt("상대 인물 바라보기", "Look at Partner")}
           </button>
         </div>
-        {actorA?.position && actorB?.position && cameraPosition ? (
+        {actorA?.status === "ready" && actorB?.status === "ready" && cameraPosition ? (
           <StageDialogueAxisGuard
-            key={JSON.stringify([h.cutWorkId, h.cutDocumentKey, actorA.id, actorB.id])}
-            actorAWorld={actorA.position}
-            actorBWorld={actorB.position}
-            actorAHeightMeters={actorA.height}
-            actorBHeightMeters={actorB.height}
+            key={JSON.stringify([h.cutWorkId, h.cutDocumentKey, actorA.key, actorB.key])}
+            h={h}
+            actorA={actorA}
+            actorB={actorB}
+            reverse={(focus?.partner ? focus.actor : subjects.slots[0])?.key === actorB.key}
             cameraPosition={cameraPosition}
             busy={busy}
           />

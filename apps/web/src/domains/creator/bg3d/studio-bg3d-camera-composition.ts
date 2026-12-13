@@ -44,11 +44,15 @@ function linkedObject(h: Host, source: LinkedActor): Object3D | undefined {
   return found;
 }
 
-export function measureSubject(h: Host, subject: Subject, withHead = false, withHands = false) {
-  if (subject.status !== "ready") return null;
-  const object = subject.linked
+export function stageSubjectObject(h: Host, subject: Subject) {
+  if (subject.status !== "ready") return undefined;
+  return subject.linked
     ? linkedObject(h, subject.linked)
     : subject.model && h.primitiveObjectsRef?.current.get(subject.model.id);
+}
+
+export function measureSubject(h: Host, subject: Subject, withHead = false, withHands = false) {
+  const object = stageSubjectObject(h, subject);
   if (!object) return null;
   const bounds = readStudioBg3dObjectWorldBounds(object, { visibleOnly: true });
   if (!bounds || bounds.max[1] <= bounds.min[1]) return null;

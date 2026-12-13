@@ -11,6 +11,7 @@ import { StudioUnifiedStageShotSection } from "./StudioUnifiedStageCameraAndInkS
 import { planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
 import { CAMERA_PRESETS } from "./studio-bg3d-editor-derivations";
 import { createDefaultStudioBg3dSceneDocument, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { STUDIO_STAGE_COMIC_PANEL_BEATS } from "./studio-stage-comic-cut-director";
 import type { StudioUnifiedStageHostLike as Host } from "./studio-unified-stage-inspector-types";
@@ -53,6 +54,16 @@ function rig(x: number, z: number, headHeight?: number) {
     root.add(head);
   }
   return root;
+}
+
+function addEyes(root: Group, height: number) {
+  const left = new Bone(), right = new Bone();
+  left.name = "TS_Eye.L";
+  right.name = "TS_EyeR";
+  left.position.set(0.032, height + 0.01, 0.04);
+  right.position.set(-0.032, height - 0.01, 0.04);
+  root.add(left, right);
+  return { left, right };
 }
 
 function setup(changes: Partial<Host> = {}) {
@@ -124,6 +135,12 @@ describe("웹툰 컷의 인물 시선", () => {
     if (!source) throw new Error("연결된 인물이 없습니다.");
     const camera = new PerspectiveCamera();
     const root = rig(1, 2, 1.1);
+    const eye = new Bone();
+    eye.position.set(-0.16, 1.25, 0);
+    root.add(eye);
+    // 한쪽 눈만 확인되는 원고에서는 그쪽으로 쏠리지 않도록 머리를 기준으로 삼는다.
+    rememberStagePortraitRig(root, { getRawBoneNode: slot => slot === "leftEye" ? eye
+      : slot === "head" ? root.getObjectByName("J_Bip_C_Head") ?? null : null });
     root.userData.studioShared3dCharacterElementId = source.elementId;
     registerStudioSixPassActor(root, source);
     const scene = new Scene();
@@ -136,6 +153,131 @@ describe("웹툰 컷의 인물 시선", () => {
     fireEvent.click(screen.getByTestId("unified-gaze-partner-btn"));
     expect(direction(result()).angleTo(new Vector3(1.12, 1.1 - 1.53, 2))).toBeLessThan(0.004);
     expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("배율이 보정된 조연과 손을 든 원고 인물은 양쪽 눈 중심으로 각도를 안내하고 같은 방향으로 바라본다", () => {
+    const [source] = createStudioShared3dSceneSession([{
+      elementId: "lead", label: "루미", scene: createStudioVrmSceneDocument(),
+      stageTransform: { position: [0, 0, 1.05], rotationY: 0 },
+    }]).characters;
+    if (!source) throw new Error("연결된 인물이 없습니다.");
+    const actor = { ...speaker, scale: [0.7883, 0.7883, 0.7883] as [number, number, number] };
+    const local = rig(0, 0, 1.37);
+    addEyes(local, 1.4345);
+    const group = new Group();
+    group.scale.set(...actor.scale);
+    local.scale.setScalar(1 / actor.scale[1]);
+    group.add(local);
+    const lead = rig(0, 1.05, 1.25);
+    const { left, right } = addEyes(lead, 1.4489);
+    left.name = "원고 왼눈";
+    right.name = "원고 오른눈";
+    const hand = new Mesh(new BoxGeometry(0.12, 0.2, 0.12));
+    hand.position.set(0.3, 2.4, 0);
+    lead.add(hand);
+    rememberStagePortraitRig(lead, {
+      getRawBoneNode: slot => slot === "leftEye" ? left : slot === "rightEye" ? right : null,
+    });
+    lead.userData.studioShared3dCharacterElementId = source.elementId;
+    registerStudioSixPassActor(lead, source);
+    const camera = new PerspectiveCamera();
+    new Scene().add(camera, lead, group);
+    const commit = vi.fn();
+    const { result } = setup({
+      selectedCustomModel: actor, customModels: [actor], sharedCharacters: [source], captureRef: { current: { camera } },
+      primitiveObjectsRef: { current: new Map([[actor.id, group]]) },
+      sharedCharacterStatuses: { [source.runtimeKey]: "ready" }, commitSharedCharacterTransform: commit,
+      sceneBaseDocument: { camera: { position: [2, 1.5, 2] } },
+    });
+    const guide = screen.getByTestId("stage-dialogue-eyeline");
+    expect(guide.textContent).toContain("화자 → 루미");
+    expect(guide.textContent).toContain("0.8°");
+    fireEvent.click(screen.getByTestId("unified-gaze-partner-btn"));
+    expect(direction(result()).angleTo(new Vector3(0, 1.4489 - 1.4345, 1.05))).toBeLessThan(0.004);
+    expect(commit).not.toHaveBeenCalled();
+    expect(lead.position.toArray()).toEqual([0, 0, 1.05]);
+    expect(group.scale.toArray()).toEqual(actor.scale);
+  });
+
+  it("부모 회전과 비균일 배율이 달라도 원래 모델의 축으로 시선을 맞춘다", () => {
+    const root = rig(0, 0, 1.2);
+    addEyes(root, 1.4);
+    root.scale.set(1.5, 0.77, 1.15);
+    const parent = new Group();
+    parent.rotation.y = 0.17;
+    parent.add(root);
+    const other = rig(1, 2, 1.4);
+    addEyes(other, 1.65);
+    const { result } = setup({ primitiveObjectsRef: { current: new Map([[speaker.id, root], [listener.id, other]]) } });
+    fireEvent.click(screen.getByTestId("unified-gaze-partner-btn"));
+    const target = other.localToWorld(new Vector3(0, 1.65, 0.04));
+    const from = root.localToWorld(new Vector3(0, 1.4, 0.04));
+    expect(direction(result()).transformDirection(root.matrixWorld).angleTo(target.sub(from))).toBeLessThan(0.004);
+    expect(root.scale.toArray()).toEqual([1.5, 0.77, 1.15]);
+  });
+
+  it("두 사람 중 조절할 배역만 바꾸면 시선 안내의 방향만 뒤집고 카메라 기준은 유지한다", () => {
+    const a = rig(0, 0, 1.2), b = rig(0, 2, 1.5);
+    addEyes(a, 1.4);
+    addEyes(b, 1.7);
+    const unselected = { ...listener, id: "zzz", name: "조연" };
+    const view = (selected: typeof speaker) => {
+      const h: Host = {
+        selectedCustomModel: selected, customModels: [unselected, speaker, listener], selectedIds: new Set([selected.id]),
+        genericModelClassifications: new Map([[speaker.modelId, "character"], [listener.modelId, "character"]]),
+        selectedModelJoints: [{ key: "head", name: "Head" }], updateCustomModelPose: vi.fn(),
+        primitiveObjectsRef: { current: new Map([[speaker.id, a], [listener.id, b], [unselected.id, rig(2, 1, 0.5)]]) },
+        sceneBaseDocument: { camera: { position: [2, 1.5, 2] } },
+      };
+      return <MemoryRouter><ShotSection h={h} /></MemoryRouter>;
+    };
+    const { rerender } = render(view(speaker));
+    const guide = () => screen.getByTestId("stage-dialogue-eyeline").textContent;
+    expect(guide()).toContain("화자 → 상대");
+    expect(guide()).toContain("+8.5°");
+    fireEvent.click(screen.getByRole("button", { name: "180도 시선축 비교 기준" }));
+    rerender(view(listener));
+    expect(guide()).toContain("상대 → 화자");
+    expect(guide()).toContain("-8.5°");
+    expect(guide()).toContain("시선축 유지");
+  });
+
+  it.each([{ models: [speaker] }, { models: [speaker, listener] }])("한 명만 준비되면 대화 각도를 추측하거나 다른 인물에게 적용하지 않는다 (#%#)", ({ models }) => {
+    const { update } = setup({ customModels: models, readyCloneIds: new Set([speaker.id]),
+      sceneBaseDocument: { camera: { position: [2, 1.5, 2] } } });
+    expect(screen.queryByTestId("stage-dialogue-eyeline")).toBeNull();
+    fireEvent.click(screen.getByTestId("unified-gaze-partner-btn"));
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("머리와 눈이 없는 단순 리그는 머리 위로 든 손 대신 목과 골반으로 눈높이를 잡는다", () => {
+    const root = rig(0, 0);
+    const neck = new Bone(), hips = new Bone();
+    neck.name = "Neck";
+    neck.position.y = 1.32;
+    hips.name = "Hips";
+    hips.position.y = 0.82;
+    const hand = new Mesh(new BoxGeometry(0.12, 0.2, 0.12));
+    hand.position.set(1, 2.5, 0);
+    root.add(neck, hips, hand);
+    const { result } = setup({
+      primitiveObjectsRef: { current: new Map([[speaker.id, root]]) },
+      sceneBaseDocument: { camera: { position: [0, 1.47, 2] } },
+    });
+    fireEvent.click(screen.getByTestId("unified-gaze-camera-btn"));
+    expect(direction(result()).angleTo(new Vector3(0, 0, 1))).toBeLessThan(0.004);
+  });
+
+  it("렌더링 중인 배역의 월드 행렬을 되돌릴 수 없을 때는 안내와 편집을 중단한다", () => {
+    const root = rig(0, 0, 1.3);
+    root.scale.y = 0;
+    const { update } = setup({
+      primitiveObjectsRef: { current: new Map([[speaker.id, root], [listener.id, rig(0, 2, 1.3)]]) },
+      sceneBaseDocument: { camera: { position: [2, 1.5, 2] } },
+    });
+    expect(screen.queryByTestId("stage-dialogue-eyeline")).toBeNull();
+    fireEvent.click(screen.getByTestId("unified-gaze-partner-btn"));
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("연출의 이동 후 카메라를 바라보고 머리 뼈가 없는 모델은 실제 외곽 높이로 보완한다", () => {

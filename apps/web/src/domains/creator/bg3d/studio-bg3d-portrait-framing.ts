@@ -12,7 +12,7 @@ export function rememberStagePortraitRig(root: Object3D, rig: Rig) {
   rigs.set(root, rig);
 }
 
-type Landmark = "head" | "chest" | "hips" | "leftHand" | "rightHand";
+type Landmark = "head" | "neck" | "chest" | "hips" | "leftHand" | "rightHand" | "leftEye" | "rightEye";
 const FINGERS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
 
 function boneLookup(root: Object3D) {
@@ -28,11 +28,47 @@ function boneLookup(root: Object3D) {
   });
   // 골격을 복제한 모델에서는 실제로 피부를 움직이는 관절을 우선한다.
   const candidates = skinned.size ? [...skinned] : bones;
-  const slots = resolveStageHumanoidJointMap(candidates.map(node => ({ key: node.uuid, name: node.name })));
+  let slots: ReturnType<typeof resolveStageHumanoidJointMap> | undefined;
   return (slot: Landmark) => {
+    if (slot === "leftEye" || slot === "rightEye") {
+      // GLTFLoader가 TS_Eye.L을 TS_EyeL로 정리한다. 눈썹·눈꺼풀이나 메시는 고르지 않는다.
+      const pattern = slot === "leftEye"
+        ? /^(?:(?:ts)?eyel|(?:mixamorig)?lefteye|j(?:adj|bip)l(?:face)?eye)$/iu
+        : /^(?:(?:ts)?eyer|(?:mixamorig)?righteye|j(?:adj|bip)r(?:face)?eye)$/iu;
+      return candidates.find(node => pattern.test(node.name.replace(/[_.:\s-]/gu, "")));
+    }
+    slots ??= resolveStageHumanoidJointMap(candidates.map(node => ({ key: node.uuid, name: node.name })));
     const key = slots.get(slot)?.key;
     return key ? candidates.find(node => node.uuid === key) : undefined;
   };
+}
+
+// 눈높이 표시에는 정점 전체를 훑지 않고 실제로 움직이는 관절의 월드 좌표만 읽는다.
+export function readStageEyeAnchor(root: Object3D): Vec3 | undefined {
+  const bone = boneLookup(root);
+  const point = (slot: Landmark): Vec3 | undefined => {
+    const node = bone(slot);
+    if (!node) return undefined;
+    node.updateWorldMatrix(true, false);
+    const matrix = node.matrixWorld.elements;
+    const xyz: Vec3 = [matrix[12], matrix[13], matrix[14]];
+    return xyz.every(Number.isFinite) ? xyz : undefined;
+  };
+  const left = point("leftEye"), right = point("rightEye");
+  if (left && right) {
+    const gap = Math.hypot(left[0] - right[0], left[1] - right[1], left[2] - right[2]);
+    if (gap > 1e-6 && Number.isFinite(gap)) {
+      return [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2, (left[2] + right[2]) / 2];
+    }
+  }
+  // 한쪽 눈만 있으면 고개가 그쪽으로 쏠리므로 머리 중심을 쓴다.
+  const head = point("head");
+  if (head) return head;
+  const neck = point("neck"), hips = point("hips");
+  if (!neck || !hips) return undefined;
+  // 머리가 없는 단순 리그에서 손을 들어도 시선이 손끝을 따라가지 않도록 상체를 기준으로 삼는다.
+  const axis = (i: number) => neck[i] + (neck[i] - hips[i]) * 0.3;
+  return [axis(0), axis(1), axis(2)];
 }
 
 export function readStagePortraitAnchors(root: Object3D, bounds: StudioBg3dWorldBounds, includeHands = false) {

@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from "three";
 
-import { measureSubject } from "./studio-bg3d-camera-composition";
+import { readStageActorEyeline } from "./studio-stage-actor-eyeline";
 import { applyStagePose, editableStageCharacter } from "./studio-stage-character-controls";
 import {
   buildCharacterGazeJointOverrides,
@@ -38,16 +38,6 @@ export function stageGazeActors(h: Host, cast: StageDialoguePair["cast"]) {
   return { actor, selected, partner, canLook: slots.has("neck") || slots.has("head") };
 }
 
-// 실제 머리 관절이 없으면 렌더링된 신체 높이, 모델을 측정할 수 없으면 장면의 배치값을 쓴다.
-function headPosition(h: Host, actor: StageDialogueActor) {
-  const measured = measureSubject(h, actor, true);
-  const base = measured?.base ?? actor.position;
-  const height = measured?.height ?? actor.height;
-  const head: Vec3 = measured?.anchors?.head ?? [base[0], base[1] + height * 0.9, base[2]];
-  const yaw = measured?.yaw ?? actor.yaw;
-  return height > 0 && head.every(Number.isFinite) && Number.isFinite(yaw) ? { head, yaw } : null;
-}
-
 function cameraPosition(h: Host): Vec3 | undefined {
   // 한 번의 클릭으로 시점도 바꾸면 React가 보유한 원고 카메라는 아직 이전 위치다.
   const view = h.viewportApiRef?.current?.readFramingState?.()?.view;
@@ -61,17 +51,17 @@ function gazeOverrides(
   h: Host, actor: StageDialogueActor, partner: StageDialogueActor | undefined,
   body: ReturnType<typeof buildStagePoseJointOverrides>,
 ) {
-  const from = headPosition(h, actor);
-  const target = partner ? headPosition(h, partner)?.head : cameraPosition(h);
+  const from = readStageActorEyeline(h, actor);
+  const target = partner ? readStageActorEyeline(h, partner)?.point : cameraPosition(h);
   if (!from || !target?.every(Number.isFinite)
-    || Math.hypot(target[0] - from.head[0], target[2] - from.head[2]) < 1e-4) return [];
+    || Math.hypot(target[0] - from.point[0], target[2] - from.point[2]) < 1e-4) return [];
   // 몸통을 돌린 연기에서 같은 각도를 목에 다시 더하지 않는다. 이번에 고른 포즈를 우선한다.
   const joints = h.selectedModelJoints ?? [];
   const slots = resolveStageHumanoidJointMap(joints);
   const pose = h.selectedCustomModel?.pose;
   const weight = pose?.enabled && pose.weight > 0 ? pose.weight : 1;
-  const local = new Vector3(...target).sub(new Vector3(...from.head))
-    .applyAxisAngle(new Vector3(0, 1, 0), -from.yaw);
+  // 월드 방향을 인물 축으로 되돌릴 때 부모의 회전과 비균일 배율도 함께 제거한다.
+  const local = new Vector3(...target).sub(new Vector3(...from.point)).transformDirection(from.worldToActor);
   for (const slot of ["hips", "spine", "chest"] as const) {
     const key = slots.get(slot)?.key;
     if (!key) continue;
