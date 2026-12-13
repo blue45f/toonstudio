@@ -213,8 +213,6 @@ const CHAPTERS = [
 
 export const PRODUCT_TOUR = {
   src: PRODUCT_TOUR_ASSET.src,
-  // 9분 18초 버전이 공개 저장소 main에 처음 반영된 시각(08ceba11).
-  uploadDate: "2026-10-21T20:17:11+09:00",
   bytes: PRODUCT_TOUR_ASSET.bytes,
   revision: PRODUCT_TOUR_ASSET.revision,
   poster: "/brand/toonstudio-product-tour-poster.jpg",

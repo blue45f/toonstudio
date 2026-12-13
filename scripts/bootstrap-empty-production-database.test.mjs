@@ -632,8 +632,9 @@ describe("deterministic Drizzle base schema provisioning", () => {
 
   test("derives the provisioning schema entries from the live Drizzle config", () => {
     const schemaPaths = resolveDrizzleSchemaPaths();
-    expect(schemaPaths).toHaveLength(11);
+    expect(schemaPaths).toHaveLength(12);
     expect(schemaPaths).toEqual(expect.arrayContaining([
+      "../apps/api/src/platform/database/creator-marketplace-review-curation.schema.ts",
       "../apps/api/src/platform/database/creator-asset-rights-evidence.schema.ts",
       "../apps/api/src/platform/database/studio-crdt-raster-checkpoint.schema.ts",
       "../apps/api/src/platform/database/studio-raster-asset.schema.ts",

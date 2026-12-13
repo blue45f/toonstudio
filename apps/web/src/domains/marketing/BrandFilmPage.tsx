@@ -200,7 +200,8 @@ export function BrandFilmPage() {
     name: copy.pageTitle,
     description: copy.metaDescription,
     thumbnailUrl: BRAND_FILM_POSTER,
-    uploadDate: CREATOR_FILM.uploadDate,
+    // 현재 MP4가 공개 저장소 main에 처음 반영된 시각(7401b221).
+    uploadDate: "2026-09-06T13:06:23+09:00",
     contentUrl: `${SITE_URL}${CREATOR_FILM.src}`,
     embedUrl: `${SITE_URL}/brand-film#creator-film`,
     duration: `PT${CREATOR_FILM.duration}S`,
