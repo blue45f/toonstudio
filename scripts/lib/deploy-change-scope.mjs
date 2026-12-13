@@ -2,9 +2,12 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
+import { readGitHubApiJson } from "../release-required-ci.mjs";
 import { resolveCommonGitDirectory } from "./local-deploy-ledger.mjs";
 
 const SHA40_PATTERN = /^[0-9a-f]{40}$/u;
+const DEFAULT_LIVE_BUILD_META_URL = "https://www.toonstudio.cloud/.vite/build-meta.json";
+const TLS_CA_ERROR_PATTERN = /x509:|unknown authority|certificate|tls:/iu;
 
 const SHARED_ROOT_FILES = new Set([
   "package.json",
@@ -214,12 +217,44 @@ export function findLatestLedgerDeploySha({ cwd, env = process.env, excludeSha =
 }
 
 /**
- * 비교 기준 SHA를 결정한다: 명시 `--base-sha` > 로컬 배포 원장 > 대상 커밋의 직전 부모(`targetSha^1`).
+ * 운영 정적 웹(`build-meta.json`)에 기록된 현재 라이브 배포 SHA를 안전하게 조회한다.
+ * 네트워크 불가·타임아웃·비정상 JSON이면 null을 반환하고 다음 기준으로 폴백한다.
+ */
+function readLiveWebBuildMetaSha({
+  rootDir,
+  liveBuildMetaUrl = DEFAULT_LIVE_BUILD_META_URL,
+  execEnv = process.env,
+  execFileImpl = execFileSync,
+} = {}) {
+  if (!liveBuildMetaUrl) return null;
+  try {
+    const raw = execFileImpl(
+      "curl",
+      ["--fail", "--silent", "--show-error", "--connect-timeout", "3", "--max-time", "5", liveBuildMetaUrl],
+      {
+        cwd: rootDir,
+        env: execEnv,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
+    const parsed = JSON.parse(raw);
+    const liveSha = typeof parsed?.gitSha === "string" ? parsed.gitSha.trim() : "";
+    return SHA40_PATTERN.test(liveSha) ? liveSha : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 비교 기준 SHA를 결정한다:
+ * 명시 `--base-sha` > 로컬 배포 원장 > 라이브 `build-meta.json` > 대상 커밋의 직전 부모(`targetSha^1`).
  */
 export function resolveDeployBaseSha({
   rootDir,
   targetSha,
   explicitBaseSha = "",
+  liveBuildMetaUrl = DEFAULT_LIVE_BUILD_META_URL,
   execEnv = process.env,
   execFileImpl = execFileSync,
 } = {}) {
@@ -237,6 +272,16 @@ export function resolveDeployBaseSha({
   });
   if (fromLedger) {
     return { baseSha: fromLedger.sha, source: `local-deploy-ledger:${fromLedger.unit}` };
+  }
+
+  const liveSha = readLiveWebBuildMetaSha({
+    rootDir,
+    liveBuildMetaUrl,
+    execEnv,
+    execFileImpl,
+  });
+  if (liveSha && liveSha !== targetSha) {
+    return { baseSha: liveSha, source: "live-web-build-meta" };
   }
 
   if (SHA40_PATTERN.test(targetSha ?? "")) {
@@ -291,10 +336,11 @@ export function resolveChangedFilesBetweenRefs({
   }
 
   if (repoSlug) {
+    const endpoint = `repos/${repoSlug}/compare/${baseSha}...${targetSha}`;
     try {
       const out = execFileImpl(
         "gh",
-        ["api", `repos/${repoSlug}/compare/${baseSha}...${targetSha}`, "--jq", ".files[].filename"],
+        ["api", endpoint, "--jq", ".files[].filename"],
         {
           cwd: rootDir,
           env: execEnv,
@@ -305,8 +351,29 @@ export function resolveChangedFilesBetweenRefs({
       );
       const files = out.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean);
       return { ok: true, changedFiles: files, source: "github-compare" };
-    } catch {
-      // 원격 비교 실패 → fail-safe 처리
+    } catch (error) {
+      const hasCustomCa = Boolean((execEnv?.SSL_CERT_FILE ?? "").trim() || (execEnv?.CURL_CA_BUNDLE ?? "").trim());
+      const detail = [
+        error instanceof Error ? error.message : String(error ?? ""),
+        typeof error?.stderr === "string"
+          ? error.stderr
+          : Buffer.isBuffer(error?.stderr)
+            ? error.stderr.toString("utf8")
+            : "",
+      ].join("\n");
+      if (hasCustomCa && TLS_CA_ERROR_PATTERN.test(detail)) {
+        try {
+          const payload = readGitHubApiJson(endpoint, { rootDir, execEnv, execFileImpl });
+          const files = Array.isArray(payload?.files)
+            ? payload.files
+                .map((item) => (typeof item?.filename === "string" ? item.filename.trim() : ""))
+                .filter(Boolean)
+            : [];
+          return { ok: true, changedFiles: files, source: "github-compare" };
+        } catch {
+          // 원격 비교 폴백 실패 → fail-safe 처리
+        }
+      }
     }
   }
 

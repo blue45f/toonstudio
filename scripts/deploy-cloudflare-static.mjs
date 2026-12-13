@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
+  inspectLocalCloudflareOAuth,
   isCloudflareAccountId,
   isLocalWranglerOAuthAllowed,
   localWranglerOAuthEnvironment,
@@ -16,13 +18,21 @@ import {
   resolveLocalDeployLedgerPath,
 } from "./lib/local-deploy-ledger.mjs";
 
-import { GITHUB_REPO_SLUG, isPlaceholderCredentialValue } from "./lib/deploy-auth-env.mjs";
+import {
+  GITHUB_REPO_SLUG,
+  isPlaceholderCredentialValue,
+  loadLocalEnvMaps,
+  redactSensitiveText,
+} from "./lib/deploy-auth-env.mjs";
 import {
   assertSafeDeployArguments,
   buildCloudflareTokenConflictGuidance,
   buildSelfHealingExecPath,
 } from "./lib/deploy-manifest-briefing.mjs";
 import { inspectReleaseCi, readGitHubMainTipSha } from "./release-required-ci.mjs";
+import { verifyCloudflareApiToken } from "./setup-deploy-auth.mjs";
+
+const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
 
 const STANDING_APPROVAL_PATH = "deploy/cloudflare-static/STANDING_APPROVAL.json";
 const ENVIRONMENT_CONTRACT_PATH = "config/deployment/environment-contract.json";
@@ -35,21 +45,6 @@ const REQUIRED_VERIFIED_DIST_FILES = [
   BUILD_META_PATH,
   "dist/legal/THIRD_PARTY_NOTICES.generated.md",
 ];
-
-const mode = process.argv.includes("--production") ? "production" : "dry-run";
-const skipBuild = process.argv.includes("--skip-build");
-const forceBuild = process.argv.includes("--force-build");
-const skipR2Sync = process.argv.includes("--skip-r2-sync");
-const useLocalOAuth = process.argv.includes("--wrangler-oauth");
-const useStandingProfile = process.argv.includes("--standing-profile");
-const coreOriginArg = process.argv
-  .find((argument) => argument.startsWith("--core-origin="))
-  ?.slice("--core-origin=".length);
-const profileArg = process.argv
-  .find((argument) => argument.startsWith("--profile="))
-  ?.slice("--profile=".length)
-  ?? (useStandingProfile ? "onpod-current" : undefined);
-const approval = process.env.TOONSPECTRUM_MANUAL_DEPLOY_APPROVAL;
 
 const OPTIONAL_SINGLE_ORIGINS = [
   ["CLOUDFLARE_SOCIAL_API_ORIGIN", "SOCIAL_API_ORIGIN"],
@@ -65,17 +60,184 @@ function fail(message) {
   process.exit(1);
 }
 
-try {
-  assertSafeDeployArguments(process.argv.slice(2), {
-    context: "deploy:web",
-    rawOrigin: process.env.CLOUDFLARE_CORE_API_ORIGIN ?? "",
-  });
-} catch (error) {
-  fail(error instanceof Error ? error.message : String(error));
-}
+/**
+ * 로컬 비-CI production 배포 시 Cloudflare 인증을 자동 자가치유한다.
+ * 1) 셸 CLOUDFLARE_API_TOKEN 검증 성공 시 그대로 사용
+ * 2) 실패/부재 시 .env.infrastructure.local의 CLOUDFLARE_API_TOKEN 검증 성공 시 자동 적용
+ * 3) 그래도 유효 토큰이 없으면 로컬 Wrangler OAuth(Worker·R2 200)로 자동 격리 폴백
+ * 토큰 원문은 절대 로그나 오류 메시지에 출력하지 않는다.
+ */
+export async function resolveProductionCloudflareAuth({
+  mode,
+  useLocalOAuth = false,
+  cwd = process.cwd(),
+  env = process.env,
+  baseChildEnvironment,
+  log = console.log,
+  resolveAccountIdImpl = resolveLocalCloudflareAccountId,
+  loadLocalEnvMapsImpl = loadLocalEnvMaps,
+  verifyCloudflareApiTokenImpl = verifyCloudflareApiToken,
+  inspectLocalCloudflareOAuthImpl = inspectLocalCloudflareOAuth,
+} = {}) {
+  const childEnv = baseChildEnvironment ?? env;
+  const ambientCloudflareToken = (env.CLOUDFLARE_API_TOKEN ?? "").trim();
+  const hasAmbientShellToken = ambientCloudflareToken.length > 0;
+  const isPlaceholderShellToken = hasAmbientShellToken && isPlaceholderCredentialValue(ambientCloudflareToken);
 
-if (skipBuild && forceBuild) {
-  fail("--skip-build and --force-build cannot be used together");
+  if (useLocalOAuth) {
+    if (!isLocalWranglerOAuthAllowed(env)) {
+      return { ok: false, errorMessage: "--wrangler-oauth는 로컬 배포에서만 사용할 수 있습니다." };
+    }
+    const localAccountId = resolveAccountIdImpl(cwd, childEnv);
+    if (hasAmbientShellToken) {
+      log(
+        "[deploy-cloudflare-static] 셸의 CLOUDFLARE_API_TOKEN 충돌을 피하기 위해 로컬 Wrangler OAuth 세션으로 격리 실행합니다.",
+      );
+    }
+    if (mode === "production" && !isCloudflareAccountId(localAccountId)) {
+      return {
+        ok: false,
+        errorMessage: "--wrangler-oauth로 배포할 계정의 CLOUDFLARE_ACCOUNT_ID를 확인해 주세요.",
+      };
+    }
+    return {
+      ok: true,
+      strategy: "explicit-local-oauth",
+      effectiveUseLocalOAuth: true,
+      localAccountId,
+      publishEnvironment: localWranglerOAuthEnvironment({
+        ...childEnv,
+        ...(localAccountId ? { CLOUDFLARE_ACCOUNT_ID: localAccountId } : {}),
+      }),
+      hasStaticApiToken: false,
+    };
+  }
+
+  // dry-run 및 CI 환경에서는 불필요한 네트워크 호출 없이 즉시 통과한다.
+  if (mode !== "production" || !isLocalWranglerOAuthAllowed(env)) {
+    return {
+      ok: true,
+      strategy: mode === "production" ? "ci-env" : "dry-run",
+      effectiveUseLocalOAuth: false,
+      localAccountId: undefined,
+      publishEnvironment: undefined,
+      hasStaticApiToken: hasAmbientShellToken,
+    };
+  }
+
+  const candidateAccountId = resolveAccountIdImpl(cwd, childEnv);
+  if (!isCloudflareAccountId(candidateAccountId)) {
+    if (isPlaceholderShellToken) {
+      const guidance = buildCloudflareTokenConflictGuidance({
+        hasShellToken: true,
+        useLocalOAuth: false,
+        localOAuthReady: false,
+        accountIdConfigured: false,
+      });
+      return { ok: false, errorMessage: guidance.lines.join("\n") };
+    }
+    return {
+      ok: true,
+      strategy: "passthrough-no-account-id",
+      effectiveUseLocalOAuth: false,
+      localAccountId: undefined,
+      publishEnvironment: undefined,
+      hasStaticApiToken: hasAmbientShellToken,
+    };
+  }
+
+  let shellFailureReason = "";
+  if (hasAmbientShellToken && !isPlaceholderShellToken) {
+    const shellCheck = await verifyCloudflareApiTokenImpl(ambientCloudflareToken, candidateAccountId);
+    if (shellCheck?.ok) {
+      return {
+        ok: true,
+        strategy: "shell-api-token",
+        effectiveUseLocalOAuth: false,
+        localAccountId: candidateAccountId,
+        publishEnvironment: { ...childEnv, CLOUDFLARE_ACCOUNT_ID: candidateAccountId },
+        hasStaticApiToken: true,
+      };
+    }
+    shellFailureReason = shellCheck?.reason || "권한 검증 실패";
+  }
+
+  const loadedEnv = loadLocalEnvMapsImpl(cwd);
+  const infraToken = (loadedEnv?.infra?.values?.CLOUDFLARE_API_TOKEN ?? "").trim();
+  if (infraToken && !isPlaceholderCredentialValue(infraToken) && infraToken !== ambientCloudflareToken) {
+    const infraCheck = await verifyCloudflareApiTokenImpl(infraToken, candidateAccountId);
+    if (infraCheck?.ok) {
+      const publishEnv = {
+        ...childEnv,
+        CLOUDFLARE_API_TOKEN: infraToken,
+        CLOUDFLARE_ACCOUNT_ID: candidateAccountId,
+      };
+      delete publishEnv.CLOUDFLARE_API_KEY;
+      delete publishEnv.CLOUDFLARE_EMAIL;
+      delete publishEnv.CF_API_KEY;
+      delete publishEnv.CF_API_TOKEN;
+      log(
+        "[deploy-cloudflare-static] .env.infrastructure.local의 유효한 CLOUDFLARE_API_TOKEN을 확인해 배포 환경에 자동 적용합니다.",
+      );
+      return {
+        ok: true,
+        strategy: "local-env-api-token",
+        effectiveUseLocalOAuth: false,
+        localAccountId: candidateAccountId,
+        publishEnvironment: publishEnv,
+        hasStaticApiToken: true,
+      };
+    }
+  }
+
+  if (isPlaceholderShellToken) {
+    log(
+      "[deploy-cloudflare-static] 셸의 CLOUDFLARE_API_TOKEN이 자리표시자 값으로 감지되어 로컬 Wrangler OAuth로 자동 격리 폴백합니다.",
+    );
+    return {
+      ok: true,
+      strategy: "local-oauth-placeholder-fallback",
+      effectiveUseLocalOAuth: true,
+      localAccountId: candidateAccountId,
+      publishEnvironment: localWranglerOAuthEnvironment({
+        ...childEnv,
+        CLOUDFLARE_ACCOUNT_ID: candidateAccountId,
+      }),
+      hasStaticApiToken: false,
+    };
+  }
+
+  const oauthStatus = await inspectLocalCloudflareOAuthImpl({
+    accountId: candidateAccountId,
+    env: childEnv,
+  });
+  if (oauthStatus?.workerStatus === 200 && oauthStatus?.r2Status === 200) {
+    log(
+      hasAmbientShellToken
+        ? `[deploy-cloudflare-static] 셸 CLOUDFLARE_API_TOKEN 검증 실패(${shellFailureReason})로 로컬 Wrangler OAuth(Worker·R2 200)로 자동 격리 폴백합니다.`
+        : "[deploy-cloudflare-static] 셸 CLOUDFLARE_API_TOKEN이 없어 로컬 Wrangler OAuth(Worker·R2 200)로 자동 격리 폴백합니다.",
+    );
+    return {
+      ok: true,
+      strategy: "local-oauth-auto-fallback",
+      effectiveUseLocalOAuth: true,
+      localAccountId: candidateAccountId,
+      publishEnvironment: localWranglerOAuthEnvironment({
+        ...childEnv,
+        CLOUDFLARE_ACCOUNT_ID: candidateAccountId,
+      }),
+      hasStaticApiToken: false,
+    };
+  }
+
+  return {
+    ok: true,
+    strategy: "unresolved-passthrough",
+    effectiveUseLocalOAuth: false,
+    localAccountId: candidateAccountId,
+    publishEnvironment: undefined,
+    hasStaticApiToken: hasAmbientShellToken,
+  };
 }
 
 /**
@@ -132,11 +294,6 @@ function readProfileCoreOrigin(profileName) {
   return origin.trim();
 }
 
-const rawOrigin = coreOriginArg
-  ?? readProfileCoreOrigin(profileArg)
-  ?? process.env.CLOUDFLARE_CORE_API_ORIGIN
-  ?? (mode === "dry-run" ? "https://core.invalid" : "");
-
 function parseOrigin(raw, environmentName) {
   let origin;
   try {
@@ -187,15 +344,6 @@ function publicReadOriginVariable() {
   return ["--var", `PUBLIC_READ_API_ORIGINS:${origins.join(",")}`];
 }
 
-const coreOrigin = parseOrigin(rawOrigin, "CLOUDFLARE_CORE_API_ORIGIN");
-const routeVariables = [
-  "--var",
-  `CORE_API_ORIGIN:${coreOrigin}`,
-  ...publicReadOriginVariable(),
-  ...OPTIONAL_SINGLE_ORIGINS.flatMap(([environmentName, workerName]) =>
-    optionalOriginVariable(environmentName, workerName)),
-];
-
 function readStandingApproval() {
   let raw;
   try {
@@ -229,293 +377,312 @@ function requireCurrentRelease(sha) {
   }
 }
 
-let productionHead = null;
-let productionApprovalMode = null;
-let productionLedgerPath = null;
+async function main() {
+  const mode = process.argv.includes("--production") ? "production" : "dry-run";
+  const skipBuild = process.argv.includes("--skip-build");
+  const forceBuild = process.argv.includes("--force-build");
+  const skipR2Sync = process.argv.includes("--skip-r2-sync");
+  const useLocalOAuth = process.argv.includes("--wrangler-oauth");
+  const useStandingProfile = process.argv.includes("--standing-profile");
+  const coreOriginArg = process.argv
+    .find((argument) => argument.startsWith("--core-origin="))
+    ?.slice("--core-origin=".length);
+  const profileArg = process.argv
+    .find((argument) => argument.startsWith("--profile="))
+    ?.slice("--profile=".length)
+    ?? (useStandingProfile ? "onpod-current" : undefined);
+  const approval = process.env.TOONSPECTRUM_MANUAL_DEPLOY_APPROVAL;
 
-if (mode === "production") {
-  // 상시 승인 모드(2026-10-13 저장소 소유자 결정): 명시적 승인 env가 없으면
-  // 저장소에 기록된 상시 승인 파일을 대신 인정하고 HEAD를 승인 SHA로 간주한다.
-  // main·clean worktree·검증 게이트는 그대로 유지되며, 파일이 없거나 깨지면
-  // 기존 명시 승인 방식으로 fail-closed 복귀한다.
-  let approvedSha = null;
-  let standing = null;
-  if (approval === "cloudflare-static-production") {
-    const configured = process.env.TOONSPECTRUM_APPROVED_MAIN_SHA;
-    if (configured?.length !== 40 || !/^[0-9a-f]{40}$/u.test(configured)) {
-      fail("production deploy requires TOONSPECTRUM_APPROVED_MAIN_SHA as a lowercase 40-hex SHA");
-    }
-    approvedSha = configured;
-  } else if (approval === undefined || approval === "") {
-    const found = readStandingApproval();
-    if (!found) {
-      fail("production deploy requires TOONSPECTRUM_MANUAL_DEPLOY_APPROVAL=cloudflare-static-production or a valid deploy/cloudflare-static/STANDING_APPROVAL.json");
-    }
-    standing = found;
-  } else {
-    fail("production deploy requires TOONSPECTRUM_MANUAL_DEPLOY_APPROVAL=cloudflare-static-production");
-  }
-  const branch = execFileSync("git", ["branch", "--show-current"], { encoding: "utf8" }).trim();
-  if (branch !== "main") fail(`production deploy requires main (current: ${branch || "detached"})`);
-  const status = execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim();
-  if (status !== "") fail("production deploy requires a clean worktree");
-  const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  if (!/^[0-9a-f]{40}$/u.test(head)) {
-    fail("production deploy requires HEAD to resolve to a lowercase 40-hex SHA");
-  }
-  if (approvedSha) {
-    if (head !== approvedSha) fail("production deploy requires HEAD to equal TOONSPECTRUM_APPROVED_MAIN_SHA");
-    productionApprovalMode = "manual";
-  } else {
-    console.log(`standing deploy approval (${standing.grantedAt ?? "undated"}) applies — deploying HEAD ${head} without per-release approval`);
-    productionApprovalMode = "standing";
-  }
-  productionHead = head;
-  productionLedgerPath = resolveLocalDeployLedgerPath({
-    cwd: process.cwd(),
-    env: process.env,
-    unit: "cloudflare-static",
-    sha: head,
-  });
   try {
-    assertNoDuplicateDeploy(productionLedgerPath, "cloudflare-static", head);
+    assertSafeDeployArguments(process.argv.slice(2), {
+      context: "deploy:web",
+      rawOrigin: process.env.CLOUDFLARE_CORE_API_ORIGIN ?? "",
+    });
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   }
-  requireCurrentRelease(head);
-  routeVariables.push("--var", `RELEASE_SHA:${head}`);
-}
 
-const staticCatalogSource = process.env.VITE_CATALOG_SOURCE?.trim() || "static";
-if (staticCatalogSource !== "static" && staticCatalogSource !== "api") {
-  fail("VITE_CATALOG_SOURCE must be static or api");
-}
-
-if (skipBuild) {
-  if (
-    !existsSync(resolve(process.cwd(), "dist/index.html"))
-    || !existsSync(resolve(process.cwd(), "dist/.assetsignore"))
-  ) {
-    fail("--skip-build requires prebuilt dist/index.html and dist/.assetsignore");
+  if (skipBuild && forceBuild) {
+    fail("--skip-build and --force-build cannot be used together");
   }
+
+  const rawOrigin = coreOriginArg
+    ?? readProfileCoreOrigin(profileArg)
+    ?? process.env.CLOUDFLARE_CORE_API_ORIGIN
+    ?? (mode === "dry-run" ? "https://core.invalid" : "");
+
+  const coreOrigin = parseOrigin(rawOrigin, "CLOUDFLARE_CORE_API_ORIGIN");
+  const routeVariables = [
+    "--var",
+    `CORE_API_ORIGIN:${coreOrigin}`,
+    ...publicReadOriginVariable(),
+    ...OPTIONAL_SINGLE_ORIGINS.flatMap(([environmentName, workerName]) =>
+      optionalOriginVariable(environmentName, workerName)),
+  ];
+
+  let productionHead = null;
+  let productionApprovalMode = null;
+  let productionLedgerPath = null;
+
   if (mode === "production") {
-    const buildMetaPath = resolve(process.cwd(), BUILD_META_PATH);
-    if (!existsSync(buildMetaPath)) {
-      fail(`--skip-build in production requires ${BUILD_META_PATH} proving the prebuilt dist SHA`);
+    // 상시 승인 모드(2026-10-13 저장소 소유자 결정): 명시적 승인 env가 없으면
+    // 저장소에 기록된 상시 승인 파일을 대신 인정하고 HEAD를 승인 SHA로 간주한다.
+    // main·clean worktree·검증 게이트는 그대로 유지되며, 파일이 없거나 깨지면
+    // 기존 명시 승인 방식으로 fail-closed 복귀한다.
+    let approvedSha = null;
+    let standing = null;
+    if (approval === "cloudflare-static-production") {
+      const configured = process.env.TOONSPECTRUM_APPROVED_MAIN_SHA;
+      if (configured?.length !== 40 || !/^[0-9a-f]{40}$/u.test(configured)) {
+        fail("production deploy requires TOONSPECTRUM_APPROVED_MAIN_SHA as a lowercase 40-hex SHA");
+      }
+      approvedSha = configured;
+    } else if (approval === undefined || approval === "") {
+      const found = readStandingApproval();
+      if (!found) {
+        fail("production deploy requires TOONSPECTRUM_MANUAL_DEPLOY_APPROVAL=cloudflare-static-production or a valid deploy/cloudflare-static/STANDING_APPROVAL.json");
+      }
+      standing = found;
+    } else {
+      fail("production deploy requires TOONSPECTRUM_MANUAL_DEPLOY_APPROVAL=cloudflare-static-production");
     }
-    let buildMeta;
+    const branch = execFileSync("git", ["branch", "--show-current"], { encoding: "utf8" }).trim();
+    if (branch !== "main") fail(`production deploy requires main (current: ${branch || "detached"})`);
+    const status = execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim();
+    if (status !== "") fail("production deploy requires a clean worktree");
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    if (!/^[0-9a-f]{40}$/u.test(head)) {
+      fail("production deploy requires HEAD to resolve to a lowercase 40-hex SHA");
+    }
+    if (approvedSha) {
+      if (head !== approvedSha) fail("production deploy requires HEAD to equal TOONSPECTRUM_APPROVED_MAIN_SHA");
+      productionApprovalMode = "manual";
+    } else {
+      console.log(`standing deploy approval (${standing.grantedAt ?? "undated"}) applies — deploying HEAD ${head} without per-release approval`);
+      productionApprovalMode = "standing";
+    }
+    productionHead = head;
+    productionLedgerPath = resolveLocalDeployLedgerPath({
+      cwd: process.cwd(),
+      env: process.env,
+      unit: "cloudflare-static",
+      sha: head,
+    });
     try {
-      buildMeta = JSON.parse(readFileSync(buildMetaPath, "utf8"));
-    } catch {
-      fail(`${BUILD_META_PATH} is not valid JSON; rebuild dist before production deploy`);
+      assertNoDuplicateDeploy(productionLedgerPath, "cloudflare-static", head);
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error));
     }
-    if (buildMeta?.gitSha !== productionHead) {
-      fail(
-        `--skip-build requires ${BUILD_META_PATH} gitSha (${String(buildMeta?.gitSha ?? "missing")}) to equal HEAD ${productionHead}`,
+    requireCurrentRelease(head);
+    routeVariables.push("--var", `RELEASE_SHA:${head}`);
+  }
+
+  const staticCatalogSource = process.env.VITE_CATALOG_SOURCE?.trim() || "static";
+  if (staticCatalogSource !== "static" && staticCatalogSource !== "api") {
+    fail("VITE_CATALOG_SOURCE must be static or api");
+  }
+
+  if (skipBuild) {
+    if (
+      !existsSync(resolve(process.cwd(), "dist/index.html"))
+      || !existsSync(resolve(process.cwd(), "dist/.assetsignore"))
+    ) {
+      fail("--skip-build requires prebuilt dist/index.html and dist/.assetsignore");
+    }
+    if (mode === "production") {
+      const buildMetaPath = resolve(process.cwd(), BUILD_META_PATH);
+      if (!existsSync(buildMetaPath)) {
+        fail(`--skip-build in production requires ${BUILD_META_PATH} proving the prebuilt dist SHA`);
+      }
+      let buildMeta;
+      try {
+        buildMeta = JSON.parse(readFileSync(buildMetaPath, "utf8"));
+      } catch {
+        fail(`${BUILD_META_PATH} is not valid JSON; rebuild dist before production deploy`);
+      }
+      if (buildMeta?.gitSha !== productionHead) {
+        fail(
+          `--skip-build requires ${BUILD_META_PATH} gitSha (${String(buildMeta?.gitSha ?? "missing")}) to equal HEAD ${productionHead}`,
+        );
+      }
+    }
+  }
+
+  let autoReusedDist = { reusable: false, reason: "not-evaluated" };
+  if (!skipBuild && !forceBuild && mode === "production" && productionHead) {
+    autoReusedDist = inspectVerifiedProductionDist(process.cwd(), productionHead, staticCatalogSource);
+    if (autoReusedDist.reusable) {
+      console.log(
+        `verified dist/ matches clean HEAD ${productionHead} (buildId=${autoReusedDist.buildId}) — reusing prebuilt dist (pass --force-build to rebuild)`,
       );
     }
   }
-}
+  const effectiveSkipBuild = skipBuild || autoReusedDist.reusable;
 
-let autoReusedDist = { reusable: false, reason: "not-evaluated" };
-if (!skipBuild && !forceBuild && mode === "production" && productionHead) {
-  autoReusedDist = inspectVerifiedProductionDist(process.cwd(), productionHead, staticCatalogSource);
-  if (autoReusedDist.reusable) {
-    console.log(
-      `verified dist/ matches clean HEAD ${productionHead} (buildId=${autoReusedDist.buildId}) — reusing prebuilt dist (pass --force-build to rebuild)`,
-    );
+  const healedExec = buildSelfHealingExecPath({
+    execPath: process.execPath,
+    env: process.env,
+  });
+  const baseChildEnvironment = {
+    ...process.env,
+    PATH: healedExec.path,
+    ...(healedExec.home ? { HOME: healedExec.home } : {}),
+  };
+
+  const hasAmbientShellToken = (process.env.CLOUDFLARE_API_TOKEN ?? "").trim().length > 0;
+  const authResolution = await resolveProductionCloudflareAuth({
+    mode,
+    useLocalOAuth,
+    cwd: process.cwd(),
+    env: process.env,
+    baseChildEnvironment,
+  });
+  if (!authResolution.ok) {
+    fail(authResolution.errorMessage);
   }
-}
-const effectiveSkipBuild = skipBuild || autoReusedDist.reusable;
+  const { effectiveUseLocalOAuth, publishEnvironment, hasStaticApiToken } = authResolution;
+  const oldWorkerIsolation = skipR2Sync && !hasStaticApiToken;
 
-const healedExec = buildSelfHealingExecPath({
-  execPath: process.execPath,
-  env: process.env,
-});
-const baseChildEnvironment = {
-  ...process.env,
-  PATH: healedExec.path,
-  ...(healedExec.home ? { HOME: healedExec.home } : {}),
-};
-if (useLocalOAuth && !isLocalWranglerOAuthAllowed(process.env)) fail("--wrangler-oauth는 로컬 배포에서만 사용할 수 있습니다.");
+  const pipelineCommands = [
+    {
+      label: "static-rules-check",
+      executable: "pnpm",
+      args: ["run", "generate:cloudflare-static-rules", "--", "--check"],
+    },
+    ...(effectiveSkipBuild
+      ? [
+          {
+            label: "verify-static-csp",
+            executable: "pnpm",
+            args: ["exec", "node", "scripts/verify-static-csp.mjs", "dist/index.html"],
+          },
+          {
+            label: "verify-static-headers",
+            executable: "pnpm",
+            args: ["exec", "tsx", "scripts/prepare-cloudflare-static-assets.mts", "--check-headers"],
+          },
+        ]
+      : [
+          {
+            label: "build",
+            executable: "pnpm",
+            args: ["run", "build"],
+            environment: {
+              ...baseChildEnvironment,
+              VITE_CATALOG_SOURCE: staticCatalogSource,
+            },
+          },
+          {
+            label: "prepare-static-assets",
+            executable: "pnpm",
+            args: ["run", "prepare:cloudflare-static-assets"],
+          },
+        ]),
+    {
+      // sw.js가 빠진 dist는 /sw.js를 SPA HTML로 응답해 PWA 업데이트 안내를 멈추게 한다.
+      label: "verify-service-worker",
+      executable: "pnpm",
+      args: ["exec", "node", "scripts/verify-static-service-worker.mjs"],
+    },
+    ...(mode === "production" ? [{
+      label: "capture-web-release",
+      executable: "pnpm",
+      args: ["exec", "node", "scripts/verify-web-release-transition.mjs", "capture", "--dist", resolve(process.cwd(), "dist"),
+        "--sha", productionHead, "--snapshot", resolve(process.cwd(), "artifacts/cloud-deploy/web-before.json"),
+        "--report", resolve(process.cwd(), "artifacts/cloud-deploy/web-capture.json")],
+    }] : []),
+    {
+      label: mode === "production" && !skipR2Sync ? "sync-r2-production" : "sync-r2-dry-run",
+      publishes: mode === "production" && !skipR2Sync,
+      executable: "pnpm",
+      args: [
+        "run",
+        mode === "production" && !skipR2Sync
+          ? "sync:cloudflare-r2-assets"
+          : "sync:cloudflare-r2-assets:dry-run",
+        ...(effectiveUseLocalOAuth && mode === "production" && !skipR2Sync ? ["--wrangler-oauth"] : []),
+      ],
+      environment: publishEnvironment,
+    },
+    {
+      label: mode === "production" ? "wrangler-deploy" : "wrangler-dry-run",
+      publishes: mode === "production",
+      executable: "pnpm",
+      args: [
+        "exec",
+        "wrangler",
+        "deploy",
+        ...(mode === "dry-run" ? ["--dry-run"] : []),
+        ...(effectiveUseLocalOAuth || oldWorkerIsolation ? ["--env-file", "/dev/null"] : []),
+        "--config",
+        "deploy/cloudflare-static/wrangler.jsonc",
+        ...routeVariables,
+      ],
+      environment: publishEnvironment ?? (oldWorkerIsolation
+        ? { ...baseChildEnvironment, WRANGLER_WRITE_LOGS: "false" }
+        : baseChildEnvironment),
+    },
+    ...(mode === "production" ? [{
+      label: "verify-web-release-transition",
+      executable: "pnpm",
+      args: ["exec", "node", "scripts/verify-web-release-transition.mjs", "verify", "--dist", resolve(process.cwd(), "dist"),
+        "--sha", productionHead, "--snapshot", resolve(process.cwd(), "artifacts/cloud-deploy/web-before.json"),
+        "--report", resolve(process.cwd(), "artifacts/cloud-deploy/web-transition.json")],
+    }] : []),
+  ];
 
-const ambientCloudflareToken = (process.env.CLOUDFLARE_API_TOKEN ?? "").trim();
-const hasAmbientShellToken = ambientCloudflareToken.length > 0;
-let effectiveUseLocalOAuth = useLocalOAuth;
-let localAccountId = effectiveUseLocalOAuth
-  ? resolveLocalCloudflareAccountId(process.cwd(), baseChildEnvironment)
-  : undefined;
-
-if (
-  !effectiveUseLocalOAuth
-  && mode === "production"
-  && hasAmbientShellToken
-  && isPlaceholderCredentialValue(ambientCloudflareToken)
-  && isLocalWranglerOAuthAllowed(process.env)
-) {
-  const candidateAccountId = resolveLocalCloudflareAccountId(process.cwd(), baseChildEnvironment);
-  if (isCloudflareAccountId(candidateAccountId)) {
-    effectiveUseLocalOAuth = true;
-    localAccountId = candidateAccountId;
-    console.log(
-      "[deploy-cloudflare-static] 셸의 CLOUDFLARE_API_TOKEN이 자리표시자 값으로 감지되어 로컬 Wrangler OAuth로 자동 격리 폴백합니다.",
-    );
-  } else {
-    const guidance = buildCloudflareTokenConflictGuidance({
-      hasShellToken: true,
-      useLocalOAuth: false,
-      localOAuthReady: false,
-      accountIdConfigured: false,
+  const pipelineStartedAt = Date.now();
+  const stageTimings = [];
+  for (const command of pipelineCommands) {
+    if (command.publishes) requireCurrentRelease(productionHead);
+    const stageStartedAt = Date.now();
+    const result = spawnSync(command.executable, command.args, {
+      stdio: "inherit",
+      env: command.environment ?? baseChildEnvironment,
     });
-    fail(guidance.lines.join("\n"));
+    if (result.status !== 0) {
+      if (
+        command.publishes
+        && !effectiveUseLocalOAuth
+        && hasAmbientShellToken
+        && isLocalWranglerOAuthAllowed(process.env)
+      ) {
+        const guidance = buildCloudflareTokenConflictGuidance({
+          hasShellToken: true,
+          useLocalOAuth: false,
+          accountIdConfigured: isCloudflareAccountId(
+            resolveLocalCloudflareAccountId(process.cwd(), baseChildEnvironment),
+          ),
+        });
+        console.error(guidance.lines.join("\n"));
+      }
+      process.exit(result.status ?? 1);
+    }
+    stageTimings.push(`${command.label}=${((Date.now() - stageStartedAt) / 1000).toFixed(1)}s`);
   }
-}
 
-if (effectiveUseLocalOAuth && hasAmbientShellToken && useLocalOAuth) {
+  if (mode === "production" && productionHead) {
+    recordCompletedDeploy(productionLedgerPath, {
+      unit: "cloudflare-static",
+      sha: productionHead,
+      approvalMode: productionApprovalMode,
+      coreOrigin,
+    });
+  }
+
+  const buildStrategy = skipBuild
+    ? "skip-build"
+    : autoReusedDist.reusable
+      ? "reused-verified-dist"
+      : "full-build";
   console.log(
-    "[deploy-cloudflare-static] 셸의 CLOUDFLARE_API_TOKEN 충돌을 피하기 위해 로컬 Wrangler OAuth 세션으로 격리 실행합니다.",
+    `[deploy-cloudflare-static] completed (${mode}, ${buildStrategy}, ${((Date.now() - pipelineStartedAt) / 1000).toFixed(1)}s): ${stageTimings.join(", ")}`,
   );
 }
-if (effectiveUseLocalOAuth && mode === "production" && !isCloudflareAccountId(localAccountId)) {
-  fail("--wrangler-oauth로 배포할 계정의 CLOUDFLARE_ACCOUNT_ID를 확인해 주세요.");
-}
-const oldWorkerIsolation = skipR2Sync && !hasAmbientShellToken;
-const oauthChildEnvironment = effectiveUseLocalOAuth
-  ? localWranglerOAuthEnvironment({ ...baseChildEnvironment, CLOUDFLARE_ACCOUNT_ID: localAccountId })
-  : undefined;
 
-const pipelineCommands = [
-  {
-    label: "static-rules-check",
-    executable: "pnpm",
-    args: ["run", "generate:cloudflare-static-rules", "--", "--check"],
-  },
-  ...(effectiveSkipBuild
-    ? [
-        {
-          label: "verify-static-csp",
-          executable: "pnpm",
-          args: ["exec", "node", "scripts/verify-static-csp.mjs", "dist/index.html"],
-        },
-        {
-          label: "verify-static-headers",
-          executable: "pnpm",
-          args: ["exec", "tsx", "scripts/prepare-cloudflare-static-assets.mts", "--check-headers"],
-        },
-      ]
-    : [
-        {
-          label: "build",
-          executable: "pnpm",
-          args: ["run", "build"],
-          environment: {
-            ...baseChildEnvironment,
-            VITE_CATALOG_SOURCE: staticCatalogSource,
-          },
-        },
-        {
-          label: "prepare-static-assets",
-          executable: "pnpm",
-          args: ["run", "prepare:cloudflare-static-assets"],
-        },
-      ]),
-  {
-    // sw.js가 빠진 dist는 /sw.js를 SPA HTML로 응답해 PWA 업데이트 안내를 멈추게 한다.
-    label: "verify-service-worker",
-    executable: "pnpm",
-    args: ["exec", "node", "scripts/verify-static-service-worker.mjs"],
-  },
-  ...(mode === "production" ? [{
-    label: "capture-web-release",
-    executable: "pnpm",
-    args: ["exec", "node", "scripts/verify-web-release-transition.mjs", "capture", "--dist", resolve(process.cwd(), "dist"),
-      "--sha", productionHead, "--snapshot", resolve(process.cwd(), "artifacts/cloud-deploy/web-before.json"),
-      "--report", resolve(process.cwd(), "artifacts/cloud-deploy/web-capture.json")],
-  }] : []),
-  {
-    label: mode === "production" && !skipR2Sync ? "sync-r2-production" : "sync-r2-dry-run",
-    publishes: mode === "production" && !skipR2Sync,
-    executable: "pnpm",
-    args: [
-      "run",
-      mode === "production" && !skipR2Sync
-        ? "sync:cloudflare-r2-assets"
-        : "sync:cloudflare-r2-assets:dry-run",
-      ...(effectiveUseLocalOAuth && mode === "production" && !skipR2Sync ? ["--wrangler-oauth"] : []),
-    ],
-    environment: oauthChildEnvironment,
-  },
-  {
-    label: mode === "production" ? "wrangler-deploy" : "wrangler-dry-run",
-    publishes: mode === "production",
-    executable: "pnpm",
-    args: [
-      "exec",
-      "wrangler",
-      "deploy",
-      ...(mode === "dry-run" ? ["--dry-run"] : []),
-      ...(effectiveUseLocalOAuth || oldWorkerIsolation ? ["--env-file", "/dev/null"] : []),
-      "--config",
-      "deploy/cloudflare-static/wrangler.jsonc",
-      ...routeVariables,
-    ],
-    environment: oauthChildEnvironment ?? (oldWorkerIsolation
-      ? { ...baseChildEnvironment, WRANGLER_WRITE_LOGS: "false" }
-      : baseChildEnvironment),
-  },
-  ...(mode === "production" ? [{
-    label: "verify-web-release-transition",
-    executable: "pnpm",
-    args: ["exec", "node", "scripts/verify-web-release-transition.mjs", "verify", "--dist", resolve(process.cwd(), "dist"),
-      "--sha", productionHead, "--snapshot", resolve(process.cwd(), "artifacts/cloud-deploy/web-before.json"),
-      "--report", resolve(process.cwd(), "artifacts/cloud-deploy/web-transition.json")],
-  }] : []),
-];
-
-const pipelineStartedAt = Date.now();
-const stageTimings = [];
-for (const command of pipelineCommands) {
-  if (command.publishes) requireCurrentRelease(productionHead);
-  const stageStartedAt = Date.now();
-  const result = spawnSync(command.executable, command.args, {
-    stdio: "inherit",
-    env: command.environment ?? baseChildEnvironment,
-  });
-  if (result.status !== 0) {
-    if (
-      command.publishes
-      && !effectiveUseLocalOAuth
-      && hasAmbientShellToken
-      && isLocalWranglerOAuthAllowed(process.env)
-    ) {
-      const guidance = buildCloudflareTokenConflictGuidance({
-        hasShellToken: true,
-        useLocalOAuth: false,
-        accountIdConfigured: isCloudflareAccountId(
-          resolveLocalCloudflareAccountId(process.cwd(), baseChildEnvironment),
-        ),
-      });
-      console.error(guidance.lines.join("\n"));
-    }
-    process.exit(result.status ?? 1);
-  }
-  stageTimings.push(`${command.label}=${((Date.now() - stageStartedAt) / 1000).toFixed(1)}s`);
-}
-
-if (mode === "production" && productionHead) {
-  recordCompletedDeploy(productionLedgerPath, {
-    unit: "cloudflare-static",
-    sha: productionHead,
-    approvalMode: productionApprovalMode,
-    coreOrigin,
+if (process.argv[1] && realpathSync(process.argv[1]) === MODULE_PATH) {
+  main().catch((error) => {
+    console.error(redactSensitiveText(error instanceof Error ? error.message : String(error)));
+    process.exit(1);
   });
 }
-
-const buildStrategy = skipBuild
-  ? "skip-build"
-  : autoReusedDist.reusable
-    ? "reused-verified-dist"
-    : "full-build";
-console.log(
-  `[deploy-cloudflare-static] completed (${mode}, ${buildStrategy}, ${((Date.now() - pipelineStartedAt) / 1000).toFixed(1)}s): ${stageTimings.join(", ")}`,
-);
