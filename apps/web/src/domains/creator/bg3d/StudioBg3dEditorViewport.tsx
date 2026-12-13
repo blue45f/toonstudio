@@ -16,6 +16,7 @@ import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { CaptureBridge } from "./StudioBg3dCaptureBridge";
 import { StudioBg3dCanvasErrorBoundary } from "./StudioBg3dCanvasErrorBoundary";
 import { StudioBg3dCompositionOverlay } from "./StudioBg3dCompositionOverlay";
+import { StudioStageFramingTraceFrame } from "./StudioStageFramingTrace";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 import { StudioBg3dEngineRecoveryActions } from "./StudioBg3dEngineRecoveryActions";
 import { StudioBg3dInferenceHud } from "./StudioBg3dInferenceHud";
@@ -311,6 +312,11 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   viewportHostRef={viewportHostRef}
                   onReturnTo2d={h.resourceRecovery?.returnTo2d ?? requestUserClose}
                 />
+
+                {simplified && open && !immersiveSceneActive && !effectiveIsQuadView && !isCapturing
+                && !isBatchRenderingShots && !isRestoringScene && !h.hideCompositionGuides && viewportBoxSize && ltCaptureSafeFrame ? (
+                  <StudioStageFramingTraceFrame frame={ltCaptureSafeFrame} />
+                ) : null}
 
                 {!immersiveSceneActive
                 && !effectiveIsQuadView

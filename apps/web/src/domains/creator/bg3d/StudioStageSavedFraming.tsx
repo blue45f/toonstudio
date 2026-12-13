@@ -8,6 +8,7 @@ import { matchStudioBg3dCaptureAspectPreset } from "./studio-bg3d-capture-frame-
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS as MAX_SHOTS, type StudioBg3dShot } from "./studio-bg3d-scene-document";
 import type { StageActorFraming } from "./StudioStageDialogueShots";
+import { StudioStageFramingTrace } from "./StudioStageFramingTrace";
 import { resolveStageCast, type StageDialogueHost } from "./studio-stage-dialogue-pair";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import { hasSavedFraming, useStageFramingNavigation } from "./useStageFramingNavigation";
@@ -17,7 +18,8 @@ import { cn } from "@/shared/lib/utils";
 
 type Props = {
   readonly h: StageDialogueHost & Pick<StudioBg3dSceneAssistantHost, "savedShots" | "captureCurrentFraming" | "updateCameraLens"
-    | "immersiveSceneActive" | "framingPreviews" | "shotThumbnails"> & {
+    | "immersiveSceneActive" | "framingPreviews" | "shotThumbnails" | "ltExportAspectRatio"
+    | "isCapturing" | "isBatchRenderingShots" | "isRestoringScene"> & {
       readonly open?: boolean;
       readonly operation?: "insert" | "update";
       readonly sharedStageSessionScopeKey?: string;
@@ -115,6 +117,8 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
   const occurrences = new Map<string, number>();
   for (const name of names) occurrences.set(name, (occurrences.get(name) ?? 0) + 1);
   const labels = names.map((name, index) => occurrences.get(name) === 1 ? name : "#" + (index + 1) + " · " + name);
+  const cards = shots.map((shot, index) => ({ shot, label: labels[index], ...savedImage(h, shot) }));
+  const ratio = h.ltExportAspectRatio;
   const full = shots.length >= MAX_SHOTS;
   const blocked = () => locked || h.immersiveSceneActive || h.open === false || framingScope(h) !== scope;
   const save = () => {
@@ -227,10 +231,8 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
           <div id={listId} ref={nav.list} data-testid="stage-framing-list" role="group" aria-labelledby={title}
             aria-describedby={hint + " " + keysHint}
             className="grid max-h-[12.25rem] min-w-0 grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain p-1">
-            {shots.map((shot, index) => {
+            {cards.map(({ shot, image, cache, label }, index) => {
               const { id, camera } = shot;
-              const { image, cache } = savedImage(h, shot);
-              const label = labels[index];
               const angle = camera?.projection === "orthographic" ? bt("평행", "Ortho")
                 : typeof camera?.fovDegrees === "number" ? Math.round(camera.fovDegrees) + "°" : "";
               const available = hasSavedFraming(shot);
@@ -268,6 +270,11 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
               );
             })}
           </div>
+          {!locked && <StudioStageFramingTrace cards={cards} ratio={ratio} canShow={({ id, previewKey, image }) => {
+            if (blocked() || h.isCapturing || h.isRestoringScene || h.isBatchRenderingShots || h.ltExportAspectRatio !== ratio) return false;
+            const live = h.savedShots?.find(item => item.id === id);
+            return !!live && stageFramingPreviewKey(live) === previewKey && !image.stale && savedImage(h, live).image === image;
+          }} />}
         </>
       )}
       {(error || full) && <p role="status" className="text-xs text-fg-2 [word-break:keep-all]">

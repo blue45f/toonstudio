@@ -22,6 +22,7 @@ import type { StudioWebXrSessionState } from "../studio-webxr-session";
 import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
+import { StudioStageFramingTraceBoundary } from "./StudioStageFramingTrace";
 import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInteractionBoundary";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
 import { StudioBg3dReadinessBadge } from "./StudioBg3dReadinessBadge";
@@ -626,6 +627,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
           </div>
         ) : null}
         <StoryRenderCapture.Provider value={storyCapture}>
+        <StudioStageFramingTraceBoundary enabled={experienceMode === "simple" && !storyBlocked}>
         <StudioBg3dCaptureInteractionBoundary busy={isCapturing}
           previewCapture={previewCaptureOwner} destructiveBusy={deletingModelId !== null}>
           {experienceMode === "simple" ? (
@@ -705,6 +707,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
           )}
           {viewportMount && createPortal(<StudioBg3dEditorViewport h={h} simplified={experienceMode === "simple"} />, viewportMount)}
         </StudioBg3dCaptureInteractionBoundary>
+        </StudioStageFramingTraceBoundary>
         </StoryRenderCapture.Provider>
       </div>
     </div>
