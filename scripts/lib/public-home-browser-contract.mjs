@@ -105,7 +105,7 @@ export async function assertPublicHomeTitleClearsSheet(page) {
 }
 
 /**
- * 멈춤 계약(움직임을 켠 방문자 전용): 첫 방문의 "첫 획"은 1장면을 한 번 그리고 끝 그림에서 선다.
+ * 멈춤 계약(움직임을 켠 방문자 전용): 첫 방문에는 정지 화면만 표시한다.
  * 재생을 눌러야 장면이 이어서 돌고, 다시 누르면 진행 막대와 무대가 그 자리에 서서 장면 하나 길이보다
  * 오래 기다려도 넘어가지 않는다. 또 누르면 이어서 돈다. 진행 막대의 animation 단축 속성이
  * 멈춤 규칙을 덮어 장면이 몰래 넘어가던 회귀를 막는다.
@@ -124,6 +124,9 @@ export async function assertPublicHomeReelPause(page, { holdMs = 7000 } = {}) {
     };
   });
   const toggle = page.locator(".home-reel__pause");
+  await expect(reel).toHaveAttribute("data-reel-playback", "still");
+  await expect(reel).toHaveAttribute("data-reel-auto", "false");
+  await expect(reel).toHaveAttribute("data-reel-running", "false");
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");

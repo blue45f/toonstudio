@@ -1,5 +1,5 @@
 import { ArrowRight, CalendarDays, MessageSquareText, PanelsTopLeft, Pause, PenLine, Play } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 
 import { useStudioQuickStartLink } from "@/domains/creator/public/studio-quick-start";
@@ -13,7 +13,6 @@ import Link from "@/shared/navigation/router-link";
 import { HomeNowCard } from "../HomeNowCard";
 import { HomeQuickDrawBlockedNotice } from "../home-quick-draw/HomeQuickDrawBlockedNotice";
 import {
-  HOME_SCENE_REEL_FIRST_STROKE_KEY,
   HOME_SCENE_REEL_ONCE_MS,
   HOME_SCENE_REEL_SCENE_MS,
   HOME_SCENE_REEL_SCENES,
@@ -32,27 +31,7 @@ const SCENE_ICONS = { draw: PenLine, panel: PanelsTopLeft, story: MessageSquareT
  */
 type ReelPlayback = "still" | "once" | "playing" | "paused";
 
-function firstStrokeSeen(): boolean {
-  try {
-    return typeof sessionStorage !== "undefined" && sessionStorage.getItem(HOME_SCENE_REEL_FIRST_STROKE_KEY) === "1";
-  } catch {
-    // 저장소를 막은 브라우저: 매번 첫 방문처럼 굴면 반복이 되므로 그리지 않는다.
-    return true;
-  }
-}
-
-function rememberFirstStroke() {
-  try {
-    sessionStorage.setItem(HOME_SCENE_REEL_FIRST_STROKE_KEY, "1");
-  } catch {
-    // 기록하지 못해도 이번 화면에서는 한 번만 그린다.
-  }
-}
-
-/**
- * 홈 첫 화면. 처음 온 세션에는 첫 장을 한 번 펼치고 멈춘다(모션 허용·데이터 절약 아님·화면 안일 때).
- * 그 뒤 장면이 이어지는 것은 방문자가 재생을 누를 때뿐이다.
- */
+/** 홈 첫 화면은 정지 그림으로 열고, 재생은 방문자가 선택할 때만 시작한다. */
 export function HomeSceneReelHero() {
   useLayoutEffect(() => takePublicOpening("home"), []);
   const bi = useBilingualLocalizer("domains.marketing.ReferenceCreatorDashboard");
@@ -67,7 +46,7 @@ export function HomeSceneReelHero() {
     perspectivePx: 1120,
     enableSpecularRim: false,
   });
-  const [playback, setPlayback] = useState<ReelPlayback>(() => (motionAllowed && !saveData && !firstStrokeSeen() ? "once" : "still"));
+  const [playback, setPlayback] = useState<ReelPlayback>("still");
   const reelAuto = motionAllowed && playback !== "still";
   const reelRunning = running && (playback === "playing" || playback === "once");
   const [index, setIndex] = useState(0);
@@ -80,11 +59,6 @@ export function HomeSceneReelHero() {
   const [sceneFocusIndex, setSceneFocusIndex] = useState<number | null>(null);
   const sceneCount = HOME_SCENE_REEL_SCENES.length;
   const scene = HOME_SCENE_REEL_SCENES[index] ?? HOME_SCENE_REEL_SCENES[0];
-  const firstStroke = playback === "once" && index === 0 && sceneSwap === "cut";
-
-  useEffect(() => {
-    if (playback === "once" && reelRunning) rememberFirstStroke();
-  }, [playback, reelRunning]);
 
   const reelStyle: CSSProperties & Record<`--${string}`, string> = {
     "--home-reel-scene-ms": `${playback === "once" ? HOME_SCENE_REEL_ONCE_MS : HOME_SCENE_REEL_SCENE_MS}ms`,
@@ -137,7 +111,6 @@ export function HomeSceneReelHero() {
         data-reel-playback={playback}
         data-reel-scene={scene.id}
         data-scene-swap={sceneSwap}
-        data-first-stroke={firstStroke ? "true" : undefined}
         style={reelStyle}
       >
         <div
@@ -266,7 +239,7 @@ export function HomeSceneReelHero() {
             >
               <span className="home-reel__start-label">
                 {bi("바로 그리기", "Start drawing")}
-                {/* 첫 획의 꼬리가 여기서 밑줄로 멈춘다(장식). */}
+                {/* 잉크 밑줄 장식. */}
                 <svg className="home-reel__start-ink" viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                   <path d="M2 5.2C26 3.4 58 3 86 3.8C98 4.2 109 4.9 118 5.6" pathLength="1" />
                 </svg>
