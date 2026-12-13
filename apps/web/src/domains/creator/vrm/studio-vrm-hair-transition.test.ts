@@ -21,7 +21,7 @@ describe("studio VRM hair transition", () => {
       .toBe(buildStudioVrmHairGeometryIdentity(second));
   });
 
-  it("부위별 커트나 색만 바꿔도 캐시된 메시를 다시 만든다", () => {
+  it("부위별 커트나 색만 바꿔도 전체 헤어 외형을 구별한다", () => {
     const hair = createAvatarForgeState("soft-bob").hair;
     for (const patch of [
       { frontPart: "front-m-bang" }, { sidePart: "side-none" }, { backPart: "back-low-bun" },

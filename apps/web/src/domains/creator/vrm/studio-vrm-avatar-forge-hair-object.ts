@@ -11,6 +11,7 @@ import {
   studioVrmAuthoredCapHairlineHeight,
   type StudioVrmAuthoredHairInstance,
   type StudioVrmAuthoredHairSpine,
+  type StudioVrmHairColorLayer,
 } from "./studio-vrm-authored-hair-geometry";
 import {
   buildAvatarForgeHairParts,
@@ -724,12 +725,14 @@ export function addAvatarForgeHairParts(
   fit: StudioVrmHeadFit,
   profile?: StudioVrmBodyMtoonProfile,
   sharedMaterials?: StudioVrmHairMaterialBundle,
-): void {
+  editing?: { parts: readonly AvatarForgeHairPart[]; layers: StudioVrmHairColorLayer[] },
+) {
   const hair = "hair" in stateOrHair ? stateOrHair.hair : stateOrHair;
-  const parts = buildAvatarForgeHairParts(stateOrHair, expandAvatarForgeHairPartsForRender);
+  const parts = editing?.parts ?? buildAvatarForgeHairParts(stateOrHair, expandAvatarForgeHairPartsForRender);
   const merged = mergeStudioVrmAuthoredHairGeometry(
     fitAvatarForgeHairParts(parts, fit),
     { minScalpMargin: 0.004, crownCompression: 0.24, crownLatitudeMin: 0.36, earArchRelief: 0.25 },
+    editing?.layers,
   );
   if (!merged) return;
   clearStudioVrmHairCollar(merged, fit);
@@ -758,6 +761,7 @@ export function addAvatarForgeHairParts(
     group.userData[AVATAR_FORGE_OWNED_TEXTURES] = [...existing, ...ownedTextures];
   }
   group.add(outline, mesh);
+  return { mesh, outline };
 }
 
 /** 그룹의 지오메트리·재질·텍스처를 정리한다. 공유 재질은 별도 소유자가 정리한다. */

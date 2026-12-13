@@ -57,6 +57,9 @@ function lock(tail: StudioVrmAuthoredHairInstance, outer: boolean): StudioVrmAut
 
 export function layerTiedHairEnds(instances: StudioVrmAuthoredHairInstance[]): StudioVrmAuthoredHairInstance[] {
   const ties = instances.filter(({ part: { id } }) => id === "pony-tail" || id === "twin-left" || id === "twin-right");
-  for (const tail of ties) instances.push(lock(tail, false), lock(tail, true));
+  for (const tail of ties) {
+    const colorSourceIndex = instances.indexOf(tail);
+    instances.push({ ...lock(tail, false), colorSourceIndex }, { ...lock(tail, true), colorSourceIndex });
+  }
   return instances;
 }

@@ -29,6 +29,30 @@ export function fitStudioVrmHairLockSpine(
   return { points, normals, halfWidth: Math.abs(scale.x), thickness: Math.abs(scale.z) };
 }
 
+type HairAttribute = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+
+/** 최초 생성과 병합 후 재채색에서 동일한 두피 격자를 보간한다. */
+export function createStudioVrmHairRootBlend(
+  target: HairAttribute, cap: HairAttribute, columns: number, rows: number, capOffset = 0, normalize = false,
+) {
+  const value = new THREE.Vector3(), surface = new THREE.Vector3(), sample = new THREE.Vector3();
+  return (i: number, col: number, row: number, blend: number) => {
+    const x = Math.min(columns - 1, Math.floor(col)), y = Math.min(rows - 1, Math.floor(row));
+    surface.set(0, 0, 0);
+    for (let dy = 0; dy <= 1; dy++) {
+      for (let dx = 0; dx <= 1; dx++) {
+        const j = capOffset + (y + dy) * (columns + 1) + x + dx;
+        const w = (dx ? col - x : 1 - col + x) * (dy ? row - y : 1 - row + y);
+        surface.addScaledVector(sample.fromBufferAttribute(cap, j), w);
+      }
+    }
+    if (normalize) surface.normalize();
+    value.fromBufferAttribute(target, i).lerp(surface, blend);
+    if (normalize) value.normalize();
+    target.setXYZ(i, value.x, value.y, value.z);
+  };
+}
+
 /**
  * 캡과 만나는 가닥의 조명 법선과 바탕색을 같은 두피 표면에서 가져온다.
  * 불투명 셀 재질에서도 뿌리마다 하얀 테두리·어두운 반달이 생기지 않는다.
@@ -41,18 +65,13 @@ export function blendStudioVrmHairRoots(
   rows: number,
   thetaAt: (facing: number) => number,
   matchColor: boolean,
+  samples?: number[],
 ): void {
   const inverse = capMatrix.clone().invert();
   const position = locks.getAttribute("position");
-  const normals = locks.getAttribute("normal");
-  const colors = locks.getAttribute("color");
-  const capNormals = cap.getAttribute("normal");
-  const capColors = cap.getAttribute("color");
+  const normal = createStudioVrmHairRootBlend(locks.getAttribute("normal"), cap.getAttribute("normal"), columns, rows, 0, true);
+  const color = matchColor ? createStudioVrmHairRootBlend(locks.getAttribute("color"), cap.getAttribute("color"), columns, rows) : null;
   const p = new THREE.Vector3();
-  const value = new THREE.Vector3();
-  const capNormal = new THREE.Vector3();
-  const capColor = new THREE.Vector3();
-  const sample = new THREE.Vector3();
   for (let i = 0; i < position.count; i++) {
     p.fromBufferAttribute(position, i).applyMatrix4(inverse);
     const r = p.length();
@@ -65,23 +84,10 @@ export function blendStudioVrmHairRoots(
     if (blend <= 0) continue;
     const col = columns * phi / (2 * Math.PI);
     const row = Math.min(rows, rows * theta / edge);
-    const x = Math.min(columns - 1, Math.floor(col)), y = Math.min(rows - 1, Math.floor(row));
-    capNormal.set(0, 0, 0);
-    capColor.set(0, 0, 0);
-    for (let dy = 0; dy <= 1; dy++) {
-      for (let dx = 0; dx <= 1; dx++) {
-        const j = (y + dy) * (columns + 1) + x + dx;
-        const w = (dx ? col - x : 1 - col + x) * (dy ? row - y : 1 - row + y);
-        capNormal.addScaledVector(sample.fromBufferAttribute(capNormals, j), w);
-        if (matchColor) capColor.addScaledVector(sample.fromBufferAttribute(capColors, j), w);
-      }
-    }
-    value.fromBufferAttribute(normals, i).lerp(capNormal.normalize(), blend).normalize();
-    normals.setXYZ(i, value.x, value.y, value.z);
-    if (matchColor) {
-      value.fromBufferAttribute(colors, i).lerp(capColor, blend);
-      colors.setXYZ(i, value.x, value.y, value.z);
-    }
+    normal(i, col, row, blend);
+    color?.(i, col, row, blend);
+    // 다른 색으로 갈라진 가닥도 염색을 지우면 두피색에 다시 녹아야 한다.
+    samples?.push(i, col, row, blend);
   }
 }
 
