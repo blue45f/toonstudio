@@ -236,6 +236,7 @@ describe("머리 소품의 face/bone socket 의미 계약", () => {
     "beanie",
     "earmuffs_painted_v1",
     "hairpin_painted_v1",
+    "petalHairClip",
     "blender_tactical_helmet",
     "blender_wizard_hat",
     // Tripo 채색 소품 팩: 머리 뼈 기준이며 실제 자리는 머리 표면 실측 소켓이 정한다.

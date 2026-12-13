@@ -19,7 +19,8 @@ import {
 import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 
-import { primaryPropAnchor } from "./studio-vrm-prop-anchors";
+import { HAIR_CLIP_ANCHORS, primaryPropAnchor } from "./studio-vrm-prop-anchors";
+import { StudioVrmHairClipSide } from "./StudioVrmHairClipSide";
 import { isStudioVrmPropSelectable, studioVrmPropQualityNotice } from "./studio-vrm-prop-quality-policy";
 import {
   inspectAutoGripReadiness,
@@ -510,12 +511,7 @@ function SelectedEditor({
   const rotation = rig?.deltaRotationDeg ?? item.rotationDeg;
   const scale = rig?.deltaScale ?? item.scale;
   const smartAvailable = Boolean(definition && primaryPropAnchor(definition));
-  const gripReadiness = inspectAutoGripReadiness(
-    item,
-    allItems,
-    propDefById,
-    rigMetrics,
-  );
+  const gripReadiness = inspectAutoGripReadiness(item, allItems, propDefById, rigMetrics);
   const gripAvailable = gripReadiness.kind === "ready";
 
   function updateRig(patch: Partial<PropRigV2>): void {
@@ -733,6 +729,8 @@ function SelectedEditor({
 
       {rig && definition ? (
         <div className="mt-3 rounded-lg border border-line/70 bg-card/45 px-2.5">
+          <StudioVrmHairClipSide item={item} label={definition.label} disabled={disabled}
+            onSelect={side => updateRig({ anchorId: HAIR_CLIP_ANCHORS[side] })} />
           <ToggleRow
             checked={rig.autoScale}
             disabled={disabled}

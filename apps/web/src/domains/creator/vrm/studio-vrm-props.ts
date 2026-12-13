@@ -6,7 +6,7 @@
 //  - 부착 본은 VRM humanoid 표준 본 이름만 사용(StudioVrmPoser의 본 집합과 호환).
 //  - 직렬화는 옵셔널·버전 필드 → 기존 스튜디오 문서 하위호환.
 
-import { anchor, handAnchor, primaryPropAnchor } from "./studio-vrm-prop-anchors";
+import { anchor, HAIR_CLIP_ANCHORS, handAnchor, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import { buildOpenUmbrella, type UmbrellaGeometryFactory } from "./studio-vrm-open-umbrella";
 import { geometrySourceForPropId, paintedPropRevision, type PaintedPropRevisionId } from "./studio-vrm-prop-assets";
 import { propFit as fit, propGrip as grip } from "./studio-vrm-prop-profile";
@@ -191,7 +191,7 @@ const VRM_PROP_BASES = [
   { id: "beanie", label: "비니", category: "head", defaultBone: "head", defaultPosition: [0, 0.09, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#334155", hint: "겨울·캐주얼." },
   { id: "earmuffs", label: "귀마개", category: "head", defaultBone: "head", defaultPosition: [0, 0.05, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#e11d48", hint: "겨울 컷." },
   { id: "hairpin", label: "머리핀", category: "head", defaultBone: "head", defaultPosition: [0.06, 0.08, 0.02], defaultRotationDeg: [0, 20, 15], defaultScale: 1, defaultColor: "#fbbf24", hint: "포인트 장식." },
-  { id: "petalHairClip", label: "동백 머리핀", category: "head", defaultBone: "head", defaultPosition: [0.065, 0.125, 0.065], defaultRotationDeg: [0, 45, 10], defaultScale: 1, defaultColor: "#d74658", hint: "관자놀이에 꽂는 동백 머리핀. 꽃잎 색을 바꿀 수 있어요." },
+  { id: "petalHairClip", label: "동백 머리핀", category: "head", defaultBone: "head", defaultPosition: [0.065, 0.125, 0.065], defaultRotationDeg: [0, 45, 10], defaultScale: 1, defaultColor: "#d74658", hint: "왼쪽이나 오른쪽 옆머리에 꽂고 꽃잎 색을 바꿀 수 있어요." },
   { id: "goggles", label: "고글", category: "head", defaultBone: "head", defaultPosition: [0, 0.06, 0.06], defaultRotationDeg: [-15, 0, 0], defaultScale: 1, defaultColor: "#1e293b", hint: "이마에 올린 고글." },
   { id: "guitar", label: "기타", category: "body", defaultBone: "chest", defaultPosition: [0.05, -0.1, 0.08], defaultRotationDeg: [10, 0, -25], defaultScale: 1, defaultColor: "#a67c4a", hint: "밴드·거리 연주." },
   { id: "quiver", label: "화살통", category: "body", defaultBone: "chest", defaultPosition: [-0.1, -0.05, -0.08], defaultRotationDeg: [0, 0, 15], defaultScale: 1, defaultColor: "#5a4632", hint: "궁수·판타지." },
@@ -464,7 +464,7 @@ const PROP_PROFILES: Record<OriginalVrmPropId, PropProfile> = {
   eyepatch: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("eyeDistance", 0.064, 0.72, 1.4), wearSocket: "face" },
   beanie: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("head", 0.18, 0.72, 1.45) },
   earmuffs: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("head", 0.18, 0.72, 1.45) },
-  petalHairClip: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("head", 0.20, 0.7, 1.4) },
+  petalHairClip: { anchors: Object.values(HAIR_CLIP_ANCHORS).map(id => anchor(id, "surface", [0, 0, 0])), fit: fit("head", 0.20, 0.7, 1.4) },
   hairpin: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("head", 0.18, 0.7, 1.4) },
   goggles: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("eyeDistance", 0.064, 0.72, 1.45), wearSocket: "face" },
   guitar: { anchors: [anchor("surface", "surface", [0, 0.08, 0])], fit: fit("shoulder", 0.32, 0.68, 1.55) },

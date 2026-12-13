@@ -35,7 +35,7 @@ function card(propId: string) {
   return entry;
 }
 
-function useFixture(initial: PropInstance[] = [], supported = true, failSelection = false) {
+function useAccessoryHost(initial: PropInstance[] = [], supported = true, failSelection = false) {
   const [avatarForgeState, handleAvatarForgeChange] = useState(createAvatarForgeState);
   const [vrmPropItems, setVrmPropItems] = useState(initial);
   const [selectedVrmPropUid, select] = useState<string | null>(null);
@@ -43,7 +43,7 @@ function useFixture(initial: PropInstance[] = [], supported = true, failSelectio
     const scene = new Group();
     return { scene, ...(supported ? { humanoid: { humanBones: { hips: { node: scene } } } } : {}) };
   }, [supported]);
-  const h = {
+  return {
     activeModelId: "user:story-actor", status: "ready", vrm, avatarForgeState, handleAvatarForgeChange,
     transparentBackground: true, vrmPropItems, setVrmPropItems, selectedVrmPropUid,
     setSelectedVrmPropUid: (uid: string | null) => {
@@ -55,6 +55,10 @@ function useFixture(initial: PropInstance[] = [], supported = true, failSelectio
       select(current => current === uid ? null : current);
     },
   };
+}
+
+function useFixture(initial?: PropInstance[], supported?: boolean, failSelection?: boolean) {
+  const h = useAccessoryHost(initial, supported, failSelection);
   const runtime = useCharacterShaperBinding(h, { runtimeOnly: true });
   const workbench = useCharacterPlatformWorkbench(h, runtime, { documentAuthority: true });
   return { h, runtime, workbench, binding: workbench.binding };
@@ -76,6 +80,40 @@ beforeEach(() => database.rows.clear());
 afterEach(cleanup);
 
 describe("문서 권한을 사용하는 캐릭터 작업실의 액세서리", () => {
+  it("동백 머리핀 둘 중 하나의 위치만 바꾸고 기존 색·회전·크기·보정과 손 소품을 한 단계로 복원한다", async () => {
+    const first = item("petalHairClip", "first");
+    const phone = item("smartphone", "hand");
+    const clip = item("petalHairClip", "second");
+    if (!clip.rig) throw new Error("머리핀 리그 누락");
+    clip.color = "#7c426d";
+    clip.rig.deltaPosition = [0.004, 0.005, 0.001];
+    clip.rig.deltaRotationDeg = [-5, 6, 2];
+    clip.rig.deltaScale = 1.2;
+    const right = { ...clip, rig: { ...clip.rig, anchorId: "right-temple" } };
+    const { state, props, ready } = fixture([first, phone, clip]);
+    await ready();
+    const before = state().binding.history.length;
+    const label = "동백 머리핀 2 오른쪽 관자놀이";
+    const move = () => act(() => {
+      expect(state().binding.commitAccessory?.(clip, { kind: "clip-side", side: "right" }, label).ok).toBe(true);
+    });
+    move();
+    await ready();
+    expect(props()).toEqual([first, phone, right]);
+    const [selection] = state().workbench.document.recipe.accessories;
+    expect(readCharacterAccessoryItems(selection)).toEqual([first, right]);
+    move();
+    await ready();
+    expect(state().binding.history.length).toBe(before + 1);
+    act(() => state().binding.undo());
+    await ready();
+    expect(props()).toEqual([first, phone, clip]);
+    expect(state().binding.history.redoLabel).toBe(label);
+    act(() => state().binding.redo());
+    await ready();
+    expect(props()).toEqual([first, phone, right]);
+  });
+
   it("사용자 모델에서 장착·색·리그 크기·해제를 각각 한 단계로 기록하고 되돌리기와 다시 실행으로 복원한다", async () => {
     const { state, props, ready } = fixture();
     await ready();
@@ -185,6 +223,7 @@ describe("문서 권한을 사용하는 캐릭터 작업실의 액세서리", ()
     act(() => {
       expect(state().binding.commitAccessory?.(original, { kind: "scale", scale: 9 }, "범위를 넘은 크기").ok).toBe(false);
       expect(state().binding.commitAccessory?.(original, { kind: "color", color: "red" }, "지원하지 않는 색").ok).toBe(false);
+      expect(state().binding.commitAccessory?.(original, { kind: "clip-side", side: "right" }, "안경 위치").ok).toBe(false);
     });
     const preset = createCharacterPartPreset({ presetId: "my-props", name: "안경", kind: "slot", slot: "accessory", scope: "personal", document });
     const selection = document.recipe.accessories[0];
@@ -236,4 +275,24 @@ describe("문서 권한을 사용하는 캐릭터 작업실의 액세서리", ()
     expect(state().h.selectedVrmPropUid).toBeNull();
     expect(state().binding.history.length).toBe(0);
   });
+});
+
+it("독립 작업실에서도 머리핀 위치 변경과 재선택을 실행 취소·다시 실행 한 번으로 처리한다", () => {
+  const clip = item("petalHairClip", "clip");
+  const { result } = renderHook(() => {
+    const h = useAccessoryHost([clip]);
+    return { h, binding: useCharacterShaperBinding(h) };
+  });
+  const label = "동백 머리핀 오른쪽 관자놀이";
+  for (let i = 0; i < 2; i++) {
+    act(() => { expect(result.current.binding.commitAccessory?.(clip, { kind: "clip-side", side: "right" }, label).ok).toBe(true); });
+  }
+  const right = { ...clip, rig: { ...clip.rig, anchorId: "right-temple" } };
+  expect(result.current.h.vrmPropItems).toEqual([right]);
+  expect(result.current.binding.history.length).toBe(1);
+  act(() => result.current.binding.undo());
+  expect(result.current.h.vrmPropItems).toEqual([clip]);
+  expect(result.current.binding.history.redoLabel).toBe(label);
+  act(() => result.current.binding.redo());
+  expect(result.current.h.vrmPropItems).toEqual([right]);
 });

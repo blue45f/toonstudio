@@ -18,11 +18,14 @@ describe("동백 머리핀", () => {
     expect(definition).toMatchObject({
       label: "동백 머리핀", category: "head", defaultBone: "head", defaultColor: "#d74658",
       geometrySource: { kind: "gltf", url: PETAL_HAIR_CLIP_URL },
-      anchors: [{ role: "surface", position: [0, 0, 0] }], fit: { reference: "head" },
+      anchors: [
+        { id: "surface", role: "surface", position: [0, 0, 0] },
+        { id: "right-temple", role: "surface", position: [0, 0, 0] },
+      ], fit: { reference: "head" },
     });
     expect(isAiGeneratedVrmPropId("petalHairClip")).toBe(true);
     expect(paintedVrmPropRevisionId("petalHairClip")).toBe("petalHairClip");
-    expect(createPropInstance("petalHairClip")).toMatchObject({ bone: "head", color: "#d74658", rig: { mode: "auto" } });
+    expect(createPropInstance("petalHairClip")).toMatchObject({ bone: "head", color: "#d74658", rig: { mode: "auto", anchorId: "surface" } });
     expect(propDefById("hairpin")?.geometrySource.kind).toBe("procedural");
     expect(isAiGeneratedVrmPropId("hairpin")).toBe(false);
     expect(propDefById("hairpin_painted_v1")?.defaultColor).toBeNull();

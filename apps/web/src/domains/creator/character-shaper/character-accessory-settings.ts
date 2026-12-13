@@ -1,3 +1,4 @@
+import { HAIR_CLIP_ANCHORS, hairClipSide, type HairClipSide } from "../vrm/studio-vrm-prop-anchors";
 import { isStudioVrmPropSelectable } from "../vrm/studio-vrm-prop-quality-policy";
 import {
   createPropInstance, inspectVrmPropsDocumentForProjection, paintedVrmPropOriginalId,
@@ -13,6 +14,7 @@ import type { CharacterApplyStep } from "./character-shaper-contract";
 export type CharacterAccessoryEdit =
   | { readonly kind: "color"; readonly color: string }
   | { readonly kind: "scale"; readonly scale: number }
+  | { readonly kind: "clip-side"; readonly side: HairClipSide }
   | { readonly kind: "remove" };
 
 type Selection = CharacterSlotSelectionV2;
@@ -83,6 +85,17 @@ export function createCharacterAccessorySelection(selection: Selection, step: Pr
   return withInstances(selection, [createCharacterProp(step)]);
 }
 
+function accessoryPatch(active: PropInstance, edit: Exclude<CharacterAccessoryEdit, { kind: "remove" }>): Partial<PropInstance> | null {
+  if (edit.kind === "clip-side") {
+    const current = hairClipSide(active);
+    if (!current || !active.rig || !Object.hasOwn(HAIR_CLIP_ANCHORS, edit.side)) throw new Error("머리에 장착한 동백 머리핀을 선택해 주세요.");
+    return current === edit.side ? null : { rig: { ...active.rig, anchorId: HAIR_CLIP_ANCHORS[edit.side] } };
+  }
+  if (edit.kind === "color") return active.color === edit.color ? null : { color: edit.color };
+  if ((active.rig?.deltaScale ?? active.scale) === edit.scale) return null;
+  return active.rig ? { rig: { ...active.rig, deltaScale: edit.scale } } : { scale: edit.scale };
+}
+
 export function editCharacterAccessory(selections: readonly Selection[], item: PropInstance, edit: CharacterAccessoryEdit) {
   const entry = characterAccessoryEntry(item.propId);
   const selected = selections.find(selection => selection.entryId === entry?.id);
@@ -93,10 +106,32 @@ export function editCharacterAccessory(selections: readonly Selection[], item: P
   const next = instances.flatMap(candidate => {
     if (candidate !== active) return [candidate];
     if (edit.kind === "remove") return [];
-    if (edit.kind === "color") return [{ ...active, color: edit.color }];
-    return [active.rig ? { ...active, rig: { ...active.rig, deltaScale: edit.scale } } : { ...active, scale: edit.scale }];
+    return [{ ...active, ...accessoryPatch(active, edit) }];
   });
   return selections.flatMap(selection => selection !== selected ? [selection] : next.length ? [withInstances(selected, next)] : []);
+}
+
+/** 독립 작업실도 현재 인스턴스에서 변경분만 만들고, 실제로 변경할 때만 이력을 남긴다. */
+export function commitHostAccessory(
+  host: StudioVrmPoserHost, item: PropInstance, edit: CharacterAccessoryEdit,
+  commit: (apply: () => boolean) => void = apply => apply(),
+) {
+  const items: readonly PropInstance[] = host.vrmPropItems ?? [];
+  const active = items.find(candidate => candidate.uid === item.uid && candidate.propId === item.propId);
+  if (!active) return { ok: false, reason: "액세서리를 다시 선택해 주세요." };
+  try {
+    commit(() => {
+      if (edit.kind === "remove") { host.removeVrmProp(active.uid); return true; }
+      const patch = accessoryPatch(active, edit);
+      if (!patch) return false;
+      if (typeof host.updateVrmProp === "function") host.updateVrmProp(active.uid, patch);
+      else host.setVrmPropItems((all: PropInstance[]) => all.map(prop => prop.uid === active.uid ? { ...prop, ...patch } : prop));
+      return true;
+    });
+    return { ok: true, reason: null };
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : "액세서리를 변경하지 못했어요." };
+  }
 }
 
 export function canEditCharacterAccessories(host: StudioVrmPoserHost, propsReady: boolean): boolean {

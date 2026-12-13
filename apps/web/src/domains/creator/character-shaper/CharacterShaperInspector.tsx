@@ -30,8 +30,9 @@ import {
   STUDIO_VRM_PROPORTION_LIMITS,
   createStudioVrmProportions,
 } from "../vrm/studio-vrm-proportion-core";
-import { characterAccessoryEntry, type CharacterAccessoryEdit } from "./character-accessory-settings";
+import { characterAccessoryEntry, commitHostAccessory, type CharacterAccessoryEdit } from "./character-accessory-settings";
 import { defaultPropRigScale, propDefById } from "../vrm/studio-vrm-props";
+import { StudioVrmHairClipSide } from "../vrm/StudioVrmHairClipSide";
 import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
 
 import { CHARACTER_SEMANTIC_MORPH_LABELS } from "./character-shaper-capability";
@@ -404,15 +405,11 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
             const label = ordinal > 1 || names.includes(name, index + 1) ? `${name} ${ordinal}` : name;
             const scale = item.rig ? item.rig.deltaScale : item.scale;
             const commit = (edit: CharacterAccessoryEdit, action: string) => {
-              if (binding.commitAccessory && characterAccessoryEntry(item.propId)) {
-                const result = binding.commitAccessory(item, edit, `${label} ${action}`);
-                setAccessoryError(result.ok ? null : result.reason ?? bt("액세서리를 변경하지 못했어요.", "Could not edit the accessory."));
-                return;
-              }
-              // 귀·손 소품은 별도 슬롯에서 관리한다. 독립 호스트도 기존 소품 편집기를 사용한다.
-              if (edit.kind === "remove") h.removeVrmProp(item.uid);
-              else if (edit.kind === "color") h.updateVrmProp(item.uid, { color: edit.color });
-              else h.updateVrmProp(item.uid, item.rig ? { rig: { ...item.rig, deltaScale: edit.scale } } : { scale: edit.scale });
+              // 귀·손 소품은 별도 슬롯에서 관리한다.
+              const result = binding.commitAccessory && characterAccessoryEntry(item.propId)
+                ? binding.commitAccessory(item, edit, `${label} ${action}`)
+                : commitHostAccessory(h, item, edit);
+              setAccessoryError(result.ok ? null : result.reason ?? bt("액세서리를 변경하지 못했어요.", "Could not edit the accessory."));
             };
             return (
               <div key={item.uid} className="space-y-2 rounded-xl border border-line/80 bg-card/70 p-2.5">
@@ -433,6 +430,8 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
                     <Trash2 size={14} aria-hidden />
                   </button>
                 </div>
+                <StudioVrmHairClipSide item={item} label={label} disabled={accessoryLocked}
+                  onSelect={(side, action) => commit({ kind: "clip-side", side }, action)} />
                 {typeof scale === "number" ? (
                   <CharacterRangeControl
                     label={`${label} 크기`}

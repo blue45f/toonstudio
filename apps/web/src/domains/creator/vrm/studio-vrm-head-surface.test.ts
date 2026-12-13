@@ -4,12 +4,13 @@ import { join } from "node:path";
 import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
 import {
   Bone, BufferGeometry, Euler, Float32BufferAttribute, Group, MathUtils, MeshBasicMaterial,
-  Quaternion, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3,
+  PerspectiveCamera, Quaternion, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
 import { measureStudioVrmHeadSurface, studioVrmHeadwearSurfaceSocket } from "./studio-vrm-head-surface";
+import { CAMERA_PRESETS } from "./studio-vrm-poser-catalogs";
 import { measureVrmPropRigMetrics, resolvePropAttachment, sanitizeVrmPropRigMetrics, scaleVrmPropRigMetrics } from "./studio-vrm-prop-rig";
 import { createPropInstance, propDefById } from "./studio-vrm-props";
 
@@ -330,39 +331,106 @@ describe("Tripo 머리 소품의 눈높이 비율 자리와 비녀의 뒤통수 
 describe("동백 머리핀의 관자놀이 접촉", () => {
   it.each([
     ["sample.vrm", "1"], ["Sendagaya_Shibu.vrm", "0"],
-  ])("%s에서 뒤 집게는 실제 표면에 닿고 꽃잎은 정면 바깥을 향한다", async (name, version) => {
+  ])("%s에서 좌우 집게는 각각의 표면에 닿고 정면 카메라에서 같은 쪽 눈 바깥을 향한다", async (name, version) => {
     const vrm = await fixture(name);
     expect(vrm.meta.metaVersion).toBe(version);
     const metrics = measureVrmPropRigMetrics(vrm);
     const face = metrics.faceSocket;
-    const radius = face.templeSurfaceRadius!;
-    expect(radius).toBeGreaterThan(metrics.head * 0.16);
-    const definition = propDefById("petalHairClip")!;
-    const instance = createPropInstance(definition.id)!;
-    const attachment = resolvePropAttachment(definition, instance, metrics);
+    const definition = propDefById("petalHairClip");
+    const instance = createPropInstance("petalHairClip");
+    const head = vrm.humanoid.getNormalizedBoneNode("head");
+    const preset = CAMERA_PRESETS.find(camera => camera.id === "closeup");
+    if (!definition || !instance?.rig || !head || !preset || !face.surfaceCrownHeight) throw new Error("머리핀 측정 기준 누락");
+    const camera = new PerspectiveCamera(preset.fov, 1);
+    camera.position.set(...preset.position);
+    camera.lookAt(...preset.target);
+    camera.updateMatrixWorld();
     const toFacing = new Quaternion(...face.rotationQuaternion).invert();
-    const point = new Vector3(...attachment.position).applyQuaternion(toFacing);
     const eye = new Vector3(...face.position).applyQuaternion(toFacing);
-    expect(point.x).toBeCloseTo(point.z, 5);
-    expect(point.x).toBeGreaterThan(0);
-    expect(Math.hypot(point.x, point.z)).toBeCloseTo(radius - 0.001, 5);
-    expect(point.y).toBeCloseTo(eye.y + (face.surfaceCrownHeight! - eye.y) * 0.48, 5);
-    const [x, y, z] = attachment.rotationDeg;
-    const outward = new Vector3(0, 0, 1).applyEuler(new Euler(MathUtils.degToRad(x), MathUtils.degToRad(y), MathUtils.degToRad(z)))
-      .applyQuaternion(toFacing);
-    expect(outward.dot(new Vector3(Math.SQRT1_2, 0, Math.SQRT1_2))).toBeCloseTo(1, 5);
     const scaled = scaleVrmPropRigMetrics(metrics, { height: 1.12, width: 1.05 });
-    expect(resolvePropAttachment(definition, instance, scaled).socketPosition).toEqual(attachment.socketPosition);
+    for (const [anchorId, sign, bone, radius] of [
+      ["surface", 1, "leftEye", face.templeSurfaceRadius],
+      ["right-temple", -1, "rightEye", face.rightTempleSurfaceRadius],
+    ] as const) {
+      const eyeBone = vrm.humanoid.getNormalizedBoneNode(bone);
+      if (!eyeBone || !radius) throw new Error(`${bone} 관자놀이 측정 누락`);
+      expect(radius).toBeGreaterThan(metrics.head * 0.16);
+      const item = { ...instance, rig: { ...instance.rig, anchorId } };
+      const attachment = resolvePropAttachment(definition, item, metrics);
+      const point = new Vector3(...attachment.position).applyQuaternion(toFacing);
+      expect(point.x * sign).toBeCloseTo(point.z, 5);
+      expect(point.z).toBeGreaterThan(0);
+      expect(Math.hypot(point.x, point.z)).toBeCloseTo(radius - 0.001, 5);
+      expect(point.y).toBeCloseTo(eye.y + (face.surfaceCrownHeight - eye.y) * 0.48, 5);
+      const screenX = head.localToWorld(new Vector3(...attachment.position)).project(camera).x;
+      const eyeX = eyeBone.getWorldPosition(new Vector3()).project(camera).x;
+      expect(eyeX * sign).toBeGreaterThan(0);
+      expect(screenX * sign).toBeGreaterThan(eyeX * sign);
+      const [x, y, z] = attachment.rotationDeg;
+      const orientation = new Euler(MathUtils.degToRad(x), MathUtils.degToRad(y), MathUtils.degToRad(z));
+      const outward = new Vector3(0, 0, 1).applyEuler(orientation).applyQuaternion(toFacing);
+      expect(outward.dot(new Vector3(sign * Math.SQRT1_2, 0, Math.SQRT1_2))).toBeCloseTo(1, 5);
+      expect(new Vector3(0, 1, 0).applyEuler(orientation).y).toBeGreaterThan(0.95);
+      expect(resolvePropAttachment(definition, item, scaled).socketPosition).toEqual(attachment.socketPosition);
+    }
     expect(studioVrmHeadwearSurfaceSocket(definition.id, "neck", face)).toBeNull();
+  });
+
+  it("오른쪽 앞머리가 더 두꺼우면 해당 쪽 실측에만 보정값을 대칭 적용하고 저장값은 유지한다", async () => {
+    const original = measureVrmPropRigMetrics(await fixture("sample.vrm"));
+    const faceSocket = { ...original.faceSocket, templeSurfaceRadius: 0.093, rightTempleSurfaceRadius: 0.121 };
+    const metrics = { ...original, faceSocket };
+    const definition = propDefById("petalHairClip");
+    const item = createPropInstance("petalHairClip");
+    if (!definition || !item?.rig) throw new Error("동백 머리핀 누락");
+    item.rig.deltaPosition = [0.003, 0.001, -0.002];
+    item.rig.deltaRotationDeg = [4, -5, 6];
+    const left = resolvePropAttachment(definition, item, metrics);
+    item.rig.anchorId = "right-temple";
+    const right = resolvePropAttachment(definition, item, metrics);
+    expect(left.position[0]).toBeCloseTo(0.092 * Math.SQRT1_2 + 0.003, 5);
+    expect(right.position[0]).toBeCloseTo(-0.12 * Math.SQRT1_2 - 0.003, 5);
+    expect(right.position[1]).toBeCloseTo(left.position[1], 5);
+    expect(right.position[2]).toBeCloseTo(0.12 * Math.SQRT1_2 - 0.002, 5);
+    expect(right.rotationDeg[0]).toBeCloseTo(left.rotationDeg[0], 5);
+    expect(right.rotationDeg[1]).toBeCloseTo(-left.rotationDeg[1], 5);
+    expect(right.rotationDeg[2]).toBeCloseTo(-left.rotationDeg[2], 5);
+    expect(item.rig.deltaPosition).toEqual([0.003, 0.001, -0.002]);
+    expect(item.rig.deltaRotationDeg).toEqual([4, -5, 6]);
+  });
+
+  it("VRM0에서 표면이 없거나 수동 보정일 때에도 카탈로그 위치와 방향을 얼굴 기준으로 맞춘다", async () => {
+    const metrics = measureVrmPropRigMetrics(await fixture("Sendagaya_Shibu.vrm"));
+    const definition = propDefById("petalHairClip");
+    const item = createPropInstance("petalHairClip");
+    if (!definition || !item?.rig) throw new Error("동백 머리핀 누락");
+    for (const mode of ["auto", "custom"] as const) {
+      for (const [anchorId, sign] of [["surface", -1], ["right-temple", 1]] as const) {
+        const fallback = { ...metrics, faceSocket: { ...metrics.faceSocket, surfaceMeasured: false } };
+        const result = resolvePropAttachment(definition, { ...item, rig: { ...item.rig, mode, anchorId } }, mode === "auto" ? fallback : metrics);
+        expect(result.position[0]).toBeCloseTo(sign * definition.defaultPosition[0], 5);
+        expect(result.position[2]).toBeCloseTo(-definition.defaultPosition[2], 5);
+        const [x, y, z] = result.rotationDeg;
+        const normal = new Vector3(0, 0, 1).applyEuler(new Euler(MathUtils.degToRad(x), MathUtils.degToRad(y), MathUtils.degToRad(z)));
+        expect(normal.x * sign).toBeCloseTo(Math.SQRT1_2, 5);
+        expect(normal.z).toBeCloseTo(-Math.SQRT1_2, 5);
+      }
+    }
   });
 
   it("관자놀이 실측이 없거나 손상되면 얼굴 깊이를 사용한다", async () => {
     const metrics = measureVrmPropRigMetrics(await fixture("sample.vrm"));
-    for (const templeSurfaceRadius of [undefined, Number.NaN, -0.03, 0.8]) {
+    for (const templeSurfaceRadius of [undefined, Number.NaN, -0.03, 0.0005, 0.8]) {
       const { faceSocket } = sanitizeVrmPropRigMetrics({ ...metrics, faceSocket: { ...metrics.faceSocket, templeSurfaceRadius } });
       expect(faceSocket.templeSurfaceRadius).toBeUndefined();
+      expect(faceSocket.rightTempleSurfaceRadius).toBe(metrics.faceSocket.rightTempleSurfaceRadius);
       const position = studioVrmHeadwearSurfaceSocket("petalHairClip", "head", faceSocket)!.position;
       expect(Math.hypot(position[0], position[2])).toBeCloseTo(Math.abs(faceSocket.position[2]) - 0.001, 5);
+      const right = sanitizeVrmPropRigMetrics({ ...metrics, faceSocket: { ...metrics.faceSocket, rightTempleSurfaceRadius: templeSurfaceRadius } });
+      expect(right.faceSocket.rightTempleSurfaceRadius).toBeUndefined();
+      expect(right.faceSocket.templeSurfaceRadius).toBe(metrics.faceSocket.templeSurfaceRadius);
+      const clip = studioVrmHeadwearSurfaceSocket("petalHairClip", "head", right.faceSocket, { mode: "auto", anchorId: "right-temple" });
+      expect(clip?.position[0]).toBeCloseTo(-position[0], 5);
     }
   });
 });

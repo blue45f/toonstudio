@@ -27,7 +27,7 @@ export const ACCESSORY_FLAVOR: Readonly<Record<string, CharacterAccessoryFlavor>
   eyepatch: { hint: "해적·다크 히어로 안대", tags: ["noir", "action"], keywords: ["안대", "eyepatch"] },
   beanie: { hint: "겨울·캐주얼 비니", tags: ["daily", "modern"], keywords: ["비니", "beanie"] },
   earmuffs: { hint: "겨울 컷의 귀마개", tags: ["daily", "romance"], keywords: ["귀마개", "earmuffs"] },
-  petalHairClip: { hint: "옆머리에 꽂고 꽃잎 색을 고르는 동백 머리핀", tags: ["romance", "daily"], keywords: ["동백", "꽃핀", "머리핀", "camellia", "flower hair clip"], featured: true },
+  petalHairClip: { hint: "동백 머리핀을 꽂을 쪽과 꽃잎 색을 골라요", tags: ["romance", "daily"], keywords: ["동백", "꽃핀", "머리핀", "camellia", "flower hair clip"], featured: true },
   hairpin: { hint: "작은 포인트 머리핀", tags: ["school", "romance"], keywords: ["머리핀", "hairpin"] },
   goggles: { hint: "이마에 올린 고글", tags: ["action", "fantasy"], keywords: ["고글", "goggles"] },
   backpack: { hint: "학생·여행 컷의 백팩", tags: ["school", "daily"], keywords: ["백팩", "가방", "backpack", "bag"], featured: true },

@@ -6,6 +6,7 @@ import {
   inspectStudioVrmWardrobeForLinkedProjection,
   isStudioVrmLinkedHandProp,
 } from "./studio-vrm-linked-appearance-projection-plan";
+import { createStudioVrmLinkedAppearanceReadinessPlan } from "./studio-vrm-linked-appearance-readiness-plan";
 import {
   createPropInstance,
   parseVrmProps,
@@ -13,6 +14,7 @@ import {
 } from "./studio-vrm-props";
 import {
   createStudioVrmSceneDocument,
+  normalizeStudioVrmSceneDocument,
   type StudioVrmCanonicalData,
   type StudioVrmSceneDocument,
 } from "./studio-vrm-scene-document";
@@ -275,6 +277,32 @@ describe("linked VRM appearance projection plan", () => {
     const edited = serializeVrmProps(items) as unknown as StudioVrmCanonicalData;
     expect(createStudioVrmLinkedAppearanceProjectionPlan(sceneWithAppearance({ props: edited })).signature).not.toBe(plan.signature);
     expect(projected[0]?.instance.color).toBe("#39be74");
+  });
+
+  it("동백 머리핀 한 개의 방향만 바뀌어도 배역 투영을 갱신하고 색과 보정값을 보존한다", () => {
+    const clip = createPropInstance("petalHairClip", "clip");
+    if (!clip?.rig) throw new Error("동백 머리핀 누락");
+    clip.color = "#3969a1";
+    clip.rig.deltaPosition = [0.003, -0.002, 0.004];
+    clip.rig.deltaRotationDeg = [-4, 2, 3];
+    clip.rig.deltaScale = 1.12;
+    const project = () => {
+      const scene = normalizeStudioVrmSceneDocument({ ...createStudioVrmSceneDocument(), props: serializeVrmProps([clip]) });
+      expect(parseVrmProps(scene.props).items).toEqual([clip]);
+      const plan = createStudioVrmLinkedAppearanceProjectionPlan(scene);
+      expect(plan.handProps).toMatchObject({
+        status: "supported", props: [{ primaryAnchorId: clip.rig?.anchorId, instance: clip, autoGripHand: null }],
+      });
+      expect(createStudioVrmLinkedAppearanceReadinessPlan(plan, {
+        runtimeKey: "clip-actor", placementHash: "sha256:clip", generation: 2,
+      }).ok).toBe(true);
+      return plan.signature;
+    };
+    const left = project();
+    clip.rig.anchorId = "right-temple";
+    expect(project()).not.toBe(left);
+    clip.rig.anchorId = "surface";
+    expect(project()).toBe(left);
   });
 
   it.each(["cap", "ribbon", "tiara", "flowerCrown_painted_v1", "goggles_painted_v1", "choker", "belt"])(

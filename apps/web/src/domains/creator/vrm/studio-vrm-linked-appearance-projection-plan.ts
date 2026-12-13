@@ -408,14 +408,14 @@ function unsupportedHandProps(
 
 /** 몸 카테고리에는 의자·배경 소품도 있다. 실제 착용용으로 제작한 접점과 본만 허용한다. */
 function isWearableAttachment(definition: PropDef, bone: PropAttachBone): bone is WornBone {
-  if (bone !== definition.defaultBone || definition.grip
-    || definition.anchors.length !== 1 || definition.anchors[0]?.role !== "surface") return false;
+  if (bone !== definition.defaultBone || definition.grip || !definition.anchors.length
+    || definition.anchors.some(anchor => anchor.role !== "surface")) return false;
   const reference = definition.fit.reference;
   if (definition.category === "head") {
     return (bone === "head" && (reference === "head" || reference === "eyeDistance"))
       || (bone === "neck" && reference === "none");
   }
-  return definition.category === "body" && definition.anchors[0].id === "surface"
+  return definition.category === "body" && definition.anchors.length === 1 && definition.anchors[0].id === "surface"
     && ((bone === "chest" && reference === "shoulder")
       || (bone === "hips" && reference === "hip")
       || (bone === "neck" && reference === "none"));

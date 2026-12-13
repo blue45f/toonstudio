@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+import { createPropInstance } from "../vrm/studio-vrm-props";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CharacterShaperInspector } from "./CharacterShaperInspector";
 import {
@@ -492,6 +493,35 @@ describe("CharacterShaperInspector per slot", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "안경 빼기" }));
     expect(h.removeVrmProp).toHaveBeenCalledWith("p1");
+  });
+
+  it("정면 구도에서 각 머리핀의 인물 기준 좌우를 구분하고 선택한 핀만 한 번 바꾼다", () => {
+    const first = createPropInstance("petalHairClip", "first");
+    const second = createPropInstance("petalHairClip", "second");
+    if (!first || !second?.rig) throw new Error("동백 머리핀 누락");
+    second.rig.anchorId = "right-temple";
+    const commitAccessory = vi.fn(() => ({ ok: true, reason: null }));
+    const h = makeHost({ vrmPropItems: [first, second] });
+    renderInspector("accessory", { h, binding: makeBinding({ commitAccessory }) });
+    const group = within(screen.getByRole("group", { name: "동백 머리핀 2 핀 위치 · 인물 기준" }));
+    const [right, left] = group.getAllByRole("button");
+    expect(right.getAttribute("aria-pressed")).toBe("true");
+    expect(left.getAttribute("aria-label")).toBe("동백 머리핀 2 왼쪽 관자놀이");
+    fireEvent.click(right);
+    fireEvent.click(left);
+    expect(commitAccessory).toHaveBeenCalledExactlyOnceWith(second, { kind: "clip-side", side: "left" }, "동백 머리핀 2 왼쪽 관자놀이");
+    expect(h.updateVrmProp).not.toHaveBeenCalled();
+  });
+
+  it.each([{ compareActive: true }, { previewEntryId: "accessory:cap" }])("비교·미리보기 중에 머리핀 좌우를 잠근다 %o", flags => {
+    const clip = createPropInstance("petalHairClip", "clip");
+    if (!clip) throw new Error("동백 머리핀 누락");
+    const h = makeHost({ vrmPropItems: [clip] });
+    renderInspector("accessory", { h, binding: makeBinding(flags) });
+    const right = screen.getByRole("button", { name: "동백 머리핀 오른쪽 관자놀이" });
+    expect(right.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(right);
+    expect(h.updateVrmProp).not.toHaveBeenCalled();
   });
 
   it("기본 작업실 액세서리 편집은 문서에만 요청하고 거절된 변경을 호스트에 적용하지 않는다", () => {

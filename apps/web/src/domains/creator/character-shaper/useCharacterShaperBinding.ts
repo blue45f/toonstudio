@@ -11,7 +11,7 @@ import { EXPRESSION_PRESETS } from "../studio-pose-presets";
 import { applyAvatarForgeBodyPreset, createAvatarForgeState, sanitizeAvatarForgeState, setAvatarForgeSemanticFaceMorph } from "../vrm/studio-vrm-avatar-forge";
 import { STUDIO_VRM_PROPORTION_PRESETS } from "../vrm/studio-vrm-proportion-core";
 import { paintedVrmPropOriginalId } from "../vrm/studio-vrm-props";
-import { applyCharacterPropAdd, validateCharacterAccessorySteps } from "./character-accessory-settings";
+import { applyCharacterPropAdd, commitHostAccessory, validateCharacterAccessorySteps } from "./character-accessory-settings";
 import { applyWardrobeItemSelection, applyWardrobeSet, createWardrobeEquip, selectableWardrobeSetById } from "../vrm/studio-vrm-wardrobe";
 
 import {
@@ -26,13 +26,8 @@ import { applyMirroredHostPreset } from "./character-pose-mirror";
 import { applyCharacterIrisTint } from "./character-shaper-iris-tint";
 import { createEmptyCharacterRecipe, deriveCharacterRecipe } from "./character-shaper-recipe";
 import {
-  planShaperGradeMirror,
-  planShaperGradePoseFromImage,
-  planShaperGradePosePreset,
-  planShaperGradeRecommend,
-  restoreShaperSession,
-  serializeShaperSession,
-  shaperCharacterFromRecipe,
+  planShaperGradeMirror, planShaperGradePoseFromImage, planShaperGradePosePreset, planShaperGradeRecommend,
+  restoreShaperSession, serializeShaperSession, shaperCharacterFromRecipe,
 } from "./character-shaper-grade-bridge";
 import { linkCharacterPresetInkHistory, useCharacterShaperHistory } from "./useCharacterShaperHistory";
 import { useCharacterEyeHighlightSession } from "./character-eye-highlight-session";
@@ -1061,6 +1056,11 @@ export function useCharacterShaperBinding(
     commitSemanticMorphs,
     commitHairParams,
     commitColor,
+    commitAccessory: (item, edit, label) => {
+      const reason = busyRef.current ?? (previewRef.current || compareStashRef.current ? shaperPreviewLockReason() : null);
+      if (reason !== null) return { ok: false, reason };
+      return commitHostAccessory(hostRef.current, item, edit, apply => commitPrecision(label, apply));
+    },
     commitEyeHighlight: eyeHighlight.commit,
     applyGradeRecommend,
     applyGradePoseFromImage,
@@ -1096,8 +1096,7 @@ export function useCharacterShaperBinding(
     resetToBaseline,
     commitBodyShape, commitFaceParams,
     commitSemanticMorphs,
-    commitHairParams,
-    commitColor,
+    commitHairParams, commitColor, commitPrecision,
     eyeHighlight.commit,
     applyGradeRecommend,
     applyGradePoseFromImage,
