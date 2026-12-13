@@ -55,7 +55,7 @@
   stroke-width: 0.5;
   fill: none;
 }
-.home-reel[data-motion-enabled="true"]:is([data-scene-swap="fade"], [data-reel-playback="playing"], [data-reel-playback="paused"], [data-first-stroke="true"])
+.home-reel[data-motion-enabled="true"]:is([data-scene-swap="fade"], [data-reel-playback="playing"], [data-reel-playback="paused"])
   .comic-plate[data-printed="true"] .comic-plate__paper {
   animation: print-page 510ms var(--folio-ease) both;
 }

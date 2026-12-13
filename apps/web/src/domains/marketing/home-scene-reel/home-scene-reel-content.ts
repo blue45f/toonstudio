@@ -71,11 +71,5 @@ export const HOME_SCENE_REEL_SCENES: readonly HomeSceneReelScene[] = [
 /** 한 장면이 머무는 시간. 무대 장면마다 그리기가 끝나면 다음 장으로 넘어간다. */
 export const HOME_SCENE_REEL_SCENE_MS = 5600;
 
-/**
- * 첫 방문의 "첫 획" 한 번 길이. 1장면 그리기는 약 3.8초에 끝나고, 그 뒤 끝 그림에서 멈춘다(반복 없음, 5초 안).
- * 진행선도 이 길이로 한 번 차오른다.
- */
+/** 방문자가 직접 고른 한 장면을 재생하는 시간. */
 export const HOME_SCENE_REEL_ONCE_MS = 4200;
-
-/** 첫 획을 이 세션에서 이미 보여 줬는지 적어 두는 sessionStorage 키. */
-export const HOME_SCENE_REEL_FIRST_STROKE_KEY = "toonstudio-home-first-stroke";
