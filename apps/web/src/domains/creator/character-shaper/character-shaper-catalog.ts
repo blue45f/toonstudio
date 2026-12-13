@@ -10,7 +10,7 @@
  */
 
 import { EXPRESSION_PRESETS, EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
-import { DEFAULT_AVATAR_FORGE_STATE } from "../vrm/studio-vrm-avatar-forge";
+import { AVATAR_FORGE_HAIR_STYLE_RECIPES, DEFAULT_AVATAR_FORGE_STATE } from "../vrm/studio-vrm-avatar-forge";
 import { STUDIO_VRM_PROPORTION_PRESETS } from "../vrm/studio-vrm-proportion-core";
 import { isCurrentStudioVrmPropSelectable } from "../vrm/studio-vrm-prop-quality-policy";
 import { ORIGINAL_VRM_PROPS } from "../vrm/studio-vrm-props";
@@ -322,14 +322,9 @@ const HAIR_DEFAULTS = DEFAULT_AVATAR_FORGE_STATE.hair;
 
 /** Shape-only parameters; the palette (base/tip/shadow/shine) is owned by the colour controls. */
 const HAIR_SHAPE_DEFAULTS: Partial<AvatarForgeHairParams> = Object.freeze({
-  volume: HAIR_DEFAULTS.volume,
-  length: HAIR_DEFAULTS.length,
-  strandWidth: HAIR_DEFAULTS.strandWidth,
-  fringe: HAIR_DEFAULTS.fringe,
-  curl: HAIR_DEFAULTS.curl,
-  wave: HAIR_DEFAULTS.wave,
-  ahoge: HAIR_DEFAULTS.ahoge,
-  tailHeight: HAIR_DEFAULTS.tailHeight,
+  volume: HAIR_DEFAULTS.volume, length: HAIR_DEFAULTS.length, strandWidth: HAIR_DEFAULTS.strandWidth,
+  fringe: HAIR_DEFAULTS.fringe, curl: HAIR_DEFAULTS.curl, wave: HAIR_DEFAULTS.wave,
+  ahoge: HAIR_DEFAULTS.ahoge, tailHeight: HAIR_DEFAULTS.tailHeight,
   bangStyle: HAIR_DEFAULTS.bangStyle,
 });
 
@@ -366,6 +361,9 @@ const HAIR_STYLES: readonly {
   { name: "bun", label: "번", labelEn: "Bun", hint: "단정하게 올린 번 헤어", tags: ["modern", "medical"], keywords: ["번", "올림머리", "bun", "updo"], hair: hairStyle("bun", { volume: 0.95, bangStyle: "side-swept" }) },
   { name: "braid", label: "땋은 머리", labelEn: "Braid", hint: "한 갈래로 땋아 내린 머리", tags: ["fantasy", "daily"], keywords: ["땋은", "브레이드", "braid"], hair: hairStyle("braid", { length: 1.15, tailHeight: 0.42, bangStyle: "split" }) },
   { name: "twin-braid", label: "양갈래 땋기", labelEn: "Twin braids", hint: "양쪽으로 땋아 내린 머리", tags: ["daily", "fantasy"], keywords: ["양갈래", "땋기", "twin braid"], hair: hairStyle("twin-braid", { length: 1.05, bangStyle: "blunt" }) },
+  { name: "comma", label: "쉼표 가르마", labelEn: "Comma fringe", hint: "앞머리를 양옆으로 가르고 한쪽 끝을 눈썹 위에서 안으로 말아요", tags: ["romance", "school", "modern"], keywords: ["쉼표", "가르마", "짧은", "남주", "중성", "comma"], hair: hairStyle("comma", AVATAR_FORGE_HAIR_STYLE_RECIPES.comma) },
+  { name: "crop", label: "크롭", labelEn: "Textured crop", hint: "앞머리를 짧게 끊고 귀 위와 목덜미를 가볍게 다듬어요", tags: ["daily", "action", "school"], keywords: ["크롭", "숏컷", "짧은", "스포츠", "남주", "중성", "crop"], hair: hairStyle("crop", AVATAR_FORGE_HAIR_STYLE_RECIPES.crop) },
+  { name: "quiff", label: "리젠트", labelEn: "Swept quiff", hint: "이마를 드러내고 윗머리를 세워 뒤로 넘겨요", tags: ["modern", "action", "romance"], keywords: ["리젠트", "올백", "포마드", "짧은", "남주", "중성", "quiff"], hair: hairStyle("quiff", AVATAR_FORGE_HAIR_STYLE_RECIPES.quiff) },
 ];
 
 function buildHairEntries(): CharacterSlotEntry[] {

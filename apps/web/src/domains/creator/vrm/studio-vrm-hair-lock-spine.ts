@@ -1,10 +1,25 @@
 import * as THREE from "three";
 
+import { shortHairSampler } from "./studio-vrm-short-hair-fit";
+import type { ShortHairLock } from "./studio-vrm-short-hair";
 import { createStudioVrmScalpLockSampler } from "./studio-vrm-hair-surface-fit";
 
 import type { AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
 import type { StudioVrmAuthoredHairSpine } from "./studio-vrm-authored-hair-geometry";
 import type { StudioVrmHeadFit } from "./studio-vrm-head-fit";
+
+/** 굵은 앞다발과 목덜미의 가는 끝까지 두상 표면을 따라가는 경로를 만든다. */
+export function fitShortHairSpine(part: AvatarForgeHairPart, path: ShortHairLock, fit: StudioVrmHeadFit): StudioVrmAuthoredHairSpine {
+  const sample = shortHairSampler(part, path, fit);
+  const points: THREE.Vector3[] = [];
+  const normals: THREE.Vector3[] = [];
+  for (let i = 0; i <= 24; i++) {
+    const position = sample.point(i / 24);
+    points.push(new THREE.Vector3(...position));
+    normals.push(new THREE.Vector3(...sample.normal(position)).normalize());
+  }
+  return { points, normals, halfWidth: sample.halfWidth, thickness: sample.thickness };
+}
 
 /**
  * 옆·뒷머리는 둥근 두피에서 자라다가 귀 아래에서 수직으로 떨어진다.

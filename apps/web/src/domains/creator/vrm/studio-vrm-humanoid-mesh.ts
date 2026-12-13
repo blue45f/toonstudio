@@ -20,15 +20,10 @@
  */
 
 import { fitStudioVrmGeneratedHairLock, seatGeneratedHairKnot, shapeGeneratedLock, type StudioVrmGeneratedHairFit } from "./studio-vrm-generated-hair-lock-fit";
+import { buildAvatarForgeHairParts, type AvatarForgeHairPart, type AvatarForgeState } from "./studio-vrm-avatar-forge";
+import { shortHairCapAngle, shortHairCapStyle, shortHairCrown } from "./studio-vrm-short-hair-fit";
 import {
-  buildAvatarForgeHairParts,
-  type AvatarForgeHairPart,
-  type AvatarForgeState,
-} from "./studio-vrm-avatar-forge";
-import {
-  buildStudioVrmHumanoidMaterials,
-  materialForStudioVrmHairColor,
-  STUDIO_VRM_HUMANOID_MATERIALS,
+  buildStudioVrmHumanoidMaterials, materialForStudioVrmHairColor, STUDIO_VRM_HUMANOID_MATERIALS,
 } from "./studio-vrm-humanoid-materials";
 import {
   resolveStudioVrmFaceMorphs,
@@ -909,6 +904,7 @@ function addHairSphere(
     readonly thetaBack: number;
     /** Break the mathematically perfect helmet silhouette for the skull cap only. */
     readonly sculpt?: boolean;
+    readonly cut?: ReturnType<typeof shortHairCapStyle>;
   },
 ): void {
   const [u0, v0, u1, v1] = uvRect;
@@ -919,8 +915,8 @@ function addHairSphere(
       const phi = (column / options.columns) * Math.PI * 2;
       // sin(phi) = +1 이 정면(+Z), −1 이 후두부(−Z).
       const frontness = (Math.sin(phi) + 1) / 2;
-      const theta =
-        (row / options.rows) * meshLerp(options.thetaBack, options.thetaFront, frontness);
+      const theta = (row / options.rows) * (options.cut ? shortHairCapAngle(options.cut, Math.sin(phi))
+        : meshLerp(options.thetaBack, options.thetaFront, frontness));
       const cosTheta = Math.cos(theta);
       const sinTheta = Math.sin(theta);
       const front = Math.max(0, Math.sin(phi));
@@ -930,10 +926,10 @@ function addHairSphere(
         : 1;
       const crownLift = options.sculpt ? Math.max(0, cosTheta) * (1 - side) * 0.018 : 0;
       const foreheadSetback = options.sculpt ? front * Math.pow(sinTheta, 2.2) * 0.045 : 0;
-      const unit: MeshVec3 = [
-        -Math.cos(phi) * sinTheta * clump,
-        cosTheta + crownLift,
-        Math.sin(phi) * sinTheta * (clump - foreheadSetback),
+      const ux = -Math.cos(phi) * sinTheta, uz = Math.sin(phi) * sinTheta;
+      const lift = options.cut ? 1 + shortHairCrown(options.cut, ux, cosTheta, uz) : 1;
+      const unit: MeshVec3 = options.cut ? [ux * lift, cosTheta * lift, uz * lift] : [
+        ux * clump, cosTheta + crownLift, uz * (clump - foreheadSetback),
       ];
       line.push(
         builder.vertex(
@@ -1303,7 +1299,7 @@ function buildHair(
         rows: HAIR_CAP_ROWS,
         thetaFront: Math.PI * 0.36,
         thetaBack: Math.PI * 0.8,
-        sculpt: true,
+        sculpt: true, cut: shortHairCapStyle(part.id),
       });
       return;
     }

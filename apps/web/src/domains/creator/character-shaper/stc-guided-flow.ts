@@ -19,9 +19,12 @@
  * 전부 순수·결정적. 같은 특징 프로필은 항상 같은 초안을 만든다.
  */
 
+import { isShortHairStyle, SHORT_HAIR_RECIPES } from "../vrm/studio-vrm-short-hair";
+import { AVATAR_FORGE_HAIR_STYLE_OPTIONS } from "../vrm/studio-vrm-avatar-forge";
 import type {
   AvatarForgeBangStyle,
   AvatarForgeFaceParams,
+  AvatarForgeHairParams,
   AvatarForgeHairStyle,
   AvatarForgeSemanticFaceMorphId,
 } from "../vrm/studio-vrm-avatar-forge";
@@ -361,7 +364,7 @@ export interface StcShaperDraft {
   readonly face: AvatarForgeFaceParams;
   /** 의미 형태소 묶음 (semantic-morph 적용값). 0인 항목은 포함하지 않는다. */
   readonly semanticMorphs: CharacterSemanticMorphBundle;
-  readonly hair: {
+  readonly hair: Readonly<Partial<AvatarForgeHairParams>> & {
     readonly style: AvatarForgeHairStyle;
     readonly bangStyle: AvatarForgeBangStyle;
     readonly baseColor: string;
@@ -410,12 +413,13 @@ export function buildStcShaperDraft(profile: StcFaceFeatureProfile): StcShaperDr
     }
   }
 
+  const haircut = AVATAR_FORGE_HAIR_STYLE_OPTIONS.find(option => option.id === profile.hairStyle);
   const summary: string[] = [
     `얼굴형: ${STC_FACE_SHAPE_LABELS[profile.faceShape]}`,
     `눈: ${TRI_LABELS[profile.eyeSize]} · 간격 ${TRI_LABELS[profile.eyeSpacing]} · 눈꼬리 ${TILT_LABELS[profile.eyeTilt]}`,
     `코: 높이 ${TRI_LABELS[profile.noseHeight]} · 너비 ${TRI_LABELS[profile.noseWidth]}`,
     `입: 너비 ${TRI_LABELS[profile.mouthWidth]} · 입술 ${TRI_LABELS[profile.lipFullness]}`,
-    `헤어: ${profile.hairStyle} · 머리카락 ${profile.hairColor} · 눈동자 ${profile.irisColor}`,
+    `헤어: ${haircut?.label ?? profile.hairStyle} · 머리카락 ${profile.hairColor} · 눈동자 ${profile.irisColor}`,
     profile.source === "provider"
       ? "특징 출처: 자동 분석 결과를 직접 확인했어요."
       : "특징 출처: 자동 분석 없이 직접 확인한 값이에요.",
@@ -425,6 +429,7 @@ export function buildStcShaperDraft(profile: StcFaceFeatureProfile): StcShaperDr
     face,
     semanticMorphs: Object.freeze(semanticMorphs),
     hair: Object.freeze({
+      ...(isShortHairStyle(profile.hairStyle) ? SHORT_HAIR_RECIPES[profile.hairStyle] : {}),
       style: profile.hairStyle,
       bangStyle: profile.bangStyle,
       baseColor: profile.hairColor.trim().toLowerCase(),
@@ -491,7 +496,9 @@ export function stcFlowPatchProfile(
   state: StcFlowState,
   patch: Partial<StcFaceFeatureProfile>,
 ): StcFlowState {
-  return stcFlowSetProfile(state, Object.freeze({ ...state.profile, ...patch }));
+  const style = patch.hairStyle;
+  const bangs = style && isShortHairStyle(style) ? { bangStyle: SHORT_HAIR_RECIPES[style].bangStyle } : {};
+  return stcFlowSetProfile(state, Object.freeze({ ...state.profile, ...bangs, ...patch }));
 }
 
 /** 현재 단계에서 다음으로 갈 수 있는가 — 막히면 그 이유(사용자 문구)를 돌려준다. */

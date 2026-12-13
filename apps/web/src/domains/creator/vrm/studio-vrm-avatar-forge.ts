@@ -17,6 +17,7 @@
 //   studio-vrm-avatar-forge.test.ts의 V1_GEOMETRY_DIGESTS가 이 계약을 SHA-256으로 잠근다.
 
 import { parseStudioVrmBodyMatrixAuthoring, type AvatarForgeBodyParams, type StudioVrmBodyMatrixAuthoring } from "./studio-vrm-body-matrix-authoring";
+import { buildShortHairParts, isShortHairStyle, SHORT_HAIR_RECIPES, type ShortHairLock, type ShortHairStyle } from "./studio-vrm-short-hair";
 import { composeHairSections, mergeAvatarForgeHair, sanitizeHairSections, type AvatarForgeHairParams } from "./studio-vrm-hair-sections";
 import {
   decorateAvatarForgeHairParts,
@@ -56,7 +57,8 @@ export type AvatarForgeHairStyle =
   | "hime"
   | "wolf"
   | "half-up"
-  | "pixie";
+  | "pixie"
+  | ShortHairStyle;
 
 /** 앞머리 형태 — 스타일과 독립적으로 조합된다(v2). */
 export type AvatarForgeBangStyle = "full" | "split" | "side-swept" | "curtain" | "blunt" | "none";
@@ -151,6 +153,7 @@ export type AvatarForgeHairPart = {
   id: string;
   role: "cap" | "bang" | "side" | "back" | "tail" | "bun" | "braid" | "ahoge";
   primitive: "ellipsoid" | "tapered-capsule" | "sphere";
+  shortLock?: ShortHairLock;
   position: readonly [number, number, number];
   rotation: readonly [number, number, number];
   scale: readonly [number, number, number];
@@ -222,12 +225,9 @@ export const AVATAR_FORGE_HAIR_LIMITS: Record<AvatarForgeHairLimitKey, AvatarFor
   tailHeight: { label: "묶음 높이", min: 0, max: 1, step: 0.01 },
 };
 
-export const AVATAR_FORGE_HAIR_STYLE_OPTIONS: ReadonlyArray<{
-  id: AvatarForgeHairStyle;
-  label: string;
-  emoji: string;
-  hint: string;
-}> = [
+type HairOption<T> = { id: T; label: string; emoji: string; hint: string };
+
+export const AVATAR_FORGE_HAIR_STYLE_OPTIONS: ReadonlyArray<HairOption<AvatarForgeHairStyle>> = [
   { id: "none", label: "헤어 없음", emoji: "◌", hint: "추가 헤어 파츠를 꺼요." },
   { id: "short", label: "숏", emoji: "✦", hint: "가벼운 숏 커트" },
   { id: "bob", label: "보브", emoji: "●", hint: "턱선 보브 커트" },
@@ -242,12 +242,16 @@ export const AVATAR_FORGE_HAIR_STYLE_OPTIONS: ReadonlyArray<{
   { id: "wolf", label: "울프컷", emoji: "◤", hint: "윗머리는 짧고 뒷머리만 긴 레이어드" },
   { id: "half-up", label: "반묶음", emoji: "◐", hint: "윗머리만 묶고 나머지는 흘려 내린 헤어" },
   { id: "pixie", label: "픽시", emoji: "▵", hint: "짧게 친 경쾌한 커트" },
+  { id: "comma", label: "쉼표 가르마", emoji: "❜", hint: "한쪽 앞머리가 눈썹 위에서 안으로 말리는 가르마" },
+  { id: "crop", label: "크롭", emoji: "▰", hint: "짧은 앞선과 귀 위를 가볍게 다듬은 커트" },
+  { id: "quiff", label: "리젠트", emoji: "◥", hint: "이마를 드러내고 윗머리를 뒤로 넘긴 커트" },
 ] as const;
 
 export const AVATAR_FORGE_HAIR_STYLE_RECIPES: Readonly<
   Record<AvatarForgeHairStyle, Readonly<Partial<AvatarForgeHairParams>>>
 > = Object.freeze({
   none: Object.freeze({}),
+  ...SHORT_HAIR_RECIPES,
   short: Object.freeze({ volume: 0.94, length: 0.72, strandWidth: 0.98, fringe: 0.58, curl: 0.08, wave: 0, ahoge: 0, bangStyle: "side-swept" }),
   bob: Object.freeze({ volume: 1, length: 0.9, strandWidth: 1.04, fringe: 0.74, curl: 0.14, wave: 0, ahoge: 0, bangStyle: "curtain" }),
   long: Object.freeze({ volume: 1.02, length: 1.18, strandWidth: 1.02, fringe: 0.76, curl: 0.12, wave: 0.06, ahoge: 0, bangStyle: "curtain" }),
@@ -263,12 +267,7 @@ export const AVATAR_FORGE_HAIR_STYLE_RECIPES: Readonly<
   pixie: Object.freeze({ volume: 0.9, length: 0.58, strandWidth: 0.72, fringe: 0.42, curl: 0.05, wave: 0, ahoge: 0, bangStyle: "side-swept" }),
 });
 
-export const AVATAR_FORGE_BANG_STYLE_OPTIONS: ReadonlyArray<{
-  id: AvatarForgeBangStyle;
-  label: string;
-  emoji: string;
-  hint: string;
-}> = [
+export const AVATAR_FORGE_BANG_STYLE_OPTIONS: ReadonlyArray<HairOption<AvatarForgeBangStyle>> = [
   { id: "full", label: "풀뱅", emoji: "▬", hint: "이마를 덮는 기본 3가닥 앞머리" },
   { id: "split", label: "가르마", emoji: "◭", hint: "가운데를 갈라 양옆으로 넘긴 앞머리" },
   { id: "side-swept", label: "사이드뱅", emoji: "◣", hint: "한쪽으로 길게 넘긴 비대칭 앞머리" },
@@ -276,6 +275,15 @@ export const AVATAR_FORGE_BANG_STYLE_OPTIONS: ReadonlyArray<{
   { id: "blunt", label: "일자뱅", emoji: "▭", hint: "가지런히 자른 일자 앞머리" },
   { id: "none", label: "앞머리 없음", emoji: "◌", hint: "이마를 드러낸 올백" },
 ] as const;
+
+/** 기본 앞머리로 복귀하는 칩에는 그 커트에서 실제로 적용되는 형태를 표시한다. */
+export function avatarForgeBangStyleOptions(style: AvatarForgeHairStyle) {
+  if (!isShortHairStyle(style)) return AVATAR_FORGE_BANG_STYLE_OPTIONS;
+  const label = { comma: "쉼표뱅", crop: "짧은 일자뱅", quiff: "올림머리" }[style];
+  const cut = AVATAR_FORGE_HAIR_STYLE_OPTIONS.find(option => option.id === style);
+  return AVATAR_FORGE_BANG_STYLE_OPTIONS.map(option => option.id === SHORT_HAIR_RECIPES[style].bangStyle
+    ? { ...option, label, hint: cut?.hint ?? option.hint } : option);
+}
 
 export const AVATAR_FORGE_FACE_ACCENT_OPTIONS: ReadonlyArray<{
   id: AvatarForgeFaceAccentId;
@@ -785,20 +793,9 @@ function hairPart(
  * 스타일별 캡(두상 덮개) 배율. v1 스타일은 반드시 1이어야 한다(x*1 === x 로 바이트 동일 유지).
  */
 const STYLE_CAP_SCALE: Record<AvatarForgeHairStyle, number> = {
-  none: 1,
-  short: 1,
-  bob: 1,
-  long: 1,
-  ponytail: 1,
-  twintail: 1,
-  bun: 1,
-  wavy: 1,
-  braid: 1,
-  "twin-braid": 1,
-  hime: 1,
-  wolf: 1.06,
-  "half-up": 1,
-  pixie: 0.96,
+  none: 1, short: 1, bob: 1, long: 1, ponytail: 1, twintail: 1, bun: 1,
+  wavy: 1, braid: 1, "twin-braid": 1, hime: 1, wolf: 1.06, "half-up": 1, pixie: 0.96,
+  comma: 1, crop: 1, quiff: 1,
 };
 
 /**
@@ -939,10 +936,10 @@ function buildBaseHairParts(hair: AvatarForgeHairParams): AvatarForgeHairPart[] 
   const tailLift = (hair.tailHeight - 0.5) * 0.56;
   const wave: WaveSpec | undefined = hair.wave > 0 ? { amount: hair.wave, frequency: 2.4 } : undefined;
 
-  const parts: AvatarForgeHairPart[] = [
-    hairPart(hair, "cap", "cap", "ellipsoid", [0, 0.18, 0.015], [0, 0, 0], [0.56 * v * capScale, 0.46 * v * capScale, 0.54 * v * capScale], 0),
-    ...buildBangParts(hair),
-  ];
+  const cap = hairPart(hair, "cap", "cap", "ellipsoid", [0, 0.18, 0.015], [0, 0, 0], [0.56 * v * capScale, 0.46 * v * capScale, 0.54 * v * capScale], 0);
+  const parts = isShortHairStyle(hair.style)
+    ? buildShortHairParts(hair.style, hair, cap, buildBangParts(hair))
+    : [cap, ...buildBangParts(hair)];
 
   if (hair.style === "short") {
     parts.push(

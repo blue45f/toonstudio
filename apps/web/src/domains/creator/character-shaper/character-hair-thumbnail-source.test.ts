@@ -73,6 +73,19 @@ describe("헤어 카드 실제 렌더 썸네일(A-07)", () => {
 });
 
 describe("예시 사진과 지금 헤어의 구분", () => {
+  it.each(["comma", "crop", "quiff"])("%s의 기본 두 색은 촬영 카드, 부위 교체와 염색은 현재 두상으로 그린다", style => {
+    const spec = hairCard(style);
+    const origin = { baseColor: "#0d1727", tipColor: "#273f75" };
+    const live = resolveCharacterHairCardParams(spec, createAvatarForgeState().hair, false, origin);
+    expect(live).toMatchObject({ ...origin, style, replaceOriginal: true, bangStyle: spec.bangStyle });
+    expect(matchesCharacterHairExample(spec, live, true, origin)).toBe(true);
+    for (const patch of [{ fringe: 1.12 }, { frontPart: "front-m-bang" }, { backTint: "#aaccee" }] as const) {
+      const edited = { ...live, ...patch };
+      expect(matchesCharacterHairExample(spec, edited, true, origin)).toBe(false);
+      expect(characterHairThumbnailKey(edited, HEAD)).not.toBe(characterHairThumbnailKey(live, HEAD));
+    }
+  });
+
   it("염색과 조형을 반영하고 원본을 겹쳐 보는 경우도 따로 그린다", () => {
     const spec = hairCard("bob");
     const bob = resolveCharacterHairCardParams(spec, null, false);

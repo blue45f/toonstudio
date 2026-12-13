@@ -12,7 +12,7 @@ import type { StudioVrmHeadFit } from "./studio-vrm-head-fit";
 const partsOf = (hair: AvatarForgeHairParams) => buildAvatarForgeHairParts(hair, expandAvatarForgeHairPartsForRender);
 
 describe("생성 헤어의 정점색 편집", () => {
-  for (const [style, frontSign] of [["wavy", 1], ["twintail", -1], ["twin-braid", 1], ["pixie", -1]] as const) {
+  for (const [style, frontSign] of [["wavy", 1], ["twintail", -1], ["twin-braid", 1], ["pixie", -1], ["comma", 1], ["crop", -1], ["quiff", 1]] as const) {
     it(`${style}의 염색과 복원이 새로 만든 메시의 정점색과 일치한다`, () => {
       const fit: StudioVrmHeadFit = {
         source: "mesh", center: [0, 0.09, 0], radiusX: 0.1, radiusY: 0.13, radiusZ: 0.115, frontSign,

@@ -11,6 +11,8 @@ import {
   type StudioVrmHairScalpFitOptions,
 } from "./studio-vrm-hair-hand-equip-refiner";
 
+import { shortHairCapAngle, shortHairCapStyle, shortHairCrown } from "./studio-vrm-short-hair-fit";
+import type { ShortHairStyle } from "./studio-vrm-short-hair";
 import type { AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
 
 /**
@@ -421,7 +423,7 @@ function paintShell(colors: HairAttribute, offset: number, part: AvatarForgeHair
 }
 
 function shapeCapToScalp(
-  geometry: THREE.BufferGeometry,
+  geometry: THREE.BufferGeometry, cut: ShortHairStyle | undefined,
   options?: StudioVrmHairScalpFitOptions,
 ): void {
   const position = geometry.getAttribute("position");
@@ -452,7 +454,8 @@ function shapeCapToScalp(
         nz *= gain;
       }
     }
-    position.setXYZ(index, nx, ny, nz);
+    const gain = cut ? 1 + shortHairCrown(cut, nx, ny, nz) : 1;
+    position.setXYZ(index, nx * gain, ny * gain, nz * gain);
   }
   position.needsUpdate = true;
   geometry.computeVertexNormals();
@@ -472,7 +475,8 @@ const CAP_FRONT_ARCH_POWER = 1.15;
  * 헤어라인(y≈0.14)까지 캡이 내려와 정수리~이마 상단을 매끄럽게 덮고, 관자놀이에서 귀 위·목덜미로
  * 부드럽게 이어진다. 정점 배치·감기 순서는 `THREE.SphereGeometry(…, phiStart=π/2)` 와 같다.
  */
-function capThetaAt(facing: number, pixie = false): number {
+function capThetaAt(facing: number, pixie: boolean | ShortHairStyle = false): number {
+  if (typeof pixie === "string") return shortHairCapAngle(pixie, facing);
   // 픽시는 눈썹 위의 사선 앞머리와 귀 위를 드러낸다. 같은 캡을 쓰면 짧은 가닥이 캡 안에 묻힌다.
   const crop = pixie ? 0.36 - 0.13 * Math.abs(facing) : 0;
   return CAP_THETA_SIDE
@@ -480,7 +484,7 @@ function capThetaAt(facing: number, pixie = false): number {
     + (CAP_THETA_BACK - CAP_THETA_SIDE) * Math.pow(Math.max(0, -facing), 1.2) - crop;
 }
 
-function createCapGeometry(pixie: boolean): THREE.BufferGeometry {
+function createCapGeometry(pixie: boolean | ShortHairStyle): THREE.BufferGeometry {
   const columns = RADIAL_SEGMENTS;
   const rows = CAP_HEIGHT_SEGMENTS;
   const positions: number[] = [];
@@ -561,8 +565,9 @@ function createShellGeometry(
   part: AvatarForgeHairPart,
   options?: StudioVrmHairScalpFitOptions,
 ): THREE.BufferGeometry {
-  const geometry = part.role === "cap" ? createCapGeometry(part.id === "cap-pixie") : new THREE.SphereGeometry(1, 28, 20);
-  if (part.role === "cap") shapeCapToScalp(geometry, options);
+  const cut = shortHairCapStyle(part.id);
+  const geometry = part.role === "cap" ? createCapGeometry(cut ?? (part.id === "cap-pixie")) : new THREE.SphereGeometry(1, 28, 20);
+  if (part.role === "cap") shapeCapToScalp(geometry, cut, options);
   else if (part.role === "back") shapeBackShellToDrape(geometry, part);
   else smoothStudioVrmCoincidentNormals(geometry, { creaseAngleDeg: 180 });
   setShellColors(geometry, part);
@@ -639,7 +644,7 @@ export function bendStudioVrmAuthoredHairAlongSpine(
  * 캡 헤어라인(`createCapGeometry`)의 단위 구 높이. `lateral` 은 단위 구 가로 위치(−1~1)이고, 앞쪽
  * 반구에서 그 가로 위치를 지나는 헤어라인 점의 y 를 돌려준다. 앞머리 뿌리를 캡 밑에 숨길 높이에 쓴다.
  */
-export function studioVrmAuthoredCapHairlineHeight(lateral: number, pixie = false): number {
+export function studioVrmAuthoredCapHairlineHeight(lateral: number, pixie: boolean | ShortHairStyle = false): number {
   const target = Math.min(0.98, Math.abs(Number.isFinite(lateral) ? lateral : 0));
   const edge = (phi: number) => {
     const theta = capThetaAt(Math.sin(phi), pixie);
@@ -666,7 +671,7 @@ export type StudioVrmHairColorLayer = {
 
 /** 형상이나 파츠 순서가 달라지면 이전 정점 범위를 쓸 수 없다. */
 export function studioVrmHairShapeKey(parts: readonly AvatarForgeHairPart[]): string {
-  return JSON.stringify(parts.map(p => [p.id, p.role, p.primitive, p.position, p.rotation, p.scale, p.taper, p.curl, p.wave, p.waveFrequency]));
+  return JSON.stringify(parts.map(p => [p.id, p.role, p.primitive, p.position, p.rotation, p.scale, p.taper, p.curl, p.wave, p.waveFrequency, p.shortLock]));
 }
 
 export function repaintStudioVrmHair(
@@ -747,7 +752,8 @@ export function mergeStudioVrmAuthoredHairGeometry(
   const cap = instances[capIndex];
   const capGeometry = geometries[capIndex];
   if (cap && capGeometry) {
-    const thetaAt = (facing: number) => capThetaAt(facing, cap.part.id === "cap-pixie");
+    const profile = shortHairCapStyle(cap.part.id) ?? (cap.part.id === "cap-pixie");
+    const thetaAt = (facing: number) => capThetaAt(facing, profile);
     instances.forEach(({ part, spine, drapeLength }, index) => {
       if (!spine && drapeLength === undefined) return;
       const geometry = geometries[index];

@@ -176,7 +176,7 @@ describe("작업실 기본 모델의 포즈·표정·손 미리보기", () => {
 describe("모델별 헤어 비교 사진", () => {
   const entries = listCharacterSlotEntries("hair");
   const settle = (image: SheetImage) => {
-    image.naturalWidth = 800; image.naturalHeight = 600;
+    image.naturalWidth = 960; image.naturalHeight = 600;
     act(() => image.onload?.());
   };
 
@@ -200,10 +200,13 @@ describe("모델별 헤어 비교 사진", () => {
     const images = container.querySelectorAll<HTMLElement>(tile);
     expect(images).toHaveLength(entries.length);
     expect(images[0].style.backgroundPosition).toBe("0% 0%");
-    expect(images[1].style.backgroundPosition).toBe("25% 0%");
-    expect(images[14].style.backgroundPosition).toBe("100% 100%");
+    expect(images[1].style.backgroundPosition).toBe("20% 0%");
+    expect(images[14].style.backgroundPosition).toBe("40% 100%");
+    expect(images[15].style.backgroundPosition).toBe("60% 100%");
+    expect(images[16].style.backgroundPosition).toBe("80% 100%");
+    expect(images[17].style.backgroundPosition).toBe("100% 100%");
     expect(container.querySelector('img[src="blob:full-body"]')).toBeNull();
-    rerender(cards("fumi", [entries[14], entries[3]]));
+    rerender(cards("fumi", [entries[17], entries[3]]));
     expect(container.querySelector<HTMLElement>(tile)?.style.backgroundPosition).toBe("100% 100%");
     expect(requested).toHaveLength(1);
   });
@@ -228,6 +231,7 @@ describe("모델별 헤어 비교 사진", () => {
     const { container, rerender } = render(cards(null, entries.slice(0, 3)));
     expect(requested).toHaveLength(0);
     rerender(cards("kage", entries.slice(0, 3)));
+    requested[0].naturalWidth = 800; requested[0].naturalHeight = 600;
     act(() => requested[0].onload?.());
     expect(container.querySelector(tile)).toBeNull();
     rerender(cards(null, entries.slice(0, 3)));

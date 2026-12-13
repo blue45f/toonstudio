@@ -28,7 +28,9 @@ import {
 } from "./studio-vrm-custom-part-material";
 import { cropPixieHairPart, fitHairEnds, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
 import { layerTiedHairEnds } from "./studio-vrm-tied-hair-layers";
-import { clearStudioVrmHairCollar, fitStudioVrmCrownCurl, fitStudioVrmHairLockSpine, fitStudioVrmTwinTailSpine } from "./studio-vrm-hair-lock-spine";
+import { shortHairCapStyle } from "./studio-vrm-short-hair-fit";
+import type { ShortHairStyle } from "./studio-vrm-short-hair";
+import { fitShortHairSpine, clearStudioVrmHairCollar, fitStudioVrmCrownCurl, fitStudioVrmHairLockSpine, fitStudioVrmTwinTailSpine } from "./studio-vrm-hair-lock-spine";
 import { fitStudioVrmBraidLinks } from "./studio-vrm-hair-braid";
 import type { StudioVrmHeadFit } from "./studio-vrm-head-fit";
 
@@ -171,7 +173,7 @@ interface CanonicalBang {
  *   담고 있으므로 v1 가운데 갈래(0.35·fringe)로 나눈 배율을 쓴다: 0.7 이면 눈썹, 1.2 면 눈 아래다.
  * - 계획 회전의 z 스윙은 아래로 내려갈수록 가로로 흐르는 비율로 옮긴다(옆으로 쓸린 앞머리).
  */
-function layoutBang(part: AvatarForgeHairPart, x0: number, head: CanonicalHead, pixie: boolean): CanonicalBang {
+function layoutBang(part: AvatarForgeHairPart, x0: number, head: CanonicalHead, pixie: boolean | ShortHairStyle): CanonicalBang {
   const halfWidth = Math.abs(part.scale[0]) * head.rx / UNIT_CAP_RADIUS[0];
   const thickness = Math.abs(part.scale[2]) * head.rz / UNIT_CAP_RADIUS[2];
   const down = new THREE.Vector3(0, -1, 0).applyEuler(
@@ -248,7 +250,7 @@ interface AvatarForgeHairLayout extends AvatarForgeHairPlacement {
  * - 앞머리는 곧은 행렬 대신 굽은 중심선(`layoutBang`)을 따라 깐다. 배치(위치·회전·크기)는 그 중심선의
  *   뿌리→끝 현이다.
  */
-function layoutAvatarForgeHairPart(part: AvatarForgeHairPart, fit: StudioVrmHeadFit, pixie = false): AvatarForgeHairLayout {
+function layoutAvatarForgeHairPart(part: AvatarForgeHairPart, fit: StudioVrmHeadFit, pixie: boolean | ShortHairStyle = false): AvatarForgeHairLayout {
   const head = canonicalHead(fit);
   const scaleX = head.rx / UNIT_CAP_RADIUS[0];
   const scaleY = head.ry / UNIT_CAP_RADIUS[1];
@@ -325,7 +327,10 @@ export function transformAvatarForgeHairPart(part: AvatarForgeHairPart, fit: Stu
   return { position, quaternion, scale };
 }
 
-export function avatarForgeHairInstance(part: AvatarForgeHairPart, fit: StudioVrmHeadFit, pixie = false): StudioVrmAuthoredHairInstance {
+export function avatarForgeHairInstance(part: AvatarForgeHairPart, fit: StudioVrmHeadFit, pixie: boolean | ShortHairStyle = false): StudioVrmAuthoredHairInstance {
+  if (part.shortLock) {
+    return { part, matrix: new THREE.Matrix4(), spine: fitShortHairSpine(part, part.shortLock, fit), rootGirthScale: 0.035 };
+  }
   if (part.role === "back" && part.primitive === "ellipsoid" && (FLOWING_BACK_SHELL_IDS.has(part.id) || part.id === "wolf-layer")) {
     const matrix = new THREE.Matrix4().compose(
       new THREE.Vector3(...fit.center),
@@ -352,7 +357,8 @@ export function fitAvatarForgeHairParts(
   parts: readonly AvatarForgeHairPart[],
   fit: StudioVrmHeadFit,
 ): StudioVrmAuthoredHairInstance[] {
-  const pixie = parts.some((part) => part.id === "cap-pixie");
+  const cap = parts.find((part) => part.role === "cap");
+  const pixie = shortHairCapStyle(cap?.id ?? "") ?? (cap?.id === "cap-pixie");
   const instances = fitHairEnds(parts, fit.torsoRatio ?? 1).map((part) => avatarForgeHairInstance(part, fit, pixie));
   fitStudioVrmBraidLinks(instances, fit);
   const knot = instances.find(({ part }) => part.id === "pony-root");
@@ -409,6 +415,8 @@ export function expandAvatarForgeHairPartsForRender(
 ): AvatarForgeHairPart[] {
   if (parts.length === 0) return [];
   const expanded: AvatarForgeHairPart[] = parts.map(refineBasePartForRender);
+  // 짧은 커트의 실루엣은 자체 갈래가 이미 채운다. 범용 잔머리가 가르마와 귀를 덮지 않게 한다.
+  if (parts.some((part) => part.shortLock)) return expanded;
   const w = hair.strandWidth;
   const f = hair.fringe;
   const l = hair.length;

@@ -153,6 +153,14 @@ describe("buildStcShaperDraft", () => {
     expect(buildStcShaperDraft(PROVIDER_PROFILE)).toEqual(draft);
   });
 
+  it("짧은 커트의 앞머리와 볼륨을 함께 적용하고 직접 고른 앞머리를 존중한다", () => {
+    const scene = stcFlowPatchProfile(readyPhotoState(), { hairStyle: "quiff" });
+    expect(buildStcShaperDraft(scene.profile).hair).toMatchObject({ style: "quiff", bangStyle: "side-swept", volume: 1.12 });
+    expect(buildStcShaperDraft(scene.profile).summary.join(" ")).toContain("리젠트");
+    const edited = stcFlowPatchProfile(scene, { bangStyle: "curtain" });
+    expect(buildStcShaperDraft(edited.profile).hair.bangStyle).toBe("curtain");
+  });
+
   it("색상은 소문자 hex로 정규화되어 레시피 색상 자리에 실린다", () => {
     const draft = buildStcShaperDraft({ ...createManualStcProfile(), hairColor: "#AABBCC", irisColor: "#112233" });
     expect(draft.hair.baseColor).toBe("#aabbcc");

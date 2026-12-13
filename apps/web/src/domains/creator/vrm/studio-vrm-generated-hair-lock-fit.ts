@@ -1,5 +1,6 @@
 import type { AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
 import { cropPixieHairPart, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
+import { shortHairSampler } from "./studio-vrm-short-hair-fit";
 import { addGeneratedPonytail } from "./studio-vrm-generated-ponytail";
 import { studioVrmHairStrandSpine, type StudioVrmHairPartTransform } from "./studio-vrm-hair-rig";
 import { createStudioVrmScalpLockSampler, sampleStudioVrmHairDrape } from "./studio-vrm-hair-surface-fit";
@@ -98,7 +99,11 @@ function strandFit(
 ): StudioVrmGeneratedHairFit {
   const { translation, rotation, scale } = transform;
   const tip = applyTrs([0, -1, 0], translation, rotation, scale);
-  const sample = createStudioVrmScalpLockSampler(part, { ...head, frontSign: 1 }, translation, tip[1], scalpFit);
+  const short = part.shortLock && shortHairSampler(part, part.shortLock, head);
+  const sample = short ? (t: number) => {
+    const point = short.point(t);
+    return { point, normal: short.normal(point) };
+  } : createStudioVrmScalpLockSampler(part, { ...head, frontSign: 1 }, translation, tip[1], scalpFit);
   return closedHairSurface((t) => {
     const { point, normal } = sample(t);
     const a = sample(Math.max(0, t - 0.025)).point;
@@ -113,10 +118,10 @@ function strandFit(
     ];
     // 새 중심선은 귀 아래 웨이브를 이미 담는다. 가닥 폭에 비례하는 잔컬만 좌우로 대칭 적용한다.
     const [x, , z] = studioVrmHairStrandSpine(part, t);
-    const curlX = scalpFit ? -Math.sign(part.position[0]) * meshClamp(x * 0.22, -0.22, 0.22) : x;
-    const curlZ = scalpFit ? meshClamp(z * 0.25, -0.12, 0.12) : z;
-    const halfWidth = Math.abs(scale[0]);
-    const thickness = Math.abs(scale[2]);
+    const curlX = short ? 0 : scalpFit ? -Math.sign(part.position[0]) * meshClamp(x * 0.22, -0.22, 0.22) : x;
+    const curlZ = short ? 0 : scalpFit ? meshClamp(z * 0.25, -0.12, 0.12) : z;
+    const halfWidth = short?.halfWidth ?? Math.abs(scale[0]);
+    const thickness = short?.thickness ?? Math.abs(scale[2]);
     const root = Math.min(t / 0.2, 1);
     const emergence = meshLerp(0.035, 1, root * root * (3 - 2 * root));
     // 히메컷의 단단한 끝과 웨이브의 좁아지는 끝을 모두 보존한다.
@@ -222,6 +227,7 @@ function twinTail(
 export function fitStudioVrmGeneratedHairLock(
   part: AvatarForgeHairPart, transform: StudioVrmHairPartTransform, head: StudioVrmRigHeadFit, scalpFit = false,
 ): StudioVrmGeneratedHairFit | undefined {
+  if (part.shortLock) return strandFit(part, transform, head, scalpFit);
   if (scalpFit && part.role === "ahoge") return crownCurl(part, transform, head);
   if (scalpFit && (part.id === "twin-left" || part.id === "twin-right")) return twinTail(part, transform, head);
   if (part.role === "back" && part.primitive === "ellipsoid" && FLOWING_BACK_SHELL_IDS.has(part.id)) {

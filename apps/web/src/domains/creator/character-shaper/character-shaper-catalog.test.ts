@@ -56,7 +56,7 @@ const SLOT_MINIMUMS: Readonly<Record<CharacterSlotKind, number>> = {
   nose: 10,
   mouth: 10,
   ears: 7,
-  hair: 15,
+  hair: 18,
   body: 6,
   top: 14,
   bottom: 8,
@@ -389,7 +389,8 @@ describe("character shaper catalog — runtime coverage", () => {
     const styles = hair.flatMap((item) => (item.apply.kind === "forge-hair" ? [item.apply.hair.style] : []));
     expect(new Set(styles).size).toBe(styles.length);
     expect(styles).toContain("none");
-    expect(styles).toHaveLength(14);
+    expect(styles).toHaveLength(17);
+    expect(styles.slice(-3)).toEqual(["comma", "crop", "quiff"]);
     expect(CHARACTER_HAIR_PALETTES).toHaveLength(6);
     for (const palette of CHARACTER_HAIR_PALETTES) {
       expect(palette.baseColor).toMatch(/^#[0-9a-f]{6}$/u);

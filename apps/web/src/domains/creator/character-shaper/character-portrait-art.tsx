@@ -6,6 +6,7 @@ import {
 import type {
   CharacterEarGlyph, CharacterEyeLidStyle, CharacterIrisHighlight, CharacterNoseGlyph, CharacterPupilStyle,
 } from "./character-shaper-contract";
+import { shortHairSketch } from "../vrm/studio-vrm-short-hair-art";
 import type { AvatarForgeBangStyle, AvatarForgeFaceParams, AvatarForgeHairStyle } from "../vrm/studio-vrm-avatar-forge";
 import type { ReactNode } from "react";
 
@@ -546,8 +547,10 @@ export function HairArt({
   const sx = 1 + (clamp(volume, 0.6, 1.6) - 1) * 0.8;
   const sy = 1 + (clamp(length, 0.5, 1.8) - 1) * 0.9;
   const backTransform = `translate(40 17) scale(${n(sx)} ${n(sy)}) translate(-40 -17)`;
-  const back = hairBackPaths(style);
-  const bangs = hairBangPaths(bangStyle);
+  const cut = shortHairSketch(style);
+  const fringe = shortHairSketch(style, bangStyle);
+  const back = cut ? [cut.back] : hairBackPaths(style);
+  const bangs = fringe ? [fringe.fringe] : hairBangPaths(bangStyle);
   const hairFill = `url(#${gradientId})`;
   return (
     <>
@@ -587,6 +590,7 @@ export function HairArt({
       {style !== "none" ? (
         <g data-character-hair-front="true" fill={hairFill} stroke={outline} strokeLinejoin="round" strokeWidth={1.1}>
           {bangs.map((d) => <path key={d} d={d} />)}
+          {fringe ? <path d={fringe.grain} fill="none" strokeWidth={0.8} strokeOpacity={0.55} /> : null}
           {style === "hime" ? (
             <>
               <path d="M18 42 L26 40 L26 74 L18 74 Z" />
