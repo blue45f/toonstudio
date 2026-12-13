@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
+
+import { workflowManuscriptArtSource } from "@/shared/components/site-experience/workflow-illustration";
 
 import { IntegrationPage } from "./IntegrationUi";
 
@@ -23,9 +25,12 @@ describe("IntegrationPage 헤더 아트 슬롯", () => {
       kind: "publish",
       caption: "게시 센터 연동 아틀리에 일러스트",
     });
-    expect(container.querySelector("figure")).not.toBeNull();
-    expect(screen.getByText("게시 센터 연동 아틀리에 일러스트")).toBeTruthy();
-    expect(container.querySelector('img[src*="publish"]')).not.toBeNull();
+    const figure = screen.getByRole("figure");
+    expect(container.querySelector("header figure")).toBe(figure);
+    expect(within(figure).getByText("게시 센터 연동 아틀리에 일러스트").tagName).toBe("FIGCAPTION");
+    const art = within(figure).getByRole("img", { name: /\S/u });
+    expect(art.closest("[data-visual-purpose]")?.getAttribute("data-visual-purpose")).toBe("publish");
+    expect(art.getAttribute("src")).toBe(workflowManuscriptArtSource("publish"));
   });
 
   it("art를 넘기지 않은 페이지는 아트 없이 헤더만 렌더한다", () => {
