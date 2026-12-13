@@ -14,6 +14,7 @@ const MOBILE_TABS = [
   { id: "home", tag: "A", href: "/", label: "홈" },
   { id: "make", tag: "A", href: "/create", label: "만들기" },
   { id: "studio", tag: "A", href: "/studio", label: "내 작업" },
+  { id: "production", tag: "A", href: "/production", label: "연재 관리" },
   { id: "all-menu", tag: "BUTTON", href: null, label: "더보기" },
 ];
 const MENU_GROUPS = [
@@ -31,7 +32,11 @@ const ROUTE_MENU_GROUPS = new Map([
   ["/research", "grow"], ["/research/assets", "grow"], ["/learn", "grow"],
   ["/market", "grow"], ["/market/browse", "grow"], ["/showcase", "connect"], ["/community", "connect"],
 ]);
-const LINK_TAB_BY_ROUTE = new Map([["/", "home"], ["/create", "make"], ["/studio", "studio"]]);
+const LINK_TAB_BY_ROUTE = new Map([
+  ["/", "home"], ["/create", "make"], ["/studio", "studio"],
+  ["/production", "production"], ["/studio/publish", "production"], ["/publish", "production"],
+  ["/studio/growth", "production"], ["/collaborate", "production"], ["/team", "production"],
+]);
 const MENU_ONLY_ROUTES = new Set(["/my", "/settings", "/notifications"]);
 
 // 목록·작품 카드가 많은 화면(/discover 등)은 소프트웨어 렌더링 러너에서 한 번의 레이아웃에도 5초를 넘길 수 있다.
@@ -49,7 +54,7 @@ export function assertPublicMobileNavigationSnapshot(snapshot, route, origin) {
     }
     return { id, tag, href: url?.pathname ?? null, label };
   });
-  assert.deepEqual(controls, MOBILE_TABS, "모바일은 홈·만들기·내 작업 링크와 더보기 버튼을 정본 순서로 제공한다");
+  assert.deepEqual(controls, MOBILE_TABS, "모바일은 홈·만들기·내 작업·연재 관리 링크와 더보기 버튼을 정본 순서로 제공한다");
   const activeLink = LINK_TAB_BY_ROUTE.get(route);
   const menuCurrent = ROUTE_MENU_GROUPS.has(route) || MENU_ONLY_ROUTES.has(route) || /^\/sitemap(?:\/|$)/u.test(route);
   const expected = activeLink ? [[activeLink, "page"]] : menuCurrent ? [["all-menu", "true"]] : [];
@@ -102,13 +107,18 @@ export async function assertPublicMobileNavigation(page, route) {
   const quick = page.getByRole("navigation", { name: "빠른 이동", exact: true });
   await expect(quick).toBeVisible(LAYOUT_WAIT);
   const tabs = quick.locator("a, button");
-  await expect(tabs).toHaveCount(4, LAYOUT_WAIT);
+  await expect(tabs).toHaveCount(MOBILE_TABS.length, LAYOUT_WAIT);
   const snapshot = await tabs.evaluateAll((items) => ({ controls: items.map((item) => ({
     id: item.getAttribute("data-mobile-tab"), tag: item.tagName, href: item.getAttribute("href"),
     label: item.getAttribute("aria-label"), current: item.getAttribute("aria-current"),
   })) }));
   assertPublicMobileNavigationSnapshot(snapshot, route, currentUrl);
-  for (const tab of await tabs.all()) await assertMobileTouchTarget(tab);
+  for (const tab of await tabs.all()) {
+    await assertMobileTouchTarget(tab);
+    await expect.poll(() => tab.locator("span:last-child").last().evaluate(
+      (label) => label.scrollWidth <= label.clientWidth + 1,
+    ), LAYOUT_WAIT).toBe(true);
+  }
 
   // 메뉴가 열리면 빠른 이동은 hidden/inert이므로 버튼의 같은 DOM 노드를 계속 추적한다.
   const trigger = page.locator('nav.site-bottom-tabs button[data-mobile-tab="all-menu"]');

@@ -12,6 +12,7 @@ import { isDiscoverPurposeRoute } from "./site-public-routes";
 import { workspaceNavigationActiveId } from "./workspace/workspace-navigation-model";
 
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
+import { isSeriesManagementPath } from "./site-series-path";
 
 /**
  * 데스크톱 헤더 1차 메뉴의 구성과 현재 구역 판정.
@@ -19,17 +20,8 @@ import { canonicalSitePath } from "@/shared/lib/site-route-authority";
  * 헤더는 자체 분류를 갖지 않고 단일 지도(SITE_NAVIGATION_GROUPS·ITEMS)를 소비한다.
  * 이름·설명·아이콘·주소는 지도의 정본을 그대로 쓰고, 헤더가 정하는 것은 "구성"뿐이다.
  *
- * 2026-11-18 동선 재구성: 1차 메뉴는 창작 여정 순서대로 5개만 상시 노출한다.
- *   내 작업 → 작품 찾기 → 소재 찾기 → 배우기 → 커뮤니티
- * 협업(제작 관리·팀·구인)은 독립 축이 아니라 "연재·협업" 묶음으로 내 작업 패널 안에
- * 들어간다. 팀이 없는 사용자에게 상시 축으로 보일 이유가 없고, 팀이 있는 사용자는 같은
- * 패널에서 1클릭으로 닿는다. 어느 목적지도 삭제하지 않았다 — 전체 메뉴·⌘K도 그대로다.
- *
- * 2026-12-02 가상 스튜디오 승격: "만들기" 그룹 꼴찌(2단계 깊이)에 숨어 있던 가상
- * 스튜디오를 1차 메뉴로 올린다. 2026-11-18의 5개 결정은 "가상 스튜디오 없음"이 아니라
- * 당시 우선순위였고, 진입이 어렵다는 지적이 반복돼 독립 축으로 분리한다. 지도
- * (SITE_NAVIGATION_ITEMS)의 audience "signed-in"은 그대로 둔다. 헤더는 기존 패널과
- * 동일하게 노출만 하고, 가상 스튜디오는 게스트 입장(guestSpawn)을 지원한다.
+ * 내 작업에서 원고와 작업 도구를, 연재 관리에서 마감과 인계를 찾는다.
+ * 가상 스튜디오도 한 번에 입장할 수 있다. 작품 찾기와 배우기는 공개 화면에서 이어진다.
  */
 
 export interface HeaderNavigationChild {
@@ -58,7 +50,7 @@ export interface HeaderPrimaryNavigationItem {
   readonly groups?: readonly HeaderNavigationChildGroup[];
 }
 
-export type HeaderSectionId = "studio" | "virtual-studio" | "explore" | "market" | "learn" | "community";
+export type HeaderSectionId = "studio" | "production" | "virtual-studio" | "explore" | "market" | "learn" | "community";
 
 const NAV_ITEMS = SITE_NAVIGATION_ITEMS;
 
@@ -165,7 +157,9 @@ const HEADER_EXTRA_CHILDREN = {
 } as const satisfies Record<string, HeaderNavigationChild>;
 
 const GROUP_TEXT = {
-  make: { ko: "만들기", en: "Make" },
+  make: { ko: "이야기와 작화", en: "Story & drawing" },
+  stage: { ko: "캐릭터와 배경", en: "Characters & scenes" },
+  delivery: { ko: "원고 전달", en: "Handoff" },
   together: { ko: "연재·협업", en: "Series & team" },
   find: { ko: "찾아보기", en: "Browse" },
   study: { ko: "배우기", en: "Study" },
@@ -183,24 +177,38 @@ export const HEADER_PRIMARY_NAVIGATION: readonly HeaderPrimaryNavigationItem[] =
         id: "make",
         label: GROUP_TEXT.make,
         children: childrenFromNavGroup("create", [
-          "studio",
           "make",
+          "storyworld",
           "easy-comic",
           "comic",
-          "shaper",
-          "poser",
-          "bg3d",
           "motion-webtoon",
-          "storyworld",
         ]),
+      },
+      {
+        id: "stage",
+        label: GROUP_TEXT.stage,
+        children: childrenFromNavGroup("create", ["shaper", "poser", "bg3d", "studio-assets"]),
+      },
+    ],
+  },
+  {
+    id: "production",
+    href: NAV_ITEMS.production.href,
+    label: NAV_ITEMS.production.label,
+    description: NAV_ITEMS.production.description,
+    groups: [
+      {
+        id: "delivery",
+        label: GROUP_TEXT.delivery,
+        children: [
+          childFromNavItem(NAV_ITEMS.publish),
+          childFromNavItem(NAV_ITEMS.publishFile),
+        ],
       },
       {
         id: "together",
         label: GROUP_TEXT.together,
         children: [
-          childFromNavItem(NAV_ITEMS.production, { exact: undefined }),
-          childFromNavItem(NAV_ITEMS.publish),
-          childFromNavItem(NAV_ITEMS.publishFile),
           childFromNavItem(NAV_ITEMS.growthLab),
           HEADER_EXTRA_CHILDREN.teamPeople,
           childFromNavItem(NAV_ITEMS.collaborate),
@@ -289,8 +297,6 @@ const STUDIO_WORK_EXCLUDED_PREFIXES = [
   ...STUDIO_PUBLISH_PREFIXES,
   "/studio/templates",
 ] as const;
-/** 협업 목적지: 제작 관리·팀·구인/의뢰. 내 작업 구역의 "연재·협업" 묶음이다. */
-const COLLABORATION_PURPOSE_PREFIXES = ["/production", "/team", "/collaborate"] as const;
 /** 개인 가상 스튜디오와 프로젝트 협업 공간. */
 export const VIRTUAL_STUDIO_PATTERN = /^\/studio\/(?:space|p\/[^/]+\/space)(?:\/|$)/u;
 const COMMUNITY_PURPOSE_PREFIXES = [
@@ -325,10 +331,8 @@ const HEADER_SECTION_BY_HREF: Readonly<Record<string, HeaderSectionId>> = Object
  */
 export function headerSectionForPath(rawPathname: string): HeaderSectionId | null {
   const pathname = canonicalSitePath(rawPathname);
-  // 가상 스튜디오는 2026-12-02부터 독립 1차 축이다. 협업은 내 작업 구역의 하위
-  // 묶음이라 패널 안에서 현재 위치로 표시된다.
   if (VIRTUAL_STUDIO_PATTERN.test(pathname)) return "virtual-studio";
-  if (pathMatchesAny(pathname, COLLABORATION_PURPOSE_PREFIXES)) return "studio";
+  if (isSeriesManagementPath(pathname)) return "production";
   // 리서치 데스크는 단일 지도에서도 자료·성장(grow) 그룹이라 배우기 구역으로 본다.
   if (pathMatchesAny(pathname, STUDIO_LEARN_PREFIXES) || matchesPrefix(pathname, "/research")) return "learn";
   if (matchesPrefix(pathname, "/market") || matchesPrefix(pathname, "/asset-points")) return "market";
@@ -352,7 +356,6 @@ export function purposeActive(pathname: string, href: string, exact?: boolean): 
   const destination = TOONSTUDIO_PRIMARY_NAVIGATION.find((entry) => entry.href === href);
   if (destination) return workspaceNavigationActiveId(pathname) === destination.id;
   if (href === "/studio") return isStudioWorkPurpose(pathname);
-  if (href === "/production") return pathMatchesAny(pathname, COLLABORATION_PURPOSE_PREFIXES);
   if (href === "/studio/assets") return pathMatchesAny(pathname, STUDIO_ASSET_PREFIXES);
   if (href === "/studio/publish") return pathname !== "/publish" && pathMatchesAny(pathname, STUDIO_PUBLISH_PREFIXES);
   if (href === "/learn") return pathMatchesAny(pathname, STUDIO_LEARN_PREFIXES);

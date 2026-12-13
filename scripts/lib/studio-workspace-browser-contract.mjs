@@ -5,13 +5,14 @@ const MOBILE_WORKSPACE_LINKS = [
   { name: /^(홈|Home)$/u, href: "/", destination: '[data-reference-dashboard="true"]' },
   { name: /^(만들기|Create)$/u, href: "/create", destination: ".create-start-page h1" },
   { name: /^(내 작업|My work)$/u, href: "/studio", destination: "main h1" },
+  { name: /^(연재 관리|Series)$/u, href: "/production", destination: ".series-week" },
 ];
 const MORE_NAME = /^(더보기|More)$/u;
 const MOBILE_ROUTE_WAIT = { timeout: 15_000 };
 
 async function assertMobileWorkspaceNavigation(page, home, navigation) {
   const homeUrl = new URL(page.url());
-  // 메뉴 청크가 준비된 뒤의 네 칸을 검사한다. 준비 전에는 더보기 칸에 링크 폴백이 보인다.
+  // 메뉴 청크가 준비된 뒤의 다섯 칸을 검사한다. 준비 전에는 더보기 칸에 링크 폴백이 보인다.
   await expect(navigation).toHaveAttribute("data-site-mobile-utilities", "available", MOBILE_ROUTE_WAIT);
   const tabs = navigation.locator(":scope > :is(a, button)");
   await expect(tabs).toHaveText([...MOBILE_WORKSPACE_LINKS.map(({ name }) => name), MORE_NAME]);
@@ -93,9 +94,9 @@ export async function assertStudioWorkspaceHome(page) {
   if (mobile) {
     await assertMobileWorkspaceNavigation(page, home, mainNavigation);
   } else {
-    await expect(navigation).toHaveCount(5);
+    await expect(navigation).toHaveCount(6);
     assert.deepEqual(await navigation.evaluateAll((links) => links.map((link) => new URL(link.href).pathname)),
-      ["/home", "/studio", "/discover", "/community", "/sitemap"]);
+      ["/home", "/studio", "/production", "/discover", "/community", "/sitemap"]);
     await expect(mainNavigation.locator("button")).toHaveCount(0);
   }
   await expect(home.locator("dialog[open]")).toHaveCount(0);

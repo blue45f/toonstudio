@@ -30,7 +30,7 @@ describe("정본 라벨 변경 후 PC·디렉터리 모델 호환", () => {
 
   it("keeps primary navigation sets and order identical", () => {
     expect(TOONSTUDIO_PRIMARY_NAVIGATION.map((item) => item.id)).toEqual([
-      "workspace-home", "studio", "explore", "community", "all-menu",
+      "workspace-home", "studio", "production", "explore", "community", "all-menu",
     ]);
     expect(TOONSPECTRUM_PRIMARY_NAVIGATION.map((item) => item.id)).toEqual([
       "home", "studio", "explore", "community", "all-menu",

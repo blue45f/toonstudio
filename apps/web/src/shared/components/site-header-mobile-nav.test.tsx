@@ -216,7 +216,7 @@ describe("모바일 전체 메뉴", () => {
     const { unmount } = render(tabs(true));
     const navigation = screen.getByRole("navigation", { name: "nav.quickAccess" });
     const hrefs = within(navigation).getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/create", "/studio", "/sitemap"]);
+    expect(hrefs).toEqual(["/", "/create", "/studio", "/production", "/sitemap"]);
     for (const href of hrefs) {
       expect(href).not.toMatch(/^\/(new|more)(\/|$)/u);
     }
@@ -250,8 +250,8 @@ describe("모바일 전체 메뉴", () => {
 });
 
 
-describe("모바일의 공통 네 행동 현재 위치", () => {
-  it.each([["/", "홈"], ["/create", "만들기"], ["/studio", "내 작업"], ["/studio/new", "내 작업"]])("%s의 현재 행동은 %s 하나다", (pathname, label) => {
+describe("모바일의 공통 다섯 행동 현재 위치", () => {
+  it.each([["/", "홈"], ["/create", "만들기"], ["/studio", "내 작업"], ["/studio/new", "내 작업"], ["/production", "연재 관리"]])("%s의 현재 행동은 %s 하나다", (pathname, label) => {
     render(menu(false, vi.fn(), pathname));
     const nav = screen.getByRole("navigation", { name: "nav.quickAccess" });
     expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
@@ -267,7 +267,7 @@ describe("모바일의 공통 네 행동 현재 위치", () => {
     </MemoryRouter>;
     const view = render(navigation(false));
     const nav = screen.getByRole("navigation", { name: "nav.quickAccess" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(3);
+    expect(within(nav).getAllByRole("link")).toHaveLength(4);
     const more = within(nav).getByRole("button", { name: "더보기" });
     expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
     expect(more.getAttribute("aria-current")).toBe("true");
@@ -284,7 +284,7 @@ describe("모바일의 공통 네 행동 현재 위치", () => {
       closeMenu={() => {}} isActive={() => false} isPurposeActive={() => false}
       currentPurposeHref={null} /></MemoryRouter>);
     const nav = screen.getByRole("navigation", { name: "nav.quickAccess" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(4);
+    expect(within(nav).getAllByRole("link")).toHaveLength(5);
     const current = nav.querySelectorAll('[aria-current="page"]');
     expect(current).toHaveLength(1);
     expect(current[0]?.getAttribute("href")).toBe("/sitemap");
@@ -304,9 +304,9 @@ describe("모바일의 공통 네 행동 현재 위치", () => {
     expect(directory.getAttribute("aria-current")).toBe(pathname === "/sitemap/all" ? "page" : null);
   });
 
-  // 작업공간 셸과 같은 규칙: /studio·/production 아래는 내 작업, 작품 찾기·소재·계정은 더보기(site-header-mobile-tabs.ts).
+  // 작업공간 셸과 같은 규칙: 원고는 내 작업, 일정은 연재 관리, 작품 찾기·소재·계정은 더보기(site-header-mobile-tabs.ts).
   it.each([
-    ["/production/projects", "/studio"], ["/studio/assets", "/studio"],
+    ["/production/projects", "/production"], ["/studio/publish", "/production"], ["/publish", "/production"], ["/studio/assets", "/studio"],
     ["/discover", "/sitemap"], ["/market", "/sitemap"], ["/my", "/sitemap"],
   ] as const)("%s의 현재 탭은 %s 하나다", (pathname, href) => {
     render(<MemoryRouter initialEntries={[pathname]}><MobileHeaderNavigation
@@ -318,11 +318,11 @@ describe("모바일의 공통 네 행동 현재 위치", () => {
     expect(current[0]?.getAttribute("href")).toBe(href);
   });
 
-  it("하단 탭은 네 칸이고 현재 칸 위 잉크 선이 그 칸 자리에 선다", () => {
+  it("하단 탭은 다섯 칸이고 현재 칸 위 잉크 선이 그 칸 자리에 선다", () => {
     render(menu(false, vi.fn(), "/studio"));
     const nav = screen.getByRole("navigation", { name: "nav.quickAccess" });
     expect([...nav.querySelectorAll("[data-mobile-tab]")].map((tab) => tab.getAttribute("data-mobile-tab")))
-      .toEqual(["home", "make", "studio", "all-menu"]);
+      .toEqual(["home", "make", "studio", "production", "all-menu"]);
     const grid = nav.querySelector<HTMLElement>(".site-bottom-tabs__grid");
     expect(grid?.style.getPropertyValue("--tab-index")).toBe("2");
     expect(nav.querySelector(".site-bottom-tabs__ink")?.getAttribute("data-visible")).toBe("true");
