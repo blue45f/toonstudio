@@ -80,6 +80,57 @@ beforeEach(() => database.rows.clear());
 afterEach(cleanup);
 
 describe("문서 권한을 사용하는 캐릭터 작업실의 액세서리", () => {
+  it("머리핀을 교체하거나 반대편으로 옮길 때 그 자리의 핀만 바꾸고 원고와 착용 상태를 함께 복원한다", async () => {
+    const hand = item("smartphone", "phone");
+    const left = item("petalHairClip", "first");
+    const right = item("petalHairClip", "second");
+    if (!left.rig || !right.rig) throw new Error("머리핀 리그 누락");
+    left.color = "#805286";
+    left.rig.deltaPosition = [0.002, 0.001, -0.002];
+    right.rig.anchorId = "right-temple";
+    right.rig.deltaScale = 1.2;
+    const original = [hand, left, right];
+    const { state, props, ready } = fixture(original);
+    await ready();
+    const before = state().binding.history.length;
+    const saved = state().workbench.authoring.exportJson();
+    const moon = card("lunarHairClip");
+    act(() => { expect(state().binding.preview?.(moon).ok).toBe(true); });
+    await ready();
+    expect(props()).toEqual([hand, right, expect.objectContaining({ propId: "lunarHairClip" })]);
+    act(() => state().binding.cancelPreview?.());
+    await ready();
+    expect(props()).toEqual(original);
+    expect(state().binding.history.length).toBe(before);
+
+    act(() => { expect(state().binding.commit(moon).ok).toBe(true); });
+    await ready();
+    const lunar = props().find(candidate => candidate.propId === "lunarHairClip");
+    if (!lunar?.rig) throw new Error("별달 머리핀 누락");
+    expect(props()).toEqual([hand, right, lunar]);
+    const pair = state().workbench.document.recipe.accessories;
+    expect(pair.flatMap(readCharacterAccessoryItems)).toEqual([right, lunar]);
+    expect(state().binding.history.length).toBe(before + 1);
+    const label = "별달 머리핀 오른쪽 관자놀이";
+    act(() => { expect(state().binding.commitAccessory?.(lunar, { kind: "clip-side", side: "right" }, label).ok).toBe(true); });
+    await ready();
+    const moved = { ...lunar, rig: { ...lunar.rig, anchorId: "right-temple" } };
+    expect(props()).toEqual([hand, moved]);
+    expect(state().binding.recipe.slots.accessory).toEqual([moon.id]);
+    expect(state().binding.history.length).toBe(before + 2);
+    act(() => state().binding.undo());
+    await ready();
+    expect(state().workbench.document.recipe.accessories).toEqual(pair);
+    expect(new Set(props())).toEqual(new Set([hand, right, lunar]));
+    expect(state().binding.history.redoLabel).toBe(label);
+    act(() => state().binding.redo());
+    await ready();
+    expect(props()).toEqual([hand, moved]);
+    await act(async () => { expect(await state().workbench.authoring.importJson(saved)).toBe(true); });
+    await ready();
+    expect(props()).toEqual(original);
+  });
+
   it("동백 머리핀 둘 중 하나의 위치만 바꾸고 기존 색·회전·크기·보정과 손 소품을 한 단계로 복원한다", async () => {
     const first = item("petalHairClip", "first");
     const phone = item("smartphone", "hand");
@@ -277,10 +328,35 @@ describe("문서 권한을 사용하는 캐릭터 작업실의 액세서리", ()
   });
 });
 
+it("독립 작업실에서도 새 핀을 착용하면 기존 위치만 교체하고 인스턴스 선택까지 한 번에 복구한다", () => {
+  const petal = item("petalHairClip", "petal");
+  petal.color = "#984050";
+  const { result } = renderHook(() => {
+    const h = useAccessoryHost([petal]);
+    return { h, binding: useCharacterShaperBinding(h) };
+  });
+  act(() => result.current.h.setSelectedVrmPropUid(petal.uid));
+  act(() => { expect(result.current.binding.commit(card("lunarHairClip")).ok).toBe(true); });
+  const [lunar] = result.current.h.vrmPropItems;
+  expect(result.current.h.vrmPropItems).toEqual([expect.objectContaining({ propId: "lunarHairClip" })]);
+  expect(result.current.h.selectedVrmPropUid).toBe(lunar.uid);
+  expect(result.current.binding.history.length).toBe(1);
+  act(() => result.current.binding.undo());
+  expect(result.current.h.vrmPropItems).toEqual([petal]);
+  expect(result.current.h.selectedVrmPropUid).toBe(petal.uid);
+  act(() => result.current.binding.redo());
+  expect(result.current.h.vrmPropItems).toEqual([lunar]);
+  expect(result.current.h.selectedVrmPropUid).toBe(lunar.uid);
+});
+
 it("독립 작업실에서도 머리핀 위치 변경과 재선택을 실행 취소·다시 실행 한 번으로 처리한다", () => {
   const clip = item("petalHairClip", "clip");
+  const rightRibbon = item("ribbonHairClip", "ribbon");
+  if (!rightRibbon.rig) throw new Error("리본핀 리그 누락");
+  rightRibbon.rig.anchorId = "right-temple";
+  const phone = item("smartphone", "phone");
   const { result } = renderHook(() => {
-    const h = useAccessoryHost([clip]);
+    const h = useAccessoryHost([phone, clip, rightRibbon]);
     return { h, binding: useCharacterShaperBinding(h) };
   });
   const label = "동백 머리핀 오른쪽 관자놀이";
@@ -288,11 +364,11 @@ it("독립 작업실에서도 머리핀 위치 변경과 재선택을 실행 취
     act(() => { expect(result.current.binding.commitAccessory?.(clip, { kind: "clip-side", side: "right" }, label).ok).toBe(true); });
   }
   const right = { ...clip, rig: { ...clip.rig, anchorId: "right-temple" } };
-  expect(result.current.h.vrmPropItems).toEqual([right]);
+  expect(result.current.h.vrmPropItems).toEqual([phone, right]);
   expect(result.current.binding.history.length).toBe(1);
   act(() => result.current.binding.undo());
-  expect(result.current.h.vrmPropItems).toEqual([clip]);
+  expect(result.current.h.vrmPropItems).toEqual([phone, clip, rightRibbon]);
   expect(result.current.binding.history.redoLabel).toBe(label);
   act(() => result.current.binding.redo());
-  expect(result.current.h.vrmPropItems).toEqual([right]);
+  expect(result.current.h.vrmPropItems).toEqual([phone, right]);
 });

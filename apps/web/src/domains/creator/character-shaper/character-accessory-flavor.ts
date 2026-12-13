@@ -1,5 +1,7 @@
 // 캐릭터 조형 슬롯의 액세서리(머리·몸 소품) 카드 문구: 짧은 설명·장르 태그·검색어. 소품 ID 로 찾는다.
 
+import { getStudioVrmHairClip } from "../vrm/studio-vrm-hair-clips";
+import type { PropDef } from "../vrm/studio-vrm-props";
 import type { CharacterGenreTag } from "./character-shaper-contract";
 
 export interface CharacterAccessoryFlavor {
@@ -9,7 +11,7 @@ export interface CharacterAccessoryFlavor {
   readonly featured?: boolean;
 }
 
-export const ACCESSORY_FLAVOR: Readonly<Record<string, CharacterAccessoryFlavor>> = {
+const ACCESSORY_FLAVOR: Readonly<Record<string, CharacterAccessoryFlavor>> = {
   cap: { hint: "캐주얼·스포츠 컷의 기본 모자", tags: ["modern", "daily"], keywords: ["캡", "모자", "cap", "hat"], featured: true },
   beret: { hint: "아트·감성 컷에 비스듬히", tags: ["romance", "modern"], keywords: ["베레모", "모자", "beret"] },
   glasses: { hint: "지적 캐릭터의 기본 안경", tags: ["school", "modern"], keywords: ["안경", "glasses"], featured: true },
@@ -27,7 +29,6 @@ export const ACCESSORY_FLAVOR: Readonly<Record<string, CharacterAccessoryFlavor>
   eyepatch: { hint: "해적·다크 히어로 안대", tags: ["noir", "action"], keywords: ["안대", "eyepatch"] },
   beanie: { hint: "겨울·캐주얼 비니", tags: ["daily", "modern"], keywords: ["비니", "beanie"] },
   earmuffs: { hint: "겨울 컷의 귀마개", tags: ["daily", "romance"], keywords: ["귀마개", "earmuffs"] },
-  petalHairClip: { hint: "동백 머리핀을 꽂을 쪽과 꽃잎 색을 골라요", tags: ["romance", "daily"], keywords: ["동백", "꽃핀", "머리핀", "camellia", "flower hair clip"], featured: true },
   hairpin: { hint: "작은 포인트 머리핀", tags: ["school", "romance"], keywords: ["머리핀", "hairpin"] },
   goggles: { hint: "이마에 올린 고글", tags: ["action", "fantasy"], keywords: ["고글", "goggles"] },
   backpack: { hint: "학생·여행 컷의 백팩", tags: ["school", "daily"], keywords: ["백팩", "가방", "backpack", "bag"], featured: true },
@@ -53,3 +54,10 @@ export const ACCESSORY_FLAVOR: Readonly<Record<string, CharacterAccessoryFlavor>
   gradCap: { hint: "졸업식 컷의 학사모", tags: ["school", "daily"], keywords: ["학사모", "졸업", "graduation cap", "mortarboard"] },
   bunnyEars: { hint: "코스튬·파티 컷의 토끼 귀 머리띠", tags: ["comedy", "fantasy"], keywords: ["토끼 귀", "머리띠", "bunny ears", "headband"] },
 };
+
+export function characterAccessoryFlavor(prop: PropDef): CharacterAccessoryFlavor & { labelEn: string } {
+  const clip = getStudioVrmHairClip(prop.id);
+  if (clip) return { hint: clip.hint, tags: clip.tags, keywords: clip.keywords, featured: true, labelEn: clip.labelEn };
+  const flavor = ACCESSORY_FLAVOR[prop.id] ?? { hint: prop.hint.slice(0, 40), tags: ["modern"] as const, keywords: [prop.id] };
+  return { ...flavor, labelEn: prop.id };
+}

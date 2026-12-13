@@ -33,7 +33,7 @@ import type {
   CharacterSlotKind,
   CharacterSlotMeta,
 } from "./character-shaper-contract";
-import { ACCESSORY_FLAVOR } from "./character-accessory-flavor";
+import { characterAccessoryFlavor } from "./character-accessory-flavor";
 import {
   entry,
   HUMANOID,
@@ -576,11 +576,11 @@ function isAccessoryProp(prop: PropDef): boolean {
 
 function buildAccessoryEntries(): CharacterSlotEntry[] {
   return ORIGINAL_VRM_PROPS.filter(isAccessoryProp).map((prop, index) => {
-    const flavor = ACCESSORY_FLAVOR[prop.id] ?? { hint: prop.hint.slice(0, 40), tags: ["modern"] as const, keywords: [prop.id] };
+    const flavor = characterAccessoryFlavor(prop);
     return entry("accessory", index, {
       name: prop.id,
       label: prop.label,
-      labelEn: prop.id,
+      labelEn: flavor.labelEn,
       hint: flavor.hint,
       tags: flavor.tags,
       keywords: [prop.label, prop.category === "head" ? "머리" : "몸", ...flavor.keywords],

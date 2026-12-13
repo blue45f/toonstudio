@@ -32,12 +32,8 @@ import {
   stripFingerBones,
   buildVrmPoseDataUrlMetadata,
 } from "./studio-vrm-poser-utils";
-import { isStudioVrmPropSelectable } from "./studio-vrm-prop-quality-policy";
-import {
-  createPropInstance,
-  serializeVrmProps,
-  type PropInstance,
-} from "./studio-vrm-props";
+import { createStudioVrmPropActions } from "./studio-vrm-prop-actions";
+import { serializeVrmProps } from "./studio-vrm-props";
 import {
   captureStudioVrmRgba,
   encodeStudioVrmCapturePngDataUrl,
@@ -129,8 +125,6 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     activeProps,
     propAttachments,
     vrmPropItems,
-    setVrmPropItems,
-    setSelectedVrmPropUid,
     costumeState,
     setCostumeState,
     costumeMeshes,
@@ -331,13 +325,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
   }
 
   /* ── 본 부착 소품 핸들러 ────────────────────────────────────────── */
-  function addVrmProp(propId: string) {
-    if (!isStudioVrmPropSelectable(propId)) return;
-    const instance = createPropInstance(propId);
-    if (!instance) return;
-    setVrmPropItems((prev: PropInstance[]) => [...prev, instance]);
-    setSelectedVrmPropUid(instance.uid);
-  }
+  const { addVrmProp, updateVrmProp, removeVrmProp } = createStudioVrmPropActions(h);
 
   // Elements 3D rail one-shot seed: spawn prop once after open, then clear host seed state.
   useEffect(() => {
@@ -353,15 +341,6 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     addVrmProp(propId);
     onSeedObjectInsertConsumed?.();
   }, [open, seedPropId, onSeedObjectInsertConsumed]);
-
-  function updateVrmProp(uid: string, patch: Partial<PropInstance>) {
-    setVrmPropItems((prev: PropInstance[]) => prev.map((it: PropInstance) => (it.uid === uid ? { ...it, ...patch } : it)));
-  }
-
-  function removeVrmProp(uid: string) {
-    setVrmPropItems((prev: PropInstance[]) => prev.filter((it: PropInstance) => it.uid !== uid));
-    setSelectedVrmPropUid((cur: string | null) => (cur === uid ? null : cur));
-  }
 
   function createCurrentSceneDocument(
     width: number,

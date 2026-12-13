@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+import { STUDIO_VRM_HAIR_CLIPS } from "../vrm/studio-vrm-hair-clips";
 import { createPropInstance } from "../vrm/studio-vrm-props";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CharacterShaperInspector } from "./CharacterShaperInspector";
@@ -23,6 +24,8 @@ import type {
 } from "./character-shaper-contract";
 import type { CharacterShaperBinding } from "./character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
+
+import { useI18n } from "@/shared/lib/i18n";
 
 vi.mock("./character-shaper-preview", () => ({
   CharacterSlotPreview: ({ title }: { title?: string }) => <svg data-testid="preview" aria-label={title} role="img" />,
@@ -493,6 +496,35 @@ describe("CharacterShaperInspector per slot", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "안경 빼기" }));
     expect(h.removeVrmProp).toHaveBeenCalledWith("p1");
+  });
+
+  it.each(STUDIO_VRM_HAIR_CLIPS)("$id 표시 언어를 바꿔도 두 번째 핀의 채색만 적용하거나 취소한다", (clip) => {
+    const first = createPropInstance(clip.id, "first");
+    const second = createPropInstance(clip.id, "second");
+    if (!first || !second) throw new Error("머리핀을 만들지 못했어요.");
+    const commitAccessory = vi.fn(() => ({ ok: true, reason: null }));
+    const h = makeHost({ vrmPropItems: [first, second] });
+    const originalLang = useI18n.getState().lang;
+    try {
+      useI18n.setState({ lang: "ko" });
+      renderInspector("accessory", { h, binding: makeBinding({ commitAccessory }) });
+      const ko = `${clip.label} 2 ${clip.colorLabel}`;
+      expect(screen.getByLabelText(`${ko} 선택`)).toBeTruthy();
+      fireEvent.change(screen.getByRole("textbox", { name: `${ko} HEX 값` }), { target: { value: "#123456" } });
+      act(() => useI18n.setState({ lang: "en" }));
+      const en = `${clip.labelEn} 2 ${clip.colorLabelEn}`;
+      expect(screen.getAllByText(clip.hintEn)).toHaveLength(2);
+      expect(screen.getByLabelText(`Choose ${en}`)).toBeTruthy();
+      expect(screen.getByRole("button", { name: `Remove ${clip.labelEn} 1` })).toBeTruthy();
+      expect(screen.getByRole("button", { name: `${clip.labelEn} 2 Left temple` })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: `Cancel changes to ${en}` }));
+      expect(commitAccessory).not.toHaveBeenCalled();
+      fireEvent.change(screen.getByRole("textbox", { name: `${en} HEX value` }), { target: { value: "#abcdef" } });
+      fireEvent.click(screen.getByRole("button", { name: `Apply ${en}` }));
+      expect(commitAccessory).toHaveBeenCalledExactlyOnceWith(second, { kind: "color", color: "#abcdef" }, `${clip.labelEn} 2 Color`);
+    } finally {
+      act(() => useI18n.setState({ lang: originalLang }));
+    }
   });
 
   it("정면 구도에서 각 머리핀의 인물 기준 좌우를 구분하고 선택한 핀만 한 번 바꾼다", () => {

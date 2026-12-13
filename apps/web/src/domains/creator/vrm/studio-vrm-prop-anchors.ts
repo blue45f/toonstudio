@@ -1,3 +1,4 @@
+import { isStudioVrmHairClip } from "./studio-vrm-hair-clips";
 import type { PropAnchorDef, PropAnchorRole, PropDef, PropInstance, Vec3 } from "./studio-vrm-props";
 
 const FORWARD: Vec3 = [0, 0, 1];
@@ -8,7 +9,7 @@ export const HAIR_CLIP_ANCHORS = Object.freeze({ left: "surface", right: "right-
 export type HairClipSide = keyof typeof HAIR_CLIP_ANCHORS;
 
 export function hairClipSide(item: PropInstance): HairClipSide | null {
-  if (item.propId !== "petalHairClip" || item.bone !== "head" || !item.rig) return null;
+  if (!isStudioVrmHairClip(item.propId) || item.bone !== "head" || !item.rig) return null;
   return item.rig.anchorId === HAIR_CLIP_ANCHORS.right ? "right" : "left";
 }
 

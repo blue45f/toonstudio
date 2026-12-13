@@ -11,6 +11,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Box3, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { STUDIO_VRM_HAIR_CLIPS, getStudioVrmHairClip } from "../vrm/studio-vrm-hair-clips";
+
 import v11Provenance from "../../../../public/studio-assets/kitbash-v11/provenance.json";
 import v12Provenance from "../../../../public/studio-assets/blender-hero-v12/provenance.json";
 import v13Provenance from "../../../../public/studio-assets/blender-modeler-kit-v13/provenance.json";
@@ -129,10 +131,12 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     });
     const hair: { assets: { id: string; file: string; thumbnail: string; thumbnailSha256: string; sha256: string; bytes: number }[] } =
       JSON.parse(fs.readFileSync(path.join(WEB_PUBLIC_DIR, "assets/3d/hair-accessory-manifest.json"), "utf8"));
-    expect(hair.assets.map(asset => asset.id)).toEqual(["petalHairClip"]);
+    expect(hair.assets.map(asset => asset.id).sort()).toEqual(STUDIO_VRM_HAIR_CLIPS.map(clip => clip.id).sort());
     const hairUrls = hair.assets.map(asset => {
-      expect(asset.file).toBe("petal_hair_clip.glb");
-      expect(asset.thumbnail).toBe("petal_hair_clip.webp");
+      const clip = getStudioVrmHairClip(asset.id);
+      expect(clip?.assetUrl).toBe("/assets/3d/" + asset.file);
+      expect(clip?.thumbnailUrl).toBe("/assets/3d/" + asset.thumbnail);
+      expect(clip?.sha256).toBe(asset.sha256);
       const content = fs.readFileSync(path.join(WEB_PUBLIC_DIR, "assets/3d", asset.file));
       const preview = fs.readFileSync(path.join(WEB_PUBLIC_DIR, "assets/3d", asset.thumbnail));
       expect(content.byteLength).toBe(asset.bytes);
@@ -140,12 +144,12 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
       expect(createHash("sha256").update(preview).digest("hex")).toBe(asset.thumbnailSha256);
       return "/assets/3d/" + asset.file;
     });
-    expect(diskRoot3dGlbs).toHaveLength(81);
 
     const catalogRoot3dGlbs = [...originalSceneProps, ...originalHandWearProps]
       .map((entry) => entry.glbUrl)
       .sort();
     expect(catalogRoot3dGlbs).toHaveLength(68);
+    expect(diskRoot3dGlbs).toHaveLength(catalogRoot3dGlbs.length + wearableUrls.length + hairUrls.length);
     expect([...catalogRoot3dGlbs, ...wearableUrls, ...hairUrls].sort()).toEqual(diskRoot3dGlbs);
 
     for (const entry of STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG) {

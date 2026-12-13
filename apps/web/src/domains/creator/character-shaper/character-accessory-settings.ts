@@ -1,4 +1,6 @@
+import { isStudioVrmHairClip } from "../vrm/studio-vrm-hair-clips";
 import { HAIR_CLIP_ANCHORS, hairClipSide, type HairClipSide } from "../vrm/studio-vrm-prop-anchors";
+import { insertStudioVrmProp, updateStudioVrmProp, withoutReplacedHairClips } from "../vrm/studio-vrm-prop-placement";
 import { isStudioVrmPropSelectable } from "../vrm/studio-vrm-prop-quality-policy";
 import {
   createPropInstance, inspectVrmPropsDocumentForProjection, paintedVrmPropOriginalId,
@@ -81,14 +83,30 @@ function createCharacterProp(step: PropStep) {
   return step.color ? { ...item, color: step.color } : item;
 }
 
-export function createCharacterAccessorySelection(selection: Selection, step: PropStep): Selection {
-  return withInstances(selection, [createCharacterProp(step)]);
+function replaceOccupiedClips(selections: Selection[], placed: PropInstance): Selection[] {
+  const side = hairClipSide(placed);
+  if (!side) return selections;
+  return selections.flatMap(selection => {
+    const apply = findCharacterSlotEntry(selection.entryId)?.apply;
+    if (apply?.kind !== "prop" || !isStudioVrmHairClip(apply.propId)) return [selection];
+    // 개별 보정이 없는 카드는 카탈로그 기본 소켓인 왼쪽 관자놀이에 착용한다.
+    if (!Object.keys(selection.overrides ?? {}).length) return side === "left" ? [] : [selection];
+    const items = readCharacterAccessoryItems(selection);
+    const kept = withoutReplacedHairClips(items, placed);
+    if (kept.length === items.length) return [selection];
+    return kept.length ? [withInstances(selection, [...kept])] : [];
+  });
+}
+
+export function addCharacterAccessory(selections: Selection[], selection: Selection, step: PropStep): Selection[] {
+  const item = createCharacterProp(step);
+  return [...replaceOccupiedClips(selections, item), withInstances(selection, [item])];
 }
 
 function accessoryPatch(active: PropInstance, edit: Exclude<CharacterAccessoryEdit, { kind: "remove" }>): Partial<PropInstance> | null {
   if (edit.kind === "clip-side") {
     const current = hairClipSide(active);
-    if (!current || !active.rig || !Object.hasOwn(HAIR_CLIP_ANCHORS, edit.side)) throw new Error("머리에 장착한 동백 머리핀을 선택해 주세요.");
+    if (!current || !active.rig || !Object.hasOwn(HAIR_CLIP_ANCHORS, edit.side)) throw new Error("머리에 장착한 머리핀을 선택해 주세요.");
     return current === edit.side ? null : { rig: { ...active.rig, anchorId: HAIR_CLIP_ANCHORS[edit.side] } };
   }
   if (edit.kind === "color") return active.color === edit.color ? null : { color: edit.color };
@@ -103,12 +121,12 @@ export function editCharacterAccessory(selections: readonly Selection[], item: P
   const instances = readCharacterAccessoryItems(selected);
   const active = instances.find(candidate => candidate.uid === item.uid && candidate.propId === item.propId);
   if (!active) throw new Error("액세서리를 다시 선택해 주세요.");
-  const next = instances.flatMap(candidate => {
-    if (candidate !== active) return [candidate];
-    if (edit.kind === "remove") return [];
-    return [{ ...active, ...accessoryPatch(active, edit) }];
-  });
-  return selections.flatMap(selection => selection !== selected ? [selection] : next.length ? [withInstances(selected, next)] : []);
+  const patch = edit.kind === "remove" ? null : accessoryPatch(active, edit);
+  if (!patch && edit.kind !== "remove") return [...selections];
+  const changed = patch ? { ...active, ...patch } : null;
+  const next = instances.flatMap(candidate => candidate !== active ? [candidate] : changed ? [changed] : []);
+  const updated = selections.flatMap(selection => selection !== selected ? [selection] : next.length ? [withInstances(selected, next)] : []);
+  return changed && edit.kind === "clip-side" ? replaceOccupiedClips(updated, changed) : updated;
 }
 
 /** 독립 작업실도 현재 인스턴스에서 변경분만 만들고, 실제로 변경할 때만 이력을 남긴다. */
@@ -124,8 +142,14 @@ export function commitHostAccessory(
       if (edit.kind === "remove") { host.removeVrmProp(active.uid); return true; }
       const patch = accessoryPatch(active, edit);
       if (!patch) return false;
-      if (typeof host.updateVrmProp === "function") host.updateVrmProp(active.uid, patch);
-      else host.setVrmPropItems((all: PropInstance[]) => all.map(prop => prop.uid === active.uid ? { ...prop, ...patch } : prop));
+      if (typeof host.updateVrmProp === "function" && (edit.kind !== "clip-side" || typeof host.setVrmPropItems !== "function")) {
+        host.updateVrmProp(active.uid, patch);
+      } else {
+        host.setVrmPropItems((all: PropInstance[]) => updateStudioVrmProp(all, active.uid, patch));
+        if (edit.kind === "clip-side" && items.some(prop => prop.uid === host.selectedVrmPropUid && hairClipSide(prop) === edit.side)) {
+          host.setSelectedVrmPropUid?.(active.uid);
+        }
+      }
       return true;
     });
     return { ok: true, reason: null };
@@ -206,9 +230,9 @@ export function applyCharacterPropAdd(host: StudioVrmPoserHost, step: PropStep) 
     if (!previous.length || (previous.some(item => item.uid === host.selectedVrmPropUid) && !next.some(item => item.uid === host.selectedVrmPropUid))) {
       host.setSelectedVrmPropUid(next[0].uid);
     }
-  } else if (step.color) {
+  } else if (step.color || (isStudioVrmHairClip(step.propId) && typeof host.setVrmPropItems === "function")) {
     const instance = createCharacterProp(step);
-    host.setVrmPropItems?.((prev: PropInstance[]) => [...prev, instance]);
+    host.setVrmPropItems?.((prev: PropInstance[]) => insertStudioVrmProp(prev, instance));
     host.setSelectedVrmPropUid?.(instance.uid);
   } else host.addVrmProp?.(paintedVrmPropRevisionId(step.propId));
 }

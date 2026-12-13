@@ -3,6 +3,7 @@ import { Bookmark, Layers, Search, SlidersHorizontal, Star, X } from "lucide-rea
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING, StudioEmptyState, studioSegmentChipClass } from "../studio-panel-ui";
+import { studioVrmHairClipCopy } from "../vrm/studio-vrm-hair-clip-copy";
 import "../studio-r3c04-status-i18n";
 
 import { CHARACTER_GENRE_TAG_LABELS, CHARACTER_POSE_GROUPS, type CharacterPoseGroupId } from "./character-shaper-catalog";
@@ -63,6 +64,8 @@ function CharacterShaperShelfContent({
 }: CharacterShaperShelfProps) {
   const t = useT();
   const bt = useBilingual("CharacterShaperShelf");
+  const clipCopy = (entry: CharacterSlotEntry) =>
+    entry.apply.kind === "prop" ? studioVrmHairClipCopy(entry.apply.propId, bt) : undefined;
   const searchId = useId();
   const filtersId = useId();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -497,12 +500,15 @@ function CharacterShaperShelfContent({
           <section aria-label="장착 중" className="border-b border-line/70 px-3 py-2.5">
             <p className="mb-1.5 text-xs font-semibold tracking-wide text-fg-3">장착 중 · {equipped.length}</p>
             <ul className="flex flex-wrap gap-1.5">
-              {equipped.map((entry) => <li key={entry.id} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft pl-3 pr-1 text-xs font-semibold text-fg">
-                <span className="max-w-[9rem] truncate">{entry.label}</span>
-                <button type="button" disabled={lockReason !== null} aria-label={`${entry.label} 해제`}
-                  onClick={() => { if (!lockReason) binding.remove(slot, entry.id); }}
-                  className={cn("grid size-11 place-items-center rounded-full text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45", STUDIO_FOCUS_RING)}><X size={13} aria-hidden /></button>
-              </li>)}
+              {equipped.map((entry) => {
+                const clip = clipCopy(entry);
+                return <li key={entry.id} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft pl-3 pr-1 text-xs font-semibold text-fg">
+                  <span className={cn("max-w-[9rem]", clip ? "break-keep [overflow-wrap:anywhere]" : "truncate")}>{clip?.label ?? entry.label}</span>
+                  <button type="button" disabled={lockReason !== null} aria-label={clip?.action("{clip} 해제", "Remove {clip}") ?? `${entry.label} 해제`}
+                    onClick={() => { if (!lockReason) binding.remove(slot, entry.id); }}
+                    className={cn("grid size-11 place-items-center rounded-full text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45", STUDIO_FOCUS_RING)}><X size={13} aria-hidden /></button>
+                </li>;
+              })}
             </ul>
           </section>
         ) : null}
@@ -513,7 +519,7 @@ function CharacterShaperShelfContent({
               {featured.map((entry) => {
                 const status = presentAvailability(entry);
                 const selected = isCharacterEntrySelected(binding.recipe, entry);
-                return <FeaturedCharacterSlotCard key={entry.id} handSide={binding.handSide} entry={entry} availability={status} selected={selected}
+                return <FeaturedCharacterSlotCard key={entry.id} handSide={binding.handSide} entry={entry} display={clipCopy(entry)} availability={status} selected={selected}
                   onCommit={commitEntry} onHover={onHoverEntry} onFocus={onHoverEntry}
                   onPreviewStart={startAudition} onPreviewEnd={endAudition} />;
               })}
@@ -532,10 +538,14 @@ function CharacterShaperShelfContent({
           : <div ref={gridRef} role="group" aria-label={`${slotLabel} 프리셋`} data-character-shaper-grid="true" data-character-shaper-grid-columns={columns} className={cn("grid items-start gap-2 p-3", columns === 3 ? "grid-cols-3" : "grid-cols-2")}>
             {visible.map((entry, index) => {
               const isFavorite = favoriteSet.has(entry.id);
+              const clip = clipCopy(entry);
+              const favoriteLabel = isFavorite
+                ? clip?.action("{clip} 즐겨찾기 해제", "Remove {clip} from favorites")
+                : clip?.action("{clip} 즐겨찾기 추가", "Add {clip} to favorites");
               return (
                 <div key={entry.id} className="group/card relative min-w-0">
                   {!phone && entry.apply.kind === "wardrobe" ? <p className="mb-1 text-xs font-semibold text-warn">실험 의상 · 원고 적용 전 형태 확인</p> : null}
-                  <CharacterSlotCard handSide={binding.handSide} entry={entry} availability={presentAvailability(entry)} selected={isCharacterEntrySelected(binding.recipe, entry)}
+                  <CharacterSlotCard handSide={binding.handSide} entry={entry} display={clip} availability={presentAvailability(entry)} selected={isCharacterEntrySelected(binding.recipe, entry)}
                     previewed={binding.previewEntryId === entry.id} compact={compact}
                     tabIndex={index === rovingIndex ? 0 : -1} onCommit={commitEntry} onHover={onHoverEntry}
                     onFocus={(id) => { setFocusedId(id); onHoverEntry(id); }}
@@ -546,7 +556,7 @@ function CharacterShaperShelfContent({
                     data-character-favorite="true"
                     tabIndex={index === rovingIndex ? 0 : -1}
                     aria-pressed={isFavorite}
-                    aria-label={`${entry.label} 즐겨찾기 ${isFavorite ? "해제" : "추가"}`}
+                    aria-label={favoriteLabel ?? `${entry.label} 즐겨찾기 ${isFavorite ? "해제" : "추가"}`}
                     onFocus={() => setFocusedId(entry.id)}
                     onClick={() => {
                       const enabled = !isFavorite;
@@ -586,17 +596,17 @@ function CharacterShaperShelfContent({
 }
 
 function FeaturedCharacterSlotCard({
-  entry, availability, selected, handSide, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
+  entry, display, availability, selected, handSide, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
 }: Omit<CharacterSlotCardProps, "tabIndex" | "onKeyNavigate">) {
   const unavailable = availability.status === "unavailable";
   const interaction = useCharacterPresetInteraction({
     entry, unavailable, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
   });
   return <button type="button" aria-pressed={selected} aria-disabled={unavailable || undefined}
-    title={availability.reason ?? entry.hint} data-character-shaper-featured={entry.id}
+    title={availability.reason ?? display?.hint ?? entry.hint} data-character-shaper-featured={entry.id}
     {...interaction}
     className={cn("flex min-h-11 shrink-0 items-center gap-2 rounded-xl border py-1 pl-1 pr-3 text-left text-xs font-semibold", STUDIO_FOCUS_RING, selected ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg", unavailable && "cursor-not-allowed opacity-55")}>
-    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas/70"><CharacterPresetSample entry={entry} handSide={handSide} size={36} selected={selected} /></span>
-    <span className="max-w-[7.5rem] truncate">{entry.label}</span>
+    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas/70"><CharacterPresetSample entry={display ? { ...entry, label: display.label } : entry} handSide={handSide} size={36} selected={selected} /></span>
+    <span className={cn("max-w-[7.5rem]", display ? "break-keep [overflow-wrap:anywhere]" : "truncate")}>{display?.label ?? entry.label}</span>
   </button>;
 }

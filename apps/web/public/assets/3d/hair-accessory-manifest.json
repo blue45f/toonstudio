@@ -17,7 +17,7 @@
   "units": "m",
   "upAxis": "+Y",
   "forwardAxis": "+Z",
-  "processing": "집게 뒷면의 중앙에 원점을 맞추고 모발을 따라 휘도록 다듬었다. 꽃잎 경계에서 면을 나눠 유약 명암을 정점에 기록했다. 잎과 금속, 진주는 원본 색을 유지한다.",
+  "processing": "금속 집게를 기준으로 실제 폭과 접촉점을 맞췄다. 동백은 꽃잎 경계에서 면을 나눠 유약 명암을 정점에 기록했다. 별달과 교복 리본핀은 초승달 유약과 리본 천의 명암을 회색조 텍스처로 분리하고 장식은 원본 색을 유지한다.",
   "assets": [
     {
       "id": "petalHairClip",
@@ -49,6 +49,72 @@
       "defaultColor": "#d74658",
       "tintableMaterial": "Camellia Petals",
       "triangles": 9132,
+      "drawCalls": 2,
+      "textureSize": 512
+    },
+    {
+      "id": "lunarHairClip",
+      "label": "별달 머리핀",
+      "file": "lunar_hair_clip.glb",
+      "sha256": "d6e3584168ec831dcd24e1e4ace55fe446fb6d1da4d3e072f7a9e587a52bde98",
+      "sourceSha256": "d25fbcc6e333b7f9d105e26a4d20376dca5ec8e2f4217d45af929659fb5e349d",
+      "bytes": 454088,
+      "thumbnail": "lunar_hair_clip.webp",
+      "thumbnailSha256": "135d23aad3706fc9eb2384f517c1b91af8435507c167baf6212f5eeaf9a829a3",
+      "bounds": {
+        "min": [
+          -0.0325,
+          -0.012701,
+          -0.005144
+        ],
+        "max": [
+          0.0325,
+          0.012701,
+          0.005552
+        ]
+      },
+      "contactAnchor": [
+        0,
+        0,
+        0
+      ],
+      "slot": "head",
+      "defaultColor": "#414b9b",
+      "tintableMaterial": "Midnight Enamel",
+      "triangles": 8913,
+      "drawCalls": 2,
+      "textureSize": 512
+    },
+    {
+      "id": "ribbonHairClip",
+      "label": "교복 리본핀",
+      "file": "ribbon_hair_clip.glb",
+      "sha256": "c847c106a5f9adcd3d8b936aa57c5640d51f2b0d7910d8875ffb2bfcd45a7cc6",
+      "sourceSha256": "20582f7430727ec70246322fc7a92f77072f6d746b0d380bfb96460b4607e72c",
+      "bytes": 441268,
+      "thumbnail": "ribbon_hair_clip.webp",
+      "thumbnailSha256": "d448c87905e6ca67b01c9d8774eadeba34199364379d83a5f2ed5b6ca96b48ce",
+      "bounds": {
+        "min": [
+          -0.0315,
+          -0.020657,
+          -0.004077
+        ],
+        "max": [
+          0.0315,
+          0.020657,
+          0.005988
+        ]
+      },
+      "contactAnchor": [
+        0,
+        0,
+        0
+      ],
+      "slot": "head",
+      "defaultColor": "#a53047",
+      "tintableMaterial": "Grosgrain Fabric",
+      "triangles": 8770,
       "drawCalls": 2,
       "textureSize": 512
     }

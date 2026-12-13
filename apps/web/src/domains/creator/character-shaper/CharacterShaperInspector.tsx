@@ -33,6 +33,7 @@ import {
 import { characterAccessoryEntry, commitHostAccessory, type CharacterAccessoryEdit } from "./character-accessory-settings";
 import { defaultPropRigScale, propDefById } from "../vrm/studio-vrm-props";
 import { StudioVrmHairClipSide } from "../vrm/StudioVrmHairClipSide";
+import { studioVrmHairClipCopy } from "../vrm/studio-vrm-hair-clip-copy";
 import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
 
 import { CHARACTER_SEMANTIC_MORPH_LABELS } from "./character-shaper-capability";
@@ -133,6 +134,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const selectedEntry = slotEntries.find((entry) => entry.id === selection[selection.length - 1]) ?? null;
   const hovered = hoveredEntryId ? slotEntries.find((entry) => entry.id === hoveredEntryId) ?? null : null;
   const focus: CharacterSlotEntry | null = hovered ?? selectedEntry;
+  const focusedClip = focus?.apply.kind === "prop" ? studioVrmHairClipCopy(focus.apply.propId, bt) : undefined;
   const plan = focus ? binding.plan(focus) : null;
   const availability = plan?.availability ?? (focus ? binding.evaluate(focus) : null);
   const badge = availability ? describeAvailabilityBadge(availability) : null;
@@ -390,7 +392,8 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
 
   const renderAccessory = () => {
     const items: readonly PropInstance[] = Array.isArray(h.vrmPropItems) ? h.vrmPropItems : [];
-    const names = items.map(item => propDefById(item.propId)?.label ?? item.propId);
+    const clips = items.map(item => studioVrmHairClipCopy(item.propId, bt));
+    const names = items.map((item, index) => clips[index]?.label ?? propDefById(item.propId)?.label ?? item.propId);
     const seen = new Map<string, number>();
     const accessoryLocked = locked || binding.compareActive || Boolean(binding.previewEntryId);
     return (
@@ -400,10 +403,12 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
           <Note>{frozenStatus3Text("studio.frozenStatus3.shaper.emptyNoAccessory", "아직 장착한 액세서리가 없어요.")}</Note>
         ) : (
           items.map((item, index) => {
+            const clip = clips[index];
             const name = names[index];
             const ordinal = (seen.get(name) ?? 0) + 1;
             seen.set(name, ordinal);
             const label = ordinal > 1 || names.includes(name, index + 1) ? `${name} ${ordinal}` : name;
+            const removeLabel = clip?.action("{clip} 빼기", "Remove {clip}", label) ?? `${label} 빼기`;
             const scale = item.rig ? item.rig.deltaScale : item.scale;
             const commit = (edit: CharacterAccessoryEdit, action: string) => {
               // 귀·손 소품은 별도 슬롯에서 관리한다.
@@ -415,12 +420,12 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
             return (
               <div key={item.uid} className="space-y-2 rounded-xl border border-line/80 bg-card/70 p-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="min-w-0 truncate text-xs font-bold text-fg">{label}</p>
+                  <p className={cn("min-w-0 text-xs font-bold text-fg", clip ? "break-keep [overflow-wrap:anywhere]" : "truncate")}>{label}</p>
                   <button
                     type="button"
                     disabled={accessoryLocked}
-                    aria-label={`${label} 빼기`}
-                    title={`${label} 빼기`}
+                    aria-label={removeLabel}
+                    title={removeLabel}
                     onClick={() => commit({ kind: "remove" }, bt("빼기", "Remove"))}
                     className={cn(
                       "grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-3",
@@ -435,7 +440,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
                   onSelect={(side, action) => commit({ kind: "clip-side", side }, action)} />
                 {typeof scale === "number" ? (
                   <CharacterRangeControl
-                    label={`${label} 크기`}
+                    label={clip?.action("{clip} 크기", "{clip} scale", label) ?? `${label} 크기`}
                     value={scale}
                     min={0.2}
                     max={4}
@@ -448,7 +453,8 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
                 ) : null}
                 {item.color !== null ? (
                   <CharacterColorControl
-                    label={`${label} 색`}
+                    label={`${label} ${clip?.colorLabel ?? "색"}`}
+                    hint={clip?.hint}
                     value={item.color}
                     disabled={accessoryLocked}
                     onCommit={(color) => {
@@ -707,11 +713,11 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         {focus ? (
           <div className="mt-2.5 flex gap-2.5">
             <span className="shrink-0 overflow-hidden rounded-xl border border-line bg-canvas/70">
-              <CharacterPresetSample entry={focus} size={96} handSide={binding.handSide} selected={focus.id === selectedEntry?.id} />
+              <CharacterPresetSample entry={focusedClip ? { ...focus, label: focusedClip.label } : focus} size={96} handSide={binding.handSide} selected={focus.id === selectedEntry?.id} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[0.8rem] font-bold text-fg [word-break:keep-all]">{focus.label}</p>
-              <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{focus.hint}</p>
+              <p className={cn("text-[0.8rem] font-bold text-fg [word-break:keep-all]", focusedClip ? "[overflow-wrap:anywhere]" : "truncate")}>{focusedClip?.label ?? focus.label}</p>
+              <p className={cn("mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]", !focusedClip && "line-clamp-2")}>{focusedClip?.hint ?? focus.hint}</p>
               {badge ? (
                 <p className={cn("mt-1.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold [word-break:keep-all]", badge.tone === "good" && "border-good/40 bg-good/10 text-good", badge.tone === "warn" && "border-warn/45 bg-warn/15 text-warn", badge.tone === "bad" && "border-bad/55 bg-panel text-bad")}>
                   {badge.label}

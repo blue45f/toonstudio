@@ -8,6 +8,7 @@
  * (2026-10-03 파일 크기 래칫 해소로 studio-vrm-props에서 추출 — 동작 변경 없음.)
  */
 
+import { getStudioVrmHairClip, isStudioVrmHairClip } from "./studio-vrm-hair-clips";
 import type { OriginalVrmPropId, PropDef, PropGeometrySource, PropGltfAssetUrl } from "./studio-vrm-props";
 
 /** Blender로 제작해 public 번들에 포함한 소품의 안정적인 직렬화 ID → GLB 경로 매핑. */
@@ -116,10 +117,7 @@ export const PAINTED_PROP_GLTF_URLS = Object.freeze({
   quiver: "/assets/3d/meshy-painted-v1/painted_arrow_quiver.glb",
 } as const satisfies Readonly<Partial<Record<OriginalVrmPropId, PropGltfAssetUrl>>>);
 
-/** Meshy로 제작한 동백 머리핀. 꽃잎 재질만 개별 인스턴스에서 채색한다. */
-export const PETAL_HAIR_CLIP_URL = "/assets/3d/petal_hair_clip.glb" satisfies PropGltfAssetUrl;
-
-export const PETAL_HAIR_CLIP_PREVIEW_URL = "/assets/3d/petal_hair_clip.webp";
+export { PETAL_HAIR_CLIP_URL, PETAL_HAIR_CLIP_PREVIEW_URL } from "./studio-vrm-hair-clips";
 
 const TRIPO_PROP_GLTF_URLS: Readonly<Record<string, PropGltfAssetUrl>> = Object.freeze({
   gat: "/assets/3d/tripo_gat.glb",
@@ -172,7 +170,7 @@ export function paintedVrmPropRevisionId(id: string): string {
  * painted-prop-manifest.json의 `rights.aiGenerated`). Tripo 소품 12종도 별도 팩에서 같은 표시를 쓴다. 권리·출처를 요약하는 화면이 "AI 생성"으로 알리는 근거다.
  */
 export function isAiGeneratedVrmPropId(id: string): boolean {
-  return id === "petalHairClip" || paintedVrmPropOriginalId(id) !== id || Object.hasOwn(TRIPO_PROP_GLTF_URLS, id);
+  return isStudioVrmHairClip(id) || paintedVrmPropOriginalId(id) !== id || Object.hasOwn(TRIPO_PROP_GLTF_URLS, id);
 }
 
 /** 원본 정의의 부착 본·앵커·그립·맞춤 프로필을 물려받는 채색 개정 정의. 채색 개정이 없으면 undefined. */
@@ -191,7 +189,6 @@ export function paintedPropRevision(def: PropDef): PropDef | undefined {
 const PROCEDURAL_PROP_GEOMETRY_SOURCE = Object.freeze({ kind: "procedural" } as const);
 
 export function geometrySourceForPropId(id: string): PropGeometrySource {
-  if (id === "petalHairClip") return Object.freeze({ kind: "gltf" as const, url: PETAL_HAIR_CLIP_URL });
-  const url = (BLENDER_PROP_GLTF_URLS as Readonly<Record<string, PropGltfAssetUrl>>)[id] ?? TRIPO_PROP_GLTF_URLS[id];
+  const url = getStudioVrmHairClip(id)?.assetUrl ?? (BLENDER_PROP_GLTF_URLS as Readonly<Record<string, PropGltfAssetUrl>>)[id] ?? TRIPO_PROP_GLTF_URLS[id];
   return url ? Object.freeze({ kind: "gltf" as const, url }) : PROCEDURAL_PROP_GEOMETRY_SOURCE;
 }

@@ -2,7 +2,7 @@ import { CHARACTER_BODY_LAYER } from "./character-document-body";
 import { mergeAvatarForgeHair } from "../../vrm/studio-vrm-hair-sections";
 import { Euler, Quaternion } from "three";
 
-import { createCharacterAccessorySelection } from "../../character-shaper/character-accessory-settings";
+import { addCharacterAccessory } from "../../character-shaper/character-accessory-settings";
 import { selectedHandEntry } from "../../character-shaper/character-hand-selection";
 import { characterHairSectionTints, planCharacterSlotApply } from "../../character-shaper/character-shaper-apply-plan";
 import { CHARACTER_SLOT_CATALOG, findCharacterSlotEntry } from "../../character-shaper/character-shaper-catalog";
@@ -228,8 +228,9 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
         return [name, [q.x, q.y, q.z, q.w] as const];
       })) };
   }
-  const accessories = document.recipe.accessories.filter((selection) =>
+  let accessories = document.recipe.accessories.filter((selection) =>
     !beforeRecipe.slots.accessory.includes(selection.entryId) || recipe.slots.accessory.includes(selection.entryId));
+  const additions = new Map<CharacterApplyStep, CharacterSlotSelectionV2>();
   for (const selection of projected.recipe.accessories) {
     const index = accessories.findIndex(item => item.entryId === selection.entryId);
     const apply = findCharacterSlotEntry(selection.entryId)?.apply;
@@ -238,8 +239,16 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
       if (index < 0) accessories.push(step.selection);
       else accessories[index] = step.selection;
     } else if (index < 0) {
-      accessories.push(step?.kind === "prop-add" ? createCharacterAccessorySelection(selection, step) : selection);
+      if (step?.kind === "prop-add") additions.set(step, selection);
+      else accessories.push(selection);
     }
+  }
+  // 새 착용은 카드 나열 순서와 관계없이 마지막 명령을 우선한다. 원고 복원은 원래 부착 위치를 그대로 유지한다.
+  for (const step of steps) {
+    const selection = additions.get(step);
+    if (step.kind !== "prop-add" || !selection) continue;
+    additions.delete(step);
+    accessories = addCharacterAccessory(accessories, selection, step);
   }
   const handPose = { ...document.recipe.handPose };
   for (const side of ["left", "right"] as const) {

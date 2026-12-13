@@ -1,3 +1,4 @@
+import { STUDIO_VRM_HAIR_CLIPS } from "./vrm/studio-vrm-hair-clips";
 import { statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -166,10 +167,12 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
       expect(entries.some((item) => item.sourceId === prop.id)).toBe(false);
       expect(filterStudioObjectInsertItems({ query: prop.label }).some((item) => item.sourceId === prop.id)).toBe(false);
     }
-    expect(filterStudioObjectInsertItems({ query: "동백", family: "prop-head" })).toEqual([
-      expect.objectContaining({ id: "obj-prop-petalHairClip", openTarget: "vrm-poser", aiGenerated: true,
-        assetUrl: "/assets/3d/petal_hair_clip.glb", thumbnailUrl: "/assets/3d/petal_hair_clip.webp" }),
-    ]);
+    for (const clip of STUDIO_VRM_HAIR_CLIPS) {
+      const expected = expect.objectContaining({ id: `obj-prop-${clip.id}`, openTarget: "vrm-poser", aiGenerated: true,
+        assetUrl: clip.assetUrl, thumbnailUrl: clip.thumbnailUrl });
+      expect(filterStudioObjectInsertItems({ query: clip.label, family: "prop-head" })).toContainEqual(expected);
+      expect(filterStudioObjectInsertItems({ query: clip.labelEn, family: "prop-head" })).toContainEqual(expected);
+    }
   });
 
   it("filters by query and family with contrasting results", () => {

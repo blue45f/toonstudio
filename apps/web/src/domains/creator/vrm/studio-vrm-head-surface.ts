@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
 import { getStudioVrmHeadSurfaceMembership } from "./studio-vrm-head-skin-vertices";
+import { isStudioVrmHairClip } from "./studio-vrm-hair-clips";
 import { HAIR_CLIP_ANCHORS } from "./studio-vrm-prop-anchors";
 import { paintedVrmPropOriginalId, propDefById } from "./studio-vrm-props";
 
@@ -287,7 +288,7 @@ export function studioVrmHeadwearSurfaceSocket(
   const crown = socket.surfaceCrownHeight;
   if (rig?.mode === "custom" || !socket.surfaceMeasured || crown === undefined || !Number.isFinite(crown)) {
     // 실측할 수 없는 VRM0에서도 집게가 뒤통수로 가지 않도록 기본 위치를 얼굴 방향으로 돌린다.
-    const fallback = id === "petalHairClip" && propDefById(id)?.defaultPosition;
+    const fallback = isStudioVrmHairClip(id) && propDefById(id)?.defaultPosition;
     if (!fallback) return null;
     const point = new THREE.Vector3(...fallback);
     if (rightTemple) point.x *= -1;
@@ -301,6 +302,12 @@ export function studioVrmHeadwearSurfaceSocket(
   const hatDepth = socket.beanieRimDepth ?? 0;
   let position: Vec3;
   let tiltDeg: Vec3 | null = null;
+  if (isStudioVrmHairClip(id)) {
+    const radius = rightTemple ? socket.rightTempleSurfaceRadius : socket.templeSurfaceRadius;
+    const contact = ((radius ?? face.z) - 0.001) * Math.SQRT1_2;
+    const point = new THREE.Vector3(rightTemple ? -contact : contact, aboveEyes(CLIP_HEIGHT_ABOVE_EYES), contact);
+    return { ...socket, position: point.applyQuaternion(facing).toArray() as Vec3 };
+  }
   switch (paintedVrmPropOriginalId(id)) {
     case "cap": position = [0, crown * 0.437, 0]; break;
     case "beret":
@@ -318,13 +325,6 @@ export function studioVrmHeadwearSurfaceSocket(
     case "earmuffs": position = [0, face.y + 0.008, 0]; break;
     case "elfEars": position = [0, face.y - 0.008, 0]; break;
     case "ribbon": position = [-face.z * 1.2, crown * 0.812, 0]; break;
-    case "petalHairClip": {
-      // 원점이 집게 뒷면 중앙이라 1mm만 묻는다. 꽃 정면의 45° 회전은 소품 정의가 맡는다.
-      const radius = rightTemple ? socket.rightTempleSurfaceRadius : socket.templeSurfaceRadius;
-      const contact = ((radius ?? face.z) - 0.001) * Math.SQRT1_2;
-      position = [rightTemple ? -contact : contact, aboveEyes(CLIP_HEIGHT_ABOVE_EYES), contact];
-      break;
-    }
     case "hairpin": position = [face.z * 0.75, crown * 0.72, face.z * 0.32]; break;
     case "crown": position = [0, crown * 0.72, 0]; break;
     case "surgicalCap": position = [0, crown * 0.56, 0]; break;

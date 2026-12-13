@@ -301,6 +301,8 @@ export interface CharacterShaperShelfProps {
 }
 
 export interface CharacterSlotCardProps {
+  /** 표시용 문구만 언어에 맞춰 바꾸고 선택·저장에는 원본 항목을 전달한다. */
+  readonly display?: Pick<CharacterSlotEntry, "label" | "hint">;
   readonly handSide?: CharacterHandSide;
   readonly compact?: boolean;
   readonly entry: CharacterSlotEntry;

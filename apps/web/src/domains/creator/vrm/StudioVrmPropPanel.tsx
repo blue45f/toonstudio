@@ -1,25 +1,12 @@
-import {
-  ChevronDown,
-  Plus,
-  RotateCcw,
-  ScanSearch,
-  Search,
-  Compass,
-  Trash2,
-} from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type RefObject,
-} from "react";
+import { ChevronDown, Compass, Plus, RotateCcw, ScanSearch, Search, Trash2 } from "lucide-react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 
 import { HAIR_CLIP_ANCHORS, primaryPropAnchor } from "./studio-vrm-prop-anchors";
+import { studioVrmHairClipCopy } from "./studio-vrm-hair-clip-copy";
+import { getStudioVrmHairClip } from "./studio-vrm-hair-clips";
 import { StudioVrmHairClipSide } from "./StudioVrmHairClipSide";
 import { isStudioVrmPropSelectable, studioVrmPropQualityNotice } from "./studio-vrm-prop-quality-policy";
 import {
@@ -47,7 +34,7 @@ import {
   type Vec3,
 } from "./studio-vrm-props";
 
-
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const SELECTABLE_PROP_COUNT = VRM_PROPS.filter(({ id }) => isStudioVrmPropSelectable(id)).length;
@@ -447,25 +434,27 @@ function ToggleRow({
 }
 
 interface CatalogButtonProps {
+  readonly clip: ReturnType<typeof studioVrmHairClipCopy>;
   readonly definition: PropDef;
   readonly disabled: boolean;
   readonly onAdd: (definition: PropDef) => void;
 }
 
-function CatalogButton({ definition, disabled, onAdd }: CatalogButtonProps) {
+function CatalogButton({ definition, clip, disabled, onAdd }: CatalogButtonProps) {
   return (
     <button
       type="button"
       disabled={disabled}
-      aria-label={`${definition.label} 추가. ${definition.hint}`}
+      aria-label={clip ? `${clip.action("{clip} 추가.", "Add {clip}.")} ${clip.hint}` : `${definition.label} 추가. ${definition.hint}`}
+      title={clip?.hint}
       className={cn(
         "flex min-h-12 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5 text-left text-fg-2 transition-colors hover:border-accent/40 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40",
         FOCUS_RING
       )}
       onClick={() => onAdd(definition)}
     >
-      <span className="min-w-0 text-xs font-semibold leading-tight">
-        {definition.label}
+      <span className="min-w-0 text-xs font-semibold leading-tight break-keep [overflow-wrap:anywhere]">
+        {clip?.label ?? definition.label}
       </span>
       <Plus size={14} className="shrink-0 text-accent" aria-hidden />
     </button>
@@ -473,6 +462,7 @@ function CatalogButton({ definition, disabled, onAdd }: CatalogButtonProps) {
 }
 
 interface SelectedEditorProps {
+  readonly clip: ReturnType<typeof studioVrmHairClipCopy>;
   readonly allItems: readonly PropInstance[];
   readonly definition: PropDef | null;
   readonly disabled: boolean;
@@ -487,6 +477,7 @@ interface SelectedEditorProps {
 
 function SelectedEditor({
   allItems,
+  clip,
   definition,
   disabled,
   editorHeadingRef,
@@ -525,7 +516,7 @@ function SelectedEditor({
     const nextRig = createSmartRig(definition);
     if (!nextRig) return;
     onUpdate(item.uid, { rig: nextRig });
-    onStatus(`${definition.label}을 스마트 소켓에 연결했어요.`);
+    onStatus(clip?.action("{clip}을 스마트 소켓에 연결했어요.", "Attached {clip} to the smart socket.") ?? `${definition.label}을 스마트 소켓에 연결했어요.`);
   }
 
   function updateBone(bone: PropAttachBone): void {
@@ -580,7 +571,7 @@ function SelectedEditor({
       scale: definition.defaultScale,
       rig: nextRig,
     });
-    onStatus(`${definition.label}의 스마트 소켓 맞춤을 기본값으로 되돌렸어요.`);
+    onStatus(clip?.action("{clip}의 스마트 소켓 맞춤을 기본값으로 되돌렸어요.", "Reset the fit of {clip}.") ?? `${definition.label}의 스마트 소켓 맞춤을 기본값으로 되돌렸어요.`);
   }
 
   function handleTransformTabKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
@@ -631,10 +622,10 @@ function SelectedEditor({
             tabIndex={-1}
             className="text-xs font-bold text-fg outline-none"
           >
-            {definition?.label ?? item.propId} 편집
+            {clip?.action("{clip} 편집", "Edit {clip}") ?? `${definition?.label ?? item.propId} 편집`}
           </h4>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            {definition?.hint ?? "기존 소품의 부착 위치와 모양을 조정해요."}
+            {clip?.hint ?? definition?.hint ?? "기존 소품의 부착 위치와 모양을 조정해요."}
           </p>
         </div>
         <span
@@ -653,7 +644,7 @@ function SelectedEditor({
         <button
           type="button"
           disabled={disabled}
-          aria-label={`${definition?.label ?? item.propId} 부착부 확대 확인`}
+          aria-label={clip?.action("{clip} 부착부 확대 확인", "Inspect placement of {clip}") ?? `${definition?.label ?? item.propId} 부착부 확대 확인`}
           className={cn(
             "mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/45 px-3 text-xs font-bold text-accent transition-colors hover:border-accent/60 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-45",
             FOCUS_RING
@@ -661,7 +652,7 @@ function SelectedEditor({
           onClick={onInspect}
         >
           <ScanSearch size={15} aria-hidden />
-          부착부 확대 확인
+          {clip?.action("부착부 확대 확인", "Inspect placement") ?? "부착부 확대 확인"}
         </button>
       ) : null}
 
@@ -729,7 +720,7 @@ function SelectedEditor({
 
       {rig && definition ? (
         <div className="mt-3 rounded-lg border border-line/70 bg-card/45 px-2.5">
-          <StudioVrmHairClipSide item={item} label={definition.label} disabled={disabled}
+          <StudioVrmHairClipSide item={item} label={clip?.label ?? definition.label} disabled={disabled}
             onSelect={side => updateRig({ anchorId: HAIR_CLIP_ANCHORS[side] })} />
           <ToggleRow
             checked={rig.autoScale}
@@ -971,15 +962,15 @@ function SelectedEditor({
           onChange={updateScale}
         />
         {item.color !== null ? (
-          <label className="flex min-h-11 items-center justify-between gap-3 border-t border-line/60 pt-2 text-xs font-semibold text-fg-2">
-            소품 색상
+          <label className="flex min-h-11 flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-2 text-xs font-semibold text-fg-2 break-keep">
+            {clip?.colorLabel ?? "소품 색상"}
             <span className="flex items-center gap-2">
               <span className="font-mono text-xs uppercase text-fg-3">{item.color}</span>
               <input
                 type="color"
                 value={item.color}
                 disabled={disabled}
-                aria-label={`${definition?.label ?? item.propId} 색상`}
+                aria-label={clip ? `${clip.label} ${clip.colorLabel}` : `${definition?.label ?? item.propId} 색상`}
                 className="size-11 cursor-pointer rounded-lg border border-line bg-card p-1 disabled:cursor-not-allowed disabled:opacity-45"
                 onChange={(event) => onUpdate(item.uid, { color: event.target.value })}
               />
@@ -1022,6 +1013,8 @@ export function StudioVrmPropPanel({
   onClear,
   onInspect,
 }: StudioVrmPropPanelProps) {
+  const bt = useBilingual("StudioVrmPropPanel");
+  const clipCopy = (id: string) => studioVrmHairClipCopy(id, bt);
   const headingId = useId();
   const catalogContentId = useId();
   const selectedEditorId = useId();
@@ -1050,9 +1043,9 @@ export function StudioVrmPropPanel({
     if (!isStudioVrmPropSelectable(definition.id)) return false;
     if (category !== "all" && definition.category !== category) return false;
     if (!normalizedQuery) return true;
-    const searchText = `${definition.label} ${definition.hint} ${
-      PROP_CATEGORY_LABELS[definition.category]
-    }`.toLocaleLowerCase("ko-KR");
+    const clip = getStudioVrmHairClip(definition.id);
+    const searchText = [definition.label, definition.hint, PROP_CATEGORY_LABELS[definition.category],
+      clip?.labelEn, clip?.hintEn, ...(clip?.keywords ?? [])].join(" ").toLocaleLowerCase("ko-KR");
     return searchText.includes(normalizedQuery);
   });
 
@@ -1113,7 +1106,7 @@ export function StudioVrmPropPanel({
       ...current.filter((id) => id !== definition.id),
     ].slice(0, 8));
     setClearConfirmation(false);
-    setStatusMessage(`${definition.label} 추가를 요청했어요.`);
+    setStatusMessage(clipCopy(definition.id)?.action("{clip} 추가를 요청했어요.", "Requested {clip}.") ?? `${definition.label} 추가를 요청했어요.`);
     onAdd(definition.id);
   }
 
@@ -1122,7 +1115,7 @@ export function StudioVrmPropPanel({
     setClearConfirmation(false);
     setStatusMessage(
       nextUid
-        ? `${propDefById(item.propId)?.label ?? item.propId} 편집기를 열었어요.`
+        ? clipCopy(item.propId)?.action("{clip} 편집기를 열었어요.", "Editing {clip}.") ?? `${propDefById(item.propId)?.label ?? item.propId} 편집기를 열었어요.`
         : "소품 편집기를 닫았어요."
     );
     onSelect(nextUid);
@@ -1135,7 +1128,7 @@ export function StudioVrmPropPanel({
       items[removedIndex + 1]?.uid ?? items[removedIndex - 1]?.uid ?? null;
     if (selectedUid === item.uid) onSelect(null);
     setClearConfirmation(false);
-    setStatusMessage(`${label}을 제거했어요.`);
+    setStatusMessage(clipCopy(item.propId)?.action("{clip}을 제거했어요.", "Removed {clip}.") ?? `${label}을 제거했어요.`);
     onRemove(item.uid);
     scheduleListFocus(nextFocusUid);
   }
@@ -1256,6 +1249,7 @@ export function StudioVrmPropPanel({
           <ul className="space-y-2" aria-label={`현재 장착된 소품 ${items.length}개`}>
             {items.map((item) => {
               const definition = propDefById(item.propId) ?? null;
+              const clip = clipCopy(item.propId);
               const selected = selectedUid === item.uid;
               return (
                 <li
@@ -1284,8 +1278,8 @@ export function StudioVrmPropPanel({
                       onClick={() => handleSelect(item)}
                     >
                       <span className="flex min-w-0 items-center justify-between gap-2">
-                        <span className="truncate text-xs font-bold">
-                          {definition?.label ?? item.propId}
+                        <span className={cn("text-xs font-bold", clip ? "break-keep [overflow-wrap:anywhere]" : "truncate")}>
+                          {clip?.label ?? definition?.label ?? item.propId}
                         </span>
                         <span className="shrink-0 text-xs font-normal text-fg-3">
                           {PROP_BONE_LABELS[item.bone]} · {item.rig ? "스마트 소켓" : "기존 부착"}
@@ -1294,7 +1288,7 @@ export function StudioVrmPropPanel({
                     </button>
                     <button
                       type="button"
-                      aria-label={`${definition?.label ?? item.propId} 제거`}
+                      aria-label={clip?.action("{clip} 제거", "Remove {clip}") ?? `${definition?.label ?? item.propId} 제거`}
                       className={cn(
                         "grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-bad",
                         FOCUS_RING
@@ -1307,6 +1301,7 @@ export function StudioVrmPropPanel({
                   {selected ? (
                     <SelectedEditor
                       allItems={items}
+                      clip={clip}
                       item={item}
                       definition={definition}
                       disabled={!vrmReady}
@@ -1337,6 +1332,7 @@ export function StudioVrmPropPanel({
           {quickDefinitions.map((definition) => (
             <CatalogButton
               key={`quick-${definition.id}`}
+              clip={clipCopy(definition.id)}
               definition={definition}
               disabled={!vrmReady}
               onAdd={handleAdd}
@@ -1444,6 +1440,7 @@ export function StudioVrmPropPanel({
               {filteredDefinitions.map((definition) => (
                 <CatalogButton
                   key={`catalog-${definition.id}`}
+                  clip={clipCopy(definition.id)}
                   definition={definition}
                   disabled={!vrmReady}
                   onAdd={handleAdd}

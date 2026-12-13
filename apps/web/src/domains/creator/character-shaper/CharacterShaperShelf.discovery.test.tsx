@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { STUDIO_VRM_HAIR_CLIPS } from "../vrm/studio-vrm-hair-clips";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CHARACTER_FAVORITES_KEY } from "./character-shaper-favorites";
 import { pushCharacterShaperKeyLayer } from "./character-shaper-ui-model";
@@ -9,6 +10,8 @@ import { CharacterShaperShelf } from "./CharacterShaperShelf";
 
 import type { CharacterRecipe, CharacterSlotEntry } from "./character-shaper-contract";
 import type { CharacterShaperBinding, CharacterShaperShelfProps } from "./character-shaper-ui-contract";
+
+import { useI18n } from "@/shared/lib/i18n";
 
 const translations = vi.hoisted(() => new Map<string, string>());
 vi.mock("@/shared/lib/i18n", async (importOriginal) => ({
@@ -69,6 +72,35 @@ beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); localStorage.clear(); translations.clear(); });
 
 describe("CharacterShaperShelf discovery integration", () => {
+  it.each(STUDIO_VRM_HAIR_CLIPS)("$id 추천·즐겨찾기·장착 명칭을 바꾸고 원본 카드로 적용한다", (clip) => {
+    const originalLang = useI18n.getState().lang;
+    const item: CharacterSlotEntry = {
+      ...entry(`accessory:${clip.id}`, clip.label, "accessory", true),
+      labelEn: clip.labelEn, hint: clip.hint, apply: { kind: "prop", propId: clip.id },
+    };
+    const onCommitEntry = vi.fn();
+    const p = props({ onCommitEntry, binding: binding({
+      catalog: { ...binding().catalog, entries: [item] },
+      recipe: { ...recipe, slots: { ...recipe.slots, accessory: [item.id] } },
+    }) });
+    try {
+      useI18n.setState({ lang: "ko" });
+      render(<CharacterShaperShelf {...p} />);
+      expect(cards()[0]?.title).toBe(`${clip.label} · ${clip.hint}`);
+      act(() => useI18n.setState({ lang: "en" }));
+      const [card] = cards();
+      if (!card) throw new Error("머리핀 카드가 없어요.");
+      expect(card.title).toBe(`${clip.labelEn} · ${clip.hintEn}`);
+      expect(document.querySelector("[data-character-shaper-featured]")?.textContent).toContain(clip.labelEn);
+      expect(screen.getByRole("button", { name: `Remove ${clip.labelEn}` })).toBeTruthy();
+      expect(screen.getByRole("button", { name: `Add ${clip.labelEn} to favorites` })).toBeTruthy();
+      fireEvent.click(card);
+      expect(onCommitEntry.mock.calls[0]?.[0]).toBe(item);
+    } finally {
+      act(() => useI18n.setState({ lang: originalLang }));
+    }
+  });
+
   it.each([false, true])("포즈를 상황별로 좁히고 미리보기를 취소한다 (휴대전화 %s)", (phone) => {
     const base = binding();
     const pose = (presetId: string, order: number): CharacterSlotEntry => ({

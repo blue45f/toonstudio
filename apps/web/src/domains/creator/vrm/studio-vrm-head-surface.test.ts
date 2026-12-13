@@ -1,3 +1,4 @@
+import { STUDIO_VRM_HAIR_CLIPS } from "./studio-vrm-hair-clips";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -328,7 +329,7 @@ describe("Tripo 머리 소품의 눈높이 비율 자리와 비녀의 뒤통수 
   });
 });
 
-describe("동백 머리핀의 관자놀이 접촉", () => {
+describe("머리핀의 관자놀이 접촉", () => {
   it.each([
     ["sample.vrm", "1"], ["Sendagaya_Shibu.vrm", "0"],
   ])("%s에서 좌우 집게는 각각의 표면에 닿고 정면 카메라에서 같은 쪽 눈 바깥을 향한다", async (name, version) => {
@@ -357,6 +358,15 @@ describe("동백 머리핀의 관자놀이 접촉", () => {
       expect(radius).toBeGreaterThan(metrics.head * 0.16);
       const item = { ...instance, rig: { ...instance.rig, anchorId } };
       const attachment = resolvePropAttachment(definition, item, metrics);
+      for (const clip of STUDIO_VRM_HAIR_CLIPS) {
+        const other = createPropInstance(clip.id);
+        const def = propDefById(clip.id);
+        if (!other?.rig || !def) throw new Error(`${clip.label} 착용 정보 누락`);
+        const attached = resolvePropAttachment(def, { ...other, rig: { ...other.rig, anchorId } }, metrics);
+        expect(attached.socketPosition).toEqual(attachment.socketPosition);
+        expect(attached.rotationDeg).toEqual(attachment.rotationDeg);
+        expect(attached.scale).toEqual(attachment.scale);
+      }
       const point = new Vector3(...attachment.position).applyQuaternion(toFacing);
       expect(point.x * sign).toBeCloseTo(point.z, 5);
       expect(point.z).toBeGreaterThan(0);

@@ -1,3 +1,4 @@
+import { STUDIO_VRM_HAIR_CLIPS } from "./studio-vrm-hair-clips";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -279,9 +280,10 @@ describe("linked VRM appearance projection plan", () => {
     expect(projected[0]?.instance.color).toBe("#39be74");
   });
 
-  it("동백 머리핀 한 개의 방향만 바뀌어도 배역 투영을 갱신하고 색과 보정값을 보존한다", () => {
-    const clip = createPropInstance("petalHairClip", "clip");
-    if (!clip?.rig) throw new Error("동백 머리핀 누락");
+  it.each(STUDIO_VRM_HAIR_CLIPS.map(clip => clip.id))("%s의 방향이 바뀌면 배역 투영을 갱신하고 색과 보정값을 보존한다", (id) => {
+    const clip = createPropInstance(id, "clip");
+    if (!clip?.rig) throw new Error("머리핀 누락");
+    expect(parseVrmProps(serializeVrmProps([clip])).items).toEqual([clip]);
     clip.color = "#3969a1";
     clip.rig.deltaPosition = [0.003, -0.002, 0.004];
     clip.rig.deltaRotationDeg = [-4, 2, 3];

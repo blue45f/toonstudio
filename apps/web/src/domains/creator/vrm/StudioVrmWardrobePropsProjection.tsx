@@ -4,7 +4,6 @@ import { createPortal, useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-
 import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
 import {
   buildBodySilhouette,
@@ -26,6 +25,7 @@ import { PHYSICS_PREVIEW_MAX_DELTA } from "./studio-vrm-physics";
 import { refineVrmGripFingerWrap } from "./studio-vrm-poser-utils";
 import { acquireStudioVrmPropAsset, type StudioVrmPropAssetLease } from "./studio-vrm-prop-asset-runtime";
 import { applyVrmTwoBoneGrip, createVrmTwoBoneGripState, releaseVrmTwoBoneGripState } from "./studio-vrm-prop-ik";
+import { isStudioVrmHairClip } from "./studio-vrm-hair-clips";
 import { createStudioVrmTempleContact, studioVrmTempleReference } from "./studio-vrm-temple-contact";
 import { applyStudioVrmPropTint } from "./studio-vrm-prop-material";
 import {
@@ -279,7 +279,7 @@ export function StudioVrmPropAttachment({
   const waitingForAsset = Boolean(boneNode && gltfUrl && !currentAsset);
   const object = proceduralObject ?? gltfObject;
   const resolved = definition ? resolvePropAttachment(definition, instance, metrics) : null;
-  const fitTemple = useMemo(() => instance.propId === "petalHairClip" && instance.bone === "head" && gltfObject && boneNode
+  const fitTemple = useMemo(() => isStudioVrmHairClip(instance.propId) && instance.bone === "head" && gltfObject && boneNode
     ? createStudioVrmTempleContact(vrm.scene, boneNode, gltfObject) : null, [vrm, boneNode, gltfObject, instance.propId, instance.bone]);
   const templeReference = useMemo(() => fitTemple && definition ? studioVrmTempleReference(definition, instance, metrics) : null,
     [fitTemple, definition, instance, metrics]);

@@ -1,3 +1,4 @@
+import { STUDIO_VRM_HAIR_CLIPS } from "../vrm/studio-vrm-hair-clips";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
@@ -361,6 +362,12 @@ describe("character shaper catalog — runtime coverage", () => {
       expect(findCharacterSlotEntry(entryId)?.apply).toEqual({ kind: "prop", propId: id });
     }
     expect(searchCharacterSlotEntries("accessory", "camellia", "romance").map((item) => item.id)).toEqual(["accessory:petalHairClip"]);
+    for (const clip of STUDIO_VRM_HAIR_CLIPS) {
+      const entry = findCharacterSlotEntry(`accessory:${clip.id}`);
+      expect(entry).toMatchObject({ label: clip.label, labelEn: clip.labelEn, apply: { kind: "prop", propId: clip.id } });
+      expect(searchCharacterSlotEntries("accessory", clip.keywords[0], clip.tags[0])).toContain(entry);
+      expect(searchCharacterSlotEntries("accessory", clip.labelEn)).toContain(entry);
+    }
     expect(searchCharacterSlotEntries("accessory", "머리핀").map((item) => item.id)).toContain("accessory:hairpin");
     expect(ids).not.toContain("catEars");
     expect(ids).not.toContain("elfEars");

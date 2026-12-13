@@ -52,6 +52,7 @@ const BADGE_TONE_CLASS = {
 
 export function CharacterSlotCard({
   entry,
+  display = entry,
   availability,
   selected,
   previewed = false,
@@ -84,7 +85,7 @@ export function CharacterSlotCard({
   const badge = describeAvailabilityBadge(availability);
   const unavailable = availability.status === "unavailable";
   const showBadge = availability.status !== "available";
-  const title = badge.detail ? `${entry.label} · ${badge.label} — ${badge.detail}` : `${entry.label} · ${entry.hint}`;
+  const title = badge.detail ? `${display.label} · ${badge.label} — ${badge.detail}` : `${display.label} · ${display.hint}`;
 
   const interaction = useCharacterPresetInteraction({
     entry, unavailable, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
@@ -144,21 +145,21 @@ export function CharacterSlotCard({
             className="h-full w-full object-contain"
           />
         ) : tile.style ? (
-          <CharacterPerformanceTile id={entry.id} label={entry.label} style={tile.style} />
+          <CharacterPerformanceTile id={entry.id} label={display.label} style={tile.style} />
         ) : hairRender ? (
-          <img src={hairRender} alt={entry.label} draggable={false} data-character-hair-render="true"
+          <img src={hairRender} alt={display.label} draggable={false} data-character-hair-render="true"
             className="h-full w-full object-contain" />
         ) : faceRender.url ? (
           // 대체 텍스트는 도해의 접근 이름과 같은 카드 이름이라 렌더 전후로 카드 낭독이 바뀌지 않는다.
           <img
             src={faceRender.url}
-            alt={entry.label}
+            alt={display.label}
             draggable={false}
             data-character-face-render="true"
             className="h-full w-full object-cover"
           />
         ) : (
-          <CharacterSlotPreview handSide={handSide} hairDiagramOnly spec={entry.preview} selected={selected} className="h-full w-full" title={entry.label} />
+          <CharacterSlotPreview handSide={handSide} hairDiagramOnly spec={entry.preview} selected={selected} className="h-full w-full" title={display.label} />
         )}
         <span data-character-slot-card-kind={kind}
           title={kindTitle}
@@ -194,8 +195,8 @@ export function CharacterSlotCard({
         ) : null}
       </span>
       <span className={cn("flex min-w-0 flex-col gap-0.5 px-2.5 py-1.5", unavailable && "opacity-70")}>
-        <span className="break-words text-[0.8rem] font-semibold leading-tight text-fg">{entry.label}</span>
-        <span data-character-slot-card-hint="true" className="line-clamp-1 text-xs leading-snug text-fg-3">{entry.hint}</span>
+        <span className="break-words text-[0.8rem] font-semibold leading-tight text-fg">{display.label}</span>
+        <span data-character-slot-card-hint="true" className="line-clamp-1 text-xs leading-snug text-fg-3">{display.hint}</span>
         {badge.detail ? (
           <span
             id={detailId}

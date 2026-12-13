@@ -65,6 +65,7 @@ import {
 import {
   SCENE_PROP_IDS,
 } from "./studio-vrm-procedural-scene-props";
+import { restoredPropSelection } from "./studio-vrm-prop-placement";
 import {
   parseVrmProps,
 } from "./studio-vrm-props";
@@ -570,6 +571,9 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     setWardrobeState(restoredWardrobe);
     setWardrobeAutoHide(restoredWardrobeAutoHide);
     setVrmPropItems(plan.propsItems);
+    if (h.selectedVrmPropUid) {
+      h.setSelectedVrmPropUid?.(options.installingModel ? null : restoredPropSelection(h.vrmPropItems, h.selectedVrmPropUid, plan.propsItems));
+    }
     const restoredSceneProps = parseSceneProps(plan.sceneProps, SCENE_PROP_IDS);
     setActiveProps(restoredSceneProps.active);
     setPropAttachments(restoredSceneProps.attachments);

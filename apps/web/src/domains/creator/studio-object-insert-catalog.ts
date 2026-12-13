@@ -16,7 +16,8 @@ import {
   type BgPrimitiveKind,
 } from "./studio-background-3d-metadata";
 import { isCurrentStudioVrmPropSelectable } from "./vrm/studio-vrm-prop-quality-policy";
-import { isAiGeneratedVrmPropId, PETAL_HAIR_CLIP_PREVIEW_URL } from "./vrm/studio-vrm-prop-assets";
+import { getStudioVrmHairClip } from "./vrm/studio-vrm-hair-clips";
+import { isAiGeneratedVrmPropId } from "./vrm/studio-vrm-prop-assets";
 import {
   PROP_CATEGORY_LABELS,
   VRM_PROPS,
@@ -240,9 +241,10 @@ function buildCatalog(): readonly StudioObjectInsertItem[] {
   const props = VRM_PROPS.map((prop) => {
     const family = PROP_FAMILY[prop.category];
     const assetUrl = prop.geometrySource.kind === "gltf" ? prop.geometrySource.url : undefined;
-    const thumbnailUrl = prop.id === "petalHairClip" ? PETAL_HAIR_CLIP_PREVIEW_URL : assetUrl?.startsWith("/assets/3d/refined-v8/")
+    const clip = getStudioVrmHairClip(prop.id);
+    const thumbnailUrl = clip?.thumbnailUrl ?? (assetUrl?.startsWith("/assets/3d/refined-v8/")
       ? `/assets/3d/refined-v8/thumbnails/${assetUrl.slice("/assets/3d/refined-v8/".length, -".glb".length)}.png`
-      : undefined;
+      : undefined);
     return Object.freeze({
       id: `obj-prop-${prop.id}`,
       kind: "vrm-prop" as const,
@@ -253,6 +255,7 @@ function buildCatalog(): readonly StudioObjectInsertItem[] {
       keywords: Object.freeze([
         prop.id,
         prop.label,
+        ...(clip ? [clip.labelEn, ...clip.keywords] : []),
         prop.category,
         PROP_CATEGORY_LABELS[prop.category],
         "소품",

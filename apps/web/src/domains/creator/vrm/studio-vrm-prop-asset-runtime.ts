@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { applyStudioBg3dRuntimeAssetQuality } from "../bg3d/studio-bg3d-runtime-asset-quality";
 
 import { STUDIO_VRM_PAINTED_PROP_ASSET_REVISIONS } from "./studio-vrm-painted-prop-revisions";
-import { PETAL_HAIR_CLIP_URL } from "./studio-vrm-prop-assets";
+import { STUDIO_VRM_HAIR_CLIPS } from "./studio-vrm-hair-clips";
 import { STUDIO_VRM_PROP_ASSET_REVISIONS } from "./studio-vrm-prop-asset-revisions";
 import { STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS } from "./studio-vrm-tripo-prop-revisions";
 
@@ -45,9 +45,9 @@ function assertFirstPartyPropUrl(url: string): void {
   }
 }
 
-const MESHY_PROP_ASSET_REVISIONS: Readonly<Record<string, string>> = Object.freeze({
-  [PETAL_HAIR_CLIP_URL]: "5b9435d98d32e24e0473703432d01a24825916977b141842b9d9a681e95e6b28",
-});
+const MESHY_PROP_ASSET_REVISIONS: Readonly<Record<string, string>> = Object.freeze(
+  Object.fromEntries(STUDIO_VRM_HAIR_CLIPS.map(clip => [clip.assetUrl, clip.sha256])),
+);
 
 /** Canonical catalogue/cache keys stay stable; the browser request is content-addressed. */
 export function studioVrmPropAssetRequestUrl(url: string): string {
