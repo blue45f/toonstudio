@@ -12,16 +12,7 @@ import { resolveShellJourneySummary } from "./workspace/page-role-journey-shell-
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
 
-/** One top-level header destination, with an optional hover panel.
- * The panel opens on pointer hover and on ArrowDown from the trigger (focus alone
- * never opens it, so Tab moves trigger to trigger), and open
- * state is mirrored in React state so the trigger exposes `aria-expanded`,
- * Escape closes the panel and returns focus to the trigger, matching the
- * mobile menu's pattern. It is `visibility: hidden` while closed so its
- * links stay out of the tab order.
- *
- * 1차 표시는 글자 링크만 둔다. 현재 위치는 잉크 밑줄(헤더 공용 표시)이 맡고, 아이콘과
- * 설명은 패널 안에서만 보인다. 묶음이 둘 이상이면 제목이 있는 2단 패널로 그린다. */
+/** Tab은 머리글을 순서대로 지난다. ↓로 열면 첫 항목으로 이동하고 Esc로 닫으면 원래 링크로 돌아온다. */
 export function HeaderPrimaryNavigationEntry({
   item,
   locale,
@@ -40,43 +31,51 @@ export function HeaderPrimaryNavigationEntry({
   const activeChild = highlighted ? children.find((child) => isActive(child.href, child.exact)) : undefined;
   const label = siteNavigationText(item.label, locale);
   const itemRole = resolveShellJourneySummary(item.href);
-  const [open, setOpen] = useState(false);
+  const [openedBy, setOpenedBy] = useState<"keyboard" | "pointer" | null>(null);
+  const open = openedBy !== null;
   const submenuId = useId();
-  const triggerRef = useRef<HTMLAnchorElement>(null);
-  const firstLinkRef = useRef<HTMLAnchorElement>(null);
-  const focusFirstOnOpenRef = useRef(false);
+  const triggerRef = useRef<HTMLAnchorElement | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const groups = item.groups ?? [];
   const wide = groups.length > 1;
 
   useLayoutEffect(() => {
-    if (!open || !focusFirstOnOpenRef.current) return;
-    focusFirstOnOpenRef.current = false;
+    if (openedBy !== "keyboard") return;
     const trigger = triggerRef.current;
-    const first = firstLinkRef.current;
-    const ownerWindow = trigger?.ownerDocument.defaultView;
-    if (!trigger || !first || !ownerWindow) return;
+    const panel = panelRef.current;
+    if (!trigger || !panel) return;
 
-    // Some browsers keep the newly opened panel hidden until its transition starts.
-    // Stop retrying if the user tabs away, closes the menu, or leaves the page.
-    const deadline = ownerWindow.performance.now() + 500;
+    // 관찰 중 키를 한 번 더 누르거나 다른 곳을 선택하면 예약한 이동은 취소한다.
+    const doc = trigger.ownerDocument;
     let frame = 0;
-    const focusOnceVisible = () => {
-      if (!first.isConnected || trigger.ownerDocument.activeElement !== trigger) return;
-      first.focus({ preventScroll: true });
-      if (trigger.ownerDocument.activeElement === trigger && ownerWindow.performance.now() < deadline) {
-        frame = ownerWindow.requestAnimationFrame(focusOnceVisible);
-      }
+    let remaining = 3;
+    function cancel() {
+      window.cancelAnimationFrame(frame);
+      doc.removeEventListener("keydown", cancel, true);
+      doc.removeEventListener("pointerdown", cancel, true);
+    }
+    const focusFirst = () => {
+      if (!trigger.isConnected || !panel.isConnected || doc.activeElement !== trigger) return;
+      if (!panel.inert) panel.querySelector<HTMLAnchorElement>("a[href]")?.focus({ preventScroll: true });
     };
-    focusOnceVisible();
-    return () => ownerWindow.cancelAnimationFrame(frame);
-  }, [open]);
+    const afterLayout = () => {
+      focusFirst();
+      if (doc.activeElement === trigger && --remaining > 0) frame = window.requestAnimationFrame(afterLayout);
+      else cancel();
+    };
+    doc.addEventListener("keydown", cancel, true);
+    doc.addEventListener("pointerdown", cancel, true);
+    focusFirst();
+    // 첫 배치 후에도 머리글에 남은 경우만 재시도한다. Tab으로 이동한 초점은 되찾지 않는다.
+    frame = window.requestAnimationFrame(afterLayout);
+    return cancel;
+  }, [openedBy]);
 
   function closeFromKeyboard(event: KeyboardEvent<HTMLAnchorElement>) {
     if (event.key !== "Escape" || event.nativeEvent.isComposing || !open) return;
     event.preventDefault();
     event.stopPropagation();
-    focusFirstOnOpenRef.current = false;
-    setOpen(false);
+    setOpenedBy(null);
     triggerRef.current?.focus({ preventScroll: true });
   }
 
@@ -99,11 +98,12 @@ export function HeaderPrimaryNavigationEntry({
           return;
         }
         event.preventDefault();
-        if (open) {
-          firstLinkRef.current?.focus({ preventScroll: true });
+        event.stopPropagation();
+        triggerRef.current = event.currentTarget;
+        if (openedBy === "keyboard") {
+          panelRef.current?.querySelector<HTMLAnchorElement>("a[href]")?.focus({ preventScroll: true });
         } else {
-          focusFirstOnOpenRef.current = true;
-          setOpen(true);
+          setOpenedBy("keyboard");
         }
       } : undefined}
     >
@@ -123,24 +123,25 @@ export function HeaderPrimaryNavigationEntry({
       // 초점만 지나가서는 열지 않는다(디스클로저 패턴). 키보드는 ↓로, 포인터는 올리면 연다.
       // 그래야 Tab이 열린 패널의 하위 링크를 모두 거치지 않고 다음 머리 항목으로 간다.
       onMouseEnter={() => {
-        setOpen(true);
+        setOpenedBy((current) => current ?? "pointer");
       }}
       onMouseLeave={(event) => {
         if (event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-app-tooltip-layer="true"]')) return;
-        if (!event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) setOpen(false);
+        if (!event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) setOpenedBy(null);
       }}
       onBlur={(event) => {
         if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
-        focusFirstOnOpenRef.current = false;
-        setOpen(false);
+        setOpenedBy(null);
       }}
     >
       {link}
       <div
+        ref={panelRef}
         inert={!open}
         data-app-tooltip-exclude="true"
         className="site-header__panel"
         data-open={open || undefined}
+        data-keyboard-open={openedBy === "keyboard" || undefined}
         data-wide={wide || undefined}
       >
         <div id={submenuId} className="site-header__panel-body">
@@ -156,7 +157,6 @@ export function HeaderPrimaryNavigationEntry({
                   return (
                     <li key={child.id} style={{ "--ink-i": index } as CSSProperties}>
                       <Link
-                        ref={index === 0 ? firstLinkRef : undefined}
                         href={child.href}
                         aria-current={childActive ? "page" : undefined}
                         data-journey-stage={childRole.stageNumber}

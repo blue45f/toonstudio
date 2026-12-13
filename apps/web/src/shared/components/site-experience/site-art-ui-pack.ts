@@ -1,5 +1,5 @@
 import type { SiteRouteVisualKind } from "@/shared/lib/site-route-visual";
-import { siteArtCardIdForPath } from "./site-art-links";
+import { type SiteArtCardId, siteArtCardIdForPath } from "./site-art-routes";
 import { SITE_ART_CARDS } from "./site-art-cards-data";
 
 export type SiteDesignDomain =
@@ -33,23 +33,7 @@ export type IllustratedBoardId =
   | "board-03-ecosystem-academy"
   | "board-04-personal-trust-play";
 
-export type SiteArtCardId =
-  | "nb-discover-spotlight"
-  | "nb-explore-spectrum"
-  | "nb-ranking-constellation"
-  | "nb-library-archive"
-  | "nb-create-canvas"
-  | "nb-planning-storylab"
-  | "nb-spatial-stage"
-  | "nb-production-control"
-  | "nb-market-atelier"
-  | "nb-learn-academy"
-  | "nb-community-plaza"
-  | "nb-showcase-premiere"
-  | "nb-workflow-bridge"
-  | "nb-manage-vault"
-  | "nb-play-fortune"
-  | "nb-trust-sanctuary";
+export type { SiteArtCardId } from "./site-art-routes";
 
 export interface SiteArtLocalizedCopy {
   readonly ko: string;

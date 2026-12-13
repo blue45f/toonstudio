@@ -45,6 +45,10 @@ describe("교정지(ProofSheet)", () => {
     const figure = screen.getByRole("figure", { name: "작업실 교정지" });
     const items = within(figure).getAllByRole("listitem");
     expect(items).toHaveLength(3);
+    expect(within(figure).getAllByRole("link")).toHaveLength(2);
+    expect(figure.querySelectorAll(".ps-proof__hit")).toHaveLength(2);
+    expect(items[0]?.querySelector("[data-for-pin='1']")?.closest("a")?.getAttribute("href")).toBe("/studio/canvas");
+    expect(items[2]?.querySelector(".ps-proof__hit")).toBeNull();
     expect(within(figure).getByRole("link", { name: /그리기/ }).getAttribute("href")).toBe("/studio/canvas");
     expect(within(figure).getByRole("link", { name: /검토/ }).getAttribute("href")).toBe("/production");
     expect(within(figure).queryByRole("link", { name: /공간/ })).toBeNull();

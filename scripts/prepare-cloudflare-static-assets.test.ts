@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, assert, describe, expect, it } from "vitest";
 
 import {
   CLOUDFLARE_OVERSIZED_ASSET_IGNORE_PATTERNS,
@@ -21,7 +21,7 @@ import {
   CLOUDFLARE_STATIC_MAX_FILE_BYTES,
 } from "../deploy/cloudflare-static/src/large-static-assets";
 
-import { prepareCloudflareStaticAssets } from "./prepare-cloudflare-static-assets.mts";
+import { prepareCloudflareStaticAssets, verifyCloudflareStaticHeaders } from "./prepare-cloudflare-static-assets.mts";
 
 const temporaryDirectories: string[] = [];
 
@@ -41,6 +41,89 @@ afterEach(() => {
     const directory = temporaryDirectories.pop();
     if (directory) rmSync(directory, { recursive: true, force: true });
   }
+});
+
+describe("Cloudflare 정적 응답 헤더", () => {
+  const original = readFileSync("apps/web/public/_headers", "utf8");
+
+  it("기존 지시문과 해시를 보존하고 별도 정책으로 원본 연결 목록을 강제한다", async () => {
+    const dist = temporaryDist();
+    const file = join(dist, "_headers");
+    writeFileSync(file, original);
+    await prepareCloudflareStaticAssets(dist);
+    const prepared = readFileSync(file, "utf8");
+    for (const line of prepared.split("\n")) expect(line.length).toBeLessThanOrEqual(2000);
+    const lines = prepared.split("\n");
+    const index = lines.findIndex((line) => line.startsWith("  Content-Security-Policy: "));
+    const connect = original.match(/\bconnect-src [^;\n]+/u)?.[0];
+    assert.isDefined(connect);
+    expect(lines[index + 1]).toBe("  Content-Security-Policy: " + connect + "; upgrade-insecure-requests");
+    lines.splice(index + 1, 1);
+    expect(lines.join("\n")).toBe(original.replace(connect, connect.replaceAll("https://", "")));
+    expect(() => verifyCloudflareStaticHeaders(dist)).not.toThrow();
+    await prepareCloudflareStaticAssets(dist);
+    expect(readFileSync(file, "utf8")).toBe(prepared);
+  });
+
+  it("재사용할 때 헤더 누락, 이전 축약본, 허용 범위 변조를 쓰기 없이 거부한다", async () => {
+    const dist = temporaryDist();
+    const file = join(dist, "_headers");
+    expect(() => verifyCloudflareStaticHeaders(dist)).toThrow(/_headers/u);
+    writeFileSync(file, original);
+    await prepareCloudflareStaticAssets(dist);
+    const prepared = readFileSync(file, "utf8");
+    for (const stale of [
+      original,
+      prepared.replace(/^ {2}Content-Security-Policy: connect-src .+\n/mu, ""),
+      prepared.replace("https://api.artic.edu", "https:"),
+    ]) {
+      writeFileSync(file, stale);
+      expect(() => verifyCloudflareStaticHeaders(dist)).toThrow(/_headers/u);
+      expect(readFileSync(file, "utf8")).toBe(stale);
+    }
+  });
+
+  it("단일 정책으로 해석할 수 없거나 업그레이드가 없으면 축약하지 않는다", async () => {
+    const dist = temporaryDist();
+    const file = join(dist, "_headers");
+    for (const invalid of [
+      original.replace("; upgrade-insecure-requests", ""),
+      original.replace("connect-src", "connect-src 'none'; connect-src"),
+      original.replace("connect-src", "default-src 'none', connect-src"),
+      original.replace("Content-Security-Policy:", "Content-Security-Policy-Report-Only:"),
+    ]) {
+      writeFileSync(file, invalid);
+      await expect(prepareCloudflareStaticAssets(dist)).rejects.toThrow(/_headers.*2000/u);
+      expect(readFileSync(file, "utf8")).toBe(invalid);
+    }
+  });
+
+  it("명시적 연결 정책 자체가 한도를 넘으면 앞선 행도 바꾸지 않는다", async () => {
+    const dist = temporaryDist();
+    const file = join(dist, "_headers");
+    const long = "  Content-Security-Policy: connect-src " + "https://api.example.org ".repeat(83)
+      + "; upgrade-insecure-requests";
+    const invalid = original + "\n" + long;
+    writeFileSync(file, invalid);
+    await expect(prepareCloudflareStaticAssets(dist)).rejects.toThrow(/_headers.*2000/u);
+    expect(readFileSync(file, "utf8")).toBe(invalid);
+  });
+
+  it("한도를 초과한 규칙은 자르지 않고 배포 준비를 중지한다", async () => {
+    const dist = temporaryDist();
+    const file = join(dist, "_headers");
+    const line = "  X-Example: ".padEnd(2000, "a");
+    writeFileSync(file, line);
+    await prepareCloudflareStaticAssets(dist);
+    expect(readFileSync(file, "utf8")).toBe(line);
+    writeFileSync(file, line + "x");
+    await expect(prepareCloudflareStaticAssets(dist)).rejects.toThrow(/_headers.*1행.*2000/u);
+    expect(readFileSync(file, "utf8")).toBe(line + "x");
+    const invalid = line + "\n  Content-Security-Policy: connect-src " + "wss://realtime.example.org ".repeat(80);
+    writeFileSync(file, invalid);
+    await expect(prepareCloudflareStaticAssets(dist)).rejects.toThrow(/_headers.*2행.*2000/u);
+    expect(readFileSync(file, "utf8")).toBe(invalid);
+  });
 });
 
 describe("Cloudflare static large asset preparation", () => {

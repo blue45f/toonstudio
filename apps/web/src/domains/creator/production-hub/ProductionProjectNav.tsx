@@ -122,8 +122,8 @@ function StagePrimaryActionLink({
         <span className="block">{bt(label.ko, label.en)}</span>
         <span className="mt-0.5 line-clamp-2 text-xs font-normal leading-4 text-fg-3">
           {leavesProject
-            ? bt("이 단계는 제작 허브 밖 화면에서 이어져요", "This stage continues outside the production hub")
-            : bt("이 단계는 전용 화면 없이 관련 화면에서 이어져요", "This stage continues in a related screen")}
+            ? bt("공개 범위와 게시 일정을 정해요", "Choose who can read the episode and when")
+            : bt("말풍선과 글자 배치를 확인해요", "Check lettering and speech balloons")}
         </span>
       </span>
     </Link>

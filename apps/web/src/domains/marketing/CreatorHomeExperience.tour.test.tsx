@@ -68,7 +68,7 @@ describe("/about/studio 소개 서사", () => {
       expect(previous && next && (previous.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
     }
     expect(document.getElementById("creator-closing-title")).not.toBeNull();
-    // 제작 흐름 단계 카드 6개.
+    // 같은 원고 이야기가 이어지는 여섯 장면.
     expect(document.querySelectorAll("#creator-flow ol > li")).toHaveLength(6);
     const storyLinks = [...document.querySelectorAll<HTMLAnchorElement>("#creator-flow ol > li > a")];
     expect(storyLinks.map((link) => link.getAttribute("href"))).toEqual([
@@ -83,6 +83,10 @@ describe("/about/studio 소개 서사", () => {
     }
     // 기능 브리지 5개는 선 아이콘과 글로만 그린다(생성형 썸네일 없음). 흐름·마감에도 그림·영상이 없다.
     expect(document.querySelectorAll("#creator-bridge li")).toHaveLength(5);
+    expect(document.querySelector("#creator-flow")?.textContent).toContain("2화 마감은 금요일!");
+    const shortcuts = document.getElementById("creator-bridge");
+    expect(shortcuts?.querySelector('a[href="/studio/assets/characters/new"]')?.textContent).toContain("캐릭터 만들기");
+    expect(shortcuts?.querySelector('a[href="/production"]')?.textContent).toContain("연재 관리");
     expect(document.querySelectorAll("#creator-bridge img, #creator-flow img, #creator-flow video")).toHaveLength(0);
   });
 

@@ -397,6 +397,11 @@ const pipelineCommands = [
           executable: "pnpm",
           args: ["exec", "node", "scripts/verify-static-csp.mjs", "dist/index.html"],
         },
+        {
+          label: "verify-static-headers",
+          executable: "pnpm",
+          args: ["exec", "tsx", "scripts/prepare-cloudflare-static-assets.mts", "--check-headers"],
+        },
       ]
     : [
         {

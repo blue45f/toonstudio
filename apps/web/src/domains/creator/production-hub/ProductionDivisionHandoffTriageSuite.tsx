@@ -191,8 +191,8 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
           </li>;
         })}
       </ul> : <ProductionEmptyState title={entries.length ? bt("조건에 맞는 작업이 없어요", "No matching tasks") : bt("분업 작업을 만들어 주세요", "Create division tasks")}
-        description={entries.length ? bt("다른 필터를 선택하거나 검색어를 지워 주세요.", "Choose another filter or clear the search.") : bt("공정 보드에서 회차 작업을 만들고 담당자와 입력 버전을 연결하면 인계 상태가 여기에 표시돼요.", "Create episode tasks on the process board, then connect owners and input revisions to see handoff status here.")}
-        action={<Link to={`/production/projects/${encodeURIComponent(aggregate.projectId)}/production`} className={buttonClass({ variant: "outline", className: "min-h-11" })}>{bt("공정 보드 열기", "Open process board")}</Link>} />}
+        description={entries.length ? bt("다른 필터를 선택하거나 검색어를 지워 주세요.", "Choose another filter or clear the search.") : bt("제작 보드에서 회차 작업을 만들고 담당자와 입력 버전을 연결하면 인계 상태가 여기에 표시돼요.", "Create episode tasks on the process board, then connect owners and input revisions to see handoff status here.")}
+        action={<Link to={`/production/projects/${encodeURIComponent(aggregate.projectId)}/production`} className={buttonClass({ variant: "outline", className: "min-h-11" })}>{bt("제작 보드 열기", "Open process board")}</Link>} />}
       {matches.length > limit ? <button type="button" onClick={() => setLimit((value) => value + 20)} className={buttonClass({ variant: "outline", className: "min-h-11 w-full" })}>{bt(`작업 더 보기 · ${Math.min(limit, matches.length)}/${matches.length}`, `Show more tasks · ${Math.min(limit, matches.length)}/${matches.length}`)}</button> : null}
     </div>
   </ProductionSectionCard>;

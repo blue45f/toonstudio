@@ -382,6 +382,58 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
       "meshy-prop-handheld-smartphone",
     ],
   }),
+  Object.freeze({
+    id: "kpop-idol-comeback-stage",
+    labelKo: "아이돌 음악방송 컴백 무대",
+    labelEn: "K-Pop Comeback Live Stage",
+    badgeKo: "LED 무대 + 무선마이크·삼각대·기타",
+    badgeEn: "LED Stage + Mic/Tripod/Guitar",
+    assetIds: [
+      "tripo-stage-idol-broadcast-stage",
+      "meshy-prop-idol-wireless-mic",
+      "meshy-prop-smartphone-tripod",
+      "meshy-prop-electric-guitar",
+    ],
+  }),
+  Object.freeze({
+    id: "esports-pc-bang-duel",
+    labelKo: "PC방 이스포츠 팀전",
+    labelEn: "PC Bang Esports Duel",
+    badgeKo: "PC방 부스 + 헤드셋·아이스컵·폰",
+    badgeEn: "PC Bang + Headset/Cup/Phone",
+    assetIds: [
+      "tripo-stage-korean-pc-bang-booth",
+      "meshy-prop-gaming-headset",
+      "meshy-prop-iced-coffee-cup",
+      "meshy-prop-handheld-smartphone",
+    ],
+  }),
+  Object.freeze({
+    id: "joseon-royal-audience",
+    labelKo: "조선 궁궐 어전 회의",
+    labelEn: "Joseon Royal Court Audience",
+    badgeKo: "궁궐 어좌 + 자개 찻상·비급·랜턴",
+    badgeEn: "Throne Hall + Tea/Scroll/Lantern",
+    assetIds: [
+      "tripo-stage-joseon-palace-throne",
+      "meshy-prop-hanok-tea-tray",
+      "meshy-prop-murim-jade-scroll",
+      "meshy-prop-fantasy-lantern",
+    ],
+  }),
+  Object.freeze({
+    id: "chaebol-penthouse-contract",
+    labelKo: "재벌 펜트하우스 비밀 계약",
+    labelEn: "Chaebol Penthouse Contract",
+    badgeKo: "펜트하우스 + 계약서 폴리오·램프·노트북",
+    badgeEn: "Penthouse + Folio/Lamp/Laptop",
+    assetIds: [
+      "tripo-stage-chaebol-penthouse-lounge",
+      "meshy-prop-executive-contract-folio",
+      "meshy-prop-atelier-desk-lamp",
+      "meshy-prop-open-laptop",
+    ],
+  }),
 ]);
 
 /** 장르 스타터 번들 클릭 시 아직 배치되지 않은 검증 에셋만 추려 중복 없는 스폰 계획을 반환한다. */

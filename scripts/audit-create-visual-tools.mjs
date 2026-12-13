@@ -113,7 +113,7 @@ function layoutFacts(element) {
     return true;
   };
   const rectOf = node => { const rect = node.getBoundingClientRect(); return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom }; };
-  const containers = [element, ...element.querySelectorAll("form,.create-start-custom-workspace,.create-start-custom-builder,.create-start-custom-fields,.biw-footer,.biw-actions,.create-start-pipeline-steps")].filter(shown).map(node => ({ tag: node.tagName, marker: node.getAttribute("data-testid") || node.className, rect: rectOf(node), overflowPixels: Math.max(0, node.scrollWidth - node.clientWidth) }));
+  const containers = [element, ...element.querySelectorAll("form,.create-start-custom-workspace,.create-start-custom-builder,.create-start-custom-fields,.biw-footer,.biw-actions,.webtoon-route__stages,.webtoon-route__alternatives")].filter(shown).map(node => ({ tag: node.tagName, marker: node.getAttribute("data-testid") || node.className, rect: rectOf(node), overflowPixels: Math.max(0, node.scrollWidth - node.clientWidth) }));
   const fields = [...element.querySelectorAll("input,textarea,select")].filter(shown).map(node => ({ name: node.getAttribute("aria-label") || node.labels?.[0]?.textContent?.trim(), value: node.value, maxlength: node.getAttribute("maxlength"), rect: rectOf(node), internalScrollWidth: node.scrollWidth, clientWidth: node.clientWidth }));
   const images = [...element.querySelectorAll("img")].filter(shown).map(image => ({ src: (image.currentSrc || image.src).slice(0, 600), complete: image.complete, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, rect: rectOf(image), fallback: Boolean(image.closest("[data-artwork-fallback]")) }));
   return { pageOverflowPixels: Math.max(0, document.documentElement.scrollWidth - innerWidth), containers, fields, images, unavailableArtwork: [...element.querySelectorAll('[data-artwork-unavailable="true"]')].filter(shown).map(node => node.getAttribute("data-visual-purpose")), text: element.innerText?.slice(0, 10000) };
@@ -242,21 +242,29 @@ async function customJourney() {
   current.functionalScope = "native 입력·ArrowUp·도식·DPI·협업 설정·접기 수명과 설정 링크 전달. 새 원고 생성 버튼과 서버 쓰기는 실행하지 않음.";
 }
 async function pipelineJourney() {
-  const targets = [{ href: "/story-lab", label: "이야기 기획" }, { href: "/studio/new", label: "원고 설정" }, { href: "/studio/comic", label: "컷·그림 배치" }, { href: "/studio/publish", label: "게시 준비" }];
+  const targets = [
+    { href: "/story-lab", label: "기획" },
+    { href: "/studio/assets/characters/new", label: "캐릭터·세계" },
+    { href: "/studio/comic", label: "대본·콘티" },
+    { href: "/studio/new", label: "작화" },
+    { href: "/home", label: "검수·협업" },
+    { href: "/studio/publish", label: "저장·내보내기" },
+    { href: "/production", label: "연재 관리" },
+  ];
   for (const [index, target] of targets.entries()) {
     await enterCreate(); await disclosure("create-start-toolbox"); await disclosure("create-workflow-disclosure", true, true);
     const pipeline = page.getByTestId("create-rea-story-pipeline"), links = pipeline.getByRole("list", { name: "제작 순서", exact: true }).getByRole("link");
     await pipeline.waitFor({ state: "visible", timeout: 30000 });
-    check(await links.count() === 4, "제작 순서의 네 가지 실제 링크");
+    check(await links.count() === targets.length, "제작과 연재 관리의 일곱 가지 링크");
     if (index === 0) {
-      check((await checkArtwork(pipeline, "제작 순서")).length === 4, "네 단계에 실제 그림 한 개씩 제공");
+      check((await checkArtwork(pipeline, "제작 순서")).length === targets.length, "일곱 단계에 실제 그림 한 개씩 제공");
       for (let position = 0; position < targets.length; position += 1) {
         await checkTarget(links.nth(position), targets[position].label);
         check(await links.nth(position).getAttribute("href") === targets[position].href, `${targets[position].label}: 기존 href`, await links.nth(position).getAttribute("href"));
       }
-      const publishNote = await links.nth(3).evaluate(link => document.getElementById(link.getAttribute("aria-describedby") || "")?.textContent);
+      const publishNote = await links.nth(5).evaluate(link => document.getElementById(link.getAttribute("aria-describedby") || "")?.textContent);
       check(publishNote?.includes("파일 준비만으로 외부에 게시되지 않아요"), "게시 링크에 실제 게시 범위 안내 연결", publishNote);
-      await checkLayout(pipeline, "네 단계 그림");
+      await checkLayout(pipeline, "일곱 단계 그림");
       await pipeline.scrollIntoViewIfNeeded(); await snapshot("pipeline", pipeline);
     }
     const link = links.nth(index);
@@ -267,7 +275,7 @@ async function pipelineJourney() {
     await snapshot(`pipeline-${index + 1}-destination`, page.locator("main"), false);
     current.destinations.push({ target: target.href, actualUrl: page.url(), scope: "link activation only; destination production features not tested" });
   }
-  current.functionalScope = "네 그림의 실제 로드·44px·href·Tab/Enter 이동 및 게시 안내. 도착 화면의 편집·게시 기능이나 자동 원고 생성 결과는 검증하지 않음.";
+  current.functionalScope = "일곱 그림의 실제 로드·44px·href·Tab/Enter 이동 및 게시 안내. 도착 화면의 편집·게시 기능이나 자동 원고 생성 결과는 검증하지 않음.";
 }
 async function longTextJourney() {
   await enterFormats();

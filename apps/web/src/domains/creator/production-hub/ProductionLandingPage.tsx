@@ -116,8 +116,8 @@ interface ModuleCard {
 }
 
 const MODULES: readonly ModuleCard[] = [
-  { icon: Kanban, title: { ko: "공정 보드", en: "Process board" }, copy: { ko: "담당과 마감, 진행 상태 관리", en: "Manage owners, deadlines and progress" }, href: `${SAMPLE_BASE}/production` },
-  { icon: MessageSquareMore, title: { ko: "회차 룸", en: "Episode room" }, copy: { ko: "원고 뷰어와 핀 코멘트", en: "Page viewer with pinned comments" }, href: `${SAMPLE_BASE}/episodes/episode-12` },
+  { icon: Kanban, title: { ko: "제작 보드", en: "Production board" }, copy: { ko: "누가 어디까지 그렸는지 확인", en: "Manage owners, deadlines and progress" }, href: `${SAMPLE_BASE}/production` },
+  { icon: MessageSquareMore, title: { ko: "회차 룸", en: "Episode room" }, copy: { ko: "고칠 컷에 의견 남기기", en: "Page viewer with pinned comments" }, href: `${SAMPLE_BASE}/episodes/episode-12` },
   { icon: Layers3, title: { ko: "원고·버전", en: "Manuscripts" }, copy: { ko: "최신본과 최종본을 나눠 관리", en: "Latest vs. final versions" }, href: `${SAMPLE_BASE}/manuscripts` },
   { icon: Columns2, title: { ko: "버전 비교", en: "Compare versions" }, copy: { ko: "선화와 채색을 나란히 확인", en: "Compare line art and color versions" }, href: `${SAMPLE_BASE}/episodes/episode-12?roomView=compare` },
   { icon: ClipboardCheck, title: { ko: "검수·승인", en: "Review" }, copy: { ko: "역할별 승인과 게시 조건 확인", en: "Check role approvals and publishing requirements" }, href: `${SAMPLE_BASE}/review` },
@@ -133,7 +133,7 @@ const INBOX_BUCKETS: Readonly<Record<ProductionPersonalInboxItem["bucket"], { re
   review: { label: { ko: "내 검수", en: "To review" }, tone: "warning" },
   ready: { label: { ko: "시작 가능", en: "Ready" }, tone: "success" },
   waitingInput: { label: { ko: "입력 대기", en: "Waiting for input" }, tone: "warning" },
-  blockingOthers: { label: { ko: "다른 작업 차단", en: "Blocking others" }, tone: "danger" },
+  blockingOthers: { label: { ko: "다음 작업 대기 중", en: "Others waiting" }, tone: "danger" },
 };
 
 function FlowCards() {
@@ -200,7 +200,7 @@ function ModuleGrid() {
           {bt("제작 도구 더 보기", "More production tools")}
           <ChevronDown className="size-4 shrink-0 transition-transform group-open/tools:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </summary>
-        <p className="mt-2 text-xs leading-5 text-fg-2">{bt("원고와 버전, 팀 관리, 구인·의뢰 도구가 모여 있어요. 샘플 화면의 데이터는 모두 예시예요.", "Find manuscripts, versions, team management and hiring. Data in sample screens is illustrative.")}</p>
+        <p className="mt-2 text-xs leading-5 text-fg-2">{bt("원고를 비교하고 함께 그릴 사람을 찾아보세요. 예시 작품은 로그인 없이 열 수 있어요.", "Compare drafts or find collaborators. You can open the sample series without signing in.")}</p>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {MODULES.map((module) => {
             const Icon = module.icon;
@@ -425,7 +425,7 @@ export function ProductionLandingPage() {
 
 function SeriesHome({ userId }: { readonly userId: string | null }) {
   const t = useT();
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash, state } = useLocation();
   const navigate = useNavigate();
   const directoryMode = trimTrailingSlashes(pathname) === "/production/projects";
   const hasCollabDeepLink = /(?:^|[?&])(?:cut|revision|episode)=/u.test(search);
@@ -562,16 +562,16 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           </IntroHeading>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">
             {bt(
-              "이번 화는 누가 어디까지 그렸을까요? 회차별 마감을 정하고 고칠 컷에 의견을 남겨 보세요.",
-              "See who’s working on each episode, set deadlines and mark the panels that need changes.",
+              "회차마다 담당자와 마감을 정해요. 고칠 컷에 의견을 남기고 다음 공개일을 챙기세요.",
+              "Assign each episode, set a deadline, mark the panels to revise and plan your next release.",
             )}
           </p>
           <div className="production-front-actions mt-7 flex flex-wrap gap-3">
             <Link className={buttonClass({ size: "lg", className: "min-h-12 w-full gap-2 sm:w-auto" })} to={`${SAMPLE_BASE}/overview`}>
-              {bt("샘플 프로젝트로 체험하기", "Try the sample project")} <ArrowRight className="size-4" aria-hidden="true" />
+              {bt("예시 작품 둘러보기", "Explore the sample series")} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <Link className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11" })} to="/create">
-              {bt("작품 시작하기", "Start a work")}
+              {bt("새 작품 시작하기", "Start a new work")}
             </Link>
             {!userId && (
               <button
@@ -609,17 +609,29 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
                   to={`${SAMPLE_BASE}/overview`}
                   className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 px-3.5 text-xs" })}
                 >
-                  {bt("샘플로 먼저 체험하기", "Try sample first")}
+                  {bt("예시 작품 먼저 보기", "See the sample first")}
                 </Link>
               </div>
             </div>
           ) : null}
           <p className="mt-4 flex items-center gap-2 text-xs text-fg-3 [word-break:keep-all]">
             <Info className="size-3.5 shrink-0" aria-hidden="true" />
-            {bt("로그인 없이 보는 예시예요. 바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요.", "A sample without sign-in. Changes last in this tab and reset on reload.")}
+            {bt("예시 작품은 로그인 없이 열 수 있어요. 연습한 내용은 새로고침하면 사라져요.", "Open the sample without signing in. Practice edits reset on reload.")}
           </p>
         </div>
-        <SeriesWeekPreview demo={demoAggregate} />
+        <SeriesWeekPreview
+          demo={demoAggregate}
+          sampleEpisode={new URLSearchParams(search).get("sampleEpisode")}
+          onSampleEpisode={(episode) => {
+            const query = new URLSearchParams(search);
+            if (episode === "episode-12") query.delete("sampleEpisode");
+            else query.set("sampleEpisode", episode);
+            const updated = query.toString();
+            if (updated !== search.slice(1)) {
+              void navigate({ pathname, search: updated, hash }, { replace: true, preventScrollReset: true, state });
+            }
+          }}
+        />
       </div>
     </header>
   );
@@ -661,11 +673,11 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           </>
         ) : directoryMode ? (
           <section className="creator-workflow-panel mt-8 rounded-2xl border border-line bg-card p-5" aria-labelledby="production-directory-title">
-            <h2 id="production-directory-title" className="text-base font-semibold text-fg">{bt("로그인하면 팀 제작 프로젝트가 여기에 보여요", "Sign in to see your team production projects here")}</h2>
-            <p className="mt-1 max-w-3xl text-xs leading-6 text-fg-2">{bt("로그인하면 팀 프로젝트를 일정, 담당, 검수 상태와 함께 볼 수 있어요. 이 기기에 있는 개인 작품은 작품 라이브러리에서 이어서 작업하세요.", "Sign in to see team projects with schedule, owners and review status. Personal works stay in your library.")}</p>
+            <h2 id="production-directory-title" className="text-base font-semibold text-fg">{bt("로그인하면 팀 작품을 볼 수 있어요", "Sign in to see your team production projects here")}</h2>
+            <p className="mt-1 max-w-3xl text-xs leading-6 text-fg-2">{bt("팀의 마감과 검수 상태는 여기서 확인해요. 이 기기에 저장한 원고는 내 작업에서 이어 그릴 수 있어요.", "Check team deadlines and reviews here. Open My work to keep drawing on this device.")}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link className={buttonClass({ className: "min-h-11" })} to="/studio">{bt("내 작품 라이브러리", "My library")}</Link>
-              <Link className={buttonClass({ variant: "outline", className: "min-h-11" })} to={`${SAMPLE_BASE}/overview`}>{bt("샘플 제작 프로젝트", "Sample project")}</Link>
+              <Link className={buttonClass({ className: "min-h-11" })} to="/studio">{bt("내 작업", "My work")}</Link>
+              <Link className={buttonClass({ variant: "outline", className: "min-h-11" })} to={`${SAMPLE_BASE}/overview`}>{bt("예시 작품 둘러보기", "Explore the sample series")}</Link>
             </div>
           </section>
         ) : null}

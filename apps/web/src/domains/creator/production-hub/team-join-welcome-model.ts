@@ -60,7 +60,7 @@ export function teamJoinWelcomeModel(input: {
         id: "open-first-project-board",
         title: { ko: "첫 작품의 작업 보드 열기", en: "Open your first work's board" },
         description: {
-          ko: `${first.title}: 공정 보드에서 내 담당 작업을 확인하고 첫 작업부터 시작하세요.`,
+          ko: `${first.title}: 제작 보드에서 내 담당 작업을 확인하고 첫 작업부터 시작하세요.`,
           en: `${first.title} — check your assigned tasks on the process board and start with the first one.`,
         },
         href: `/production/projects/${encodeURIComponent(first.id)}/production`,

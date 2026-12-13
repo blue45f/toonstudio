@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { StudioFileExportChoice } from "../../publishing/StudioFileExportChoice";
 import { ReturnContextBanner } from "../../ReturnContextBanner";
 import { StudioRouteLoading } from "../../StudioLazySurfaceFallback";
 import { StudioDocumentRuntimeBoundary } from "../StudioDocumentRuntimeBoundary";
@@ -11,6 +12,11 @@ import type { StudioPublishRouteResolution } from "../studio-route-manifest";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useT } from "@/shared/lib/i18n";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
+
+const EpisodeReviewHandoff = lazyRetry(
+  () => import("../../production-hub/EpisodeReviewHandoff"),
+  "EpisodeReviewHandoff",
+);
 
 const StudioPublishingCommandCenter = lazyRetry(
   () => import("../../StudioPublishingCommandCenter").then((module) => ({
@@ -54,7 +60,14 @@ export function StudioPublishRoute({ resolution }: {
   return (
     <StudioDocumentRuntimeBoundary documentKey={publishKey}>
       <ReturnContextBanner />
-      <Suspense fallback={<StudioRouteLoading label={t("studio.canvas.shell.loadingPublishCenter", "게시 명령 센터를 안전하게 여는 중...")} />}>
+      {resolution.workId === null && !["id", "handoff", "seriesId", "challengeId", "titleId", "episodeId", "result"]
+        .some((key) => searchParams.has(key)) && <StudioFileExportChoice key={authScopeKey ?? "device"} />}
+      {resolution.workId === null && searchParams.has("projectId") && searchParams.has("episodeId") && (
+        <Suspense fallback={null}>
+          <EpisodeReviewHandoff params={searchParams} />
+        </Suspense>
+      )}
+      <Suspense fallback={<StudioRouteLoading label={t("studio.canvas.shell.loadingPublishCenter", "검수·내보내기를 여는 중…")} />}>
         <StudioPublishingCommandCenter workId={resolution.workId} />
       </Suspense>
       {seriesId ? (

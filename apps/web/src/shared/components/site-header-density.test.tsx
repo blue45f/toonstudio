@@ -291,6 +291,29 @@ describe("단일 창작 헤더", () => {
     expect(explore.getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("연재 관리의 첫 항목이 늦게 열려도 사용자가 옮긴 초점을 되찾아 오지 않는다", async () => {
+    render(<HeaderWithAppearance pathname="/" />);
+    const menu = screen.getByRole("navigation", { name: "주요 메뉴" });
+    const series = within(menu).getByRole("link", { name: "연재 관리" });
+    const delivery = series.parentElement?.querySelector<HTMLAnchorElement>('a[href="/studio/publish"]');
+    if (!delivery) throw new Error("검수·내보내기가 없습니다.");
+    const focus = vi.spyOn(delivery, "focus").mockImplementationOnce(() => undefined).mockImplementationOnce(() => undefined);
+    act(() => series.focus());
+    fireEvent.keyDown(series, { key: "ArrowDown" });
+    await waitFor(() => expect(document.activeElement).toBe(delivery));
+    expect(delivery.closest(".site-header__panel")?.getAttribute("data-keyboard-open")).toBe("true");
+    fireEvent.keyDown(delivery, { key: "Escape" });
+    expect(document.activeElement).toBe(series);
+    focus.mockImplementationOnce(() => undefined);
+    fireEvent.keyDown(series, { key: "ArrowDown" });
+    const other = within(menu).getByRole("link", { name: "작품 찾기" });
+    act(() => other.focus());
+    await act(async () => { await new Promise<void>((done) => requestAnimationFrame(() => done())); });
+    expect(document.activeElement).toBe(other);
+    expect(series.getAttribute("aria-expanded")).toBe("false");
+    focus.mockRestore();
+  });
+
   it("Escape로 닫힌 하위 메뉴를 ArrowDown으로 다시 열고 첫 링크에 초점을 준다", () => {
     render(<HeaderWithAppearance pathname="/ranking" />);
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });

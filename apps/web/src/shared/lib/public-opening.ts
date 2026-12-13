@@ -1,29 +1,4 @@
-type PublicEntry = "home" | "discover";
-
-function currentSurface(): PublicEntry | null {
-  const { pathname } = window.location;
-  if (pathname === "/") return "home";
-  return pathname === "/discover" || pathname === "/discover/" ? "discover" : null;
-}
-
-/** 네트워크 오류 등으로 경로 모듈이 열리지 않아도 실제 오류 안내가 가려지지 않게 한다. */
-export function watchPublicOpening(): void {
-  const opening = document.getElementById("public-opening");
-  if (!opening) return;
-  const surface = opening.dataset.surface;
-  const remove = () => {
-    if (opening.isConnected && currentSurface() === surface &&
-        (opening.contains(document.activeElement) || opening.querySelector("input")?.value || opening.hasAttribute("data-holding"))) {
-      opening.setAttribute("data-delayed", "");
-      return;
-    }
-    opening.remove();
-    window.removeEventListener("popstate", remove);
-    window.clearTimeout(timer);
-  };
-  const timer = window.setTimeout(remove, 4000);
-  window.addEventListener("popstate", remove);
-}
+import { currentSurface, type PublicEntry } from "./public-opening-guard";
 
 /**
  * 초기 HTML의 실제 링크와 검색창을 앱으로 인계한다. 입력 중인 글은 메모리에서만 옮긴다.
@@ -59,8 +34,11 @@ export function takePublicOpening(surface: PublicEntry, acceptQuery?: (value: st
       else if (active.tagName === "A") {
         const href = active.getAttribute("href");
         if (href === "/create") target = app.querySelector(".home-reel__start");
-        else if (href === "/discover") target = app.querySelector(".home-reel__browse");
-        else {
+        else if (surface === "home" && href === "/discover") target = app.querySelector(".home-reel__browse");
+        else if (surface === "discover" && active.closest(".opening-discover nav")) {
+          const tabs = app.querySelectorAll<HTMLAnchorElement>('[data-testid="catalog-hub-nav"] a');
+          target = Array.from(tabs).find((a) => a.getAttribute("href") === href) ?? null;
+        } else {
           const links = Array.from(app.querySelectorAll("a")).filter((a) => a.getAttribute("href") === href);
           target = links.find((a) => a.getClientRects().length > 0 && getComputedStyle(a).visibility === "visible")
             ?? links[0] ?? null;

@@ -6,6 +6,8 @@ export interface HomeSceneReelScene {
   readonly description: { readonly ko: string; readonly en: string };
   /** 장면이 보이는 동안 헤드라인 아래에 놓이는 한 줄 약속. */
   readonly promise: { readonly ko: string; readonly en: string };
+  /** 큰 원화 대신 선화를 볼 때는 그 그림에 맞는 문장을 쓴다. */
+  readonly lineArtPromise?: { readonly ko: string; readonly en: string };
 }
 
 export const HOME_SCENE_REEL_SCENES: readonly HomeSceneReelScene[] = [
@@ -20,7 +22,7 @@ export const HOME_SCENE_REEL_SCENES: readonly HomeSceneReelScene[] = [
       en: "The artist in an orange jacket looks back as the sea breeze scatters the manuscript.",
     },
     label: { ko: "그리기", en: "Draw" },
-    promise: { ko: "웹툰을 그리고 다음 화 마감까지 챙겨요.", en: "Draw your webtoon and keep track of each deadline." },
+    promise: { ko: "웹툰을 그리고, 함께 고치고, 마감을 챙겨요.", en: "Draw your webtoon, review it together and plan the next deadline." },
   },
   {
     id: "panel",
@@ -33,7 +35,8 @@ export const HOME_SCENE_REEL_SCENES: readonly HomeSceneReelScene[] = [
       en: "Three panels show the artist running downhill, a startled eye and a gull flying off with a page. The artist shouts ‘My pages!’",
     },
     label: { ko: "컷·말풍선", en: "Panels" },
-    promise: { ko: "컷 사이의 호흡을 맞추고 대사를 얹어요.", en: "Set the pace with panel spacing and dialogue." },
+    promise: { ko: "“내 원고!” 세 컷에 대사 한마디를 얹어요.", en: "“My pages!” Three panels, one well-timed line." },
+    lineArtPromise: { ko: "컷 사이의 호흡을 맞추고 대사를 얹어요.", en: "Set the pace with panel spacing and dialogue." },
   },
   {
     id: "story",
@@ -46,7 +49,8 @@ export const HOME_SCENE_REEL_SCENES: readonly HomeSceneReelScene[] = [
       en: "Arrows connect two pencil thumbnails to a wide shot of the artist reaching for the gull. A circled page carries a note, ‘A bit bigger!’",
     },
     label: { ko: "팀 검수", en: "Review" },
-    promise: { ko: "고칠 곳을 짚고 원고 위에 의견을 남겨요.", en: "Point to a detail and leave a note on the page." },
+    promise: { ko: "“조금 더 크게!” 고칠 곳에 메모를 남겨요.", en: "“A bit bigger!” Leave a note right on the page." },
+    lineArtPromise: { ko: "고칠 곳을 짚고 원고 위에 의견을 남겨요.", en: "Point to a detail and leave a note on the page." },
   },
   {
     id: "finish",
@@ -59,7 +63,8 @@ export const HOME_SCENE_REEL_SCENES: readonly HomeSceneReelScene[] = [
       en: "At sunset the artist finishes the page on the pier as the gull leans in to watch. A sample schedule shows episode 1 reviewed and episode 2 due Friday.",
     },
     label: { ko: "연재 관리", en: "Schedule" },
-    promise: { ko: "회차별 마감과 공개 일정을 한눈에 봐요.", en: "See deadlines and release dates for each episode." },
+    promise: { ko: "1화 검수를 마치고 2화 마감을 금요일로 잡아요.", en: "Episode 1 reviewed. Set Friday’s deadline for episode 2." },
+    lineArtPromise: { ko: "공개 전에 휴대폰에서 어떻게 읽힐지 살펴봐요.", en: "Check how the episode reads on a phone before release." },
   },
 ];
 

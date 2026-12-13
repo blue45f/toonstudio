@@ -18,23 +18,6 @@ import { productionEpisodeRoomPath } from "./production-project-surfaces";
 /** 게시 센터 라우트(작품 없는 신규 게시). 작품 편집 경로는 /studio/work/<id>/publish. */
 export const STUDIO_PUBLISH_PATH = "/studio/publish";
 
-export const EPISODE_QC_ITEM_IDS: readonly EpisodeQcItemId[] = Object.freeze([
-  "story-lock",
-  "storyboard-lock",
-  "final-art",
-  "integrated-art",
-  "processes",
-  "review-gate",
-  "joint-proof",
-  "dialogue-spellcheck",
-  "rights-preflight",
-  "release-schedule",
-  "blockers",
-  "publication-package",
-]);
-
-const KNOWN_QC_ITEM_IDS: ReadonlySet<string> = new Set(EPISODE_QC_ITEM_IDS);
-
 /** QC 항목의 한국어 이름 — production-episode-qc의 label.ko와 같은 문구. */
 export const EPISODE_QC_ITEM_LABELS_KO: Readonly<Record<EpisodeQcItemId, string>> = Object.freeze({
   "story-lock": "스토리 확정",
@@ -47,10 +30,16 @@ export const EPISODE_QC_ITEM_LABELS_KO: Readonly<Record<EpisodeQcItemId, string>
   "joint-proof": "통합 교정 승인",
   "dialogue-spellcheck": "대사 맞춤법 검사",
   "rights-preflight": "권리·크레딧 사전 점검",
-  "release-schedule": "게시 마감 설정",
+  "release-schedule": "공개일 설정",
   blockers: "막힌 질문 해결",
   "publication-package": "게시 패키지 작업",
 });
+
+// 이름을 표시하는 모든 항목을 읽어야 하므로, 따로 나열하면서 단계 합의를 누락하지 않는다.
+export const EPISODE_QC_ITEM_IDS: readonly EpisodeQcItemId[] = Object.freeze(
+  Object.keys(EPISODE_QC_ITEM_LABELS_KO) as EpisodeQcItemId[],
+);
+const KNOWN_QC_ITEM_IDS: ReadonlySet<string> = new Set(EPISODE_QC_ITEM_IDS);
 
 export interface EpisodePublishQcSnapshot {
   readonly projectId: string;
@@ -116,11 +105,13 @@ function parseQcIdList(raw: string | null): readonly EpisodeQcItemId[] | null {
  * 맥락이 없거나(직접 진입) 값이 손상됐으면 null — 검수 인계 없이 기존 흐름으로 동작한다.
  */
 export function parseEpisodePublishQcSnapshot(
-  params: { get(name: string): string | null },
+  params: { get(name: string): string | null; getAll?(name: string): readonly string[] },
 ): EpisodePublishQcSnapshot | null {
   const projectId = params.get("projectId")?.trim() ?? "";
   const episodeId = params.get("episodeId")?.trim() ?? "";
-  if (!projectId || !episodeId) return null;
+  const keys = ["projectId", "episodeId", "qcPassed", "qcBlocked", "qcSkipped", "qcPublished"];
+  if (keys.some((key) => (params.getAll?.(key).length ?? 0) > 1)) return null;
+  if ([projectId, episodeId].some((id) => !id || id === "." || id === "..")) return null;
   const passedIds = parseQcIdList(params.get("qcPassed"));
   const blockedIds = parseQcIdList(params.get("qcBlocked"));
   const skippedIds = parseQcIdList(params.get("qcSkipped"));

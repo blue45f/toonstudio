@@ -20,6 +20,9 @@ describe("workspace task chrome ownership", () => {
     expect(workspaceTaskRoute("/studio/p/project-1/overview")?.chrome).toBe("focused");
     expect(workspaceTaskRoute("/studio/p/project-1/review")?.chrome).toBe("focused");
     expect(workspaceTaskRoute("/studio/assets")?.chrome).toBeUndefined();
+    expect(workspaceTaskRoute("/studio/p/project-1/export")).toMatchObject({
+      titleKo: "내보내기", titleEn: "Export", chrome: "focused",
+    });
   });
   it("names /my, /library and /play once with the same title the header path, location row and page use", () => {
     expect(workspaceTaskRoute("/my")).toMatchObject({ titleKo: "내 공간", titleEn: "My space", section: "support" });

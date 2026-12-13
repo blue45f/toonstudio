@@ -198,11 +198,11 @@ export function ProductionHandoffSurface({
                 <p className="mt-2 text-xs leading-4 text-fg-3">
                   {nextProcess.taskCount > 0
                     ? bt(
-                        `${episodeName} ${nextProcessLabel} 작업 ${nextProcess.taskCount}개 중 열린 작업 ${nextProcess.openTaskCount}개가 공정 보드에 있어요.`,
+                        `${episodeName} ${nextProcessLabel} 작업 ${nextProcess.taskCount}개 중 열린 작업 ${nextProcess.openTaskCount}개가 제작 보드에 있어요.`,
                         `${nextProcess.openTaskCount} of ${nextProcess.taskCount} ${nextProcessLabel} tasks for this episode are open on the board.`,
                       )
                     : bt(
-                        `${episodeName} ${nextProcessLabel} 작업이 아직 없어요. 공정 보드에서 만들 수 있어요.`,
+                        `${episodeName} ${nextProcessLabel} 작업이 아직 없어요. 제작 보드에서 만들 수 있어요.`,
                         `No ${nextProcessLabel} tasks yet for this episode — you can create them on the board.`,
                       )}
                 </p>

@@ -74,7 +74,7 @@ export const PRODUCT_START_DESTINATIONS = [
     id: "publish",
     href: "/studio/publish",
     label: { ko: "검수·내보내기", en: "Review & export" },
-    description: { ko: "휴대폰으로 읽을 때의 흐름을 보고 규격에 맞춰 원고를 내보내요.", en: "Check the mobile reading view and export files for your platform." },
+    description: { ko: "원고를 파일로 받거나 회차 게시를 준비해요.", en: "Download artwork or prepare an episode for publishing." },
   },
 ] as const satisfies readonly ProductStartDestination[];
 

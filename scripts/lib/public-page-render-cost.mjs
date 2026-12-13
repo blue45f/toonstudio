@@ -7,6 +7,25 @@ const pages = new Map([
 const amount = (value) => Number.isFinite(value) && value >= 0 ? value : 0;
 const time = (value) => Number.isFinite(value) ? Math.round(value) : null;
 
+/** 보고서 형식이 달라도 큰 요소가 이미지인지 제목인지 확인한다. 내용과 선택자는 버린다. */
+function largestKind(audits) {
+  const types = new Map([
+    ["img", "image"], ["picture", "image"], ["video", "video"], ["svg", "vector"],
+    ["h1", "heading"], ["h2", "heading"], ["h3", "heading"],
+    ["p", "paragraph"], ["div", "block"], ["li", "list"], ["a", "link"], ["span", "text"],
+  ]);
+  for (const key of ["lcp-breakdown-insight", "largest-contentful-paint-element", "lcp-discovery-insight"]) {
+    const items = audits[key]?.details?.items;
+    if (!Array.isArray(items)) continue;
+    for (const item of items) {
+      const node = item?.node ?? (item?.type === "node" ? item : null);
+      const tag = String(node?.snippet ?? "").match(/^\s*<(\w+)(?=[\s/>])/u)?.[1]?.toLowerCase();
+      if (tag && types.has(tag)) return types.get(tag);
+    }
+  }
+  return null;
+}
+
 /** 화면 텍스트·요청 주소를 출력하지 않고, 실제 브라우저 관찰값과 느린 기기 추정치를 구분한다. */
 export function publicRenderCost(report) {
   const page = pages.get(report.requestedUrl);
@@ -29,6 +48,7 @@ export function publicRenderCost(report) {
     observedFcpMs: time(metrics?.observedFirstContentfulPaint),
     simulatedFcpMs: time(audits["first-contentful-paint"]?.numericValue),
     observedLcpMs: time(metrics?.observedLargestContentfulPaint),
+    largestKind: largestKind(audits),
     simulatedLcpMs: time(audits["largest-contentful-paint"]?.numericValue),
     blockingMs: time(audits["total-blocking-time"]?.numericValue),
     layoutShift: Number.isFinite(audits["cumulative-layout-shift"]?.numericValue)

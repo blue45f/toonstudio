@@ -111,7 +111,7 @@ describe("홈 장면 릴 히어로", () => {
     const scenes = screen.getByRole("toolbar", { name: "작업 장면" }).querySelectorAll("button");
     expect([...scenes].map((button) => button.textContent)).toEqual(["그리기", "컷·말풍선", "팀 검수", "연재 관리"]);
     expect(sceneButton("그리기").getAttribute("aria-current")).toBe("true");
-    expect(screen.getByText("웹툰을 그리고 다음 화 마감까지 챙겨요.")).toBeTruthy();
+    expect(screen.getByText("웹툰을 그리고, 함께 고치고, 마감을 챙겨요.")).toBeTruthy();
     // 제목과 다음 행동에 집중할 수 있게 재생 전에는 시연 영상 설명을 숨긴다.
     expect(screen.queryByText(/생성형 AI/u)).toBeNull();
   });
@@ -144,6 +144,8 @@ describe("홈 장면 릴 히어로", () => {
     fireEvent.error(last);
     const fallbackId = sceneButton("연재 관리").getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(fallbackId)?.textContent).toContain("휴대폰 화면");
+    expect(screen.getByText("공개 전에 휴대폰에서 어떻게 읽힐지 살펴봐요.")).toBeTruthy();
+    expect(screen.queryByText(/2화 마감을 금요일로/u)).toBeNull();
     const coverId = sceneButton("그리기").getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(coverId)?.textContent).toContain("바닷바람");
     await settleLateScenes();
@@ -192,10 +194,11 @@ describe("홈 장면 릴 히어로", () => {
     fireEvent.click(sceneButton("팀 검수"));
     expect(sceneButton("팀 검수").getAttribute("aria-current")).toBe("true");
     expect(sceneButton("그리기").getAttribute("aria-current")).toBeNull();
-    expect(screen.getByText("고칠 곳을 짚고 원고 위에 의견을 남겨요.")).toBeTruthy();
+    expect(screen.getByText("“조금 더 크게!” 고칠 곳에 메모를 남겨요.")).toBeTruthy();
     fireEvent.click(playbackButton());
     finishActiveSceneProgress();
     expect(sceneButton("연재 관리").getAttribute("aria-current")).toBe("true");
+    expect(screen.getByText("1화 검수를 마치고 2화 마감을 금요일로 잡아요.")).toBeTruthy();
     finishActiveSceneProgress();
     expect(sceneButton("그리기").getAttribute("aria-current")).toBe("true");
   });

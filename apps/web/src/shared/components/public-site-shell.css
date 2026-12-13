@@ -203,6 +203,17 @@
   pointer-events: auto;
   opacity: 1;
   transform: none;
+  /* 키보드로 여는 순간부터 초점을 받는다. 닫힐 때의 visibility 지연은 이어받지 않는다. */
+  transition-property: opacity, transform;
+  transition-delay: 0s;
+}
+/* 키보드로 열면 첫 항목의 포커스 테두리까지 첫 프레임에 보인다. */
+.site-header__panel[data-keyboard-open],
+.site-header__panel[data-keyboard-open] :is(.site-header__panel-body, li, a) {
+  transition: none;
+  visibility: visible;
+}
+.site-header__panel:focus-within li:focus-within {
   transition-delay: 0s;
 }
 .site-header__panel-body {
