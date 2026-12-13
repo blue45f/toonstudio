@@ -63,7 +63,7 @@ function projectSummary(overrides: Partial<ProductionProjectSummary>): Productio
 }
 
 const initialLanguage = useI18n.getState().lang;
-const HERO_NAME = "한 컷에서 한 편으로.";
+const HERO_NAME = "첫 컷부터 연재까지.";
 const signedIn: SessionContextValue = { data: { user: { id: "user-1", name: "연우" } }, ready: true, status: "authenticated", update: async () => null };
 
 beforeEach(() => {
@@ -111,17 +111,17 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
       "어떻게 시작할까요?",
       "10초만 그려 보세요.",
       "웹툰은 이렇게 완성돼요",
-      "오늘, 첫 컷을그려 보세요.",
+      "첫 컷에 무얼 담을까요?",
     ]);
   });
 
-  it("시작 밴드는 바로 그리기·이야기·함께 완성하기 세 갈래를 44px 이상 링크로 연다", async () => {
+  it("시작 밴드는 바로 그리기·이야기·연재 관리 세 갈래를 44px 이상 링크로 연다", async () => {
     await dashboard();
     const band = screen.getByRole("region", { name: "어떻게 시작할까요?" });
     const links = within(band).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["/create", "/create?intent=my-story", "/production"]);
-    expect(links.map((link) => link.querySelector(".hb-start-destination")?.textContent)).toEqual(["새 캔버스", "콘티·대사", "팀 제작·검수"]);
-    expect(links.map((link) => link.querySelector("strong")?.textContent)).toEqual(["바로 그리기", "이야기부터 만들기", "함께 완성하기"]);
+    expect(links.map((link) => link.querySelector(".hb-start-destination")?.textContent)).toEqual(["새 캔버스", "콘티·대사", "마감·검수"]);
+    expect(links.map((link) => link.querySelector("strong")?.textContent)).toEqual(["바로 그리기", "이야기부터 만들기", "연재 관리"]);
     for (const link of links) expect(link.className).toContain("min-h-11");
     expect(band.querySelector('[data-start-path="draw"]')?.getAttribute("data-lead")).toBe("true");
   });
@@ -133,7 +133,7 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     const start = within(screen.getByRole("region", { name: "어떻게 시작할까요?" })).getByRole("link", { name: /바로 그리기/u });
     fireEvent.click(start);
     expect(quickStart.onClick).toHaveBeenCalledTimes(1);
-    const finale = screen.getByRole("region", { name: "오늘, 첫 컷을그려 보세요." });
+    const finale = screen.getByRole("region", { name: "첫 컷에 무얼 담을까요?" });
     fireEvent.click(within(finale).getByRole("link", { name: /바로 그리기/u }));
     expect(quickStart.onClick).toHaveBeenCalledTimes(2);
     expect(within(finale).getByRole("link", { name: "처음이라면 서비스 소개부터" }).getAttribute("href")).toBe("/about");
@@ -222,7 +222,7 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
 
   it("영어 선택 시 홈 전체 글자와 접근성 이름에 한글이 없다", async () => {
     const root = await dashboard("en");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("One panel. A whole story.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("From sketch to series.");
     expect(screen.getByRole("region", { name: "How do you want to start?" })).toBeTruthy();
     expect(root?.textContent).not.toMatch(/[가-힣]/u);
     for (const element of root?.querySelectorAll("[aria-label], [alt]") ?? []) {

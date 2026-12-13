@@ -110,14 +110,14 @@ describe("홈 장면 릴 히어로", () => {
   it("첫 화면에는 헤드라인 하나, 주 행동 하나, 장면 네 개만 둔다", () => {
     mount();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("한 컷에서 한 편으로.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("첫 컷부터 연재까지.");
     expect(screen.getByRole("link", { name: "바로 그리기" }).getAttribute("href")).toBe("/create");
     expect(screen.getByRole("link", { name: "작품 둘러보기" }).getAttribute("href")).toBe("/discover");
     expect(screen.getAllByRole("link")).toHaveLength(2);
     const scenes = screen.getByRole("toolbar", { name: "작업 장면" }).querySelectorAll("button");
-    expect([...scenes].map((button) => button.textContent)).toEqual(["그리기", "컷·말풍선", "이야기", "완성"]);
+    expect([...scenes].map((button) => button.textContent)).toEqual(["그리기", "컷·말풍선", "팀 검수", "연재 관리"]);
     expect(sceneButton("그리기").getAttribute("aria-current")).toBe("true");
-    expect(screen.getByText("펜과 레이어로 웹툰의 첫 컷을 그려요.")).toBeTruthy();
+    expect(screen.getByText("웹툰을 그리고 다음 화 마감까지 챙겨요.")).toBeTruthy();
     // 제목과 다음 행동에 집중할 수 있게 재생 전에는 시연 영상 설명을 숨긴다.
     expect(screen.queryByText(/생성형 AI/u)).toBeNull();
   });
@@ -138,22 +138,26 @@ describe("홈 장면 릴 히어로", () => {
       const phone = image.closest("picture")?.querySelector('source[media="(max-width: 480px)"]');
       expect(phone?.getAttribute("srcset")).toBe(`/brand/ink-tide/${names[index]}-small.jpg`);
       expect(image.getAttribute("alt")).toBe("");
+      expect(stage()?.querySelector("[data-marks]")).toBeNull();
       fireEvent.load(image);
+      const marks = stage()?.querySelector("[data-marks]");
+      expect(marks?.getAttribute("data-marks") ?? null).toBe(index === 0 ? null : scene.id);
+      if (index > 0) expect(marks?.textContent).toContain(["", "내 원고!", "조금 더 크게!", "금요일 마감"][index]);
       expect(image.closest(".comic-plate")?.getAttribute("data-printed")).toBe("true");
     }
     const last = stage()?.querySelector("img");
     if (!last) throw new Error("마지막 원화가 없습니다.");
     fireEvent.error(last);
-    const fallbackId = sceneButton("완성").getAttribute("aria-describedby") ?? "";
+    const fallbackId = sceneButton("연재 관리").getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(fallbackId)?.textContent).toContain("휴대폰 화면");
     const coverId = sceneButton("그리기").getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(coverId)?.textContent).toContain("바닷바람");
     await settleLateScenes();
-    expect(stage()?.querySelector("img")).toBeNull();
+    expect(stage()?.querySelector("img, [data-marks]")).toBeNull();
     expect(activeScenes()[0]?.getAttribute("data-scene")).toBe("finish");
     fireEvent.click(sceneButton("그리기"));
     expect(stage()?.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/courier.jpg");
-    fireEvent.click(sceneButton("완성"));
+    fireEvent.click(sceneButton("연재 관리"));
     expect(stage()?.querySelector("img")).toBeNull();
     await settleLateScenes();
   });
@@ -191,13 +195,13 @@ describe("홈 장면 릴 히어로", () => {
 
   it("장면을 누르면 그 장면의 약속 문구로 바뀌고, 진행이 끝나면 다음 장면으로 넘어가 처음으로 돌아온다", () => {
     mountReturning();
-    fireEvent.click(sceneButton("이야기"));
-    expect(sceneButton("이야기").getAttribute("aria-current")).toBe("true");
+    fireEvent.click(sceneButton("팀 검수"));
+    expect(sceneButton("팀 검수").getAttribute("aria-current")).toBe("true");
     expect(sceneButton("그리기").getAttribute("aria-current")).toBeNull();
-    expect(screen.getByText("글 한 줄로 콘티 초안을 잡아요.")).toBeTruthy();
+    expect(screen.getByText("고칠 곳을 짚고 원고 위에 의견을 남겨요.")).toBeTruthy();
     fireEvent.click(playbackButton());
     finishActiveSceneProgress();
-    expect(sceneButton("완성").getAttribute("aria-current")).toBe("true");
+    expect(sceneButton("연재 관리").getAttribute("aria-current")).toBe("true");
     finishActiveSceneProgress();
     expect(sceneButton("그리기").getAttribute("aria-current")).toBe("true");
   });
@@ -329,7 +333,7 @@ describe("홈 장면 릴 히어로", () => {
     expect(reel()?.getAttribute("data-reel-playback")).toBe("still");
     expect(sceneButton("컷·말풍선").getAttribute("aria-current")).toBe("true");
 
-    fireEvent.click(sceneButton("이야기"), { detail: 0 });
+    fireEvent.click(sceneButton("팀 검수"), { detail: 0 });
     await settleLateScenes();
     expect(reel()?.getAttribute("data-scene-swap")).toBe("cut");
     expect(reel()?.getAttribute("data-reel-playback")).toBe("still");
@@ -339,7 +343,7 @@ describe("홈 장면 릴 히어로", () => {
   it("2~4장면을 아직 받지 못했으면 1장면 끝 그림에 머문다", () => {
     useLightweightStage();
     mountReturning();
-    fireEvent.click(sceneButton("이야기"));
+    fireEvent.click(sceneButton("팀 검수"));
     // 동적 import가 끝나기 전: 활성 장면은 없고 1장면이 멈춘 끝 그림으로 깔린다.
     const still = [...document.querySelectorAll(".home-reel-scene")];
     expect(still.map((node) => [node.getAttribute("data-scene"), node.getAttribute("data-state")])).toEqual([["draw", "backdrop"]]);

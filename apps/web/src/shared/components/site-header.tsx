@@ -154,7 +154,7 @@ export function SiteHeader({
     navigationContext === "studio"
       ? SITE_NAVIGATION_ITEMS.production.description
       : SITE_NAVIGATION_ITEMS.home.description;
-  const brandTagline = bi("이야기를 작품으로", "Bring stories to life");
+  const brandTagline = bi("웹툰 제작과 연재 관리", "Create and manage webtoons");
   const currentSection = headerSectionForPath(pathname);
   const primaryNavRef = useRef<HTMLElement>(null);
   const inkStyle = useHeaderInkIndicator(primaryNavRef, currentSection);

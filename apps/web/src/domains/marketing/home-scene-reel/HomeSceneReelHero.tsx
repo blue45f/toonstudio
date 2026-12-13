@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Feather, PanelsTopLeft, Pause, PenLine, Play } from "lucide-react";
+import { ArrowRight, CalendarDays, MessageSquareText, PanelsTopLeft, Pause, PenLine, Play } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 
@@ -22,7 +22,7 @@ import "./home-scene-reel.css";
 
 /** 스크립트가 늦게 뜨거나 새 탭으로 열 때 주 행동이 가는 곳. */
 const START_FALLBACK_HREF = "/create";
-const SCENE_ICONS = { draw: PenLine, panel: PanelsTopLeft, story: Feather, finish: BookOpen } as const;
+const SCENE_ICONS = { draw: PenLine, panel: PanelsTopLeft, story: MessageSquareText, finish: CalendarDays } as const;
 
 /**
  * still: 끝 그림에 서 있다. once: 지금 장면을 한 번 그리고 끝 그림에서 멈춘다(다음 장면으로 넘어가지 않는다).
@@ -235,8 +235,15 @@ export function HomeSceneReelHero() {
         <div className="home-reel__copy">
           {/* 라틴 문자 제목은 한글보다 글자 폭이 넓어 두 줄을 지키도록 크기를 따로 잡는다(CSS data-script). */}
           <h1 id="creator-hero-title" className="home-reel__title" data-script={bi("hangul", "latin")}>
-            <span className="home-reel__line"><span>{bi("한 컷에서", "One panel.")}</span></span>{" "}
-            <span className="home-reel__line home-reel__line--accent"><span>{bi("한 편으로.", "A whole story.")}</span></span>
+            <span className="home-reel__line"><span>{bi("첫 컷부터", "From sketch")}</span></span>{" "}
+            <span className="home-reel__line home-reel__line--accent"><span>
+              {bi("연재까지.", "to series.")}
+              <svg className="home-reel__strokes" viewBox="0 0 72 62" aria-hidden="true" focusable="false">
+                <path d="M4 48Q13 22 17 5L25 0Q26 11 4 48Z" />
+                <path d="M11 51C27 32 44 13 61 6L57 18Q38 28 11 51Z" />
+                <path d="M16 58Q46 45 70 44L67 50Q41 51 16 58Z" />
+              </svg>
+            </span></span>
           </h1>
           <p className="home-reel__promise" aria-live={playback === "playing" ? "off" : "polite"} aria-atomic="true">
             <span key={scene.id}>{bi(scene.promise.ko, scene.promise.en)}</span>

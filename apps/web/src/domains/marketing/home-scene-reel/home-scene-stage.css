@@ -219,3 +219,37 @@
 @media (forced-colors: active) {
   .home-reel__stage { display: none; }
 }
+
+/* 교정선과 메모는 그림이 다 표시된 뒤에만 올라온다. */
+.comic-plate__marks {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  fill: var(--folio-print);
+  font-family: var(--folio-face);
+  font-weight: 830;
+  letter-spacing: -0.034em;
+}
+.plate-proof { color: oklch(0.465 0.21 257); fill: currentColor; }
+.plate-balloon { transform-origin: 110px 172px; }
+.plate-plan { transform-origin: 149px 326px; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-reel[data-motion-enabled="true"]:is([data-scene-swap="fade"], [data-reel-playback="playing"])
+    :is(.plate-balloon, .plate-plan) {
+    animation: plate-mark-entry 360ms var(--folio-ease) 100ms both;
+  }
+  .home-reel[data-motion-enabled="true"]:is([data-scene-swap="fade"], [data-reel-playback="playing"])
+    .plate-proof__circle {
+    stroke-dasharray: 1 1.02;
+    animation: plate-ink 500ms var(--folio-ease) 125ms both;
+  }
+  .home-reel[data-reel-running="false"] .comic-plate__marks * { animation-play-state: paused !important; }
+}
+@keyframes plate-ink { from { stroke-dashoffset: 1; } }
+@keyframes plate-mark-entry {
+  from { opacity: 0; transform: translateY(14px) rotate(-3deg) scale(0.85); }
+  65% { transform: scale(1.035); }
+}
