@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from "three";
+import {
+  Bone, Box3, BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial,
+  Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3,
+} from "three";
 
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../studio-background-3d-model";
+import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { computeStudioBg3dAutoFitScale } from "./studio-bg3d-model-scale-contract";
 import {
   loadStudioBg3dMetricAttachment,
@@ -46,6 +50,46 @@ function cachedModel(normalizationScale = computeStudioBg3dAutoFitScale([20, 12,
 }
 
 beforeEach(() => { metadata.get.mockReset(); });
+
+describe("스킨이 있는 상대역과 원고 인물의 축척", () => {
+  it.each([1.25, 0.8])("캐시 정규화 %s배를 한 번만 반영하고 회전한 발 중앙을 바닥에 맞춘다", normalizationScale => {
+    const body = new BoxGeometry(0.5, 1.6, 0.3).translate(0.06, 0.7, 0.04);
+    const count = body.getAttribute("position").count;
+    body.setAttribute("skinIndex", new Uint16BufferAttribute(new Uint16Array(4 * count), 4));
+    body.setAttribute("skinWeight", new Float32BufferAttribute(
+      Array.from({ length: count * 4 }, (_, index) => index % 4 === 0 ? 1 : 0), 4,
+    ));
+    const hips = new Bone();
+    const model = new SkinnedMesh(body, new MeshBasicMaterial());
+    const root = new Group().add(hips, model);
+    model.bind(new Skeleton([hips]));
+    // 최초 로딩 후 미터 단위 모델을 편집기 캐시에 맞춘 시점, 아직 첫 렌더 이전이다.
+    root.scale.setScalar(normalizationScale);
+    const source = createBgCustomModelInstance("cast", 0, [1, 1, 1]);
+    const cache = { root, normalizationScale, joints: [] };
+    const place = () => placeStudioBg3dImportedModel(source, cache, undefined, {
+      classification: "character", heightMeters: 1.72, position: [-0.95, 0, -0.25], rotationYRadians: 0.22,
+    });
+    const first = place();
+    expect(first.scale[1] * normalizationScale * 1.6).toBeCloseTo(1.72, 6);
+    const foot = new Vector3(0.06, -0.1, 0.04).multiplyScalar(first.scale[1] * normalizationScale)
+      .applyAxisAngle(new Vector3(0, 1, 0), first.rotation[1]).add(new Vector3(...first.position));
+    expect(foot.distanceTo(new Vector3(-0.95, 0, -0.25))).toBeLessThan(1e-6);
+    root.updateMatrixWorld(true);
+    expect(place()).toEqual(first);
+    expect(root.scale.toArray()).toEqual([normalizationScale, normalizationScale, normalizationScale]);
+    const parent = new Group().add(root);
+    parent.position.set(4, 0, 2);
+    hips.position.set(0.1, 0.05, 0);
+    const next = measureStudioBg3dPlacementAsset(root);
+    expect(next.size[1]).toBeCloseTo(1.6 * normalizationScale, 6);
+    expect(next.localInsertionPoint[0]).toBeCloseTo(4 + 0.16 * normalizationScale, 6);
+    expect(next.localInsertionPoint[1]).toBeCloseTo(-0.05 * normalizationScale, 6);
+    model.skeleton.dispose();
+    model.material.dispose();
+    body.dispose();
+  });
+});
 
 describe("SKP 원본 미터 배치 정책", () => {
   it("숨긴 먼 SKP 부품은 실제 고스트·접지 크기와 미터 좌표 한도에 포함하지 않는다", () => {
