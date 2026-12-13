@@ -1,4 +1,4 @@
-import { SHELL_BOOT_IDLE_TIMEOUT_MS } from "./shell-boot-phases";
+import { SHELL_BOOT_IDLE_TIMEOUT_MS } from "./shell-boot-timing";
 
 let ready: Promise<void> | undefined;
 
