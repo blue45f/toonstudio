@@ -61,10 +61,9 @@ import { getApiErrorMessage } from "@/platform/api";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
-import { cn } from "@/shared/lib/utils";
+import { selectSeries } from "./series-status";
 import { useT } from "@/shared/lib/i18n";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
-import { VibrantVisualEmptyState } from "@/shared/ui/vibrant-identity/VibrantVisualEmptyState";
 
 const SAMPLE_BASE = "/production/projects/sample-project";
 
@@ -246,16 +245,18 @@ function PortfolioSection({
   readonly collabItems: readonly CollabInboxItem[];
   readonly collabLoading: boolean;
   readonly onOpenCollabItem: (item: CollabInboxItem) => void;
-  readonly onMarkAllCollabRead: () => void;
+  readonly onMarkAllCollabRead: (visible: readonly CollabInboxItem[]) => void;
 }) {
   const bt = useBilingual("ProductionLandingPage");
   const { pathname } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const healthFilter = parsePortfolioHealthFilterParam(searchParams.get("health"));
   const [copiedPortfolioUrl, setCopiedPortfolioUrl] = useState(false);
+  const [expandedTasks, setExpandedTasks] = useState(false);
 
   const selectHealthFilter = (nextHealth: PortfolioHealthFilter) => {
     setCopiedPortfolioUrl(false);
+    setExpandedTasks(false);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -267,39 +268,38 @@ function PortfolioSection({
     );
   };
 
-  const visibleProjects = projects.filter((project) => {
-    if (healthFilter === "risk") return project.healthScore < 64;
-    if (healthFilter === "healthy") return project.healthScore >= 64;
-    return true;
-  });
+  const { visible: visibleProjects, attentionCount, projectIds, unassigned } = selectSeries(projects, healthFilter);
+  const selectedTasks = inboxItems.filter((item) => projectIds.has(item.projectId));
+  const selectedNotices = healthFilter === "all"
+    ? collabItems
+    : collabItems.filter((item) => item.target.projectId && projectIds.has(item.target.projectId));
 
   const handleCopyPortfolioUrl = async () => {
-    const query = searchParams.toString();
+    const query = healthFilter === "all" ? "" : new URLSearchParams({ health: healthFilter }).toString();
     const ok = await copyText(`${window.location.origin}${pathname}${query ? `?${query}` : ""}`);
     setCopiedPortfolioUrl(ok);
   };
 
   const handleExportPortfolioCsv = () => {
-    const csv = buildProductionPortfolioCsv(visibleProjects, inboxItems);
+    const csv = buildProductionPortfolioCsv(visibleProjects, selectedTasks);
     downloadProductionPortfolioCsv("toonstudio-production-portfolio.csv", csv);
   };
 
-  const sum = (pick: (project: ProductionProjectSummary) => number) => projects.reduce((total, project) => total + pick(project), 0);
   return (
     <section className="creator-workflow-panel mt-8 rounded-2xl border border-line bg-card p-4 sm:p-5" aria-labelledby="production-portfolio-title">
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="production-portfolio-title" className="text-base font-semibold text-fg">{bt("내 작품과 일정", "My series and schedules")}</h2>
-          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-2">{bt("가까운 공개일과 먼저 확인할 일을 모았어요.", "See upcoming releases and what needs your attention.")}</p>
+          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-2">{bt("작품 상태를 고르면 일정과 할 일, 내려받을 목록이 함께 바뀌어요.", "Choose a status to filter the schedule, tasks and downloadable list.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => void handleCopyPortfolioUrl()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <Link2 className="size-4" aria-hidden="true" />
-            {copiedPortfolioUrl ? bt("포트폴리오 링크 복사됨", "Copied link") : bt("포트폴리오 링크 복사", "Copy portfolio link")}
+            {copiedPortfolioUrl ? bt("목록 주소 복사됨", "Link copied") : bt("목록 주소 복사", "Copy list link")}
           </button>
-          <button type="button" onClick={handleExportPortfolioCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+          <button type="button" disabled={loading || Boolean(error) || visibleProjects.length === 0} onClick={handleExportPortfolioCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <Download className="size-4" aria-hidden="true" />
-            {bt("포트폴리오·작업함 CSV", "Export portfolio CSV")}
+            {bt("목록과 할 일 받기 (CSV)", "Download series and tasks (CSV)")}
           </button>
           <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })} to="/create"><Plus className="size-4" aria-hidden="true" />{bt("작품 시작하기", "Start a work")}</Link>
         </div>
@@ -318,53 +318,18 @@ function PortfolioSection({
         </div>
       ) : projects.length > 0 ? (
         <div className="space-y-5">
-          <ProductionLandingOverview projects={projects} inboxItems={inboxItems} />
           <ProductionPortfolioVisualBar
             totalCount={projects.length}
-            blockedOrRiskCount={projects.filter((project) => project.healthScore < 64).length}
-            reviewOrActiveCount={projects.filter((project) => project.healthScore >= 64).length}
-            titleKo={bt("작품별 진행 상태", "Project status")}
+            attentionCount={attentionCount}
+            filter={healthFilter}
+            onSelect={selectHealthFilter}
           />
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-xs tabular-nums text-fg-2">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="inline-flex items-center gap-1.5">
-                <span>{bt("확인할 작품", "Needs attention")}</span>
-                <ProductionPill tone={projects.some((project) => project.healthScore < 64) ? "danger" : "success"}>
-                  {bt(`${projects.filter((project) => project.healthScore < 64).length}개`, String(projects.filter((project) => project.healthScore < 64).length))}
-                </ProductionPill>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span>{bt("미배정 작업", "Unassigned")}</span>
-                <ProductionPill tone={sum((project) => project.unassignedTaskCount) > 0 ? "warning" : "neutral"}>
-                  {bt(`${sum((project) => project.unassignedTaskCount)}건`, String(sum((project) => project.unassignedTaskCount)))}
-                </ProductionPill>
-              </span>
-            </div>
-            <div role="group" aria-label={bt("포트폴리오 상태 필터", "Portfolio health filter")} className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { id: "all" as const, ko: "전체 작품", en: "All projects" },
-                  { id: "risk" as const, ko: "확인 필요", en: "Needs attention" },
-                  { id: "healthy" as const, ko: "순조로움", en: "On track" },
-                ]
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={healthFilter === item.id}
-                  onClick={() => selectHealthFilter(item.id)}
-                  className={cn(
-                    "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors",
-                    healthFilter === item.id
-                      ? "border-accent bg-accent text-on-accent"
-                      : "border-line bg-panel text-fg-2 hover:text-fg",
-                  )}
-                >
-                  {bt(item.ko, item.en)}
-                </button>
-              ))}
-            </div>
-          </div>
+          <p className="text-xs leading-5 text-fg-2" role="status" aria-atomic="true">
+            {bt(`선택한 작품 ${visibleProjects.length}개 · 미배정 작업 ${unassigned}건`, `${visibleProjects.length} series selected · ${unassigned} unassigned tasks`)}
+          </p>
+          {visibleProjects.length > 0 ? (
+            <ProductionLandingOverview projects={visibleProjects} inboxItems={selectedTasks} />
+          ) : null}
           <div className="production-series-list">
             {visibleProjects.map((project) => <SeriesWorkRow project={project} key={project.projectId} />)}
             {visibleProjects.length === 0 ? (
@@ -379,10 +344,10 @@ function PortfolioSection({
                 <h3 className="text-sm font-semibold text-fg">{bt("내가 맡은 일", "My tasks")}</h3>
                 <p className="mt-1 text-xs text-fg-2">{bt("마감이 급한 일부터 보여요.", "Urgent tasks come first.")}</p>
               </div>
-              <ProductionPill tone="accent" className="tabular-nums">{bt(`전체 ${inboxItems.length}건`, `${inboxItems.length} items`)}</ProductionPill>
+              <ProductionPill tone="accent" className="tabular-nums">{bt(`전체 ${selectedTasks.length}건`, `${selectedTasks.length} items`)}</ProductionPill>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-              {inboxItems.slice(0, 8).map((item) => {
+              {selectedTasks.slice(0, expandedTasks ? selectedTasks.length : 8).map((item) => {
                 const bucket = INBOX_BUCKETS[item.bucket];
                 return (
                   <Link
@@ -405,30 +370,26 @@ function PortfolioSection({
                   </Link>
                 );
               })}
-              {inboxItems.length === 0 ? (
-                <VibrantVisualEmptyState
-                  pageId="production"
-                  compact
-                  className="sm:col-span-2 md:col-span-3 xl:col-span-4"
-                  title={bt("지금 처리할 업무가 없어요.", "Nothing assigned to you right now.")}
-                  description={bt(
-                    "공정 보드에서 담당을 정하거나 샘플 프로젝트로 흐름을 먼저 살펴보세요.",
-                    "Assign upcoming tasks on the process board or preview the sample project flow.",
-                  )}
-                  primaryAction={{
-                    label: bt("샘플 공정 보드 열기", "Open sample board"),
-                    href: `${SAMPLE_BASE}/production`,
-                  }}
-                />
+              {selectedTasks.length === 0 && visibleProjects.length > 0 ? (
+                <p className="col-span-full text-sm leading-6 text-fg-2">
+                  {bt("선택한 작품에서 맡은 일이 없어요.", "No tasks assigned to you for the selected series.")}
+                </p>
               ) : null}
             </div>
+            {selectedTasks.length > 8 ? (
+              <button type="button" aria-expanded={expandedTasks} onClick={() => setExpandedTasks((open) => !open)}
+                className={buttonClass({ variant: "outline", size: "sm", className: "mt-3 min-h-11" })}>
+                {expandedTasks ? bt("할 일 접기", "Show fewer tasks")
+                  : bt(`할 일 ${selectedTasks.length - 8}건 더 보기`, `Show ${selectedTasks.length - 8} more tasks`)}
+              </button>
+            ) : null}
           </div>
           <div className="border-t border-line pt-4">
             <CollabNotificationInbox
-              items={collabItems}
+              items={selectedNotices}
               loading={collabLoading}
               onOpenItem={onOpenCollabItem}
-              onMarkAllRead={onMarkAllCollabRead}
+              onMarkAllRead={() => onMarkAllCollabRead(selectedNotices)}
             />
             <p className="mt-3 text-xs leading-5 text-fg-3">{bt("읽음 표시는 이 기기에 저장돼요.", "Read marks are stored on this device.")}</p>
           </div>
@@ -568,9 +529,10 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
     navigate(item.target.href);
   };
 
-  const handleMarkAllCollabRead = () => {
+  const handleMarkAllCollabRead = (visible: readonly CollabInboxItem[]) => {
+    const ids = new Set(visible.map((item) => item.id));
     setCollabItems((previous) => {
-      const next = markAllCollabInboxRead(previous);
+      const next = markAllCollabInboxRead(previous, ids);
       saveCollabInboxReadIds(collabInboxReadIds(next));
       return next;
     });

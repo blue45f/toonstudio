@@ -1,5 +1,5 @@
 import "../studio-shell/creator-workflow-surfaces.css";
-import { Download, Link2 } from "lucide-react";
+import { BookOpen, Download, Link2, MailOpen, UserRound, Users } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { TeamWorkspaceRole, TeamWorkspaceSummary } from "@toonstudio/contracts/production-workspace";
@@ -25,7 +25,6 @@ import { CorporateBillingPanel } from "./CorporateBillingPanel";
 import { CorporateQuotationPanel } from "./CorporateQuotationPanel";
 import { TeamSubscriptionPanel } from "./TeamSubscriptionPanel";
 import { OrgWorldviewPanel } from "./OrgWorldviewPanel";
-import { ProductionPortfolioVisualBar } from "./ProductionPortfolioVisualBar";
 import { OrganizationSsoPanel } from "./OrganizationSsoPanel";
 import {
   acceptOrganizationInvite,
@@ -464,19 +463,11 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
 
             {profile && rollup && canRollup && (
               <Card hidden={activeScreen !== "teams"} title={bt("조직 현황", "Organization rollup")}>
-                <div className="mb-3">
-                  <ProductionPortfolioVisualBar
-                    totalCount={Math.max(1, rollup.projectCount + rollup.pendingInvites)}
-                    blockedOrRiskCount={rollup.pendingInvites}
-                    reviewOrActiveCount={rollup.teams.length}
-                    titleKo={bt("조직 팀·작품·초대 분포", "Organization Teams & Invites")}
-                  />
-                </div>
-                <dl className="grid gap-3 sm:grid-cols-4">
-                  <div><dt className="text-sm text-fg-2">{bt("연결한 팀", "Linked teams")}</dt><dd className="mt-1 text-xl font-bold">{rollup.teams.length}</dd></div>
-                  <div><dt className="text-sm text-fg-2">{bt("연결 작품", "Linked projects")}</dt><dd className="mt-1 text-xl font-bold">{rollup.projectCount}</dd></div>
-                  <div><dt className="text-sm text-fg-2">{bt("팀별 구성원 합", "Members across teams")}</dt><dd className="mt-1 text-xl font-bold">{rollup.memberSlotCount}</dd></div>
-                  <div><dt className="text-sm text-fg-2">{bt("대기 초대", "Pending invites")}</dt><dd className="mt-1 text-xl font-bold">{rollup.pendingInvites}</dd></div>
+                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="min-w-0 rounded-lg border border-line bg-panel p-3"><dt className="flex flex-wrap items-center gap-1.5 text-sm text-fg-2"><Users className="size-4 text-accent" aria-hidden="true" />{bt("연결한 팀", "Linked teams")}</dt><dd className="mt-1 text-xl font-bold tabular-nums">{rollup.teams.length}</dd></div>
+                  <div className="min-w-0 rounded-lg border border-line bg-panel p-3"><dt className="flex flex-wrap items-center gap-1.5 text-sm text-fg-2"><BookOpen className="size-4 text-accent" aria-hidden="true" />{bt("연결 작품", "Linked projects")}</dt><dd className="mt-1 text-xl font-bold tabular-nums">{rollup.projectCount}</dd></div>
+                  <div className="min-w-0 rounded-lg border border-line bg-panel p-3"><dt className="flex flex-wrap items-center gap-1.5 text-sm text-fg-2"><UserRound className="size-4 text-accent" aria-hidden="true" />{bt("팀별 구성원 합", "Members across teams")}</dt><dd className="mt-1 text-xl font-bold tabular-nums">{rollup.memberSlotCount}</dd></div>
+                  <div className="min-w-0 rounded-lg border border-line bg-panel p-3"><dt className="flex flex-wrap items-center gap-1.5 text-sm text-fg-2"><MailOpen className="size-4 text-accent" aria-hidden="true" />{bt("대기 초대", "Pending invites")}</dt><dd className="mt-1 text-xl font-bold tabular-nums">{rollup.pendingInvites}</dd></div>
                 </dl>
                 <p className="mt-3 text-xs leading-6 text-fg-3">{bt("숫자는 연결한 팀들이 서버에 보고한 값을 더한 거예요. 구성원 수는 팀별로 더해서, 같은 사람이 여러 팀에 있으면 중복으로 세어져요.", "Figures are sums of the counters your linked teams report to the server. Member counts are per-team sums, so a person in several teams is counted more than once.")}</p>
                 {rollup.missingCount > 0 && <p className="mt-2 text-sm text-warn">{bt(`연결한 팀 중 ${rollup.missingCount}개는 지금 팀 목록에 없어서 합계에서 뺐어요. 나갔거나 삭제된 팀일 수 있어요.`, `${rollup.missingCount} linked team(s) aren't in your current team list and were left out of the totals. They may be teams you left or that were deleted.`)}</p>}
