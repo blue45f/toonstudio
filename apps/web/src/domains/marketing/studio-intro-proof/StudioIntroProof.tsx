@@ -19,11 +19,11 @@ interface BridgeSpot {
  * 핀과 바탕 면의 판은 목적지 구역의 판(길찾기 색)이다.
  */
 const BRIDGE_SPOTS: readonly BridgeSpot[] = [
-  { spot: "brush", href: "/studio/canvas", label: { ko: "전문 2D 드로잉", en: "2D drawing" }, side: "left", slotY: 120 },
-  { spot: "model", href: "/studio/assets/characters/new", label: { ko: "3D 캐릭터·배경", en: "3D cast & sets" }, side: "left", slotY: 290 },
+  { spot: "brush", href: "/studio/canvas", label: { ko: "펜으로 그리기", en: "Draw with a pen" }, side: "left", slotY: 120 },
+  { spot: "model", href: "/studio/assets/characters/new", label: { ko: "캐릭터 만들기", en: "Create a character" }, side: "left", slotY: 290 },
   { spot: "review", href: "/production", label: { ko: "연재 관리", en: "Manage series" }, side: "right", slotY: 392 },
   { spot: "space", href: "/studio/space", label: { ko: "가상 스튜디오", en: "Virtual studio" }, side: "left", slotY: 432 },
-  { spot: "assist", href: "/studio/ai-lab", label: { ko: "AI 보조", en: "AI assist" }, side: "right", slotY: 204 },
+  { spot: "assist", href: "/studio/ai-lab", label: { ko: "AI 도우미", en: "AI tools" }, side: "right", slotY: 204 },
 ];
 
 const PINS: readonly ProofPin[] = BRIDGE_SPOTS.map((item, index) => {
@@ -40,7 +40,7 @@ export function StudioIntroProof() {
       viewBox={EDITOR_PROOF_VIEWBOX}
       pins={PINS}
       plate="vermilion"
-      label={{ ko: "작업실 화면 한 장에 표시한 다섯 갈래", en: "Five paths marked on one studio screen" }}
+      label={{ ko: "작업별 바로가기 다섯 곳", en: "Five paths marked on one studio screen" }}
     />
   );
 }
