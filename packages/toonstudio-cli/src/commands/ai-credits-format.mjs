@@ -6,17 +6,18 @@
  */
 
 export const AI_CREDITS_HELP = `사용법:
-  toonstudio ai-credits [--offline] [--json]
+  toonstudio ai-credits [--offline] [--local-env] [--json]
 
 설명:
   ToonStudio의 3단계 크레딧 소진 워터폴(1단계 사용자 API 키 → 2단계 고품질 무료·크레딧 캐스케이드 및 에이전트 CLI →
-  1·2단계 크레딧 소진 후 3단계 로컬 AI·로컬 GPU 폴백) 준비 상태를 점검합니다.
+  1·2단계 크레딧 소진 후 3단계 로컬 AI·로컬 GPU 폴백)과 Google AI Pro 혜택 준비 상태를 점검합니다.
   보안을 위해 비밀값 원문은 절대 출력하지 않으며 모든 키는 <SET> 또는 <MISSING>으로만 표시합니다.
 
 옵션:
-  --offline   로컬 루프백 HTTP 점검(Ollama · ComfyUI · GPU 브리지)을 건너뜀
-  --json      기계 판독용 JSON 출력
-  -h, --help  이 도움말 표시
+  --offline    로컬 루프백 HTTP 점검(Ollama · ComfyUI · GPU 브리지)을 건너뜀
+  --local-env  현재 폴더의 .env.infrastructure.local 키 존재 여부만 마스킹(<SET>/<MISSING>) 병합
+  --json       기계 판독용 JSON 출력
+  -h, --help   이 도움말 표시
 `;
 
 /**
@@ -133,10 +134,44 @@ export function formatCliCreditCascadeReport(report) {
     `  • Ollama (${tier3.ollama.endpoint}): CLI ${tier3.ollama.cliStatus} · 상태 ${tier3.ollama.status}${tier3.ollama.modelNames.length > 0 ? ` · 모델 ${tier3.ollama.modelNames.slice(0, 5).join(", ")}` : ""}`,
     `  • ComfyUI (${tier3.comfyui.endpoint}): ${tier3.comfyui.status}`,
     `  • GPU 브리지 (${tier3.gpuBridgeServer.endpoint}): ${tier3.gpuBridgeServer.status} (실행: ${tier3.gpuBridgeServer.startCommand})`,
+    ...formatGoogleAiProPerksLines(report.googleAiProPerks),
     "",
     "권장 다음 단계:",
     ...report.nextStepsKo.map((step, idx) => `  ${idx + 1}. ${step}`),
   ];
 
   return `${lines.join("\n")}\n`;
+}
+
+function formatGoogleAiProPerksLines(perks) {
+  if (!perks) return [];
+  const {
+    localInfraEnv,
+    googleFlow,
+    aiStudioAndCloud,
+    googleDriveBackup,
+    creativePerks,
+    expiryPriorityOrder,
+    expiryPrioritySummaryKo,
+  } = perks;
+  const localEnvLine = localInfraEnv.included
+    ? `  • 로컬 ${localInfraEnv.filename} 마스킹 병합: 활성 (감지 키 ${localInfraEnv.detectedKeyCount}개 · 원문 비공개)`
+    : `  • 로컬 ${localInfraEnv.filename} 마스킹 병합: 비활성 (--local-env 옵션으로 활성화)`;
+  return [
+    "",
+    "[Google AI Pro · 소멸 방지 혜택 점검]",
+    localEnvLine,
+    `  • Google Flow: gflow CLI ${googleFlow.gflowCliStatus} · GOOGLE_FLOW_API_KEY ${googleFlow.envStatus.GOOGLE_FLOW_API_KEY} · GEMINI_API_KEY ${googleFlow.envStatus.GEMINI_API_KEY} (인증: ${googleFlow.authCommand})`,
+    `    └ ${googleFlow.noteKo}`,
+    `  • AI Studio · Cloud 개발자 크레딧: gcloud CLI ${aiStudioAndCloud.gcloudCliStatus} · GEMINI_API_KEY ${aiStudioAndCloud.envStatus.GEMINI_API_KEY} · ONPOD_API_ENV_GEMINI_TTS_API_KEY ${aiStudioAndCloud.envStatus.ONPOD_API_ENV_GEMINI_TTS_API_KEY} (${aiStudioAndCloud.safetyCutoffPercent}% 안전 차단선)`,
+    `    └ ${aiStudioAndCloud.noteKo}`,
+    `  • Google Drive 개인 클라우드 백업 (${googleDriveBackup.envVar}): ${googleDriveBackup.status}`,
+    `    └ ${googleDriveBackup.noteKo}`,
+    `  • ${creativePerks.notebookLmPlus.labelKo}: ${creativePerks.notebookLmPlus.noteKo}`,
+    `  • ${creativePerks.whisk.labelKo} (${creativePerks.whisk.url}): ${creativePerks.whisk.noteKo}`,
+    `  • 소멸 방지 소진 순서: ${expiryPrioritySummaryKo}`,
+    ...expiryPriorityOrder.map(
+      (item) => `    ${item.rank}. [${item.ready ? "준비" : "대기"}] ${item.cycleKo} — ${item.providersKo}`,
+    ),
+  ];
 }

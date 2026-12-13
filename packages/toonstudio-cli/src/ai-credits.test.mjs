@@ -1,11 +1,17 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { assertLoopbackHttpBaseUrl } from "./commands/ai-credits.mjs";
+import {
+  DEFAULT_PROBED_CLI_COMMANDS,
+  assertLoopbackHttpBaseUrl,
+  buildGoogleAiProPerksReport,
+  parseDotEnvKeyPresence,
+  readLocalInfraEnvPresence,
+} from "./commands/ai-credits.mjs";
 import {
   AI_CREDITS_SCHEMA,
   CREDIT_WATERFALL_POLICY,
@@ -499,5 +505,261 @@ describe("toonstudio ai-credits CLI, local probes, doctor, and MCP integration",
     expect(toolOut.content[0].text).not.toContain(mcpSecret);
     expect(toolOut.structuredContent.tiers.tier1.keys.STUDIO_AI_FREE_GEMINI_API_KEY).toBe("<SET>");
     expect(toolOut.structuredContent.tiers.tier3.activatesAfterTier1AndTier2Exhausted).toBe(true);
+  });
+});
+
+describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructure.local masked audit", () => {
+  it("parses .env key presence into boolean-only map without ever retaining raw secret values", () => {
+    const rawSecrets = {
+      GEMINI_API_KEY: "sentinel-dotenv-gemini-4401",
+      GOOGLE_FLOW_API_KEY: "sentinel-dotenv-flow-4402",
+      ONPOD_API_ENV_GEMINI_TTS_API_KEY: "sentinel-dotenv-tts-4403",
+      ONPOD_API_ENV_PERSONAL_CLOUD_GOOGLE_DRIVE_ENABLED: "true",
+      QUOTED_KEY: "sentinel-quoted-value-4404",
+      INLINE_COMMENT_KEY: "sentinel-inline-4405",
+      CLEARED_KEY: "sentinel-cleared-4406",
+    };
+
+    const rawText = [
+      "# 주석 줄은 무시",
+      "",
+      `GEMINI_API_KEY=${rawSecrets.GEMINI_API_KEY}`,
+      `export GOOGLE_FLOW_API_KEY="${rawSecrets.GOOGLE_FLOW_API_KEY}"`,
+      `ONPOD_API_ENV_GEMINI_TTS_API_KEY='${rawSecrets.ONPOD_API_ENV_GEMINI_TTS_API_KEY}'`,
+      `ONPOD_API_ENV_PERSONAL_CLOUD_GOOGLE_DRIVE_ENABLED=${rawSecrets.ONPOD_API_ENV_PERSONAL_CLOUD_GOOGLE_DRIVE_ENABLED}`,
+      `QUOTED_KEY="${rawSecrets.QUOTED_KEY}" # inline comment`,
+      `INLINE_COMMENT_KEY=${rawSecrets.INLINE_COMMENT_KEY} # trailing comment`,
+      "EMPTY_UNQUOTED=",
+      "EMPTY_DOUBLE=\"\"",
+      "EMPTY_SINGLE=''",
+      "COMMENT_VALUE= # empty after comment",
+      `CLEARED_KEY=${rawSecrets.CLEARED_KEY}`,
+      "CLEARED_KEY=",
+      "__proto__=blocked-proto",
+      "constructor=blocked-ctor",
+      "prototype=blocked-prototype",
+    ].join("\n");
+
+    const presence = parseDotEnvKeyPresence(rawText);
+    const serialized = JSON.stringify(presence);
+
+    expect(presence).toEqual({
+      GEMINI_API_KEY: true,
+      GOOGLE_FLOW_API_KEY: true,
+      ONPOD_API_ENV_GEMINI_TTS_API_KEY: true,
+      ONPOD_API_ENV_PERSONAL_CLOUD_GOOGLE_DRIVE_ENABLED: true,
+      QUOTED_KEY: true,
+      INLINE_COMMENT_KEY: true,
+    });
+    expect(Object.values(presence).every((val) => val === true)).toBe(true);
+    for (const secret of Object.values(rawSecrets)) {
+      if (secret !== "true") {
+        expect(serialized).not.toContain(secret);
+      }
+    }
+
+    const missingDir = createTempDir("toonstudio-no-local-env-");
+    expect(readLocalInfraEnvPresence(missingDir)).toEqual({});
+    mkdirSync(join(missingDir, ".env.infrastructure.local"));
+    expect(readLocalInfraEnvPresence(missingDir)).toEqual({});
+  });
+
+  it("never leaks .env.infrastructure.local sentinel secrets in JSON or formatted output and gates merging behind --local-env", async () => {
+    const dir = createTempDir("toonstudio-local-env-audit-");
+    const sentinels = {
+      GOOGLE_FLOW_API_KEY: "sentinel-local-infra-flow-8801",
+      GEMINI_API_KEY: "sentinel-local-infra-gemini-8802",
+      ONPOD_API_ENV_GEMINI_TTS_API_KEY: "sentinel-local-infra-tts-8803",
+      ONPOD_API_ENV_PERSONAL_CLOUD_GOOGLE_DRIVE_ENABLED: "sentinel-drive-flag-8804",
+      MESHY_API_KEY: "sentinel-local-infra-meshy-8805",
+      UNRELATED_PRIVATE_DB_PASSWORD: "sentinel-private-db-pw-8806",
+    };
+
+    const envFileContent = [
+      "# 로컬 인프라 시크릿 테스트 픽스처",
+      ...Object.entries(sentinels).map(([key, value]) => `${key}=${value}`),
+    ].join("\n");
+    writeFileSync(join(dir, ".env.infrastructure.local"), envFileContent, "utf8");
+
+    const helpRes = await execCli(["ai-credits", "--help"]);
+    expect(helpRes.exitCode).toBe(0);
+    expect(helpRes.stdout).toContain("--local-env");
+
+    const mockGpuDetector = () => ({
+      detected: false,
+      source: "mock",
+      vendor: "cpu",
+      name: "CPU",
+      vramMb: null,
+      gpuCores: null,
+      unifiedMemoryGb: null,
+      gpus: [],
+    });
+
+    // Default behavior (--local-env omitted) preserves pure io.env isolation
+    const defaultRes = await execCli(["ai-credits", "--offline", "--json"], {
+      cwd: dir,
+      env: {},
+      cliProber: () => ({}),
+      gpuDetector: mockGpuDetector,
+    });
+    expect(defaultRes.exitCode).toBe(0);
+    const defaultPayload = JSON.parse(defaultRes.stdout);
+    expect(defaultPayload.localEnvIncluded).toBe(false);
+    expect(defaultPayload.googleAiProPerks.localInfraEnv.included).toBe(false);
+    expect(defaultPayload.tiers.tier1.keys.GEMINI_API_KEY).toBe("<MISSING>");
+    expect(defaultPayload.googleAiProPerks.googleDriveBackup.status).toBe("<MISSING>");
+
+    // With --local-env enabled, presence is merged strictly as <SET>/<MISSING>
+    const jsonRes = await execCli(["ai-credits", "--offline", "--local-env", "--json"], {
+      cwd: dir,
+      env: {},
+      cliProber: () => ({}),
+      gpuDetector: mockGpuDetector,
+    });
+    expect(jsonRes.exitCode).toBe(0);
+
+    const humanRes = await execCli(["ai-credits", "--offline", "--local-env"], {
+      cwd: dir,
+      env: {},
+      cliProber: () => ({}),
+      gpuDetector: mockGpuDetector,
+    });
+    expect(humanRes.exitCode).toBe(0);
+
+    for (const secretValue of Object.values(sentinels)) {
+      expect(jsonRes.stdout).not.toContain(secretValue);
+      expect(humanRes.stdout).not.toContain(secretValue);
+    }
+    expect(jsonRes.stdout).not.toContain("UNRELATED_PRIVATE_DB_PASSWORD");
+    expect(humanRes.stdout).not.toContain("UNRELATED_PRIVATE_DB_PASSWORD");
+
+    const payload = JSON.parse(jsonRes.stdout);
+    expect(payload.localEnvIncluded).toBe(true);
+    expect(payload.googleAiProPerks.localInfraEnv).toMatchObject({
+      filename: ".env.infrastructure.local",
+      included: true,
+      detectedKeyCount: Object.keys(sentinels).length,
+      secretsMasked: true,
+    });
+    expect(payload.tiers.tier1.keys.GEMINI_API_KEY).toBe("<SET>");
+    expect(payload.googleAiProPerks.googleFlow.envStatus).toEqual({
+      GOOGLE_FLOW_API_KEY: "<SET>",
+      GEMINI_API_KEY: "<SET>",
+    });
+    expect(payload.googleAiProPerks.aiStudioAndCloud.envStatus).toEqual({
+      GEMINI_API_KEY: "<SET>",
+      ONPOD_API_ENV_GEMINI_TTS_API_KEY: "<SET>",
+    });
+    expect(payload.googleAiProPerks.googleDriveBackup).toMatchObject({
+      envVar: "ONPOD_API_ENV_PERSONAL_CLOUD_GOOGLE_DRIVE_ENABLED",
+      configured: true,
+      status: "<SET>",
+    });
+    expect(payload.tiers.tier2.workflows.meshy.status).toBe("<SET>");
+
+    expect(humanRes.stdout).toContain("[Google AI Pro · 소멸 방지 혜택 점검]");
+    expect(humanRes.stdout).toContain("gflow auth login");
+    expect(humanRes.stdout).toContain("95% 안전 차단선");
+    expect(humanRes.stdout).toContain("NotebookLM Plus");
+    expect(humanRes.stdout).toContain("Google Whisk");
+    expect(humanRes.stdout).toContain("소멸 방지 소진 순서");
+  });
+
+  it("detects gflow and gcloud CLIs while preserving 3-entry AGENT_CLI_SPECS and reports expiry priority checklist", async () => {
+    const binDir = createTempDir("toonstudio-google-pro-bin-");
+    for (const tool of ["gemini", "ollama", "gflow", "gcloud"]) {
+      const target = join(binDir, tool);
+      writeFileSync(target, "#!/bin/sh\necho ok\n", "utf8");
+      chmodSync(target, 0o755);
+    }
+
+    expect(DEFAULT_PROBED_CLI_COMMANDS).toEqual([
+      "claude",
+      "codex",
+      "gemini",
+      "ollama",
+      "gflow",
+      "gcloud",
+    ]);
+
+    const probed = probeLocalCliAvailability({ PATH: binDir }, undefined, { platform: "darwin" });
+    expect(probed).toEqual({
+      claude: { installed: false },
+      codex: { installed: false },
+      gemini: { installed: true },
+      ollama: { installed: true },
+      gflow: { installed: true },
+      gcloud: { installed: true },
+    });
+
+    const cliRes = await execCli(["ai-credits", "--offline", "--json"], {
+      env: { PATH: binDir },
+      gpuDetector: () => ({
+        detected: false,
+        source: "mock",
+        vendor: "cpu",
+        name: "CPU",
+        vramMb: null,
+        gpuCores: null,
+        unifiedMemoryGb: null,
+        gpus: [],
+      }),
+    });
+    expect(cliRes.exitCode).toBe(0);
+
+    const payload = JSON.parse(cliRes.stdout);
+    // Preserve exact 3-entry AGENT_CLI_SPECS compatibility
+    expect(Object.keys(payload.tiers.tier2.agentClis)).toEqual(["claude", "codex", "gemini"]);
+    expect(payload.tiers.tier2.workflows.googleFlow.gflowCliInstalled).toBe(true);
+
+    const perks = payload.googleAiProPerks;
+    expect(perks.googleFlow).toMatchObject({
+      gflowCliInstalled: true,
+      gflowCliStatus: "<SET>",
+      authCommand: "gflow auth login",
+      ready: true,
+      status: "<SET>",
+    });
+    expect(perks.aiStudioAndCloud).toMatchObject({
+      gcloudCliInstalled: true,
+      gcloudCliStatus: "<SET>",
+      safetyCutoffPercent: 95,
+    });
+    expect(perks.aiStudioAndCloud.noteKo).toContain("95% 안전 차단선");
+    expect(perks.creativePerks.notebookLmPlus.labelKo).toBe("NotebookLM Plus");
+    expect(perks.creativePerks.whisk.url).toBe("https://labs.google/fx/tools/whisk");
+    expect(perks.expiryPriorityOrder.map((entry) => entry.id)).toEqual([
+      "daily-reset",
+      "monthly-expiring",
+      "retained-balance",
+      "local-zero-cost",
+    ]);
+    expect(perks.expiryPriorityOrder.map((entry) => entry.ready)).toEqual([
+      false,
+      true,
+      false,
+      true,
+    ]);
+
+    // Pure builder direct call check with all priority pools ready
+    const fullPerks = buildGoogleAiProPerksReport({
+      env: {
+        STUDIO_AI_FREE_CLOUDFLARE_API_TOKEN: "sentinel-cf-token",
+        ANTHROPIC_API_KEY: "sentinel-anthropic-token",
+      },
+      localEnvPresence: {
+        GEMINI_API_KEY: true,
+        ONPOD_API_ENV_PERSONAL_CLOUD_GOOGLE_DRIVE_ENABLED: true,
+      },
+      cliAvailability: {
+        gflow: { installed: true },
+        gcloud: { installed: true },
+        ollama: { installed: true },
+      },
+    });
+    expect(fullPerks.expiryPriorityOrder.every((entry) => entry.ready)).toBe(true);
+    expect(JSON.stringify(fullPerks)).not.toContain("sentinel-cf-token");
+    expect(JSON.stringify(fullPerks)).not.toContain("sentinel-anthropic-token");
   });
 });
