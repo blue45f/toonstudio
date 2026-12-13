@@ -1,4 +1,5 @@
 import type { StageDialogueSequence } from "./studio-stage-dialogue-sequence";
+import type { StageFramingExportPort } from "./studio-stage-framing-export";
 import type { StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 import type { StageCameraHost } from "./studio-bg3d-camera-composition";
 import type { StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
@@ -19,7 +20,7 @@ type AssistantSceneNode = {
 };
 type AssistantBooleanSetter = (next: boolean | ((current: boolean) => boolean)) => void;
 
-export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadinessHostLike, StudioStageCharacterCaptureHost,
+export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadinessHostLike, StudioStageCharacterCaptureHost, StageFramingExportPort,
   Omit<StageCameraHost, "sceneBaseDocument" | "sharedCharacters"> {
   readonly open: boolean;
   readonly operation?: "insert" | "update";
@@ -122,6 +123,10 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.isRestoringScene ? 1 : 0,
     h.isUploadingModel ? 1 : 0,
     h.isBatchRenderingShots ? 1 : 0,
+    h.framingExportIssue ?? "",
+    h.shotBatchBlockedReason ?? "",
+    h.includeSharedCharactersInCapture ? 1 : 0,
+    h.targetHasLinkedCharacters ? 1 : 0,
     h.applyingTemplateId ?? "",
     h.deletingModelId ?? "",
     h.insertBlocked ? 1 : 0,

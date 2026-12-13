@@ -120,6 +120,7 @@ export interface StudioBg3dShotBatchExportRunContext extends StudioBg3dShotBatch
   readonly shotBatchIncludeContactSheet: boolean;
   readonly shotBatchIncludeLayeredPsd: boolean;
   readonly shotBatchSelectedIds: readonly string[];
+  readonly markedFramingExport?: boolean;
   readonly setCaptureBackgroundSnapshot: Dispatch<SetStateAction<StudioBg3dCaptureBackgroundSnapshot | null>>;
   readonly setCustomModels: (value: BgCustomModelInstance[]) => void;
   readonly setError: (value: string | null) => void;
@@ -310,7 +311,6 @@ export function createStudioBg3dShotBatchExportRunner(
       studioBg3dShotBatchQueueCompletedCount,
       waitForStudioBg3dBatchDocumentVisible,
     } = shotBatchRuntime;
-    const originalLineArtPreview = lineArtPreview;
     let shotBatchRecoveryStore: StudioBg3dShotBatchRecoveryStore;
     let originalPrimitives: BgPrimitive[];
     let originalCustomModels: BgCustomModelInstance[];
@@ -475,9 +475,7 @@ export function createStudioBg3dShotBatchExportRunner(
         needsTiles: (width, height) => studioBg3dBatchNeedsTiles(planningAdapter, width * height, captureQuality.maxRenderPixels, false),
       });
       await assertRecoveryAccess();
-      recoverySession = await shotBatchRecoveryStore.acquire(batchPlan, batchSourceRevision, {
-        signal: controller.signal,
-      });
+      recoverySession = await shotBatchRecoveryStore.acquire(batchPlan, batchSourceRevision, { signal: controller.signal });
       provisionalRecoverySession = recoverySession;
       await assertRecoveryAccess();
       if (recoverySession.plan.resumeKey !== batchPlan.resumeKey || recoverySession.plan.characterDigest !== batchPlan.characterDigest) {
@@ -889,7 +887,9 @@ export function createStudioBg3dShotBatchExportRunner(
       try {
         const anchor = document.createElement("a");
         anchor.href = downloadUrl;
-        anchor.download = "toonstudio-3d-shot-passes.zip";
+        anchor.download = ctx.markedFramingExport
+          ? `toonstudio-framing-${batchPlan.shots.length}.zip`
+          : "toonstudio-3d-shot-passes.zip";
         anchor.rel = "noopener";
         document.body.append(anchor);
         try {
@@ -991,7 +991,7 @@ export function createStudioBg3dShotBatchExportRunner(
           setCustomModels(originalCustomModels);
           setSceneBaseDocument(originalSceneBaseDocument);
           ownedBackground = null; setCaptureBackgroundSnapshot(null);
-          setLineArtPreview(originalLineArtPreview);
+          setLineArtPreview(lineArtPreview);
         },
       });
       const recoveryRelease = shotBatchRecoveryStore.release(recoverySession);

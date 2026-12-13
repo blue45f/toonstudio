@@ -3,13 +3,12 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
+import { hasSavedFraming } from "./studio-stage-framing-export";
 
-export function hasSavedFraming(shot: StudioBg3dShot) {
-  return Boolean(shot.camera && Object.keys(shot.camera).length);
-}
+export { hasSavedFraming };
 
 /** 구도 이름·등록 순서가 바뀌어도 표시는 컷을 따라간다. 원고에는 기록하지 않는다. */
-export function useStageFramingNavigation(shots: readonly StudioBg3dShot[], locked: boolean) {
+export function useStageFramingNavigation(shots: readonly StudioBg3dShot[], locked: boolean, allowSingleMark = false) {
   const list = useRef<HTMLDivElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
@@ -20,14 +19,16 @@ export function useStageFramingNavigation(shots: readonly StudioBg3dShot[], lock
   const [draft, setDraft] = useState<readonly string[] | null>(null);
   const available = new Set(shots.filter(hasSavedFraming).map(shot => shot.id));
   const canStep = available.size > 1;
+  const canMark = canStep || (allowSingleMark && available.size === 1);
   // 지워진 컷을 실행 취소로 되살려도 예전 표시나 포커스가 다시 생기지 않게 한다.
   if (last !== undefined && !available.has(last)) setLast(undefined);
   if (cursor !== undefined && !available.has(cursor)) setCursor(undefined);
   if (marked.some(id => !available.has(id))) setMarked(marked.filter(id => available.has(id)));
-  if (draft && !canStep) setDraft(null);
+  if (draft && !canMark) setDraft(null);
   else if (draft?.some(id => !available.has(id))) setDraft(draft.filter(id => available.has(id)));
   const saved = new Set(marked);
   const selected = draft ? new Set(draft) : saved;
+  const orderedIds = Array.from(available).filter(id => selected.has(id));
   const tabStop = cursor ?? last ?? available.values().next().value;
   const activeIndex = shots.findIndex(shot => shot.id === last);
   const candidates = shots.flatMap(({ id }, index) => available.has(id) && (!saved.size || saved.has(id))
@@ -87,7 +88,7 @@ export function useStageFramingNavigation(shots: readonly StudioBg3dShot[], lock
     editButton.current?.focus();
   };
   return {
-    list, editButton, saveButton, selected, canStep, last, tabStop, editing: draft !== null,
+    list, editButton, saveButton, selected, orderedIds, canStep, canMark, last, tabStop, editing: draft !== null,
     previous: previous?.id, next: next?.id, toggle, edit, clear, cancel, applied, moveFocus,
     focusCard(button: HTMLButtonElement, id: string) {
       focus.current = button;

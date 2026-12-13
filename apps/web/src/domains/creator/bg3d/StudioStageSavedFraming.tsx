@@ -9,7 +9,8 @@ import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host"
 import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS as MAX_SHOTS, type StudioBg3dShot } from "./studio-bg3d-scene-document";
 import type { StageActorFraming } from "./StudioStageDialogueShots";
 import { StudioStageFramingTrace } from "./StudioStageFramingTrace";
-import { resolveStageCast, type StageDialogueHost } from "./studio-stage-dialogue-pair";
+import { StudioStageFramingExport, type StageFramingExportHost } from "./StudioStageFramingExport";
+import { resolveStageCast } from "./studio-stage-dialogue-pair";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import { hasSavedFraming, useStageFramingNavigation } from "./useStageFramingNavigation";
 import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
@@ -17,9 +18,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 type Props = {
-  readonly h: StageDialogueHost & Pick<StudioBg3dSceneAssistantHost, "savedShots" | "captureCurrentFraming" | "updateCameraLens"
-    | "immersiveSceneActive" | "framingPreviews" | "shotThumbnails" | "ltExportAspectRatio"
-    | "isCapturing" | "isBatchRenderingShots" | "isRestoringScene"> & {
+  readonly h: StageFramingExportHost & Pick<StudioBg3dSceneAssistantHost, "captureCurrentFraming" | "updateCameraLens"
+    | "immersiveSceneActive" | "framingPreviews" | "shotThumbnails" | "ltExportAspectRatio"> & {
       readonly open?: boolean;
       readonly operation?: "insert" | "update";
       readonly sharedStageSessionScopeKey?: string;
@@ -111,7 +111,9 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
   const [error, setError] = useState<string | null>(null);
   const shots = h.savedShots ?? [];
   const locked = busy || Boolean(h.immersiveSceneActive);
-  const nav = useStageFramingNavigation(shots, locked);
+  const canExport = Boolean(h.exportMarkedFramingAsZip);
+  const nav = useStageFramingNavigation(shots, locked, canExport);
+  const numbers = new Map(nav.orderedIds.map((id, index) => [id, String(index + 1).padStart(3, "0")]));
   const count = nav.selected.size;
   const names = shots.map((shot, index) => shot.name || bt("컷 " + (index + 1), "Shot " + (index + 1)));
   const occurrences = new Map<string, number>();
@@ -186,33 +188,35 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
       {shots.length > 0 && (
         <>
           <p id={hint} className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            {nav.editing ? bt("차례로 넘겨 볼 구도를 골라 주세요.", "Select the shots to step through.")
+            {nav.editing && canExport ? bt("저장할 구도를 표시하세요. 목록 순으로 번호가 붙어요.", "Mark shots to save. Files follow the list order.")
+              : nav.editing ? bt("차례로 넘겨 볼 구도를 골라 주세요.", "Select the shots to step through.")
               : count > 0 && nav.canStep ? bt("화살표로 표시한 구도만 넘겨 봐요.", "The arrows step through marked shots only.")
               : bt("인물과 조명은 그대로 두고 카메라만 불러와요.", "Recall just the camera. Keep the current cast and lighting.")}
           </p>
-          {nav.canStep && (
+          {nav.canMark && (
             <div role="group" aria-label={bt("저장한 구도 탐색", "Browse saved framing")} aria-describedby={hint}
-              className={cn("grid min-w-0 gap-1.5", nav.editing ? "grid-cols-2" : "grid-cols-[auto_minmax(0,1fr)_auto]")}>
+              className={cn("grid min-w-0 gap-1.5", nav.editing ? "grid-cols-2" : nav.canStep ? "grid-cols-[auto_minmax(0,1fr)_auto]" : "grid-cols-1")}>
               {nav.editing ? (
                 <button type="button" key="clear" data-testid="stage-framing-clear" onClick={nav.clear} onKeyDown={stopEditing}
                   disabled={locked || !count} className={control}>
                   {bt("전체 해제", "Clear all")}
                 </button>
-              ) : (
+              ) : nav.canStep ? (
                 <button type="button" key="previous" data-testid="stage-framing-previous" aria-controls={listId}
                   aria-label={bt("이전 구도", "Previous framing")} onClick={() => recall(nav.previous)}
                   disabled={locked} className={control}>
                   <ChevronLeft size={18} aria-hidden />
                 </button>
-              )}
+              ) : null}
               <button ref={nav.editButton} type="button" data-testid="stage-framing-mark" onKeyDown={stopEditing} aria-controls={listId}
                 className={cn(control, nav.editing && "border-accent bg-raised")} disabled={locked}
                 onClick={() => { if (!blocked()) { setError(null); nav.edit(); } }}>
                 <Star size={15} fill={count ? "currentColor" : "none"} aria-hidden />
-                {nav.editing ? bt("표시 완료", "Done") : count ? bt("표시 편집", "Edit marks") : bt("넘길 구도 표시", "Mark shots")}
+                {nav.editing ? bt("표시 완료", "Done") : count ? bt("표시 편집", "Edit marks")
+                  : canExport ? bt("구도 표시 · PNG", "Mark for PNG") : bt("넘길 구도 표시", "Mark shots")}
                 {(nav.editing || count > 0) && <span className="tabular-nums" aria-live="polite">{count}</span>}
               </button>
-              {!nav.editing && (
+              {!nav.editing && nav.canStep && (
                 <button type="button" data-testid="stage-framing-next" aria-controls={listId}
                   aria-label={bt("다음 구도", "Next framing")} onClick={() => recall(nav.next)}
                   disabled={locked} className={control}>
@@ -236,7 +240,8 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
               const angle = camera?.projection === "orthographic" ? bt("평행", "Ortho")
                 : typeof camera?.fovDegrees === "number" ? Math.round(camera.fovDegrees) + "°" : "";
               const available = hasSavedFraming(shot);
-              const marked = nav.canStep && nav.selected.has(id);
+              const marked = nav.canMark && nav.selected.has(id);
+              const number = canExport && marked ? numbers.get(id) : undefined;
               const active = nav.last === id;
               return (
                 <button key={id} type="button" title={label} aria-label={nav.editing
@@ -247,19 +252,26 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
                     if (!event.defaultPrevented) nav.moveFocus(event, index);
                   }}
                   aria-current={active && !nav.editing || undefined} aria-pressed={nav.editing ? marked : undefined}
-                  aria-describedby={marked && !nav.editing ? markHint : undefined}
+                  aria-describedby={number ? markHint + "-" + index : marked && !nav.editing ? markHint : undefined}
                   data-marked={marked || undefined}
+                  data-framing-number={number}
                   disabled={locked || !available} onClick={() => recall(id)}
                   className={cn("grid min-h-14 min-w-11 grid-cols-1 content-center justify-items-center gap-0.5 rounded-lg border bg-card p-1 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-60",
                     (nav.editing ? marked : active) ? "border-accent ring-1 ring-inset ring-accent" : "border-line", STUDIO_FOCUS_RING)}>
-                  <span className="grid h-11 w-full min-w-0 place-items-center overflow-hidden rounded bg-raised text-fg-2">
+                  <span className="relative grid h-11 w-full min-w-0 place-items-center overflow-hidden rounded bg-raised text-fg-2">
+                    {number && <>
+                      <span aria-hidden className="absolute left-0 top-0 z-10 rounded border border-line bg-panel px-1 text-[11px] font-bold tabular-nums text-fg">
+                        {number}
+                      </span>
+                      <span hidden id={markHint + "-" + index}>{bt("표시한 구도 · ZIP 폴더 " + number, "Marked shot · ZIP folder " + number)}</span>
+                    </>}
                     {image ? <img key={image.url} src={image.url} alt="" className="h-11 w-full min-w-0 object-contain"
                       onError={() => cache?.remove(image.shotId, image.url)} />
                       : shot.dialogue ? <DialogueDiagram dialogue={shot.dialogue} />
                       : <CameraDiagram camera={camera} />}
                   </span>
                   <span className="flex max-w-full items-center gap-0.5">
-                    {available && (nav.editing || marked) && <Star size={13} className="shrink-0" fill={marked ? "currentColor" : "none"} aria-hidden />}
+                    {!number && available && (nav.editing || marked) && <Star size={13} className="shrink-0" fill={marked ? "currentColor" : "none"} aria-hidden />}
                     <span className="truncate">{label}</span>
                   </span>
                   <span className="flex min-h-4 max-w-full items-center gap-0.5 font-normal tabular-nums text-fg-2">
@@ -270,6 +282,9 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
               );
             })}
           </div>
+          {canExport && count > 0 && !nav.editing && (
+            <StudioStageFramingExport key={JSON.stringify(nav.orderedIds)} h={h} blocked={blocked} ids={nav.orderedIds} />
+          )}
           {!locked && <StudioStageFramingTrace cards={cards} ratio={ratio} canShow={({ id, previewKey, image }) => {
             if (blocked() || h.isCapturing || h.isRestoringScene || h.isBatchRenderingShots || h.ltExportAspectRatio !== ratio) return false;
             const live = h.savedShots?.find(item => item.id === id);

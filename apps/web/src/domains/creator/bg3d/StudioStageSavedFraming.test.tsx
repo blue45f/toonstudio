@@ -8,6 +8,8 @@ import {
 } from "./studio-bg3d-scene-document";
 import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
+import type { StageFramingExportHost } from "./StudioStageFramingExport";
+import type { StageFramingExportOutcome } from "./studio-stage-framing-export";
 import { resolveStageCast } from "./studio-stage-dialogue-pair";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import type { StageCameraLensState } from "./studio-unified-stage-inspector-types";
@@ -21,10 +23,11 @@ const first: StudioBg3dShot = {
 const recallButton = () => screen.getByRole("button", { name: "둘이 걷는 장면 구도 불러오기" });
 const saveButton = () => screen.getByRole("button", { name: "현재 구도 저장" });
 
-function setup(shots: StudioBg3dShot[] = [first], dialoguePair?: StageDialoguePair) {
+function setup(shots: StudioBg3dShot[] = [first], dialoguePair?: StageDialoguePair, exportHost: StageFramingExportHost = {}) {
   const live = { zoom: 1.25, fovDegrees: 50, twoPointLocked: true };
   const apply = vi.fn();
   const h = {
+    ...exportHost,
     savedShots: shots,
     open: true,
     sharedStageSessionScopeKey: "page-a",
@@ -184,6 +187,110 @@ const cards = () => within(screen.getByTestId("stage-framing-list")).getAllByRol
 const marks = () => screen.getByTestId("stage-framing-mark");
 const next = () => screen.getByRole("button", { name: "다음 구도" });
 const previous = () => screen.getByRole("button", { name: "이전 구도" });
+
+describe("표시한 구도 PNG 저장", () => {
+  const exportButton = () => screen.getByTestId("stage-framing-export");
+  const save = () => vi.fn<NonNullable<StageFramingExportHost["exportMarkedFramingAsZip"]>>().mockResolvedValue("requested");
+  function mark(...indices: number[]) {
+    fireEvent.click(marks());
+    for (const index of indices) fireEvent.click(cards()[index]);
+    fireEvent.click(marks());
+  }
+
+  it("같은 이름이어도 표시한 컷만 목록 순으로 번호를 붙이고 완료 전에는 저장하지 않는다", async () => {
+    const exportMarkedFramingAsZip = save();
+    const { h, onApplied } = setup([first, lighting, second, { ...third, name: first.name }], undefined, { exportMarkedFramingAsZip });
+    expect(screen.queryByTestId("stage-framing-export")).toBeNull();
+    fireEvent.click(marks());
+    fireEvent.click(cards()[3]);
+    fireEvent.click(cards()[0]);
+    expect(cards().map(card => card.dataset.framingNumber)).toEqual(["001", undefined, undefined, "002"]);
+    expect(screen.queryByTestId("stage-framing-export")).toBeNull();
+    fireEvent.click(marks());
+    expect(exportButton().textContent).toContain("표시한 2컷 PNG 저장 (ZIP)");
+    expect(exportButton().className).toContain("min-h-11");
+    expect(cards()[3].getAttribute("aria-describedby")).toBeTruthy();
+    await act(async () => { fireEvent.click(exportButton()); });
+    expect(exportMarkedFramingAsZip).toHaveBeenCalledExactlyOnceWith([first.id, third.id]);
+    expect(screen.getByText(/PNG 2장이 든 ZIP/u)).toBeDefined();
+    expect(h.updateCameraLens).not.toHaveBeenCalled();
+    expect(h.applySavedShot).not.toHaveBeenCalled();
+    expect(onApplied).not.toHaveBeenCalled();
+    expect(cards().filter(card => card.dataset.marked)).toHaveLength(2);
+    fireEvent.click(marks());
+    fireEvent.click(screen.getByTestId("stage-framing-clear"));
+    fireEvent.click(marks());
+    expect(screen.queryByTestId("stage-framing-export")).toBeNull();
+  });
+
+  it("구도가 한 장일 때도 저장하고 취소 뒤 같은 표시로 다시 요청한다", async () => {
+    let settle: ((value: StageFramingExportOutcome) => void) | undefined;
+    const exportMarkedFramingAsZip = save().mockImplementationOnce(() => new Promise(resolve => { settle = resolve; }));
+    const { refresh } = setup([first], undefined, { exportMarkedFramingAsZip });
+    expect(screen.queryByTestId("stage-framing-next")).toBeNull();
+    mark(0);
+    act(() => exportButton().focus());
+    fireEvent.click(exportButton());
+    fireEvent.click(exportButton());
+    expect(exportButton().hasAttribute("disabled")).toBe(true);
+    expect(exportMarkedFramingAsZip).toHaveBeenCalledTimes(1);
+    refresh(true);
+    refresh();
+    await act(async () => { settle?.("stopped"); });
+    expect(screen.queryByText(/다운로드를 요청/u)).toBeNull();
+    expect(exportButton().hasAttribute("disabled")).toBe(false);
+    await act(async () => { fireEvent.click(exportButton()); });
+    expect(exportMarkedFramingAsZip).toHaveBeenCalledTimes(2);
+    expect(cards()[0].dataset.framingNumber).toBe("001");
+  });
+
+  it("표시 뒤 순서 변경·원고 교체·모델 준비 중에는 잘못된 파일을 만들지 않는다", () => {
+    const exportMarkedFramingAsZip = save();
+    const { h, refresh } = setup([first, second], undefined, { exportMarkedFramingAsZip });
+    mark(0, 1);
+    h.savedShots = [second, first];
+    fireEvent.click(exportButton());
+    expect(exportMarkedFramingAsZip).not.toHaveBeenCalled();
+    h.shotBatchBlockedReason = "모델 준비 중";
+    refresh();
+    expect(exportButton().hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("모델 준비 중")).toBeDefined();
+    h.shotBatchBlockedReason = null;
+    refresh();
+    h.sharedStageSessionScopeKey = "another-page";
+    fireEvent.click(exportButton());
+    expect(exportMarkedFramingAsZip).not.toHaveBeenCalled();
+    refresh();
+    expect(screen.queryByTestId("stage-framing-export")).toBeNull();
+  });
+
+  it("연결한 인물의 누락과 대화 상대 교체를 확인하고 촬영에서 제외된 인물을 알린다", () => {
+    const exportMarkedFramingAsZip = save();
+    const { h, refresh } = setup([first], undefined, {
+      exportMarkedFramingAsZip, targetHasLinkedCharacters: true, includeSharedCharactersInCapture: true,
+      sharedCharacters: [{ elementId: "actor", runtimeKey: "actor-runtime", placementHash: "sha256:abcd", label: "주연",
+        stageTransform: { position: [0, 0, 0], rotationY: 0 }, locked: false }],
+    });
+    mark(0);
+    expect(exportButton().hasAttribute("disabled")).toBe(true);
+    h.sharedCharacterCaptureElementIds = ["actor"];
+    refresh();
+    expect(exportButton().hasAttribute("disabled")).toBe(false);
+    expect(screen.getByText(/원고 인물 1명 포함/u)).toBeDefined();
+    h.includeSharedCharactersInCapture = false;
+    h.sharedCharacterCaptureElementIds = [];
+    refresh();
+    expect(exportButton().hasAttribute("disabled")).toBe(true);
+    h.sharedStageMutationKind = "unlink";
+    refresh();
+    expect(screen.getByText(/원고 인물 제외/u)).toBeDefined();
+    h.savedShots = [{ ...first, dialogue: { actorKeys: ["gone", "other"], subject: "both", firstOnLeft: true } }];
+    refresh();
+    expect(exportButton().hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText(/대화 컷의 두 인물/u)).toBeDefined();
+    expect(exportMarkedFramingAsZip).not.toHaveBeenCalled();
+  });
+});
 
 describe("저장한 구도 표시와 순환", () => {
   it("표시는 카메라나 원고를 바꾸지 않고, 목록 순으로 표시한 구도만 앞뒤로 순환한다", () => {

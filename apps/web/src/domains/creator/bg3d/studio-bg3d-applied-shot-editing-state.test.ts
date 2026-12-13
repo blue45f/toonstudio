@@ -4,6 +4,7 @@ import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type { BgCustomModelInstance } from "../studio-background-3d-model";
 import { appendStageDialogueSequence, type StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import { attachStudioBg3dEditorShotHost } from "./studio-bg3d-editor-shot-host";
+import type { StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
 import { applyStudioBg3dAtmosphere } from "./studio-bg3d-atmosphere-command";
 import { createDefaultStudioBg3dSceneDocument, parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument, type StudioBg3dCameraSettings, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { createStudioBg3dCaptureBackgroundSnapshot } from "./studio-bg3d-capture-background";
@@ -59,6 +60,36 @@ describe("세 구도가 하나인 대화 컷", () => {
     const sequence: StageDialogueSequence = { firstOnLeft: false, actorKeys: ["one", "two"], cameras: [shot(40), shot(30), shot(31)], labels: ["두 사람", "다은", "준"] };
     return { ...f, document, host, sequence, run: () => Reflect.apply(save, host, [sequence]) as unknown };
   }
+
+  it("편집기 포트가 도우미의 구도 PNG와 정밀 편집의 고급 출력을 서로 다른 요청으로 연결한다", async () => {
+    const { host, commitHistory, setters, document, sequence } = setup();
+    const scene = appendStageDialogueSequence(document, sequence);
+    if (!scene?.shots) throw new Error("대화 컷을 만들지 못했습니다.");
+    const ids = scene.shots.slice(1).map(shot => shot.id);
+    const render = vi.fn((context: StudioBg3dShotBatchExportRunContext) => async () => {
+      expect(context.readCurrentCanonicalSceneForShot()?.shots?.length).toBe(4);
+    });
+    Object.assign(host, {
+      createStudioBg3dShotBatchExportRunner: render,
+      sceneBaseDocument: scene, shotBatchSelectedIds: ["prior"], selectedShotBatchPasses: ["depth"],
+      shotBatchIncludeLayeredPsd: true, shotBatchIncludeContactSheet: true, shotBatchExportHeight: 640,
+      recoveryScope: { durability: "memory", authUserId: "guest", workId: "test", pageId: "page", elementId: "scene" },
+    });
+    attachStudioBg3dEditorShotHost(host);
+    const quick = host.exportMarkedFramingAsZip;
+    const advanced = host.exportSavedShotsAsZip;
+    if (typeof quick !== "function" || typeof advanced !== "function") throw new Error("컷 내보내기 연결이 필요합니다.");
+    await Reflect.apply(quick, host, [ids]);
+    await Reflect.apply(advanced, host, []);
+    expect(render).toHaveBeenCalledTimes(2);
+    expect(render.mock.calls[0][0]).toMatchObject({ shotBatchSelectedIds: ["prior"], selectedShotBatchPasses: ["depth"],
+      shotBatchIncludeLayeredPsd: true, shotBatchIncludeContactSheet: true, shotBatchExportHeight: 640 });
+    expect(render.mock.calls[1][0]).toMatchObject({ shotBatchSelectedIds: ids, selectedShotBatchPasses: ["beauty"],
+      shotBatchIncludeLayeredPsd: false, shotBatchIncludeContactSheet: false, shotBatchExportHeight: 2160 });
+    expect(commitHistory).not.toHaveBeenCalled();
+    expect(setters.setSceneBaseDocument).not.toHaveBeenCalled();
+    expect(setters.setSelectedIds).not.toHaveBeenCalled();
+  });
 
   it("카메라만 세 개 넣고 기존 활성 컷과 보고 있는 화면을 유지한다", () => {
     const { run, commitHistory, setters, document, applyView } = setup();

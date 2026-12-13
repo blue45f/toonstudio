@@ -318,6 +318,11 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
     else viewportMount.remove();
   }, [viewportMount]);
   const [guideOpen, setGuideOpen] = useState(false);
+  const batchCancel = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    // 도우미와 캔버스는 촬영 중 inert 상태라 헤더에서 중단할 수 있어야 한다.
+    if (open && isBatchRenderingShots) batchCancel.current?.focus({ preventScroll: true });
+  }, [open, isBatchRenderingShots]);
   useStudio3dVisualViewport(modalDialogRef, open);
   const storyBlocked = !open || isCapturing || isLiveCapturing || isBatchRenderingShots
     || deletingModelId !== null || h.isRestoringScene === true || h.physicsInteractionLocked === true;
@@ -441,11 +446,12 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
           <div
             data-bg3d-header-actions="true"
             className={studioBg3dClassNames(
-              "order-2 flex shrink-0 items-center gap-1.5 sm:order-3 sm:gap-2",
+              // 진행률이 모드 선택기를 대신해도 카메라의 뷰포트 높이와 투영 행렬은 유지한다.
+              "order-2 flex min-h-[calc(2.75rem+2px)] shrink-0 items-center gap-1.5 sm:order-3 sm:min-h-[calc(3rem+2px)] sm:gap-2",
               !h.readinessState && "sm:ml-auto",
             )}
           >
-            {inRouter ? (
+            {isBatchRenderingShots ? null : inRouter ? (
               <Link
                 to="/studio/3d/dcc/model"
                 data-testid="bg3d-open-hybrid-dcc-link"
@@ -469,7 +475,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
                 <span className="md:hidden">{STUDIO_3D_ACTION_LABELS.precisionModelerCompact}</span>
               </a>
             )}
-            <div
+            {!isBatchRenderingShots && <div
               className="flex shrink-0 items-center rounded-lg border border-line bg-card p-0 sm:p-0.5"
               role="group"
               aria-label={translateCurrentStaticSourceText(
@@ -501,10 +507,10 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
                 <span className="hidden sm:inline">정밀 편집</span>
                 <span className="sm:hidden">정밀</span>
               </button>
-            </div>
+            </div>}
             {isBatchRenderingShots ? (
               <>
-                <span className="sr-only" role="status" aria-live="polite">
+                <span data-testid="bg3d-batch-progress" className="text-xs font-semibold tabular-nums text-fg" role="status" aria-live="polite">
                   {shotBatchProgress?.stage === "render"
                     ? translateCurrentStaticSourceText(
                         "domains.creator.bg3d.StudioBg3dEditorModal",
@@ -519,6 +525,8 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
                   {shotBatchProgress?.completed ?? 0}/{shotBatchProgress?.total ?? 0}
                 </span>
                 <button
+                  ref={batchCancel}
+                  data-testid="bg3d-batch-cancel"
                   type="button"
                   className={studioBg3dClassNames(
                     STUDIO_BG3D_CONTROL_BUTTON,
@@ -527,11 +535,11 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
                   onClick={() => shotBatchAbortRef.current?.abort()}
                 >
                   <X size={14} aria-hidden />
-                  {translateCurrentStaticSourceText(
+                  <span className="sr-only sm:not-sr-only">{translateCurrentStaticSourceText(
                     "domains.creator.bg3d.StudioBg3dEditorModal",
                     "ko",
                     "일괄 렌더 취소",
-                  )}
+                  )}</span>
                 </button>
               </>
             ) : null}

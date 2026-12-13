@@ -6,6 +6,8 @@ import { constrainStudioBg3dPerspectiveCameraForEdit } from "../contracts/studio
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { appendStageDialogueSequence, type StageDialogueSequence } from "./studio-stage-dialogue-sequence";
+import { createStageFramingExport, framingExportIssue } from "./studio-stage-framing-export";
+import type { StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
 import { createStudioBg3dShotAspectCommand } from "./studio-bg3d-shot-aspect-authoring";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
@@ -425,7 +427,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     setError(null);
   }
   h.updateBackgroundTransparency = updateBackgroundTransparency;
-  const exportSavedShotsAsZip = createStudioBg3dShotBatchExportRunner({
+  const batch: StudioBg3dShotBatchExportRunContext = {
     acquireSharedCharacterCaptureAuthority,
     captureInFlightRef,
     captureRef,
@@ -462,7 +464,9 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     validateRecoveryAccess,
     verifySharedCharacterCaptureAuthority,
     viewportApiRef,
-  });
-  h.exportSavedShotsAsZip = exportSavedShotsAsZip;
+  };
+  h.exportSavedShotsAsZip = createStudioBg3dShotBatchExportRunner(batch);
+  h.framingExportIssue = framingExportIssue(batch);
+  h.exportMarkedFramingAsZip = createStageFramingExport(batch, createStudioBg3dShotBatchExportRunner);
 
 }

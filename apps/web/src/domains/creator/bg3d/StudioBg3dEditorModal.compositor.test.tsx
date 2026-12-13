@@ -261,6 +261,27 @@ describe("BG3D modal compositor boundary", () => {
     expect(dialog.style.getPropertyValue("--studio-3d-viewport-height")).toBe("");
   });
 
+  it("컷 렌더 중 잠긴 작업 영역 밖에서 진행률을 읽고 키보드로 취소할 수 있다", () => {
+    const controller = new AbortController();
+    const h = host({ isCapturing: true, isBatchRenderingShots: true,
+      shotBatchProgress: { stage: "render", completed: 1, total: 3, label: "둘째 컷" },
+      shotBatchAbortRef: { current: controller } });
+    const view = renderModal(h);
+    const cancel = screen.getByTestId("bg3d-batch-cancel");
+    expect(document.activeElement).toBe(cancel);
+    expect(cancel.closest("[inert]")).toBeNull();
+    expect(cancel.className).toContain("min-w-11");
+    expect(cancel.className).toContain("min-h-11");
+    expect(screen.getByTestId("bg3d-batch-progress").textContent).toContain("1/3");
+    expect(screen.queryByTestId("bg3d-open-hybrid-dcc-link")).toBeNull();
+    expect(screen.queryByRole("button", { name: /정밀/ })).toBeNull();
+    fireEvent.click(cancel);
+    expect(controller.signal.aborted).toBe(true);
+    view.rerender(createElement(StudioBg3dEditorModal, { h: host() }));
+    expect(screen.queryByTestId("bg3d-batch-cancel")).toBeNull();
+    expect(screen.getByTestId("bg3d-open-hybrid-dcc-link")).toBeDefined();
+  });
+
   it("does not dismiss or expose scene editing while a capture owns the scene", () => {
     const h = host({ isCapturing: true });
     renderModal(h);

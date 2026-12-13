@@ -4,6 +4,7 @@ import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fi
 import { createStudioBg3dShotBatchExportRunner, type StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
 import { createStudioBg3dShotBatchRecoveryStore } from "./studio-bg3d-shot-batch-recovery-store";
 import { createStudioBg3dShotBatchSceneOwner } from "./studio-bg3d-shot-batch-scene-owner";
+import { createStageFramingExport, projectMarkedFraming } from "./studio-stage-framing-export";
 import {
   acquireStudioBg3dSharedCharacterCaptureAuthorityLease,
   studioBg3dCapturedCharacterDigest,
@@ -15,7 +16,7 @@ import { registerStudioBg3dCaptureEnvironmentAdapter } from "./studio-bg3d-captu
 import { acquireStudioBg3dCaptureEnvironmentReceipt, publishStudioBg3dCaptureEnvironment } from "./studio-bg3d-capture-environment-receipt";
 import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-bg3d-capture-document-environment";
 import { createStudioBg3dCaptureBackgroundSnapshot, type StudioBg3dCaptureBackgroundSnapshot } from "./studio-bg3d-capture-background";
-import { normalizeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import { applyStudioBg3dShot, normalizeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { studioBg3dModalOperationCoordinator } from "./studio-bg3d-modal-operation-coordinator";
 import type { StudioBg3dCanonicalDocumentMutation } from "./useStudioBg3dCanonicalDocumentState";
 import type { StudioBg3dCapturedRaster, StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
@@ -94,6 +95,84 @@ function fixture() {
   };
   return { f, context, presentation, setError, setProgress, capture, waitForSubmission, gpu, release, complete, download, replaceWithExternalScene, settle };
 }
+
+describe("도우미의 표시한 구도 렌더", () => {
+  it("고급 설정과 원고를 유지하고 컷별 카메라·비율만 현재 배경과 인물에 적용한다", async () => {
+    const s = fixture();
+    const original = s.context.sceneBaseDocument;
+    const before = JSON.stringify(original);
+    const advanced = {
+      ...s.context, shotBatchIncludeLayeredPsd: true, shotBatchIncludeContactSheet: true,
+      selectedShotBatchPasses: ["lt-composite", "depth"] as const,
+    };
+    const start = vi.fn((options: StudioBg3dShotBatchExportRunContext) => async () => {
+      const projected = options.readCurrentCanonicalSceneForShot();
+      expect(projected?.shots?.map(shot => shot.id)).toEqual(["portrait", "wide"]);
+      const shot = applyStudioBg3dShot(projected, "wide");
+      expect(shot?.camera.projection).toBe("orthographic");
+      expect(shot?.output.exportAspectRatio).toBe(2);
+      expect(shot?.nodes[0].visible).toBe(true);
+      expect(shot?.background).toEqual(original.background);
+      expect(shot?.lighting).toEqual(original.lighting);
+      expect(options.acquireSharedCharacterCaptureAuthority).toBe(s.context.acquireSharedCharacterCaptureAuthority);
+      expect(options.verifySharedCharacterCaptureAuthority).toBe(s.context.verifySharedCharacterCaptureAuthority);
+      expect(options.shotBatchAbortRef).toBe(s.context.shotBatchAbortRef);
+      expect(options.shotBatchRecoveryStoreRef).toBe(s.context.shotBatchRecoveryStoreRef);
+      options.setShotBatchRecoverySummary({ completedShots: 1, totalShots: 1, mode: "memory", downloadRequested: true });
+    });
+    const save = createStageFramingExport(advanced, start);
+    await expect(save(["wide"])).resolves.toBe("requested");
+    expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      shotBatchSelectedIds: ["wide"], selectedShotBatchPasses: ["beauty"], shotBatchExportHeight: 2160,
+      shotBatchIncludeLayeredPsd: false, shotBatchIncludeContactSheet: false, markedFramingExport: true,
+    }));
+    expect(advanced.shotBatchSelectedIds).toEqual(["portrait"]);
+    expect(advanced.selectedShotBatchPasses).toEqual(["lt-composite", "depth"]);
+    expect(advanced.shotBatchExportHeight).toBe(256);
+    expect(advanced.shotBatchIncludeLayeredPsd && advanced.shotBatchIncludeContactSheet).toBe(true);
+    expect(advanced.setShotBatchRecoverySummary).not.toHaveBeenCalled();
+    expect(JSON.stringify(original)).toBe(before);
+  });
+
+  it("구도 이름이 같아도 유효한 카메라와 순서만 허용하고 누락·중복·빈 선택은 거부한다", async () => {
+    const s = fixture();
+    const source = s.context.sceneBaseDocument;
+    const shots = source.shots?.map(shot => ({ ...shot, name: "같은 이름" })) ?? [];
+    const current = { ...source, shots: [...shots, { id: "light", name: "조명" }] };
+    expect(projectMarkedFraming(current, ["portrait", "wide"])?.shots?.map(shot => shot.id))
+      .toEqual(["portrait", "wide", "light"]);
+    const start = vi.fn(() => async () => undefined);
+    const save = createStageFramingExport({ ...s.context, sceneBaseDocument: current }, start);
+    for (const ids of [[], ["gone"], ["wide", "portrait"], ["wide", "wide"], ["light"]]) {
+      await expect(save(ids)).resolves.toBe("stale");
+    }
+    await expect(createStageFramingExport({ ...s.context, recoveryScope: null }, start)(["wide"])).resolves.toBe("stopped");
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("실제 고해상도 촬영 도중 취소해도 다운로드하거나 작업 카메라와 고급 설정을 덮어쓰지 않는다", async () => {
+    const s = fixture(), view = s.f.readView();
+    const save = createStageFramingExport(s.context, createStudioBg3dShotBatchExportRunner);
+    const run = save(["portrait"]);
+    const request = await s.waitForSubmission();
+    expect(request.height).toBeGreaterThan(640);
+    expect(request.width / request.height).toBeCloseTo(9 / 16, 2);
+    expect(s.context.shotBatchRecoveryRef.current?.plan.shots.map(shot => shot.shotId)).toEqual(["portrait"]);
+    expect(s.context.shotBatchRecoveryRef.current?.plan.files.map(file => file.path)).toEqual(["shots/001/beauty.png"]);
+    await expect(save(["wide"])).resolves.toBe("stopped");
+    s.context.shotBatchAbortRef.current?.abort();
+    s.gpu.reject(new DOMException("취소", "AbortError"));
+    await expect(run).resolves.toBe("stopped");
+    expect(s.release).toHaveBeenCalledOnce();
+    expect(s.download).not.toHaveBeenCalled();
+    expect(s.complete).not.toHaveBeenCalled();
+    expect(s.context.setShotBatchRecoverySummary).not.toHaveBeenCalled();
+    expect(s.context.physicsRuntimeSourceRef.current.document).toBe(s.f.original.document);
+    expect(s.context.captureInFlightRef.current).toBe(false);
+    expect(s.f.readView()).toEqual(view);
+    expect(s.presentation).toEqual({ capturing: false, lineArt: true, background: null });
+  });
+});
 
 describe("실제 컷 배치의 상위 복원 소유권", () => {
   it("복구 조회 뒤 인물 위치가 바뀌면 이전 계획의 사진을 사용하지 않고 제어권을 돌려준다", async () => {
