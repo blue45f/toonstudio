@@ -1,4 +1,7 @@
+import { containsSensitiveAiText } from "@toonstudio/contracts/studio-ai-transmission-policy";
+
 import type { BilingualCopy } from "../ai/ai-creative-director";
+import { creditDestinations, type CreditDestination, type CreditHandoffApproval } from "./cloud-credit-destinations";
 import {
   generativeMode,
   VIDEO_FRAMES_PER_SECOND,
@@ -38,7 +41,9 @@ export interface GenerativeMediaRouteInput {
   readonly hasUserApiKey: boolean;
   readonly exhaustedTiers?: readonly GenerativeRoutingTier[];
   readonly managedRuntimeReady: boolean;
-  readonly manuscriptVisibility?: "unpublished" | "published";
+  readonly manuscriptVisibility?: "unpublished" | "published" | "unknown";
+  readonly handoffApproval?: CreditHandoffApproval;
+  readonly simulation?: boolean;
 }
 
 export interface GenerativeTierPlanItem {
@@ -54,8 +59,10 @@ export interface GenerativeTierPlanItem {
   readonly externalLabel?: BilingualCopy;
 }
 
+type HandoffBlock = "privacy-blocked" | "sensitive-input" | "exhausted" | "simulation" | "approval-required";
+
 export interface GenerativeCloudPayload {
-  readonly targetId: "privacy-blocked" | "google-flow-veo" | "cloudflare-flux-gemini-imagen" | "meshy-credit-3d";
+  readonly targetId: HandoffBlock | CreditDestination["id"];
   readonly title: BilingualCopy;
   readonly targetService: string;
   readonly copyablePrompt: string;
@@ -102,6 +109,7 @@ export interface GenerativeMediaRoutePlan {
   readonly unblockedWithoutLocalGpu: boolean;
   readonly allTiersExhausted: boolean;
   readonly localGpuReady: boolean;
+  readonly handoffBlock: HandoffBlock | null;
   readonly payload: GenerativeCloudPayload;
   readonly localGpuVramGuide: readonly LocalGpuVramTier[];
   readonly recommendedVramGb: 8 | 12 | 24;
@@ -158,8 +166,6 @@ interface ModeTierCatalog {
   readonly userKeyQuota: BilingualCopy;
   readonly freePoolProviders: readonly string[];
   readonly freePoolQuota: BilingualCopy;
-  readonly freePoolUrl: string;
-  readonly freePoolExternalLabel: BilingualCopy;
   readonly localGpuProviders: readonly string[];
   readonly localGpuQuota: BilingualCopy;
   readonly recommendedVramGb: 8 | 12 | 24;
@@ -169,18 +175,13 @@ const MODE_TIER_CATALOG: Readonly<Record<InferenceKind, ModeTierCatalog>> = Obje
   "image-to-video": {
     userKeyProviders: Object.freeze(["Google Veo API", "OpenAI Sora"]),
     userKeyQuota: {
-      ko: "사용자 API 키 직접 연결 · 초과 과금 ₩0 상한 잠금",
-      en: "Direct personal API key · hard cap at $0 overage",
+      ko: "개인 키 연결 상태만 확인해요. 이 패널에서 키를 사용하지 않아요.",
+      en: "Connection status only. This panel never uses your API key.",
     },
     freePoolProviders: Object.freeze(["Google Flow 무료 크레딧", "Veo 3.1 키프레임 팩"]),
     freePoolQuota: {
-      ko: "프롬프트·키프레임 팩 즉시 복사 후 flow.google.com에서 무료 크레딧 소진",
-      en: "Copy the prompt & keyframe pack and spend Google Flow free credits at flow.google.com",
-    },
-    freePoolUrl: "https://flow.google.com",
-    freePoolExternalLabel: {
-      ko: "flow.google.com 열기",
-      en: "Open flow.google.com",
+      ko: "Flow에서 잔여 크레딧과 작업 비용을 확인하세요.",
+      en: "Check remaining credits and job cost in Flow.",
     },
     localGpuProviders: Object.freeze(["Wan 2.1 (ComfyUI)", "관리형 GPU 런타임"]),
     localGpuQuota: {
@@ -192,8 +193,8 @@ const MODE_TIER_CATALOG: Readonly<Record<InferenceKind, ModeTierCatalog>> = Obje
   "render-to-2d": {
     userKeyProviders: Object.freeze(["Google Gemini Image", "Imagen", "OpenAI gpt-image-1"]),
     userKeyQuota: {
-      ko: "사용자 API 키 직접 연결 · 초과 과금 ₩0 상한 잠금",
-      en: "Direct personal API key · hard cap at $0 overage",
+      ko: "개인 키 연결 상태만 확인해요. 이 패널에서 키를 사용하지 않아요.",
+      en: "Connection status only. This panel never uses your API key.",
     },
     freePoolProviders: Object.freeze([
       "Cloudflare Workers AI (FLUX.1-schnell · FLUX.2-klein-4b)",
@@ -203,11 +204,6 @@ const MODE_TIER_CATALOG: Readonly<Record<InferenceKind, ModeTierCatalog>> = Obje
     freePoolQuota: {
       ko: "일 10,000 Neurons 무료 풀 + Google AI Studio 무료 할당 우선 소진",
       en: "10,000 Neurons/day Cloudflare free pool + Google AI Studio free tier first",
-    },
-    freePoolUrl: "https://aistudio.google.com",
-    freePoolExternalLabel: {
-      ko: "Google AI Studio 열기",
-      en: "Open Google AI Studio",
     },
     localGpuProviders: Object.freeze(["SDXL (ComfyUI)", "관리형 GPU 런타임"]),
     localGpuQuota: {
@@ -219,18 +215,13 @@ const MODE_TIER_CATALOG: Readonly<Record<InferenceKind, ModeTierCatalog>> = Obje
   "image-to-3d": {
     userKeyProviders: Object.freeze(["Meshy BYOK", "Tripo BYOK"]),
     userKeyQuota: {
-      ko: "사용자 API 키 직접 연결 · 초과 과금 ₩0 상한 잠금",
-      en: "Direct personal API key · hard cap at $0 overage",
+      ko: "개인 키 연결 상태만 확인해요. 이 패널에서 키를 사용하지 않아요.",
+      en: "Connection status only. This panel never uses your API key.",
     },
     freePoolProviders: Object.freeze(["Meshy 보유 크레딧 풀", "절차적 3D 프리뷰"]),
     freePoolQuota: {
       ko: "보유 크레딧 우선 소진 + 로컬 GPU 없이 즉시 3D 형상 브리프 준비",
       en: "Spend existing Meshy credits first with procedural 3D preview handoff",
-    },
-    freePoolUrl: "https://www.meshy.ai",
-    freePoolExternalLabel: {
-      ko: "Meshy 열기",
-      en: "Open Meshy",
     },
     localGpuProviders: Object.freeze(["Hunyuan3D (ComfyUI)", "관리형 GPU 런타임"]),
     localGpuQuota: {
@@ -250,7 +241,7 @@ const ASPECT_METADATA: Readonly<
 });
 
 const STATUS_LABELS: Readonly<Record<GenerativeTierStatus, BilingualCopy>> = Object.freeze({
-  active: { ko: "현재 우선 실행", en: "Active now" },
+  active: { ko: "우선 경로", en: "First choice" },
   standby: { ko: "대기 중", en: "Standby" },
   unconfigured: { ko: "키 미등록", en: "Not connected" },
   exhausted: { ko: "크레딧 소진됨", en: "Credits exhausted" },
@@ -307,18 +298,22 @@ function normalizeParams(input: GenerativeMediaRouteInput): GenerativeNormalized
   };
 }
 
+function handoffDestination(input: GenerativeMediaRouteInput): CreditDestination | undefined {
+  const approval = input.handoffApproval;
+  if (approval?.privacyAccepted !== true || approval.freeBalanceConfirmed !== true) return undefined;
+  return creditDestinations(input.kind).find((entry) => entry.id === approval.provider);
+}
+
 function buildModePayload(
   kind: InferenceKind,
-  activeTier: GenerativeRoutingTier,
   params: GenerativeNormalizedParams,
-  catalog: ModeTierCatalog,
-  privacyBlocked: boolean,
+  destination: CreditDestination | undefined,
+  block: HandoffBlock | null,
 ): GenerativeCloudPayload {
-  // 차단된 입력은 외부 서비스용 프롬프트와 JSON을 구성하기 전에 반환한다.
-  if (privacyBlocked) {
-    const label = STATUS_LABELS["privacy-blocked"];
+  if (block || !destination) {
+    const label = block === "exhausted" ? STATUS_LABELS.exhausted : STATUS_LABELS["privacy-blocked"];
     return {
-      targetId: "privacy-blocked",
+      targetId: block ?? "approval-required",
       title: label,
       targetService: "",
       copyablePrompt: "",
@@ -327,124 +322,55 @@ function buildModePayload(
       structuredPayload: Object.freeze({ privacyBlocked: true }),
     };
   }
-  const avoidLine = params.negative ? `\nAvoid: ${params.negative}` : "";
 
-  if (kind === "image-to-video") {
-    const copyablePrompt = [
-      "[Google Flow · Veo 3.1 Keyframe Pack]",
-      `Motion direction: ${params.prompt}`,
-      `Format: ${params.aspectRatio} (${params.resolution}) · ${params.durationSeconds}s (${params.frames} frames @ ${VIDEO_FRAMES_PER_SECOND}fps)`,
-      "Keyframes: Start from uploaded panel frame → subtle eye blink & hair sway → preserve webtoon line weight & character identity.",
-      `Routing guard: ${activeTier} · Zero paid overage ($0 hard cap).${avoidLine}`,
-    ].join("\n");
-
-    return {
-      targetId: "google-flow-veo",
-      title: {
-        ko: "Google Flow · Veo 3.1 프롬프트·키프레임 팩",
-        en: "Google Flow · Veo 3.1 prompt & keyframe pack",
-      },
-      targetService: "Google Flow (Veo 3.1) / Veo API · OpenAI Sora BYOK",
-      copyablePrompt,
-      externalUrl: catalog.freePoolUrl,
-      externalLabel: catalog.freePoolExternalLabel,
-      structuredPayload: Object.freeze({
-        schema: "toonstudio.generative-handoff/1",
-        kind,
-        activeTier,
-        target: "google-flow-veo-3.1",
-        byokProviders: catalog.userKeyProviders,
-        freePoolUrl: catalog.freePoolUrl,
-        privacyBlocked: false,
-        prompt: params.prompt,
-        negative: params.negative,
-        aspect: params.aspect,
-        aspectRatio: params.aspectRatio,
-        resolution: params.resolution,
-        frames: params.frames,
-        fps: VIDEO_FRAMES_PER_SECOND,
-        durationSeconds: params.durationSeconds,
-        keyframes: Object.freeze([
-          "0%: Lock uploaded panel silhouette, lighting, and costume anchor",
-          "50%: Gentle secondary motion (blink, hair, fabric breeze)",
-          "100%: Clean loop-friendly settle without face drift",
-        ]),
-        paidOverageBlocked: true,
-      }),
-    };
-  }
-
-  if (kind === "render-to-2d") {
-    const copyablePrompt = [
-      "[Gemini Imagen · Cloudflare FLUX.2-klein Webtoon Pack]",
-      `Style direction: ${params.prompt}`,
-      `Format: ${params.aspectRatio} (${params.resolution}) · Transform strength ${params.strength.toFixed(2)}`,
-      "Free pool models: Cloudflare Workers AI (FLUX.1-schnell / FLUX.2-klein-4b, 10,000 Neurons/day) · Google AI Studio Gemini Image.",
-      `Routing guard: ${activeTier} · Preserve 3D pose & camera framing · Zero paid overage ($0 hard cap).${avoidLine}`,
-    ].join("\n");
-
-    return {
-      targetId: "cloudflare-flux-gemini-imagen",
-      title: {
-        ko: "Gemini Imagen · Cloudflare FLUX.2-klein 변환 팩",
-        en: "Gemini Imagen · Cloudflare FLUX.2-klein pack",
-      },
-      targetService: "Cloudflare Workers AI (FLUX.1-schnell / FLUX.2-klein-4b) · Google AI Studio",
-      copyablePrompt,
-      externalUrl: catalog.freePoolUrl,
-      externalLabel: catalog.freePoolExternalLabel,
-      structuredPayload: Object.freeze({
-        schema: "toonstudio.generative-handoff/1",
-        kind,
-        activeTier,
-        target: "cloudflare-flux-gemini-imagen",
-        byokProviders: catalog.userKeyProviders,
-        privacyBlocked: false,
-        freePoolModels: Object.freeze(["FLUX.1-schnell", "FLUX.2-klein-4b", "Google AI Studio Gemini Image"]),
-        dailyFreeAllowance: "10,000 Neurons/day",
-        prompt: params.prompt,
-        negative: params.negative,
-        aspect: params.aspect,
-        aspectRatio: params.aspectRatio,
-        resolution: params.resolution,
-        strength: params.strength,
-        paidOverageBlocked: true,
-      }),
-    };
-  }
-
-  const copyablePrompt = [
-    "[Meshy Credit Pool · 3D Mesh Conversion Pack]",
-    `Subject direction: ${params.prompt}`,
-    `Reference framing: Front-facing clean character sheet (${params.aspectRatio})`,
-    "Geometry rules: Watertight manifold solid, metric scale (1 unit = 1 m), floor grounded at glTF Y=0, preserve silhouette.",
-    `Routing guard: ${activeTier} · Spend Meshy free/held credits first · Zero paid overage ($0 hard cap).${avoidLine}`,
-  ].join("\n");
-
+  const header = destination.id === "google-flow-veo" ? "Google Flow · Veo 3.1 Keyframe Pack"
+    : destination.id === "cloudflare-flux" ? "Cloudflare Workers AI · FLUX.2-klein"
+    : destination.id === "google-ai-studio" ? "Google AI Studio · Gemini Image"
+    : destination.id === "canva" ? "Canva · Webtoon Design"
+    : "Meshy Credit Pool · 3D Mesh Conversion Pack";
+  const keyframes = Object.freeze([
+    "0%: Lock uploaded panel silhouette, lighting, and costume anchor",
+    "50%: Gentle secondary motion (blink, hair, fabric breeze)",
+    "100%: Clean loop-friendly settle without face drift",
+  ]);
+  const format = `${params.aspectRatio} (${params.resolution})`;
+  const instructions = kind === "image-to-video"
+    ? [`Motion direction: ${params.prompt}`,
+       `Format: ${format} · ${params.durationSeconds}s (${params.frames} frames @ ${VIDEO_FRAMES_PER_SECOND}fps)`,
+       ...keyframes]
+    : kind === "render-to-2d"
+      ? [`Style direction: ${params.prompt}`, `Format: ${format} · Transform strength ${params.strength.toFixed(2)}`,
+         "Preserve 3D pose and camera framing."]
+      : [`Subject direction: ${params.prompt}`, `Reference framing: Front-facing clean character sheet (${params.aspectRatio})`,
+         "Geometry rules: Watertight manifold solid, metric scale (1 unit = 1 m), floor grounded at glTF Y=0, preserve silhouette."];
   return {
-    targetId: "meshy-credit-3d",
-    title: {
-      ko: "Meshy 보유 크레딧 · 3D 변환 팩",
-      en: "Meshy credit pool · 3D conversion pack",
-    },
-    targetService: "Meshy Credit Pool · Procedural 3D Preview / Tripo BYOK",
-    copyablePrompt,
-    externalUrl: catalog.freePoolUrl,
-    externalLabel: catalog.freePoolExternalLabel,
+    targetId: destination.id,
+    title: { ko: `${destination.name} 전달용 프롬프트`, en: `${destination.name} prompt pack` },
+    targetService: destination.name,
+    copyablePrompt: [
+      `[${header}]`, ...instructions,
+      ...(params.negative ? [`Avoid: ${params.negative}`] : []),
+      "Manual handoff only. Use available credits only. Stop before any paid charge.",
+    ].join("\n"),
+    externalUrl: destination.url,
+    externalLabel: destination.label,
     structuredPayload: Object.freeze({
       schema: "toonstudio.generative-handoff/1",
       kind,
-      activeTier,
-      target: "meshy-credit-3d",
-      byokProviders: catalog.userKeyProviders,
-      freePoolProviders: catalog.freePoolProviders,
+      target: destination.id,
+      manualOnly: true,
+      paidOverageBlocked: true,
+      maxOverageUsd: 0,
+      autoPaidUpgradeBlocked: true,
       prompt: params.prompt,
       negative: params.negative,
       aspect: params.aspect,
       aspectRatio: params.aspectRatio,
-      outputFormat: "glb",
-      geometryConstraints: Object.freeze(["manifold-solid", "metric-scale", "gltf-y0-grounded"]),
-      paidOverageBlocked: true,
+      ...(kind === "image-to-video"
+        ? { resolution: params.resolution, frames: params.frames, fps: VIDEO_FRAMES_PER_SECOND, durationSeconds: params.durationSeconds, keyframes }
+        : kind === "render-to-2d"
+          ? { resolution: params.resolution, strength: params.strength }
+          : { outputFormat: "glb", geometryConstraints: Object.freeze(["manifold-solid", "metric-scale", "gltf-y0-grounded"]) }),
     }),
   };
 }
@@ -472,13 +398,22 @@ export function hasConfiguredUserApiKey(
 export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): GenerativeMediaRoutePlan {
   const mode = generativeMode(input.kind);
   const catalog = MODE_TIER_CATALOG[input.kind];
-  // 같은 원고를 다른 모드로 전환해도 공개 확인 없이는 외부 무료 풀을 열지 않는다.
-  const tier2PrivacyBlocked = input.manuscriptVisibility !== "published";
-  const params = normalizeParams(input);
+  // 키 등록이나 시뮬레이션은 현재 원고·공급자별 확인을 대신할 수 없다.
+  const published = input.manuscriptVisibility === "published";
+  const sensitive = published && (containsSensitiveAiText(input.prompt) || containsSensitiveAiText(input.negative));
+  const privacyBlocked = !published || sensitive;
+  const destination = handoffDestination(input);
   const exhausted = new Set<GenerativeRoutingTier>(input.exhaustedTiers ?? []);
 
-  const tier1Usable = input.hasUserApiKey && !exhausted.has("user-key");
-  const tier2Usable = !tier2PrivacyBlocked && !exhausted.has("cloud-free-credit");
+  const handoffBlock: HandoffBlock | null = !published ? "privacy-blocked"
+    : sensitive ? "sensitive-input"
+    : exhausted.has("cloud-free-credit") ? "exhausted"
+    : input.simulation ? "simulation"
+    : !destination ? "approval-required"
+    : null;
+  const params = normalizeParams(input);
+  const tier1Usable = !privacyBlocked && input.hasUserApiKey === true && !exhausted.has("user-key");
+  const tier2Usable = !privacyBlocked && !exhausted.has("cloud-free-credit");
   const tier3Exhausted = exhausted.has("local-gpu");
 
   const activeTier: GenerativeRoutingTier = tier1Usable
@@ -489,13 +424,15 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
 
   const tier1Status: GenerativeTierStatus = !input.hasUserApiKey
     ? "unconfigured"
-    : exhausted.has("user-key")
-      ? "exhausted"
-      : activeTier === "user-key"
-        ? "active"
-        : "standby";
+    : privacyBlocked
+      ? "privacy-blocked"
+      : exhausted.has("user-key")
+        ? "exhausted"
+        : activeTier === "user-key"
+          ? "active"
+          : "standby";
 
-  const tier2Status: GenerativeTierStatus = tier2PrivacyBlocked
+  const tier2Status: GenerativeTierStatus = privacyBlocked
     ? "privacy-blocked"
     : exhausted.has("cloud-free-credit")
       ? "exhausted"
@@ -524,10 +461,12 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
     detail:
       tier1Status === "active"
         ? {
-            ko: "등록한 개인 API 키를 ₩0 초과 과금 잠금 상태로 먼저 사용해요.",
-            en: "Uses your personal API key first under the $0 overage hard cap.",
+            ko: "개인 키는 별도 요금이 발생할 수 있어요. 무료 크레딧과 구분해 확인하세요.",
+            en: "Personal API use may incur charges separate from free credits.",
           }
-        : tier1Status === "exhausted"
+        : tier1Status === "privacy-blocked"
+          ? { ko: "개인 키로도 보호 중인 원고를 보내지 않아요.", en: "Protected material stays off personal APIs too." }
+          : tier1Status === "exhausted"
           ? {
               ko: "개인 키 한도를 모두 썼어요. 추가 결제 없이 이용 가능한 다음 경로를 확인해 주세요.",
               en: "Personal key quota reached. Check the next available option without extra charges.",
@@ -543,7 +482,7 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
     priority: 2,
     title: { ko: "2순위 · 무료·크레딧 풀", en: "Tier 2 · Free & credit pool" },
     providers: catalog.freePoolProviders,
-    quotaSummary: tier2PrivacyBlocked
+    quotaSummary: privacyBlocked
       ? { ko: "개인 키 한도를 모두 써도 이 단계는 건너뛰어요.", en: "This tier stays blocked even if your key runs out of credits." }
       : catalog.freePoolQuota,
     status: tier2Status,
@@ -551,25 +490,25 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
     detail:
       tier2Status === "privacy-blocked"
         ? {
-            ko: "공개 여부를 확인하지 않은 원고는 외부 무료 크레딧을 사용할 수 없어요.",
-            en: "External free credits are unavailable until publication is confirmed.",
+            ko: "미공개 원고나 개인정보가 포함된 입력은 외부로 옮길 수 없어요.",
+            en: "Only public material without personal data can be handed off.",
           }
         : tier2Status === "active"
           ? {
-              ko: "로컬 GPU 없이 지금 바로 프롬프트 팩을 복사해 무료·보유 크레딧을 먼저 소진해요.",
-              en: "No local GPU needed—copy the tuned prompt pack and spend free/held credits first.",
+              ko: "제공자별 조건을 확인한 뒤 프롬프트를 직접 옮길 수 있어요.",
+              en: "Check the provider terms before copying a prompt.",
             }
           : tier2Status === "exhausted"
             ? {
-                ko: "무료·보유 크레딧을 모두 써서 유료 결제 대신 3순위 로컬 GPU로 전환했어요.",
-                en: "Free/held credits spent; fell back to Tier 3 local GPU instead of paid billing.",
+                ko: "무료·보유 크레딧이 소진돼 외부 전달을 중단했어요.",
+                en: "Handoff is blocked because credits are exhausted.",
               }
             : {
-                ko: "1순위 개인 키 한도가 차면 자동으로 이 무료·크레딧 풀이 이어받아요.",
-                en: "Takes over automatically with zero billing once Tier 1 personal quota ends.",
+                ko: "무료 크레딧으로 직접 옮길 때는 해당 서비스의 조건을 확인해 주세요.",
+                en: "Check the service terms before a manual free-credit handoff.",
               },
-    externalUrl: tier2PrivacyBlocked ? undefined : catalog.freePoolUrl,
-    externalLabel: tier2PrivacyBlocked ? undefined : catalog.freePoolExternalLabel,
+    externalUrl: handoffBlock ? undefined : destination?.url,
+    externalLabel: handoffBlock ? undefined : destination?.label,
   };
 
   const tier3: GenerativeTierPlanItem = {
@@ -604,7 +543,7 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
 
   const tiers = Object.freeze([tier1, tier2, tier3] as const);
   const activeTierItem = activeTier === "user-key" ? tier1 : activeTier === "cloud-free-credit" ? tier2 : tier3;
-  const payload = buildModePayload(input.kind, activeTier, params, catalog, tier2PrivacyBlocked);
+  const payload = buildModePayload(input.kind, params, destination, handoffBlock);
   const allTiersExhausted = !tier1Usable && !tier2Usable && tier3Exhausted;
 
   return {
@@ -620,17 +559,18 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
       maxOverageUsd: 0,
       autoPaidUpgradeBlocked: true,
       confirmationLabel: {
-        ko: "자동 유료 초과 결제 차단 · ₩0 상한 확인",
-        en: "Automatic paid overage blocked · $0 hard cap confirmed",
+        ko: "자동 결제 없음 · 외부 잔액 직접 확인",
+        en: "No automatic charges · check your external balance",
       },
     },
     unblockedWithoutLocalGpu: activeTier === "user-key" || activeTier === "cloud-free-credit",
     allTiersExhausted,
     localGpuReady: input.managedRuntimeReady && !tier3Exhausted,
+    handoffBlock,
     payload,
     localGpuVramGuide: LOCAL_GPU_VRAM_GUIDE,
     recommendedVramGb: catalog.recommendedVramGb,
-    normalizedParams: tier2PrivacyBlocked ? { ...params, prompt: "", negative: "" } : params,
+    normalizedParams: handoffBlock ? { ...params, prompt: "", negative: "" } : params,
   };
 }
 
@@ -638,9 +578,17 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
  * 외부 클라우드 도구(Google Flow · Cloudflare · Meshy) 및 팀 공유용 JSON 핸드오프 문자열을 생성한다.
  */
 export function buildGenerativeHandoffJson(plan: GenerativeMediaRoutePlan): string {
-  if (plan.payload.targetId === "privacy-blocked") {
-    throw new Error("공개 여부를 확인하지 않은 원고는 외부로 전달할 수 없습니다.");
+  const target = creditDestinations(plan.kind).find((item) => item.id === plan.payload.targetId);
+  if (plan.handoffBlock !== null || !target || plan.payload.externalUrl !== target.url
+    || plan.activeTier === "local-gpu" || plan.allTiersExhausted
+    || !["active", "standby"].includes(plan.tiers[1].status)
+    || plan.paidOverageBlocked !== true || plan.zeroOverageGuard?.paidOverageBlocked !== true
+    || plan.zeroOverageGuard.maxOverageUsd !== 0 || plan.zeroOverageGuard.autoPaidUpgradeBlocked !== true
+    || containsSensitiveAiText(plan.normalizedParams.prompt) || containsSensitiveAiText(plan.normalizedParams.negative)) {
+    throw new Error("원고 공개 여부와 공급자별 보호·비용 조건을 확인한 뒤 전달할 수 있습니다.");
   }
+  // 키 설정이나 임의로 추가된 필드는 직렬화하지 않는다.
+  const payload = buildModePayload(plan.kind, plan.normalizedParams, target, null);
   return JSON.stringify(
     {
       schema: "toonstudio.generative-cloud-handoff/1",
@@ -652,13 +600,14 @@ export function buildGenerativeHandoffJson(plan: GenerativeMediaRoutePlan): stri
       activeTier: plan.activeTier,
       localGpuReady: plan.localGpuReady,
       recommendedVramGb: plan.recommendedVramGb,
-      payload: plan.payload.structuredPayload,
-      copyablePrompt: plan.payload.copyablePrompt,
+      manualOnly: true,
+      autoPaidUpgradeBlocked: true,
+      payload: payload.structuredPayload,
+      copyablePrompt: payload.copyablePrompt,
       tiers: plan.tiers.map((tier) => ({
         priority: tier.priority,
         tier: tier.tier,
         status: tier.status,
-        providers: tier.providers,
       })),
       localGpuVramGuide: plan.localGpuVramGuide.map((entry) => ({
         vramGb: entry.vramGb,

@@ -145,6 +145,8 @@ describe("StudioGenerativePage", () => {
     const confirmation = () => screen.getByRole<HTMLInputElement>("checkbox", { name: /이미 공개/u });
     fireEvent.click(confirmation());
     expect(tier()).toBe("cloud-free-credit");
+    expect(panel?.querySelector('a[href^="https:"]')).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Google Flow의 데이터 처리 조건/u }));
     expect(screen.getByRole("link", { name: /flow.google.com 열기/u })).toBeTruthy();
     fireEvent.change(screen.getByRole("textbox", { name: "연출·표현 설명" }), { target: { value: "비공개 연출" } });
     expect(tier()).toBe("local-gpu");
@@ -167,6 +169,69 @@ describe("StudioGenerativePage", () => {
     page.refresh();
     expect(tier()).toBe("local-gpu");
     expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("공개 확인 후에도 공급자 동의·소진·시뮬레이션·모드·GLB 변경을 실제 전달 도구에 적용한다", async () => {
+    mocks.status.mockResolvedValue({ configured: false, capabilities: [] });
+    const page = renderRoutedPage("/studio/generate?view=media&projectId=story");
+    const section = page.container.querySelector<HTMLElement>("[data-generative-cloud-priority]");
+    if (!section) throw new Error("크레딧 패널이 필요합니다.");
+    const panel = within(section);
+    const publication = () => panel.getByRole<HTMLInputElement>("checkbox", { name: /이미 공개/u });
+    const approve = () => fireEvent.click(panel.getByRole("checkbox", { name: /데이터 처리 조건/u }));
+    const closed = () => {
+      expect(section.querySelector('a[href^="https:"], pre')).toBeNull();
+      expect(panel.queryByRole("button", { name: /프롬프트.*복사|JSON 핸드오프/u })).toBeNull();
+    };
+    const download = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:fixture");
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const clipboard = vi.fn().mockResolvedValue(undefined);
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: clipboard } });
+    try {
+      fireEvent.change(screen.getByRole("textbox", { name: "연출·표현 설명" }), { target: { value: "우산을 접는 장면" } });
+      closed();
+      fireEvent.click(publication());
+      closed();
+      approve();
+      fireEvent.click(panel.getByRole("button", { name: "프롬프트 팩 복사" }));
+      await waitFor(() => expect(clipboard).toHaveBeenCalledWith(expect.stringContaining("우산을 접는 장면")));
+      fireEvent.click(panel.getByRole("button", { name: /JSON 핸드오프/u }));
+      expect(download).toHaveBeenCalledOnce();
+      expect(click).toHaveBeenCalledOnce();
+      fireEvent.click(panel.getByRole("button", { name: /2순위 무료 크레딧 소진/u }));
+      closed();
+      fireEvent.click(panel.getByRole("button", { name: "사용자 API 키 연결 가정" }));
+      closed();
+      fireEvent.click(panel.getByRole("button", { name: "기본 상태로 초기화" }));
+      closed();
+      approve();
+      expect(section.querySelector('a[href^="https:"]')?.getAttribute("href")).toBe("https://flow.google.com");
+      fireEvent.click(within(screen.getByRole("group", { name: "변환 방식" })).getByRole("button", { name: /3D.*2D/u }));
+      expect(publication().checked).toBe(false);
+      closed();
+      fireEvent.click(publication());
+      approve();
+      expect(section.querySelector('a[href^="https:"]')?.getAttribute("href")).toBe("https://aistudio.google.com");
+      fireEvent.change(screen.getByLabelText("3D 캐릭터 GLB 선택"), {
+        target: { files: [new File(["glb"], "scene.glb", { type: "model/gltf-binary" })] },
+      });
+      expect(publication().checked).toBe(false);
+      closed();
+      fireEvent.change(screen.getByRole("textbox", { name: /피하고 싶은 표현/u }), {
+        target: { value: "작가 author@example.test" },
+      });
+      fireEvent.click(publication());
+      closed();
+      expect(section.textContent).not.toContain("author@example.test");
+      expect(panel.queryByRole("checkbox", { name: /데이터 처리 조건/u })).toBeNull();
+      expect(mocks.create).not.toHaveBeenCalled();
+      expect(download).toHaveBeenCalledOnce();
+      expect(clipboard).toHaveBeenCalledOnce();
+    } finally {
+      if (original) Object.defineProperty(navigator, "clipboard", original);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
   });
 
   it("미디어 주소로 바로 열면 서버 상태를 즉시 한 번 확인한다", async () => {

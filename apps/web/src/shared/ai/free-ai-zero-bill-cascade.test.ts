@@ -304,16 +304,28 @@ describe("free-ai-zero-bill-cascade (웹 무과금 14모드 캐스케이드)", (
     expect(gauge.detailTextKo).toContain("무료 자격과 추가 과금 차단 설정");
   });
 
-  it("원고와 작품 제목·장르를 전송 전에 마스킹하고 오프라인 응답에도 같은 횟수를 표시한다", async () => {
+  it("공개로 확인해도 마스킹되지 않은 인증정보가 있으면 서버에 보내거나 결과에 복제하지 않는다", async () => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    await expect(runFreeAiZeroBillAssist({
+      mode: "idea-remix", inputText: "초안", genreOrTone: "password=fixture-only", manuscriptVisibility: "published",
+    }, { fetchImpl })).rejects.toThrow(/^원고와 작품 정보에서 개인정보와 인증정보를 지운 뒤 다시 시도해 주세요\.$/u);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("공개 원고도 개인정보를 마스킹하면 외부 처리를 허용하지 않고 오프라인 응답에도 같은 횟수를 표시한다", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
     const input = {
       mode: "script-to-cuts" as const,
+      manuscriptVisibility: "published" as const,
       inputText: "인물이 draft@example.com에 메일을 보낸다.",
       projectTitle: "title@example.com",
       genreOrTone: "tone@example.com",
     };
     const result = await runFreeAiZeroBillAssist(input, { fetchImpl: fetchMock });
     const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(body.dataClass).toBe("unknown");
+    expect(body).not.toHaveProperty("allowTrainingProviders");
+    expect(body).not.toHaveProperty("openRouterPolicyVersion");
     expect(body.projectTitle).toBe("[이메일 비공개]");
     expect(body.genreOrTone).toBe("[이메일 비공개]");
     expect(body.inputText).toContain("[이메일 비공개]");
@@ -342,6 +354,7 @@ describe("free-ai-zero-bill-cascade (웹 무과금 14모드 캐스케이드)", (
       expect(result.paidBillingBlocked).toBe(true);
       expect(result.fallbackNoticeKo).toContain("₩0");
       expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).dataClass).toBe("unknown");
     },
   );
 
