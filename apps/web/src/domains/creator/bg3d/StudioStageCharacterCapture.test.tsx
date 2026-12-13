@@ -23,6 +23,32 @@ describe("배경과 인물의 출력 상태", () => {
     expect(screen.getByRole("status").textContent).toBe("인물 준비 중 1/2");
   });
 
+  it("원고 인물의 연결을 꺼도 장면에 배치한 상대역은 출력 인원으로 센다", () => {
+    const select = vi.fn();
+    const connected = { ...host, selectSharedStageMutation: select };
+    const actors = [{ label: "지후", status: "ready" }, { label: "서연", status: "ready" }] as const;
+    const view = render(<StudioStageCharacterCapture h={connected} busy={false} sceneActors={actors} />);
+    expect(screen.getByRole("status").textContent).toBe("출력 4명 · 원고 2명 + 장면 2명");
+    expect(screen.getByText("원고 · 주연, 친구")).toBeDefined();
+    expect(screen.getByText("장면 · 지후, 서연")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "원고 인물만 출력에서 제외" }));
+    expect(select).toHaveBeenCalledWith("background-only");
+    const off = { ...connected, includeSharedCharactersInCapture: false, sharedCharacterCaptureElementIds: [] };
+    view.rerender(<StudioStageCharacterCapture h={off} busy={false} sceneActors={actors} />);
+    expect(screen.getByRole("status").textContent).toBe("장면 2명 출력 · 원고 인물 제외");
+    expect(screen.queryByText(/배경만 출력/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "이 배경에 인물 연결" }));
+    expect(select).toHaveBeenLastCalledWith("connect");
+  });
+
+  it("장면 인물의 준비 상태를 반영하고 파일 오류를 출력 성공으로 표시하지 않는다", () => {
+    const actor = { label: "지후", status: "loading" } as const;
+    const view = render(<StudioStageCharacterCapture h={host} busy={false} sceneActors={[actor]} />);
+    expect(screen.getByRole("status").textContent).toBe("인물 준비 중 2/3");
+    view.rerender(<StudioStageCharacterCapture h={host} busy={false} sceneActors={[{ ...actor, status: "unavailable" }]} />);
+    expect(screen.getByRole("status", { description: /지후의 모델을 불러올 수 없어요/ }).textContent).toBe("출력할 인물 확인 필요");
+  });
+
   it.each([
     { sharedCharacterCaptureElementIds: ["a", "a"] },
     { sharedCharacterCaptureElementIds: ["a", "other"] },

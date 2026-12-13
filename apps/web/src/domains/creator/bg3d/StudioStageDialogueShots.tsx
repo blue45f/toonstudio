@@ -135,12 +135,22 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
       const second = firstOnLeft ? bt("오른쪽 인물", "Right actor") : bt("왼쪽 인물", "Left actor");
       const labels = [bt("두 사람", "Both"), sameName ? first : subjects.slots[0]?.label || first,
         sameName ? second : subjects.slots[1]?.label || second] as const;
+      const start = (h.savedShots?.length ?? 0) + 1;
       if (!h.saveDialogueSequence({ cameras, labels, actorKeys, firstOnLeft })) {
         setNotice(bt("세 컷을 저장하지 못했어요. 장면 상태와 남은 용량을 확인해 주세요.", "Couldn’t save the three shots. Check the scene and available space."));
         return;
       }
       dialoguePair?.remember();
-      setNotice(bt("두 사람과 각 인물의 구도를 저장했어요. 아래 목록에서 골라 보세요.", "Saved all three angles. Choose one below."));
+      const review = sequence.visibility.flatMap((status, index) =>
+        status === "blocked" || status === "unknown" ? [start + index] : []);
+      if (review.length) {
+        setNotice(bt(`세 컷을 저장했어요. ${review.join("·")}번 컷에서 얼굴이 잘 보이는지 확인해 주세요.`,
+          `Saved all three angles. Check face visibility in shot${review.length === 1 ? "" : "s"} ${review.join(", ")}.`));
+      } else if (sequence.visibility.includes("adjusted")) {
+        setNotice(bt("얼굴이 더 잘 보이게 각도를 조정해 세 컷을 저장했어요.", "Adjusted the framing for clearer faces and saved all three angles."));
+      } else {
+        setNotice(bt("두 사람과 각 인물의 구도를 저장했어요. 아래 목록에서 골라 보세요.", "Saved all three angles. Choose one below."));
+      }
       return;
     }
     const shot = resolveStageCameraShot(h, subjects, choice);

@@ -147,14 +147,20 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
     }
     setError(null);
     nav.applied(id);
-    // 이미 그린 한 프레임을 재사용한다. 직접 찍은 미리보기에는 우선권을 둔다.
-    if (shot.dialogue && !savedImage(h, shot).image) h.framingPreviews?.request(id);
-    if (shot.dialogue && dialoguePair) {
+    if (shot.dialogue) {
       const { actorKeys, subject } = shot.dialogue;
-      const { pair } = resolveStageCast(h, actorKeys);
-      if (pair.length === 2 && pair.every(actor => actorKeys.includes(actor.key))) {
+      const pair = dialoguePair && resolveStageCast(h, actorKeys).pair;
+      // 사라진 배역도 빈자리로 남겨 다음 시선·배치 명령이 다른 인물을 자동으로 고르지 않게 한다.
+      dialoguePair?.choose(actorKeys);
+      if (pair && (pair.length !== 2 || pair.some(actor => !actorKeys.includes(actor.key)))) {
+        setError(bt("저장한 두 인물을 찾을 수 없어 카메라만 불러왔어요.", "The original pair is unavailable. Only the camera was restored."));
+        onApplied();
+        return;
+      }
+      // 교체된 배역이나 로딩 중인 프레임을 저장된 대화 컷의 미리보기로 남기지 않는다.
+      if ((!pair || pair.every(actor => actor.status === "ready")) && !savedImage(h, shot).image) h.framingPreviews?.request(id);
+      if (pair) {
         const speakerKey = actorKeys[subject === "first" ? 0 : 1];
-        dialoguePair.choose(actorKeys);
         onApplied({
           choice: subject === "both" ? "dialogue" : speakerKey === pair[0].key ? "speakerA" : "speakerB",
           actorKeys: pair.map(actor => actor.key),
@@ -162,7 +168,6 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
         });
         return;
       }
-      setError(bt("저장한 두 인물을 찾을 수 없어 카메라만 불러왔어요.", "The original pair is unavailable. Only the camera was restored."));
     }
     onApplied();
   };

@@ -43,6 +43,15 @@ function boneLookup(root: Object3D) {
   };
 }
 
+function eyeCenter(left: Vec3 | undefined, right: Vec3 | undefined): Vec3 | undefined {
+  if (!left || !right) return undefined;
+  const gap = Math.hypot(left[0] - right[0], left[1] - right[1], left[2] - right[2]);
+  if (gap > 1e-6 && Number.isFinite(gap)) {
+    return [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2, (left[2] + right[2]) / 2];
+  }
+  return undefined;
+}
+
 // 눈높이 표시에는 정점 전체를 훑지 않고 실제로 움직이는 관절의 월드 좌표만 읽는다.
 export function readStageEyeAnchor(root: Object3D): Vec3 | undefined {
   const bone = boneLookup(root);
@@ -54,13 +63,8 @@ export function readStageEyeAnchor(root: Object3D): Vec3 | undefined {
     const xyz: Vec3 = [matrix[12], matrix[13], matrix[14]];
     return xyz.every(Number.isFinite) ? xyz : undefined;
   };
-  const left = point("leftEye"), right = point("rightEye");
-  if (left && right) {
-    const gap = Math.hypot(left[0] - right[0], left[1] - right[1], left[2] - right[2]);
-    if (gap > 1e-6 && Number.isFinite(gap)) {
-      return [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2, (left[2] + right[2]) / 2];
-    }
-  }
+  const eyes = eyeCenter(point("leftEye"), point("rightEye"));
+  if (eyes) return eyes;
   // 한쪽 눈만 있으면 고개가 그쪽으로 쏠리므로 머리 중심을 쓴다.
   const head = point("head");
   if (head) return head;
@@ -71,7 +75,7 @@ export function readStageEyeAnchor(root: Object3D): Vec3 | undefined {
   return [axis(0), axis(1), axis(2)];
 }
 
-export function readStagePortraitAnchors(root: Object3D, bounds: StudioBg3dWorldBounds, includeHands = false) {
+export function readStagePortraitAnchors(root: Object3D, bounds: StudioBg3dWorldBounds, includeHands = false, includeEyes = false) {
   const bone = boneLookup(root);
   const point = (node: Object3D | null | undefined): Vec3 | undefined => {
     const matrix = node?.matrixWorld.elements;
@@ -95,6 +99,7 @@ export function readStagePortraitAnchors(root: Object3D, bounds: StudioBg3dWorld
   };
   return {
     head: point(bone("head")), chest: point(bone("chest")), hips: point(bone("hips")),
+    eyes: includeEyes ? eyeCenter(point(bone("leftEye")), point(bone("rightEye"))) : undefined,
     leftHand: hand("left"), rightHand: hand("right"),
   };
 }

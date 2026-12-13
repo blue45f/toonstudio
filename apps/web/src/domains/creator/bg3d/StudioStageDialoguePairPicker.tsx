@@ -15,7 +15,7 @@ export function StudioStageDialoguePairPicker({ dialoguePair, busy, arrange }: P
   const bt = useBilingual("StudioStageDialoguePairPicker");
   const hint = useId();
   const { cast: { actors, slots, pair, stale }, selection, choose } = dialoguePair;
-  if (actors.length < 2) return null;
+  if (!actors.length || (actors.length === 1 && !stale)) return null;
   const controls = actors.length > 2 || stale;
   const reason = stale
     ? bt("인물이 바뀌었어요. 빈자리에 대화할 인물을 골라 주세요.", "The cast changed. Select the missing actor.")

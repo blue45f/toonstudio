@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Crosshair, FlipHorizontal2, Hand, RotateCcw, Upload, UserPlus } from "lucide-react";
 
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
+import { StudioStageFaceInPlace } from "./StudioStageDialogueLayout";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import { canArrangeStudioStageCharacters } from "./studio-stage-actor-spawner";
 import { StudioUnifiedStageCastArrangePanel } from "./StudioUnifiedStageCastArrangePanel";
@@ -71,7 +72,7 @@ interface StudioUnifiedStageCastSectionProps {
   readonly castTab: "vrm" | "mannequin";
   readonly onCastTabChange: (tab: "vrm" | "mannequin") => void;
   readonly onSpawnDuo: () => void;
-  readonly onFaceEachOther: () => void;
+  readonly onFaceEachOther: (mode: "align" | "inPlace") => void;
   readonly onOpenFilePicker: () => void;
   readonly onSpawnCatalogEntry: (entry: StudioStageActorCatalogEntry) => void;
   readonly socketProps?: readonly UnifiedSceneGraphNode[];
@@ -232,13 +233,14 @@ export function StudioUnifiedStageCastSection({
                 : bt("두 인물을 1.3m 간격으로 마주 보게 정렬", "Align two characters face-to-face")
             }
             data-testid="unified-stage-face-each-other-btn"
-            onClick={onFaceEachOther}
+            onClick={() => onFaceEachOther("align")}
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all]"
           >
             <Crosshair size={13} aria-hidden />
             {bt("마주 보게 정렬", "Face Each Other")}
           </button>
         </div>
+        <StudioStageFaceInPlace pair={dialoguePair} disabled={moving || !alignable} onClick={() => onFaceEachOther("inPlace")} />
 
         {totalCastCount > 0 ? (
           <div className="mt-2.5 flex flex-wrap gap-1.5" role="list" aria-label={bt("배치된 캐릭터 선택", "Select placed character")}>

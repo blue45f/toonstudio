@@ -21,7 +21,11 @@ export interface StudioStageCharacterCaptureHost {
 }
 
 /** 인물 미리보기와 원고에 적용할 인물을 저장 직전에 다시 구별할 수 있게 한다. */
-export function StudioStageCharacterCapture({ h, busy }: { h: StudioStageCharacterCaptureHost; busy: boolean }) {
+export function StudioStageCharacterCapture({ h, busy, sceneActors = [] }: {
+  h: StudioStageCharacterCaptureHost;
+  busy: boolean;
+  sceneActors?: readonly { readonly label: string; readonly status: StudioShared3dCharacterRuntimeStatus }[];
+}) {
   const bt = useBilingual("StudioStageCharacterCapture");
   const detailsId = useId();
   const cast = h.sharedCharacters ?? [];
@@ -38,17 +42,33 @@ export function StudioStageCharacterCapture({ h, busy }: { h: StudioStageCharact
   });
   const hasIssue = mismatched || issues.length > 0 || Boolean(h.sharedCharacterUnavailableCount || h.sharedCharacterPreviewOmissionCount);
   if (!total && !(included && (hasIssue || h.targetHasLinkedCharacters))) return null;
-  const status = !included ? bt("배경만 출력", "Background only")
-    : hasIssue || !total ? bt("출력할 인물 확인 필요", "Check characters before export")
-      : ready === total ? bt(`원고 인물 ${total}명 포함`, `${total} linked in output`)
-        : bt(`인물 준비 중 ${ready}/${total}`, `Preparing characters ${ready}/${total}`);
+  // 배경에 추가한 사람은 원고 인물의 연결을 꺼도 그대로 남는다.
+  const local = sceneActors.length;
+  const unavailable = sceneActors.find(actor => actor.status === "unavailable");
+  const localReady = sceneActors.filter(actor => actor.status === "ready").length;
+  const outputCount = local + (included ? total : 0);
+  const outputReady = localReady + (included ? ready : 0);
+  function outputStatus() {
+    if ((included && (hasIssue || !total)) || unavailable) {
+      return bt("출력할 인물 확인 필요", "Check characters before export");
+    }
+    if (outputReady < outputCount) {
+      return bt(`인물 준비 중 ${outputReady}/${outputCount}`, `Preparing characters ${outputReady}/${outputCount}`);
+    }
+    if (!local) {
+      return included ? bt(`원고 인물 ${total}명 포함`, `${total} linked in output`) : bt("배경만 출력", "Background only");
+    }
+    return included
+      ? bt(`출력 ${outputCount}명 · 원고 ${total}명 + 장면 ${local}명`, `Cast of ${outputCount} · ${total} linked + ${local} in scene`)
+      : bt(`장면 ${local}명 출력 · 원고 인물 제외`, `Scene cast of ${local} · Linked characters excluded`);
+  }
   const canChange = total > 0 && h.selectSharedStageMutation && !h.targetHasLinkedCharacters
     && h.sharedStageMutationKind !== "unlink" && h.sharedStageMutationKind !== "relink";
   return (
     <section className="my-2 grid min-w-0 gap-2 rounded-xl border border-line bg-card p-3 text-sm text-fg [word-break:keep-all]"
       aria-label={bt("원고 인물과 배경 출력", "Page characters in output")} data-stage-character-capture={included ? "included" : "excluded"}>
-      <div className="flex min-w-0 items-center gap-2 font-semibold" role="status" aria-describedby={hasIssue ? detailsId : undefined}>
-        <UsersRound size={16} aria-hidden className="shrink-0 text-accent" />{status}
+      <div className="flex min-w-0 items-center gap-2 font-semibold" role="status" aria-describedby={hasIssue || local ? detailsId : undefined}>
+        <UsersRound size={16} aria-hidden className="shrink-0 text-accent" />{outputStatus()}
       </div>
       <div id={detailsId} className="min-w-0 text-xs leading-relaxed text-fg-2 [overflow-wrap:anywhere]">
         {mismatched || !total ? bt("인물 연결이 달라졌어요. 원고의 인물 레이어를 확인한 뒤 배경을 다시 열어 주세요.", "Check the character layers on the page and reopen this scene.")
@@ -63,15 +83,23 @@ export function StudioStageCharacterCapture({ h, busy }: { h: StudioStageCharact
               </details>}
             </>
           ) : hasIssue ? bt("정밀 편집의 레이어에서 지원하지 않는 외형이나 파일을 확인해 주세요.", "Check unsupported character details in the Layers panel.")
-          : !included ? bt("원고 인물을 배경에 연결하면 위치와 방향도 함께 저장돼요.", "Link these characters to save their positions and facing with the background.")
+          : local ? (
+            <>
+              <p>{bt("원고", "Linked")} · {cast.map(c => c.label).join(", ")}</p>
+              <p>{bt("장면", "In scene")} · {sceneActors.map(c => c.label).join(", ")}</p>
+            </>
+          ) : !included ? bt("원고 인물을 배경에 연결하면 위치와 방향도 함께 저장돼요.", "Link these characters to save their positions and facing with the background.")
             : cast.map(c => c.label).join(" · ")}
+        {unavailable && <p>{bt(`${unavailable.label}의 모델을 불러올 수 없어요.`, `Could not load ${unavailable.label}.`)}</p>}
       </div>
       {canChange ? (
         <button type="button" disabled={busy || (!included && hasIssue)} aria-pressed={included} aria-describedby={detailsId}
           className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-60"
           onClick={() => h.selectSharedStageMutation?.(included ? (h.targetHasSavedSharedScene ? "refresh" : "background-only") : "connect")}>
           <Link2 aria-hidden size={15} />
-          {included ? bt("배경만 출력하기", "Output background only") : bt("이 배경에 인물 연결", "Link characters to this scene")}
+          {included
+            ? local ? bt("원고 인물만 출력에서 제외", "Exclude linked characters only") : bt("배경만 출력하기", "Output background only")
+            : bt("이 배경에 인물 연결", "Link characters to this scene")}
         </button>
       ) : null}
     </section>

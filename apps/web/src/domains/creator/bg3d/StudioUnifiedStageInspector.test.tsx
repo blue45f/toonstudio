@@ -71,6 +71,25 @@ function createMockHost(overrides: Record<string, unknown> = {}) {
 }
 
 describe("StudioUnifiedStageInspector", () => {
+  it("정밀 편집에서 제자리 회전은 높이와 간격을 유지하며 몸의 방향만 바꾼다", () => {
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    const h = createMockHost({ commitStageFormation: commit });
+    const lead = h.customModels[0];
+    h.customModels = [
+      { ...lead, position: [2, 0.3, 1] },
+      { ...lead, id: "char-2", name: "지후", position: [3.8, 0.3, 1] },
+    ];
+    render(<StudioUnifiedStageInspector h={h} activeStage="pose" onSelectStage={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "제자리에서 마주 보기" }));
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commit.mock.calls[0][0].models.map(item => item.after)).toEqual([
+      { position: [2, 0.3, 1], rotationY: Math.PI / 2 },
+      { position: [3.8, 0.3, 1], rotationY: -Math.PI / 2 },
+    ]);
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+    expect(screen.getByText("두 인물이 제자리에서 서로를 향해 몸을 돌렸어요.")).toBeTruthy();
+  });
+
   it("배치에서 고른 두 인물만 정렬하고 구도에서 같은 두 명의 이름을 보여 준다", () => {
     const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
     const h = createMockHost({ updateCameraLens: vi.fn(), commitStageFormation: commit });

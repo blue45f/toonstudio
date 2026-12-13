@@ -5,6 +5,7 @@ import {
   type StudioBg3dWorldBounds,
 } from "./studio-bg3d-camera-application";
 import { fitStudioBg3dCameraToBounds } from "./studio-bg3d-camera-framing";
+import { createDialogueVisibilityCheck } from "./studio-bg3d-dialogue-visibility";
 import {
   computeStageCameraMatrixTransform,
   type StageCameraMatrixSelection,
@@ -21,7 +22,7 @@ import type { resolveStageCameraSubjects, StageDialogueActor as Subject } from "
 export { resolveStageCameraSubjects, resolveStageCast } from "./studio-stage-dialogue-pair";
 
 export type StageCameraHost = Pick<StudioUnifiedStageHostLike,
-  | "modelLibrary" | "readyCloneIds" | "failedCloneIds"
+  | "modelLibrary" | "readyCloneIds" | "failedCloneIds" | "attachmentByStorageModelIdRef"
   | "customModels" | "sharedCharacters" | "sharedCharacterStatuses" | "genericModelClassifications"
   | "effectiveSelectedSharedCharacterElementId" | "effectiveSelectedSharedCharacter" | "selectedIds"
   | "selectedCustomModel" | "selectedPrimitive" | "captureRef" | "primitiveObjectsRef"
@@ -51,7 +52,7 @@ export function stageSubjectObject(h: Host, subject: Subject) {
     : subject.model && h.primitiveObjectsRef?.current.get(subject.model.id);
 }
 
-export function measureSubject(h: Host, subject: Subject, withHead = false, withHands = false) {
+export function measureSubject(h: Host, subject: Subject, withHead = false, withHands = false, withEyes = false) {
   const object = stageSubjectObject(h, subject);
   if (!object) return null;
   const bounds = readStudioBg3dObjectWorldBounds(object, { visibleOnly: true });
@@ -59,8 +60,9 @@ export function measureSubject(h: Host, subject: Subject, withHead = false, with
   const { min, max } = bounds;
   const matrix = object.matrixWorld.elements;
   return {
+    root: object,
     bounds,
-    anchors: withHead ? readStagePortraitAnchors(object, bounds, withHands) : undefined,
+    anchors: withHead ? readStagePortraitAnchors(object, bounds, withHands, withEyes) : undefined,
     base: [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2] as const,
     height: max[1] - min[1],
     yaw: subject.linked ? subject.yaw : Math.atan2(matrix[8], matrix[10]),
@@ -162,23 +164,32 @@ function dialogueComposer(
   const { framing, fit, camera } = setup;
   const [first, second] = subjects.pair;
   if (!first || !second) return null;
-  const a = measureSubject(h, first, mode === "speakerA" || mode === "handsA" || mode === "sequence", mode === "handsA");
-  const b = measureSubject(h, second, mode === "speakerB" || mode === "handsB" || mode === "sequence", mode === "handsB");
+  const sequence = mode === "sequence";
+  const a = measureSubject(h, first, mode === "speakerA" || mode === "handsA" || sequence, mode === "handsA", sequence);
+  const b = measureSubject(h, second, mode === "speakerB" || mode === "handsB" || sequence, mode === "handsB", sequence);
   if (!a || !b) return null;
   const frame = dialogueFrame(a, b, framing?.view.position ?? h.sceneBaseDocument?.camera?.position ?? camera.position);
   if (!frame) return null;
+  const inspect = sequence ? createDialogueVisibilityCheck(h, subjects.actors, [a, b], frame.position) : null;
+  const frameShot = (view: StudioBg3dCameraSettings, bounds: StudioBg3dWorldBounds, padding: number,
+    faces: readonly Measurement[], usedFullBodyFallback = false) => {
+    const original = fit(view, bounds, padding);
+    if (!original) return null;
+    const checked = inspect?.(original, faces, position => fit({ ...view, position }, bounds, padding));
+    return { camera: original, usedFullBodyFallback, ...checked };
+  };
   const compose = (composition: StageDialogueShot | "handsA" | "handsB") => {
     const firstSpeaks = composition === "speakerA" || composition === "handsA";
     if (composition === "dialogue") {
-      return shot(fit({ ...camera, position: frame.position, target: [0, 0, 0], fovDegrees: 40 }, frame.bounds, 1.12));
+      return frameShot({ ...camera, position: frame.position, target: [0, 0, 0], fovDegrees: 40 }, frame.bounds, 1.12, [a, b]);
     }
     const subject = firstSpeaks ? a : b;
     const speaker = speakerFrame(subject, frame, firstSpeaks ? 1 : -1);
     if (!speaker) return null;
     const bounds = composition === "handsA" || composition === "handsB"
       ? faceAndHandsBounds(subject, speaker.lookingToward) : speaker.bounds;
-    return shot(fit({ ...camera, position: speaker.position, target: [0, 0, 0], fovDegrees: 30 },
-      bounds ?? subject.bounds, bounds ? 1.06 : 1.12), !bounds);
+    return frameShot({ ...camera, position: speaker.position, target: [0, 0, 0], fovDegrees: 30 },
+      bounds ?? subject.bounds, bounds ? 1.06 : 1.12, [subject], !bounds);
   };
   return { compose, firstOnLeft: frame.firstOnLeft };
 }
@@ -194,8 +205,10 @@ export function resolveStageDialogueSequence(h: Host, subjects: Subjects) {
   if (!both || !a || !b) return null;
   // 실제 화면 좌우는 측정한 대화축에서, 컷 순서는 사용자가 고른 순서에서 가져온다.
   const aFirst = subjects.pair[0].key === first.key;
+  const ordered = [both, aFirst ? a : b, aFirst ? b : a] as const;
   return {
-    cameras: [both.camera, aFirst ? a.camera : b.camera, aFirst ? b.camera : a.camera],
+    cameras: [ordered[0].camera, ordered[1].camera, ordered[2].camera],
+    visibility: ordered.map(entry => entry.visibility),
     actorKeys: [first.key, second.key],
     firstOnLeft: aFirst === firstOnLeft,
   } as const;

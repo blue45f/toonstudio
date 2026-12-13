@@ -48,6 +48,7 @@ import { isStudioStageCastModel, type StudioStageActorCatalogEntry } from "./stu
 import {
   applySelectedCharacterHeightMeters,
   arrangeCharactersFaceToFaceOnHost,
+  turnStageDialoguePairOnHost,
   spawnDialogueDuoOnHost,
   importStageActors,
   spawnStageActorOnHost,
@@ -246,13 +247,17 @@ export function StudioUnifiedStageInspector({
     }
   };
 
-  const handleFaceEachOther = () => {
+  const handleFaceEachOther = (mode: "align" | "inPlace") => {
     if (busy || h.physicsInteractionLocked || h.isTransforming || !dialoguePair.keys) return;
-    const aligned = arrangeCharactersFaceToFaceOnHost(h, 1.3, dialoguePair.keys);
+    const aligned = mode === "inPlace"
+      ? turnStageDialoguePairOnHost(h, dialoguePair.keys)
+      : arrangeCharactersFaceToFaceOnHost(h, 1.3, dialoguePair.keys);
     if (aligned) dialoguePair.remember();
     setStageNotice(
       aligned
-        ? bt("두 캐릭터가 1.3m 간격으로 자연스럽게 마주 보도록 정렬했어요.", "Aligned two characters face-to-face at 1.3m.")
+        ? mode === "inPlace"
+          ? bt("두 인물이 제자리에서 서로를 향해 몸을 돌렸어요.", "Both characters turned to face each other in place.")
+          : bt("두 캐릭터가 1.3m 간격으로 자연스럽게 마주 보도록 정렬했어요.", "Aligned two characters face-to-face at 1.3m.")
         : bt("정렬하지 못했어요. 두 인물의 위치와 잠금을 확인한 뒤 다시 시도해 주세요.", "Couldn’t align the pair. Check positions and locks, then try again."),
     );
   };

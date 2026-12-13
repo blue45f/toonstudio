@@ -4,7 +4,7 @@ import { createStageModelResolver } from "./studio-stage-model-identity";
 type Vec3 = readonly [number, number, number];
 type LinkedActor = Pick<StudioShared3dCharacterSource,
   "elementId" | "runtimeKey" | "placementHash" | "stageTransform" | "label" | "locked"
-> & Partial<Pick<StudioShared3dCharacterSource, "scene" | "sourceHash" | "compatibility">>;
+> & Partial<Pick<StudioShared3dCharacterSource, "scene" | "modelRuntimeKey" | "sourceHash" | "compatibility">>;
 
 export interface StudioStageModel {
   readonly id: string;
@@ -22,6 +22,7 @@ export interface StudioStageModel {
 export interface StageDialogueHost {
   readonly customModels?: readonly StudioStageModel[];
   readonly genericModelClassifications?: ReadonlyMap<string, string>;
+  readonly attachmentByStorageModelIdRef?: { readonly current: ReadonlyMap<string, { readonly hash: string }> };
   readonly modelLibrary?: readonly {
     readonly id: string;
     readonly name?: string;
@@ -66,18 +67,18 @@ export function hasStagePlacement(actor: Partial<Pick<LinkedActor, "elementId" |
     && placement.position.every(Number.isFinite) && Number.isFinite(placement.rotationY);
 }
 
-function modelSubject(h: StageDialogueHost, model: StudioStageModel, locked = false, contentHash?: string): StageDialogueActor {
+function modelSubject(h: StageDialogueHost, model: StudioStageModel, locked = false, contentHash?: string | null): StageDialogueActor {
   return {
     id: `model:${model.id}`,
     // 원고를 다른 기기에 복구하면 저장소 ID는 달라진다. 같은 원본을 쓴 두 배역은 장면의 노드 ID로 구분한다.
-    key: JSON.stringify(contentHash ? ["model", model.id, "content", contentHash] : ["model", model.id, model.modelId]),
+    key: JSON.stringify(contentHash === undefined ? ["model", model.id, model.modelId] : ["model", model.id, "content", contentHash]),
     label: model.name?.trim() || model.id,
     position: model.position ?? [0, 0, 0],
     height: 1.7 * Math.abs(model.scale?.[1] ?? 1),
     yaw: model.rotation?.[1] ?? 0,
     model,
-    locked: locked || Boolean(model.locked),
-    status: h.failedCloneIds?.has(model.id) ? "unavailable"
+    locked: contentHash === null || locked || Boolean(model.locked),
+    status: contentHash === null || h.failedCloneIds?.has(model.id) ? "unavailable"
       : h.readyCloneIds && !h.readyCloneIds.has(model.id) ? "loading" : "ready",
   };
 }
@@ -102,7 +103,8 @@ export function resolveStageCameraSubjects(
     if (!hasStagePlacement(linked)) continue;
     actors.push({
       id: `shared:${linked.elementId}`,
-      key: JSON.stringify(["shared", linked.elementId, linked.runtimeKey]),
+      // 포즈·의상·헤어를 바꿔도 배역은 같다. 로딩 여부는 아래에서 최신 원고의 runtimeKey로 따로 확인한다.
+      key: JSON.stringify(["shared", linked.elementId, linked.modelRuntimeKey?.trim() || linked.runtimeKey]),
       label: linked.label,
       position: linked.stageTransform.position,
       height: 1.7 * (linked.scene?.appearance?.bodyScale?.height ?? 1),
@@ -129,7 +131,7 @@ export function resolveStageCameraSubjects(
     if (actor.status !== "ready") return 4;
     return actor.locked || actor.previewOnly ? 3 : 2;
   };
-  const slots = selection && actors.length >= 2
+  const slots = selection
     ? selection.map(key => actors.find(actor => actor.key === key))
     : [...actors].sort((a, b) => priority(a) - priority(b) || a.id.localeCompare(b.id)).slice(0, 2);
   const [a, b] = slots;

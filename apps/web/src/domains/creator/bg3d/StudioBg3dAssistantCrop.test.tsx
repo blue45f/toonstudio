@@ -48,6 +48,7 @@ function setup(pair = false) {
   const lead = actor("lead", "민아", pair ? -1 : 0), partner = actor("partner", "정우", 1);
   const names = pair ? [lead, partner] : [lead];
   const models = names.map(entry => entry.model);
+  const objects = new Map(names.map(entry => [entry.model.id, entry.root]));
   const ready = new Set(models.map(entry => entry.id));
   let ratio: number | null = null;
   let view: StudioBg3dCameraSettings = { ...base.camera, position: [0, 1, 6], target: [0, 1, 0] };
@@ -75,7 +76,7 @@ function setup(pair = false) {
     readyCloneIds: ready,
     selectedIds: new Set<string>(),
     genericModelClassifications: new Map([["actor", "character"]]),
-    primitiveObjectsRef: { current: new Map(names.map(entry => [entry.model.id, entry.root])) },
+    primitiveObjectsRef: { current: objects },
     viewportApiRef: { current: { readFramingState: () => ({ view, viewportAspect: camera.aspect }) } },
     get sceneBaseDocument() {
       return { ...base, camera: view, output: { ...base.output, exportAspectRatio: ratio } };
@@ -98,7 +99,7 @@ function setup(pair = false) {
     return Math.abs(point.x) < Math.min(1, (ratio ?? camera.aspect) / camera.aspect)
       && Math.abs(point.y) < Math.min(1, camera.aspect / (ratio ?? camera.aspect)) && Math.abs(point.z) < 1;
   };
-  return { host, save, change, commit, ready, models, lead, partner, shoot, visible, refresh: () => rerender(workspace()) };
+  return { host, save, change, commit, ready, models, objects, lead, partner, shoot, visible, refresh: () => rerender(workspace()) };
 }
 
 describe("인물 구도와 작화의 공용 삽입 비율", () => {
@@ -120,6 +121,23 @@ describe("인물 구도와 작화의 공용 삽입 비율", () => {
     expect(host.sceneBaseDocument?.camera).toEqual(before);
     expect(commit).not.toHaveBeenCalled();
     expect(screen.getByText(/각 인물의 구도를 저장/)).toBeTruthy();
+  });
+
+  it("얼굴이 가려지면 새 컷 번호만 안내하고 저장 명령과 현재 카메라에는 경고를 남기지 않는다", () => {
+    const { save, commit, objects, refresh } = setup(true);
+    const take = () => fireEvent.click(screen.getByRole("button", { name: "대화 3컷 저장" }));
+    take();
+    const wall = new Group();
+    wall.add(new Mesh(new BoxGeometry(30, 8, 0.04)));
+    wall.position.set(0, 1, 0.4);
+    objects.set("wall", wall);
+    refresh();
+    take();
+    expect(screen.getByText(/4·5·6번 컷에서 얼굴이 잘 보이는지/)).toBeTruthy();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1][0]).toEqual(save.mock.calls[0][0]);
+    expect(save.mock.calls[1][0]).not.toHaveProperty("visibility");
+    expect(commit).not.toHaveBeenCalled();
   });
 
   it("가로로 저장한 구도를 세로 원고에서 다시 열고 같은 화자의 얼굴을 다시 담는다", () => {

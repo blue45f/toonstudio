@@ -19,7 +19,7 @@ import {
 } from "./studio-bg3d-lighting-studio";
 import { captureStudioStageReplacement, type StudioStageReplacement, type StudioStageSettingItem } from "./studio-bg3d-selected-model-replacement";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
-import { planStageDialogueLayout, type StageDialogueSpacing } from "./studio-stage-dialogue-layout";
+import { planStageDialogueLayout, planStageDialogueTurn, type StageDialogueSpacing } from "./studio-stage-dialogue-layout";
 import { resolveStageSceneOffset } from "./studio-stage-scene-offset";
 import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { sha256HexPortable } from "../studio-sha256";
@@ -436,6 +436,15 @@ export function canArrangeStudioStageCharacters(
 function modelBounds(host: StudioStageSpawnerHostLike, model: StudioStageModel) {
   const object = host.primitiveObjectsRef?.current.get(model.id);
   return object ? readStudioBg3dObjectWorldBounds(object, { visibleOnly: true }) : null;
+}
+
+export function turnStageDialoguePairOnHost(host: StudioStageSpawnerHostLike, selection: StageDialogueSelection): boolean {
+  if (!selection?.[0] || !selection[1]) return false;
+  const models = liveModels(host) ?? host.customModels ?? [];
+  const cast = resolveStageCast(host, selection, models);
+  if (!canArrangeStudioStageCharacters(host, cast)) return false;
+  const { patches } = planStageDialogueTurn(cast);
+  return Boolean(patches && commitStageFormationOnHost(host, patches, models));
 }
 
 /** 두 사람의 위치와 방향을 모두 계산한 뒤 하나의 배치 명령으로 기록한다. */

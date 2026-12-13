@@ -721,7 +721,8 @@ export function StudioBg3dSceneAssistantWorkspace({
         <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>
           <StudioBg3dAssistantHostReadinessBanner host={h} hasDraftScene={hasScene} />
           <Bg3dCharacterHandoffNotice busy={busy} />
-          <StudioStageCharacterCapture h={h} busy={busy} />
+          <StudioStageCharacterCapture h={h} busy={busy}
+            sceneActors={dialoguePair.cast.actors.filter(actor => actor.model)} />
           {(step === "choose" || step === "arrange") && placementError && !h.error ? <p role="alert" className="scene-assistant__notice">{placementError}</p> : null}
           {preparingModel && <p role="status" className="scene-assistant__notice">
             {bt(`${preparingModel} 배치 준비 중…`, `Preparing ${preparingModel} for placement…`)}

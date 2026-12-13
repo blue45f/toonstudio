@@ -49,7 +49,7 @@ for (const profile of ["desktop", "mobile"] as const) {
 
 /** 보관함의 모델 ID와 배치된 개체 ID를 구분한다. 파일 해시가 있으면 표시명만으로 다른 소품을 연결하지 않는다. */
 export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
-  "modelLibrary" | "genericModelClassifications" | "readyCloneIds" | "failedCloneIds"
+  "modelLibrary" | "genericModelClassifications" | "readyCloneIds" | "failedCloneIds" | "attachmentByStorageModelIdRef"
 >) {
   const library = new Map<string, LibraryRow | null>();
   for (const row of host.modelLibrary ?? []) library.set(row.id, library.has(row.id) ? null : row);
@@ -75,7 +75,13 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
     const locked = !key || row === null || row?.canUse === false || model.locked === true || model.visible === false
       || kind === "environment" || !!invalidProp || conflict
       || !!host.failedCloneIds?.has(model.id) || host.readyCloneIds?.has(model.id) === false;
-    const contentHash = hash && /^[a-f0-9]{64}$/u.test(hash) ? `sha256:${hash}` : undefined;
+    // 보관함이 열리기 전이나 임시 저장 중에도 장면에는 검증된 첨부가 있다.
+    // 미확인(undefined)은 현재 저장소에서만 쓰고, 충돌(null)은 저장소 ID로도 연결하지 않는다.
+    const stored = hash && /^[a-f0-9]{64}$/u.test(hash) ? `sha256:${hash}` : undefined;
+    const attachment = host.attachmentByStorageModelIdRef?.current.get(key);
+    const sourceConflict = row === null || (row?.contentHash != null && !stored)
+      || (attachment && (!/^sha256:[a-f0-9]{64}$/u.test(attachment.hash) || (stored && stored !== attachment.hash)));
+    const contentHash = sourceConflict ? null : attachment?.hash ?? stored;
     return { kind, locked, contentHash, meshyAssetId: invalidProp || row === null ? undefined : identity?.meshyAssetId };
   };
 }

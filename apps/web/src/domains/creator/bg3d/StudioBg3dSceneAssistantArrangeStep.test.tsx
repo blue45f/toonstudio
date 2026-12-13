@@ -193,6 +193,7 @@ describe("배치와 구도에서 공유하는 대화 인물", () => {
   const b = { id: "two", name: "시온", modelId: "stage-vrm-shion", position: [0, 0, 1] as const };
   const c = { id: "three", name: "도윤", modelId: "ts-vrm-hero-v1-romance-male", position: [1, 0, 1] as const };
   const align = () => screen.getByRole("button", { name: /마주 보게 정렬/ });
+  const turn = () => screen.getByRole("button", { name: "제자리에서 마주 보기" });
   const dialogueActor = (name: string) => screen.getByRole("combobox", { name });
   const first = () => dialogueActor("첫 번째 대화 인물");
   const second = () => dialogueActor("두 번째 대화 인물");
@@ -200,6 +201,53 @@ describe("배치와 구도에서 공유하는 대화 인물", () => {
     const choice = within(control).getByRole("option", { name });
     fireEvent.change(control, { target: { value: choice.getAttribute("value") } });
   };
+
+  it("카메라와 무관하게 고른 두 사람의 최신 좌표를 유지하고 교체된 상대에게 명령을 넘기지 않는다", () => {
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    const live = [{ ...a, position: [1, 0.4, 3] as const }, b, { ...c, position: [1, 0.6, -2] as const }];
+    const h = arrangeHost({
+      customModels: [a, b, c], getCustomModels: () => live, commitStageFormation: commit,
+      selectedIds: new Set([b.id]), selectedCustomModel: b,
+      sceneBaseDocument: { ...defaults, camera: { position: [0, 1, 3] } },
+    });
+    render(<DialogueTools h={h} />);
+    choose(first(), "도윤");
+    fireEvent.click(turn());
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commit.mock.calls[0][0].models.map(item => item.after)).toEqual([
+      { position: [1, 0.4, 3], rotationY: Math.PI },
+      { position: [1, 0.6, -2], rotationY: 0 },
+    ]);
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+    live.pop();
+    fireEvent.click(turn());
+    expect(commit).toHaveBeenCalledOnce();
+    expect(screen.getByRole("alert").textContent).toContain("정렬하지 못했어요");
+  });
+
+  it("수평 위치가 겹치거나 부모 좌표를 쓰면 제자리 회전만 막고 이유를 표시한다", () => {
+    const h = arrangeHost({ customModels: [a, { ...b, position: [-1, 0.7, 1] }] });
+    const { rerender } = render(<DialogueTools h={h} />);
+    expect(turn()).toHaveProperty("disabled", true);
+    expect(align()).toHaveProperty("disabled", false);
+    expect(screen.getByText(/발 위치가 겹쳐요/)).toBeTruthy();
+    rerender(<DialogueTools h={{ ...h, customModels: [a, { ...b, parentId: "platform" }] }} />);
+    expect(turn()).toHaveProperty("disabled", true);
+    expect(screen.getByText(/상위 물체가 있는 인물/)).toBeTruthy();
+    expect(h.commitStageFormation).not.toHaveBeenCalled();
+  });
+
+  it("좌표가 없거나 회전·배율이 잘못되면 그대로 두고 해당 인물의 상태를 확인하도록 안내한다", () => {
+    const h = arrangeHost({ customModels: [a, b] });
+    const { rerender } = render(<DialogueTools h={h} />);
+    for (const invalid of [{ id: b.id, modelId: b.modelId }, { ...b, rotation: [0, Infinity, 0] },
+      { ...b, scale: [1, 0, 1] }, { ...b, position: [10_001, 0, 0] }] as const) {
+      rerender(<DialogueTools h={{ ...h, customModels: [a, invalid] }} />);
+      expect(turn()).toHaveProperty("disabled", true);
+      expect(screen.getByText(/두 인물의 위치와 크기를 확인/)).toBeTruthy();
+    }
+    expect(h.commitStageFormation).not.toHaveBeenCalled();
+  });
 
   it("두 명일 때는 별도 선택기를 두지 않고 배치할 두 인물 이름을 알린다", () => {
     const h = arrangeHost({ customModels: [a, b, { ...c, visible: false }] });
@@ -279,6 +327,7 @@ describe("배치와 구도에서 공유하는 대화 인물", () => {
       expect(readAssistantHostSnapshot(h)).not.toBe(readAssistantHostSnapshot(next));
       rerender(<DialogueTools h={next} />);
       expect(align()).toHaveProperty("disabled", true);
+      expect(turn()).toHaveProperty("disabled", true);
     }
     for (const models of [[a, c], [a, { ...b, visible: false }, c], [a, { ...b, modelId: a.modelId }, c]]) {
       const next = { ...h, customModels: models };
@@ -292,5 +341,17 @@ describe("배치와 구도에서 공유하는 대화 인물", () => {
     expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
     choose(second(), "도윤");
     expect(screen.getByRole("button", { name: "두 사람 함께 담기" })).toHaveProperty("disabled", false);
+  });
+
+  it("두 배역이 사라져도 다른 배우를 자동으로 담지 않고 장면 선택으로 돌아갈 수 있다", () => {
+    const h = arrangeHost({ customModels: [a, b, c], updateCameraLens: vi.fn() });
+    const { rerender } = render(<DialogueTools frame h={h} />);
+    choose(second(), "시온");
+    rerender(<DialogueTools frame h={{ ...h, customModels: [c] }} />);
+    expect(first()).toHaveProperty("value", "");
+    expect(second()).toHaveProperty("value", "");
+    expect(screen.queryByTestId("stage-portrait-shots")).toBeNull();
+    choose(second(), "장면 선택 따르기");
+    expect(screen.getByTestId("stage-portrait-shots")).toBeDefined();
   });
 });
