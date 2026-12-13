@@ -109,6 +109,7 @@ export function StudioExportPageMap({ actual, format }: {
   const start = Math.floor(index / PAGES_PER_GROUP) * PAGES_PER_GROUP;
   const pages = selectedPages.slice(start, start + PAGES_PER_GROUP);
   const scale = pages.reduce((ratio, page) => Math.min(ratio, 62 / page.width, 78 / page.height), Infinity);
+  const outputWidth = Math.max(1, Math.round(active.width * plannedExportScale));
   const outputHeight = Math.max(1, Math.round(active.height * plannedExportScale));
   const title = hasLocalManuscript
     ? bt("출력 순서 미리보기", "Preview page order")
@@ -125,7 +126,7 @@ export function StudioExportPageMap({ actual, format }: {
           : bt("원고를 연결하기 전에는 선택한 규격으로 예시를 보여 드려요.", "Until you connect a manuscript, this example uses the selected dimensions.")}</p>
         <div aria-live="polite" aria-atomic="true">
           {hasLocalManuscript ? <span>{bt(`${active.pageNumber}페이지`, `Page ${active.pageNumber}`)}</span> : null}
-          <b>{format.toUpperCase()} · {actual.plannedOutputWidth} × {outputHeight} px</b>
+          <b>{format.toUpperCase()} · {outputWidth} × {outputHeight} px</b>
         </div>
         {active.cutBounds?.length ? (
           <details className="studio-cut-layout" key={active.id}>

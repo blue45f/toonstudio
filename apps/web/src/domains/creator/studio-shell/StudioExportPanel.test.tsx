@@ -173,7 +173,13 @@ describe("StudioExportPanel", () => {
         id: "p-1", name: "오프닝", canvasH: 1280,
         elements: [{ id: "opening-cut", type: "frame", x: 16, y: 16, width: 680, height: 640, fill: "#fff", stroke: "#111" }],
       },
-      { id: "p-2", name: "전개", canvasH: 1600, elements: [] },
+      {
+        id: "p-2", name: "전개", canvasW: 1080, canvasH: 4800,
+        elements: [
+          { id: "edge-cut", type: "frame", x: 760, y: 24, width: 280, height: 900 },
+          { id: "last-cut", type: "frame", x: 40, y: 4130, width: 1000, height: 640 },
+        ],
+      },
       { id: "p-3", name: "엔딩", canvasH: 1280, elements: [] },
     ];
     writeStudioLifecycleAutosave(
@@ -221,10 +227,17 @@ describe("StudioExportPanel", () => {
     expect(fit.getAttribute("data-fit")).toBe("page");
     fireEvent.click(screen.getByRole("button", { name: "2페이지 규격 확인" }));
     expect(screen.queryByRole("region", { name: "컷 배치 확대" })).toBeNull();
-    expect(diagram.textContent).toContain("720 × 1600 px");
+    expect(diagram.textContent).toContain("1080 × 4800 px");
+    expect(screen.getByTestId("studio-export-mixed-widths").textContent).toContain("페이지마다 폭이 달라요");
+    expect(screen.getByTestId("studio-export-scope-total-px").textContent).not.toContain("720 ×");
+    expect(screen.getByText("2페이지 · 2컷 배치")).toBeTruthy();
 
     // 비순차·중복 입력("3, 1, 3") 시 원고 순서(1 → 3)로 정렬된 출력 순서를 알리고 핸드오프 URL과 일치시킨다.
     fireEvent.click(screen.getByTestId("studio-export-scope-select-custom"));
+    fireEvent.change(screen.getByTestId("studio-export-scope-page-input"), { target: { value: "2" } });
+    expect(screen.getByTestId("studio-export-scope-actual").textContent).toContain("2페이지 1,080 × 4,800 px");
+    expect(screen.queryByTestId("studio-export-mixed-widths")).toBeNull();
+    expect(screen.getByTestId("studio-export-finalize-link").getAttribute("href")).toContain("exportScale=1");
     fireEvent.change(screen.getByTestId("studio-export-scope-page-input"), {
       target: { value: "3, 1, 3" },
     });
