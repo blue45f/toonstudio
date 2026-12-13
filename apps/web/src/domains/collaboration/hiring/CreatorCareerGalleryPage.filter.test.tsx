@@ -67,6 +67,26 @@ describe("CreatorCareerGalleryPage URL 검색·역할 필터 및 커리어 CSV",
     expect(csv).toContain(`c1,'@위험작가,"'=SUM(1,2)",lineart,2025-01,ongoing,1~12,true,/portfolio/dalpil`);
   });
 
+  it("진행 중인 작업만 표시하고 공백으로 구분한 검색어를 작가와 작업 범위에서 함께 찾는다", async () => {
+    getMock.mockResolvedValue([
+      makeCareerItem("c1", "lineart", "달빛 기사단"),
+      { ...makeCareerItem("c2", "story", "별하늘 연대기"), endMonth: "2025-06" },
+    ]);
+    render(
+      <MemoryRouter initialEntries={["/collaborate/gallery?from=studio"]}>
+        <CreatorCareerGalleryPage />
+        <RouteProbe />
+      </MemoryRouter>,
+    );
+    await screen.findByText("별하늘 연대기");
+    fireEvent.click(screen.getByRole("checkbox", { name: "진행 중인 작업만" }));
+    expect(screen.getByTestId("career-route").textContent).toBe("/collaborate/gallery?from=studio&ongoing=1");
+    expect(screen.queryByText("별하늘 연대기")).toBeNull();
+    fireEvent.change(screen.getByTestId("career-gallery-search"), { target: { value: "전담 달필" } });
+    expect(screen.getByText("달빛 기사단")).toBeTruthy();
+    expect(screen.getByTestId("career-gallery-proof-bar").closest("details")?.open).toBe(false);
+  });
+
   it("역할·검색어 URL 파라미터로 전시 카드를 필터링하고 커리어 CSV를 내려받는다", async () => {
     const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:career-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
@@ -87,6 +107,10 @@ describe("CreatorCareerGalleryPage URL 검색·역할 필터 및 커리어 CSV",
     const searchInput = screen.getByTestId("career-gallery-search");
     fireEvent.change(searchInput, { target: { value: "없는작품" } });
     expect(screen.getByText("이 역할로 공개된 포트폴리오가 아직 없어요.")).toBeTruthy();
+    const emptyExport = screen.getByTestId<HTMLButtonElement>("career-gallery-export-csv");
+    expect(emptyExport.disabled).toBe(true);
+    fireEvent.click(emptyExport);
+    expect(createObjectUrlSpy).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId("career-gallery-filter-reset"));
     expect(screen.getByTestId("career-route").textContent).toBe("/collaborate/career");

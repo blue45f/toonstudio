@@ -62,6 +62,7 @@ const settle = async () => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   window.localStorage.clear();
   useI18n.setState({ lang: "ko" });
 });
@@ -84,6 +85,30 @@ describe("AuthEntryPage", () => {
     expect(screen.getByRole("heading", { level: 2, name: "로그인 없이 바로 해 볼 수 있어요" })).toBeTruthy();
     // 마법사 주소가 아니라 홈과 같은 폴백(/create). 누르면 원탭으로 새 웹툰을 연다(아래 시험).
     expect(screen.getByRole("link", { name: /바로 그리기/ }).getAttribute("href")).toBe("/create");
+  });
+
+  it("항구 원고 두 장은 입력 폼과 분리하고 그림을 못 받으면 선화로 바꾼다", () => {
+    mocks.session = { data: null, ready: true, status: "unauthenticated", update: async () => null };
+    const { container } = render(entry("login"));
+    const sheet = container.querySelector('.auth-manuscript[aria-hidden="true"]');
+    const cuts = [...(sheet?.querySelectorAll("img") ?? [])];
+    expect(cuts.map((image) => image.getAttribute("src"))).toEqual([
+      "/brand/ink-tide/chase-small.jpg",
+      "/brand/ink-tide/sunset-small.jpg",
+    ]);
+    expect(cuts.every((image) => image.alt === "" && image.getAttribute("loading") === "lazy")).toBe(true);
+    const form = screen.getByTestId("auth-form");
+    if (!cuts[0]) throw new Error("첫 컷이 필요합니다.");
+    fireEvent.error(cuts[0]);
+    expect(sheet?.querySelector("img")?.getAttribute("src")).toBe("/brand/manuscript-cards/start-tall.svg");
+    expect(screen.getByTestId("auth-form")).toBe(form);
+  });
+
+  it("데이터 절약 설정에서는 처음부터 한 장의 선화만 쓴다", () => {
+    vi.stubGlobal("navigator", { ...navigator, connection: { saveData: true } });
+    const { container } = render(entry("signup"));
+    expect(container.querySelectorAll(".auth-manuscript img")).toHaveLength(1);
+    expect(container.querySelector(".auth-manuscript img")?.getAttribute("srcset")).toBeNull();
   });
 
   it("게스트 시작은 '로그인 없이' 묶음의 첫 행 하나로만 있고, 누르면 게스트 세션을 열고 작업 홈으로 간다", () => {

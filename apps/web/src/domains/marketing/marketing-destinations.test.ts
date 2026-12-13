@@ -116,7 +116,7 @@ describe("마케팅·소개 페이지의 내부 목적지", () => {
   const destinations = internalDestinations();
 
   it("라우트 정의 원문에서 핵심 공개 경로를 읽어 온다", () => {
-    for (const route of ["/", "/about", "/about/studio", "/product-tour", "/brand-film", "/pricing", "/membership", "/events", "/studio/new", "/studio/space", "/studio/comic", "/studio/bg3d", "/production"]) {
+    for (const route of ["/", "/about", "/about/studio", "/product-tour", "/brand-film", "/pricing", "/membership", "/events", "/create", "/studio/new", "/studio/space", "/studio/comic", "/studio/bg3d", "/production"]) {
       expect(matchers.some((matcher) => matcher.test(route)), route).toBe(true);
     }
     expect(destinations.length).toBeGreaterThan(100);
@@ -186,7 +186,7 @@ describe("서비스 소개 서사와 페이지 간 연결", () => {
     expect(neighbors("/about")).toEqual([undefined, "/about/studio"]);
     expect(neighbors("/about/studio")).toEqual(["/about", "/about/workflow"]);
     expect(neighbors("/about/workflow")).toEqual(["/about/studio", "/about/technology"]);
-    // 마지막 페이지는 다음 소개 대신 시작하기(/studio/new)로 끝낸다(AboutJourneyPager).
+    // 마지막 페이지는 다음 소개 대신 시작하기(/create)로 끝낸다(AboutJourneyPager).
     expect(neighbors("/about/principles")).toEqual(["/about/technology", undefined]);
     const pages: readonly (readonly [string, string])[] = [
       [ABOUT_PAGES[0], "/about"],
@@ -200,10 +200,10 @@ describe("서비스 소개 서사와 페이지 간 연결", () => {
   });
 
   it("처음 둘러보는 순서(홈 → 서비스 소개 → 제품 투어 → 첫 작품 시작)가 각 페이지의 '다음' 버튼으로 이어진다", () => {
-    expect(SERVICE_FLOW.map((step) => step.href)).toEqual(["/", "/about", "/product-tour", "/studio/new"]);
+    expect(SERVICE_FLOW.map((step) => step.href)).toEqual(["/", "/about", "/product-tour", "/create"]);
     expect(serviceFlowNext("home")?.href).toBe("/about");
     expect(serviceFlowNext("about")?.href).toBe("/product-tour");
-    expect(serviceFlowNext("tour")?.href).toBe("/studio/new");
+    expect(serviceFlowNext("tour")?.href).toBe("/create");
     expect(serviceFlowNext("start")).toBeUndefined();
     // 홈은 마지막 밴드의 "처음이라면 서비스 소개부터" 링크 하나로 다음 칸(서비스 소개)에 잇는다.
     expect(read(HOME_DASHBOARD)).toContain("<HomeFinaleBand");

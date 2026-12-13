@@ -20,6 +20,9 @@ const controls = vi.hoisted(() => ({
     data: null as { user: { id: string }; token: string | null } | null,
   },
   apiFetch: vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(),
+  listLibrary: vi.fn<(params: unknown, signal: AbortSignal) => Promise<{ items: unknown[]; hasMore: boolean }>>(
+    async () => ({ items: [], hasMore: false }),
+  ),
 }));
 
 vi.mock("@/platform/api", async (importOriginal) => ({
@@ -41,7 +44,7 @@ vi.mock("@/domains/creator/public/production-projects", () => ({
   getProductionPersonalInbox: vi.fn(async () => ({ items: [] })),
 }));
 vi.mock("@/platform/creator-marketplace-client", () => ({
-  listCreatorMarketplaceCloudLibrary: vi.fn(async () => ({ items: [], hasMore: false })),
+  listCreatorMarketplaceCloudLibrary: controls.listLibrary,
 }));
 
 function title(id: string, overrides: Partial<Title> = {}): Title {
@@ -71,6 +74,7 @@ function deferredResponse() {
 
 async function flush(): Promise<void> {
   await act(async () => {
+    await vi.dynamicImportSettled();
     await vi.advanceTimersByTimeAsync(0);
   });
 }
@@ -108,6 +112,7 @@ describe("구독 작품의 오늘 연재 예정 다이제스트", () => {
     useEngagement.getState().resetEngagementData();
     useEngagement.setState({ activeOwnerId: null, ownerPartitions: {} });
     catalog = [title("one")];
+    controls.listLibrary.mockClear();
     controls.apiFetch.mockReset();
     controls.apiFetch.mockImplementation(async (url) => {
       const requested = new URL(url, "https://toonstudio.test").searchParams.get("ids")?.split(",") ?? [];
@@ -119,6 +124,36 @@ describe("구독 작품의 오늘 연재 예정 다이제스트", () => {
     cleanup();
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("소재함 기능을 기다리며 화면을 떠나면 계정 조회가 시작되지 않는다", async () => {
+    bindOwner("owner");
+    const view = renderHook(useEngagementNotificationSync);
+    view.unmount();
+    await flush();
+    expect(controls.listLibrary).not.toHaveBeenCalled();
+  });
+
+  it("방문자에게는 소재함을 요청하지 않고 계정이 바뀌면 이전 조회를 취소한다", async () => {
+    const view = renderHook(useEngagementNotificationSync);
+    await flush();
+    expect(controls.listLibrary).not.toHaveBeenCalled();
+    act(() => bindOwner("first"));
+    view.rerender();
+    await flush();
+    expect(controls.listLibrary).toHaveBeenCalledTimes(1);
+    const first = controls.listLibrary.mock.calls[0]?.[1];
+    expect(first?.aborted).toBe(false);
+    act(() => bindOwner(null));
+    view.rerender();
+    await flush();
+    expect(first?.aborted).toBe(true);
+    expect(controls.listLibrary).toHaveBeenCalledTimes(1);
+    act(() => bindOwner("second"));
+    view.rerender();
+    await flush();
+    expect(controls.listLibrary).toHaveBeenCalledTimes(2);
+    expect(controls.listLibrary.mock.calls[1]?.[1].aborted).toBe(false);
   });
 
   it("오늘 연재 요일인 진행 중 구독 작품만 예정 문구와 상세 링크로 전달한다", async () => {

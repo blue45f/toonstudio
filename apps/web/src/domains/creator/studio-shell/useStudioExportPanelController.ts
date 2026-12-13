@@ -197,7 +197,7 @@ export function useStudioExportPanelController(projectId: string, locale: "ko" |
         urlState.format && targetProfile.allowedFormats.includes(urlState.format)
           ? urlState.format
           : current.draft.format;
-      const nextWidth = urlState.width ?? current.draft.width;
+      const nextWidth = urlState.width ?? (!current.userEditedWidth && basis ? basis.sourceWidth : current.draft.width);
       const scale = basis ? clampStudioExportScale(nextWidth / basis.sourceWidth) : 1;
       const nextHeight = basis
         ? Math.max(1, Math.round(basis.sourceHeight * scale))
@@ -356,10 +356,13 @@ export function useStudioExportPanelController(projectId: string, locale: "ko" |
     ],
   );
 
-  const syncReturnStateInHistory = useCallback(() => {
+  const syncReturnStateInHistory = useCallback((recheck = true) => {
     if (typeof window === "undefined") return;
     try {
-      window.history.replaceState(window.history.state, "", returnHref);
+      const destination = new URL(returnHref, window.location.href);
+      // 다음 화를 둘러본 뒤 뒤로 오면 선택만 복구한다. 교정 작업에서 돌아올 때만 다시 검사한다.
+      if (!recheck) destination.searchParams.delete("autoRecheck");
+      window.history.replaceState(window.history.state, "", destination.pathname + destination.search);
     } catch {
       // 격리 테스트 라우터 환경에서는 history replace 실패를 무시한다.
     }
@@ -401,7 +404,7 @@ export function useStudioExportPanelController(projectId: string, locale: "ko" |
       const current =
         prev[target] ??
         createTargetDraftState(projectId, target, manuscript, nextMode, nextExpression);
-      const scale = clampStudioExportScale(current.draft.width / nextBasis.sourceWidth);
+      const scale = current.userEditedWidth ? clampStudioExportScale(current.draft.width / nextBasis.sourceWidth) : 1;
       const nextWidth = Math.max(1, Math.round(nextBasis.sourceWidth * scale));
       const nextHeight = Math.max(1, Math.round(nextBasis.sourceHeight * scale));
       return {

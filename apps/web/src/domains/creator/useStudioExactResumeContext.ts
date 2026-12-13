@@ -65,6 +65,64 @@ function applyViewportResume(viewport: HTMLElement, scrollLeft: number, scrollTo
   viewport.scrollTop = Math.min(scrollTop, Math.max(0, viewport.scrollHeight - viewport.clientHeight));
 }
 
+// 원고 복구와 캔버스 마운트는 서로 다른 시점에 끝날 수 있다.
+// 평소에는 확대율이 배치에 반영될 때까지 두 프레임만 기다린다.
+// 느린 전환 중에는 매 프레임 검사하지 않고 노드가 붙거나 크기를 얻을 때만 재시도한다.
+function whenResumeViewportIsReady(
+  viewportRef: RefObject<HTMLElement | null>,
+  apply: (viewport: HTMLElement) => void,
+): () => void {
+  let frame: number | null = null;
+  let mounted: MutationObserver | null = null;
+  let resized: ResizeObserver | null = null;
+  let observed: HTMLElement | null = null;
+  let stopped = false;
+
+  function stop() {
+    stopped = true;
+    if (frame !== null) cancelAnimationFrame(frame);
+    mounted?.disconnect();
+    resized?.disconnect();
+  }
+
+  function check() {
+    frame = null;
+    if (stopped) return;
+    const viewport = viewportRef.current;
+    if (viewport && viewport.clientWidth > 0 && viewport.clientHeight > 0) {
+      stop();
+      apply(viewport);
+      return;
+    }
+    if (!mounted) {
+      mounted = new MutationObserver(() => {
+        if (viewportRef.current !== observed) schedule();
+      });
+      mounted.observe(document.body, { subtree: true, childList: true });
+    }
+    if (viewport !== observed) {
+      resized?.disconnect();
+      observed = viewport;
+      if (viewport && typeof ResizeObserver === "function") {
+        resized = new ResizeObserver(() => {
+          if (viewport.clientWidth > 0 && viewport.clientHeight > 0) schedule();
+        });
+        resized.observe(viewport);
+      }
+    }
+  }
+
+  function schedule() {
+    if (stopped || frame !== null) return;
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(check);
+    });
+  }
+
+  schedule();
+  return stop;
+}
+
 export function useStudioExactResumeContext(input: UseStudioExactResumeContextInput): void {
   const {
     projectId, documentId, workspace, focus, language, sourceVersion, resumeRequested, hydrated,
@@ -75,7 +133,7 @@ export function useStudioExactResumeContext(input: UseStudioExactResumeContextIn
   const restoreIdentity = `${projectId ?? ""}\u0000${documentId ?? ""}`;
   const restoredRef = useRef(false);
   const attemptedPageSwitchRef = useRef<string | null>(null);
-  const restoreFrameRef = useRef<number | null>(null);
+  const pendingViewportRef = useRef<{ pageId: string; stop: () => void } | null>(null);
   const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestPersistPayloadRef = useRef<WriteStudioExactResumeContextInput | null>(null);
   const hasPendingPersistFlushRef = useRef(false);
@@ -97,9 +155,20 @@ export function useStudioExactResumeContext(input: UseStudioExactResumeContextIn
   useLayoutEffect(() => {
     restoredRef.current = false;
     attemptedPageSwitchRef.current = null;
-    if (restoreFrameRef.current !== null) cancelAnimationFrame(restoreFrameRef.current);
-    restoreFrameRef.current = null;
+    return () => {
+      pendingViewportRef.current?.stop();
+      pendingViewportRef.current = null;
+    };
   }, [restoreIdentity, resumeRequested]);
+
+  useLayoutEffect(() => {
+    const pending = pendingViewportRef.current;
+    if (!pending || (hydrated && pending.pageId === currentPageId)) return;
+    pending.stop();
+    pendingViewportRef.current = null;
+    // 복구가 다시 시작되면 새 원고가 준비됐을 때 재시도한다. 작가가 직접 옮긴 페이지는 유지한다.
+    if (!hydrated) restoredRef.current = false;
+  }, [currentPageId, hydrated]);
 
   useEffect(() => () => {
     flushPendingPersist();
@@ -147,24 +216,21 @@ export function useStudioExactResumeContext(input: UseStudioExactResumeContextIn
     setDrawMode(context.drawMode);
     setZoom(context.zoom);
     restoredRef.current = true;
-    restoreFrameRef.current = requestAnimationFrame(() => {
-      restoreFrameRef.current = requestAnimationFrame(() => {
-        restoreFrameRef.current = null;
-        const viewport = viewportRef.current;
-        if (!viewport) return;
-        applyViewportResume(viewport, context.scrollLeft, context.scrollTop);
-        updateViewport();
-        const restoredContext = Object.freeze({
-          ...context,
-          pageId: activePage?.id ?? null,
-          selectedElementIds: Object.freeze([...restoredSelection]),
-        });
-        onRestored?.(restoredContext);
-        window.dispatchEvent(new CustomEvent(STUDIO_EXACT_RESUME_RESTORED_EVENT, {
-          detail: restoredContext,
-        }));
+    const stop = whenResumeViewportIsReady(viewportRef, (viewport) => {
+      pendingViewportRef.current = null;
+      applyViewportResume(viewport, context.scrollLeft, context.scrollTop);
+      updateViewport();
+      const restoredContext = Object.freeze({
+        ...context,
+        pageId: activePage?.id ?? null,
+        selectedElementIds: Object.freeze([...restoredSelection]),
       });
+      onRestored?.(restoredContext);
+      window.dispatchEvent(new CustomEvent(STUDIO_EXACT_RESUME_RESTORED_EVENT, {
+        detail: restoredContext,
+      }));
     });
+    pendingViewportRef.current = { pageId: currentPageId, stop };
   }, [
     currentPageId,
     documentId,
@@ -278,6 +344,7 @@ export function useStudioExactResumeContext(input: UseStudioExactResumeContextIn
       || !documentId
       || !workspace
       || !restoredRef.current
+      || pendingViewportRef.current !== null
     ) return;
     const viewport = viewportRef.current;
     latestPersistPayloadRef.current = {
@@ -326,7 +393,6 @@ export function useStudioExactResumeContext(input: UseStudioExactResumeContextIn
   ]);
 
   useEffect(() => () => {
-    if (restoreFrameRef.current !== null) cancelAnimationFrame(restoreFrameRef.current);
     if (persistTimerRef.current !== null) clearTimeout(persistTimerRef.current);
     flushPendingPersist();
   }, []);

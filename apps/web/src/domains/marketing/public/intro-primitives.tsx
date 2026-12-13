@@ -242,11 +242,11 @@ export function AboutJourneyPager({ current, variant = "card", className }: {
           <ArrowRight size={18} className="shrink-0 text-accent transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
         </Link>
       ) : (
-        <Link href="/studio/new" className={cx(PAGER_CARD, "justify-end border-accent/35 bg-accent-soft text-right hover:border-accent/60")}>
+        <Link href="/create" className={cx(PAGER_CARD, "justify-end border-accent/35 bg-accent-soft text-right hover:border-accent/60")}>
           <span className="min-w-0">
             <span className="block text-xs font-bold tracking-[0.08em] text-accent">{step(total)} · {bi("이제 시작하기", "Start now")}</span>
             <span className="mt-0.5 block break-keep font-bold text-fg">{bi("새 작품 시작하기", "Start a new work")}</span>
-            <span className="mt-0.5 block truncate text-sm text-fg-2">{bi("웹툰, 일러스트, 캔버스 중 하나를 골라 바로 시작", "Pick a webtoon, illustration or canvas and begin")}</span>
+            <span className="mt-0.5 block truncate text-sm text-fg-2">{bi("그림과 이야기 중에 고르기", "Start with a drawing or a story")}</span>
           </span>
           <ArrowRight size={18} className="shrink-0 text-accent transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
         </Link>

@@ -156,6 +156,12 @@ test("네이티브 동기화가 두 플랫폼에 네트워크 의존이 없는 �
     for (const page of ["index.html", "offline.html"]) {
       const html = readFileSync(join(native, "public", page), "utf8");
       assert.doesNotMatch(html, /www\.toonstudio\.cloud|<script src=|<link rel="stylesheet"/);
+      assert.ok(html.includes('media="(prefers-color-scheme: dark)" content="#0c1016"'));
+      assert.ok(html.includes('name="theme-color" content="#fbf9f5"'));
+      assert.ok(html.includes('class="skeleton-stage" aria-hidden="true"'));
+      assert.ok(html.includes("prefers-reduced-motion: reduce"));
+      assert.ok(html.includes("forced-colors: active"));
+      assert.doesNotMatch(html, /<image\b|<use\b|<foreignObject\b|<svg[^>]*onload=/iu);
       assert.match(html, /navigate-to https:\/\/staging\.example\.test/);
       assert.match(html, /base-uri 'none'/);
       assert.match(html, /object-src 'none'/);

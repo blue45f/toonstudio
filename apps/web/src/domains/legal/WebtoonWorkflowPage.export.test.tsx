@@ -37,6 +37,21 @@ describe("WebtoonWorkflowPage CSV & URL filter", () => {
     expect(csv).toContain("'=PLAN()");
   });
 
+  it.each([
+    ["art", "/create"],
+    ["save", "/studio/publish"],
+    ["release", "/production"],
+  ])("opens the tool for %s from a shared stage link", (stage, destination) => {
+    const { container } = render(
+      <MemoryRouter initialEntries={[`/about/workflow?stage=${stage}`]}>
+        <WebtoonWorkflowPage />
+      </MemoryRouter>,
+    );
+    const panel = container.querySelector(`#workflow-stage-title-${stage}`)?.closest("article");
+    expect(panel?.querySelector(`a[href="${destination}"]`)).toBeTruthy();
+    expect(panel?.closest("[hidden]")).toBeNull();
+  });
+
   it("hydrates ?q= and provides 44px controls", () => {
     const firstRoleTitle = WORKFLOW_HANDOFFS[0]!.ko.title;
     render(
@@ -49,7 +64,9 @@ describe("WebtoonWorkflowPage CSV & URL filter", () => {
     expect(screen.getByTestId("workflow-copy-link").className).toContain("min-h-11");
     expect(screen.getByTestId("workflow-export-csv").className).toContain("min-h-11");
 
-    fireEvent.change(screen.getByTestId("workflow-search"), { target: { value: "" } });
+    fireEvent.change(screen.getByTestId("workflow-search"), { target: { value: "zzzzz" } });
+    fireEvent.click(screen.getByRole("button", { name: /모든 역할 보기|Show all roles/ }));
+    expect((screen.getByTestId("workflow-search") as HTMLInputElement).value).toBe("");
     expect(screen.getByText(WORKFLOW_HANDOFFS[1]!.ko.title)).toBeTruthy();
   });
 });

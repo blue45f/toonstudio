@@ -31,10 +31,35 @@
 
 .ig-hero {
   position: relative;
-  border-radius: 1rem;
-  border: 1px solid var(--ig-border);
-  background: var(--ig-card);
-  padding: clamp(1.35rem, 3vw, 2.25rem);
+  border-block-end: 1px solid var(--ig-border);
+  padding-block: clamp(0.95rem, 2vw, 1.75rem);
+}
+.ig-hero h1 {
+  color: var(--folio-ink);
+  font: 780 clamp(1.85rem, 4.25vw, 3.5rem)/1.15 var(--folio-face);
+  letter-spacing: -0.04em;
+}
+.ig-page .ig-benefits-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-block-size: 2.875rem;
+  padding: 0.7rem 1rem;
+  border-radius: 0.4rem;
+  background: var(--folio-action);
+  color: var(--folio-on-action);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ig-benefits-link svg { flex: none; }
+.ig-benefits-link:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 0.22em; }
+@media (max-width: 540px) {
+  .ig-benefits-link { inline-size: 100%; }
+}
+@media (forced-colors: active) {
+  .ig-benefits-link { border: 1px solid LinkText; }
 }
 
 .ig-badge {

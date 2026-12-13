@@ -13,6 +13,11 @@ import {
   parsePortfolioHealthFilterParam,
 } from "./production-landing-csv";
 
+vi.mock("./ProductionMyReviewTriageSection", () => ({
+  ProductionMyReviewTriageSection: ({ aggregates }: { aggregates: readonly { projectId: string }[] }) =>
+    <span data-testid="review-queue-projects">{aggregates.map((project) => project.projectId).join(",")}</span>,
+}));
+
 vi.mock("./production-dashboard-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./production-dashboard-api")>();
   return {
@@ -64,20 +69,25 @@ vi.mock("./production-dashboard-api", async (importOriginal) => {
       ],
     }),
     getProductionPersonalInbox: vi.fn().mockResolvedValue({
-      items: [],
-      counts: { dueToday: 0, inProgress: 0, review: 0, ready: 0, waitingInput: 0, blockingOthers: 0 },
+      items: Array.from({ length: 9 }, (_, index) => ({
+        bucket: "inProgress", projectId: "proj-risk", projectTitle: "위험 프로젝트",
+        taskId: "change-" + index, taskTitle: "수정할 컷 " + (index + 1), processKey: "line-art",
+        status: "in-progress", dueAt: null, estimateHours: null, episodeId: "ep-1",
+      })),
+      counts: { dueToday: 0, inProgress: 9, review: 0, ready: 0, waitingInput: 0, blockingOthers: 0 },
     }),
-    getProductionProjectCollabRecord: vi.fn().mockResolvedValue({
+    getProductionProjectCollabRecord: vi.fn().mockImplementation(async (projectId: string) => ({
       aggregate: {
-        projectId: "proj-risk",
-        title: "위험 프로젝트",
+        projectId,
+        title: projectId,
+        episodes: [],
         parties: [],
         assignments: [],
         notifications: [],
         reviewDecisions: [],
         handoffs: [],
       },
-    }),
+    })),
   };
 });
 
@@ -91,6 +101,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   useApp.setState({ userId: null, sessionToken: null });
 });
 
@@ -101,6 +112,11 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
     expect(parsePortfolioHealthFilterParam("other")).toBe("all");
     expect(escapeProductionLandingCsvCell("@작업")).toBe("'@작업");
 
+    const task = {
+      bucket: "dueToday", projectId: "p-1", projectTitle: "내 원고", taskId: "line-1",
+      taskTitle: "1화 선화", processKey: "line-art", status: "in-progress", dueAt: null,
+      estimateHours: null, episodeId: "ep-1",
+    } as const;
     const csv = buildProductionPortfolioCsv(
       [
         {
@@ -125,10 +141,12 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
           scheduleConfidencePercent: 60,
         },
       ],
-      [],
+      [task, { ...task, projectId: "other", taskTitle: "다른 작품의 작업" }],
     );
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain("'=위험원고");
+    expect(csv).toContain("1화 선화");
+    expect(csv).not.toContain("다른 작품의 작업");
   });
 
   it("filters portfolio cards by health query param and exports CSV", async () => {
@@ -142,14 +160,28 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
     );
 
     expect(await screen.findByText("안정 프로젝트")).toBeTruthy();
+    expect((await screen.findByTestId("review-queue-projects")).textContent).toBe("proj-ok");
 
-    const exportBtn = screen.getByRole("button", { name: "포트폴리오·작업함 CSV" });
+    expect(screen.queryByText("수정할 컷 9")).toBeNull();
+    expect(screen.queryByText("수정할 컷 1")).toBeNull();
+    const exportBtn = screen.getByRole("button", { name: "목록과 할 일 받기 (CSV)" });
     expect(exportBtn.className).toContain("min-h-11");
     fireEvent.click(exportBtn);
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 
-    createObjectUrl.mockRestore();
-    anchorClick.mockRestore();
+    const bar = screen.getByTestId("production-portfolio-visual-bar");
+    const risk = bar.querySelector("button[data-health=risk]");
+    if (!risk) throw new Error("확인 필요 필터가 없습니다");
+    fireEvent.click(risk);
+    expect(risk.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText("안정 프로젝트")).toBeNull();
+    expect(screen.getByTestId("review-queue-projects").textContent).toBe("proj-risk");
+    expect(screen.getByText("수정할 컷 8")).toBeTruthy();
+    expect(screen.queryByText("수정할 컷 9")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "할 일 1건 더 보기" }));
+    expect(screen.getByText("수정할 컷 9")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "할 일 접기" }));
+    expect(screen.queryByText("수정할 컷 9")).toBeNull();
   });
 });

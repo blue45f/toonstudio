@@ -14,6 +14,7 @@ import type { ExperienceMode } from "./site-experience/site-experience-model";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { useUi } from "@/shared/lib/ui-store";
+import { oklchContrastRatio, oklchRelativeLuminance } from "@/shared/lib/spectrum-editorial-tokens";
 import { SITE_OST_PANEL_OPEN_EVENT } from "@/shared/lib/site-background-music";
 
 vi.mock("../../domains/auth/components/auth-menu-shell", () => ({
@@ -81,17 +82,21 @@ describe("단일 창작 헤더", () => {
     } finally { window.removeEventListener(SITE_OST_PANEL_OPEN_EVENT, listener); }
   });
 
-  it("메뉴에서 설정으로 이동하면 사라진 메뉴 링크 대신 안정된 전체 메뉴 버튼으로 초점을 돌린다", async () => {
-    render(<HeaderWithAppearance pathname="/promo-library" />);
+  it.each(["/promo-library", "/settings"])("%s의 메뉴에서 설정으로 이동하면 사라진 메뉴 링크 대신 전체 메뉴 버튼으로 초점을 돌린다", async (pathname) => {
+    render(<HeaderWithAppearance pathname={pathname} />);
     const trigger = screen.getByRole("button", { name: /^전체 메뉴/u });
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
     const settings = within(dialog).getByRole("link", { name: /화면·언어 설정/u });
+    settings.focus();
+    expect(document.activeElement).toBe(settings);
     fireEvent.click(settings);
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "전체 메뉴" })).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(trigger));
-    expect(settings.isConnected).toBe(false);
+    await waitFor(() => expect(settings.isConnected).toBe(false));
     expect(trigger.isConnected).toBe(true);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.closest("[inert]")).toBeNull();
   });
 
   it("모바일과 PC 사이 크기를 바꾸어도 열린 메뉴의 검색·초점과 배경 잠금을 유지한다", async () => {
@@ -144,14 +149,14 @@ describe("단일 창작 헤더", () => {
     expect(container.querySelector(".public-site-journey")).toBeNull();
     expect(within(header).queryByRole("navigation", { name: "제작 기능 바로가기" })).toBeNull();
     // 머리줄 1차 링크는 넷(내 작업·가상 스튜디오·작품 찾기·배우기)이다. 소재 찾기·커뮤니티는 전체 메뉴 시트와 ⌘K에서 연다.
-    // 협업(/production, /team/people, /collaborate)은 내 작업 패널의 "함께 만들기" 묶음에서 1클릭으로 닿는다.
+    // 협업(/production, /team/people, /collaborate)은 내 작업 패널의 "연재·협업" 묶음에서 1클릭으로 닿는다.
     // 2026-12-02 가상 스튜디오 승격: 진입이 어렵다는 지적으로 내 작업 다음 1차 축에 둔다.
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a[data-navigation-entry]")).map((link) => link.dataset.navigationEntry))
       .toEqual(["studio", "virtual-studio", "explore", "learn"]);
     expect(within(navigation).getAllByRole("link").map((link) => link.getAttribute("href")))
       .toEqual([
         "/studio", "/studio", "/create", "/studio/easy-comic", "/studio/comic", "/studio/assets/characters/new", "/studio/poser", "/studio/bg3d", "/studio/motion-webtoon", "/studio/storyworld",
-        "/production", "/team/people", "/collaborate",
+        "/production", "/studio/publish", "/publish", "/studio/growth", "/team/people", "/collaborate",
         "/studio/space",
         "/discover", "/explore", "/ranking", "/calendar",
         "/learn", "/studio/manual", "/research", "/about/technology", "/integrations", "/devices", "/learn/classroom", "/guide",
@@ -163,11 +168,11 @@ describe("단일 창작 헤더", () => {
     for (const name of [/^소재 찾기/u, /^커뮤니티/u]) {
       expect(within(navigation).queryByRole("link", { name })).toBeNull();
     }
-    // 협업은 1차 축이 아니라 내 작업 패널의 "함께 만들기" 묶음이다.
+    // 협업은 1차 축이 아니라 내 작업 패널의 "연재·협업" 묶음이다.
     expect(within(navigation).queryByRole("link", { name: "협업" })).toBeNull();
-    const together = within(navigation).getByRole("list", { name: "함께 만들기" });
+    const together = within(navigation).getByRole("list", { name: "연재·협업" });
     expect(Array.from(together.querySelectorAll("a")).map((link) => link.getAttribute("href")))
-      .toEqual(["/production", "/team/people", "/collaborate"]);
+      .toEqual(["/production", "/studio/publish", "/publish", "/studio/growth", "/team/people", "/collaborate"]);
     // 가벼운 즐길 거리(운세)는 주 메뉴가 아니라 전체 메뉴·푸터에서 찾는다.
     expect(within(navigation).queryByRole("link", { name: "운세" })).toBeNull();
     expect(within(header).getByRole("link", { name: "작품 시작하기" }).getAttribute("href"))
@@ -204,6 +209,7 @@ describe("단일 창작 헤더", () => {
     expect(betaTrigger.closest("a")).toBeNull();
     expect(betaTrigger.getAttribute("aria-expanded")).toBe("false");
     const brand = within(header).getByRole("link", { name: /^Toon\s*Studio/u });
+    expect(brand.textContent).toContain("웹툰 제작과 연재 관리");
     expect(brand.textContent).not.toContain("BETA");
     expect(brand.getAttribute("href")).toBe("/");
     const descriptionId = brand.getAttribute("aria-describedby");
@@ -358,7 +364,7 @@ describe("단일 창작 헤더", () => {
     // 가상 스튜디오는 2026-12-02부터 독립 1차 축이라 그 자체가 현재 축이다.
     ["/studio/space", "가상 스튜디오", ["내 작업", "작품 찾기", "배우기"]],
     ["/studio/p/project-1/space", "가상 스튜디오", ["내 작업", "작품 찾기", "배우기"]],
-    // 협업은 내 작업 구역의 "함께 만들기" 묶음이라 1차 메뉴에서는 내 작업이 현재 축이다.
+    // 협업은 내 작업 구역의 "연재·협업" 묶음이라 1차 메뉴에서는 내 작업이 현재 축이다.
     ["/production/projects/demo/overview", "내 작업", ["가상 스튜디오", "작품 찾기", "배우기"]],
     ["/collaborate", "내 작업", ["가상 스튜디오", "작품 찾기", "배우기"]],
     ["/studio/assets/characters/new", "내 작업", ["가상 스튜디오", "작품 찾기", "배우기"]],
@@ -373,11 +379,20 @@ describe("단일 창작 헤더", () => {
     }
   });
 
-  it("머리줄은 검색·알림을 숨기고(전체 메뉴 시트·⌘K로 연다) 계정 진입과 전체 메뉴만 남긴다", () => {
+  it("1180px부터 검색을 표시하고, 모든 화면에서 알림 동기화·계정 진입과 전체 메뉴를 유지한다", () => {
     const { container } = render(<HeaderWithAppearance />);
     const shellCss = readFileSync(`${process.cwd()}/apps/web/src/app/styles/mobile-first-shell.css`, "utf8");
-    // 알림 칸은 동기화가 돌도록 마운트한 채 숨긴다. 폰·데스크톱 모두 같은 규칙이다(미디어 쿼리 밖).
-    expect(shellCss).toMatch(/^\.site-header :is\(\.site-header__search, \.site-header__notifications\) \{ display: none; \}$/mu);
+    const headerCss = readFileSync(`${process.cwd()}/apps/web/src/shared/components/public-site-shell.css`, "utf8");
+    expect(shellCss).toMatch(/@media\s*\(max-width:\s*1179px\)\s*\{\s*\.site-header \.site-header__search\s*\{\s*display:\s*none;/u);
+    expect(headerCss).toMatch(/@media\s*\(width >= 1180px\)\s*\{\s*\.site-header__primary\s*\{[^}]*\}\s*\.site-header \.site-header__search\s*\{\s*display:\s*inline-flex;/u);
+    const search = within(screen.getByRole("banner")).getByRole("button", { name: /^검색 ⌘K/u });
+    expect(search.classList.contains("site-header__search")).toBe(true);
+    expect(search.getAttribute("aria-keyshortcuts")).toBe("Control+K Meta+K");
+    expect(useUi.getState().commandPaletteOpen).toBe(false);
+    fireEvent.click(search);
+    expect(useUi.getState().commandPaletteOpen).toBe(true);
+    // 알림 동기화는 계속 작동하도록 마운트하고 헤더에서만 숨긴다.
+    expect(shellCss).toMatch(/^\.site-header \.site-header__notifications\s*\{\s*display:\s*none;\s*\}/mu);
     expect(container.querySelector(".site-header__notifications")?.textContent).toBe("알림");
     expect(screen.getByRole("button", { name: "계정" })).toBeTruthy();
     expect(container.querySelector("[data-site-mobile-menu-trigger]")?.getAttribute("aria-haspopup")).toBe("dialog");
@@ -392,12 +407,12 @@ describe("단일 창작 헤더", () => {
       .toBe("/studio");
     expect(within(navigation).getByRole("link", { name: /^Virtual studio/u }).getAttribute("href"))
       .toBe("/studio/space");
-    expect(within(navigation).getByRole("list", { name: "Make together" })).toBeTruthy();
+    expect(within(navigation).getByRole("list", { name: "Series & team" })).toBeTruthy();
     expect(within(navigation).getByRole("link", { name: "Learn" }).getAttribute("aria-haspopup"))
       .toBe("true");
   });
 
-  it("영문 협업 구역에서는 내 작업이 현재 축이고 협업은 함께 만들기 묶음 안에서 현재 위치가 된다", () => {
+  it("영문 협업 구역에서는 내 작업이 현재 축이고 협업은 연재·협업 묶음 안에서 현재 위치가 된다", () => {
     useI18n.getState().setLang("en");
     render(<HeaderWithAppearance pathname="/production" />);
 
@@ -405,7 +420,7 @@ describe("단일 창작 헤더", () => {
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a[data-navigation-entry]")).map((link) => link.dataset.navigationEntry))
       .toEqual(["studio", "virtual-studio", "explore", "learn"]);
     expect(within(navigation).getByRole("link", { name: "My work" }).getAttribute("aria-current")).toBe("true");
-    const together = within(navigation).getByRole("list", { name: "Make together" });
+    const together = within(navigation).getByRole("list", { name: "Series & team" });
     expect(together.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/production");
   });
 
@@ -465,12 +480,33 @@ describe("단일 창작 헤더", () => {
     }
   });
 
-  it("홈 다크 헤더 워드마크·탐색 링크는 라이트 테마에서도 밝은 전경(--color-on-scrim)을 유지하고 BETA 배지는 12px 미만으로 내려가지 않는다", () => {
+  it("홈 헤더는 테마의 불투명 바탕과 전경을 쓰고 BETA 배지는 12px 이상을 유지한다", () => {
     const publicShellCss = readFileSync(`${process.cwd()}/apps/web/src/shared/components/public-site-shell.css`, "utf8");
-    expect(publicShellCss).toContain(".site-header[data-site-home]:not([data-scrolled]) .toonstudio-wordmark");
-    expect(publicShellCss).toContain(".site-header[data-site-home]:not([data-scrolled]) .site-header__brand-wordmark");
-    expect(publicShellCss).toContain(".site-header[data-site-home]:not([data-scrolled]) .site-header__tagline");
-    expect(publicShellCss).toContain("var(--color-on-scrim");
+    const folio = readFileSync(`${process.cwd()}/apps/web/src/app/styles/folio.css`, "utf8");
+    const themes = readFileSync(`${process.cwd()}/apps/web/src/app/styles/design-themes.css`, "utf8");
+    // 루트 팔레트 → 문서의 종이·잉크 → 머리·브랜드·탐색 링크까지 실제 토큰 연결을 검사한다.
+    for (const [palette, token] of [["canvas", "paper"], ["fg", "ink"], ["fg-2", "muted"]]) {
+      expect(themes).toContain(`--color-${palette}: var(--ui-palette-${palette});`);
+      expect(folio).toContain(`--folio-${token}: var(--color-${palette});`);
+    }
+    const header = publicShellCss.match(/^\.site-header\s*\{([^}]*)\}/mu)?.[1];
+    expect(header).toContain("--color-panel: var(--folio-paper);");
+    expect(header).toContain("--color-fg: var(--folio-ink);");
+    expect(header).toContain("--color-fg-2: var(--folio-muted);");
+    expect(publicShellCss).toMatch(/^\.site-header\[data-site-home\]:not\(\[data-scrolled\]\)\s*\{[^}]*background: var\(--color-panel\);[^}]*color: var\(--folio-ink\);/mu);
+    expect(publicShellCss).toMatch(/\.site-header__inner \.site-header__brand-wordmark\s*\{\s*color: var\(--folio-ink\);/u);
+    expect(publicShellCss).toMatch(/^\.site-header__primary-link\s*\{[^}]*color: var\(--color-fg-2\);/mu);
+    expect(publicShellCss).toMatch(/^\.site-header__beta\s*\{[^}]*color: var\(--folio-muted\);[^}]*font: 650 0\.75rem\//mu);
+    for (const theme of ["light", "dark"]) {
+      const block = themes.split(`:root[data-design-theme="${theme}"],`)[1]?.split("}")[0] ?? "";
+      const color = (name: string) => block.split(`--ui-palette-${name}:`)[1]?.split(";")[0]?.trim() ?? "";
+      const paper = color("canvas");
+      const ink = color("fg");
+      expect(oklchRelativeLuminance(paper) > oklchRelativeLuminance(ink)).toBe(theme === "light");
+      for (const foreground of [ink, color("fg-2")]) {
+        expect(oklchContrastRatio(foreground, paper), theme).toBeGreaterThanOrEqual(4.5);
+      }
+    }
     expect(publicShellCss).not.toMatch(/\.site-header__beta\s*\{[^}]*font-size:\s*(?:9|10|11)px/u);
     expect(publicShellCss).not.toMatch(/font-size:\s*0\.625rem/u);
   });

@@ -21,12 +21,14 @@ function Harness({
   resumeRequested,
   onRestored,
   hydrated = true,
+  viewportMounted = true,
   focus = "cut:2",
   pages = PAGES,
 }: {
   readonly resumeRequested: boolean;
   readonly onRestored?: (pageId: string | null) => void;
   readonly hydrated?: boolean;
+  readonly viewportMounted?: boolean;
   readonly focus?: string | null;
   readonly pages?: readonly { readonly id: string; readonly elements: readonly { readonly id: string }[] }[];
 }) {
@@ -81,19 +83,22 @@ function Harness({
         setTool("draw");
         setDrawMode("eraser");
       }}>지우개 선택</button>
-      <div
-        ref={(node) => {
-          viewportRef.current = node;
-          if (!node) return;
-          Object.defineProperties(node, {
-            clientWidth: { configurable: true, value: 200 },
-            clientHeight: { configurable: true, value: 300 },
-            scrollWidth: { configurable: true, value: 1_200 },
-            scrollHeight: { configurable: true, value: 2_400 },
-          });
-        }}
-        data-testid="viewport"
-      />
+      <button type="button" onClick={() => setCurrentPageId("page-1")}>첫 페이지</button>
+      {viewportMounted ? (
+        <div
+          ref={(node) => {
+            viewportRef.current = node;
+            if (!node) return;
+            Object.defineProperties(node, {
+              clientWidth: { configurable: true, value: 200 },
+              clientHeight: { configurable: true, value: 300 },
+              scrollWidth: { configurable: true, value: 1_200 },
+              scrollHeight: { configurable: true, value: 2_400 },
+            });
+          }}
+          data-testid="viewport"
+        />
+      ) : null}
       <output data-testid="state">
         {JSON.stringify({ currentPageId, selectedId, marqueeIds, zoom, tool, drawMode })}
       </output>
@@ -114,6 +119,73 @@ afterEach(() => {
 });
 
 describe("useStudioExactResumeContext", () => {
+  it("캔버스가 두 프레임보다 늦게 나타나도 원래 스크롤을 보존하고 한 번만 복원한다", async () => {
+    const onRestored = vi.fn();
+    writeStudioExactResumeContext(window.localStorage, {
+      projectId: "project-1", documentId: "document-1", workspace: "comic", pageId: "page-2",
+      selectedElementIds: ["bubble-2"], zoom: 1.6, scrollLeft: 120, scrollTop: 760,
+    });
+    const stored = readStudioExactResumeContext(window.localStorage, "project-1", "document-1");
+    const view = render(<Harness resumeRequested viewportMounted={false} onRestored={onRestored} />);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 500)); });
+    expect(onRestored).not.toHaveBeenCalled();
+    expect(readStudioExactResumeContext(window.localStorage, "project-1", "document-1")).toEqual(stored);
+
+    view.rerender(<Harness resumeRequested onRestored={onRestored} />);
+    await waitFor(() => expect(onRestored).toHaveBeenCalledExactlyOnceWith("page-2"));
+    const viewport = screen.getByTestId("viewport");
+    expect(viewport.scrollLeft).toBe(120);
+    expect(viewport.scrollTop).toBe(760);
+    expect(screen.getByTestId("state").textContent).toContain('"selectedId":"bubble-2"');
+    view.rerender(<Harness resumeRequested onRestored={onRestored} />);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(onRestored).toHaveBeenCalledTimes(1);
+  });
+
+  it("붙어 있지만 높이가 없는 캔버스는 실제 크기가 생긴 뒤 위치를 확정한다", async () => {
+    const onRestored = vi.fn();
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    let resize: () => void = () => { throw new Error("크기 관찰이 시작되지 않았습니다."); };
+    vi.stubGlobal("ResizeObserver", class {
+      observe = observe;
+      disconnect = disconnect;
+      constructor(callback: () => void) { resize = callback; }
+    });
+    writeStudioExactResumeContext(window.localStorage, {
+      projectId: "project-1", documentId: "document-1", workspace: "comic", pageId: "page-2",
+      scrollLeft: 120, scrollTop: 760,
+    });
+    render(<Harness resumeRequested onRestored={onRestored} />);
+    const viewport = screen.getByTestId("viewport");
+    Object.defineProperty(viewport, "clientHeight", { configurable: true, value: 0 });
+    await waitFor(() => expect(observe).toHaveBeenCalledWith(viewport));
+    expect(onRestored).not.toHaveBeenCalled();
+    Object.defineProperty(viewport, "clientHeight", { configurable: true, value: 300 });
+    resize();
+    await waitFor(() => expect(onRestored).toHaveBeenCalledExactlyOnceWith("page-2"));
+    expect(viewport.scrollTop).toBe(760);
+    expect(disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("캔버스를 기다리던 중 다른 페이지로 옮기면 이전 위치를 적용하지 않는다", async () => {
+    const onRestored = vi.fn();
+    writeStudioExactResumeContext(window.localStorage, {
+      projectId: "project-1", documentId: "document-1", workspace: "comic", pageId: "page-2",
+      scrollLeft: 120, scrollTop: 760,
+    });
+    const view = render(<Harness resumeRequested viewportMounted={false} onRestored={onRestored} />);
+    expect(screen.getByTestId("state").textContent).toContain('"currentPageId":"page-2"');
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    await act(async () => { screen.getByRole("button", { name: "첫 페이지" }).click(); });
+    view.rerender(<Harness resumeRequested onRestored={onRestored} />);
+    await waitFor(() => {
+      expect(readStudioExactResumeContext(window.localStorage, "project-1", "document-1")?.pageId).toBe("page-1");
+    }, { timeout: 2_000 });
+    expect(screen.getByTestId("viewport").scrollTop).toBe(0);
+    expect(onRestored).not.toHaveBeenCalled();
+  });
+
   it("preserves the saved target throughout recovery discovery and the user's pending restore decision", async () => {
     const onRestored = vi.fn();
     writeStudioExactResumeContext(window.localStorage, {

@@ -1,0 +1,99 @@
+/* 같은 작품의 서로 다른 회차를 넘긴다. 상태 이름과 밑줄을 색과 함께 표시한다. */
+.series-week {
+  --week-ink: var(--folio-panel-art);
+  container-type: inline-size;
+  display: grid;
+  gap: .875rem;
+  margin: 0;
+  min-inline-size: 0;
+  inline-size: 100%;
+  color: var(--folio-ink);
+  font-family: var(--folio-face);
+  word-break: keep-all;
+}
+.series-week[data-week-example="first"] { --week-ink: var(--folio-review); }
+.series-week[data-week-example="next"] { --week-ink: var(--folio-action); }
+.series-week figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .375rem;
+}
+.series-week figcaption strong { font-weight: 810; font-size: clamp(1rem, 4.6cqi, 1.425rem); letter-spacing: -.035em; }
+.series-week figcaption > span { font-size: .8125rem; font-weight: 620; color: var(--folio-muted); }
+.series-week__art {
+  overflow: hidden;
+  position: relative;
+  background: var(--color-raised);
+  aspect-ratio: 2.15;
+  border-inline: 1px solid var(--folio-rule);
+}
+.series-week .series-week__art img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 50% 39%;
+}
+.series-week[data-week-example="next"] img { object-position: 50% 24%; }
+.series-week__issues {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block-end: 1px solid var(--folio-rule);
+}
+.series-week__issues button {
+  display: flex;
+  min-block-size: 3rem;
+  align-items: baseline;
+  justify-content: center;
+  gap: .4rem;
+  min-inline-size: 0;
+  padding: .35rem .125rem .7rem;
+  background: none;
+  color: var(--folio-muted);
+  line-height: 1.35;
+  user-select: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.series-week__issues strong { font-weight: 760; font-size: 1rem; }
+.series-week__issues span { font-weight: 540; font-size: .875rem; }
+.series-week__issues button[aria-pressed="true"] { color: var(--week-ink); }
+.series-week__issues button[aria-pressed="true"] span { font-weight: 760; }
+.series-week__issues button:hover { background: var(--color-raised); }
+.series-week__issues button:focus-visible { outline: 2px solid var(--folio-ink); outline-offset: -2px; }
+.series-week__issues::after {
+  position: absolute;
+  inset-block-end: -1px;
+  inset-inline-start: 0;
+  inline-size: calc(100% / 3);
+  block-size: 3px;
+  content: "";
+  background: var(--week-ink);
+  pointer-events: none;
+  translate: var(--issue-offset, 100%);
+}
+.series-week[data-week-example="first"] { --issue-offset: 0%; }
+.series-week[data-week-example="next"] { --issue-offset: 200%; }
+.series-week:dir(rtl) .series-week__issues::after { translate: calc(-1 * var(--issue-offset, 100%)); }
+.series-week__note { display: grid; align-content: start; gap: .375rem; min-block-size: 5rem; }
+.series-week__note strong { display: flex; align-items: center; gap: .4rem; font-size: .9375rem; font-weight: 700; }
+.series-week__note strong svg { color: var(--week-ink); }
+.series-week .series-week__note p { margin: 0; font-size: .9375rem; color: var(--folio-muted); line-height: 1.6; text-wrap: pretty; }
+@container (max-width: 28rem) {
+  .series-week__issues button { flex-direction: column; align-items: center; gap: .125rem; }
+  .series-week__issues span { font-size: .8125rem; overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .series-week__issues::after { transition: translate 270ms var(--folio-ease); }
+  .series-week__art img { animation: series-week-page 330ms var(--folio-ease) both; }
+}
+@keyframes series-week-page {
+  from { transform: translateY(2%) scale(1.04); }
+}
+@media (forced-colors: active) {
+  .series-week__issues::after { background: Highlight; }
+  .series-week__issues button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

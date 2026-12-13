@@ -118,5 +118,21 @@ describe("project export snapshot", () => {
     expect(summary.estimate.isEstimate).toBe(true);
     expect(summary.estimate.isUserOverridden).toBe(false);
     expect(summary.estimate.segmentCount).toBe(1);
+
+    const secondPageOnly = summarizeStudioExportPreExportScope({
+      target: "webtoon-platform",
+      draft: { ...recommended, width: 1080, height: 4320 },
+      manuscript: {
+        ...manuscript,
+        pages: manuscript.pages.map((page) => page.pageNumber === 2 ? { ...page, width: 1440, height: 5760 } : page),
+      },
+      selectionMode: "custom",
+      selectionExpression: "2",
+      customEstimateOverride: false,
+    });
+    expect(secondPageOnly.actual.sourceCanvasWidth).toBe(1440);
+    expect(secondPageOnly.actual.plannedExportScale).toBe(.75);
+    expect(secondPageOnly.actual.plannedOutputWidth).toBe(1080);
+    expect(secondPageOnly.actual.plannedFirstPageOutputHeight).toBe(4320);
   });
 });

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { createStudioProjectWithInitialDocument } from "../studio-project-creation";
+import { archiveStudioProjectDocument, createStudioProjectDocument } from "../studio-project-document-store";
 import { StudioWorkspaceHero } from "./StudioWorkspaceHero";
 import { manuscriptCompletion } from "./studio-workspace-hero-model";
 
@@ -26,9 +28,29 @@ describe("studio workspace hero completion model", () => {
   });
 });
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); window.localStorage.clear(); });
 
 describe("studio workspace hero rendering", () => {
+  it("실제 표지와 작업·보관 건수를 구분하고 표지를 읽지 못하면 작품 글자로 대체한다", () => {
+    const { project } = createStudioProjectWithInitialDocument(localStorage, { title: "소나기", kind: "webtoon" });
+    const extra = createStudioProjectDocument(localStorage, project.id, { title: "이전 원고", kind: "webtoon" });
+    archiveStudioProjectDocument(localStorage, project.id, extra.id);
+    const { container } = render(<MemoryRouter>
+      <StudioWorkspaceHero project={{ ...project, thumbnailUrl: "/cover.jpg" }} resume={null}
+        resumeActionLabel={null} canResume resumeHref="/studio" allWorksHref="/studio" t={(ko) => ko} />
+    </MemoryRouter>);
+    expect(screen.getByRole("meter", { name: "원고 보관 비율" }).getAttribute("aria-valuetext"))
+      .toBe("총 2개 중 1개 보관");
+    expect(screen.getByText("작업 중 1")).toBeTruthy();
+    expect(screen.getByText("보관 1")).toBeTruthy();
+    const image = container.querySelector(".workspace-folio-print img");
+    if (!image) throw new Error("저장한 표지를 찾지 못했습니다.");
+    expect(image.getAttribute("src")).toBe("/cover.jpg");
+    fireEvent.error(image);
+    expect(container.querySelector(".workspace-folio-lettering")).toBeTruthy();
+    expect(container.querySelector(".workspace-folio-print img")).toBeNull();
+  });
+
   it("renders the one-click continue CTA as the tour target", () => {
     render(
       <MemoryRouter>

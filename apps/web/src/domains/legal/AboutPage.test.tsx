@@ -25,10 +25,35 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     }
   });
 
+  it("연재 예시에서 회차별로 그림과 할 일을 바꾸고 원고를 보낼 곳은 바꾸지 않는다", () => {
+    const { container } = renderPage();
+    const demo = screen.getByRole("figure", { name: /갈매기가 훔친 원고/u });
+    const episodes = within(demo).getAllByRole("button");
+    const link = container.querySelector('a[href="/create"]');
+    expect(link).toBeTruthy();
+    expect(episodes.map((item) => item.getAttribute("aria-pressed"))).toEqual(["false", "true", "false"]);
+    expect(within(demo).getByRole("status").textContent).toContain("금요일 마감");
+    for (const [index, art, due] of [[2, "storyboard", "다음 주"], [0, "sunset", "공개 전"], [1, "chase", "금요일 마감"]] as const) {
+      const button = episodes[index];
+      if (!button) throw new Error("회차가 없습니다.");
+      fireEvent.click(button);
+      expect(button.getAttribute("aria-pressed")).toBe("true");
+      expect(demo.querySelectorAll("img")).toHaveLength(1);
+      expect(demo.querySelector("img")?.getAttribute("src")).toBe(`/brand/ink-tide/${art}-small.jpg`);
+      expect(document.getElementById(button.getAttribute("aria-controls") ?? "")?.textContent).toContain(due);
+    }
+    const img = demo.querySelector("img");
+    if (!img) throw new Error("예시 원화가 없습니다.");
+    fireEvent.error(img);
+    expect(demo.querySelector("img")).toBeNull();
+    expect(within(demo).getByText("금요일 마감")).toBeTruthy();
+    expect(container.querySelector('a[href="/create"]')).toBe(link);
+  });
+
   it("기획부터 발행까지 네 단계와 역할별 진입점을 빠짐없이 유지한다", () => {
     renderPage();
     const steps = within(screen.getByRole("list", { name: "작품이 지나는 네 단계" })).getAllByRole("link");
-    expect(steps.map((link) => link.getAttribute("href"))).toEqual(["/story-lab", "/studio/new", "/production", "/studio/publish"]);
+    expect(steps.map((link) => link.getAttribute("href"))).toEqual(["/story-lab", "/create", "/production", "/studio/publish"]);
     expect(screen.getByRole("list", { name: "작품이 지나는 네 단계" }).tagName).toBe("OL");
     expect(within(screen.getByRole("list", { name: "역할별 시작점" })).getAllByRole("link")).toHaveLength(4);
     expect(within(screen.getByRole("list", { name: "소개 영상" })).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/product-tour", "/brand-film"]);
@@ -37,7 +62,7 @@ describe("서비스 소개의 반응형 안내 동선", () => {
   it("다섯 기능 탭을 반복 전환해도 해당 작업공간 연결을 보존한다", () => {
     renderPage();
     const tabs = within(screen.getByRole("tablist", { name: "핵심 기능" }));
-    const expected = [["3D", "3D 캐릭터 만들기", "/studio/assets/characters/new"], ["협업", "제작 관리 열기", "/production"], ["AI 보조", "AI 도구 보기", "/studio/ai-lab"], ["드로잉", "캔버스 열기", "/studio/canvas"]] as const;
+    const expected = [["3D", "3D 캐릭터 만들기", "/studio/assets/characters/new"], ["협업", "연재 관리 열기", "/production"], ["AI 보조", "AI 도구 보기", "/studio/ai-lab"], ["드로잉", "캔버스 열기", "/studio/canvas"]] as const;
     for (const [tab, label, href] of expected) {
       fireEvent.click(tabs.getByRole("tab", { name: tab }));
       expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe(href);

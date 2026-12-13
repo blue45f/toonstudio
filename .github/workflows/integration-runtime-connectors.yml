@@ -8,6 +8,10 @@ on:
       - 'apps/api/src/modules/production-collaboration/**'
       - 'apps/api/src/platform/database/schema/production.schema.ts'
       - 'apps/web/src/domains/integrations/**'
+      - 'packages/toonstudio-cli/src/commands/design-tools.mjs'
+      - 'packages/toonstudio-cli/src/cli.test.mjs'
+      - 'docs/studio-3d-mcp-cli.md'
+      - '.codex/config.toml'
       - 'apps/web/src/platform/api.ts'
       - 'deploy/integration-runtime-connectors.env.example'
       - 'docs/integration-runtime-connectors.md'
@@ -71,12 +75,76 @@ jobs:
           apps/api/src/modules/integration-platform/integration-runtime.transport.test.ts
           apps/web/src/domains/integrations/integration-platform-storage.test.ts
           apps/web/src/domains/integrations/IntegrationRuntimeWorkbench.test.tsx
+          apps/web/src/domains/integrations/IntegrationCenterPage.guide.test.tsx
+          packages/toonstudio-cli/src/cli.test.mjs
           apps/web/src/domains/integrations/integration-runtime-workbench-model.test.ts
+
+      - name: Gemini 공식 문서 MCP에 공개 도구 목록만 요청
+        shell: bash
+        timeout-minutes: 1
+        run: |
+          # 외부 문서 서비스의 가용성과 별도의 필수 오프라인 검증은 구별한다.
+          if ! env -i PATH="/usr/bin:/bin" "$(command -v node)" packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check gemini-docs; then
+            echo "::warning::공식 문서 MCP의 도구 목록을 확인하지 못했습니다. 계정과 생성 서비스는 호출하지 않았습니다."
+          fi
+
+      - name: Gemini API CLI의 실제 오프라인 요청 형식 확인
+        shell: bash
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/cli-probe.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            --retry 1 --max-time 25 --output "$work/cli.tar.gz" \
+            'https://github.com/google-gemini/gemini-api-cli/releases/download/v0.7.0/gemini-api_Linux_x86_64.tar.gz'
+          printf '%s  %s\n' 'fa328d2e0118f71cf0dbc03b049577a2d7d47ed498fac9d2f1460ebf31e0cabd' "$work/cli.tar.gz" | sha256sum --check
+          tar --extract --gzip --file "$work/cli.tar.gz" --directory "$work" --no-same-owner gemini-api
+          mkdir "$work/empty"
+          env -i HOME="$work/empty" PATH="$work" "$(command -v node)" --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { runCli } from './packages/toonstudio-cli/src/index.mjs';
+          const guide = readFileSync('docs/studio-3d-mcp-cli.md', 'utf8');
+          // 문서에서 모델 ID만 읽는다. 셸 명령이나 추가 인자를 그대로 실행하지 않는다.
+          const models = [...guide.matchAll(/^node packages\/toonstudio-cli\/bin\/toonstudio\.mjs design-tools --(image|video)-dry-run --model (gemini-[a-z0-9][a-z0-9.-]{0,70})$/gmu)];
+          assert.deepEqual(models.map((match) => match[1]), ['image', 'video']);
+          const failures = [];
+          for (const [target, args] of [
+            ['flow', ['--check', 'flow']], ['ai-studio', ['--check', 'ai-studio']],
+            ...models.map(([, type, model]) => [type, ['--' + type + '-dry-run', '--model', model]]),
+          ]) {
+            let output = '';
+            const code = await runCli(['design-tools', ...args], { stdout: (value) => { output += value; } });
+            const result = JSON.parse(output);
+            assert.equal(result.generationAllowed, false);
+            assert.equal(result.target, target);
+            if (code !== 0 || !result.ok) {
+              failures.push(target);
+              continue;
+            }
+            if (target === 'flow') assert.equal(result.credits, null);
+            else if (target === 'ai-studio') assert.equal(result.localCredentialConfigured, false);
+            else {
+              assert.equal(result.dryRun, true);
+              assert.equal(result.model, args[2]);
+              assert.equal(result.aspectRatio, '16:9');
+              if (target === 'image') assert.equal(result.imageSize, '1K');
+              else assert.equal(result.resolution, '720p');
+            }
+            console.log('오프라인 검증 완료', target, result.model ?? '계정 확인 없음');
+          }
+          assert.deepEqual(failures, [], '오프라인 검증 미완료 · ' + failures.join(', '));
+          NODE
 
       - name: Type-check API
         run: pnpm --filter @webtoon-nest/api typecheck
 
       - name: Type-check Web
+        env:
+          # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
         run: pnpm run typecheck:web
 
       - name: Scan changed source for committed secrets

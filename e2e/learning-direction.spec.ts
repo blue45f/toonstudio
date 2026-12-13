@@ -359,6 +359,16 @@ test("연출 용어를 영문·분류·첫 글자로 찾고 관련 강좌로 이
   await initial.click();
   await expect(initial).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".learn-term-card")).toHaveCount(1);
+  await expect(page.getByRole("searchbox", { name: "용어 검색", exact: true })).toHaveValue("HEADROOM");
+  await expect(page.getByRole("combobox", { name: "분류", exact: true })).toHaveValue("구도");
+  const study = page.locator(".learn-framing-study");
+  const range = study.getByRole("slider", { name: "머리 위 여백" });
+  await range.press("End");
+  await expect(study.getByRole("img")).toHaveAttribute("data-frame-value", "100");
+  await range.press("Home");
+  await expect(study.getByRole("img")).toHaveAttribute("data-frame-value", "0");
+  expect(await range.evaluate((input) => input.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await page.getByRole("link", { name: "관련 강좌에서 실험하기 →", exact: true }).click();
   await expect(page).toHaveURL(/\/learn\/lessons\/direction-framing/u);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

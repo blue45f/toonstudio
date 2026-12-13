@@ -1,26 +1,19 @@
-/* 패키지 안의 시작·연결 오류 화면은 OS 색상 설정으로 표시한다. */
+/* 배포 파일에 직접 들어가는 시작·오프라인 화면이다. 외부 서체와 이미지 요청을 만들지 않는다. */
 :root {
   color-scheme: light;
   font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
-  --canvas: #f7f5ef;
-  --panel: #fffdf8;
-  --card: #eee9df;
-  --line: #ded5c8;
-  --line-strong: #82766b;
-  --fg: #2d211a;
-  --fg-2: #524335;
-  --fg-3: #625247;
-  --accent: #9e3d2b;
-  --accent-2: #813a27;
-  --on-accent: #fffdf8;
-  --good: #315b3b;
-  --good-soft: #e5eee4;
-  --good-line: #66836d;
-  --ambient-1: oklch(0.490909 0.133303 32.510 / 0.08);
-  --ambient-2: oklch(0.430932 0.070987 150.221 / 0.08);
-  --shadow: rgb(45 33 26 / 0.18);
-  --skeleton-base: #e5ded2;
-  --skeleton-shine: #f7f1e8;
+  --canvas: #fbf9f5;
+  --panel: #fffefb;
+  --raised: #f1efea;
+  --line: #d3d0ca;
+  --line-strong: #777c83;
+  --fg: #121822;
+  --fg-2: #3e4652;
+  --fg-3: #525964;
+  --accent: #0e49ce;
+  --accent-2: #0239a4;
+  --on-accent: #ffffff;
+  --signal: oklch(0.683 0.211 34);
   background: var(--canvas);
   color: var(--fg);
 }
@@ -28,248 +21,135 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --canvas: #100d0b;
-    --panel: #1b1612;
-    --card: #242019;
-    --line: #473b32;
-    --line-strong: #89776b;
-    --fg: #faf2e7;
-    --fg-2: #d9cbbb;
-    --fg-3: #b9aa99;
-    --accent: #f28a62;
-    --accent-2: #d77750;
-    --on-accent: #24150d;
-    --good: #b6dfb8;
-    --good-soft: #21382a;
-    --good-line: #6e956f;
-    --ambient-1: oklch(0.737435 0.138210 41.466 / 0.12);
-    --ambient-2: oklch(0.863946 0.068470 146.235 / 0.07);
-    --shadow: rgb(0 0 0 / 0.36);
-    --skeleton-base: #332a22;
-    --skeleton-shine: #524032;
+    --canvas: #0c1016;
+    --panel: #12161d;
+    --raised: #1c212a;
+    --line: #343a43;
+    --line-strong: #6f757f;
+    --fg: #f6f5f0;
+    --fg-2: #bbc2ca;
+    --fg-3: #9da7b3;
+    --accent: #99c0ff;
+    --accent-2: #b4d7ff;
+    --on-accent: #0a0f1a;
   }
 }
 
 * { box-sizing: border-box; }
-
 html, body { min-height: 100%; margin: 0; }
 
 body {
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
-    max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
-  background-color: var(--canvas);
-  background-image:
-    radial-gradient(circle at 20% 10%, var(--ambient-1), transparent 38%),
-    radial-gradient(circle at 90% 85%, var(--ambient-2), transparent 42%);
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+  background: var(--canvas);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 main {
-  width: min(100%, 440px);
-  padding: 26px 24px;
-  border: 1px solid var(--line);
-  border-radius: 26px;
-  background: var(--panel);
-  box-shadow: 0 24px 72px var(--shadow);
-  text-align: center;
+  width: min(100%, 26rem);
+  min-width: 0;
 }
 
-.top-badge-row {
+.byline {
   display: flex;
-  justify-content: center;
-  margin-bottom: 16px;
-}
-
-.safety-pill {
-  display: inline-flex;
   align-items: center;
-  min-height: 28px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--good-line);
-  background: var(--good-soft);
-  color: var(--good);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.logo {
-  width: 80px;
-  height: 80px;
-  border-radius: 22px;
-  border: 1px solid var(--line);
-  box-shadow: 0 12px 32px var(--shadow);
-}
-
-.eyebrow {
-  margin: 18px 0 8px;
-  color: var(--accent);
-  font-size: 0.76rem;
+  gap: .625rem;
   font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: -.025em;
 }
+
+.logo { border-radius: .75rem; }
 
 h1 {
-  margin: 0;
-  font-size: clamp(1.65rem, 7vw, 2.2rem);
-  word-break: keep-all;
+  margin: clamp(1.5rem, 6dvh, 3rem) 0 0;
+  font-size: clamp(1.65rem, 7vw, 2.25rem);
+  line-height: 1.2;
+  letter-spacing: -.05em;
+  text-wrap: balance;
 }
 
 p {
-  margin: 12px auto 0;
+  margin: .75rem 0 0;
   color: var(--fg-2);
-  line-height: 1.65;
-  word-break: keep-all;
+  line-height: 1.55;
 }
 
 .skeleton-stage {
-  display: grid;
-  gap: 10px;
-  margin: 20px 0 0;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--card);
+  margin: 1.5rem 0 1rem;
+  color: var(--fg);
 }
 
-.skeleton-card,
-.skeleton-bar {
-  border-radius: 10px;
-  background: linear-gradient(
-    90deg,
-    var(--skeleton-base) 0%,
-    var(--skeleton-shine) 50%,
-    var(--skeleton-base) 100%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.6s ease-in-out infinite;
-}
-
-.skeleton-card { height: 68px; }
-.skeleton-bar { height: 12px; width: 100%; }
-.skeleton-bar.short { width: 64%; }
+.skeleton-stage svg { display: block; width: 100%; }
+.frame { fill: var(--panel); }
+.sea { stroke: var(--accent); }
+.sun { fill: var(--signal); stroke: none; }
+.flight { stroke: var(--accent); stroke-dasharray: .025 .045; }
+.gull { fill: var(--panel); stroke-width: 2.75; }
 
 .actions[hidden], .skeleton-stage[hidden] { display: none; }
-
-.actions {
-  display: grid;
-  gap: 10px;
-  margin-top: 20px;
-}
-
+.actions { display: grid; gap: .625rem; margin-top: 1.25rem; }
 button, a.button {
-  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 48px;
   border: 1px solid transparent;
-  border-radius: 14px;
-  padding: 0 18px;
+  border-radius: .625rem;
+  padding: .625rem 1rem;
   font: inherit;
-  font-weight: 800;
+  font-weight: 750;
   text-decoration: none;
   cursor: pointer;
 }
 
-button:focus-visible, a.button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+button:focus-visible, a.button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.primary { color: var(--on-accent); background: var(--accent); }
+.primary[aria-disabled="true"] { cursor: progress; background: var(--accent-2); }
+.secondary { border-color: var(--line-strong); background: var(--raised); color: var(--fg); }
+.status { color: var(--fg-2); font-size: .9375rem; min-height: 1.55em; }
+.note { color: var(--fg-3); font-size: .875rem; border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: .875rem; }
+
+@media (max-height: 36rem) {
+  .skeleton-stage { display: none; }
+  h1 { margin-top: 1rem; }
 }
 
-.primary {
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  color: var(--on-accent);
-}
-
-.secondary {
-  border-color: var(--line-strong);
-  background: var(--card);
-  color: var(--fg);
-}
-
-.status {
-  min-height: 24px;
-  margin-top: 14px;
-  color: var(--fg-3);
-  font-size: 0.86rem;
-}
-
-/* 짧은 가로 화면에서도 연결 실패와 복구 조작을 함께 보여 준다. */
 @media (orientation: landscape) and (max-height: 420px) {
   body {
     align-items: start;
-    padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-      max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    padding: max(.625rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+      max(.625rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   }
-
-  main {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 6px 12px;
-    align-items: center;
-    width: min(100%, 36rem);
-    padding: 10px 14px;
-    text-align: start;
-    overflow-wrap: anywhere;
-  }
-
-  main > :not(.logo, .eyebrow, h1) { grid-column: 1 / -1; }
-  .top-badge-row { justify-content: flex-start; margin: 0; }
-  .logo { grid-area: 2 / 1 / span 2; width: 44px; height: 44px; border-radius: 12px; }
-  .eyebrow, h1 { grid-column: 2; }
-  h1 { font-size: clamp(1.375rem, 4.2vw, 1.75rem); line-height: 1.2; }
-  p, .eyebrow, .status { margin: 0; line-height: 1.4; }
-  .skeleton-stage { display: none; }
-
-  .actions {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-    gap: 8px;
-    margin: 2px 0 0;
-    text-align: center;
-  }
+  main { width: min(100%, 36rem); }
+  .logo { width: 2rem; height: 2rem; }
+  h1 { margin-top: .5rem; font-size: clamp(1.375rem, 4.2vw, 1.625rem); }
+  p, .status, .note { margin-top: .375rem; line-height: 1.4; }
+  .note { padding-top: .375rem; }
+  .actions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .5rem; margin-top: .625rem; }
 }
 
-@keyframes skeleton-shimmer {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
+@keyframes arrival {
+  from { opacity: .4; transform: translateY(5px); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .primary,
-  .secondary {
-    transition: scale 120ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease;
-  }
-  .primary:active,
-  .secondary:active {
-    scale: 0.98;
-  }
+  [data-mobile-skeleton="true"] .gull { animation: arrival 620ms cubic-bezier(.22,1,.36,1); }
+  button:active, .button:active { transform: scale(.985); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-card,
-  .skeleton-bar {
-    animation: none;
-  }
-  .primary,
-  .secondary {
-    transition: none;
-    scale: none;
-  }
+  .gull { animation: none; }
 }
 
 @media (forced-colors: active) {
-  body, main, .skeleton-stage, .secondary {
-    background: Canvas;
-    color: CanvasText;
-    border-color: CanvasText;
-    box-shadow: none;
-  }
-  .primary {
-    background: Highlight;
-    color: HighlightText;
-    border-color: Highlight;
-  }
+  .frame, .gull { fill: Canvas; stroke: CanvasText; }
+  .flight, .sea { stroke: LinkText; }
+  .sun { fill: CanvasText; }
+  .primary { background: Highlight; color: HighlightText; border-color: Highlight; }
+  .secondary { background: Canvas; color: ButtonText; border-color: ButtonText; }
 }

@@ -15,24 +15,20 @@ export const PRODUCT_IDENTITY = {
   ko: {
     brand: "툰스튜디오",
     category: "브라우저 웹툰 작업실",
-    headline: ["기획부터 연재까지,", "한 프로젝트에서."],
-    description:
-      "대본과 콘티, 전문 2D 작화, 3D 캐릭터·배경, 소재, 파일과 버전, 일정·협업, 검수와 연재 준비를 하나의 작품 프로젝트에서 이어가세요.",
-    promise: "작품을 시작해 함께 완성하고 독자에게 공개하기까지, 핵심 흐름을 ToonStudio 안에서 끝까지 이어가요.",
-    seoTitle: "툰스튜디오 · 브라우저에서 그리는 웹툰 작업실",
-    seoDescription:
-      "대본과 콘티, 전문 2D 작화, 3D 캐릭터와 배경, 소재, 클라우드 파일, 일정, 협업, 검수, 연재 준비를 한 작품 프로젝트에서 이어 가는 브라우저 웹툰 작업실이에요.",
+    headline: ["첫 컷부터", "연재까지."],
+    description: "콘티를 짜고 3D로 구도를 잡아 웹툰을 그려 보세요. 팀과 함께 원고를 검수하고 다음 화 마감까지 챙길 수 있어요.",
+    promise: "그리던 원고는 내 작업에서, 회차별 마감은 연재 관리에서 확인하세요.",
+    seoTitle: "툰스튜디오 · 웹툰 제작과 연재 관리",
+    seoDescription: "첫 컷부터 연재까지. 툰스튜디오에서 콘티와 2D 작화, 3D 배경으로 웹툰을 만드세요. 원고 검수와 내보내기, 회차별 마감도 브라우저에서 관리할 수 있어요.",
   },
   en: {
     brand: "ToonStudio",
     category: "Webtoon studio in your browser",
-    headline: ["From planning to publishing,", "in one project."],
-    description:
-      "Connect scripts, storyboards, professional 2D art, 3D characters and backgrounds, assets, files and versions, schedules, collaboration, review and publishing in one project.",
-    promise: "Carry the essential workflow from the first idea to a finished, published episode inside ToonStudio.",
-    seoTitle: "ToonStudio · A webtoon studio in your browser",
-    seoDescription:
-      "A webtoon studio in your browser that carries scripts, storyboards, professional 2D art, 3D characters and backgrounds, assets, cloud files, schedules, collaboration, review and publishing prep through one project.",
+    headline: ["From sketch", "to series."],
+    description: "Plan the panels, frame a scene in 3D and draw your webtoon. Review pages with your team and keep track of the next deadline.",
+    promise: "Return to your pages in My work. Check episode deadlines in Manage series.",
+    seoTitle: "ToonStudio · Create webtoons and manage your series",
+    seoDescription: "From sketch to series. Plan panels, draw your webtoon and frame scenes in 3D. Review pages with your team, export episodes and track deadlines in your browser.",
   },
 } as const satisfies Record<ProductLocale, ProductIdentityCopy>;
 
@@ -52,14 +48,14 @@ export const PRODUCT_START_DESTINATIONS = [
   },
   {
     id: "draw",
-    href: "/studio/new",
-    label: { ko: "2D 작업", en: "Create in 2D" },
+    href: "/create",
+    label: { ko: "웹툰 그리기", en: "Draw a webtoon" },
     description: { ko: "콘티, 선화, 채색, 컷, 말풍선을 직접 만들어요.", en: "Create storyboards, line art, color, panels and balloons." },
   },
   {
     id: "three-d",
     href: "/studio/bg3d",
-    label: { ko: "3D 작업", en: "Create in 3D" },
+    label: { ko: "3D 배경", en: "3D backgrounds" },
     description: { ko: "캐릭터 포즈와 배경, 소품, 카메라 구도를 만들어요.", en: "Build poses, backgrounds, props and camera compositions." },
   },
   {
@@ -71,14 +67,14 @@ export const PRODUCT_START_DESTINATIONS = [
   {
     id: "collaborate",
     href: "/production",
-    label: { ko: "제작·협업", en: "Production & teamwork" },
-    description: { ko: "회차와 일정, 담당자, 인수인계, 진행 상태를 한데 묶어요.", en: "Connect episodes, schedules, owners, handoffs and progress." },
+    label: { ko: "연재 관리", en: "Manage series" },
+    description: { ko: "회차마다 마감과 담당자를 정하고 수정 요청을 확인해요.", en: "Set deadlines, assign each episode and track revisions." },
   },
   {
     id: "publish",
     href: "/studio/publish",
-    label: { ko: "검토·연재", en: "Review & publish" },
-    description: { ko: "수정 요청과 승인, 플랫폼 규격, 게시본을 확인해요.", en: "Handle feedback, approval, platform checks and releases." },
+    label: { ko: "검수·내보내기", en: "Review & export" },
+    description: { ko: "휴대폰으로 읽을 때의 흐름을 보고 규격에 맞춰 원고를 내보내요.", en: "Check the mobile reading view and export files for your platform." },
   },
 ] as const satisfies readonly ProductStartDestination[];
 

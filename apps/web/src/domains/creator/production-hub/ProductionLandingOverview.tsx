@@ -1,10 +1,13 @@
 import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardList, Kanban, MousePointerClick } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { ProductionPersonalInboxItem, ProductionProjectSummary } from "./production-dashboard-api";
-import { formatProductionDay } from "./production-format";
+import { formatProductionDay, productionReleaseSlot } from "./production-format";
+import { productionSurfacePath } from "./production-project-surfaces";
 import { ProductionPill, type ProductionTone } from "./production-ui";
 import { reviewInboxItemHref } from "./review-request-model";
+import { needsSeriesAttention } from "./series-status";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -39,23 +42,42 @@ export function ProductionLandingOverview({
   readonly inboxItems: readonly ProductionPersonalInboxItem[];
 }) {
   const bt = useBilingual("ProductionLandingOverview");
+  const locale = bt("ko-KR", "en-US");
   const activeEpisodes = sum(projects, (project) => project.activeEpisodeCount);
   const reviewWaiting = sum(projects, (project) => project.reviewTaskCount);
   const readyBuffer = sum(projects, (project) => project.readyBufferCount);
   const blocked = sum(projects, (project) => project.blockedTaskCount);
   const overdue = sum(projects, (project) => project.overdueTaskCount);
   const critical = sum(projects, (project) => project.criticalRiskCount);
-  const blockedTotal = blocked + overdue + critical;
+  const attention = projects.some(needsSeriesAttention);
+  const lowestScore = projects.filter((project) => project.healthScore < 64)
+    .sort((left, right) => left.healthScore - right.healthScore)[0];
 
-  const nextRelease = projects
-    .filter((project) => project.nextReleaseAt)
-    .slice()
-    .sort((left, right) => String(left.nextReleaseAt).localeCompare(String(right.nextReleaseAt)))[0];
+  const [now, setNow] = useState(() => Date.now());
+  const nextRelease = projects.flatMap((project) => {
+    const slot = productionReleaseSlot(project.nextReleaseAt, locale);
+    return slot && slot.through >= now ? [{ project, slot }] : [];
+  }).sort((left, right) => left.slot.through - right.slot.through)[0];
+  const through = nextRelease?.slot.through;
+  useEffect(() => {
+    if (through === undefined) return;
+    const refresh = () => setNow(Date.now());
+    const delay = Math.max(10, Math.min(86_400_000, through + 1 - Math.max(now, Date.now())));
+    const timer = window.setTimeout(refresh, delay);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [through, now]);
   const nextAction = inboxItems[0];
   const nextBucket = nextAction ? BUCKET_COPY[nextAction.bucket] : null;
-  const worstBlocked = blocked + overdue > 0
-    ? projects.slice().sort((left, right) => (right.blockedTaskCount + right.overdueTaskCount) - (left.blockedTaskCount + left.overdueTaskCount))[0]
-    : undefined;
+  const worstBlocked = projects.filter((project) => project.blockedTaskCount > 0)
+    .sort((left, right) => right.blockedTaskCount - left.blockedTaskCount)[0];
+  const mostCritical = projects.filter((project) => project.criticalRiskCount > 0)
+    .sort((left, right) => right.criticalRiskCount - left.criticalRiskCount)[0];
+  const mostOverdue = projects.filter((project) => project.overdueTaskCount > 0)
+    .sort((left, right) => right.overdueTaskCount - left.overdueTaskCount)[0];
 
   return (
     <div className="mb-2" data-spectrum-domain="collab">
@@ -80,11 +102,19 @@ export function ProductionLandingOverview({
             <span>, </span>
             {bt(`게시 준비 ${readyBuffer}회`, `${readyBuffer} ready to publish`)}
           </p>
-          <p className="mt-2 text-xs tabular-nums text-fg-3">
-            {nextRelease
-              ? bt(`다음 공개 ${nextRelease.title} · ${formatProductionDay(nextRelease.nextReleaseAt, "미정")}`, `Next release ${nextRelease.title} · ${formatProductionDay(nextRelease.nextReleaseAt, "TBD")}`)
-              : bt("다음 공개 일정이 없어요", "No release scheduled")}
-          </p>
+          {nextRelease ? (
+            <Link className="series-release" to={productionSurfacePath(nextRelease.project.projectId, "schedule")}>
+              <time dateTime={nextRelease.slot.iso}>
+                {nextRelease.slot.day}
+                <small>{nextRelease.slot.clock ? `${nextRelease.slot.clock} KST` : bt("시간 미정", "Time TBD")}</small>
+              </time>
+              <span>
+                {bt("다음 공개", "Next release")}{" "}
+                <strong>{nextRelease.project.title}</strong>
+              </span>
+              <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          ) : <p className="mt-2 text-sm text-fg-2">{bt("다음 공개 일정이 없어요", "No release scheduled")}</p>}
         </div>
 
         {nextAction && nextBucket ? (
@@ -99,14 +129,14 @@ export function ProductionLandingOverview({
                 style={{ color: "var(--spectrum-pigment-draw, var(--color-accent))" }}
                 aria-hidden="true"
               />
-              {bt("다음 행동", "Next action")}
+              {bt("먼저 할 일", "Up next")}
             </p>
             <p className="mt-2">
               <ProductionPill tone={nextBucket.tone}>{bt(nextBucket.label.ko, nextBucket.label.en)}</ProductionPill>
             </p>
             <p className="mt-2 line-clamp-2 text-sm font-semibold leading-5 text-fg group-hover:text-accent">{nextAction.taskTitle}</p>
             <p className="mt-1 flex items-center justify-between gap-2 text-xs tabular-nums text-fg-3">
-              <span className="truncate">{nextAction.projectTitle} · {bt("마감", "Due")} {formatProductionDay(nextAction.dueAt, bt("미정", "No date"))}</span>
+              <span className="truncate">{nextAction.projectTitle} · {bt("마감", "Due")} {formatProductionDay(nextAction.dueAt, bt("미정", "No date"), locale)}</span>
               <ArrowRight className="size-3.5 shrink-0 text-accent transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
             </p>
           </Link>
@@ -118,46 +148,74 @@ export function ProductionLandingOverview({
                 style={{ color: "var(--spectrum-pigment-draw, var(--color-accent))" }}
                 aria-hidden="true"
               />
-              {bt("다음 행동", "Next action")}
+              {bt("먼저 할 일", "Up next")}
             </p>
-            <p className="mt-2 text-sm font-semibold text-fg">{bt("지금 급한 일은 없어요", "Nothing urgent right now")}</p>
-            <p className="mt-1 text-xs leading-5 text-fg-2">{bt("새 작업이 배정되면 가장 급한 것부터 여기에 보여요.", "When new work is assigned, the most urgent item shows here first.")}</p>
+            <p className="mt-2 text-sm font-semibold text-fg">{bt("나에게 배정된 일이 없어요", "No tasks assigned to you")}</p>
+            <p className="mt-1 text-xs leading-5 text-fg-2">{attention
+              ? bt("팀에서 확인할 일이 남아 있어요.", "Your team still has items to check.")
+              : bt("작업이 배정되면 마감이 가까운 순서로 보여요.", "New tasks will appear here in deadline order.")}</p>
           </div>
         )}
 
         <div className="pt-3 md:pl-4 md:pt-1">
           <p className="flex items-center gap-2 text-xs font-semibold text-fg-2">
-            {blockedTotal > 0
+            {attention
               ? <AlertTriangle className="size-4 text-bad" aria-hidden="true" />
               : <CheckCircle2 className="size-4 text-good" aria-hidden="true" />}
-            {bt("막힌 지점", "Blocked")}
+            {bt("확인할 일", "Needs attention")}
           </p>
-          {blockedTotal > 0 ? (
+          {blocked + overdue + critical > 0 ? (
             <>
               <p className="mt-2 text-sm font-semibold tabular-nums text-fg">
                 {bt(`막힌 작업 ${blocked}건 · 기한 초과 ${overdue}건`, `${blocked} blocked · ${overdue} overdue`)}
               </p>
               <p className="mt-1 text-xs leading-5 tabular-nums text-fg-2">
                 {critical > 0 ? bt(`위험 신호 ${critical}건이 함께 있어요.`, `${critical} critical risks alongside.`) : bt("위험 신호는 없어요.", "No critical risks.")}
-                {worstBlocked ? bt(` ${worstBlocked.title}에 가장 많아요.`, ` Most are in ${worstBlocked.title}.`) : null}
+                {worstBlocked ? bt(` 막힌 작업은 ${worstBlocked.title}에 가장 많아요.`, ` ${worstBlocked.title} has the most blocked tasks.`) : null}
               </p>
               {worstBlocked ? (
                 <Link
-                  className="mt-2 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent"
-                  to={`/production/projects/${encodeURIComponent(worstBlocked.projectId)}/production?boardFocus=blocked`}
+                  className="mr-4 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:underline"
+                  to={productionSurfacePath(worstBlocked.projectId, "production", "boardFocus=blocked")}
                 >
                   {bt("막힌 작업 보기", "See blocked work")}
                   <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               ) : null}
+              {mostCritical ? (
+                <Link
+                  className="mr-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:underline"
+                  to={productionSurfacePath(mostCritical.projectId, mostCritical.access?.manage ? "control" : "overview")}
+                >
+                  {bt(`${mostCritical.title} 위험 신호 보기`, `See risks for ${mostCritical.title}`)}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              ) : null}
+              {mostOverdue ? (
+                <Link
+                  className="mr-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:underline"
+                  to={productionSurfacePath(mostOverdue.projectId, "production", "boardFocus=overdue")}
+                >
+                  {bt(`${mostOverdue.title} 기한 지난 작업 보기`, `See overdue tasks for ${mostOverdue.title}`)}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              ) : null}
             </>
+          ) : lowestScore ? (
+            <Link
+              className="mt-2 flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline"
+              to={productionSurfacePath(lowestScore.projectId, "overview")}
+            >
+              {bt(`${lowestScore.title} 진행 점수 ${lowestScore.healthScore}점 · 일정 확인`, `Check ${lowestScore.title} · health score ${lowestScore.healthScore}`)}
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
           ) : (
             <>
               <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-fg">
                 <ClipboardList className="size-4 text-fg-3" aria-hidden="true" />
                 {bt("막힌 작업이 없어요", "Nothing is blocked")}
               </p>
-              <p className="mt-1 text-xs leading-5 text-fg-2">{bt("모든 작품이 막힘 없이 진행 중이에요.", "Every project is moving without blockers.")}</p>
+              <p className="mt-1 text-xs leading-5 text-fg-2">{bt("기한이 지난 일이나 중요한 경고가 없어요.", "No past deadlines or critical alerts.")}</p>
             </>
           )}
         </div>

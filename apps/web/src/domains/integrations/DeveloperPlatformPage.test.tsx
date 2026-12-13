@@ -23,9 +23,8 @@ vi.mock("@/shared/lib/i18n", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   // 상태 문구 사전 모듈이 import 시점에 등록 함수를, 렌더 중에는 번역 해석 함수를 쓴다 — 번역기만 바꾸고 나머지는 실제 모듈을 쓴다.
   useI18n: (selector: (state: { lang: string }) => unknown) => selector({ lang: mocks.lang }),
-  // 공용 LoadingState가 useT를 쓴다 — 라벨을 명시 전달하므로 키 반환 스텁으로 충분하다.
-  // app.name만 실제 브랜드명으로 돌려줘 문서 제목 정규화를 검증할 수 있게 한다.
-  useT: () => (key: string) => (key === "app.name" ? "툰스튜디오" : key),
+  // 연동 센터가 제공하는 언어별 대체 문구와 문서 제목의 브랜드명을 보존한다.
+  useT: () => (key: string, fallback?: string) => (key === "app.name" ? "툰스튜디오" : fallback ?? key),
 }));
 
 const manifestFixture = {
@@ -65,6 +64,13 @@ describe("DeveloperPlatformPage", () => {
     });
     expect(screen.queryByRole("alert")).toBeNull();
     expect(mocks.developerManifest).toHaveBeenCalledTimes(2);
+  });
+
+  it("영어로 연 개발자 화면에도 오류 복구 버튼을 제공한다", async () => {
+    mocks.lang = "en";
+    mocks.developerManifest.mockRejectedValueOnce(new Error("network"));
+    render(<MemoryRouter><DeveloperPlatformPage /></MemoryRouter>);
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
   it("계약 불러오기가 실패해도 시작 안내와 첫 요청은 먼저 읽힌다", async () => {

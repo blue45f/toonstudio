@@ -80,6 +80,8 @@ export interface ProductionDashboardEpisode {
 export interface ProductionDashboardTodo {
   readonly task: ProductionTask;
   readonly relation: "assignee" | "reviewer";
+  /** 담당과 검수자가 같아도 두 보기에서 하나의 일로 노출한다. */
+  readonly reviewRequested: boolean;
   readonly overdue: boolean;
   readonly episodeId: string | null;
 }
@@ -134,6 +136,7 @@ export interface ProductionDashboard {
   readonly progress: ProductionDashboardProgress;
   readonly episodes: readonly ProductionDashboardEpisode[];
   readonly todos: readonly ProductionDashboardTodo[];
+  readonly todoQueue: readonly ProductionDashboardTodo[];
   readonly todoScope: "account" | "role";
   readonly feedback: readonly ProductionDashboardFeedback[];
   readonly nextStep: ProductionDashboardNextStep;
@@ -208,7 +211,7 @@ export function productionMineAssignments(
     : { ids: assignmentsForLens(aggregate, options.roleLens), scope: "role" };
 }
 
-export function deriveDashboardTodos(
+export function deriveDashboardTodoQueue(
   aggregate: ProductionProjectAggregate,
   options: ProductionDashboardOptions,
 ): { readonly todos: readonly ProductionDashboardTodo[]; readonly scope: "account" | "role" } {
@@ -223,6 +226,7 @@ export function deriveDashboardTodos(
     return [{
       task,
       relation: assignee ? "assignee" : "reviewer",
+      reviewRequested: reviewer,
       overdue: productionTaskIsOverdue(task, nowMs),
       episodeId: productionTaskEpisodeId(task),
     }];
@@ -231,6 +235,15 @@ export function deriveDashboardTodos(
     Number(right.overdue) - Number(left.overdue)
     || timeOf(left.task.dueAt) - timeOf(right.task.dueAt)
     || left.task.title.localeCompare(right.task.title, "ko-KR"));
+  return { todos, scope };
+}
+
+/** 기본 대시보드의 다섯 건 요약 계약은 유지한다. */
+export function deriveDashboardTodos(
+  aggregate: ProductionProjectAggregate,
+  options: ProductionDashboardOptions,
+): { readonly todos: readonly ProductionDashboardTodo[]; readonly scope: "account" | "role" } {
+  const { todos, scope } = deriveDashboardTodoQueue(aggregate, options);
   return { todos: todos.slice(0, DASHBOARD_LIMITS.todos), scope };
 }
 
@@ -291,11 +304,12 @@ export function deriveProductionDashboard(
   options: ProductionDashboardOptions,
 ): ProductionDashboard {
   const progress = deriveDashboardProgress(aggregate);
-  const { todos, scope } = deriveDashboardTodos(aggregate, options);
+  const { todos, scope } = deriveDashboardTodoQueue(aggregate, options);
   return {
     progress,
     episodes: deriveDashboardEpisodes(aggregate, options.now),
-    todos,
+    todos: todos.slice(0, DASHBOARD_LIMITS.todos),
+    todoQueue: todos,
     todoScope: scope,
     feedback: deriveDashboardFeedback(aggregate),
     nextStep: deriveDashboardNextStep(aggregate, progress, options.now),

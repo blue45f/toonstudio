@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  CalendarDays,
   CheckCircle2,
   FileCheck2,
   Film,
@@ -11,7 +12,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useId, useMemo, useState, type MouseEvent } from "react";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 
@@ -33,11 +34,13 @@ import {
   STUDIO_EXPORT_TARGETS,
 } from "../studio-export-preflight";
 import type { StudioPublishProfile } from "../studio-publish-preflight";
+import { studioProjectSectionHref } from "../studio-project-views";
 import { PublishReadinessThreePillarSvg } from "../components/StudioWorkflowVisualDiagrams";
 import { EXPORT_TARGET_VISUALS, resultTone } from "./studio-export-panel-helpers";
 import { StudioExportAdvancedDetails } from "./StudioExportAdvancedDetails";
 import { StudioExportPreflightFindingsList } from "./StudioExportPreflightFindingsList";
 import { StudioExportScopeSummaryCard } from "./StudioExportScopeSummaryCard";
+import { StudioExportPageMap } from "./StudioWorkflowExamples";
 import { useStudioExportPanelController } from "./useStudioExportPanelController";
 
 const StudioNextGenWebPlatformHub = lazy(
@@ -69,6 +72,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
   owner: string | null | undefined;
 }) {
   const bt = useBilingual("StudioExportPanel");
+  const sectionId = useId();
   const {
     workspaceError,
     manuscript,
@@ -171,6 +175,18 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
             `Recommended ${recommendedDraft.width} × ${recommendedDraft.height}px`,
           );
 
+  const currentStep = displayedResult?.status === "pass" && scopeSummary.actual.selectionValid ? 2
+    : displayedResult ? 1 : 0;
+  const rememberSettings = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    syncReturnStateInHistory(false);
+  };
+
+  const steps = [
+    { id: "target", label: bt("① 올릴 곳 선택", "1. Pick destination") },
+    { id: "check", label: bt("② 현재 상태 검사", "2. Check status") },
+    { id: "final", label: bt("③ 편집기에서 파일 저장", "3. Export file") },
+  ];
   return (
     <section
       className="min-w-0 rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6"
@@ -194,23 +210,30 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
           </h2>
           <p className="mt-2 max-w-3xl break-words text-sm leading-6 text-fg-2">
             {bt(
-              "연재 플랫폼이나 SNS·인쇄 용도를 선택하면 현재 원고 크기와 권장 규격을 비교해 드려요. 내 기기에 이미지·PDF로 저장하거나 커뮤니티 공개 게시로 이어 가세요.",
-              "Select a webtoon platform, social feed, or print target to compare your manuscript dimensions with recommended specs, then export locally or publish to the community.",
+              "올릴 곳의 권장 크기와 내 원고를 비교해 보세요. 파일로 저장해도 원고는 공개되지 않아요.",
+              "Compare your page with the size your platform recommends. Saving a file does not publish it.",
             )}
           </p>
           <ol
             aria-label={bt("내보내기 3단계 요약", "3-step export summary")}
-            className="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold text-fg-2"
+            className="studio-export-route"
           >
-            <li className="rounded-full border border-accent/35 bg-accent-soft/35 px-2.5 py-1 text-accent">
-              {bt("① 올릴 곳 선택", "1. Pick destination")}
-            </li>
-            <li className="rounded-full border border-line bg-panel px-2.5 py-1">
-              {bt("② 현재 상태 검사", "2. Check status")}
-            </li>
-            <li className="rounded-full border border-line bg-panel px-2.5 py-1">
-              {bt("③ 편집기에서 파일 저장", "3. Export file")}
-            </li>
+            {steps.map(({ id, label }, index) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  aria-current={currentStep === index ? "step" : undefined}
+                  aria-controls={`${sectionId}-${id}`}
+                  onClick={() => {
+                    const target = document.getElementById(`${sectionId}-${id}`);
+                    target?.focus({ preventScroll: true });
+                    target?.scrollIntoView?.({ block: "start", inline: "nearest" });
+                  }}
+                >
+                  {label}
+                </button>
+              </li>
+            ))}
           </ol>
         </div>
         <span className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-panel px-3 text-xs font-bold text-fg-2">
@@ -252,6 +275,8 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
       ) : null}
 
       <div
+        id={`${sectionId}-target`}
+        tabIndex={-1}
         role="group"
         className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
         aria-label={bt("내보내기 목적", "Export destinations")}
@@ -384,6 +409,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
         </div>
       </div>
 
+      <StudioExportPageMap actual={scopeSummary.actual} format={draft.format} />
       <StudioExportScopeSummaryCard
         format={draft.format}
         summary={scopeSummary}
@@ -400,90 +426,11 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
         onPatch={patch}
       />
 
-      <details
-        data-testid="studio-export-nextgen-hub"
-        open={nextGenHubOpen}
-        onToggle={(event) => setNextGenHubOpen(event.currentTarget.open)}
-        className="mt-4 min-w-0 rounded-2xl border border-accent/35 bg-panel/40 p-4"
+      <div
+        id={`${sectionId}-check`}
+        tabIndex={-1}
+        className={cn("mt-5 min-w-0 rounded-2xl border p-4", resultTone(displayedResult))}
       >
-        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-extrabold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
-          <span className="inline-flex items-center gap-2">
-            <Film size={15} className="shrink-0 text-accent" aria-hidden="true" />
-            <span>
-              {bt(
-                "30초 컷츠 · 빠른 웹 인코딩 도구 (60초 첫 1컷 가이드)",
-                "30s Cuts & Fast Web Export Tools (60s First-Panel Guide)",
-              )}
-            </span>
-          </span>
-          <span className="shrink-0 rounded-full border border-accent/35 bg-accent-soft/45 px-2.5 py-0.5 text-xs font-bold text-accent">
-            {bt("펼쳐서 사용", "Open tools")}
-          </span>
-        </summary>
-        {nextGenHubOpen ? (
-          <Suspense
-            fallback={
-              <div
-                role="status"
-                className="mt-3 rounded-xl border border-line bg-card p-4 text-xs font-semibold text-fg-2"
-              >
-                {bt("빠른 웹 인코딩 도구와 30초 컷츠 내보내기를 불러오는 중이에요…", "Loading fast web export & 30s Cuts tools…")}
-              </div>
-            }
-          >
-            <StudioNextGenWebPlatformHub
-              projectId={projectId}
-              locale={locale}
-              manuscriptWidth={draft.width}
-              manuscriptHeight={draft.height}
-            />
-          </Suspense>
-        ) : null}
-      </details>
-
-      <details
-        data-testid="studio-export-marketing-pack"
-        open={marketingPackOpen}
-        onToggle={(event) => setMarketingPackOpen(event.currentTarget.open)}
-        className="mt-4 min-w-0 rounded-2xl border border-line bg-panel/40 p-4"
-      >
-        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
-          <span className="inline-flex items-center gap-2">
-            <BookOpen size={15} className="shrink-0 text-accent" aria-hidden="true" />
-            <span>
-              {bt(
-                "₩0 발행 마케팅·출판 패키지 (OG 1200×630 공유 카드 · 단행본 재단선 표지)",
-                "₩0 Marketing & Print Pack (OG 1200×630 Share Card · Print Cover Bleed Template)",
-              )}
-            </span>
-          </span>
-          <span className="shrink-0 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
-            {bt("펼쳐서 생성", "Open generator")}
-          </span>
-        </summary>
-        {marketingPackOpen ? (
-          <Suspense
-            fallback={
-              <div
-                role="status"
-                className="mt-3 rounded-xl border border-line bg-card p-4 text-xs font-semibold text-fg-2"
-              >
-                {bt(
-                  "OG 공유 카드·단행본 표지 생성기를 불러오는 중이에요…",
-                  "Loading OG share card & print cover generator…",
-                )}
-              </div>
-            }
-          >
-            <StudioPublishMarketingPackPanel
-              projectId={projectId}
-              seriesTitle={manuscript?.documentTitle}
-            />
-          </Suspense>
-        ) : null}
-      </details>
-
-      <div className={cn("mt-5 min-w-0 rounded-2xl border p-4", resultTone(displayedResult))}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h3 className="flex items-center gap-2 break-words text-sm font-bold text-fg">
@@ -584,6 +531,8 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
       </div>
 
       <div
+        id={`${sectionId}-final`}
+        tabIndex={-1}
         role="group"
         aria-label={bt("최종 출력 이동", "Final export navigation")}
         className="mt-5 flex flex-wrap items-center justify-between gap-3"
@@ -591,12 +540,12 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
         <p className="min-w-0 break-words text-xs leading-5 text-fg-3">
           {manuscript
             ? bt(
-                "편집기 내보내기에서는 선택한 형식·해상도·페이지 순서를 그대로 이어받아 내 기기에 PNG·PDF·분할 이미지를 저장할 수 있어요.",
-                "Editor export receives the selected format, resolution, and page order to save PNG, PDF, or sliced images locally.",
+                "편집기에서 선택한 형식과 해상도, 페이지 순서를 확인한 뒤 파일을 저장하세요.",
+                "Check the format, resolution and page order in the editor, then save your files.",
               )
             : bt(
-                "컷 자동 분할과 최종 이미지·PDF 파일 저장은 편집기 출고 화면에서 바로 마무리할 수 있어요.",
-                "The editor rechecks exact segmentation, layers and file size immediately before rendering.",
+                "편집기에서 컷을 자동으로 나누고 이미지나 PDF로 저장할 수 있어요.",
+                "Open the editor to split panels and save an image or PDF.",
               )}
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -655,6 +604,117 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
           )}
         </div>
       </div>
+
+      <nav
+        aria-label={bt("다음 화 준비", "Plan the next episode")}
+        className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line pt-3"
+        data-testid="studio-export-next-episode"
+      >
+        <strong className="text-sm text-fg">{bt("다음 화 준비", "Plan the next episode")}</strong>
+        <Link
+          href={studioProjectSectionHref(projectId, "story", "episodes")}
+          onClick={rememberSettings}
+          prefetch={false}
+          className="inline-flex min-h-11 min-w-0 items-center gap-1.5 text-sm font-semibold text-fg hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          <BookOpen size={17} aria-hidden="true" />
+          {bt("이 작품 회차 목록", "Episodes in this work")}
+          <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+        <Link
+          href="/production"
+          onClick={rememberSettings}
+          prefetch={false}
+          className="inline-flex min-h-11 min-w-0 items-center gap-1.5 text-sm font-semibold text-fg hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          <CalendarDays size={17} aria-hidden="true" />
+          {bt("연재 관리에서 팀 마감 보기", "Team deadlines in Manage series")}
+          <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+      </nav>
+
+      <details
+        data-testid="studio-export-nextgen-hub"
+        open={nextGenHubOpen}
+        onToggle={(event) => setNextGenHubOpen(event.currentTarget.open)}
+        className="mt-4 min-w-0 rounded-2xl border border-accent/35 bg-panel/40 p-4"
+      >
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-extrabold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+          <span className="inline-flex items-center gap-2">
+            <Film size={15} className="shrink-0 text-accent" aria-hidden="true" />
+            <span>
+              {bt(
+                "30초 컷츠와 웹용 영상 만들기",
+                "Make 30-second clips and web videos",
+              )}
+            </span>
+          </span>
+          <span className="shrink-0 rounded-full border border-accent/35 bg-accent-soft/45 px-2.5 py-0.5 text-xs font-bold text-accent">
+            {bt("펼쳐서 사용", "Open tools")}
+          </span>
+        </summary>
+        {nextGenHubOpen ? (
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                className="mt-3 rounded-xl border border-line bg-card p-4 text-xs font-semibold text-fg-2"
+              >
+                {bt("빠른 웹 인코딩 도구와 30초 컷츠 내보내기를 불러오는 중이에요…", "Loading fast web export & 30s Cuts tools…")}
+              </div>
+            }
+          >
+            <StudioNextGenWebPlatformHub
+              projectId={projectId}
+              locale={locale}
+              manuscriptWidth={draft.width}
+              manuscriptHeight={draft.height}
+            />
+          </Suspense>
+        ) : null}
+      </details>
+
+      <details
+        data-testid="studio-export-marketing-pack"
+        open={marketingPackOpen}
+        onToggle={(event) => setMarketingPackOpen(event.currentTarget.open)}
+        className="mt-4 min-w-0 rounded-2xl border border-line bg-panel/40 p-4"
+      >
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+          <span className="inline-flex items-center gap-2">
+            <BookOpen size={15} className="shrink-0 text-accent" aria-hidden="true" />
+            <span>
+              {bt(
+                "공유용 이미지와 단행본 표지 만들기",
+                "Make a share image or a print cover",
+              )}
+            </span>
+          </span>
+          <span className="shrink-0 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+            {bt("펼쳐서 생성", "Open generator")}
+          </span>
+        </summary>
+        {marketingPackOpen ? (
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                className="mt-3 rounded-xl border border-line bg-card p-4 text-xs font-semibold text-fg-2"
+              >
+                {bt(
+                  "공유 이미지와 표지 도구를 불러오고 있어요…",
+                  "Loading OG share card & print cover generator…",
+                )}
+              </div>
+            }
+          >
+            <StudioPublishMarketingPackPanel
+              projectId={projectId}
+              seriesTitle={manuscript?.documentTitle}
+            />
+          </Suspense>
+        ) : null}
+      </details>
     </section>
   );
 }

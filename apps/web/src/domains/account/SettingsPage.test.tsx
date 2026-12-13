@@ -185,6 +185,81 @@ describe("설정 화면 탭", () => {
 });
 
 describe("설정 검색", () => {
+  it("한글 조합 중에는 이동하지 않고 조합을 마친 뒤 효과음 설정에 초점을 맞춘다", async () => {
+    renderSettings("/settings?project=keep&view=overview");
+    const input = screen.getByRole<HTMLInputElement>("searchbox", { name: "설정 검색" });
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: "효과음" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByTestId("location").textContent).toBe("/settings?project=keep&view=overview");
+    fireEvent.compositionEnd(input);
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(document.activeElement?.id).toBe("settings-sound"));
+    expect(screen.getByTestId("location").textContent).toBe("/settings?project=keep&view=display");
+    expect(document.getElementById("display-audio-panel")?.hidden).toBe(false);
+    expect(input.value).toBe("");
+  });
+
+  it("검색 결과는 방향키와 Home, End로 탐색하고 Escape로 입력칸에 돌아온다", () => {
+    renderSettings();
+    const input = screen.getByRole<HTMLInputElement>("searchbox", { name: "설정 검색" });
+    fireEvent.change(input, { target: { value: "소리" } });
+    const results = within(screen.getByRole("list", { name: "설정 검색 결과" })).getAllByRole("button");
+    const first = results[0];
+    const last = results.at(-1);
+    if (!first || !last || first === last) throw new Error("검색 결과 두 개 이상이 필요합니다.");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "End" });
+    expect(document.activeElement).toBe(last);
+    fireEvent.keyDown(last, { key: "Home" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "Escape" });
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe("");
+    expect(screen.queryByRole("list", { name: "설정 검색 결과" })).toBeNull();
+    expect(screen.getByTestId("location").textContent).toBe("/settings?view=display");
+  });
+
+  it("띄어쓰기와 전각 문자를 정규화하고 프로필 편집과 웹 구독 안내로 연결한다", () => {
+    renderSettings();
+    const input = screen.getByRole<HTMLInputElement>("searchbox", { name: "설정 검색" });
+    fireEvent.change(input, { target: { value: "웹구독 ＡＰＩ" } });
+    expect(screen.getByRole("link", { name: /웹 구독과 API 요금 안내/u }).getAttribute("href"))
+      .toBe("/settings/integrations?view=guide");
+    fireEvent.change(input, { target: { value: "프로필편집" } });
+    expect(screen.getByRole("link", { name: /공개 프로필 편집/u }).getAttribute("href")).toBe("/me?tab=profile");
+  });
+
+  it("직접 주소와 검색은 기록 정리 안내, 탈퇴 안내에만 초점을 두고 실행하지 않는다", async () => {
+    useApp.setState({ recentSearches: ["그림"] });
+    renderSettings("/settings?project=keep#settings-history");
+    await waitFor(() => expect(document.activeElement?.id).toBe("settings-history"));
+    expect(screen.getByRole("button", { name: /기록 정리와 초기화/u }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("location").textContent).toBe("/settings?project=keep&view=data");
+    expect(useApp.getState().recentSearches).toEqual(["그림"]);
+    const input = screen.getByRole<HTMLInputElement>("searchbox", { name: "설정 검색" });
+    fireEvent.change(input, { target: { value: "계정 삭제" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(document.activeElement?.id).toBe("settings-account-delete"));
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "계정 탈퇴 안내" }));
+    expect(screen.queryByTestId("account-merge")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(useApp.getState().recentSearches).toEqual(["그림"]);
+  });
+
+  it("세로 방향키는 설정 탭만 바꾸고 작업 문맥을 보존한다", () => {
+    renderSettings("/settings?project=keep&view=display");
+    const first = screen.getByRole("tab", { name: "화면·음성" });
+    fireEvent.keyDown(first, { key: "ArrowUp" });
+    const account = screen.getByRole("tab", { name: "계정" });
+    expect(document.activeElement).toBe(account);
+    expect(account.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(account, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(first);
+    expect(screen.getByTestId("location").textContent).toBe("/settings?project=keep&view=display");
+  });
+
   it("검색어로 다른 설정 화면을 찾을 수 있다", () => {
     renderSettings();
     fireEvent.change(screen.getByLabelText("설정 검색"), { target: { value: "알림" } });

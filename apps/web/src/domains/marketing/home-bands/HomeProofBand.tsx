@@ -5,6 +5,7 @@ import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { HomeProofId } from "./home-bands-content";
 import { HOME_PROOFS } from "./home-bands-content";
+import { HomeTourDialog } from "./HomeTourDialog";
 import { useHomeBandReveal } from "./use-home-band-reveal";
 
 const PROOF_ICONS: Readonly<Record<HomeProofId, typeof Globe2>> = {
@@ -35,6 +36,7 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
         <h2 id="home-proof-title" className="hb-title">
           <span className="hb-line"><span>{bi("웹툰은 이렇게 완성돼요", "See how a webtoon comes together")}</span></span>
         </h2>
+        <HomeTourDialog />
       </div>
       <p className="hb-product-caption">{bi("툰스튜디오 편집기 화면 일부(예제 원고)", "Parts of the ToonStudio editor (sample pages)")}</p>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 예시 목록을 키보드로 가로 스크롤하려면 목록 자체에 초점이 필요하다. */}

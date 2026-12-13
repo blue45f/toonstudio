@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 
@@ -33,7 +33,7 @@ function frame(path = "/calendar") {
 }
 
 describe("non-studio experience controls", () => {
-  it("starts calm by default without mounting hidden 0x0 ambient scene nodes, and mounts decorative artwork outside the a11y tree in vivid mode", () => {
+  it("starts calm by default without mounting hidden 0x0 ambient scene nodes, and mounts decorative artwork outside the a11y tree in vivid mode", async () => {
     const result = frame();
     expect(result.container.querySelector('[data-site-experience="calm"]')).not.toBeNull();
     expect(result.container.querySelector(".site-experience-ambient")).toBeNull();
@@ -41,6 +41,7 @@ describe("non-studio experience controls", () => {
     expect(screen.getAllByRole("button", { name: "차분한 화면" }).every((button) => button.getAttribute("aria-pressed") === "true")).toBe(true);
 
     fireEvent.click(screen.getAllByRole("button", { name: "차분한 화면" })[0]);
+    await waitFor(() => expect(result.container.querySelector(".site-experience-ambient")).not.toBeNull());
     const ambient = result.container.querySelector(".site-experience-ambient");
     expect(ambient?.getAttribute("aria-hidden")).toBe("true");
     expect(ambient?.querySelectorAll(".site-theme-art")).toHaveLength(6);
@@ -49,6 +50,35 @@ describe("non-studio experience controls", () => {
     expect(scene?.getAttribute("src")).toMatch(/^\/brand\/theme-scenes\/.+\.svg$/u);
     expect(scene?.getAttribute("alt")).toBe("");
     expect(scene?.getAttribute("data-theme-scene")).toBeTruthy();
+  });
+  it("데이터 절약과 고대비에서 배경을 내리고 저장한 화면 모드는 유지한다", async () => {
+    const connection = Object.assign(new EventTarget(), { saveData: true });
+    const removed = vi.spyOn(connection, "removeEventListener");
+    vi.stubGlobal("navigator", { ...navigator, connection });
+    localStorage.setItem(EXPERIENCE_MODE_KEY, "vivid");
+    const result = frame("/community");
+    const backdrop = () => result.container.querySelector(".site-experience-ambient");
+    const save = (enabled: boolean) => {
+      act(() => {
+        connection.saveData = enabled;
+        connection.dispatchEvent(new Event("change"));
+      });
+    };
+
+    expect(backdrop()).toBeNull();
+    expect(screen.getByRole("navigation", { name: "다음 작업" })).toBeTruthy();
+    save(false);
+    await waitFor(() => expect(backdrop()).not.toBeNull());
+    save(true);
+    expect(backdrop()).toBeNull();
+    act(() => useTheme.setState({ resolvedTheme: "contrast" }));
+    save(false);
+    expect(backdrop()).toBeNull();
+    act(() => useTheme.setState({ resolvedTheme: "light" }));
+    await waitFor(() => expect(backdrop()).not.toBeNull());
+    expect(localStorage.getItem(EXPERIENCE_MODE_KEY)).toBe("vivid");
+    result.unmount();
+    expect(removed).toHaveBeenCalledWith("change", expect.any(Function));
   });
   it("toggles the actual context, persists it, and restores it on remount", () => {
     const first = frame();

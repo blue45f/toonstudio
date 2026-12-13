@@ -19,6 +19,7 @@ export interface SiteBetaNoticeRequest {
 }
 
 let current: SiteBetaNoticeRequest | null = null;
+let createSlot: HTMLElement | null = null;
 let sequence = 0;
 const listeners = new Set<() => void>();
 const hosts: symbol[] = [];
@@ -36,6 +37,17 @@ function subscribe(listener: () => void): () => void {
 
 function snapshot(): SiteBetaNoticeRequest | null {
   return current;
+}
+
+/** 새 작품의 첫 안내만 본문에 둔다. 화면이 늦게 열려도 같은 안내가 한 곳에만 보인다. */
+export function setCreateNoticeSlot(element: HTMLElement | null): void {
+  if (createSlot === element) return;
+  createSlot = element;
+  for (const listener of listeners) listener();
+}
+
+export function useFirstVisitNoticeSlot(): HTMLElement | null {
+  return useSyncExternalStore(subscribe, () => current?.reason === "first-visit" ? createSlot : null, () => null);
 }
 
 /** 칩·더보기 판에서 연다. 이미 첫 방문 안내가 떠 있으면 저장 함수를 그대로 이어받는다. */
@@ -94,6 +106,7 @@ export function useSiteBetaNoticeHostClaim(): boolean {
 /** 시험 전용: 모듈 상태를 비운다. */
 export function resetSiteBetaNoticeForTest(): void {
   current = null;
+  createSlot = null;
   sequence = 0;
   hosts.length = 0;
   hostListeners.clear();

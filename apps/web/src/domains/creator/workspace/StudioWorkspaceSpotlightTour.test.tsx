@@ -141,6 +141,46 @@ describe("studio workspace spotlight tour", () => {
     await waitFor(() => expect(window.localStorage.getItem(WORKSPACE_TOUR_STORAGE_KEY)).toBe("done"));
   });
 
+  it("전체 메뉴를 닫으면 투어가 늦게 시작하거나 다시 측정돼도 더보기에 초점을 둔다", async () => {
+    render(<>
+      <button type="button">더보기</button>
+      <div role="dialog" aria-modal="true" aria-label="전체 메뉴"><button type="button">닫기</button></div>
+      <a href="/create" data-tour-target="continue">새 작품</a>
+      <StudioWorkspaceSpotlightTour ready />
+    </>);
+    const more = screen.getByRole("button", { name: "더보기" });
+    const menu = screen.getByRole("dialog", { name: "전체 메뉴" });
+    const close = screen.getByRole("button", { name: "닫기" });
+    close.focus();
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 850)); });
+    expect(screen.queryByRole("dialog", { name: "스포트라이트 투어" })).toBeNull();
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: "Escape" });
+    menu.hidden = true;
+    more.focus();
+    await screen.findByRole("dialog", { name: "스포트라이트 투어" }, { timeout: 2000 });
+    expect(document.activeElement).toBe(more);
+    fireEvent.resize(window);
+    fireEvent.scroll(window);
+    expect(document.activeElement).toBe(more);
+  });
+
+  it("안내를 닫으면 강조하던 작업에서 키보드로 바로 이어간다", async () => {
+    render(<>
+      <a href="/create" data-tour-target="continue">새 작품</a>
+      <StudioWorkspaceSpotlightTour ready />
+    </>);
+    const card = await screen.findByRole("dialog", { name: "스포트라이트 투어" }, { timeout: 2000 });
+    await waitFor(() => expect(document.activeElement).toBe(card));
+    const skip = screen.getByRole("button", { name: "건너뛰기" });
+    skip.focus();
+    fireEvent.scroll(window);
+    expect(document.activeElement).toBe(skip);
+    fireEvent.keyDown(skip, { key: "Escape" });
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "새 작품" }));
+    await waitFor(() => expect(window.localStorage.getItem(WORKSPACE_TOUR_STORAGE_KEY)).toBe("done"));
+  });
+
   it("대화상자가 열려 있는 동안에는 시작하지 않고 포커스도 가로채지 않는다", async () => {
     const dialog = document.createElement("dialog");
     dialog.setAttribute("open", "");
@@ -155,6 +195,7 @@ describe("studio workspace spotlight tour", () => {
     // 대화상자가 닫히면 다음 확인 때 투어가 시작된다.
     dialog.removeAttribute("open");
     await screen.findByRole("dialog", { name: "스포트라이트 투어" }, { timeout: 2000 });
+    expect(document.activeElement).toBe(opener);
     dialog.remove();
     opener.remove();
   });

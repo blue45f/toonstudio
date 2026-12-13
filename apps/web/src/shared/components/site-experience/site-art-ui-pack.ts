@@ -1,4 +1,5 @@
 import type { SiteRouteVisualKind } from "@/shared/lib/site-route-visual";
+import { siteArtCardIdForPath } from "./site-art-links";
 import { SITE_ART_CARDS } from "./site-art-cards-data";
 
 export type SiteDesignDomain =
@@ -158,88 +159,5 @@ export function resolveIllustratedCardForSubNavGroup(
 }
 
 export function resolveSiteArtCardForPath(pathname: string): SiteArtCardSpec {
-  const clean = (pathname.split(/[?#]/, 1)[0] || "/").toLowerCase();
-
-  if (clean === "/" || clean.startsWith("/workflow")) {
-    return SITE_ART_CARDS["nb-workflow-bridge"];
-  }
-  if (clean.startsWith("/explore") || clean.startsWith("/genres") || clean.startsWith("/search")) {
-    return SITE_ART_CARDS["nb-explore-spectrum"];
-  }
-  if (clean.startsWith("/ranking") || clean.startsWith("/calendar") || clean.startsWith("/schedule")) {
-    return SITE_ART_CARDS["nb-ranking-constellation"];
-  }
-  if (clean.startsWith("/library") || clean.startsWith("/bookmarks") || clean.startsWith("/history")) {
-    return SITE_ART_CARDS["nb-library-archive"];
-  }
-  if (clean.startsWith("/discover") || clean.startsWith("/webtoon") || clean.startsWith("/series")) {
-    return SITE_ART_CARDS["nb-discover-spotlight"];
-  }
-  if (clean.startsWith("/story-lab") || clean.startsWith("/novel") || clean.startsWith("/planning")) {
-    return SITE_ART_CARDS["nb-planning-storylab"];
-  }
-  if (clean.startsWith("/studio/3d") || clean.startsWith("/world") || clean.startsWith("/spatial")) {
-    return SITE_ART_CARDS["nb-spatial-stage"];
-  }
-  if (clean.startsWith("/studio/ai-lab")) {
-    return SITE_ART_CARDS["nb-create-canvas"];
-  }
-  if (
-    clean.startsWith("/production") ||
-    clean.startsWith("/quality") ||
-    clean.startsWith("/ops") ||
-    clean.startsWith("/publish")
-  ) {
-    return SITE_ART_CARDS["nb-production-control"];
-  }
-  if (clean.startsWith("/create") || clean.startsWith("/studio")) {
-    return SITE_ART_CARDS["nb-create-canvas"];
-  }
-  if (clean.startsWith("/market") || clean.startsWith("/asset-fit") || clean.startsWith("/goods")) {
-    return SITE_ART_CARDS["nb-market-atelier"];
-  }
-  if (
-    clean.startsWith("/learn") ||
-    clean.startsWith("/trace") ||
-    clean.startsWith("/academy") ||
-    clean.startsWith("/encyclopedia") ||
-    clean.startsWith("/cliche")
-  ) {
-    return SITE_ART_CARDS["nb-learn-academy"];
-  }
-  if (clean.startsWith("/community") || clean.startsWith("/league") || clean.startsWith("/cafe")) {
-    return SITE_ART_CARDS["nb-community-plaza"];
-  }
-  if (clean.startsWith("/showcase") || clean.startsWith("/collab")) {
-    return SITE_ART_CARDS["nb-showcase-premiere"];
-  }
-  if (
-    clean.startsWith("/devices") ||
-    clean.startsWith("/watch") ||
-    clean.startsWith("/my-space") ||
-    clean.startsWith("/me") ||
-    clean.startsWith("/creator") ||
-    clean.startsWith("/onboarding")
-  ) {
-    return SITE_ART_CARDS["nb-manage-vault"];
-  }
-  if (clean.startsWith("/play") || clean.startsWith("/fortune") || clean.startsWith("/cut-play")) {
-    return SITE_ART_CARDS["nb-play-fortune"];
-  }
-  if (
-    clean.startsWith("/pricing") ||
-    clean.startsWith("/security") ||
-    clean.startsWith("/accessibility") ||
-    clean.startsWith("/trust") ||
-    clean.startsWith("/terms") ||
-    clean.startsWith("/privacy")
-  ) {
-    return SITE_ART_CARDS["nb-trust-sanctuary"];
-  }
-
-  if (clean.startsWith("/admin")) {
-    return SITE_ART_CARDS["nb-production-control"];
-  }
-
-  return SITE_ART_CARDS["nb-workflow-bridge"];
+  return SITE_ART_CARDS[siteArtCardIdForPath(pathname)];
 }

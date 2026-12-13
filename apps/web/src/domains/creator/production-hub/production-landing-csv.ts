@@ -41,7 +41,8 @@ export function buildProductionPortfolioCsv(
     project.blockedTaskCount + project.overdueTaskCount,
     project.nextReleaseAt ?? "",
   ]);
-  const inboxRows = inboxItems.map((item) => [
+  const projectIds = new Set(projects.map((project) => project.projectId));
+  const inboxRows = inboxItems.filter((item) => projectIds.has(item.projectId)).map((item) => [
     "개인작업함",
     item.projectTitle,
     item.taskTitle,

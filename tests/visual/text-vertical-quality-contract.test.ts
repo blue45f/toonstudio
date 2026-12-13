@@ -364,12 +364,13 @@ describe("V12 vertical text quality evidence contract", () => {
   });
 
   it("proves the harness and shipped Konva/SVG/Rust paths use the real vertical feature sources", async () => {
-    const [harness, browserHarness, textNodes, bubbleNode, svgExport, verticalCore, rubyCore, rustCore] = await Promise.all([
+    const [harness, browserHarness, textNodes, bubbleNode, svgExport, svgTextBlock, verticalCore, rubyCore, rustCore] = await Promise.all([
       readFile(join(ROOT, "tests/benchmarks/harness/text-vertical-quality.ts"), "utf8"),
       readFile(join(ROOT, "tests/benchmarks/harness/text-vertical-quality-browser.ts"), "utf8"),
       readFile(join(ROOT, "apps/web/src/domains/creator/StudioKonvaTextNodes.tsx"), "utf8"),
       readFile(join(ROOT, "apps/web/src/domains/creator/StudioKonvaBubbleNode.tsx"), "utf8"),
       readFile(join(ROOT, "apps/web/src/domains/creator/export/studio-svg-export.ts"), "utf8"),
+      readFile(join(ROOT, "apps/web/src/domains/creator/export/studio-svg-text-block.ts"), "utf8"),
       readFile(join(ROOT, "apps/web/src/domains/creator/studio-vertical-text.ts"), "utf8"),
       readFile(join(ROOT, "apps/web/src/domains/creator/lettering/studio-dialogue-ruby-layout.ts"), "utf8"),
       readFile(join(ROOT, "crates/studio-engine-vello/src/text_vertical.rs"), "utf8"),
@@ -385,7 +386,24 @@ describe("V12 vertical text quality evidence contract", () => {
       expect(source).toContain("scaleX={scaleX}");
       expect(source).toContain("studio-vertical-ruby");
     }
-    expect(svgExport).toContain("verticalTextItemGeometry(");
+    // 일반 글과 말풍선이 같은 SVG 조판기로 연결되고 실제 글자 폭 보정까지 적용되는지 확인한다.
+    expect(svgExport).toMatch(/import\s*\{[^}]*\bverticalTextBlockMarkup\b[^}]*\}\s*from\s*["']\.\/studio-svg-text-block["']/u);
+    for (const name of ["serializeText", "serializeBubble"]) {
+      expect(svgExport).toContain(`markup = ${name}(ctx,`);
+      const start = svgExport.indexOf(`function ${name}(`);
+      expect(start, name).toBeGreaterThanOrEqual(0);
+      const end = svgExport.indexOf("\n}", start);
+      expect(end, name).toBeGreaterThan(start);
+      const serializer = svgExport.slice(start, end);
+      expect(serializer).toContain("layoutVerticalText(");
+      expect(serializer).toMatch(/verticalTextBlockMarkup\(\{\s*layout:\s*verticalLayout,/u);
+      expect(serializer).toContain("planDialogueVerticalRubyOverlayPlacements(");
+      expect(serializer).toContain("verticalRubyBlockMarkup(verticalRuby,");
+    }
+    expect(svgTextBlock).toMatch(/import\s*\{[^}]*\bverticalTextItemGeometry\b[^}]*\}\s*from\s*["']\.\.\/studio-vertical-text["']/u);
+    expect(svgTextBlock).toContain("export function verticalTextBlockMarkup(");
+    expect(svgTextBlock).toContain("verticalTextItemGeometry(item, opts.fontSize)");
+    expect(svgTextBlock).toContain("scale(${fmt(scaleX)} 1)");
     expect(verticalCore).toContain('form: "tate-chu-yoko"');
     expect(rubyCore).toContain("export function planDialogueVerticalRubyOverlayPlacements(");
     expect(rustCore).toContain("Segment::TateChuYoko(run)");

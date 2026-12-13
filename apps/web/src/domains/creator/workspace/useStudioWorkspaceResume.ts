@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore, type MouseEvent } from "react";
 import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
 import { createWorkspaceResumeStore } from "./studio-workspace-resume-store";
 
@@ -9,5 +9,10 @@ export function useStudioWorkspaceResume(project: StudioProjectLibraryEntry | nu
     host: typeof window === "undefined" ? undefined : window,
   }), [project, locale]);
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
-  return { ...snapshot, refresh: store.refresh };
+  const verify = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.defaultPrevented) return;
+    const latest = store.refresh();
+    if (!latest.target || latest.target.href !== event.currentTarget.getAttribute("href")) event.preventDefault();
+  };
+  return { ...snapshot, refresh: store.refresh, verify };
 }

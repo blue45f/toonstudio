@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStyleDnaVisualDiagram } from "../auto-style-dna-pipeline/StudioStyleDnaVisualDiagram";
 import { RebelleGravityCompassSvg, RebelleLightAnglePreviewSvg } from "../brush/StudioRebelleVisualWidgets";
@@ -45,6 +45,7 @@ describe("Studio inline visual diagram and widget smoke coverage", () => {
   });
 
   it("renders Export layout strip, Pro 7-stage pipeline, Style DNA diagram, and Production portfolio bar", () => {
+    const onSelect = vi.fn();
     render(
       <div>
         <StudioExportLayoutVisualStrip exportFormat="png" exportPresetId="naver-webtoon" pageCount={6} />
@@ -56,7 +57,7 @@ describe("Studio inline visual diagram and widget smoke coverage", () => {
           edgeSharpness01={0.86}
           allRegionsCompliant={true}
         />
-        <ProductionPortfolioVisualBar totalCount={10} blockedOrRiskCount={2} reviewOrActiveCount={3} />
+        <ProductionPortfolioVisualBar totalCount={10} attentionCount={2} filter="all" onSelect={onSelect} />
       </div>,
     );
 
@@ -65,6 +66,12 @@ describe("Studio inline visual diagram and widget smoke coverage", () => {
     expect(proPipeline.textContent).toContain("작화·선화 작가");
     expect(proPipeline.textContent).toContain("식자");
     expect(screen.getByTestId("style-dna-visual-diagram").textContent).toContain("88%");
-    expect(screen.getByTestId("production-portfolio-visual-bar").textContent).toContain("안정 50% · 진행·검수 30% · 주의 20%");
+    const bar = screen.getByTestId("production-portfolio-visual-bar");
+    expect(Array.from(bar.querySelectorAll("button strong"), (node) => node.textContent)).toEqual(["10", "2", "8"]);
+    expect(bar.querySelector("button[data-health=all]")?.getAttribute("aria-pressed")).toBe("true");
+    const risk = bar.querySelector("button[data-health=risk]");
+    if (!risk) throw new Error("확인 필요 필터가 없습니다");
+    fireEvent.click(risk);
+    expect(onSelect).toHaveBeenCalledWith("risk");
   });
 });

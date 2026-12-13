@@ -15,27 +15,56 @@ export function productionInitials(name: string): string {
   return Array.from(first)[0] ?? "?";
 }
 
-const DATE_ONLY = new Intl.DateTimeFormat("ko-KR", { month: "short", day: "numeric" });
+// 제작 일정표와 동일한 한국 달력일을 사용한다. 브라우저가 다른 시간대여도 마감일이 같다.
+const KST = "Asia/Seoul";
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const DAY_MS = 86_400_000;
+const DATE_ONLY = new Intl.DateTimeFormat("ko-KR", { timeZone: KST, month: "short", day: "numeric" });
+const DATE_ONLY_EN = new Intl.DateTimeFormat("en-US", { timeZone: KST, month: "short", day: "numeric" });
+const CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: KST, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
-/** 날짜만 짧게. 값이 없거나 잘못되면 대체 문구를 쓴다. */
-export function formatProductionDay(value: string | null | undefined, fallback: string): string {
-  if (!value) return fallback;
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? DATE_ONLY.format(date) : fallback;
+function productionInstant(value: string): number {
+  const date = value.trim();
+  const parts = /^(\d{4}-\d{2}-\d{2})(?:$|T| )/u.exec(date);
+  if (parts?.[1]) {
+    const check = new Date(parts[1]);
+    if (!Number.isFinite(check.getTime()) || check.toISOString().slice(0, 10) !== parts[1]) return NaN;
+    if (date === parts[1]) return Date.parse(date + "T00:00:00+09:00");
+    if (!/(Z|[+-]\d{2}:?\d{2})$/iu.test(date)) return Date.parse(date + "+09:00");
+  }
+  return Date.parse(date);
 }
 
-const DAY_MS = 86_400_000;
+/** 날짜만 짧게. 값이 없거나 잘못되면 대체 문구를 쓴다. */
+export function formatProductionDay(value: string | null | undefined, fallback: string, locale = "ko-KR"): string {
+  if (!value) return fallback;
+  const time = productionInstant(value);
+  const formatter = locale.startsWith("ko") ? DATE_ONLY : DATE_ONLY_EN;
+  return Number.isFinite(time) ? formatter.format(time) : fallback;
+}
+
+/** 날짜만 정한 회차에는 임의의 공개 시간을 붙이지 않는다. */
+export function productionReleaseSlot(value: string | null | undefined, locale = "ko-KR") {
+  if (!value) return null;
+  const date = value.trim();
+  const time = productionInstant(date);
+  if (!Number.isFinite(time)) return null;
+  const dayOnly = /^\d{4}-\d{2}-\d{2}$/u.test(date);
+  return {
+    time,
+    through: dayOnly ? time + DAY_MS - 1 : time,
+    iso: dayOnly ? date : new Date(time).toISOString(),
+    day: formatProductionDay(date, "", locale),
+    clock: dayOnly ? null : CLOCK.format(time),
+  };
+}
 
 /** 오늘 기준 남은 날짜(달력일). 과거면 음수. */
 export function productionDaysUntil(value: string | null | undefined, now: number): number | null {
-  if (!value) return null;
-  const time = Date.parse(value);
+  if (!value || !Number.isFinite(now)) return null;
+  const time = productionInstant(value);
   if (!Number.isFinite(time)) return null;
-  const startOfToday = new Date(now);
-  startOfToday.setHours(0, 0, 0, 0);
-  const target = new Date(time);
-  target.setHours(0, 0, 0, 0);
-  return Math.round((target.getTime() - startOfToday.getTime()) / DAY_MS);
+  return Math.floor((time + KST_OFFSET_MS) / DAY_MS) - Math.floor((now + KST_OFFSET_MS) / DAY_MS);
 }
 
 /** D-day 표기: D-3, 오늘, 2일 지남. 지난 마감은 카드 마감 배지와 같은 "N일 지남" 문법을 쓴다. */

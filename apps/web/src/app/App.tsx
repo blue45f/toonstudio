@@ -7,6 +7,7 @@ import { ErrorBoundary } from "../app/errors/error-boundary";
 
 import { AppShell } from "./AppShell";
 import { isImmersiveMobileRoute } from "./routes/immersive-mobile-route";
+import { installRoutePreloadIntent } from "./routes/route-preload-intent";
 import { ensureSerifWebFontForRoute } from "./serif-webfont";
 import { StudioRouterDocumentNavigationBoundary } from "./StudioRouterDocumentNavigationBoundary";
 import { installStudioDocumentNavigationBridge } from "./studio-document-navigation";
@@ -337,9 +338,7 @@ function AppRuntime() {
 }
 
 export default function App() {
-  useEffect(() => {
-    void import("./routes/register-route-chunk-preloaders");
-  }, []);
+  useEffect(() => installRoutePreloadIntent(document, () => import("./routes/register-route-chunk-preloaders")), []);
   return (
     <ErrorBoundary>
       <BrowserRouter>

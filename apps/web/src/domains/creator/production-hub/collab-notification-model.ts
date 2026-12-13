@@ -218,8 +218,12 @@ export function markCollabInboxRead(
 
 export function markAllCollabInboxRead(
   items: readonly CollabInboxItem[],
+  visibleIds?: ReadonlySet<string>,
 ): CollabInboxItem[] {
-  return items.map((item) => (item.read ? item : { ...item, read: true }));
+  return items.map((item) => {
+    if (item.read || (visibleIds && !visibleIds.has(item.id))) return item;
+    return { ...item, read: true };
+  });
 }
 
 /** 읽음 상태를 저장소에 남길 때 쓰는 id 집합 (투영 입력으로 되돌린다). */

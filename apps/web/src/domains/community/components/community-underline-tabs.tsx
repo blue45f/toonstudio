@@ -1,8 +1,11 @@
+import type { LucideIcon } from "lucide-react";
+
 import { UnderlineTabs } from "@/shared/components/ui/segmented";
 
 export interface UnderlineTabItem<T extends string> {
   readonly id: T;
   readonly label: string;
+  readonly icon?: LucideIcon;
   readonly count?: number;
 }
 
@@ -30,7 +33,11 @@ export function CommunityUnderlineTabs<T extends string>({
 }) {
   return (
     <UnderlineTabs
-      items={items.map((item) => ({ value: item.id, label: item.label, count: item.count }))}
+      items={items.map(({ id, icon: Icon, label, count }) => ({
+        value: id,
+        label: Icon ? <><Icon size={16} aria-hidden="true" />{label}</> : label,
+        count,
+      }))}
       value={value}
       onChange={onChange}
       layoutId={layoutId}
