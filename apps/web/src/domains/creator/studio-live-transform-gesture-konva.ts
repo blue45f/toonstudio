@@ -35,7 +35,7 @@ import { createStudioLiveTransformPreviewSession } from "./studio-live-transform
 import {
   retainStudioKonvaTransformCleanupRecovery,
   studioKonvaDrawTransformRecoveryPendingForElement,
-} from "./studio-live-transform-recovery";
+} from "./transform/studio-live-transform-recovery";
 import { createStudioLiveTransformWireframeFallback } from "./studio-live-transform-wireframe-fallback-konva";
 import {
   STUDIO_DRAW_SELECTION_INDICATOR_NAME,

@@ -23,7 +23,7 @@ import { imageFilterCacheKey } from "../render/studio-konva-filter-fields";
 import { studioAdjustmentStackToFilterFields } from "../studio-adjustment-stack";
 import { resolveTimelineComposite, resolveTimelineTransforms } from "../studio-anim-tracks";
 import { createStudioPanelResolver, elBounds } from "../studio-element-geometry";
-import { studioKonvaDrawTransformRecoveryPendingForElement } from "../studio-live-transform-recovery";
+import { studioKonvaDrawTransformRecoveryPendingForElement } from "../transform/studio-live-transform-recovery";
 import { studioLiveTransformPreviewBlockedForElement } from "../studio-live-transform-preview-eligibility";
 import { clampFrameIndex, frameIndexOf, onionSkinLayers } from "../studio-frame-animation";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";

@@ -6,7 +6,7 @@ import {
   retainStudioKonvaTransformCleanupRecovery,
   studioKonvaDrawTransformRecoveryPendingForElement,
 } from "./studio-live-transform-recovery";
-import * as dragLayer from "./studio-single-object-drag-layer";
+import * as dragLayer from "../studio-single-object-drag-layer";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -15,11 +15,11 @@ afterEach(() => {
 
 describe("캔버스와 변형 도구의 복구 상태", () => {
   it("문서 레이어에서 변형 어댑터 전체를 정적으로 가져오지 않는다", () => {
-    const documentLayer = readFileSync(new URL("./canvas/StudioCanvasViewportDocumentLayer.tsx", import.meta.url), "utf8");
+    const documentLayer = readFileSync(new URL("../canvas/StudioCanvasViewportDocumentLayer.tsx", import.meta.url), "utf8");
     const recovery = readFileSync(new URL("./studio-live-transform-recovery.ts", import.meta.url), "utf8");
-    expect(documentLayer).toContain('from "../studio-live-transform-recovery"');
+    expect(documentLayer).toContain('from "../transform/studio-live-transform-recovery"');
     expect(documentLayer).not.toContain('from "../studio-live-transform-gesture-konva"');
-    expect(recovery).not.toContain('from "./studio-live-transform-gesture-konva"');
+    expect(recovery).not.toContain('from "../studio-live-transform-gesture-konva"');
   });
 
   it("한 요소에 남은 정리 작업만 다시 시도하고 완료된 다른 요소는 바로 풀어 준다", () => {
