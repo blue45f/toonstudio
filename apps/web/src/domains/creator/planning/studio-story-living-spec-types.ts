@@ -2,6 +2,8 @@
  * Story Living Spec 도메인 타입과 불변 상수 정의.
  */
 
+export const LIVING_SPEC_UPDATED_EVENT = "toonstudio:story-living-spec-updated";
+
 export const STORY_NODE_PREFIXES = [
   "ARC",
   "EP",

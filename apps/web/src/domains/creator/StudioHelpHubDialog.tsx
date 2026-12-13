@@ -1,6 +1,6 @@
 import { formatI18nTemplate, translateCurrentStaticSourceText, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { ArrowLeft, BookOpen, Bookmark, Bug, Check, ChevronRight, CircleHelp, Clock3, Command, ExternalLink, GraduationCap, Home, Keyboard, LifeBuoy, Megaphone, Search, Stethoscope, ThumbsDown, ThumbsUp, WifiOff, Wrench, X, type LucideIcon } from "lucide-react";
-import { Suspense, lazy, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { STUDIO_SHORTCUT_ACTIONS, formatStudioShortcutChord } from "./studio-app-settings";
@@ -14,11 +14,11 @@ import { studioSearchTextMatches } from "./studio-search-text";
 import { STUDIO_Z_CLASS } from "./studio-z-index";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
-
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { StudioHelpCenterSection } from "./studio-help-center-channel";
 import type { StudioHelpHubActions, StudioHelpHubTab } from "./studio-help-hub-channel";
 
-const LazyShortcutCustomizer = lazy(() => import("./workspace-layout/ShortcutCustomizer"));
+const LazyShortcutCustomizer = lazyRetry(() => import("./workspace-layout/ShortcutCustomizer"), "ShortcutCustomizer");
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioHelpHubDialog", ko, en);

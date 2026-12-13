@@ -136,6 +136,32 @@ function orchestrationInput(
 }
 
 describe("raster export renderer migration", () => {
+  it("규격 분할을 중간에 취소하면 다음 장을 캡처하지 않고 이미 만든 캔버스를 해제한다", async () => {
+    const { findExportPreset } = await import("../export/studio-export-presets");
+    const preset = findExportPreset("original");
+    if (!preset) throw new Error("테스트 프리셋 없음");
+    const controller = new AbortController();
+    const { stage } = stageHarness();
+    const canvas = document.createElement("canvas");
+    const capture = vi.fn(async () => {
+      controller.abort();
+      return { status: "captured" as const, canvas, ownedDocumentIds: [] as string[] };
+    });
+    const input = orchestrationInput(stage, capture);
+    const runtime = createStudioRasterExportOrchestration({
+      ...input,
+      pages: [input.activePage, { ...input.activePage, id: "second" }],
+    });
+
+    await expect(runtime.handleExportPresetSlices([0, 1], {
+      preset, format: "png", title: "원고", signal: controller.signal,
+    })).rejects.toMatchObject({ name: "AbortError" });
+    expect(capture).toHaveBeenCalledOnce();
+    expect([canvas.width, canvas.height]).toEqual([1, 1]);
+    expect(input.setCurrentPageId).toHaveBeenLastCalledWith(input.currentPageId);
+    expect(input.setIsExporting).toHaveBeenLastCalledWith(false);
+  });
+
   it("대형 출력의 다음 타일 전에 마스터가 바뀌면 이전 Stage를 다시 읽지 않는다", async () => {
     const module = await import("../export/studio-export-presets"); const h = stageHarness();
     const input = orchestrationInput(h.stage, vi.fn(async () => { throw new Error("전체 캡처 금지"); }));

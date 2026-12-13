@@ -253,6 +253,24 @@ describe("기본 그리기 화면의 세션 선택과 도구함", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("펜 선택 뒤 같은 패널을 다시 요청하면 제목에 초점을 맞추고 새로 누른 단추로 돌아간다", () => {
+    const value = session();
+    const view = render(tree(value));
+    const layers = screen.getByRole("button", { name: "레이어" });
+    const shortcut = screen.getByRole("button", { name: "속성 바로 열기" });
+    fireEvent.click(layers);
+    const heading = screen.getByRole("heading", { name: "레이어·속성" });
+    expect(document.activeElement).toBe(heading);
+    fireEvent.keyDown(heading, { key: "Tab" });
+    shortcut.focus();
+    view.rerender(tree(value));
+    expect(document.activeElement).toBe(shortcut);
+    fireEvent.click(shortcut);
+    expect(document.activeElement).toBe(heading);
+    fireEvent.keyDown(heading, { key: "Escape" });
+    expect(document.activeElement).toBe(shortcut);
+  });
+
   it("원고 정보와 레이어가 함께 열렸을 때 Escape마다 앞쪽 하나를 닫고 해당 버튼에 초점을 돌린다", () => {
     const value = session();
     render(<StudioDrawingClarityProvider session={value}>
@@ -555,7 +573,7 @@ describe("원고명 아래 실제 저장 결과와 중요한 안내의 가시성
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "저장" }));
   });
 
-  it("패널 헤딩이 비동기로 마운트되기 전에 사용자가 다른 영역(건너뛰기 링크 등)으로 포커스를 옮기면 포커스를 빼앗지 않는다", async () => {
+  function openDeferredLayerPane() {
     function DeferredPaneProbe({ mountHeading }: { readonly mountHeading: boolean }) {
       const clarity = useStudioDrawingClarity();
       if (!clarity) throw new Error("화면 선택 context가 필요합니다.");
@@ -571,6 +589,7 @@ describe("원고명 아래 실제 저장 결과와 중요한 안내의 가시성
           </button>
           <section id="studio-drawing-clarity-panel-layers" hidden={clarity.panel !== "layers"}>
             {mountHeading ? <h2 tabIndex={-1} data-clarity-pane-heading>레이어·속성</h2> : null}
+            <div role="dialog" aria-label="레이어 필터" aria-modal="false" hidden />
           </section>
         </>
       );
@@ -584,15 +603,54 @@ describe("원고명 아래 실제 저장 결과와 중요한 안내의 가시성
     const opener = screen.getByTestId("layer-opener");
     opener.focus();
     fireEvent.click(opener);
-    const skipTarget = screen.getByTestId("skip-target");
-    skipTarget.focus();
-    expect(document.activeElement).toBe(skipTarget);
-
-    view.rerender(
+    const mountHeading = () => view.rerender(
       <StudioDrawingClarityProvider session={base}>
         <DeferredPaneProbe mountHeading />
       </StudioDrawingClarityProvider>,
     );
+    return { opener, mountHeading };
+  }
+
+  it("레이어 제목이 늦게 표시되고 열린 단추로 초점이 되돌아가도 제목에서 작업을 시작한다", async () => {
+    const { opener, mountHeading } = openDeferredLayerPane();
+    mountHeading();
+    await Promise.resolve();
+    const heading = screen.getByRole("heading", { name: "레이어·속성" });
+    expect(document.activeElement).toBe(heading);
+    opener.focus();
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    fireEvent.keyDown(heading, { key: "Escape" });
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("숨긴 레이어 필터가 자리를 차지해도 제목으로 이동하고 Shift+Tab으로 돌아간 초점을 지킨다", async () => {
+    const { opener, mountHeading } = openDeferredLayerPane();
+    const dialog = screen.getByRole("dialog", { hidden: true });
+    const rect = new DOMRect(0, 0, 200, 200);
+    const geometry = vi.spyOn(dialog, "getClientRects").mockReturnValue(Object.assign([rect], {
+      item: (index: number) => index === 0 ? rect : null,
+    }));
+    try {
+      mountHeading();
+      await Promise.resolve();
+      const heading = screen.getByRole("heading", { name: "레이어·속성" });
+      expect(document.activeElement).toBe(heading);
+      fireEvent.keyDown(heading, { key: "Tab", shiftKey: true });
+      opener.focus();
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      expect(document.activeElement).toBe(opener);
+      fireEvent.keyDown(opener, { key: "Escape" });
+      expect(screen.queryByRole("heading", { name: "레이어·속성" })).toBeNull();
+    } finally { geometry.mockRestore(); }
+  });
+
+  it("패널 헤딩이 비동기로 마운트되기 전에 사용자가 다른 영역(건너뛰기 링크 등)으로 포커스를 옮기면 포커스를 빼앗지 않는다", async () => {
+    const { mountHeading } = openDeferredLayerPane();
+    const skipTarget = screen.getByTestId("skip-target");
+    skipTarget.focus();
+    expect(document.activeElement).toBe(skipTarget);
+
+    mountHeading();
     await Promise.resolve();
     expect(document.activeElement).toBe(skipTarget);
   });

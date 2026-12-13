@@ -186,11 +186,13 @@ describe("run-local-exhaustive-suite loopback env isolation & suite filtering", 
     );
   });
 
-  it("스위트 선택기는 기본 37개 전체 또는 검증된 상대 경로만 허용한다", () => {
+  it("기본 선택은 등록 순서대로 모든 스위트를 포함하고 직접 지정한 상대 경로를 검증한다", () => {
     const all = resolveSelectedSuites([]);
-    assert.equal(all.filtered, false);
-    assert.equal(all.suites.length, POSTGRES_INTEGRATION_SUITES.length);
-    assert.equal(all.suites.length, 37);
+    assert.deepEqual(all, { filtered: false, suites: POSTGRES_INTEGRATION_SUITES, unregistered: [] });
+
+    // 직접 지정하면 실제 파일을 확인하고 중복을 제거하므로 누락·중복 등록도 드러난다.
+    const explicit = resolveSelectedSuites(POSTGRES_INTEGRATION_SUITES);
+    assert.deepEqual(explicit.suites, all.suites);
 
     const subset = resolveSelectedSuites([`./${HEALTH_SUITE}`, AI_ADMISSION_SUITE]);
     assert.equal(subset.filtered, true);
@@ -217,7 +219,10 @@ describe("run-local-exhaustive-suite dry-run plan and CLI help", () => {
       ["environment_check", "local_fullstack_smoke", "postgres_integration", "contract_gates"],
     );
     const pgStage = allPlan.stages.find((stage) => stage.id === "postgres_integration");
-    assert.equal(pgStage.suiteCount, 37);
+    assert.equal(pgStage.filtered, false);
+    assert.equal(pgStage.command, "node scripts/run-postgres-integration-tests.mjs");
+    assert.equal(pgStage.suiteCount, POSTGRES_INTEGRATION_SUITES.length);
+    assert.deepEqual(pgStage.suites, POSTGRES_INTEGRATION_SUITES);
     assert.equal(pgStage.dbPortPreference, DEFAULT_EXHAUSTIVE_DB_PORT);
     const gateStage = allPlan.stages.find((stage) => stage.id === "contract_gates");
     assert.equal(gateStage.gates.length, CONTRACT_GATE_SPECS.length);
@@ -234,6 +239,7 @@ describe("run-local-exhaustive-suite dry-run plan and CLI help", () => {
     assert.equal(jsonPlan.dryRun, true);
     assert.equal(jsonPlan.stages.length, 1);
     assert.equal(jsonPlan.stages[0].suiteCount, 2);
+    assert.deepEqual(jsonPlan.stages[0].suites, [HEALTH_SUITE, AI_ADMISSION_SUITE]);
     assert.equal(jsonPlan.stages[0].filtered, true);
   });
 

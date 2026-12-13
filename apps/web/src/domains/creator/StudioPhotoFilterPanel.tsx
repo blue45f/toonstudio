@@ -8,6 +8,7 @@
 import { RotateCcw } from "lucide-react";
 import { Suspense, useState } from "react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import { StudioCanonicalFilterNotice } from "./filter/StudioCanonicalFilterNotice";
 import { StudioSliderRow, StudioSwatchChip } from "./studio-panel-ui";
 import {
@@ -15,6 +16,7 @@ import {
   PHOTO_FILTER_DENSITY_RANGE,
   PHOTO_FILTER_PRESETS,
   type PhotoFilter,
+  normalizePhotoFilter,
 } from "./studio-photo-filter";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -134,5 +136,16 @@ export function StudioPhotoFilterPanel({
       </details>
       <StudioCanonicalFilterNotice panelId="StudioPhotoFilterPanel" />
     </div>
+  );
+}
+
+export function StudioPhotoFilterSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="photoFilter"
+      panel={StudioPhotoFilterPanel}
+      normalize={normalizePhotoFilter}
+    />
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type SetStateAction } from "react";
+import { useLayoutEffect, useRef, useState, type SetStateAction } from "react";
 import { CommunityUploadedAttachmentsSchema, type CommunityUploadedAttachment } from "@toonstudio/contracts/community-attachments";
 import { canApplyIncomingFanCafeDraft, isValidIncomingFanCafeDraft, type IncomingFanCafeDraft } from "./fan-cafe-incoming-draft-model";
 
@@ -48,7 +48,16 @@ export function useFanCafeComposerDraft(userId: string | null, scope: FanCafeSco
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const { title, text, tags, composeKind, pendingDraft, storageReady, attachments } = state;
 
-  useEffect(() => {
+  // 제목과 본문을 연달아 수정할 때는 중간 상태를 저장하지 않는다. 작성기를 떠날 때만 대기 중인 초안을 확정한다.
+  const pendingSave = useRef<(() => string | null) | null>(null);
+  useLayoutEffect(() => () => {
+    pendingSave.current?.();
+    pendingSave.current = null;
+  }, [storageKey]);
+
+  // 제출 성공으로 화면이 비는 시점과 초안 제거를 맞춘다. 제출 중 수정했다면 새 입력이 다시 저장된다.
+  useLayoutEffect(() => {
+    pendingSave.current = null;
     if (!storageKey) return;
     if (!storageReady) {
       // 이전 작성기의 종료 저장 뒤 읽는다. 같은 계정의 새 인증 세대도 최신 원고를 복원할 수 있다.
@@ -64,21 +73,17 @@ export function useFanCafeComposerDraft(userId: string | null, scope: FanCafeSco
       setDraftSavedAt(null);
       return;
     }
-    let saved = false;
     const persist = () => {
       const savedAt = new Date().toISOString();
       try {
         globalThis.localStorage.setItem(storageKey, JSON.stringify({ title, text, tags, composeKind, savedAt, attachments } satisfies FanCafeComposerDraft));
-        saved = true;
+        pendingSave.current = null;
         return savedAt;
       } catch { return null; }
     };
+    pendingSave.current = persist;
     const timer = globalThis.setTimeout(() => { setDraftSavedAt(persist()); }, 800);
-    return () => {
-      globalThis.clearTimeout(timer);
-      // 저장 대기 중 화면을 떠나면 마지막 입력을 원래 계정·게시판에 저장한다.
-      if (!saved) persist();
-    };
+    return () => globalThis.clearTimeout(timer);
   }, [storageKey, storageReady, pendingDraft, title, text, tags, composeKind, attachments]);
 
   function setField<K extends keyof FanCafeSubmissionDraft | "previewing">(field: K, action: SetStateAction<ComposerState[K]>): void {

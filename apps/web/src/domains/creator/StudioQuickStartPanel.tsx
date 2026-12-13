@@ -16,7 +16,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { Suspense, lazy, useEffect, useEffectEvent, useRef, useState } from "react";
+import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import {
   formatStudioShortcutChord,
@@ -29,12 +29,15 @@ import { studioDialogFocusAnchor } from "./studio-dialog-focus-return";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n, useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
-const LazyStudioProOnboardingSection = lazy(() =>
-  import("./pro-keymap/StudioProOnboardingSection").then((module) => ({
-    default: module.StudioProOnboardingSection,
-  })),
+const LazyStudioProOnboardingSection = lazyRetry(
+  () =>
+    import("./pro-keymap/StudioProOnboardingSection").then((module) => ({
+      default: module.StudioProOnboardingSection,
+    })),
+  "StudioProOnboardingSection",
 );
 
 function localizeText(

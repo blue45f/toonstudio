@@ -54,8 +54,9 @@ function canStartRegexLiteral(lastSigChar, lastIdent) {
  * 주석·문자열·템플릿 리터럴·정규식 리터럴 본문을 비워 순수 코드 토큰만 남긴다.
  * 따옴표 자체는 보존해 `test("", () => {})` 패턴을 유지하면서
  * 테스트 픽스처 문자열이나 정규식 안의 따옴표/백틱에 의한 오탐을 차단한다.
+ * 임포트 검사에서는 따옴표로 감싼 상대 경로만 남기고 생성 코드 템플릿은 비운다.
  */
-export function stripCommentsAndStringBodies(source) {
+export function stripCommentsAndStringBodies(source, { keepRelativePaths = false } = {}) {
   const chunks = [];
   const len = source.length;
   let i = 0;
@@ -126,6 +127,7 @@ export function stripCommentsAndStringBodies(source) {
       const quote = ch;
       chunks.push(quote);
       i += 1;
+      const bodyStart = i;
       while (i < len) {
         const c = source[i];
         if (c === "\\") {
@@ -133,6 +135,9 @@ export function stripCommentsAndStringBodies(source) {
           continue;
         }
         if (c === quote) {
+          if (keepRelativePaths && quote !== "`" && next === ".") {
+            chunks.push(source.slice(bodyStart, i));
+          }
           chunks.push(quote);
           i += 1;
           break;
@@ -349,7 +354,8 @@ function resolveRelativeTarget(root, fromFile, specifier, fileSet) {
     candidates.push(`${raw.slice(0, -4)}.mts`, `${raw.slice(0, -4)}.ts`, `${raw.slice(0, -4)}.d.mts`);
   } else if (raw.endsWith(".cjs")) {
     candidates.push(`${raw.slice(0, -4)}.cts`, `${raw.slice(0, -4)}.d.cts`);
-  } else if (!path.posix.extname(raw)) {
+  } else if (!path.posix.extname(raw) || (/\.[cm]?tsx?$/u.test(fromFile) && !/\.(?:[cm]?[jt]sx?|json)$/u.test(raw))) {
+    // TypeScript 모듈 이름의 .worker, .repository 등은 소스 확장자가 아니다.
     for (const ext of [
       ".mjs", ".js", ".cjs", ".mts", ".ts", ".tsx", ".d.ts", ".d.mts", ".json",
       "/index.mjs", "/index.js", "/index.ts", "/index.mts", "/index.d.ts",
@@ -423,7 +429,8 @@ export function auditOrphanScripts(root, files, contents) {
       }
     }
     if (isScriptFile && /\.[cm]?[jt]sx?$/u.test(src)) {
-      for (const match of text.matchAll(REL_IMPORT_LINE_RE)) {
+      const code = stripCommentsAndStringBodies(text, { keepRelativePaths: true });
+      for (const match of code.matchAll(REL_IMPORT_LINE_RE)) {
         const spec = match[1];
         if (!spec.startsWith(".") || spec.includes("${")) continue;
         const resolved = resolveRelativeTarget(root, src, spec, fileSet);

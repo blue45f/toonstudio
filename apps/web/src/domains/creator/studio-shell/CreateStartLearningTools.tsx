@@ -14,21 +14,7 @@ const MotionPreview = lazyRetry(
 );
 
 const ContiPreview = lazyRetry(
-  () => Promise.all([
-    import("../ai-quick-blueprint/ProContiRhythmVisualizer"),
-    import("../ai-quick-blueprint/ai-quick-blueprint-engine"),
-    import("../ai-quick-blueprint/ai-quick-blueprint-diagnostics"),
-  ]).then(([visualizer, engine, diagnostics]) => ({
-    default: function ContiRhythmPreview({ locale }: { readonly locale: "ko" | "en" }) {
-      const sample = engine.buildAiQuickBlueprint({
-        idea: locale === "ko" ? "비 오는 옥상에서 만난 내일의 예고장" : "A courier finds tomorrow's message on a rainy rooftop",
-        formatId: "webtoon-6",
-        toneId: "mystery",
-        locale,
-      });
-      return <visualizer.ProContiRhythmVisualizer cuts={sample.cuts} audit={diagnostics.analyzeBlueprintScrollConti(sample)} locale={locale} compact />;
-    },
-  })),
+  () => import("./CreateStartContiPreview"),
   "CreateStartContiPreview",
 );
 

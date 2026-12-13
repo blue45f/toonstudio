@@ -1,5 +1,6 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { buildReturnContextHref } from "@/shared/navigation/return-context";
 
 import { installStudioDialogFocusReturn } from "./studio-dialog-focus-return";
@@ -33,28 +34,36 @@ function resolveEagerContextualManualHref(
   return returnToPath ? buildReturnContextHref(baseHref, { returnTo: returnToPath, intent: "manual-deep-link" }) : baseHref;
 }
 
-const StudioHelpCenterDialog = lazy(() =>
-  import("./StudioHelpCenterDialog").then((module) => ({
-    default: module.StudioHelpCenterDialog,
-  })),
+const StudioHelpCenterDialog = lazyRetry(
+  () =>
+    import("./StudioHelpCenterDialog").then((module) => ({
+      default: module.StudioHelpCenterDialog,
+    })),
+  "StudioHelpCenterDialog",
 );
 
-const StudioContextHelpDialog = lazy(() =>
-  import("./StudioContextHelpDialog").then((module) => ({
-    default: module.StudioContextHelpDialog,
-  })),
+const StudioContextHelpDialog = lazyRetry(
+  () =>
+    import("./StudioContextHelpDialog").then((module) => ({
+      default: module.StudioContextHelpDialog,
+    })),
+  "StudioContextHelpDialog",
 );
 
-const StudioGuidedHelpDialog = lazy(() =>
-  import("./StudioGuidedHelpDialog").then((module) => ({
-    default: module.StudioGuidedHelpDialog,
-  })),
+const StudioGuidedHelpDialog = lazyRetry(
+  () =>
+    import("./StudioGuidedHelpDialog").then((module) => ({
+      default: module.StudioGuidedHelpDialog,
+    })),
+  "StudioGuidedHelpDialog",
 );
 
-const StudioHelpHubDialog = lazy(() =>
-  import("./StudioHelpHubDialog").then((module) => ({
-    default: module.StudioHelpHubDialog,
-  })),
+const StudioHelpHubDialog = lazyRetry(
+  () =>
+    import("./StudioHelpHubDialog").then((module) => ({
+      default: module.StudioHelpHubDialog,
+    })),
+  "StudioHelpHubDialog",
 );
 
 type StudioHelpSurface = "center" | "context" | "guided" | "hub";

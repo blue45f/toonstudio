@@ -1,11 +1,29 @@
 /**
- * 실원고 6대 출고 게이트 프리플라이트 브리지 (`studio-live-episode-preflight-bridge`).
- *
- * - 활성 `StudioWorkflowPack`과 선택적 실원고 메타데이터(컷·대사·어셋·로케일·OPFS 용량)를 받아
- *   Wave 142 · 144 · 150 · 154 · 160 · 161 실전 엔진 6종을 동적 `import(...)`로 병렬 실행한다.
- * - 정적 번들 영향 0.0 KiB를 유지하며 실제 라이선스·OLED 대비·접근성·6개국어·105종 엔진 메모리를
- *   Wave 150 FIPS 180-4 SHA-256 출고 여권으로 봉인·검증한다.
+ * 실원고 출고 점검을 요청하면 화면에서 이 모듈을 동적으로 불러온다.
+ * 항상 사용하는 여섯 검사는 한 번에 준비하고 추가 검사는 출고 여권을 검증한 뒤에 불러온다.
  */
+import {
+  auditEpisodeDualThemeReadability,
+  synthesizeThemeSafeRemediation,
+} from "../wasm64-wave142-oled-darkmode-viewer-contrast-and-haloing-auditor";
+import {
+  COMMERCIAL_DISTRIBUTION_SCOPES,
+  auditEpisodeRightsBomClearance,
+} from "../wasm64-wave144-studio-rights-bom-derivative-clearance-engine";
+import {
+  runEpisodePreflightDag,
+  sha256PreflightUtf8Hex,
+  verifyEpisodeReleasePassport,
+} from "../wasm64-wave150-episode-end-to-end-preflight-dag-orchestrator";
+import {
+  auditEpisodeAccessibilityCompliance,
+  compileAccessibleEpisodeDescriptions,
+} from "../wasm64-wave154-accessible-webtoon-alt-scene-description-compiler";
+import {
+  createSample100EngineTelemetryScenario,
+  runStudio100EngineTelemetryGovernor,
+} from "../wasm64-wave160-studio-100-engine-telemetry-and-memory-governor";
+import { runMultilingualPanelReflowSolver } from "../wasm64-wave161-multilingual-text-expansion-panel-reflow-solver";
 
 import type { StudioWorkflowPack, WorkflowPackLicenseCode } from "../assistant/studio-workflow-pack";
 import type { WebtoonPlatformId } from "../assistant/webtoon-platform-spec-validator";
@@ -198,10 +216,7 @@ function buildDefaultDialogues(pack: StudioWorkflowPack): readonly LiveEpisodeDi
 const toDagStatus = (s: LivePreflightGateStatus): "passed" | "warning" | "blocked" =>
   s === "fail" ? "blocked" : s === "warn" ? "warning" : "passed";
 
-/**
- * 활성 워크플로우 팩과 실원고 메타데이터로 6대 실전 엔진을 병렬 실행하고
- * Wave 150 FIPS 180-4 SHA-256 출고 여권까지 봉인·검증해 반환한다.
- */
+/** 원고의 독립 검사를 병렬 실행한 뒤 결과를 출고 여권으로 봉인하고 검증한다. */
 export async function runLiveEpisodePreflightBridge(
   input: LiveEpisodePreflightInput,
 ): Promise<LiveEpisodePreflightSnapshot> {
@@ -215,15 +230,6 @@ export async function runLiveEpisodePreflightBridge(
   const cuts = metadata?.cuts?.length ? metadata.cuts : buildDefaultCuts(pack);
   const dialogues = metadata?.dialogues?.length ? metadata.dialogues : buildDefaultDialogues(pack);
   const targetLocales = metadata?.targetLocales?.length ? metadata.targetLocales : ALL_LOCALES;
-
-  const [wave142, wave144, wave150, wave154, wave160, wave161] = await Promise.all([
-    import("../wasm64-wave142-oled-darkmode-viewer-contrast-and-haloing-auditor"),
-    import("../wasm64-wave144-studio-rights-bom-derivative-clearance-engine"),
-    import("../wasm64-wave150-episode-end-to-end-preflight-dag-orchestrator"),
-    import("../wasm64-wave154-accessible-webtoon-alt-scene-description-compiler"),
-    import("../wasm64-wave160-studio-100-engine-telemetry-and-memory-governor"),
-    import("../wasm64-wave161-multilingual-text-expansion-panel-reflow-solver"),
-  ]);
 
   const [oledRun, rightsRun, a11yRun, telemetryRun, reflowRun] = await Promise.all([
     // Wave 142: OLED 다크/라이트 양면 뷰어 대비 & 눈부심 전환 감사
@@ -243,8 +249,8 @@ export async function runLiveEpisodePreflightBridge(
               : [{ id: `${cut.cutId}-balloon-text`, labelKo: `${cut.labelKo} 말풍선 본문`, kind: "balloon-text" as const, backdropMode: "balloon-fill" as const, foreground: { r: 20, g: 24, b: 32, a: 1 }, localBackdrop: { r: 250, g: 248, b: 243 } }],
         })),
       };
-      const report = wave142.auditEpisodeDualThemeReadability(dualThemeInput);
-      const rem = report.defects.length > 0 ? wave142.synthesizeThemeSafeRemediation(dualThemeInput) : null;
+      const report = auditEpisodeDualThemeReadability(dualThemeInput);
+      const rem = report.defects.length > 0 ? synthesizeThemeSafeRemediation(dualThemeInput) : null;
       const blockers = report.defects.map((d) =>
         makeBlocker("wave142-oled-contrast", "Wave 142", d.severity === "critical" ? "blocker" : "warning", `${d.cutId}: ${d.reasonKo}`, d.recommendationKo),
       );
@@ -268,7 +274,7 @@ export async function runLiveEpisodePreflightBridge(
         ...(metadata?.extraAssets ?? []),
       ];
       const requestedScopes = pack.platformId === "webtoon-canvas" ? (["webtoon-serial", "global-translation"] as const) : (["webtoon-serial", "global-translation", "print-book"] as const);
-      const audit = wave144.auditEpisodeRightsBomClearance({
+      const audit = auditEpisodeRightsBomClearance({
         episodeId,
         projectTitleKo: episodeTitleKo,
         releaseDateIso,
@@ -282,7 +288,7 @@ export async function runLiveEpisodePreflightBridge(
             category: item.category ?? inferAssetCategory(item.assetLabel),
             vendor: item.vendor ?? "등록 공급자",
             licenseTier: isNc ? "cc-by-nc-4.0" : isGpl ? "non-commercial-personal" : "commercial-full",
-            allowedScopes: isNc || isGpl ? (["webtoon-serial"] as const) : wave144.COMMERCIAL_DISTRIBUTION_SCOPES,
+            allowedScopes: isNc || isGpl ? (["webtoon-serial"] as const) : COMMERCIAL_DISTRIBUTION_SCOPES,
             seatLimit: item.seatLimit ?? 10,
             activeTeamSeatsUsed: item.activeTeamSeatsUsed ?? 1,
             ...(item.expiresOnIso ? { expiresOnIso: item.expiresOnIso } : {}),
@@ -323,8 +329,8 @@ export async function runLiveEpisodePreflightBridge(
           sfxItems: cut.sfxGlyph ? [{ sfxId: `${cut.cutId}-sfx`, visualGlyph: cut.sfxGlyph, semanticMeaning: cut.sfxMeaningKo ?? "" }] : [],
         })),
       };
-      const compiled = wave154.compileAccessibleEpisodeDescriptions(episode);
-      const audit = wave154.auditEpisodeAccessibilityCompliance(episode, compiled);
+      const compiled = compileAccessibleEpisodeDescriptions(episode);
+      const audit = auditEpisodeAccessibilityCompliance(episode, compiled);
       const status: LivePreflightGateStatus = audit.readyForRelease && audit.blockerCount === 0 ? (audit.warningCount > 0 ? "warn" : "pass") : "fail";
       const blockers = audit.defects.map((d) => makeBlocker("wave154-accessibility", "Wave 154", d.severity, `${d.panelId}: ${d.messageKo}`, `${d.standardRef} 기준에 맞춰 장면 해설 또는 효과음 의미를 보완하세요.`));
       const summaryKo = status === "pass" ? `KWCAG·WCAG·EAA 통과(Alt ${audit.altCoveragePercent}% · 중복 배경 생략 ${compiled.antiRedundancySkippedSettingsCount}컷)` : `접근성 결함 차단 ${audit.blockerCount}건 · 경고 ${audit.warningCount}건(Alt ${audit.altCoveragePercent}%)`;
@@ -336,7 +342,7 @@ export async function runLiveEpisodePreflightBridge(
 
     // Wave 160: 105종 라이브 엔진 제로 번들 & 듀얼 풀 메모리 거버너
     Promise.resolve().then(() => {
-      const base = wave160.createSample100EngineTelemetryScenario({ scenarioName: `${seriesTitle} 105종 런타임 텔레메트리`, capturedAtIso: evaluatedAtIso, deviceTier: "desktop-16gb" });
+      const base = createSample100EngineTelemetryScenario({ scenarioName: `${seriesTitle} 105종 런타임 텔레메트리`, capturedAtIso: evaluatedAtIso, deviceTier: "desktop-16gb" });
       const targetCount = Math.max(DEFAULT_LIVE_ENGINE_COUNT, metadata?.opfsStorage?.activeLiveEngineCount ?? DEFAULT_LIVE_ENGINE_COUNT);
       const entries = [...base.entries];
       const baseNowMs = base.nowMs ?? 1795800000000;
@@ -346,7 +352,7 @@ export async function runLiveEpisodePreflightBridge(
       }
       const opfs = metadata?.opfsStorage;
       const opfsRatio = opfs && opfs.quotaBytes > 0 ? opfs.usedBytes / opfs.quotaBytes : 0;
-      const report = wave160.runStudio100EngineTelemetryGovernor({ ...base, entries });
+      const report = runStudio100EngineTelemetryGovernor({ ...base, entries });
       const blockers = report.slaCompliance.violationsKo.map((msg) => makeBlocker("wave160-telemetry-memory", "Wave 160", "blocker", msg, "메모리 예산 초과 또는 초기 번들 누수 엔진을 정리한 뒤 재점검하세요."));
       let status: LivePreflightGateStatus = report.status === "PASS" ? "pass" : report.status === "WARN" ? "warn" : "fail";
       if (opfsRatio >= 0.95) {
@@ -383,7 +389,7 @@ export async function runLiveEpisodePreflightBridge(
           localizedTexts: { ko: dlg.localizedTexts?.ko ?? dlg.textKo, en: dlg.localizedTexts?.en ?? dlg.textKo, ja: dlg.localizedTexts?.ja ?? dlg.textKo, "zh-Hant": dlg.localizedTexts?.["zh-Hant"] ?? dlg.textKo, th: dlg.localizedTexts?.th ?? dlg.textKo, id: dlg.localizedTexts?.id ?? dlg.textKo },
         })),
       }));
-      const out = wave161.runMultilingualPanelReflowSolver({ episodeId, titleKo: episodeTitleKo, panels, targetLocales });
+      const out = runMultilingualPanelReflowSolver({ episodeId, titleKo: episodeTitleKo, panels, targetLocales });
       const audit = out.matrixAudit;
       const status: LivePreflightGateStatus = audit.overallVerdict === "PASS" ? "pass" : audit.overallVerdict === "WARN" ? "warn" : "fail";
       const blockers: LivePreflightBlockerItem[] = [];
@@ -403,11 +409,11 @@ export async function runLiveEpisodePreflightBridge(
   ]);
 
   // Wave 150 마일스톤: 앞선 5대 엔진 실측 결과와 지문을 9게이트 DAG로 합산해 SHA-256 출고 여권 봉인·검증
-  const h = (label: string): string => wave150.sha256PreflightUtf8Hex(label);
+  const h = (label: string): string => sha256PreflightUtf8Hex(label);
   const dialogueGateStatus: LivePreflightGateStatus =
     reflowRun.gate.status === "fail" || a11yRun.gate.status === "fail" ? "fail" : reflowRun.gate.status === "warn" || a11yRun.gate.status === "warn" ? "warn" : "pass";
 
-  const dagResult = wave150.runEpisodePreflightDag(
+  const dagResult = runEpisodePreflightDag(
     {
       episodeId,
       episodeTitleKo,
@@ -439,7 +445,7 @@ export async function runLiveEpisodePreflightBridge(
     },
     { evaluatedAtIso },
   );
-  const verified = wave150.verifyEpisodeReleasePassport(dagResult.passport);
+  const verified = verifyEpisodeReleasePassport(dagResult.passport);
   const dagStatus: LivePreflightGateStatus =
     dagResult.releaseApproved && verified.valid ? "pass" : dagResult.releaseDecision === "conditional-pass" && verified.valid ? "warn" : "fail";
 

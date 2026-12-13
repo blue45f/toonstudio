@@ -7,6 +7,7 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import { StudioCanonicalFilterNotice } from "./filter/StudioCanonicalFilterNotice";
 import {
   DETAIL_AMOUNT_RANGE,
@@ -16,6 +17,7 @@ import {
   isIdentityDetail,
   type Detail,
   type DetailType,
+  normalizeDetail,
 } from "./studio-detail";
 import { StudioPanelChip, StudioSliderRow } from "./studio-panel-ui";
 
@@ -102,5 +104,16 @@ export function StudioDetailPanel({
       </div>
       <StudioCanonicalFilterNotice panelId="StudioDetailPanel" />
     </div>
+  );
+}
+
+export function StudioDetailSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="detail"
+      panel={StudioDetailPanel}
+      normalize={normalizeDetail}
+    />
   );
 }

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { publishReceipt, reuseOrRun, runOriginalTypecheck } from "./ci-shared-typecheck.mjs";
 import { CANONICAL_COMMANDS, CANONICAL_SETTINGS } from "./ci-typecheck-receipt.mjs";
+import { MIB, resolveRuntimeExecutionBudget } from "./lib/typecheck-memory-budget.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
@@ -86,6 +87,52 @@ test("finishing 두 job은 Core 예산의 타입 성공을 요구하고 browser 
   assert.match(scripts["build:bundle"], /vite build --config apps\/web\/vite\.config\.ts/u);
   assert.match(scripts.postbuild, /generate-third-party-notices\.mjs/u);
   assert.match(scripts.postbuild, /verify-static-csp\.mjs dist\/index\.html/u);
+});
+
+test("공유 영수증이 없으면 세 작업 모두 Core와 같은 실측 힙과 샤드 예산을 워커에 전달한다", () => {
+  // 의존성 설치 전 검사이므로 각 타입 검사 단계의 숫자 설정만 읽는다.
+  const settings = (step) => Object.fromEntries(
+    [...step.matchAll(/^ {10}(TOONSTUDIO_TYPECHECK_[A-Z_]+): '(\d+)'$/gmu)].map(([, key, value]) => [key, value]),
+  );
+  const steps = (name) => readFileSync(new URL("../.github/workflows/" + name + ".yml", import.meta.url), "utf8")
+    .split(/(?=^ {6}- )/mu);
+  const core = steps("ci").find((step) => step.includes("id: application-typecheck\n"));
+  assert.ok(core);
+  const receiptEnv = { CI: CANONICAL_SETTINGS.ci, NODE_OPTIONS: CANONICAL_SETTINGS.nodeOptions };
+  const coreSettings = settings(core);
+  assert.deepEqual(coreSettings, {
+    TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: "12800",
+    TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: String(12 * MIB),
+    TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: String(3 * MIB),
+  });
+  for (const [name, expected] of [["studio-finishing-quality", 2], ["feedback-community-validation", 1]]) {
+    const fallbacks = steps(name).filter((step) => step.includes("node scripts/ci-shared-typecheck.mjs reuse-or-run"));
+    assert.equal(fallbacks.length, expected, name);
+    for (const step of fallbacks) {
+      let forwarded;
+      const status = runOriginalTypecheck({
+        env: { ...receiptEnv, ...settings(step) }, log: () => {},
+        spawn: (_command, _args, options) => { forwarded = options.env; return { status: 0 }; },
+      });
+      assert.equal(status, 0);
+      assert.deepEqual(forwarded, { ...receiptEnv, ...coreSettings }, name);
+      const budget = (availableMb) => resolveRuntimeExecutionBudget({
+        heapMb: 8192, maxBytes: Number(forwarded.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES),
+        explicitMaxBytes: true, workerConcurrency: 2,
+      }, {
+        env: forwarded, totalMemoryBytes: 16 * 1024 * MIB, freeMemoryBytes: 15 * 1024 * MIB,
+        processLimitBytes: 15701 * MIB, processAvailableBytes: availableMb * MIB,
+      });
+      const measured = budget(14400);
+      assert.equal(measured.heapMb, 12352, name);
+      assert.equal(measured.maxBytes, 12 * MIB, name);
+      assert.equal(measured.workerConcurrency, 1, name);
+      const constrained = budget(14269);
+      assert.equal(constrained.heapMb, 12160, name);
+      assert.equal(constrained.maxBytes, 3 * MIB, name);
+      assert.ok(constrained.heapMb + 2048 <= constrained.coreMemory.availableMb, name);
+    }
+  }
 });
 
 const fingerprint = {

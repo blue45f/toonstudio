@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguagePicker } from "./LanguagePicker";
 
 import { NORMALIZED_LOCALE_OPTIONS, useI18n } from "@/shared/lib/i18n";
+import {
+  APP_I18N_COMPLETENESS_IN_PROGRESS_THRESHOLD,
+  APP_I18N_LOCALE_TRANSLATED_RATIO,
+} from "@/shared/lib/i18n-locale-catalog";
 
 beforeEach(() => {
   useI18n.getState().setLang("ko");
@@ -90,13 +94,18 @@ describe("LanguagePicker", () => {
       if (!option) throw new Error(`${code} 언어 선택지가 없습니다.`);
       return option;
     };
-    // (G7 종결 이후 af·ja·de·fr·zh-hant 등 게시된 75종 로케일은 모두 90%를 넘어 번역 완료로 표시된다.)
     fireEvent.change(screen.getByRole("searchbox", { name: "언어 검색" }), {
       target: { value: "Afrikaans" },
     });
     expect(choices.getAllByRole("option").length).toBeGreaterThan(1);
     const afrikaans = localeOption("af");
-    expect(afrikaans.textContent).not.toContain("번역 진행 중");
+    // 새 문구가 추가되면 배포된 언어도 진행 중으로 돌아갈 수 있다.
+    const ratio = APP_I18N_LOCALE_TRANSLATED_RATIO.af;
+    expect(ratio).toBeGreaterThan(0);
+    const badge = ratio < APP_I18N_COMPLETENESS_IN_PROGRESS_THRESHOLD
+      ? `번역 진행 중 · ${Math.round(ratio * 100)}%`
+      : "";
+    expect(afrikaans.textContent).toBe(`Afrikaans${badge}af`);
 
     fireEvent.change(screen.getByRole("searchbox", { name: "언어 검색" }), {
       target: { value: "한국어" },

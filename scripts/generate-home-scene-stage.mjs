@@ -113,16 +113,19 @@ export function checkHomeSceneStage(root = REPOSITORY_ROOT) {
   return result;
 }
 
+export function writeHomeSceneStage(root = REPOSITORY_ROOT) {
+  const result = buildHomeSceneStage();
+  for (const [rel, body] of result.files) {
+    const target = join(root, rel);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, body);
+  }
+  return result;
+}
+
 function main() {
   const check = process.argv.includes("--check");
-  const result = check ? checkHomeSceneStage() : buildHomeSceneStage();
-  if (!check) {
-    for (const [rel, body] of result.files) {
-      const target = join(REPOSITORY_ROOT, rel);
-      mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, body);
-    }
-  }
+  const result = check ? checkHomeSceneStage() : writeHomeSceneStage();
   console.log(`scenes ${result.sizes.join(" / ")}B, gzip ${result.scenesGzip}B, desk ${result.deskBytes}B${check ? " (check)" : ""}`);
   if (result.problems.length > 0) {
     console.error(result.problems.join("\n"));
