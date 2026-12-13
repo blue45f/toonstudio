@@ -176,19 +176,19 @@ describe("SerialCenterOverview", () => {
     expect(onSelectProject).toHaveBeenCalledWith(project);
   });
 
-  it("게시 작품 선택의 로그인 안내는 선택 목적만 설명하고 같은 로그인 경로를 유지한다", () => {
+  it("게시 작품 선택의 로그인 안내는 선택 목적을 설명하고 로그인 뒤 게시 정보 화면으로 돌아온다", () => {
     const onSelectProject = vi.fn();
     const { rerender } = render(<MemoryRouter><SerialCenterOverview ko selectionMode onSelectProject={onSelectProject} /></MemoryRouter>);
     expect(screen.getByText("제작 프로젝트를 고르려면 로그인해 주세요.")).toBeTruthy();
     expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.queryByText(/다음 발행 예정/)).toBeNull();
-    expect(screen.getByRole("link", { name: "로그인하기" }).getAttribute("href")).toBe("/auth/login");
+    expect(screen.getByRole("link", { name: "로그인하기" }).getAttribute("href")).toBe("/auth/login?next=%2Fpublish");
     expect(api.listProductionProjects).not.toHaveBeenCalled();
     expect(onSelectProject).not.toHaveBeenCalled();
     rerender(<MemoryRouter><SerialCenterOverview ko={false} selectionMode onSelectProject={onSelectProject} /></MemoryRouter>);
     expect(screen.getByRole("region", { name: "Choose a production project" })).toBeTruthy();
     expect(screen.getByText("Sign in to choose a production project.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/auth/login");
+    expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/auth/login?next=%2Fpublish");
     expect(api.listProductionProjects).not.toHaveBeenCalled();
   });
 });

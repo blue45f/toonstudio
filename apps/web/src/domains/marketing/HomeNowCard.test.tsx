@@ -89,6 +89,36 @@ describe("홈 이어서 하기 줄의 계정 범위", () => {
     expect(screen.queryByText(/원고 letter/u)).toBeNull();
   });
 
+  it("진행 중인 회차와 다른 작품의 공개 일정을 함께 보여 주고 각 작품의 화면으로 보낸다", async () => {
+    useApp.setState({ userId: "actor-a" });
+    const resolve = pendingProjects();
+    const release = projects("night").projects[0]!;
+    const nextReleaseAt = new Date(Date.now() + 86_400_000).toISOString();
+    render(home(signedIn("actor-a")));
+    await act(async () => {
+      resolve({ projects: [...projects("harbor").projects, { ...release, activeEpisodeCount: 0, nextReleaseAt }] });
+    });
+    const work = screen.getByRole("link", { name: "이어서 작업" });
+    expect(work.getAttribute("href")).toBe("/production/projects/harbor/episodes");
+    const calendar = screen.getByRole("link", { name: "일정 확인하기" });
+    expect(calendar.getAttribute("href")).toBe("/production/projects/night/schedule");
+    expect(calendar.textContent).toContain("원고 night");
+  });
+
+  it("열 원고가 없을 때는 가까운 일정만 한 번 표시한다", async () => {
+    useApp.setState({ userId: "actor-a" });
+    const resolve = pendingProjects();
+    const release = projects("night").projects[0]!;
+    const nextReleaseAt = new Date(Date.now() + 86_400_000).toISOString();
+    render(home(signedIn("actor-a")));
+    await act(async () => {
+      resolve({ projects: [{ ...release, activeEpisodeCount: 0, nextReleaseAt }] });
+    });
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "일정 확인하기" }).getAttribute("href"))
+      .toBe("/production/projects/night/schedule");
+  });
+
   it("두 계정이 바로 전환되면 이전 계정의 원고를 바로 지우고 새 계정의 원고만 보여 준다", async () => {
     const resolveFirst = pendingProjects();
     const resolveSecond = pendingProjects();
