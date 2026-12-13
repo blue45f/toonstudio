@@ -11,7 +11,10 @@ import {
 import { FEATURE_OVERVIEW_CATEGORIES } from "./features-overview-data";
 import { FeaturesOverviewPage } from "./FeaturesOverviewPage";
 
+const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, "clipboard");
 afterEach(() => {
+  if (clipboardDescriptor) Object.defineProperty(navigator, "clipboard", clipboardDescriptor);
+  else Reflect.deleteProperty(navigator, "clipboard");
   cleanup();
   vi.restoreAllMocks();
 });
@@ -41,9 +44,41 @@ describe("FeaturesOverviewPage ?area & ?q deep-link filter + CSV export", () => 
     expect(csv).toContain("'=드로잉 캔버스");
   });
 
+  it("검색어의 공백을 지키고 보이는 결과의 영역만 연결하며 원고 검수로 복귀한다", async () => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined, writable: true });
+    const { container } = render(<MemoryRouter initialEntries={["/features?tracking=abc"]}><FeaturesOverviewPage /></MemoryRouter>);
+    const field = screen.getByTestId("features-overview-search-input") as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "원고 " } });
+    expect(field.value).toBe("원고 ");
+    const jump = screen.queryByRole("navigation", { name: "영역 바로가기" });
+    if (jump) for (const link of jump.querySelectorAll("a")) {
+      expect(container.querySelector(link.hash)).toBeTruthy();
+    }
+    fireEvent.change(field, { target: { value: "원고 검수" } });
+    expect(container.querySelector('a[href="/studio/publish"]')).toBeTruthy();
+    fireEvent.click(screen.getByTestId("features-overview-copy-link"));
+    const manual = await screen.findByRole("textbox", { name: /직접 복사/u }) as HTMLInputElement;
+    const url = new URL(manual.value);
+    expect(url.searchParams.get("q")).toBe("원고 검수");
+    expect(url.searchParams.has("tracking")).toBe(false);
+    fireEvent.change(field, { target: { value: "no-such-tool-1234" } });
+    expect(screen.getByText(/일치하는 기능이 없어요/u)).toBeTruthy();
+    expect(screen.getByTestId("features-overview-export-csv").hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByRole("navigation", { name: "영역 바로가기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "검색 초기화" }));
+    expect(field.value).toBe("");
+    expect(document.activeElement).toBe(field);
+    expect(container.querySelector('a[href="/home"]')).toBeTruthy();
+    expect(container.querySelector('a[href="/studio"]')).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: "기능 영역 필터" }), { target: { value: "production" } });
+    fireEvent.change(field, { target: { value: "제작 관리" } });
+    expect(container.querySelector('a[href="/production"]')).toBeTruthy();
+    expect(container.querySelector('a[href="/studio/publish"]')).toBeNull();
+  });
+
   it("restores ?area & ?q from URL, copies link, and exports 44px CSV", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, { clipboard: { writeText } });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     const createObjectURL = vi.fn(() => "blob:features-map");
     const revokeObjectURL = vi.fn();
     Object.assign(URL, { createObjectURL, revokeObjectURL });
@@ -56,9 +91,10 @@ describe("FeaturesOverviewPage ?area & ?q deep-link filter + CSV export", () => 
       </MemoryRouter>,
     );
 
-    const activeChip = screen.getByTestId(`features-area-filter-${targetId}`);
-    expect(activeChip.getAttribute("aria-pressed")).toBe("true");
-    expect(activeChip.className).toContain("min-h-11");
+    const area = screen.getByRole("combobox", { name: "기능 영역 필터" }) as HTMLSelectElement;
+    expect(area.value).toBe(targetId);
+    expect(area.className).toContain("min-h-11");
+    expect(screen.queryByRole("navigation", { name: "영역 바로가기" })).toBeNull();
 
     const copyBtn = screen.getByTestId("features-overview-copy-link");
     const exportBtn = screen.getByTestId("features-overview-export-csv");

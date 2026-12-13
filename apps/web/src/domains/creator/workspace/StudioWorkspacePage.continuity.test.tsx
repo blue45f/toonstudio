@@ -117,7 +117,7 @@ describe("studio workspace continuity and safe recovery", () => {
     expect(document.querySelector('a[href^="/studio/p/"]')).toBeNull();
     expect(nav("작업 홈").getAttribute("href")).toBe("/home?project=missing");
     expect(nav("커뮤니티").getAttribute("href")).toBe("/community");
-    fireEvent.click(screen.getByRole("button", { name: "개인 홈으로 돌아가기" }));
+    fireEvent.click(screen.getByRole("button", { name: "작품 선택 해제" }));
     expect(screen.getByTestId("location").textContent).toBe("/home?scope=personal");
   });
   it("does not expose any artwork action while the library is loading", () => {
@@ -233,7 +233,7 @@ it("keeps home task-first and makes every virtual-space entry explicit", () => {
   state.mode = "virtual-studio";
   render(<App entries={["/home?project=older"]} />);
   expect(screen.queryByTestId("actual-live-home")).toBeNull();
-  expect(screen.getByRole("heading", { name: "내 홈" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "작업 홈" })).toBeTruthy();
   expect(screen.getByRole("link", { name: /캐릭터 선택/ }).getAttribute("href"))
     .toBe("/onboarding/character?next=%2Fstudio%2Fspace");
   expect(screen.getByRole("link", { name: /작품 협업 공간/ }).getAttribute("href"))

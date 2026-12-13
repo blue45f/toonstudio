@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { noteDocumentRoute, useTabManuscript } from "../public/manuscript-return";
+import { noteDocumentRoute, useTabManuscript, useTabManuscriptDetails } from "../public/manuscript-return";
 import { createStudioProjectWithInitialDocument } from "../studio-project-creation";
 import { archiveStudioProject } from "../studio-project-library-store";
 import { tabDocumentVisits } from "./tab-document-visit";
@@ -50,6 +50,20 @@ describe("작업하던 원고로 돌아가기", () => {
     expect(result.current).toBeNull();
     act(() => { noteDocumentRoute(pathname, "other"); });
     rerender({ owner: "other", ready: true });
+    expect(result.current).toBeNull();
+  });
+
+  it("최근 원고의 제목은 탭 저장소에 쓰지 않고 현재 계정의 활성 원고에서만 읽는다", async () => {
+    const { project, pathname } = example();
+    noteDocumentRoute(pathname, null);
+    const { result, rerender } = renderHook(
+      ({ owner }: { owner: string | null }) => useTabManuscriptDetails(owner, true),
+      { initialProps: { owner: null } as { owner: string | null } },
+    );
+    await waitFor(() => expect(result.current?.title).toContain(project.title));
+    expect(result.current?.href.split("?")[0]).toBe(pathname);
+    expect(sessionStorage.getItem("toonstudio:tab-document:v1")).not.toContain(project.title);
+    rerender({ owner: "another" });
     expect(result.current).toBeNull();
   });
 

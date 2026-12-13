@@ -111,7 +111,7 @@ describe("StudioProjectLibraryPage", () => {
     expect(workViews.closest("details")?.open).toBe(true);
     expect(within(details).getByRole("link", { name: /^내보내기$|^Export$/u }).getAttribute("href")).toBe("/studio?view=exports");
     expect(within(details).getByRole("link", { name: /^게시$|^Publishing$/u }).getAttribute("href")).toBe("/studio?view=publications");
-    expect(within(details).getByRole("link", { name: /^제작 관리$|^Production management$/u }).getAttribute("href")).toBe("/production");
+    expect(within(details).getByRole("link", { name: /^연재 관리$|^Manage series$/u }).getAttribute("href")).toBe("/production");
     expect(within(details).getByRole("link", { name: /^작업 복구$|^Recover work$/u }).getAttribute("href")).toBe("/studio/recovery");
     fireEvent.click(summary);
     expect(details.open).toBe(false);

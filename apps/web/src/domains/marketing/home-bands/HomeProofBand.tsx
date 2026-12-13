@@ -40,8 +40,16 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
         </h2>
         <HomeTourDialog openerRef={showDemo} />
       </div>
-      <p className="hb-product-caption">{bi("궁금한 화면을 누르면 그 장면부터 재생돼요.", "Choose a screen to watch that step.")}</p>
-      <ol className="hb-product-steps" data-home-product-steps aria-labelledby="home-proof-title">
+      <p className="hb-product-caption" id="home-proof-caption">
+        {bi("예제 원고를 편집하는 모습이에요. 장면을 눌러 보세요.", "Pick a clip to see how we edited the sample pages.")}
+      </p>
+      <ol
+        className="hb-product-steps"
+        data-home-product-steps
+        aria-labelledby="home-proof-title"
+        aria-describedby="home-proof-caption"
+        tabIndex={0}
+      >
         {PRODUCT_STEPS.map(({ id, image, width, height, icon: Icon, ko, en }) => {
           const clip = HOME_DEMOS[id];
           const seconds = clip.end - clip.start;

@@ -408,7 +408,7 @@ export function SitemapDirectoryPage() {
               tier: "core",
               icon: Target,
               title: bi("핵심 제작", "Core production"),
-              body: bi("새 작품, 프로젝트, 제작 관리, 소재, 검토, 내보내기까지 이어지는 작업 흐름", "The complete path through new work, projects, production, assets, review and export"),
+              body: bi("원고를 그리고 검수한 뒤 파일을 받거나 연재 일정 확인하기", "Draw and review pages, export files and check release dates"),
             },
             {
               tier: "ecosystem",

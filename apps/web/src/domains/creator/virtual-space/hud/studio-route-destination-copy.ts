@@ -68,12 +68,12 @@ export function describeStudioRouteDestination(
 
   if (isProduction) {
     return {
-      title: "선택한 제작 관리 화면으로 이동할까요?",
+      title: "연재 관리로 이동할까요?",
       description:
         pending.description
         ?? (pending.label
-          ? `'${pending.label}' 관리를 위해 제작 관리 화면으로 이동합니다.`
-          : "선택한 제작 일정·검수 화면으로 이동합니다."),
+          ? `‘${pending.label}’ 화면을 열어요.`
+          : "회차별 일정과 수정 요청을 확인할 수 있어요."),
       confirmLabel: "이동하기",
       stayLabel: "여기에 머무르기",
     };

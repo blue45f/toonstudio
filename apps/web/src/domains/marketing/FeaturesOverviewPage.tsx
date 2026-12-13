@@ -1,6 +1,6 @@
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, Check, Download, LayoutGrid, Link2, Map as MapIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ArrowRight, Check, Download, LayoutGrid, Link2, Map as MapIcon, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
@@ -10,7 +10,6 @@ import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { resolveSiteRouteMetadata } from "@/shared/lib/site-route-metadata";
-import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
@@ -34,7 +33,7 @@ import {
   FEATURE_OVERVIEW_PLATFORM_COUNT,
   type FeatureOverviewText,
 } from "./features-overview-data";
-import { WORKFLOW_STAGES } from "./public/workflow-stages";
+import { FeatureWorkflowStrip } from "./FeatureWorkflowStrip";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("FeaturesOverviewPage", ko, en);
@@ -46,12 +45,11 @@ const PAGE_COPY = {
     eyebrow: "기능",
     title: "툰스튜디오로 할 수 있는 일",
     description:
-      "기획과 스토리, 2D 작화, 3D 배경, AI 보조, 제작 관리, 작품 발견과 커뮤니티까지 영역별로 나눠 적었어요. 모든 페이지는 사이트맵에서 찾을 수 있어요.",
+      "그리는 순서대로 살펴보거나, 지금 필요한 도구를 찾아보세요.",
     start: "새 작품 시작하기",
-    sitemap: "전체 사이트맵",
-    pageTitle: "ToonStudio 전체 기능 지도 · 기획에서 발견까지",
+    pageTitle: "전체 기능 지도 · 웹툰 제작과 연재 관리",
     metaDescription:
-      "기획과 스토리, 2D 그리기, 3D, AI, 제작 관리, 배우기, 작품 발견과 커뮤니티까지 툰스튜디오의 기능을 영역별로 정리한 지도예요. 실험, 베타, 로그인 필요 같은 사용 조건도 함께 표시해요.",
+      "툰스튜디오에서 콘티, 작화, 3D 배경, 검수와 연재 관리에 필요한 도구를 찾고 사용 조건을 확인하세요.",
     factsLabel: "서비스 규모",
     factTitles: "외부 플랫폼 작품 정보",
     factPlatforms: "카탈로그에 담긴 플랫폼",
@@ -66,12 +64,6 @@ const PAGE_COPY = {
     ctaBody: "여기에는 영역별 핵심 기능만 추렸어요. 실험 도구와 세부 페이지까지 모두 찾으려면 사이트맵에서 검색해 보세요.",
     ctaSitemap: "사이트맵에서 전체 찾기",
     ctaSupport: "문의하기",
-    workflowTitle: "기획에서 연재 운영까지 일곱 단계",
-    workflowBody:
-      "한 편의 웹툰은 일곱 단계를 차례로 거쳐요. 단계마다 여는 화면이 하나 있고, 앞 단계의 결과물을 다음 단계에서 이어 써요.",
-    workflowOutputs: "결과물",
-    workflowStageCta: "제작 과정에서 보기",
-    workflowMore: "제작 과정 자세히 보기",
     downloadTitle: "기능 지도를 문서로 내려받기",
     downloadBody:
       "이 페이지의 영역별 기능과 제작 7단계, 사업계획서 기준(요금제·제품 규모·검증 목표)을 PDF·DOCX·Markdown 정리본으로 저장합니다.",
@@ -80,12 +72,11 @@ const PAGE_COPY = {
     eyebrow: "Features",
     title: "What you can do in ToonStudio",
     description:
-      "Planning and story, drawing, 3D backgrounds, AI help, production management, discovery and community, grouped by area. Every page is listed in the sitemap.",
+      "Follow an episode from idea to release or find the tool you need.",
     start: "Start a new work",
-    sitemap: "Full sitemap",
-    pageTitle: "ToonStudio features at a glance · From planning to discovery",
+    pageTitle: "Feature map · Create webtoons and manage your series",
     metaDescription:
-      "A summary map of ToonStudio by area: planning and story, drawing, 3D, AI, production management, learning, discovery and community, with usage conditions such as experimental, beta and sign-in required.",
+      "Find tools for storyboards, drawing, 3D backgrounds, reviews and release schedules. Check the requirements for each one.",
     factsLabel: "Service at a glance",
     factTitles: "External platform catalog entries",
     factPlatforms: "Platforms in the catalog",
@@ -100,12 +91,6 @@ const PAGE_COPY = {
     ctaBody: "This page is a curated summary of the main features. The sitemap lets you search the complete directory, including experimental tools and detail pages.",
     ctaSitemap: "Search the full sitemap",
     ctaSupport: "Contact support",
-    workflowTitle: "Seven stages from planning to release",
-    workflowBody:
-      "A webtoon moves through seven stages in order. Each stage opens one screen, and its output carries into the next stage.",
-    workflowOutputs: "Outputs",
-    workflowStageCta: "See it in the production flow",
-    workflowMore: "See the full production flow",
     downloadTitle: "Download the feature map",
     downloadBody:
       "Save this page's features by area, the seven production stages and the business-plan basis (pricing, product scale, validation goals) as a PDF, DOCX or Markdown summary.",
@@ -166,7 +151,20 @@ export function FeaturesOverviewPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const areaFilter = parseFeaturesAreaParam(searchParams.get("area"), VALID_CATEGORY_IDS);
   const queryFilter = parseFeaturesQueryParam(searchParams.get("q"));
-  const [copiedLink, setCopiedLink] = useState(false);
+  const rawQuery = (searchParams.get("q") ?? "").slice(0, 80);
+  const filtering = areaFilter !== "all" || Boolean(queryFilter);
+  const input = useRef<HTMLInputElement>(null);
+  const [copiedLink, setCopiedLink] = useState("");
+  const [manualLink, setManualLink] = useState("");
+  const sharePath = new URLSearchParams();
+  if (areaFilter !== "all") sharePath.set("area", areaFilter);
+  if (queryFilter) sharePath.set("q", queryFilter);
+  const path = location.pathname + (filtering ? "?" + sharePath.toString() : "");
+  useEffect(() => {
+    if (!copiedLink) return;
+    const timer = window.setTimeout(() => setCopiedLink(""), 1800);
+    return () => window.clearTimeout(timer);
+  }, [copiedLink]);
   const language = useI18n((state) => state.lang);
   const copy = bi((PAGE_COPY).ko, (PAGE_COPY).en);
   const isKo = language.toLowerCase().startsWith("ko");
@@ -181,34 +179,37 @@ export function FeaturesOverviewPage() {
     [areaFilter, isKo, queryFilter],
   );
 
-  function updateAreaFilter(nextArea: string) {
+  function updateFilters(area: string, query: string) {
+    setManualLink("");
+    setCopiedLink("");
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
-      if (nextArea === "all") next.delete("area");
-      else next.set("area", nextArea);
-      return next;
-    }, { replace: true });
-  }
-
-  function updateQueryFilter(value: string) {
-    setSearchParams((previous) => {
-      const next = new URLSearchParams(previous);
-      const trimmed = value.trim();
-      if (trimmed) next.set("q", trimmed);
+      if (area === "all") next.delete("area");
+      else next.set("area", area);
+      // 입력 중의 공백은 두고, 검색과 공유할 때만 다듬는다.
+      if (query) next.set("q", query.slice(0, 80));
       else next.delete("q");
       return next;
-    }, { replace: true });
+    }, { replace: true, preventScrollReset: true });
+  }
+
+  function resetFilters() {
+    updateFilters("all", "");
+    input.current?.focus({ preventScroll: true });
   }
 
   async function handleCopyFeaturesLink() {
+    setCopiedLink("");
+    setManualLink("");
     try {
-      await navigator.clipboard?.writeText(
-        `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
-      );
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 1800);
+      if (!navigator.clipboard?.writeText) {
+        setManualLink(path);
+        return;
+      }
+      await navigator.clipboard.writeText(window.location.origin + path);
+      setCopiedLink(path);
     } catch {
-      setCopiedLink(false);
+      setManualLink(path);
     }
   }
 
@@ -230,6 +231,7 @@ export function FeaturesOverviewPage() {
     0,
   );
 
+  const matches = visibleCategories.reduce((sum, category) => sum + category.items.length, 0);
   const facts: readonly { readonly value: string; readonly label: string }[] = [
     { value: titles, label: copy.factTitles },
     { value: String(FEATURE_OVERVIEW_CATALOG_PLATFORM_COUNT), label: copy.factPlatforms },
@@ -253,175 +255,87 @@ export function FeaturesOverviewPage() {
             <Link href="/create" className={buttonClass({ size: "md", className: "min-h-11" })}>
               {copy.start}
             </Link>
-            <Link href="/sitemap" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>
-              <MapIcon size={16} aria-hidden="true" />
-              {copy.sitemap}
-            </Link>
-            <button
-              type="button"
-              data-testid="features-overview-copy-link"
-              onClick={() => void handleCopyFeaturesLink()}
-              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
-            >
-              {copiedLink ? <Check size={15} className="text-good" aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
-              {copiedLink ? bi("링크 복사됨", "Link copied") : bi("기능 지도 주소 복사", "Copy map link")}
-            </button>
-            <button
-              type="button"
-              data-testid="features-overview-export-csv"
-              disabled={visibleCategories.length === 0}
-              onClick={handleExportFeaturesCsv}
-              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
-            >
-              <Download size={15} aria-hidden="true" />
-              {bi("기능 목록 CSV", "Export features CSV")}
-            </button>
           </>
         }
       />
 
-      <section className="mt-8 sm:mt-10" aria-label={copy.factsLabel}>
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {facts.map((fact) => (
-            <div key={fact.label} className="rounded-xl border border-line bg-card px-5 py-4">
-              <dd className="font-display text-2xl font-bold tabular-nums tracking-[-0.03em] text-fg sm:text-3xl">
-                {fact.value}
-              </dd>
-              <dt className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all] sm:text-sm">{fact.label}</dt>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-3 grid gap-1.5 text-xs leading-6 text-fg-2 [word-break:keep-all]">
-          <p>{snapshotNote}</p>
-          <p>{copy.conditionsNote}</p>
-        </div>
-      </section>
-
-      <section className="mt-12 sm:mt-16" aria-labelledby="features-workflow-title">
-        <h2
-          id="features-workflow-title"
-          className="break-keep text-xl font-bold tracking-[-0.02em] text-fg sm:text-2xl"
-        >
-          {copy.workflowTitle}
-        </h2>
-        <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">
-          {copy.workflowBody}
-        </p>
-        <ol className="mt-5 flex flex-nowrap gap-3 overflow-x-auto snap-x pb-2 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-4">
-          {WORKFLOW_STAGES.map((stage) => {
-            const stageCopy = bi(stage.ko, stage.en);
-            return (
-              <li
-                key={stage.id}
-                data-testid={`features-workflow-stage-${stage.id}`}
-                className="flex w-[82vw] max-w-[19rem] shrink-0 snap-start flex-col rounded-xl border border-line bg-card p-4 sm:w-auto sm:max-w-none"
-              >
-                <h3 className="break-keep text-sm font-bold leading-6 text-fg sm:text-base">
-                  {stageCopy.title}
-                </h3>
-                <p className="mt-1 break-keep text-xs leading-5 text-fg-2 sm:text-sm">
-                  {stageCopy.summary}
-                </p>
-                <p className="mt-2 border-t border-line/60 pt-2 text-xs leading-5 text-fg-3">
-                  <strong className="font-semibold text-fg-2">{copy.workflowOutputs}: </strong>
-                  {stageCopy.outputs.join(", ")}
-                </p>
-                <Link
-                  href={`/about/workflow?stage=${stage.id}`}
-                  className="mt-2 -mx-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-fg-2 [word-break:keep-all] hover:text-fg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-                >
-                  {copy.workflowStageCta}
-                  <ArrowRight size={13} aria-hidden="true" />
-                </Link>
-              </li>
-            );
-          })}
-          <li className="flex w-[82vw] max-w-[19rem] shrink-0 snap-start flex-col justify-between rounded-xl border border-line bg-panel p-4 sm:w-auto sm:max-w-none">
-            <Link
-              href="/about/workflow"
-              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 self-start [word-break:keep-all]" })}
-            >
-              {copy.workflowMore}
-              <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </li>
-        </ol>
-      </section>
-
-      <nav
-        className="sticky top-[calc(var(--site-header-height,64px)+8px)] z-10 mt-8 flex flex-nowrap gap-2 overflow-x-auto snap-x rounded-xl border border-line bg-canvas p-2 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
-        aria-label={copy.jumpLabel}
-      >
-        {FEATURE_OVERVIEW_CATEGORIES.map((category) => (
-          <a
-            key={category.id}
-            href={`#features-${category.id}`}
-            className="inline-flex min-h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-lg border border-line bg-panel px-4 text-sm font-semibold text-fg-2 [word-break:keep-all] transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-          >
-            {text(category.title)}
-          </a>
-        ))}
-      </nav>
-
-      <div
-        data-testid="features-overview-filter-bar"
-        className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3"
-      >
-        <div
-          role="group"
-          aria-label={bi("기능 영역 필터", "Feature area filter")}
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          <button
-            type="button"
-            aria-pressed={areaFilter === "all"}
-            data-testid="features-area-filter-all"
-            onClick={() => updateAreaFilter("all")}
-            className={cn(
-              "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors",
-              areaFilter === "all"
-                ? "border-accent bg-accent text-on-accent"
-                : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
-            )}
-          >
-            {bi("전체 영역", "All areas")}
-          </button>
-          {FEATURE_OVERVIEW_CATEGORIES.map((category) => {
-            const active = areaFilter === category.id;
-            return (
-              <button
-                key={category.id}
-                type="button"
-                aria-pressed={active}
-                data-testid={`features-area-filter-${category.id}`}
-                onClick={() => updateAreaFilter(category.id)}
-                className={cn(
-                  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors",
-                  active
-                    ? "border-accent bg-accent text-on-accent"
-                    : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
-                )}
-              >
-                {text(category.title)}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="sr-only" htmlFor="features-overview-search">
-            {bi("기능명·경로 검색", "Search features or routes")}
+      <section className="mt-6 min-w-0" role="search" aria-label={bi("기능 찾기", "Find a feature")}>
+        <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center" data-testid="features-overview-filter-bar">
+          <label className="flex min-h-12 min-w-0 items-center gap-3 border-b-2 border-line-strong px-2 text-fg-2 focus-within:border-accent">
+            <Search className="shrink-0" size={20} aria-hidden="true" />
+            <span className="sr-only">{bi("기능명·경로 검색", "Search features or routes")}</span>
+            <input
+              id="features-overview-search"
+              ref={input}
+              type="search"
+              data-testid="features-overview-search-input"
+              value={rawQuery}
+              maxLength={80}
+              onChange={(event) => updateFilters(areaFilter, event.target.value)}
+              placeholder={bi("원고 검수, 말풍선, 3D 배경…", "Review, speech balloons, 3D…")}
+              className="min-h-11 w-full min-w-0 bg-transparent text-base text-fg placeholder:text-fg-2 focus:outline-none"
+            />
           </label>
-          <input
-            id="features-overview-search"
-            type="search"
-            data-testid="features-overview-search-input"
-            value={queryFilter}
-            onChange={(event) => updateQueryFilter(event.target.value)}
-            placeholder={bi("기능명·경로 필터", "Filter features")}
-            className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-          />
+          <select
+            aria-label={bi("기능 영역 필터", "Feature area filter")}
+            value={areaFilter}
+            onChange={(event) => updateFilters(event.target.value, rawQuery)}
+            className="min-h-11 min-w-0 rounded-lg border border-line bg-panel px-3 text-base text-fg sm:text-sm"
+          >
+            <option value="all">{bi("전체 영역", "All areas")}</option>
+            {FEATURE_OVERVIEW_CATEGORIES.map((category) => (
+              <option key={category.id} value={category.id}>{text(category.title)}</option>
+            ))}
+          </select>
+          {filtering && (
+            <button type="button" className="min-h-11 px-2 text-sm font-bold text-fg-2 underline" onClick={resetFilters}>
+              {bi("검색 초기화", "Reset search")}
+            </button>
+          )}
         </div>
-      </div>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4">
+          <p role="status" className="py-2 text-sm font-semibold text-fg-2">
+            {matches === 0
+              ? bi("일치하는 기능이 없어요. 다른 이름을 쓰거나 영역을 바꿔 보세요.", "No matching tools. Try another name or area.")
+              : bi(`기능 ${matches}개`, `${matches} ${matches === 1 ? "feature" : "features"}`)}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-4">
+            <button type="button" data-testid="features-overview-copy-link" onClick={() => void handleCopyFeaturesLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 hover:text-fg">
+              {copiedLink === path ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
+              <span aria-live="polite">
+                {copiedLink === path ? bi("링크 복사됨", "Link copied") : filtering
+                  ? bi("검색 주소 복사", "Copy search link") : bi("기능 지도 주소 복사", "Copy map link")}
+              </span>
+            </button>
+            <button type="button" data-testid="features-overview-export-csv" disabled={!matches} onClick={handleExportFeaturesCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 hover:text-fg disabled:opacity-50">
+              <Download size={15} aria-hidden="true" />
+              {filtering ? bi("검색 결과 CSV", "Export results CSV") : bi("기능 목록 CSV", "Export features CSV")}
+            </button>
+          </div>
+        </div>
+        {manualLink === path && (
+          <label className="mt-2 block text-sm text-fg-2">
+            <span role="status">{bi("주소를 직접 복사해 주세요.", "Copy this link manually.")}</span>
+            <input readOnly value={window.location.origin + path} onFocus={(event) => event.target.select()}
+              className="mt-2 min-h-11 w-full rounded border border-line bg-panel px-3 text-base text-fg" />
+          </label>
+        )}
+      </section>
+
+      {!filtering && <FeatureWorkflowStrip />}
+
+      {visibleCategories.length > 1 && (
+        <nav className="mt-6 flex flex-wrap gap-x-5 gap-y-1 border-b border-line pb-2" aria-label={copy.jumpLabel}>
+          {visibleCategories.map((category) => (
+            <a key={category.id} href={`#features-${category.id}`}
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-fg-2 underline-offset-4 hover:text-fg hover:underline">
+              {text(category.title)}
+            </a>
+          ))}
+        </nav>
+      )}
 
       {visibleCategories.map((category) => {
         const Icon = category.icon;
@@ -504,6 +418,23 @@ export function FeaturesOverviewPage() {
           <Link href="/support" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>
             {copy.ctaSupport}
           </Link>
+        </div>
+      </section>
+
+      <section className="mt-8 sm:mt-10" aria-label={copy.factsLabel}>
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {facts.map((fact) => (
+            <div key={fact.label} className="rounded-xl border border-line bg-card px-5 py-4">
+              <dt className="text-xs leading-5 text-fg-2 [word-break:keep-all] sm:text-sm">{fact.label}</dt>
+              <dd className="mt-1 font-display text-2xl font-bold tabular-nums tracking-[-0.03em] text-fg sm:text-3xl">
+                {fact.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-3 grid gap-1.5 text-xs leading-6 text-fg-2 [word-break:keep-all]">
+          <p>{snapshotNote}</p>
+          <p>{copy.conditionsNote}</p>
         </div>
       </section>
 

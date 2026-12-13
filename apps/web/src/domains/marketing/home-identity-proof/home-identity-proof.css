@@ -39,6 +39,12 @@
 .hip-pad-demo[data-active-pigment="emerald"] { --hip-active-ring: oklch(0.56 0.15 158); }
 .hip-pad-demo[data-active-pigment="ink"] { --hip-active-ring: oklch(0.48 0.03 76); }
 
+.hip-swatches[hidden] { display: none; }
+.hip-palette { justify-self: start; max-inline-size: 100%; }
+.hip-palette__inks { display: flex; gap: 3px; margin-inline-end: 0.3rem; }
+.hip-palette__inks [data-selected="true"] { outline: 1.5px solid currentColor; outline-offset: 1px; }
+.hip-palette[aria-expanded="true"] svg { rotate: 180deg; }
+
 .hip-swatches {
   display: flex;
   flex-wrap: wrap;
@@ -68,10 +74,10 @@
     background-color var(--motion-fast, 140ms) ease;
 }
 
-.hip-swatch[data-pigment="vermilion"] { --swatch-color: oklch(0.62 0.185 32); }
-.hip-swatch[data-pigment="cobalt"] { --swatch-color: oklch(0.58 0.15 242); }
-.hip-swatch[data-pigment="emerald"] { --swatch-color: oklch(0.58 0.15 158); }
-.hip-swatch[data-pigment="ink"] { --swatch-color: oklch(0.32 0.015 68); }
+:is(.hip-swatch, .hip-swatch-dot)[data-pigment="vermilion"] { --swatch-color: oklch(0.62 0.185 32); }
+:is(.hip-swatch, .hip-swatch-dot)[data-pigment="cobalt"] { --swatch-color: oklch(0.58 0.15 242); }
+:is(.hip-swatch, .hip-swatch-dot)[data-pigment="emerald"] { --swatch-color: oklch(0.58 0.15 158); }
+:is(.hip-swatch, .hip-swatch-dot)[data-pigment="ink"] { --swatch-color: oklch(0.32 0.015 68); }
 
 .hip-swatch[aria-pressed="true"] {
   border-color: var(--hip-active-ring);
@@ -191,6 +197,22 @@
   transition: scale var(--motion-press, 120ms) var(--ease-out-expo), border-color var(--motion-fast, 140ms) ease;
 }
 
+.hip-pad-action--save {
+  justify-content: center;
+  background: var(--folio-action);
+  color: var(--folio-on-action);
+  font-weight: 750;
+}
+
+@media (max-width: 38rem) {
+  .hip-pad-actions .hip-pad-action {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 0.75rem;
+  }
+  .hip-pad-actions .hip-pad-action--save { flex-basis: 100%; }
+}
+
 .hip-pad-action--sample {
   border-color: color-mix(in oklch, var(--hip-active-ring) 62%, transparent);
   background: color-mix(in oklch, var(--hip-active-ring) 16%, var(--hip-stage-bg));
@@ -226,6 +248,7 @@
   .hip-pad-frame,
   .hip-pad-action,
   .hip-pad-arm { border: 1px solid CanvasText; box-shadow: none; }
+  .hip-palette__inks [data-selected="true"] { outline-color: Highlight; }
   .hip-swatch:focus-visible,
   .hip-pad-arm:focus-visible,
   .hip-pad-action:focus-visible { outline: 2px solid Highlight; }

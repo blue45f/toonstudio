@@ -82,6 +82,7 @@ export const SITE_TOOL_DESTINATIONS: readonly SiteToolDestination[] = [
 /** 같은 도착지에 별도 항목을 만들지 않고 사용자가 부르는 작업명만 보탠다. */
 const TASK_NAMES: Readonly<Record<string, readonly string[]>> = {
   "/create": ["새 작품", "새 프로젝트", "바로 그리기", "시작하기", "new work"],
+  "/home": ["내 홈", "내 작업 홈", "이전 원고", "이어서 작업", "원고 이어하기", "my home", "resume manuscript"],
   "/studio": ["이어하기", "이어서 그리기", "내 프로젝트", "최근 작업", "resume"],
   "/studio/comic": ["말풍선", "말풍선 넣기", "식자", "컷 분할", "드로잉", "펜", "선화", "원근", "자", "벡터", "지우개", "손떨림 보정", "speech bubble", "lettering"],
   "/calendar": ["독자용", "요일별 웹툰", "오늘 읽을 웹툰", "연재표", "new releases"],

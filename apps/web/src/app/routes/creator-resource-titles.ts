@@ -4,7 +4,7 @@ export type RouteTitlePair = readonly [ko: string, en: string];
 
 /** 경로별 문서 제목(한국어·영어 쌍). 지금 언어로 고르는 곳은 route-titles.ts 의 resolveRouteTitle 하나다. */
 export const CREATOR_RESOURCE_TITLE_PAIRS: Readonly<Record<string, RouteTitlePair>> = {
-  "/home": ["내 홈", "My home"],
+  "/home": ["작업 홈", "Work home"],
   "/team": ["협업 홈", "Team home"],
   "/team/people": ["사람·권한 관리", "People and permissions"],
   "/team/organization": ["조직 홈", "Organization home"],

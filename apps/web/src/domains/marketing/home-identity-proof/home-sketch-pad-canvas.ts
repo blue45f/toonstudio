@@ -64,6 +64,7 @@ export function renderStrokesToCanvas(
   }
   if (!context) return;
 
+  const scale = canvas.width / PAD_WIDTH;
   const paperFill = resolveCanvasTokenColor(canvas, context, "--hip-paper", SAFE_PAPER_FALLBACK);
   const ruleStroke = resolveCanvasTokenColor(canvas, context, "--hip-paper-border", SAFE_RULE_FALLBACK);
 
@@ -71,24 +72,39 @@ export function renderStrokesToCanvas(
   context.fillRect(0, 0, canvas.width, canvas.height);
 
   context.strokeStyle = ruleStroke;
-  context.lineWidth = 1;
-  context.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+  context.lineWidth = scale;
+  context.strokeRect(10 * scale, 10 * scale, canvas.width - 20 * scale, canvas.height - 20 * scale);
+  drawInk(canvas, context, canvas, strokes, activePoints, activePigment);
+}
 
-  context.lineWidth = 3.2;
+/** 연습장과 투명 원고가 같은 좌표·곡선과 현재 잉크 색을 쓴다. */
+function drawInk(
+  canvas: HTMLCanvasElement,
+  context: CanvasRenderingContext2D,
+  palette: HTMLCanvasElement,
+  strokes: readonly SketchStroke[],
+  activePoints: readonly SketchPoint[],
+  activePigment: SketchPigmentId,
+) {
+  const scale = canvas.width / PAD_WIDTH;
+  context.lineWidth = 3.2 * scale;
   context.lineCap = "round";
   context.lineJoin = "round";
 
   const supportsQuadratic = typeof context.quadraticCurveTo === "function";
 
+  const colors = new Map<SketchPigmentId, string>();
   const drawPath = (points: readonly SketchPoint[], pigment: SketchPigmentId) => {
     if (points.length === 0) return;
     const first = points[0];
     if (!first) return;
-    context.strokeStyle = resolvePigmentStroke(canvas, context, pigment);
+    const color = colors.get(pigment) ?? resolvePigmentStroke(palette, context, pigment);
+    colors.set(pigment, color);
+    context.strokeStyle = color;
     context.beginPath();
     context.moveTo(first.x * canvas.width, first.y * canvas.height);
     if (points.length === 1) {
-      context.lineTo(first.x * canvas.width + 0.5, first.y * canvas.height + 0.5);
+      context.lineTo(first.x * canvas.width + 0.5 * scale, first.y * canvas.height + 0.5 * scale);
     } else if (supportsQuadratic && points.length >= 3) {
       for (let index = 1; index < points.length - 1; index += 1) {
         const current = points[index];
@@ -120,6 +136,25 @@ export function renderStrokesToCanvas(
   if (activePoints.length > 0) {
     drawPath(activePoints, activePigment);
   }
+}
+
+/** 종이나 자를 확대하지 않고 저장된 곡선을 투명한 1280 × 672px 위에 다시 긋는다. */
+export function homeSketchPng(palette: HTMLCanvasElement, strokes: readonly SketchStroke[]): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const copy = document.createElement("canvas");
+    copy.width = PAD_WIDTH * 4;
+    copy.height = PAD_HEIGHT * 4;
+    const context = copy.getContext("2d");
+    if (!context || !strokes.length) {
+      reject(new Error("Sketch has no ink surface"));
+      return;
+    }
+    drawInk(copy, context, palette, strokes, [], "ink");
+    copy.toBlob((blob) => {
+      if (blob?.type === "image/png" && blob.size) resolve(blob);
+      else reject(new Error("PNG export unavailable"));
+    }, "image/png");
+  });
 }
 
 export function resolveRelativeCanvasPoint(

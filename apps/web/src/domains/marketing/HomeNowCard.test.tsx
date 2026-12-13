@@ -5,11 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionContext, type SessionContextValue } from "@/domains/auth/public/session/auth-session-store";
 import { listProductionProjects } from "@/domains/creator/public/production-projects";
+import { useTabManuscriptDetails } from "@/domains/creator/public/manuscript-return";
 import { useApp } from "@/shared/lib/store";
 import { HomeNowCard } from "./HomeNowCard";
 
 vi.mock("@/domains/creator/public/production-projects", () => ({ listProductionProjects: vi.fn() }));
 
+vi.mock("@/domains/creator/public/manuscript-return", () => ({ useTabManuscriptDetails: vi.fn() }));
+const manus = vi.mocked(useTabManuscriptDetails);
 const listProjects = vi.mocked(listProductionProjects);
 type ProjectList = Awaited<ReturnType<typeof listProductionProjects>>;
 
@@ -51,6 +54,7 @@ function pendingProjects() {
 
 beforeEach(() => {
   listProjects.mockReset();
+  manus.mockReset().mockReturnValue(null);
   useApp.setState({ userId: null });
 });
 
@@ -60,6 +64,31 @@ afterEach(() => {
 });
 
 describe("홈 이어서 하기 줄의 계정 범위", () => {
+  it("공개일이 도착해도 먼저 보인 원고의 위치와 초점이 바뀌지 않는다", async () => {
+    useApp.setState({ userId: "actor-a" });
+    const resolve = pendingProjects();
+    const local = { title: "항구 · 7화", href: "/studio/p/harbor/d/7" };
+    manus.mockImplementation((owner, ready) => owner === "actor-a" && ready ? local : null);
+    const page = render(home(signedIn("actor-a")));
+    const resume = screen.getByRole("link", { name: "원고 이어하기" });
+    resume.focus();
+    expect(resume.textContent).toContain(local.title);
+    const data = projects("letter");
+    const nextReleaseAt = new Date(Date.now() + 86_400_000).toISOString();
+    await act(async () => {
+      resolve({ ...data, projects: data.projects.map((project) => ({ ...project, nextReleaseAt })) });
+    });
+    expect(screen.getByRole("link", { name: "원고 이어하기" })).toBe(resume);
+    expect(document.activeElement).toBe(resume);
+    expect(resume.getAttribute("href")).toBe(local.href);
+    const release = screen.getByRole("link", { name: "일정 확인하기" });
+    expect(release.getAttribute("href")).toBe("/production/projects/letter/schedule");
+    expect(release.textContent).toContain("원고 letter");
+    page.rerender(home(guest));
+    expect(screen.queryByText(local.title)).toBeNull();
+    expect(screen.queryByText(/원고 letter/u)).toBeNull();
+  });
+
   it("두 계정이 바로 전환되면 이전 계정의 원고를 바로 지우고 새 계정의 원고만 보여 준다", async () => {
     const resolveFirst = pendingProjects();
     const resolveSecond = pendingProjects();

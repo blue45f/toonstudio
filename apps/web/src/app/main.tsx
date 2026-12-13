@@ -80,9 +80,7 @@ function bootApplication(): void {
       });
     }
   }
-  // --font-serif(Nanum Myeongjo)는 index.html 렌더 차단 경로에서 뺐다. 첫 진입 경로가 웹 크롬이면
-  // 여기서 — 렌더가 시작되기 전에 — 요청을 출발시켜 랜딩의 폰트 스왑 창이 넓어지지 않게 한다.
-  // 이후 SPA 라우팅은 App.tsx 의 SerifWebFontBridge 가 이어받는다(멱등).
+  // 작품 표지와 본문에 명조가 필요한 화면에서만 첫 글꼴을 준비한다.
   ensureSerifWebFontForRoute(globalThis.location.pathname);
 
   createRoot(document.getElementById("root")!).render(

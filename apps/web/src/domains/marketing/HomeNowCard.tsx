@@ -7,7 +7,7 @@ import {
   type ProductionProjectSummary,
 } from "@/domains/creator/public/production-projects";
 import { useNextProductionRelease } from "@/domains/creator/public/production-calendar";
-import { useTabManuscript } from "@/domains/creator/public/manuscript-return";
+import { useTabManuscriptDetails } from "@/domains/creator/public/manuscript-return";
 import { deriveNowCard } from "@/shared/components/layout/now-card-model";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
@@ -28,7 +28,7 @@ export function HomeNowCard() {
   const userId = useApp((state) => state.userId);
   const authenticatedUserId = ready && status === "authenticated" ? data.user.id : null;
   const ownerId = authenticatedUserId && authenticatedUserId === userId ? authenticatedUserId : null;
-  const localHref = useTabManuscript(
+  const manuscript = useTabManuscriptDetails(
     userId,
     ready && (ownerId !== null || (status === "unauthenticated" && userId === null)),
   );
@@ -96,14 +96,17 @@ export function HomeNowCard() {
     };
   }, [projects, nextRelease, bi]);
 
-  const card = localHref && nowCard?.ruleId !== "deadline" ? {
+  const team = ready && status === "authenticated" && ownerId !== null
+    && nowCard && (nowCard.ruleId === "resume" || nowCard.ruleId === "deadline") ? nowCard : null;
+  // 늦게 도착한 공개 일정 때문에 방금 누르려던 원고의 목적지가 바뀌지 않게 한다.
+  const card = manuscript ? {
     ruleId: "document",
     tone: "primary",
-    href: localHref,
-    actionLabel: bi("원고 이어서 열기", "Resume manuscript"),
-    reason: bi("이 탭에서 마지막으로 연 문서", "Last document opened in this tab"),
-  } : ready && status === "authenticated" && ownerId !== null
-    && nowCard && (nowCard.ruleId === "resume" || nowCard.ruleId === "deadline") ? nowCard : null;
+    href: manuscript.href,
+    actionLabel: bi("원고 이어하기", "Resume manuscript"),
+    reason: manuscript.title,
+  } : team;
+  const reminder = manuscript && team?.ruleId === "deadline" ? team : null;
   if (!card) return null;
   const Icon = card.ruleId === "deadline" ? CalendarClock : BookOpen;
   return (
@@ -116,6 +119,18 @@ export function HomeNowCard() {
         </span>
         <ArrowRight size={20} aria-hidden="true" />
       </Link>
+      {reminder ? (
+        <Link
+          className="home-reel__release"
+          href={reminder.href}
+          aria-labelledby={`${contextId}-schedule`}
+          aria-describedby={`${contextId}-release`}
+        >
+          <CalendarClock size={18} aria-hidden="true" />
+          <span id={`${contextId}-release`}>{reminder.reason}</span>
+          <strong id={`${contextId}-schedule`}>{reminder.actionLabel}</strong>
+        </Link>
+      ) : null}
     </div>
   );
 }

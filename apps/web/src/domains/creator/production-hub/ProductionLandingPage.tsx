@@ -194,7 +194,7 @@ function ModuleGrid() {
     return () => details.removeEventListener("keydown", closeOnEscape);
   }, []);
   return (
-    <section className="mt-6" aria-label={bt("제작 관리 도구", "Production management tools")}>
+    <section className="mt-6" aria-label={bt("연재 관리 도구", "Series management tools")}>
       <details ref={detailsRef} aria-labelledby="production-tools-title" className="group/tools rounded-2xl border border-line bg-card p-3 sm:p-4">
         <summary id="production-tools-title" className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-1 text-sm font-semibold text-fg outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           {bt("제작 도구 더 보기", "More production tools")}

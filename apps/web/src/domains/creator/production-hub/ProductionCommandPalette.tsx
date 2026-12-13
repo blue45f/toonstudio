@@ -19,6 +19,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
 
@@ -72,6 +73,7 @@ export function ProductionCommandPalette({
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const t = useT();
+  const bi = useBilingualLocalizer("domains.creator.ProductionCommandPalette");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -172,7 +174,7 @@ export function ProductionCommandPalette({
           <section
             role="dialog"
             aria-modal="true"
-            aria-label="제작 관리 빠른 이동"
+            aria-label={bi("연재 관리 빠른 이동", "Series management shortcuts")}
             className="w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-card shadow-2xl"
           >
             <div className="flex items-center gap-3 border-b border-line px-4">
@@ -203,7 +205,7 @@ export function ProductionCommandPalette({
                     setOpen(false);
                   }
                 }}
-                aria-label="제작 관리 메뉴, 회차, 작업 검색"
+                aria-label={bi("연재 관리 메뉴, 회차, 작업 검색", "Search series tools, episodes and tasks")}
                 aria-controls="production-command-results"
                 aria-activedescendant={filtered[activeIndex] ? `production-command-${filtered[activeIndex].id}` : undefined}
                 placeholder="화면, 회차, 작업을 검색하세요"

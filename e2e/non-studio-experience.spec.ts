@@ -210,7 +210,7 @@ test("public and workspace navigation connects references, research, discovery a
 
 test("public pages keep the skip link keyboard-operable with a single footer", async ({ page }) => {
   await page.goto("/about");
-  await expect(page.getByRole("heading", { level: 1, name: "웹툰을 기획하고 그리고 내보내는 브라우저 작업실.", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "한 화를 그리고, 다음 화를 준비하는 곳.", exact: true })).toBeVisible();
   await expect(page.locator("footer")).toHaveCount(1);
   const main = page.getByRole("main");
   await expect(main).toHaveCount(1);

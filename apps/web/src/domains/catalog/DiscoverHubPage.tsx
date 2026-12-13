@@ -500,39 +500,39 @@ export function DiscoverHubPage() {
           locale={bt("ko", "en") === "en" ? "en" : "ko"}
           domain="collab"
           defaultCollapsed
-          kicker={bt("4초 탐색 가이드", "4s Discovery Guide")}
+          kicker={bt("4초 영상", "4-second guide")}
           heading={bt(
-            "취향 탐색에서 창작 콘티까지 한 흐름으로",
-            "Move smoothly from story discovery to your first episode draft",
+            "어떤 컷에서 손이 멈췄나요?",
+            "Which panel made you stop scrolling?",
           )}
           summary={bt(
-            "정기 연재·자유 연재·숏폼 컷츠로 작품을 고른 뒤, 마음에 남은 장면을 내 원고 기획으로 바로 잇습니다.",
-            "Browse originals, indie picks, and short cuts, then turn memorable scenes directly into your story setup.",
+            "대사 한 줄, 긴 여백, 뜻밖의 표정. 기억에 남은 이유를 찾고 내 이야기의 첫 장면을 떠올려 보세요.",
+            "A line of dialogue, a long pause, a look. Find what held your attention, then imagine the opening of your own story.",
           )}
           steps={[
             {
               id: "discover-search",
-              label: bt("작품·취향 찾기", "Find picks"),
-              detail: bt("검색·장르·연재 트랙으로 취향에 맞는 작품을 좁혀요.", "Narrow candidates by search, genre, and release track."),
+              label: bt("한 장면 고르기", "Pick a scene"),
+              detail: bt("좋아하는 장르에서 한 작품을 골라 천천히 넘겨 보세요.", "Pick a story in a genre you love and scroll slowly."),
               previewTimeSec: 0,
             },
             {
               id: "discover-compare",
-              label: bt("지표·레퍼런스", "Compare cues"),
-              detail: bt("랭킹·비교·리서치 데스크로 연출 포인트를 정리해요.", "Study pacing cues through rankings, comparisons, and research."),
+              label: bt("앞뒤 컷 보기", "Look at the panels around it"),
+              detail: bt("바로 전 컷과 비교해 보세요. 표정이 바뀌었나요? 여백이 길어졌나요?", "Compare it with the panel before. Did the expression change? Was there a longer pause?"),
               previewTimeSec: 1.4,
             },
             {
               id: "discover-create",
-              label: bt("첫 화 시작", "Start episode"),
-              detail: bt("정리한 영감을 바로 새 원고 콘티와 말풍선으로 연결해요.", "Open a fresh manuscript and turn those cues into scenes."),
+              label: bt("내 장면 쓰기", "Write your scene"),
+              detail: bt("내 주인공이라면 어떤 표정을 지을까요? 첫 장면을 한 문장으로 적어 보세요.", "How would your character react? Describe your own first scene in one sentence."),
               previewTimeSec: 2.8,
             },
           ]}
-          cta={{ label: bt("작품 기획 시작", "Start story setup"), href: "/create?lane=idea" }}
+          cta={{ label: bt("내 이야기 시작하기", "Start my story"), href: "/create?intent=my-story" }}
           videoSrc="/brand/page-guides/story-discover.mp4"
           posterSrc="/brand/atelier-editorial/story-world-gallery.webp"
-          posterAlt={bt("이야기와 세계관 메모를 컷 콘티로 연결하는 아틀리에 안내 화면", "Atelier guide connecting story notes into comic scenes")}
+          posterAlt={bt("이야기 메모와 콘티를 나란히 놓은 작업대", "A worktable with story notes beside a storyboard")}
         />
       </div>}
 
