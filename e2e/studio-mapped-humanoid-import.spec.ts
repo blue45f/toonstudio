@@ -283,7 +283,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         const mapping = await chooseModel(page, panel, format);
         await reviewMapping(panel, mapping);
         await mapping.scrollIntoViewIfNeeded();
-        await page.screenshot({ path: info.outputPath(format + "-mapping-" + width + ".png") });
+        await page.screenshot({ path: info.outputPath(format + "-mapping-" + width + ".png"), timeout: 30_000 });
         await applyModel(panel);
         const neutralDocument = await exportPose(page, poser, info, format + "-neutral");
         const descriptor = importedState(neutralDocument.document);
@@ -301,7 +301,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         expect(rotation[2]).toBeCloseTo(degrees * Math.PI / 180, 3);
         panel = await rigPanel(poser);
         await panel.scrollIntoViewIfNeeded();
-        await page.screenshot({ path: info.outputPath(format + "-applied-controls-" + width + ".png") });
+        await page.screenshot({ path: info.outputPath(format + "-applied-controls-" + width + ".png"), timeout: 30_000 });
         const contrast = await new AxeBuilder({ page }).include(RIG_PANEL).withRules(["color-contrast"]).analyze();
         expect(contrast.violations).toEqual([]); expect(contrast.incomplete).toEqual([]);
         expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
@@ -334,7 +334,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const reopenedPixels = await skinComparison(page, finalPng, reopenedPng);
       expect(reopenedPixels.after).toEqual(reopenedPixels.before); expect(reopenedPixels.changedMask).toBe(0);
       await poser.locator('[data-studio-mannequin-viewport="true"]').scrollIntoViewIfNeeded();
-      await page.screenshot({ path: info.outputPath("reopened-actual-skin-" + width + ".png") });
+      await page.screenshot({ path: info.outputPath("reopened-actual-skin-" + width + ".png"), timeout: 30_000 });
       const unexpectedConsoleErrors = consoleErrors.filter(error => !(offlineResponses.has(error.url)
         && error.text === "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"));
       await info.attach("mapped-humanoid-evidence", { body: JSON.stringify({ viewport: { width, height }, touch,
