@@ -434,6 +434,58 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
       "meshy-prop-open-laptop",
     ],
   }),
+  Object.freeze({
+    id: "thriller-police-interrogation",
+    labelKo: "형사과 심야 취조실 수사",
+    labelEn: "Police Interrogation Night",
+    badgeKo: "취조실 + 수사 기록·차트·램프",
+    badgeEn: "Interrogation + Folio/Chart/Lamp",
+    assetIds: [
+      "tripo-stage-police-interrogation",
+      "meshy-prop-executive-contract-folio",
+      "meshy-prop-medical-chart-clipboard",
+      "meshy-prop-atelier-desk-lamp",
+    ],
+  }),
+  Object.freeze({
+    id: "kpop-trainee-dance-practice",
+    labelKo: "아이돌 안무 연습실 특훈",
+    labelEn: "K-Pop Dance Practice Studio",
+    badgeKo: "연습실 + 응원봉·마이크·삼각대",
+    badgeEn: "Dance Studio + Lightstick/Mic/Tripod",
+    assetIds: [
+      "tripo-stage-kpop-dance-studio",
+      "meshy-prop-idol-lightstick",
+      "meshy-prop-idol-wireless-mic",
+      "meshy-prop-smartphone-tripod",
+    ],
+  }),
+  Object.freeze({
+    id: "murim-bamboo-sword-training",
+    labelKo: "무협 대나무 연무장 비무",
+    labelEn: "Murim Bamboo Courtyard Duel",
+    badgeKo: "대나무 연무장 + 마나단검·카타나·비급",
+    badgeEn: "Courtyard + Dagger/Katana/Scroll",
+    assetIds: [
+      "tripo-stage-murim-bamboo-courtyard",
+      "meshy-prop-hunter-mana-dagger",
+      "meshy-prop-katana-sheathed",
+      "meshy-prop-murim-jade-scroll",
+    ],
+  }),
+  Object.freeze({
+    id: "rofan-glasshouse-tea-party",
+    labelKo: "로판 유리온실 다과회",
+    labelEn: "Rofan Glasshouse Tea Party",
+    badgeKo: "유리온실 + 어보·자개 찻상·마도서",
+    badgeEn: "Glasshouse + Seal/Tea/Grimoire",
+    assetIds: [
+      "tripo-stage-rofan-glasshouse-tea",
+      "meshy-prop-joseon-royal-seal",
+      "meshy-prop-hanok-tea-tray",
+      "meshy-prop-fantasy-grimoire",
+    ],
+  }),
 ]);
 
 /** 장르 스타터 번들 클릭 시 아직 배치되지 않은 검증 에셋만 추려 중복 없는 스폰 계획을 반환한다. */

@@ -26,10 +26,10 @@ function resolveRepoRoot(): string {
 describe("studio-stage-mcp-asset-packs", () => {
   const repoRoot = resolveRepoRoot();
 
-  it("verifies all 16 Tripo stage sets and 30 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
-    expect(STUDIO_STAGE_TRIPO_SET_PACK).toHaveLength(16);
-    expect(STUDIO_STAGE_TRIPO_SET_EXTRAS).toHaveLength(10);
-    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(30);
+  it("verifies all 20 Tripo stage sets and 34 Meshy AI MCP webtoon props exist on disk with exact SHA-256 and 100/100 GLBForge scores", () => {
+    expect(STUDIO_STAGE_TRIPO_SET_PACK).toHaveLength(20);
+    expect(STUDIO_STAGE_TRIPO_SET_EXTRAS).toHaveLength(14);
+    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(34);
 
     const tripoTaskIds = new Set<string>();
     const tripoModelIds = new Set<string>();
@@ -59,7 +59,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
   });
 
-  it("attaches humanoid/surface/floor socket bindings to all 30 Meshy props and deduplicates genre starter bundles with zero orphan props", () => {
+  it("attaches humanoid/surface/floor socket bindings to all 34 Meshy props and deduplicates genre starter bundles with zero orphan props", () => {
     const taskIds = new Set<string>();
     for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
       expect(prop.meshyTaskId).toMatch(/^[0-9a-f-]{36}$/);
@@ -70,7 +70,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
     expect(taskIds.size).toBe(STUDIO_STAGE_MESHY_PROP_PACK.length);
 
-    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(22);
+    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(26);
     const bundledIds = new Set(STUDIO_STAGE_GENRE_STARTER_BUNDLES.flatMap((bundle) => bundle.assetIds));
     for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
       expect(bundledIds.has(prop.id)).toBe(true);
@@ -357,6 +357,60 @@ describe("studio-stage-mcp-asset-packs", () => {
     expect(newHeroPropsBudget.selectedCount).toBe(3);
     expect(newHeroPropsBudget.totalTriangles).toBe(40_067);
     expect(newHeroPropsBudget.grade).toBe("optimal");
+
+    const policePlan = resolveGenreStarterBundleSpawnPlan("thriller-police-interrogation", []);
+    expect(policePlan.map((item) => item.id)).toEqual([
+      "tripo-stage-police-interrogation",
+      "meshy-prop-executive-contract-folio",
+      "meshy-prop-medical-chart-clipboard",
+      "meshy-prop-atelier-desk-lamp",
+    ]);
+
+    const dancePracticePlan = resolveGenreStarterBundleSpawnPlan("kpop-trainee-dance-practice", [
+      "meshy-prop-smartphone-tripod",
+    ]);
+    expect(dancePracticePlan.map((item) => item.id)).toEqual([
+      "tripo-stage-kpop-dance-studio",
+      "meshy-prop-idol-lightstick",
+      "meshy-prop-idol-wireless-mic",
+    ]);
+
+    const murimBambooPlan = resolveGenreStarterBundleSpawnPlan("murim-bamboo-sword-training", []);
+    expect(murimBambooPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-murim-bamboo-courtyard",
+      "meshy-prop-hunter-mana-dagger",
+      "meshy-prop-katana-sheathed",
+      "meshy-prop-murim-jade-scroll",
+    ]);
+
+    const glasshouseTeaPlan = resolveGenreStarterBundleSpawnPlan("rofan-glasshouse-tea-party", [
+      "meshy-prop-hanok-tea-tray",
+    ]);
+    expect(glasshouseTeaPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-rofan-glasshouse-tea",
+      "meshy-prop-joseon-royal-seal",
+      "meshy-prop-fantasy-grimoire",
+    ]);
+
+    const genreExpansionStagesBudget = evaluateStudioStageMcpPackBudget([
+      "tripo-stage-police-interrogation",
+      "tripo-stage-kpop-dance-studio",
+      "tripo-stage-murim-bamboo-courtyard",
+      "tripo-stage-rofan-glasshouse-tea",
+    ]);
+    expect(genreExpansionStagesBudget.selectedCount).toBe(4);
+    expect(genreExpansionStagesBudget.totalTriangles).toBe(60_347);
+    expect(genreExpansionStagesBudget.grade).toBe("optimal");
+
+    const genreExpansionPropsBudget = evaluateStudioStageMcpPackBudget([
+      "meshy-prop-joseon-royal-seal",
+      "meshy-prop-hunter-mana-dagger",
+      "meshy-prop-idol-lightstick",
+      "meshy-prop-medical-chart-clipboard",
+    ]);
+    expect(genreExpansionPropsBudget.selectedCount).toBe(4);
+    expect(genreExpansionPropsBudget.totalTriangles).toBe(52_913);
+    expect(genreExpansionPropsBudget.grade).toBe("optimal");
 
     expect(resolveGenreStarterBundleSpawnPlan("unknown-bundle", [])).toEqual([]);
   });

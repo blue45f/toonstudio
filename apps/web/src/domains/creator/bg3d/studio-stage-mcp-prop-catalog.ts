@@ -1,5 +1,5 @@
 /**
- * 통합 3D 스테이지용 Meshy AI MCP 검증 웹툰 소품 30종 정적 카탈로그 및 장착 소켓 규격.
+ * 통합 3D 스테이지용 Meshy AI MCP 검증 웹툰 소품 34종 정적 카탈로그 및 장착 소켓 규격.
  *
  * 모든 에셋은 Blender 5.3 형상·바닥(Y=0) 무결성 점검 및 Meshopt + WebP 압축,
  * GLBForge(mobile-hero / desktop-hero 100점) 검증을 통과했다.
