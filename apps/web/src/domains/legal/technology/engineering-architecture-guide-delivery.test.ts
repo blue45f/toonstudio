@@ -98,21 +98,22 @@ describe("아키텍처 해설 · 만들고 지키는 구조 구간", () => {
     expect(deploy).toContain("TOONSPECTRUM_APPROVED_MAIN_SHA");
     // 실제 명령 배열만 평가한다. 명령을 실행하거나 배포 모듈을 import하지 않는다.
     const buildDecision = /const effectiveSkipBuild = [^;]+;/u.exec(deploy)?.[0];
-    const pipeline = /const pipelineCommands = (\[[\s\S]*?\n\]);/u.exec(deploy)?.[1];
+    const pipeline = /const pipelineCommands = (\[[\s\S]*?\n {0,2}\]);/u.exec(deploy)?.[1];
     if (!buildDecision || !pipeline) throw new Error("정적 웹 배포의 빌드 판정·명령 배열이 없습니다.");
     expect(deploy).toContain('if (!skipBuild && !forceBuild && mode === "production" && productionHead)');
     for (const [skipBuild, reusable] of [[false, false], [true, false], [false, true]]) {
       const labels: unknown = runInNewContext(`${buildDecision}\n(${pipeline}).map(command => command.label)`, {
         skipBuild, autoReusedDist: { reusable }, baseChildEnvironment: {}, staticCatalogSource: "static",
-        mode: "dry-run", skipR2Sync: true, useLocalOAuth: false, effectiveUseLocalOAuth: false, oauthChildEnvironment: undefined,
+        mode: "dry-run", skipR2Sync: true, useLocalOAuth: false, effectiveUseLocalOAuth: false,
+        oauthChildEnvironment: undefined, publishEnvironment: undefined,
         oldWorkerIsolation: false, routeVariables: [],
       });
       expect(labels).toEqual([
         "static-rules-check",
-        ...(skipBuild || reusable ? ["verify-static-csp"] : ["build", "prepare-static-assets"]),
+        ...(skipBuild || reusable ? ["verify-static-csp", "verify-static-headers"] : ["build", "prepare-static-assets"]),
         "verify-service-worker", "sync-r2-dry-run", "wrangler-dry-run",
       ]);
-      expect(labels).toHaveLength(skipBuild || reusable ? 5 : 6);
+      expect(labels).toHaveLength(6);
     }
 
     expect(read("render.yaml").match(/autoDeployTrigger:\s*"off"/gu)).toHaveLength(2);
