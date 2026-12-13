@@ -438,6 +438,11 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await expect(map.locator("figcaption b")).toHaveText(/\d+ × \d+ px/u);
       await expect(map.locator("button[aria-pressed=true]")).toHaveCount(1);
       await map.screenshot({ scale: "css", path: `${output}/folio-page-map-${width}.png`, animations: "disabled" });
+      const afterExport = panel.getByTestId("studio-export-next-episode");
+      await measure(page, afterExport, output, `next-episode-${width}`, "a");
+      const nextLinks = afterExport.locator("a");
+      await expect(nextLinks.nth(0)).toHaveAttribute("href", projectPath + "/story?view=episodes");
+      await expect(nextLinks.nth(1)).toHaveAttribute("href", "/production");
     });
     await check(`정적 자원과 화면 예외 ${width}`, async () => assert.deepEqual(errors, []));
   } finally {
