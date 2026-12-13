@@ -120,7 +120,7 @@ describe("common task frame", () => {
     const { container } = render(<MemoryRouter initialEntries={["/studio/assets"]}>
       <WorkspaceTaskFrame route={workspaceTaskRoute("/studio/assets")} campusControls={<button type="button">도구</button>}><div>Assets</div></WorkspaceTaskFrame>
     </MemoryRouter>);
-    await screen.findByText("공간 안내");
+    await screen.findByText("작업실 바로가기");
     const journey = container.querySelector("[data-role-journey-bar]") as HTMLElement;
     const toolbar = container.querySelector(".campus-toolbar") as HTMLElement;
     expect(journey).toBeTruthy();
