@@ -79,12 +79,44 @@ it("전체는 바로 열고 외형만은 원본 모델 전환 없이 현재 인�
   fireEvent.change(select, { target: { value: "원본교체" } });
   expect(host.recallAppearance).not.toHaveBeenCalled();
   fireEvent.change(select, { target: { value: "교복" } });
-  expect(host.recallAppearance).toHaveBeenCalledWith("교복", source);
+  expect(host.recallAppearance).toHaveBeenCalledWith("교복", source, "appearance");
   expect(host.handleLoadFullLocal).not.toHaveBeenCalled();
   expect(host.loadModelFromLibraryEntry).not.toHaveBeenCalled();
   expect(restored).toHaveBeenCalledOnce();
   expect(screen.getByRole("status").textContent).toContain("포즈");
   expect(select).toHaveProperty("value", "");
+});
+
+it.each([["헤어만", "hair"], ["의상만", "outfit"]] as const)("%s 선택은 범위를 명시하고 실패해도 전체 불러오기로 바꾸지 않는다", (label, scope) => {
+  const source = { modelId: "hero", characterDocumentV3: "{}" };
+  const host = {
+    status: "ready", activeModelId: "hero", savedFullStates: { 봄: source, 겨울: { modelId: "other", characterDocumentV3: "{}" } },
+    libraryEntries: [{ id: "other", name: "다른 인물" }],
+    recallAppearance: vi.fn(() => "incompatible").mockReturnValueOnce("incompatible").mockReturnValueOnce("applied"),
+    handleLoadFullLocal: vi.fn(), loadModelFromLibraryEntry: vi.fn(),
+  };
+  const restored = vi.fn();
+  const panel = render(<CharacterShaperSavedVariants h={host} disabled={false} onRestore={restored} />);
+  const select = screen.getByRole("combobox", { name: "저장한 변형 열기" });
+  const scopeButton = screen.getByRole("button", { name: label });
+  fireEvent.click(scopeButton);
+  expect(scopeButton.getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "전체" }).getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getByRole("option", { name: /겨울/u })).toHaveProperty("disabled", true);
+  expect(screen.getByText(/장식은 유지해요/u)).toBeDefined();
+  fireEvent.change(select, { target: { value: "봄" } });
+  expect(host.recallAppearance).toHaveBeenCalledWith("봄", source, scope);
+  expect(screen.getByRole("alert").textContent).toContain(label.slice(0, -1));
+  expect(restored).not.toHaveBeenCalled();
+  fireEvent.change(select, { target: { value: "봄" } });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("status").textContent).toContain(label);
+  expect(host.handleLoadFullLocal).not.toHaveBeenCalled();
+  expect(host.loadModelFromLibraryEntry).not.toHaveBeenCalled();
+  expect(restored).toHaveBeenCalledOnce();
+  panel.rerender(<CharacterShaperSavedVariants h={host} disabled onRestore={restored} />);
+  expect(scopeButton).toHaveProperty("disabled", true);
+  expect(select).toHaveProperty("disabled", true);
 });
 
 it("다른 메뉴의 전체 복원 중이거나 저장 중이면 외형 적용을 예약하지 않는다", () => {

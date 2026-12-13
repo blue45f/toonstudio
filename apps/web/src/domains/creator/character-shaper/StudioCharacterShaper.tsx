@@ -250,9 +250,12 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     return applyCharacterSavedPose(inputHost, controller.authoring, binding.profile.expressions, pose, scope, label);
   };
   const [variantRequests] = useState(createCharacterVariantRequests);
-  const recallAppearance: RecallSavedAppearance = (name, source) => {
+  const recallAppearance: RecallSavedAppearance = (name, source, scope) => {
     if (!open || advanced || linkedCutCapture || projectFile.busyReason || variantRequests.pending) return "busy";
-    return applySavedAppearance(inputHost, controller.authoring, binding, name, source, bt("저장한 외형 적용", "Apply saved appearance"));
+    const label = scope === "hair" ? bt("저장한 헤어 적용", "Apply saved hair")
+      : scope === "outfit" ? bt("저장한 의상 적용", "Apply saved outfit")
+      : bt("저장한 외형 적용", "Apply saved appearance");
+    return applySavedAppearance(inputHost, controller.authoring, binding, name, source, label, scope, controller.groom.supported);
   };
   const variantHost = {
     ...inputHost,

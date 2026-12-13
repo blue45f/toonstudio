@@ -1,9 +1,11 @@
+import { Mesh, MeshBasicMaterial } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { CharacterAuthoringAuthority } from "../character-platform/application/character-authoring-authority";
 import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../character-platform/document/character-document-v2";
 import { migrateCharacterDocumentV2ToV3, serializeCharacterDocumentV3 } from "../character-platform/document/character-document-v3";
-import { createCharacterPlacementSession } from "../character-platform/document/character-placement-session";
+import { createCharacterPlacementSession, type CharacterAppearanceScope } from "../character-platform/document/character-placement-session";
+import { addCharacterGroomGroup } from "../character-platform/groom/character-groom-edit";
 import { createCharacterLinkedLayer } from "../character-platform/linked-layer/character-linked-layer";
 import { EMPTY_CHARACTER_CAPABILITY_PROFILE } from "./character-shaper-capability";
 import { applySavedAppearance } from "./character-saved-appearance";
@@ -58,15 +60,41 @@ function look(base: CharacterDocumentV3): CharacterDocumentV3 {
   };
 }
 
+function styledShot(): CharacterDocumentV3 {
+  const base = shot(character());
+  return {
+    ...base,
+    recipe: { ...base.recipe, slots: { ...base.recipe.slots, top: part("top:tshirt"), hair: part("hair:long") },
+      accessories: [part("accessory:glasses")] },
+    look: { ...base.look, colors: { ...base.look.colors, top: "#cc8855", skin: "#ffeedd", hairBase: "#303030" },
+      materialOverrides: [{ materialId: "material:skin", outlineWidth: 0.25 }] },
+  };
+}
+
+function styledVariant(): CharacterDocumentV3 {
+  const saved = look(character());
+  return {
+    ...saved,
+    recipe: { ...saved.recipe, accessories: [], slots: { ...saved.recipe.slots,
+      hair: { ...part("hair:bob"), overrides: { "hair.length": 0.77, "hair.frontTint": "#432156" } },
+      bottom: part("bottom:jeans"), shoes: part("shoes:loafers") } },
+    look: { ...saved.look, colors: { ...saved.look.colors, hairTip: "#b06554", skin: "#f5ca98",
+      top: "#006680", bottom: "#405080", shoes: "#303345" },
+      garments: { slots: { outer: { itemId: "blazer", regions: { collar: { color: "#ff5588" } } } }, costume: {} } },
+  };
+}
+
 function setup(current = shot(character()), variant = look(character())) {
   const authority = new CharacterAuthoringAuthority(current);
   const owner = { authority, hydrated: true, persistenceStatus: "ready" as const,
     snapshot: authority.getSnapshot(), dispatch: vi.fn(authority.dispatch.bind(authority)) };
   const source = { modelId: "hero", characterDocumentV3: serializeCharacterDocumentV3(variant) };
   const h = { vrm: {}, addVrmProp: vi.fn(), removeVrmProp: vi.fn(), setVrmPropItems: vi.fn(),
-    setSelectedVrmPropUid: vi.fn(), activeModelId: "hero", status: "ready", savedFullStatesRef: { current: { 교복: source } } };
+    setSelectedVrmPropUid: vi.fn(), updateWardrobeEquip: vi.fn(), updateCostume: vi.fn(), setCustomColors: vi.fn(),
+    setWardrobeState: vi.fn(), equipWardrobeItem: vi.fn(), handleAvatarForgeChange: vi.fn(), activeModelId: "hero", status: "ready", savedFullStatesRef: { current: { 교복: source } } };
   const binding = { profile: { ...EMPTY_CHARACTER_CAPABILITY_PROFILE, propsReady: true }, busyReason: null, compareActive: false, evaluate: () => ({ status: "available" as const, missing: [], reason: null }) };
-  const apply = () => applySavedAppearance(h, owner, binding, "교복", source, "저장한 외형 적용");
+  const apply = (scope: CharacterAppearanceScope = "appearance", groomSupported = true) =>
+    applySavedAppearance(h, owner, binding, "교복", source, "저장한 외형 적용", scope, groomSupported);
   return { authority, owner, source, h, binding, apply };
 }
 
@@ -93,6 +121,123 @@ describe("저장한 캐릭터 변형에서 외형만 적용", () => {
     expect(authority.redo()).toBe(true);
     expect(authority.getSnapshot().document.recipe).toEqual(after.recipe);
     expect(authority.getSnapshot().document.pose).toEqual(before.pose);
+  });
+
+  it.each(["hair", "outfit"] as const)("%s만 바꾸고 현재 얼굴·소품·컷을 지키며 한 번에 실행 취소하고 다시 실행한다", scope => {
+    const saved = styledVariant();
+    const { authority, owner, apply } = setup(styledShot(), saved);
+    const before = owner.snapshot.document;
+    expect(apply(scope)).toBe("applied");
+    expect(owner.dispatch).toHaveBeenCalledOnce();
+    expect(authority.getSnapshot().historyLength).toBe(1);
+    const after = authority.getSnapshot().document;
+    for (const key of ["documentId", "model", "topology", "pose", "expression", "deformation", "camera", "output",
+      "sourceReceipts", "linkedLayers", "surfacePaint", "surfaceInk", "geometryStrokes"] as const) expect(after[key]).toEqual(before[key]);
+    const hair = scope === "hair" ? saved : before;
+    const outfit = scope === "outfit" ? saved : before;
+    expect(after.recipe.accessories).toEqual(before.recipe.accessories);
+    expect(after.recipe.handPose).toEqual(before.recipe.handPose);
+    expect(after.recipe.slots.pose).toEqual(before.recipe.slots.pose);
+    expect(after.recipe.slots.expression).toEqual(before.recipe.slots.expression);
+    expect(after.recipe.slots.eyes).toBeUndefined();
+    expect(after.recipe.slots.hair).toEqual(hair.recipe.slots.hair);
+    for (const key of ["top", "bottom", "shoes"] as const) {
+      expect(after.recipe.slots[key]).toEqual(outfit.recipe.slots[key]);
+      expect(after.look.colors[key]).toEqual(outfit.look.colors[key]);
+    }
+    expect(after.look.garments).toEqual(outfit.look.garments);
+    expect(after.look.colors.hairBase).toEqual(hair.look.colors.hairBase);
+    expect(after.look.colors.hairTip).toEqual(hair.look.colors.hairTip);
+    expect(after.look.colors.skin).toEqual(before.look.colors.skin);
+    expect(after.look.materialOverrides).toEqual(before.look.materialOverrides);
+    expect(authority.undo()).toBe(true);
+    expect(authority.getSnapshot().document.look).toEqual(before.look);
+    expect(authority.getSnapshot().document.recipe).toEqual(before.recipe);
+    expect(authority.redo()).toBe(true);
+    expect(authority.getSnapshot().document.look).toEqual(after.look);
+    expect(authority.getSnapshot().document.recipe).toEqual(after.recipe);
+    expect(setup(after, saved).apply(scope)).toBe("unchanged");
+  });
+
+  it("헤어 가이드에 속한 색만 가져오고 현재 잠금 또는 지원하지 않는 가이드는 거절한다", () => {
+    const saved = styledVariant();
+    const groom = addCharacterGroomGroup(saved.groom, "앞머리");
+    const variant = { ...saved, groom, look: { ...saved.look, materialOverrides: [
+      { materialId: "material:skin", outlineWidth: 1 }, { materialId: "material:hair", baseColor: "#664422" },
+    ] } };
+    const { authority, apply, owner } = setup(styledShot(), variant);
+    expect(apply("hair", false)).toBe("incompatible");
+    expect(owner.dispatch).not.toHaveBeenCalled();
+    expect(apply("hair")).toBe("applied");
+    expect(authority.getSnapshot().document.groom).toEqual(groom);
+    expect(authority.getSnapshot().document.look.materialOverrides).toEqual([
+      { materialId: "material:skin", outlineWidth: 0.25 }, { materialId: "material:hair", baseColor: "#664422" },
+    ]);
+    expect(authority.undo()).toBe(true);
+    expect(authority.getSnapshot().document.groom.groups).toEqual([]);
+    const locked = setup({ ...styledShot(), groom: { ...groom, groups: groom.groups.map(group => ({ ...group, locked: true })) } }, saved);
+    expect(locked.apply("hair")).toBe("incompatible");
+    expect(locked.owner.dispatch).not.toHaveBeenCalled();
+  });
+
+  it("의상 부위 색을 바꿔도 원본 모델에 딸린 장식의 색과 이름은 그대로 둔다", () => {
+    const current = styledShot();
+    const stored = styledVariant();
+    const ribbon = { color: "#776633", label: "고정 리본" };
+    const fixture = setup({
+      ...current, look: { ...current.look, garments: { slots: {}, costume: { "ribbon#m0": ribbon } } },
+    }, { ...stored, look: { ...stored.look, garments: { slots: {}, costume: {
+      "ribbon#m0": { color: "#112233" }, "jacket#m0": { color: "#993344" },
+    } } } });
+    const mesh = new Mesh(undefined, new MeshBasicMaterial());
+    Object.assign(fixture.h, { costumeMeshes: [{ key: "ribbon", slot: "accessory", mesh }, { key: "jacket", slot: "outer", mesh }] });
+    expect(fixture.apply("outfit")).toBe("applied");
+    expect(fixture.authority.getSnapshot().document.look.garments?.costume).toEqual({
+      "ribbon#m0": ribbon, "jacket#m0": { color: "#993344" },
+    });
+  });
+
+  it("의상과 맞지 않는 부위 색·겹쳐 입기·잘못된 무늬는 거절해도 저장한 헤어는 독립적으로 쓸 수 있다", () => {
+    const saved = styledVariant();
+    const { source, owner, apply, h } = setup(styledShot(), saved);
+    Object.assign(h, { wardrobeState: { outer: { itemId: "blazer" }, top: { itemId: "shirt" } } });
+    expect(apply("outfit")).toBe("incompatible");
+    Object.assign(h, { wardrobeState: {} });
+    for (const outer of [
+      { itemId: "hoodie", regions: { collar: { color: "#ff0000" } } },
+      { itemId: "blazer", regions: { collar: { pattern: { kind: "missing" } } } },
+      { itemId: "blazer", regions: { heel: { color: "#0000ff" } } },
+    ]) {
+      source.characterDocumentV3 = JSON.stringify({ ...saved, look: { ...saved.look, garments: { slots: { outer }, costume: {} } } });
+      expect(apply("outfit")).toBe("incompatible");
+    }
+    expect(owner.dispatch).not.toHaveBeenCalled();
+    expect(apply("hair")).toBe("applied");
+  });
+
+  it.each(["hair", "outfit"] as const)("빈 %s 설정이나 원본이 다른 요청은 현재 캐릭터를 초기화하지 않는다", scope => {
+    const { source, apply, owner, binding } = setup(styledShot(), character());
+    expect(apply(scope)).toBe("incompatible");
+    source.characterDocumentV3 = serializeCharacterDocumentV3({ ...styledVariant(), documentId: "character:elsewhere" });
+    expect(apply(scope)).toBe("incompatible");
+    source.characterDocumentV3 = serializeCharacterDocumentV3(styledVariant());
+    binding.compareActive = true;
+    expect(apply(scope)).toBe("busy");
+    expect(owner.dispatch).not.toHaveBeenCalled();
+  });
+
+  it("헤어와 의상에 실제로 재생할 수 없는 색이나 장착 정보가 들어 있으면 어느 부위도 바꾸지 않는다", () => {
+    const saved = styledVariant();
+    const fixture = setup(styledShot(), { ...saved,
+      look: { ...saved.look, colors: { ...saved.look.colors, hairBase: "#123456aa", top: "#abcdef55" } },
+    });
+    expect(fixture.apply("hair")).toBe("incompatible");
+    expect(fixture.apply("outfit")).toBe("incompatible");
+    fixture.source.characterDocumentV3 = serializeCharacterDocumentV3(saved);
+    Object.assign(fixture.source, { wardrobe: { slots: { outer: { itemId: "blazer" }, top: { itemId: "shirt" } } } });
+    expect(fixture.apply("outfit")).toBe("incompatible");
+    expect(fixture.owner.dispatch).not.toHaveBeenCalled();
+    expect(fixture.authority.getSnapshot().historyLength).toBe(0);
   });
 
   it("연결 원본 저장은 저장한 변형의 revision을 가져오지 않고 원본의 연기와 촬영 상태를 유지한다", async () => {
