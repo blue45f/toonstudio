@@ -5,7 +5,7 @@ import { expect } from "@playwright/test";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
 async function reviewSample(page, label, png) {
-  if (process.env.GITHUB_HEAD_REF !== "codex/ink-tide-studio" || process.env.GITHUB_ACTIONS !== "true") return;
+  if (process.env.GITHUB_HEAD_REF !== "codex/serial-workflow-review" || process.env.GITHUB_EVENT_NAME !== "pull_request" || process.env.GITHUB_ACTIONS !== "true") return;
   if (!/^(?:(?:cover|series|desk|about|panel|story|finish)-(?:1440|375))$/u.test(label)) return;
   const url = new URL(page.url());
   if (url.origin !== "http://127.0.0.1:5281" || !["/", "/about", "/home", "/production"].includes(url.pathname)) return;
