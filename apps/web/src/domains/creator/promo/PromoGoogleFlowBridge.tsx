@@ -19,6 +19,7 @@ import {
   type GoogleFlowModelPreset,
   type GoogleFlowVideoMime,
 } from "./google-flow-bridge";
+import { PromoGoogleAiProPackSection } from "./PromoGoogleAiProPackSection";
 import { downloadPromoBlob } from "./promo-media";
 import type { PromoPanel, PromoProject } from "./promo-model";
 import type { PromoHookArchetypeId } from "./studio-promo-csv";
@@ -742,6 +743,17 @@ export function PromoGoogleFlowBridge({
           </div>
         ) : null}
       </div>
+
+      <PromoGoogleAiProPackSection
+        project={project}
+        hookArchetype={hookArchetype}
+        applyAtelierArtDirectionLock={applyAtelierArtDirectionLock}
+        disabled={disabled}
+        onNotice={(message) => {
+          setBridgeNotice(message);
+          onStatusMessage?.(message);
+        }}
+      />
 
       {bridgeNotice ? (
         <p className="promo-notice mb-0 [word-break:keep-all]" data-tone="good" role="status">

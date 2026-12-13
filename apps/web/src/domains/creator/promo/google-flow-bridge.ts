@@ -304,6 +304,19 @@ function buildIngredients(project: PromoProject, applyAtelierArtDirectionLock: b
     },
   ];
 
+  const usedIngredientIds = new Set<string>(ingredients.map((item) => item.id));
+  const allocateUniqueCharacterId = (preferredSlug: string): string => {
+    const safeSlug = preferredSlug.replace(/[^a-z0-9_-]/giu, "-").replace(/-+/gu, "-").replace(/^-|-$/gu, "") || "anchor";
+    let candidate = `character-${safeSlug}`;
+    let seq = 2;
+    while (usedIngredientIds.has(candidate)) {
+      candidate = `character-${safeSlug}-${seq}`;
+      seq += 1;
+    }
+    usedIngredientIds.add(candidate);
+    return candidate;
+  };
+
   const characterIds = new Set<string>();
   const speakers = project.voiceStudio?.speakers ?? [];
   for (const speaker of speakers.slice(0, 2)) {
@@ -315,7 +328,7 @@ function buildIngredients(project: PromoProject, applyAtelierArtDirectionLock: b
       ? project.panels.find((panel) => panel.id === linkedClip.panelId)
       : project.panels[0];
     ingredients.push({
-      id: `character-${ingredients.length}`,
+      id: allocateUniqueCharacterId(`speaker-${speaker.id || ingredients.length}`),
       kind: "character",
       label: `캐릭터 앵커 · ${cleanName}`,
       sourcePanelId: matchedPanel?.id ?? null,
@@ -344,7 +357,7 @@ function buildIngredients(project: PromoProject, applyAtelierArtDirectionLock: b
     const index = project.panels.findIndex((item) => item.id === panel.id);
     const subjectText = cleanSingleLine(panel.description || panel.caption || `${title} 주요 인물`, 90);
     ingredients.push({
-      id: `character-${index + 1}`,
+      id: allocateUniqueCharacterId(`panel-${panel.id || index + 1}`),
       kind: "character",
       label: `인물·전경 앵커 · 컷 ${index + 1}`,
       sourcePanelId: panel.id,
