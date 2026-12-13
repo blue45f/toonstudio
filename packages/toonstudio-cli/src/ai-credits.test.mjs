@@ -594,7 +594,10 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
       GOOGLE_FLOW_API_KEY: "sentinel-local-infra-flow-8801",
       GEMINI_API_KEY: "sentinel-local-infra-gemini-8802",
       ONPOD_API_ENV_GEMINI_TTS_API_KEY: "sentinel-local-infra-tts-8803",
-      ONPOD_API_ENV_PERSONAL_CLOUD_GOOGLE_DRIVE_ENABLED: "sentinel-drive-flag-8804",
+      ONPOD_API_ENV_GOOGLE_DRIVE_OAUTH_CLIENT_ID: "sentinel-drive-cid-8804",
+      ONPOD_API_ENV_GOOGLE_DRIVE_OAUTH_CLIENT_SECRET: "sentinel-drive-csec-8804",
+      ONPOD_API_ENV_PERSONAL_CLOUD_OAUTH_STATE_SECRET: "sentinel-drive-state-secret-32-bytes-min-8804",
+      ONPOD_API_ENV_PERSONAL_CLOUD_TOKEN_ENCRYPTION_KEY: "sentinel-drive-token-enc-key-32-bytes-8804",
       MESHY_API_KEY: "sentinel-local-infra-meshy-8805",
       TRIPO_API_KEY: "sentinel-local-infra-tripo-8807",
       UNRELATED_PRIVATE_DB_PASSWORD: "sentinel-private-db-pw-8806",
@@ -677,8 +680,11 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
       ONPOD_API_ENV_GEMINI_TTS_API_KEY: "<SET>",
     });
     expect(payload.googleAiProPerks.googleDriveBackup).toMatchObject({
-      envVar: "ONPOD_API_ENV_PERSONAL_CLOUD_GOOGLE_DRIVE_ENABLED",
+      configContract: "personalCloudProviderConfig('google-drive')",
       configured: true,
+      ready: true,
+      missing: [],
+      reason: null,
       status: "<SET>",
     });
     expect(payload.tiers.tier2.workflows.meshy.status).toBe("<SET>");
@@ -790,7 +796,14 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
       },
       localEnvPresence: {
         GEMINI_API_KEY: true,
-        ONPOD_API_ENV_PERSONAL_CLOUD_GOOGLE_DRIVE_ENABLED: true,
+        GOOGLE_DRIVE_OAUTH_CLIENT_ID: true,
+        GOOGLE_DRIVE_OAUTH_CLIENT_SECRET: true,
+        PERSONAL_CLOUD_OAUTH_STATE_SECRET: true,
+        PERSONAL_CLOUD_TOKEN_ENCRYPTION_KEY: true,
+      },
+      localEnvKeyKinds: {
+        PERSONAL_CLOUD_OAUTH_STATE_SECRET: "bytes-ge-32",
+        PERSONAL_CLOUD_TOKEN_ENCRYPTION_KEY: "bytes-ge-32",
       },
       cliAvailability: {
         gflow: { installed: true },
@@ -798,6 +811,7 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
         ollama: { installed: true },
       },
     });
+    expect(fullPerks.googleDriveBackup.configured).toBe(true);
     expect(fullPerks.expiryPriorityOrder.every((entry) => entry.ready)).toBe(true);
     expect(JSON.stringify(fullPerks)).not.toContain("sentinel-cf-token");
     expect(JSON.stringify(fullPerks)).not.toContain("sentinel-anthropic-token");

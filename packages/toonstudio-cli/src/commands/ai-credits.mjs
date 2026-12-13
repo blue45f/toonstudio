@@ -24,6 +24,12 @@ import {
   readLocalInfraEnvPresence,
 } from "./ai-credits-google-pro.mjs";
 import {
+  buildAnthropicWorkspaceHeaderCheck,
+  buildTripoStudioWorkflowReport,
+  parseDotEnvKeyKinds,
+  readLocalInfraEnvKeyKinds,
+} from "./ai-credits-key-kinds.mjs";
+import {
   DEFAULT_COMFYUI_BASE_URL,
   DEFAULT_GPU_BRIDGE_BASE_URL,
   DEFAULT_LOCAL_PROBE_TIMEOUT_MS,
@@ -33,7 +39,6 @@ import {
   probeLocalComfyUi,
   probeLocalGpuBridge,
   probeLocalRuntimeServices,
-  readTrimmedEnv,
   resolveGpuSummary,
   resolveSafeLoopbackEndpoints,
 } from "./ai-credits-probes.mjs";
@@ -51,10 +56,12 @@ export {
   assertLoopbackHttpBaseUrl,
   buildGoogleAiProPerksReport,
   formatCliCreditCascadeReport,
+  parseDotEnvKeyKinds,
   parseDotEnvKeyPresence,
   probeLocalCliAvailability,
   probeLocalComfyUi,
   probeLocalGpuBridge,
+  readLocalInfraEnvKeyKinds,
   readLocalInfraEnvPresence,
 };
 
@@ -181,40 +188,6 @@ export function maskEnvStatus(env, key) {
   return hasEnvValue(env, key) ? MASK_SET : MASK_MISSING;
 }
 
-function buildAnthropicWorkspaceHeaderCheck(env, localEnvPresence) {
-  const anthropicKey = readTrimmedEnv(env, "ANTHROPIC_API_KEY");
-  const orgUserScopedKeyDetected = anthropicKey.startsWith("sk-ant-usr-");
-  const workspaceIdConfigured = hasAnyEnvValue(
-    env,
-    [
-      "ANTHROPIC_WORKSPACE_ID",
-      "STUDIO_AI_ANTHROPIC_WORKSPACE_ID",
-    ],
-    localEnvPresence,
-  );
-  const workspaceIdStatus = workspaceIdConfigured ? MASK_SET : MASK_MISSING;
-  const ready = !orgUserScopedKeyDetected || workspaceIdConfigured;
-
-  let noteKo;
-  if (orgUserScopedKeyDetected && workspaceIdConfigured) {
-    noteKo = "조직 범위 키(sk-ant-usr-*)와 ANTHROPIC_WORKSPACE_ID(<SET>)가 모두 준비되어 anthropic-workspace-id 헤더 전송이 가능합니다.";
-  } else if (orgUserScopedKeyDetected && !workspaceIdConfigured) {
-    noteKo = "조직 범위 키(sk-ant-usr-*)가 감지되었으나 ANTHROPIC_WORKSPACE_ID가 <MISSING>입니다. 호출 시 anthropic-workspace-id 헤더 주입이 필요합니다.";
-  } else {
-    noteKo = "조직 범위 키(sk-ant-usr-*)를 사용할 경우 ANTHROPIC_WORKSPACE_ID 설정 및 anthropic-workspace-id 헤더 전송이 필요합니다.";
-  }
-
-  return {
-    orgUserScopedKeyDetected,
-    headerName: "anthropic-workspace-id",
-    workspaceIdEnvVar: "ANTHROPIC_WORKSPACE_ID",
-    workspaceIdStatus,
-    required: orgUserScopedKeyDetected,
-    ready,
-    noteKo,
-  };
-}
-
 /**
  * 3단계 크레딧 소진 워터폴 진단 리포트를 순수하게 생성한다.
  * 실제 네트워크 호출·서브프로세스 실행·비밀값 원문 노출이 전혀 없다.
@@ -222,6 +195,7 @@ function buildAnthropicWorkspaceHeaderCheck(env, localEnvPresence) {
  * @param {{
  *   env?: Record<string, string | undefined>;
  *   localEnvPresence?: Record<string, true>;
+ *   localEnvKeyKinds?: Record<string, string>;
  *   localEnvIncluded?: boolean;
  *   cliAvailability?: Record<string, { installed: boolean }>;
  *   gpu?: ReturnType<typeof detectLocalGpu> | null;
@@ -261,6 +235,7 @@ function buildAnthropicWorkspaceHeaderCheck(env, localEnvPresence) {
 export function buildCliCreditCascadeReport(input = {}) {
   const env = input.env ?? {};
   const localEnvPresence = input.localEnvPresence ?? {};
+  const localEnvKeyKinds = input.localEnvKeyKinds ?? {};
   const localEnvIncluded = Boolean(input.localEnvIncluded ?? Object.keys(localEnvPresence).length > 0);
   const offline = Boolean(input.offline);
   const cliAvailability = input.cliAvailability ?? {};
@@ -269,7 +244,7 @@ export function buildCliCreditCascadeReport(input = {}) {
   const maskKey = (key) => maskMergedEnvStatus(env, localEnvPresence, key);
 
   // --- Tier 1: User-Configured API Keys ---
-  const anthropicWorkspaceHeader = buildAnthropicWorkspaceHeaderCheck(env, localEnvPresence);
+  const anthropicWorkspaceHeader = buildAnthropicWorkspaceHeaderCheck(env, localEnvPresence, localEnvKeyKinds);
   const tier1KeyChecks = TIER1_USER_KEY_SPECS.map((spec) => {
     const configured = hasEnvValue(env, spec.envVar, localEnvPresence);
     const workspaceBlocked = spec.envVar === "ANTHROPIC_API_KEY"
@@ -389,17 +364,7 @@ export function buildCliCreditCascadeReport(input = {}) {
   );
 
   const meshyConfigured = hasEnvValue(env, "MESHY_API_KEY", localEnvPresence);
-  const tripoOpenApiKeyConfigured = hasEnvValue(env, "TRIPO_API_KEY", localEnvPresence);
-  const rawTripoApiKey = readTrimmedEnv(env, "TRIPO_API_KEY");
-  const tripoClientIdDetected = rawTripoApiKey.startsWith("tcli_");
-  const tripoKeyFormat = tripoClientIdDetected
-    ? "client-id-tcli"
-    : rawTripoApiKey.startsWith("tsk_")
-      ? "secret-key-tsk"
-      : tripoOpenApiKeyConfigured
-        ? "configured"
-        : "unconfigured";
-  const tripoOpenApiReady = tripoOpenApiKeyConfigured && !tripoClientIdDetected;
+  const tripoStudioWorkflow = buildTripoStudioWorkflowReport(env, localEnvPresence, localEnvKeyKinds);
   const googleFlowEnvKeys = [
     "GOOGLE_FLOW_API_KEY",
     "GEMINI_API_KEY",
@@ -422,44 +387,7 @@ export function buildCliCreditCascadeReport(input = {}) {
       availableCredits: null,
       noteKo: "키 설정만 점검했습니다. 실제 Meshy 잔액은 `toonstudio design-tools --check meshy`로 확인하세요.",
     },
-    tripoStudio: {
-      id: "tripo-studio",
-      labelKo: "Tripo Studio 3D 이중 지갑 워크플로",
-      envVar: "TRIPO_API_KEY",
-      status: tripoOpenApiKeyConfigured ? MASK_SET : MASK_MISSING,
-      ready: tripoOpenApiReady,
-      readinessScope: "local-configuration",
-      accountVerified: false,
-      availableCredits: null,
-      dualWalletSeparated: true,
-      openApiWallet: {
-        walletId: "tripo-developer-openapi",
-        labelKo: "개발자 OpenAPI 지갑 (USD 과금)",
-        envVar: "TRIPO_API_KEY",
-        status: tripoOpenApiKeyConfigured ? MASK_SET : MASK_MISSING,
-        keyFormat: tripoKeyFormat,
-        clientIdDetected: tripoClientIdDetected,
-        balanceEndpoint: "https://openapi.tripo3d.ai/v3/account/balance",
-        checkCommand: "toonstudio design-tools --check tripo",
-        accountVerified: false,
-        availableCredits: null,
-      },
-      studioOAuthWallet: {
-        walletId: "tripo-studio-web-oauth",
-        labelKo: "개인 Tripo Studio 웹 지갑 (OAuth MCP)",
-        mcpUrl: "https://msapi.tripo3d.ai/mcp",
-        skillName: "tripo-studio-mcp",
-        authMethod: "oauth-dcr",
-        balanceVisibility: "web-studio-browser",
-        webStudioUrl: "https://studio.tripo3d.ai/",
-        mcpBalanceToolAvailable: false,
-        accountVerified: false,
-        availableCredits: null,
-      },
-      noteKo: tripoClientIdDetected
-        ? "TRIPO_API_KEY에 OAuth 앱 client_id(tcli_*)가 입력되었습니다. OpenAPI/CLI 잔액 조회 및 호출에는 `https://platform.tripo3d.ai/api-keys`에서 발급한 시크릿 키(tsk_*)가 필요하며, 개인 웹 크레딧 지갑은 OAuth MCP(`https://msapi.tripo3d.ai/mcp`)로 분리 운영됩니다."
-        : "개발자 OpenAPI 키(TRIPO_API_KEY · `toonstudio design-tools --check tripo`)와 개인 웹 OAuth MCP(`https://msapi.tripo3d.ai/mcp` · `tripo-studio-mcp` 스킬)는 지갑이 분리되어 있습니다. 웹 크레딧 잔액은 MCP 조회 API가 없어 `https://studio.tripo3d.ai/` 브라우저에서 직접 확인하세요.",
-    },
+    tripoStudio: tripoStudioWorkflow,
     googleFlow: {
       id: "google-flow",
       labelKo: "Google Flow 워크플로",
@@ -590,6 +518,7 @@ export function buildCliCreditCascadeReport(input = {}) {
   const googleAiProPerks = buildGoogleAiProPerksReport({
     env,
     localEnvPresence,
+    localEnvKeyKinds,
     cliAvailability,
     localEnvIncluded,
   });
@@ -646,6 +575,7 @@ export async function auditCliCreditCascade(options = {}) {
   const includeLocalEnv = Boolean(options.includeLocalEnv);
   const cwd = options.cwd ?? process.cwd();
   const localEnvPresence = includeLocalEnv ? readLocalInfraEnvPresence(cwd) : {};
+  const localEnvKeyKinds = includeLocalEnv ? readLocalInfraEnvKeyKinds(cwd) : {};
   const platform = options.platform ?? os.platform();
   const arch = options.arch ?? os.arch();
   const timeoutMs = options.timeoutMs ?? DEFAULT_LOCAL_PROBE_TIMEOUT_MS;
@@ -677,6 +607,7 @@ export async function auditCliCreditCascade(options = {}) {
   return buildCliCreditCascadeReport({
     env,
     localEnvPresence,
+    localEnvKeyKinds,
     localEnvIncluded: includeLocalEnv,
     cliAvailability,
     gpu,

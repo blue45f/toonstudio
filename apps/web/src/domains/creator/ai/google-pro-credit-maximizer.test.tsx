@@ -3,6 +3,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n-core";
+
 import type { PersonalCloudConnectionStatus, PersonalCloudProviderId } from "../save-first/personal-cloud-client";
 import { PersonalCloudConnectionPanel } from "../studio-shell/PersonalCloudConnectionPanel";
 import type { PersonalCloudConnectionsController } from "../studio-shell/usePersonalCloudConnections";
@@ -80,6 +82,7 @@ function createMockCloudController(
 }
 
 afterEach(() => {
+  useI18n.setState({ lang: "ko" });
   cleanup();
   vi.restoreAllMocks();
 });
@@ -298,6 +301,36 @@ describe("StudioCreditMaximizerPanel", () => {
       },
       { timeout: 12_000 },
     );
+  });
+
+  it("표시 언어가 영어(en)일 때 워터폴·프리셋·바이블 미리보기와 복사 안내를 영어로 렌더링한다", async () => {
+    useI18n.setState({ lang: "en" });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+
+    render(<StudioCreditMaximizerPanel />);
+
+    const panel = screen.getByTestId("studio-credit-maximizer-panel");
+    expect(panel.textContent).toContain("Google AI Pro Credit Planner");
+    expect(panel.textContent).toContain("4-Tier Waterfall Spending Shortest-Expiry Free & Plan Pools First");
+    expect(panel.textContent).toContain("AI Studio 95% Safety-Cutoff Monthly Presets");
+    expect(panel.textContent).not.toMatch(/\$\s?\d+/u);
+    expect(panel.textContent).not.toMatch(/[가-힣]/u);
+
+    const longArcBtn = screen.getByTestId("ai-studio-preset-long-arc-bible");
+    fireEvent.click(longArcBtn);
+    expect(screen.getByTestId("ai-studio-lane-long-script").textContent).toContain("60% share");
+    expect(screen.getByTestId("ai-studio-allocation-gauge").getAttribute("aria-label")).toContain("Safety Buffer 5%");
+
+    expect(screen.getByTestId("notebooklm-markdown-preview").textContent).toContain("# Seoul Midnight Pawnshop — World Bible");
+    fireEvent.click(screen.getByTestId("notebooklm-copy-prompt-btn"));
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Editor Continuity Audit Briefing"));
+    });
+    expect(screen.getByTestId("notebooklm-action-status").textContent).toContain("Copied Audio Overview custom prompt.");
   });
 });
 

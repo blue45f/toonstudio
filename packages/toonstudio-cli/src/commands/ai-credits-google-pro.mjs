@@ -9,16 +9,47 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import {
+  LOCAL_INFRA_ENV_FILENAME,
+  hasSecretAtLeast32Bytes,
+} from "./ai-credits-key-kinds.mjs";
 import { readTrimmedEnv } from "./ai-credits-probes.mjs";
 
 const MASK_SET = "<SET>";
 const MASK_MISSING = "<MISSING>";
 const FORBIDDEN_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-const DRIVE_BACKUP_ENV_KEY = "ONPOD_API_ENV_PERSONAL_CLOUD_GOOGLE_DRIVE_ENABLED";
+const GOOGLE_DRIVE_CLIENT_ID_KEYS = Object.freeze([
+  "GOOGLE_DRIVE_OAUTH_CLIENT_ID",
+  "ONPOD_API_ENV_GOOGLE_DRIVE_OAUTH_CLIENT_ID",
+  "GOOGLE_OAUTH_CLIENT_ID",
+  "ONPOD_API_ENV_GOOGLE_OAUTH_CLIENT_ID",
+]);
+const GOOGLE_DRIVE_CLIENT_SECRET_KEYS = Object.freeze([
+  "GOOGLE_DRIVE_OAUTH_CLIENT_SECRET",
+  "ONPOD_API_ENV_GOOGLE_DRIVE_OAUTH_CLIENT_SECRET",
+  "GOOGLE_OAUTH_CLIENT_SECRET",
+  "ONPOD_API_ENV_GOOGLE_OAUTH_CLIENT_SECRET",
+]);
+const GOOGLE_DRIVE_STATE_SECRET_GROUPS = Object.freeze([
+  Object.freeze([
+    "PERSONAL_CLOUD_OAUTH_STATE_SECRET",
+    "ONPOD_API_ENV_PERSONAL_CLOUD_OAUTH_STATE_SECRET",
+  ]),
+  Object.freeze([
+    "AUTH_STATE_SECRET",
+    "ONPOD_API_ENV_AUTH_STATE_SECRET",
+  ]),
+]);
+const GOOGLE_DRIVE_TOKEN_KEY_GROUPS = Object.freeze([
+  Object.freeze([
+    "PERSONAL_CLOUD_TOKEN_ENCRYPTION_KEY",
+    "ONPOD_API_ENV_PERSONAL_CLOUD_TOKEN_ENCRYPTION_KEY",
+  ]),
+]);
 const EXPIRY_PRIORITY_SUMMARY_KO =
   "일일 리셋(Cloudflare·Gemini 무료) → 월간 소멸(Google Flow·AI Studio 95% 차단선) → 보유 잔액(Claude·Meshy) → 로컬 ₩0(Ollama·GPU 브리지)";
 
-export const LOCAL_INFRA_ENV_FILENAME = ".env.infrastructure.local";
+export { LOCAL_INFRA_ENV_FILENAME };
 export const AI_STUDIO_SAFETY_CUTOFF_PERCENT = 95;
 
 export const GOOGLE_PRO_EXPIRY_PRIORITY_ORDER = Object.freeze([
@@ -131,6 +162,7 @@ export function maskMergedEnvStatus(env, localEnvPresence, key) {
  * @param {{
  *   env?: Record<string, string | undefined>;
  *   localEnvPresence?: Record<string, true>;
+ *   localEnvKeyKinds?: Record<string, string>;
  *   cliAvailability?: Record<string, { installed: boolean }>;
  *   localEnvIncluded?: boolean;
  * }} [input]
@@ -138,12 +170,14 @@ export function maskMergedEnvStatus(env, localEnvPresence, key) {
 export function buildGoogleAiProPerksReport(input = {}) {
   const env = input.env ?? {};
   const localEnvPresence = input.localEnvPresence ?? {};
+  const localEnvKeyKinds = input.localEnvKeyKinds ?? {};
   const cliAvailability = input.cliAvailability ?? {};
   const detectedKeyCount = Object.keys(localEnvPresence).length;
   const localEnvIncluded = Boolean(input.localEnvIncluded || detectedKeyCount > 0);
   const hasKey = (key) => hasMergedEnvKey(env, localEnvPresence, key);
   const hasAny = (keys) => keys.some((key) => hasKey(key));
   const maskKey = (key) => maskMergedEnvStatus(env, localEnvPresence, key);
+  const maskDirectOrOnpodKey = (key) => (hasAny([key, `ONPOD_API_ENV_${key}`]) ? MASK_SET : MASK_MISSING);
 
   const gflowCliInstalled = Boolean(cliAvailability.gflow?.installed);
   const gcloudCliInstalled = Boolean(cliAvailability.gcloud?.installed);
@@ -190,18 +224,61 @@ export function buildGoogleAiProPerksReport(input = {}) {
           : "gcloud CLI와 AI Studio 키가 모두 <MISSING>입니다. GEMINI_API_KEY 설정 후 95% 안전 차단선 안에서 월간 크레딧을 배분하세요.",
   };
 
-  const driveBackupConfigured = hasKey(DRIVE_BACKUP_ENV_KEY);
+  const driveClientIdReady = hasAny(GOOGLE_DRIVE_CLIENT_ID_KEYS);
+  const driveClientSecretReady = hasAny(GOOGLE_DRIVE_CLIENT_SECRET_KEYS);
+  const driveStateSecretReady = hasSecretAtLeast32Bytes(
+    env,
+    localEnvPresence,
+    localEnvKeyKinds,
+    GOOGLE_DRIVE_STATE_SECRET_GROUPS,
+  );
+  const driveTokenKeyReady = hasSecretAtLeast32Bytes(
+    env,
+    localEnvPresence,
+    localEnvKeyKinds,
+    GOOGLE_DRIVE_TOKEN_KEY_GROUPS,
+  );
+  const driveMissing = [];
+  if (!driveClientIdReady) driveMissing.push("client-id");
+  if (!driveClientSecretReady) driveMissing.push("client-secret");
+  if (!driveStateSecretReady) driveMissing.push("state-secret");
+  if (!driveTokenKeyReady) driveMissing.push("token-encryption-key");
+  const driveBackupConfigured = driveMissing.length === 0;
+  const driveBackupReason = driveBackupConfigured ? null : `missing-${driveMissing.join("+")}`;
+
   const googleDriveBackup = {
     id: "google-drive-backup",
     labelKo: "Google Drive 개인 클라우드 백업",
-    envVar: DRIVE_BACKUP_ENV_KEY,
-    envStatus: { [DRIVE_BACKUP_ENV_KEY]: maskKey(DRIVE_BACKUP_ENV_KEY) },
+    configContract: "personalCloudProviderConfig('google-drive')",
+    requiredEnvGroups: {
+      clientId: ["GOOGLE_DRIVE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_ID"],
+      clientSecret: ["GOOGLE_DRIVE_OAUTH_CLIENT_SECRET", "GOOGLE_OAUTH_CLIENT_SECRET"],
+      stateSecret: ["PERSONAL_CLOUD_OAUTH_STATE_SECRET", "AUTH_STATE_SECRET"],
+      tokenEncryptionKey: ["PERSONAL_CLOUD_TOKEN_ENCRYPTION_KEY"],
+    },
+    requirements: {
+      clientId: driveClientIdReady ? MASK_SET : MASK_MISSING,
+      clientSecret: driveClientSecretReady ? MASK_SET : MASK_MISSING,
+      stateSecret: driveStateSecretReady ? MASK_SET : MASK_MISSING,
+      tokenEncryptionKey: driveTokenKeyReady ? MASK_SET : MASK_MISSING,
+    },
+    envStatus: {
+      GOOGLE_DRIVE_OAUTH_CLIENT_ID: maskDirectOrOnpodKey("GOOGLE_DRIVE_OAUTH_CLIENT_ID"),
+      GOOGLE_OAUTH_CLIENT_ID: maskDirectOrOnpodKey("GOOGLE_OAUTH_CLIENT_ID"),
+      GOOGLE_DRIVE_OAUTH_CLIENT_SECRET: maskDirectOrOnpodKey("GOOGLE_DRIVE_OAUTH_CLIENT_SECRET"),
+      GOOGLE_OAUTH_CLIENT_SECRET: maskDirectOrOnpodKey("GOOGLE_OAUTH_CLIENT_SECRET"),
+      PERSONAL_CLOUD_OAUTH_STATE_SECRET: maskDirectOrOnpodKey("PERSONAL_CLOUD_OAUTH_STATE_SECRET"),
+      AUTH_STATE_SECRET: maskDirectOrOnpodKey("AUTH_STATE_SECRET"),
+      PERSONAL_CLOUD_TOKEN_ENCRYPTION_KEY: maskDirectOrOnpodKey("PERSONAL_CLOUD_TOKEN_ENCRYPTION_KEY"),
+    },
+    missing: driveMissing,
+    reason: driveBackupReason,
     configured: driveBackupConfigured,
     ready: driveBackupConfigured,
     status: driveBackupConfigured ? MASK_SET : MASK_MISSING,
     noteKo: driveBackupConfigured
-      ? `${DRIVE_BACKUP_ENV_KEY}(<SET>)가 감지되었습니다. 구독 스토리지에 대용량 .toon·.glb·Flow .mp4 백업을 연동할 수 있습니다.`
-      : `${DRIVE_BACKUP_ENV_KEY}가 <MISSING>입니다. Google Drive 구독 스토리지 원고 백업을 쓰려면 플래그를 설정하세요.`,
+      ? "Google Drive OAuth 자격증명(client-id · client-secret)과 32바이트 이상 암호화 키(state-secret · token-encryption-key)가 모두 준비되었습니다. 구독 스토리지에 대용량 .toon · .glb · Flow .mp4 백업을 연동할 수 있습니다."
+      : `Google Drive 개인 클라우드 OAuth 설정이 미완료입니다(${driveBackupReason}). GOOGLE_DRIVE_OAUTH_CLIENT_ID(또는 GOOGLE_OAUTH_CLIENT_ID), GOOGLE_DRIVE_OAUTH_CLIENT_SECRET(또는 GOOGLE_OAUTH_CLIENT_SECRET), 32바이트 이상 PERSONAL_CLOUD_OAUTH_STATE_SECRET(또는 AUTH_STATE_SECRET) 및 PERSONAL_CLOUD_TOKEN_ENCRYPTION_KEY를 설정하세요.`,
   };
 
   const creativePerks = {
