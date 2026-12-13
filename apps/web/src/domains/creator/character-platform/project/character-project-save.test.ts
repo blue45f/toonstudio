@@ -37,7 +37,7 @@ describe("캐릭터 프로젝트 썸네일", () => {
     });
     const files = unzipSync(result.bytes);
     expect(files["state/character-document-v3.json"]).toBeDefined();
-    expect(h.acquireVrmCaptureOperation).toHaveBeenCalledExactlyOnceWith("export");
+    expect(h.acquireVrmCaptureOperation).toHaveBeenCalledExactlyOnceWith("export", "portrait");
     if (!allowed) {
       expect(raster.read).not.toHaveBeenCalled();
       expect(h.releaseVrmCaptureOperation).not.toHaveBeenCalled();

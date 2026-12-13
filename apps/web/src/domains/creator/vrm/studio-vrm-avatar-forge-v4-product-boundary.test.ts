@@ -97,7 +97,9 @@ describe("Avatar Forge v4 product integration boundary", () => {
     expect(bindings).toMatch(/handleInsert:\s*\(\)\s*=>\s*\{\s*void handleInsertFrame\(\);\s*\}/u);
     expect(linkedCut).toContain("h.handleLinkedCutInsert({ source: scene, pixels })");
     expect(bindings).toContain("handleLinkedCutInsert: handleInsertFrame,");
-    expect(character).toContain("h.handleInsertForBackground((src: string) => onOpenBackground(src, destination))");
+    const place = section(character, "h.handleInsertForBackground((src: string) => {", "})");
+    expect(place).toContain("if (cast && !destination) onOpenBackground(src, undefined, cast);");
+    expect(place).toContain("else onOpenBackground(src, destination);");
     expect(bindings).toMatch(/handleInsertForBackground:.*=> handleInsertFrame\(undefined, onAccepted\)/u);
   });
 
@@ -225,6 +227,8 @@ describe("Avatar Forge v4 product integration boundary", () => {
     expect(insert).toContain('releaseVrmCaptureOperation("insert")');
     const owner = section(poser, "const acquireVrmCaptureOperation =", "const readVrmCaptureCameraIdentity =");
     expect(owner).toMatch(/if \(captureOperationRef\.current !== null\) return false;\s*captureOperationRef\.current = operation;/u);
+    expect(owner).toContain('camera === "viewport" || operation === "insert" || operation === "share"');
+    expect(owner.indexOf("detailView?.restore()")).toBeGreaterThan(owner.indexOf("captureOperationRef.current = operation;"));
     expect(owner).toContain("if (captureOperationRef.current === operation)");
     expect(section(insert, 'if (!acquireVrmCaptureOperation("insert"))', "const captureVisualAuthority =")).toContain("return;");
   });

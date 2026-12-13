@@ -77,7 +77,7 @@ describe("runtime character thumbnail lifecycle", () => {
     capture.encode.mockReturnValue(pending.promise);
     render(fixture(host()));
     await settleCapture();
-    expect(capture.acquire).toHaveBeenCalledWith("thumbnail");
+    expect(capture.acquire).toHaveBeenCalledExactlyOnceWith("thumbnail", "portrait");
     expect(capture.lease).toHaveBeenCalledWith({ subjectOnly: true });
     expect(capture.release).toHaveBeenCalledOnce();
     expect(capture.releaseOperation).toHaveBeenCalledWith("thumbnail");

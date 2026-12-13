@@ -22,8 +22,15 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       const close = editor.locator('[data-character-detail-view="return"]');
       const open = editor.locator('[data-character-detail-view="inspect"]');
       const show = async (category: string, slot: string, label: string) => {
-        await activate(editor.locator('[data-character-category="' + category + '"]'));
-        await activate(editor.locator('[data-character-subslot-tabs] [data-character-slot="' + slot + '"]'));
+        const tab = editor.locator('[data-character-category="' + category + '"]');
+        await activate(tab);
+        await expect(tab).toHaveAttribute("aria-pressed", "true");
+        if (category === "hair") {
+          // 헤어는 세부 부위가 하나여서 별도의 하위 탭을 띄우지 않는다.
+          await expect(editor.locator('[data-character-subslot-tabs="hair"]')).toHaveCount(0);
+        } else {
+          await activate(editor.locator('[data-character-subslot-tabs] [data-character-slot="' + slot + '"]'));
+        }
         await expect(open).toHaveAccessibleName(label + " 잠깐 확대");
         await expect(open).toBeEnabled({ timeout: PREPARE });
         await expect(open).toBeInViewport({ ratio: 0.97 });

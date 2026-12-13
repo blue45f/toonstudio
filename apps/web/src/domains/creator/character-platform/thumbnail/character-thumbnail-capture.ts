@@ -102,7 +102,7 @@ export async function captureCharacterThumbnail(
       && h.captureVisualAuthorityRef?.current?.identity === visual && vrm.scene === root && visibleInScene(root, scene);
   };
   if (!current() || typeof h.acquireVrmCaptureOperation !== "function" || typeof h.releaseVrmCaptureOperation !== "function"
-    || !h.acquireVrmCaptureOperation(operation)) return null;
+    || !h.acquireVrmCaptureOperation(operation, "portrait")) return null;
   let releaseHelpers: (() => void) | undefined;
   let rgba: Uint8ClampedArray;
   try {
