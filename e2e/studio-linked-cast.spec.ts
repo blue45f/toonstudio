@@ -46,7 +46,8 @@ async function comparePortraits(assistant: Locator, info: TestInfo, activate: (t
 }
 
 async function readStreet(page: Page, info: TestInfo, label: string) {
-  const saved = await readLinkedScene(page, info, label, 0.1);
+  const saved = await readLinkedScene(page, info, label);
+  expect(saved.placement.position[0]).toBeCloseTo(0.1, 4);
   const { background, links } = saved.snapshot;
   expect(background.nodes).toHaveLength(2);
   expect(background.nodes.every(node => node.kind === "model")).toBe(true);

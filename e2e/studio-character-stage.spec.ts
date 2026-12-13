@@ -45,7 +45,8 @@ async function greetingMargins(canvas: Locator) {
 }
 
 async function readScene(page: Page, info: TestInfo, label: string, boxId: string, actorX: number) {
-  const result = await readLinkedScene(page, info, label, actorX);
+  const result = await readLinkedScene(page, info, label);
+  expect(result.placement.position[0]).toBeCloseTo(actorX, 4);
   const boxes = result.snapshot.background.nodes.filter(node => node.id === boxId && node.kind === "primitive");
   expect(boxes).toHaveLength(1);
   expect(boxes[0].transform.position[0]).toBeCloseTo(BOX_X, 4);
