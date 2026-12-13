@@ -133,9 +133,9 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.sceneOps.generatedPartsRejected": "Could not place the parts because they exceed the storable scene size or the allowed range of shape data.",
 });
 
-// ── bg3d/studio-bg3d-editor-placement-host.ts
+// ── bg3d/studio-bg3d-editor-placement-host.ts · studio-bg3d-asset-placement-actions.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.placement.outOfBounds": "선택한 위치가 3D 장면의 안전 범위를 벗어나 배치를 취소했어요.",
+  "studio.frozenStatus6.placement.outOfBounds": "위치 또는 배율 범위를 벗어나 배치를 확정하지 않았어요.",
   "studio.frozenStatus6.placement.attachmentUnknown": "배치할 3D 모델의 장면 연결 정보를 확인할 수 없어 장면을 변경하지 않았어요.",
   "studio.frozenStatus6.placement.budgetUnknown": "3D 모델 원본 개수 예산을 확인할 수 없어 장면을 변경하지 않았어요.",
   "studio.frozenStatus6.placement.integrityUnknown": "3D 모델의 원본·경계와 무결성을 확인하지 못해 배치 미리보기를 시작하지 않았어요.",
@@ -143,7 +143,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus6.placement.templateIntegrityUnknown": "템플릿의 모든 모델 원본과 무결성을 확인하지 못해 장면을 변경하지 않았어요.",
 });
 registerI18nLocaleEntries("en", {
-  "studio.frozenStatus6.placement.outOfBounds": "The chosen position is outside the 3D scene's safe range, so placement was canceled.",
+  "studio.frozenStatus6.placement.outOfBounds": "The position or scale is out of range, so placement was not confirmed.",
   "studio.frozenStatus6.placement.attachmentUnknown": "Could not verify the scene link information for the 3D model to place, so the scene was not changed.",
   "studio.frozenStatus6.placement.budgetUnknown": "Could not verify the original-model count budget, so the scene was not changed.",
   "studio.frozenStatus6.placement.integrityUnknown": "Could not verify the 3D model's originals, bounds, and integrity, so the placement preview was not started.",
