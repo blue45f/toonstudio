@@ -1,5 +1,5 @@
 import { ChevronDown, FileDown } from "lucide-react";
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -13,18 +13,28 @@ const StudioExportProjectList = lazyRetry(
 export function StudioFileExportChoice() {
   const bt = useBilingual("StudioFileExportChoice");
   const [open, setOpen] = useState(false);
+  const details = useRef<HTMLDetailsElement>(null);
   const summary = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const panel = details.current;
+    if (!panel || !open) return;
+    const closePanel = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || !panel.open) return;
+      event.stopPropagation();
+      panel.open = false;
+      summary.current?.focus();
+    };
+    panel.addEventListener("keydown", closePanel);
+    return () => panel.removeEventListener("keydown", closePanel);
+  }, [open]);
+
   return (
     <details
+      ref={details}
       className="group mx-auto max-w-screen-xl border-b border-line bg-panel px-4 text-fg sm:px-6"
       data-file-export-choice="true"
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || !event.currentTarget.open || event.nativeEvent.isComposing) return;
-        event.stopPropagation();
-        event.currentTarget.open = false;
-        summary.current?.focus();
-      }}
     >
       <summary ref={summary} className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 text-sm [&::-webkit-details-marker]:hidden">
         <FileDown aria-hidden="true" size={21} className="shrink-0 text-accent" />

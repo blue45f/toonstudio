@@ -101,7 +101,7 @@ describe("CreateStart의 그림 제작 동선", () => {
     useI18n.setState({ lang: "en" });
     const { container } = render(<MemoryRouter><CreateStartPipeline /></MemoryRouter>);
     expect(container.textContent).not.toMatch(/[가-힣]/u);
-    const publish = screen.getByRole("link", { name: /Save & export.*Open review and export/ });
+    const publish = screen.getByRole("link", { name: "Save & export · Download artwork" });
     expect(document.getElementById(publish.getAttribute("aria-describedby") ?? "")?.textContent)
       .toContain("Preparing files does not publish them externally");
   });

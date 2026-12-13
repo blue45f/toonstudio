@@ -116,6 +116,7 @@ export function StudioStageHandoffBar({
           if (!stage.stageKey || !stage.stepNumber) return null;
           const useBlank = stage.id === "main-studio" && !context.projectId && stageId === "plan-conti";
           const href = buildProductionStageHref(stage.id, context, { useSecondary: useBlank });
+          const title = bt(stage.titleKo, stage.titleEn);
           const action = useBlank
             ? bt("새 원고 설정", "Set up a page")
             : stage.id === "team-review" && href.startsWith("/studio/p/")
@@ -125,6 +126,7 @@ export function StudioStageHandoffBar({
             <li key={stage.id} data-handoff-stage={stage.id} data-handoff-step={stage.stepNumber}>
               <Link
                 href={href}
+                aria-label={`${title} · ${action}`}
                 aria-current={stage.id === stageId ? "step" : undefined}
                 aria-describedby={stage.id === "publish-release" ? noteId : undefined}
                 data-handoff-stage-link={stage.id}
@@ -137,7 +139,7 @@ export function StudioStageHandoffBar({
                   <span className="webtoon-route__number tabular-nums">{String(stage.stepNumber).padStart(2, "0")}</span>
                 </span>
                 <span className="webtoon-route__words">
-                  <strong>{bt(stage.titleKo, stage.titleEn)}</strong>
+                  <strong>{title}</strong>
                   <span>{action}</span>
                 </span>
                 <ArrowRight className="webtoon-route__arrow" size={16} aria-hidden="true" />
