@@ -12,6 +12,7 @@ const HELP = [
   "toonstudio design-tools --video-dry-run --model <모델 ID>  영상 요청을 오프라인 검증합니다.",
   "toonstudio design-tools --check gemini-docs  공개 문서 MCP의 도구 목록만 조회합니다.",
   "toonstudio design-tools --check flow         Flow의 공개 한도와 잔액 확인 위치를 안내합니다.",
+  "toonstudio design-tools --check flow-credits  gflow 기본 프로필의 영상 크레딧만 조회합니다.",
   "toonstudio design-tools --check ai-studio    Gemini API 로컬 설정과 구독 확인 위치를 안내합니다.",
   "toonstudio design-tools --check claude       Claude Code 로그인 상태만 확인합니다.",
   "toonstudio design-tools --check meshy        Meshy 잔액을 조회합니다.",
@@ -79,6 +80,12 @@ function mediaPreview(target, model) {
 }
 
 const COMMANDS = {
+  // gflow credits list는 모든 계정을 조회한다. 기본 프로필만 읽고 갱신을 시도하지 않는다.
+  "flow-credits": {
+    file: "gflow",
+    args: ["credits", "user", "--json"],
+    env: { GFLOW_MCP_NO_SPEND: "1" },
+  },
   "ai-studio": {
     file: "gemini-api",
     // CLI 안에서 출처만 추려 마스킹된 키, 계정과 프로젝트 식별자까지 출력에서 제외한다.
@@ -109,9 +116,9 @@ function inventory(env) {
     cli: probeLocalCliAvailability(env, files),
     accountCheck: "not_requested",
     googleAiStudio: { url: AI_STUDIO_URL, apiCredits: null, imageMode: "dry-run-only", videoMode: "dry-run-only", check: "--check ai-studio" },
-    googleFlow: { url: FLOW_URL, credits: null, check: "--check flow" },
+    googleFlow: { url: FLOW_URL, credits: null, check: "--check flow", balanceCheck: "--check flow-credits" },
     tripoStudio: { url: "https://studio.tripo3d.ai/", credits: null },
-    note: "설치 여부와 로그인은 별개입니다. Flow와 Tripo Studio 잔액은 각 서비스에서 확인하세요.",
+    note: "설치 여부와 로그인은 별개입니다. Flow 영상 잔액은 --check flow-credits 또는 Flow에서, 이미지 한도와 Tripo Studio 잔액은 각 서비스에서 확인하세요.",
   };
 }
 
@@ -135,6 +142,11 @@ function readSummary(target, data, model) {
   if (target === "ai-studio" && Array.isArray(data) && data.length === 2 &&
       data.every((source) => source === "config" || source === "unset")) {
     return { localCredentialConfigured: data.includes("config") };
+  }
+  // 결과에 포함될 수 있는 프로필 이름, 이메일, 결제 정보는 반환하지 않는다.
+  if (target === "flow-credits" && data?.status === "ok" && data.authenticated === true &&
+      data.error == null && Number.isSafeInteger(data.credits) && data.credits >= 0) {
+    return { accountVerified: true, loggedIn: true, credits: data.credits };
   }
   if (target === "claude" && data?.loggedIn === true) return { loggedIn: true, apiCredits: null };
   if (target === "meshy" && data?.ok === true && data.command === "balance.get" &&
@@ -173,8 +185,11 @@ function checkCommand(target, env, run, model) {
       return { ok: false, error: "not_installed", message: command.file + " 실행 파일을 찾지 못했습니다. 설치 경로를 확인하세요." };
     }
     if (result.error || result.signal) throw new Error("진단을 완료하지 못했습니다.");
+    if (target === "flow-credits" && result.status === 11) {
+      return { ok: false, error: "profile_unavailable", message: "gflow 프로필이 사용 중이거나 설정을 확인해야 합니다. Flow에서 잔액을 직접 확인하세요." };
+    }
     if ((target === "claude" && result.status === 1) ||
-        ((target === "meshy" || target === "tripo") && result.status === 3)) {
+        ((target === "meshy" || target === "tripo" || target === "flow-credits") && result.status === 3)) {
       return { ok: false, error: "auth_required", message: "이 도구에 사용할 기존 로그인을 확인하세요." };
     }
     if (result.status !== 0) throw new Error("명령 실패");
@@ -259,14 +274,18 @@ export async function runDesignToolsCommand(argv, io, run = spawnSync) {
   const preview = media && argv.length === 3 && provider === "--model" &&
     /^gemini-[a-z0-9][a-z0-9.-]{0,70}$/u.test(argv[2]);
   const check = argv.length === 2 && mode === "--check" &&
-    ["gemini-docs", "flow", "ai-studio", "claude", "meshy", "tripo"].includes(provider);
+    ["gemini-docs", "flow", "flow-credits", "ai-studio", "claude", "meshy", "tripo"].includes(provider);
   if (!preview && !check) {
     io.stderr("지원하지 않는 옵션입니다. 아래 진단 명령 중 하나만 사용하세요.\n" + HELP);
     return 2;
   }
   const target = preview ? media : provider;
   if (target === "flow") return report({ target, ok: true, ...FLOW_GUIDE });
-  const guide = target === "ai-studio" ? STUDIO_GUIDE : {};
+  const guide = target === "ai-studio" ? STUDIO_GUIDE : target === "flow-credits" ? {
+    ...WEB_ACCOUNT, scope: "default-profile", wallet: "google-flow-video", credits: null,
+    remainingImages: null, links: FLOW_GUIDE.links,
+    note: "gflow는 독립 도구입니다. 영상 크레딧만 확인하며 이미지 생성 한도, 구독 혜택, 무료 사용 여부는 알 수 없습니다.",
+  } : {};
   try {
     const result = target === "gemini-docs"
       ? await checkDocs(io.fetchImpl ?? fetch)

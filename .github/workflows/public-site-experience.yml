@@ -216,6 +216,9 @@ jobs:
             apps/web/src/domains/creator/studio-cuttoon-editor/studio-visual-widgets.smoke.test.tsx \
             apps/web/src/domains/creator/studio-shell/StudioExportPanel.test.tsx \
             apps/web/src/domains/creator/studio-project-export-snapshot.test.ts \
+            apps/web/src/domains/creator/promo/google-flow-bridge.test.ts \
+            apps/web/src/domains/creator/promo/PromoGoogleFlowBridge.test.tsx \
+            apps/web/src/domains/creator/promo/google-flow-ecosystem-packs.test.ts \
             apps/web/src/domains/marketing/BrandFilmPage.test.tsx \
             apps/web/src/domains/marketing/CreatorHomeExperience.test.ts \
             apps/web/src/domains/marketing/CreatorHomeExperience.tour.test.tsx \

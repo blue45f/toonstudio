@@ -1,5 +1,5 @@
 import {
-  ATELIER_ART_DIRECTION_LOCK, GOOGLE_FLOW_CLI_AUTH_COMMAND, GOOGLE_FLOW_CLI_BUDGET_POLICY_KO,
+  ATELIER_ART_DIRECTION_LOCK, GOOGLE_FLOW_CLI_AUTH_COMMAND, GOOGLE_FLOW_CLI_BUDGET_POLICY_KO, GOOGLE_FLOW_CLI_CREDITS_COMMAND,
   GOOGLE_FLOW_DAILY_FREE_CREDITS, GOOGLE_FLOW_PRO_MONTHLY_CREDITS, GOOGLE_FLOW_URL,
 } from "./google-flow-bridge";
 import {
@@ -35,9 +35,9 @@ export interface GoogleFlowBudgetPresetSpec {
 }
 
 const DEFAULT_BUDGET_PRESET: GoogleFlowBudgetPresetSpec = {
-  id: "balanced-zero-waste", labelKo: "균형 100% 소진", labelEn: "Balanced zero-waste",
-  summaryKo: "예고편 샷·Whisk 컷 모션·표지 시안·BGM을 고르게 나눠 월말 소멸 크레딧을 0으로 줄여요.",
-  summaryEn: "Splits credits across trailer shots, Whisk clips, cover stills, and BGM for zero rollover waste.",
+  id: "balanced-zero-waste", labelKo: "골고루 나누기", labelEn: "Even mix",
+  summaryKo: "예고편, 움직이는 컷, 표지, 배경 음악에 골고루 나눠요.",
+  summaryEn: "Allocate credits across trailer shots, Whisk clips, cover stills and music.",
   weights: { "veo-3-1-fast": 30, "veo-3-1-quality": 20, "flow-cover-still": 10, "whisk-animate": 30, "flow-music-bgm": 10 },
 };
 
@@ -57,7 +57,7 @@ export const GOOGLE_FLOW_BUDGET_PRESETS: readonly GoogleFlowBudgetPresetSpec[] =
   },
   {
     id: "cover-style-explore", labelKo: "표지·화풍 집중", labelEn: "Cover & style exploration",
-    summaryKo: "2크레딧 표지·키비주얼 시안을 넉넉히 뽑아 썸네일·화풍 테스트를 끝내고 핵심 컷만 움직여요.",
+    summaryKo: "표지 시안을 여러 장 비교하고 중요한 장면만 영상으로 만들 때 어울려요.",
     summaryEn: "Prioritizes 2-credit cover stills for rapid art direction tests before animating key cuts.",
     weights: { "veo-3-1-fast": 14, "veo-3-1-quality": 6, "flow-cover-still": 50, "whisk-animate": 20, "flow-music-bgm": 10 },
   },
@@ -191,12 +191,14 @@ function buildBudgetBatchScript(
     `# ${GOOGLE_FLOW_CLI_BUDGET_POLICY_KO}`,
     `# 풀: ${poolLabelKo} (${totalCredits}cr) · 프리셋: ${presetLabelKo} · 배분 ${allocatedCredits}cr / 잔여 ${remainingCredits}cr`,
     `# ${GOOGLE_FLOW_CLI_AUTH_COMMAND} (로컬 인증 완료 후 실행)`,
-    "gflow credits list",
+    GOOGLE_FLOW_CLI_CREDITS_COMMAND,
   ];
   if (coverSample > 0) {
     lines.push(
       `# 표지·키비주얼 ${coverCount}장 예산 (샘플 ${coverSample}장 실행 예)`,
-      `for idx in $(seq 1 ${coverSample}); do gflow image gen --model 'nano2' --aspect ${shellQuote(aspectRatio)} --out "./flow-renders/covers-$idx" ${shellQuote(`${safeTitle} webtoon cover still, warm sunlit atelier ink style`)}; done`,
+      ...Array.from({ length: coverSample }, (_, index) =>
+        `# gflow image gen --model 'nano2' --aspect ${shellQuote(aspectRatio)} --out './flow-renders/covers-${index + 1}' ${shellQuote(`${safeTitle} webtoon cover still, warm sunlit atelier ink style`)}`,
+      ),
     );
   }
   if (fastCount > 0 || qualityCount > 0) {
@@ -204,8 +206,10 @@ function buildBudgetBatchScript(
   }
   if (whiskCount > 0) lines.push(`# Google Whisk Animate 컷 모션 ${whiskCount}클립(${creditsOf("whisk-animate")}cr) -> ${GOOGLE_WHISK_URL}`);
   if (musicCount > 0) lines.push(`# Google Flow Music BGM ${musicCount}트랙(${creditsOf("flow-music-bgm")}cr) -> ${GOOGLE_FLOW_URL}`);
-  lines.push("gflow download '<MEDIA_ID>' --out './flow-renders'");
-  return lines.join("\n");
+  lines.push("# gflow data download '<MEDIA_ID>' --out './flow-renders'");
+  return lines.join("\n").split(/\r\n|[\r\n\u2028\u2029]/u)
+    .map((line) => line === GOOGLE_FLOW_CLI_CREDITS_COMMAND || line.startsWith("#") ? line : `# ${line}`)
+    .join("\n");
 }
 
 export function planGoogleAiProMonthlyFlowBudget(options: GoogleFlowMonthlyBudgetOptions = {}): GoogleFlowMonthlyBudgetPlan {
@@ -295,12 +299,8 @@ export function planGoogleAiProMonthlyFlowBudget(options: GoogleFlowMonthlyBudge
     presetSummaryKo: preset.summaryKo, presetSummaryEn: preset.summaryEn, totalCredits, allocatedCredits,
     remainingCredits: remaining, utilizationPct: utilizationTenths / 10,
     paidOverageBlocked: true,
-    expiryPolicyNoteKo: pool === "pro-monthly"
-      ? "매월 이월 없이 소멸하는 1,000크레딧을 남김없이 배분해요. 초과 유료 API 자동 결제는 차단돼 있어요."
-      : "매일 초기화되는 무료 50크레딧 안에서만 계산해요. 추가 과금과 유료 업그레이드는 차단돼 있어요.",
-    expiryPolicyNoteEn: pool === "pro-monthly"
-      ? "Allocates expiring 1,000 monthly credits with zero auto-billed overage."
-      : "Stays inside the daily 50 free credits with paid overage blocked.",
+    expiryPolicyNoteKo: "배분 예시예요. 표지 한 장에 2크레딧을 따로 잡았어요. 모델마다 이미지 한도와 실제 비용이 다르니 실행 전에 Flow에서 확인하세요.",
+    expiryPolicyNoteEn: "This example reserves two credits per cover. Confirm the current cost and separate image quotas in Flow.",
     items,
     gflowBatchScript: buildBudgetBatchScript(poolLabelKo, preset.labelKo, totalCredits, allocatedCredits, remaining, items, options.projectTitle ?? "", options.aspectRatio ?? "9:16"),
   };
@@ -352,7 +352,7 @@ export function buildGoogleWhiskThreeSlotPack(
   const clipboardText = [
     `=== TOONSTUDIO -> GOOGLE WHISK 3-SLOT PACK ===`,
     `Project: ${title} | Aspect: ${project.ratio} | Style: ${styleLabel} (${project.style})`,
-    `Whisk URL: ${GOOGLE_WHISK_URL} | Paid API Auto-Billing: BLOCKED`,
+    `Whisk URL: ${GOOGLE_WHISK_URL} | Preview only. Confirm the actual cost in the service.`,
     "", ...slots.map((slot) => `[${slot.kind.toUpperCase()}] ${slot.labelKo}\n${slot.prompt}`),
   ].join("\n");
 
@@ -400,7 +400,7 @@ export function buildGoogleFlowMusicPack(
   const clipboardText = [
     `=== TOONSTUDIO -> GOOGLE FLOW MUSIC BGM PACK ===`,
     `Project: ${title} | Style: ${styleLabelKo} (${project.style}) | Duration: ${project.seconds}s | Cuts: ${project.panels.length}`,
-    `Tempo: ${bpmMin}-${bpmMax} BPM | Est. Credits: ${GOOGLE_FLOW_MUSIC_CREDITS_PER_TRACK} cr/track | Paid API Auto-Billing: BLOCKED`,
+    `Tempo: ${bpmMin}-${bpmMax} BPM | Est. Credits: ${GOOGLE_FLOW_MUSIC_CREDITS_PER_TRACK} cr/track | Preview only. Confirm the actual cost in the service.`,
     `Instruments: ${profile.instrumentsKo.join(", ")}`,
     `Arc: ${arcSegments.map((seg) => `${seg.labelKo}(${seg.startSec.toFixed(1)}-${seg.endSec.toFixed(1)}s)`).join(" -> ")}`,
     "", musicPrompt,

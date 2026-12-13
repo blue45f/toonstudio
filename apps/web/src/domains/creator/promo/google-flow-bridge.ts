@@ -14,14 +14,15 @@ export const GOOGLE_FLOW_DAILY_FREE_CREDITS = 50;
 export const GOOGLE_FLOW_PRO_MONTHLY_CREDITS = 1000;
 export const GOOGLE_FLOW_ULTRA_MONTHLY_CREDITS = 25000;
 export const GOOGLE_FLOW_ALLOWED_VIDEO_MIMES = ["video/mp4", "video/webm"] as const;
-export const GOOGLE_FLOW_CLI_BUDGET_POLICY_KO = "추가 결제 차단 · 일일 무료/보유 크레딧 한도 엄수 (유료 자동 업그레이드 금지)";
+export const GOOGLE_FLOW_CLI_BUDGET_POLICY_KO = "복사한 예시는 잔액만 조회해요. 생성 전 Flow에서 차감량을 확인하세요.";
 export const GOOGLE_FLOW_STAGE_MOOD_IMAGE = "/images/atelier-flow-promo-stage.webp";
 export const GOOGLE_FLOW_STAGE_MOOD_WIDTH = 1280;
 export const GOOGLE_FLOW_STAGE_MOOD_HEIGHT = 720;
 export const GOOGLE_FLOW_CLI_VERSION = "0.115.0";
+export const GOOGLE_FLOW_CLI_CREDITS_COMMAND = "toonstudio design-tools --check flow-credits";
 export const GOOGLE_FLOW_CLI_AUTH_COMMAND = "gflow auth login";
 export const GOOGLE_FLOW_CLI_AUTH_NOTE_KO =
-  "로컬 gflow 0.115.0 저장 인증 프로필 0건 — 터미널에서 gflow auth login 으로 직접 로그인한 뒤 실행하세요 (인증 우회 금지)";
+  "이 화면에서는 로그인과 잔액을 확인하지 않아요. gflow를 처음 쓴다면 신뢰하는 기기에서 gflow auth login으로 로그인하세요.";
 export const ATELIER_ART_DIRECTION_LOCK =
   "Warm sunlit ToonStudio atelier palette: natural cream paper light, calm pine green and oak wood accents, crisp clean ink linework; exclude dark gothic backdrops, purple or cyan neon glow, fantasy crystal orbs, chibi slop, and watermark artifacts";
 
@@ -116,7 +117,7 @@ export interface GoogleFlowCliRecipe {
 
 export interface GoogleFlowCliCommandPlan {
   cliVersion: string;
-  authProfileCount: 0;
+  authProfileCount: null;
   authLoginCommand: string;
   authNoticeKo: string;
   modelPreset: GoogleFlowModelPreset;
@@ -410,20 +411,19 @@ function buildCreditTierGuidance(
   let summaryKo: string;
   let recommendationKo: string;
   if (shotCount === 0) {
-    summaryKo = `무료 일일 50 크레딧 내 (0/${GOOGLE_FLOW_DAILY_FREE_CREDITS})`;
+    summaryKo = "컷 추가 전";
     recommendationKo =
-      "컷을 추가하면 샷 수에 맞춰 예상 크레딧을 바로 계산해요. 툰스튜디오는 유료 API를 자동 호출하지 않아요.";
+      "콘티에 컷을 추가하면 영상 제작에 필요한 크레딧을 계산해요.";
   } else if (withinDailyFreeLimit) {
-    summaryKo = `무료 일일 50 크레딧 내 (${estimatedCredits}/${GOOGLE_FLOW_DAILY_FREE_CREDITS})`;
-    recommendationKo = `현재 ${shotCount}샷(${meta.label})은 Google Flow 무료 일일 50 크레딧 안에서 바로 생성할 수 있어요. 잔여 예상 ${remainingDailyFreeCredits} 크레딧이며 유료 자동 과금은 차단돼 있어요.`;
+    summaryKo = `일일 지급량 기준 ${estimatedCredits}/${GOOGLE_FLOW_DAILY_FREE_CREDITS}`;
+    recommendationKo = `오늘 받은 ${GOOGLE_FLOW_DAILY_FREE_CREDITS}크레딧을 모두 갖고 있다면 ${shotCount}개 장면을 만든 뒤 약 ${remainingDailyFreeCredits}크레딧이 남아요. Flow에서 실제 잔액과 차감량을 확인하세요.`;
   } else if (tier === "pro-monthly") {
     const freeBatchMax = Math.floor(GOOGLE_FLOW_DAILY_FREE_CREDITS / meta.creditsPerShot);
-    summaryKo = `Pro·Ultra 월간 풀 권장 (예상 ${estimatedCredits} 크레딧)`;
-    recommendationKo = `일일 무료 50 크레딧을 넘겨요. Google AI Pro(월 1,000)·Ultra 풀을 쓰거나, 무료 계정은 ${freeBatchMax}샷씩 나눠 생성해 보세요.`;
+    summaryKo = `일일 지급량보다 ${estimatedCredits - GOOGLE_FLOW_DAILY_FREE_CREDITS}크레딧 많음`;
+    recommendationKo = `하루치 ${GOOGLE_FLOW_DAILY_FREE_CREDITS}크레딧으로는 최대 ${freeBatchMax}개 장면을 만들 수 있어요. 필요한 장면부터 고르고 Flow에서 잔액과 차감량을 확인하세요.`;
   } else {
-    summaryKo = `Ultra 월간 풀 권장 (예상 ${estimatedCredits} 크레딧)`;
-    recommendationKo =
-      "대규모 샷 구성이에요. Google AI Ultra 월간 풀이나 샷 분할 배치를 권장해요.";
+    summaryKo = "여러 날에 나눠 만들기";
+    recommendationKo = "먼저 한 장면의 차감량을 Flow에서 확인하세요. 남은 크레딧 안에서 만들 장면을 고를 수 있어요.";
   }
 
   return {
@@ -458,7 +458,7 @@ export function formatGoogleFlowClipboardScript(
     `Format: Aspect ${pack.aspectRatio} | Total ${pack.totalSeconds}s | Style: ${styleLabel} (${pack.style})`,
     `Atelier Art Direction Lock: ${pack.atelierArtDirectionLocked ? "ON (Warm sunlit paper light, pine green, oak wood, clean ink; zero purple/cyan neon or watermark)" : "OFF (Project style only)"}`,
     `Hook Archetype: ${hookInfo.labelKo}`,
-    `Credit Estimate: ~${pack.estimatedCredits} credits (${pack.creditTierGuidance.summaryKo}) | Paid API Auto-Billing: BLOCKED`,
+    `Credit Estimate: ~${pack.estimatedCredits} credits (${pack.creditTierGuidance.summaryKo}) | ToonStudio preview only. Check the Flow balance and cost before generating.`,
     `Workflow: Lock stills/characters in Ingredients (Nano Banana) -> Generate motion shots (Veo 3.1) -> Align pacing & tone (Gemini Omni)`,
     "",
     `[INGREDIENTS ANCHORS (${pack.ingredients.length})]`,
@@ -600,36 +600,36 @@ export function buildGoogleFlowCliCommandPlan(
       `gflow image gen --model ${shellQuoteArg(presetMeta.cliImageModel)} --aspect ${shellQuoteArg(pack.aspectRatio)} --out './flow-renders' ${shellQuoteArg(prompt)}`,
   );
 
-  const creditsCheckCommand = "gflow credits list";
+  const creditsCheckCommand = GOOGLE_FLOW_CLI_CREDITS_COMMAND;
   const characterCommand = `gflow character create --project 'FLOW_PROJECT_ID' --name ${shellQuoteArg(leadCharacterName)} --face-prompt ${shellQuoteArg(characterPrompt)}`;
   const imageCommand = storyboardBatchCommands[0] ?? `gflow image gen --model ${shellQuoteArg(presetMeta.cliImageModel)} --aspect ${shellQuoteArg(pack.aspectRatio)} --out './flow-renders' ${shellQuoteArg(fallbackPrompt)}`;
-  const downloadCommand = "gflow download '<MEDIA_ID>' --out './flow-renders'";
+  const downloadCommand = "gflow data download '<MEDIA_ID>' --out './flow-renders'";
   const budgetPolicyNoteKo = `${GOOGLE_FLOW_CLI_BUDGET_POLICY_KO} · 기준 ${presetMeta.label} (${guidance.summaryKo})`;
 
   const recipes: GoogleFlowCliRecipe[] = [
     {
       id: "credits",
-      labelKo: "1. 무료/보유 크레딧 잔액 사전 확인 (gflow credits list)",
+      labelKo: "1. 영상 크레딧 확인",
       command: creditsCheckCommand,
-      descriptionKo: "gflow auth login 으로 연결된 계정의 남은 크레딧을 먼저 확인해 일일 무료·보유 한도를 넘기지 않아요.",
+      descriptionKo: "툰스튜디오 CLI가 기본 프로필만 조회해요. 이미지 한도는 Flow에서 따로 확인하세요.",
     },
     {
       id: "character",
-      labelKo: "2. 캐릭터 앵커 일관성 고정 (gflow character)",
+      labelKo: "2. 캐릭터 기준 정하기",
       command: characterCommand,
-      descriptionKo: "주인공 얼굴·복장 기준을 Flow 프로젝트에 고정해 샷이 바뀌어도 인물이 흔들리지 않게 해요.",
+      descriptionKo: "Flow에 얼굴과 복장의 기준을 만들어요. 이 예시는 이미지를 두 번 생성하며 크레딧을 쓸 수 있어요.",
     },
     {
       id: "image",
-      labelKo: `3. 스토리보드 컷별 키비주얼 배치 생성 (${storyboardBatchCommands.length}샷)`,
+      labelKo: `3. 장면별 기준 그림 만들기 (${storyboardBatchCommands.length}장)`,
       command: storyboardBatchCommands.join("\n"),
-      descriptionKo: `${presetMeta.label} 기준 아틀리에 톤을 반영해 컷별 기준 이미지를 순서대로 만들어요.`,
+      descriptionKo: `${presetMeta.cliImageModel} 모델로 한 장씩 만들어요. 실행할 때마다 이미지 한도가 줄어들 수 있어요.`,
     },
     {
       id: "download",
-      labelKo: "4. 렌더 완료 영상(.mp4) 로컬 내려받기 (gflow download)",
+      labelKo: "4. 완성 영상 받기",
       command: downloadCommand,
-      descriptionKo: "생성된 영상의 media ID를 지정해 추가 크레딧 소모 없이 로컬로 내려받고 아래에서 자막을 묶어요.",
+      descriptionKo: "영상의 미디어 ID를 넣어 파일을 받은 뒤 이 화면에서 불러오면 자막을 맞출 수 있어요.",
     },
   ];
 
@@ -638,13 +638,14 @@ export function buildGoogleFlowCliCommandPlan(
     `# ${GOOGLE_FLOW_CLI_AUTH_NOTE_KO}`,
     `# ${GOOGLE_FLOW_CLI_AUTH_COMMAND}`,
     creditsCheckCommand,
-    characterCommand,
-    ...storyboardBatchCommands,
-    downloadCommand,
+    // 한 번에 붙여 넣어도 잔액 조회만 실행한다. 생성·다운로드 예시는 모든 줄을 주석으로 남긴다.
+    ...[characterCommand, ...storyboardBatchCommands, downloadCommand].map(
+      (command) => command.replace(/^/gmu, "# "),
+    ),
   ].join("\n");
   return {
     cliVersion: GOOGLE_FLOW_CLI_VERSION,
-    authProfileCount: 0,
+    authProfileCount: null,
     authLoginCommand: GOOGLE_FLOW_CLI_AUTH_COMMAND,
     authNoticeKo: GOOGLE_FLOW_CLI_AUTH_NOTE_KO,
     modelPreset,

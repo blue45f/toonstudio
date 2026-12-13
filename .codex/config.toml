@@ -22,3 +22,12 @@ default_tools_approval_mode = "prompt"
 url = "https://msapi.tripo3d.ai/mcp"
 enabled_tools = []
 default_tools_approval_mode = "prompt"
+
+# 독립 도구 gflow가 있는 신뢰하는 작업 환경에서만 사용한다.
+# 생성 기능을 등록하지 않고, 로그인 상태와 영상 크레딧 확인만 허용한다.
+[mcp_servers.google_flow_balance]
+command = "gflow"
+args = ["mcp", "run", "--no-spend"]
+enabled_tools = ["gflow_auth_status", "gflow_get_credits"]
+default_tools_approval_mode = "prompt"
+required = false

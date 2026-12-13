@@ -78,11 +78,17 @@ node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check ai-studio
 
 ```sh
 node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check gemini-docs
+node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check flow-credits
 node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check claude
 node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check meshy
 node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check tripo
 ```
 
+**Flow 영상 잔액**은 [독립 도구 gflow](https://github.com/ffroliva/gflow-cli/blob/v0.115.0/docs/USAGE.md#gflow-credits)를 이미 신뢰하고 기본 프로필에 로그인한 환경에서 조회한다. 일반 Chrome의 Google 로그인과 gflow의 프로필은 서로 다를 수 있다.
+
+- `--check flow`는 오프라인 안내다. `--check flow-credits`만 기본 프로필에서 `gflow credits user --json`을 실행한다. 잔액이 0이어도 정상 응답이면 확인된 값이다. 구독 여부, 무료분, 이미지 잔여량은 알 수 없다. gflow가 직접 조회할 수 없으면 해당 프로필의 브라우저를 열 수 있다. 로그인 갱신, 다른 계정 조회, 생성은 요청하지 않는다.
+- [.codex/config.toml](../.codex/config.toml)의 선택 연결은 [gflow MCP](https://github.com/ffroliva/gflow-cli/blob/v0.115.0/docs/MCP.md)를 `--no-spend`로 시작하고 `gflow_auth_status`와 `gflow_get_credits`만 노출한다. 승인 전 기본 프로필 이외의 계정이나 갱신 인자가 없는지 확인한다. MCP 원본 응답에는 계정 이름이나 이메일이 포함될 수 있다. 숫자만 필요한 경우 위 툰스튜디오 명령을 쓰면 개인 식별자는 출력하지 않는다.
+- 예고편에서 복사하는 명령 묶음은 툰스튜디오 CLI의 잔액 조회만 실행한다. 생성과 다운로드는 주석으로 제공한다. 캐릭터 생성은 참조 이미지를 두 번 만들 수 있다. 잔액이 보이더라도 각 요청이 무료라는 보장은 없다.
 - [Claude Code](https://code.claude.com/docs/en/cli-reference)는 `claude auth status`로 로그인 상태만 확인한다. [Anthropic API 프로모션 크레딧](engineering/claude-api-experiments.md)은 Console 조직별로 지급·만료 여부를 확인한다.
 - [Meshy CLI](https://docs.meshy.ai/en/api/cli)는 `meshy balance get`으로 [현재 잔액](https://docs.meshy.ai/en/api/v2/balance)을 조회한다. 잔액에는 선불 구매분도 포함될 수 있다.
 - [Tripo CLI](https://www.npmjs.com/package/tripo-cli)는 `tripo balance`로 개발자 지갑만 조회한다. [Studio와 개발자 지갑의 구분](https://www.tripo3d.ai/help/mcp/how-do-credits-work-with-tripo-studio-mcp)에 따라 이 숫자를 Studio의 무료 잔액으로 합산하지 않는다.

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, Clapperboard, Copy, Download, ExternalLink, Film, ShieldCheck, Subtitles, Terminal, X } from "lucide-react";
+import { Check, Clapperboard, Copy, Download, ExternalLink, Film, CircleHelp, Subtitles, Terminal, X } from "lucide-react";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -162,8 +162,8 @@ export function PromoGoogleFlowBridge({
     setCopiedText(ok ? cliPlan.combinedScript : null);
     const nextMessage = ok
       ? bt(
-          "gflow CLI 배치 명령을 복사했어요. 먼저 gflow auth login 로그인 후 gflow credits list 로 잔액을 확인하세요.",
-          "Copied gflow CLI batch commands. Run gflow auth login and gflow credits list first.",
+          "명령 예시를 복사했어요. 한 번에 붙여 넣으면 영상 잔액만 조회해요.",
+          "Copied the examples. Pasting the whole block only checks video credits.",
         )
       : bt(
           "CLI 명령을 클립보드에 복사하지 못했어요. 아래 명령을 직접 선택해 복사해 주세요.",
@@ -179,7 +179,7 @@ export function PromoGoogleFlowBridge({
       GOOGLE_FLOW_PACK_FILENAME,
     );
     const nextMessage = bt(
-      "Google Flow Ingredients 팩 JSON을 저장했어요. 유료 API 호출 없이 내 Flow 크레딧으로 바로 이어갈 수 있어요.",
+      "장면과 참고 자료를 JSON 파일로 저장했어요. Flow에 원고를 보내지 않았어요.",
       "Saved Google Flow Ingredients pack JSON.",
     );
     setBridgeNotice(nextMessage);
@@ -317,12 +317,12 @@ export function PromoGoogleFlowBridge({
         <div className="min-w-0">
           <h2 id={headingId} className="flex items-center gap-2 [word-break:keep-all]">
             <Clapperboard size={16} className="shrink-0 text-accent" aria-hidden="true" />
-            <span>{bt("Google Flow 브리지", "Google Flow Bridge")}</span>
+            <span>{bt("콘티로 예고편 만들기", "Make a trailer from your storyboard")}</span>
           </h2>
           <p className="promo-muted mt-1 [word-break:keep-all]">
             {bt(
-              "현재 콘티를 Veo 3.1 · Nano Banana · Gemini Omni용 프롬프트와 Ingredients 앵커로 묶어 Google Flow 무료·Pro·Ultra 크레딧으로 이어 만들고, 완성 영상(.mp4·.webm)을 불러와 자막과 마무리해요.",
-              "Pack your storyboard for Veo 3.1, Nano Banana, Gemini Omni, and Ingredients in Google Flow, then import rendered clips back to pair captions.",
+              "장면 설명을 복사해 Google Flow에서 예고편을 만드세요. 완성한 영상을 이곳에 불러오면 자막을 맞출 수 있어요.",
+              "Copy your scene descriptions into Google Flow. Bring the video back here to time the captions.",
             )}
           </p>
         </div>
@@ -340,7 +340,7 @@ export function PromoGoogleFlowBridge({
             loading="lazy"
             decoding="async"
             alt={bt(
-              "햇살 드는 웹툰 아틀리에 책상과 6컷 스토리보드 모니터 무드 레퍼런스",
+              "햇살이 비치는 작업실 책상과 여섯 컷 콘티가 열린 모니터",
               "Sunlit ToonStudio atelier desk and 6-panel storyboard monitor mood reference",
             )}
             onError={() => setMoodImageFailed(true)}
@@ -353,11 +353,11 @@ export function PromoGoogleFlowBridge({
         )}
         <figcaption className="min-w-0 space-y-1 text-xs leading-relaxed">
           <strong className="block font-semibold text-fg [word-break:keep-all]">
-            {bt("아틀리에 16:9 기준 무드 · 스타일 앵커", "Atelier 16:9 reference mood · Style anchor")}
+            {bt("장면의 색감 맞추기", "Keep colours consistent")}
           </strong>
           <p className="m-0 text-fg-2 [word-break:keep-all]">
             {bt(
-              "따뜻한 크림 종이광·소나무 그린·오크 우드 톤을 기준 무드로 고정해 Flow 샷 전환 시 색감과 선화 톤이 흔들리지 않게 묶어요.",
+              "‘아틀리에 톤 잠금’을 켜면 모든 장면에 따뜻한 종이색과 짙은 녹색, 나무색을 함께 지정해요.",
               "Anchors warm cream paper light, pine green, and oak wood tones across Google Flow cuts.",
             )}
           </p>
@@ -379,24 +379,36 @@ export function PromoGoogleFlowBridge({
         </li>
         <li
           className="promo-chip [word-break:keep-all]"
-          data-tone={pack.creditTierGuidance.withinDailyFreeLimit ? "good" : "warn"}
+          data-tone={pack.creditTierGuidance.withinDailyFreeLimit ? undefined : "warn"}
           data-testid="flow-bridge-tier-badge"
         >
           {pack.creditTierGuidance.summaryKo}
         </li>
         <li
           className="promo-chip gap-1 [word-break:keep-all]"
-          data-tone="good"
           data-testid="flow-bridge-overage-badge"
-          title={bt("툰스튜디오는 유료 API를 자동 호출하지 않아요.", "ToonStudio never auto-calls paid APIs.")}
+          title={bt("예상치예요. Flow에서 잔액과 차감량을 확인하세요.", "This is an estimate. Check your balance and cost in Flow.")}
         >
-          <ShieldCheck size={12} className="shrink-0" aria-hidden="true" />
-          <span>{bt("추가 과금 차단", "Paid overage blocked")}</span>
+          <CircleHelp size={12} className="shrink-0" aria-hidden="true" />
+          <span>{bt("잔액 미확인", "Balance unknown")}</span>
         </li>
       </ul>
 
       <p className="promo-muted [word-break:keep-all]">
-        {pack.creditTierGuidance.recommendationKo}
+        {bt(
+          pack.creditTierGuidance.recommendationKo,
+          "Estimated video cost only. Verify the actual balance and cost in Flow. Image quotas are separate.",
+        )}
+        {" "}
+        <a
+          href="https://one.google.com/ai/activity"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-1 text-accent underline underline-offset-4"
+        >
+          {bt("Google AI 크레딧 내역", "Google AI credit activity")}
+          <ExternalLink size={13} aria-hidden="true" />
+        </a>
       </p>
 
       <label htmlFor={modelId} className="[word-break:keep-all]">
@@ -410,10 +422,10 @@ export function PromoGoogleFlowBridge({
           }}
         >
           <option value="veo-3-1-fast">
-            {bt("Veo 3.1 Fast · 10크레딧/샷 (일일 무료)", "Veo 3.1 Fast · 10 credits/shot")}
+            {bt("Veo 3.1 Fast · 장면당 약 10크레딧", "Veo 3.1 Fast · 10 credits/shot")}
           </option>
           <option value="veo-3-1-quality">
-            {bt("Veo 3.1 Quality · 20크레딧/샷 (Pro·Ultra)", "Veo 3.1 Quality · 20 credits/shot")}
+            {bt("Veo 3.1 Quality · 장면당 약 20크레딧", "Veo 3.1 Quality · 20 credits/shot")}
           </option>
         </select>
       </label>
@@ -429,8 +441,8 @@ export function PromoGoogleFlowBridge({
         />
         <span>
           {bt(
-            "아틀리에 톤 잠금 · 자연광·크림 종이·소나무 그린·오크 우드·깔끔한 선화 유지 (보라/시안 네온·워터마크 배제)",
-            "Lock Atelier art direction (warm paper light, pine green, oak wood, clean ink; exclude purple/cyan neon & watermarks)",
+            "아틀리에 톤 잠금 · 모든 장면에 같은 색감과 선 적용",
+            "Lock the atelier palette and line style across all shots",
           )}
         </span>
       </label>
@@ -548,15 +560,15 @@ export function PromoGoogleFlowBridge({
       <details className="promo-shot-direction" data-testid="flow-cli-disclosure">
         <summary className="flex min-h-11 items-center gap-2 py-2.5 leading-6 font-semibold [word-break:keep-all]">
           <Terminal size={15} className="shrink-0 text-accent" aria-hidden="true" />
-          <span>{bt("gflow CLI · 무료 크레딧 실행 명령", "gflow CLI · Free credit commands")}</span>
+          <span>{bt("gflow 연결과 명령 예시", "gflow setup and examples")}</span>
         </summary>
         <div className="atelier-surface-card ink-frame mt-3 grid gap-3 rounded-xl p-3.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p
-              className="m-0 font-semibold text-good [word-break:keep-all]"
+              className="m-0 font-semibold text-fg [word-break:keep-all]"
               data-testid="flow-cli-budget-note"
             >
-              {cliPlan.budgetPolicyNoteKo}
+              {bt(cliPlan.budgetPolicyNoteKo, "The copied block only checks your balance. Verify the cost in Flow before generating.")}
             </p>
             <button
               type="button"
@@ -567,8 +579,8 @@ export function PromoGoogleFlowBridge({
               {copiedCli ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
               <span>
                 {copiedCli
-                  ? bt("gflow CLI 명령 복사됨", "Copied gflow CLI commands")
-                  : bt("gflow CLI 명령 복사", "Copy gflow CLI commands")}
+                  ? bt("명령 예시 복사됨", "Examples copied")
+                  : bt("명령 예시 복사", "Copy examples")}
               </span>
             </button>
           </div>
@@ -576,14 +588,14 @@ export function PromoGoogleFlowBridge({
           <div className="rounded-lg border border-warn/60 bg-panel px-3 py-2 text-xs leading-relaxed text-fg" data-testid="flow-cli-auth-notice">
             <strong className="block font-semibold tabular-nums [word-break:keep-all]">
               {bt(
-                `로컬 gflow ${cliPlan.cliVersion} · 저장 인증 프로필 ${cliPlan.authProfileCount}건 (직접 인증 필요)`,
-                `Local gflow ${cliPlan.cliVersion} · ${cliPlan.authProfileCount} saved auth profiles (direct login required)`,
+                `gflow ${cliPlan.cliVersion} 기준 · Google과 별개로 운영되는 도구`,
+                `For gflow ${cliPlan.cliVersion}, an independent tool`,
               )}
             </strong>
             <p className="mt-1 mb-0 text-fg-2 [word-break:keep-all]">
-              {bt(cliPlan.authNoticeKo, `Run ${cliPlan.authLoginCommand} directly in your terminal before executing.`)}
+              {bt(cliPlan.authNoticeKo, "Login and balance are unverified. Sign in locally if needed.")}
             </p>
-            <code className="mt-1.5 inline-block rounded border border-line bg-canvas px-2 py-1 font-mono text-xs text-fg">
+            <code className="mt-1.5 inline-block max-w-full rounded border border-line bg-canvas px-2 py-1 font-mono text-xs text-fg [overflow-wrap:anywhere]">
               {cliPlan.authLoginCommand}
             </code>
           </div>
@@ -607,10 +619,10 @@ export function PromoGoogleFlowBridge({
       <div className="promo-subcard mt-4 mb-0">
         <h3 className="flex items-center gap-1.5 [word-break:keep-all]">
           <Film size={15} className="shrink-0 text-accent" aria-hidden="true" />
-          <span>{bt("Flow 렌더링 영상 가져오기 · 자막 연동", "Import Flow video · pair captions")}</span>
+          <span>{bt("영상에 자막 맞추기", "Import Flow video · pair captions")}</span>
         </h3>
         <label htmlFor={fileId} className="[word-break:keep-all]">
-          {bt("Flow 영상(.mp4) 불러오기", "Import Flow video (.mp4 / .webm)")}
+          {bt("Flow 영상 불러오기 (MP4, WebM)", "Import Flow video (.mp4 / .webm)")}
         </label>
         <input
           id={fileId}
@@ -624,7 +636,7 @@ export function PromoGoogleFlowBridge({
         />
         <p className="promo-muted [word-break:keep-all]">
           {bt(
-            "MP4 또는 WebM · 최대 120MB · 서버로 올리지 않고 이 브라우저 안에서 바로 미리보고 대표 프레임 추출과 자막(SRT·VTT) 연동을 처리해요.",
+            "최대 120MB까지 불러올 수 있어요. 영상은 기기에 남고, 여기서 대표 장면과 자막을 따로 저장할 수 있어요.",
             "MP4 or WebM up to 120MB. Previewed locally in this browser with keyframe extraction and SRT/VTT pairing.",
           )}
         </p>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Coins, Copy, Download, ExternalLink, Layers, Music, ShieldCheck, Terminal } from "lucide-react";
+import { Check, Coins, Copy, Download, ExternalLink, Layers, Music, Terminal } from "lucide-react";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -27,7 +27,7 @@ export function PromoGoogleAiProPackSection({
   project, hookArchetype, applyAtelierArtDirectionLock, disabled = false, onNotice,
 }: PromoGoogleAiProPackSectionProps) {
   const bt = useBilingual("PromoGoogleAiProPackSection");
-  const [pool, setPool] = useState<GoogleFlowBudgetPool>("pro-monthly");
+  const [pool, setPool] = useState<GoogleFlowBudgetPool>("free-daily");
   const [presetId, setPresetId] = useState<GoogleFlowBudgetPresetId>("balanced-zero-waste");
   const [copiedPayload, setCopiedPayload] = useState<string | null>(null);
   const [localNotice, setLocalNotice] = useState("");
@@ -95,8 +95,8 @@ export function PromoGoogleAiProPackSection({
         <Layers size={15} className="shrink-0 text-accent" aria-hidden="true" />
         <span>
           {bt(
-            "Google AI Pro 월 1,000크레딧 배분기 · Whisk 3슬롯 · Flow Music BGM",
-            "Google AI Pro 1,000-credit planner · Whisk 3-slot · Flow Music BGM",
+            "예고편 예산 짜기 · 장면, 표지, 배경 음악",
+            "Plan trailer costs for scenes, covers and music",
           )}
         </span>
       </summary>
@@ -106,14 +106,13 @@ export function PromoGoogleAiProPackSection({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="m-0 flex items-center gap-1.5 text-xs font-bold text-accent [word-break:keep-all]">
               <Coins size={14} className="shrink-0" aria-hidden="true" />
-              <span>{bt("월간 Flow 크레딧 소멸 방지 배분기", "Expiring Flow credit planner")}</span>
+              <span>{bt("예상 크레딧 나누기", "Plan your credits")}</span>
             </h3>
-            <span className="promo-chip gap-1 tabular-nums" data-tone="good" data-testid="flow-budget-summary">
-              <ShieldCheck size={12} className="shrink-0" aria-hidden="true" />
+            <span className="promo-chip gap-1 tabular-nums" data-testid="flow-budget-summary">
               <span>
                 {bt(
-                  `배분 ${budgetPlan.allocatedCredits}/${budgetPlan.totalCredits} cr · 잔여 ${budgetPlan.remainingCredits} cr`,
-                  `Allocated ${budgetPlan.allocatedCredits}/${budgetPlan.totalCredits} cr · Left ${budgetPlan.remainingCredits} cr`,
+                  `예산 ${budgetPlan.totalCredits} · 배분 ${budgetPlan.allocatedCredits} · 미배분 ${budgetPlan.remainingCredits}`,
+                  `Budget ${budgetPlan.totalCredits} · Allocated ${budgetPlan.allocatedCredits} · Unallocated ${budgetPlan.remainingCredits}`,
                 )}
               </span>
             </span>
@@ -200,13 +199,13 @@ export function PromoGoogleAiProPackSection({
               onClick={() =>
                 void handleCopy(
                   budgetPlan.gflowBatchScript,
-                  "월간 크레딧 배분 gflow 배치 명령을 복사했어요. gflow credits list 로 잔액을 먼저 확인하세요.",
-                  "Copied monthly credit batch gflow script.",
+                  "계획과 명령 예시를 복사했어요. 잔액 조회 외에는 모두 주석으로 넣었어요.",
+                  "Copied the plan. Only the balance check is uncommented.",
                 )
               }
             >
               {copiedBatch ? <Check size={14} aria-hidden="true" /> : <Terminal size={14} aria-hidden="true" />}
-              <span>{copiedBatch ? bt("월간 배치 CLI 복사됨", "Monthly CLI copied") : bt("월간 배치 CLI 복사", "Copy monthly CLI")}</span>
+              <span>{copiedBatch ? bt("예산과 명령 예시 복사됨", "Budget examples copied") : bt("예산과 명령 예시 복사", "Copy budget examples")}</span>
             </button>
           </div>
         </div>
