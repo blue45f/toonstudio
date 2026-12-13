@@ -13,6 +13,7 @@ import { StudioStylusEuroCatmullStabilizer, type RawStylusSample } from "./studi
 import { COW_TILE_DIM_PX, StudioCowTileSnapshotStore } from "./studio-cow-tile-snapshot-store";
 import { StudioSqliteOpfsCowCheckpointer } from "./studio-sqlite-opfs-cow-checkpointer";
 import { StudioClientDualTransportAdapter } from "./studio-client-dual-transport-adapter";
+import { mixKubelkaMunkPigmentRgba8Into } from "./studio-webgpu-spectral-tile-dispatcher";
 
 export interface OrchestratorHlcStamp { readonly wallMs: number; readonly logical: number; readonly nodeId: string; }
 export interface HlcTickerLike { readonly nodeId: string; tick(physicalWallMs: number): OrchestratorHlcStamp; }
@@ -98,21 +99,15 @@ export class StudioSpscWorkerInputOrchestrator {
     dualTransport: StudioClientDualTransportAdapter, hlcClock: HlcTickerLike,
     strokeEncoder: StrokeWireEncoderLike, actorNumericId = 1, canvasTilesX = 6,
   ) {
-    this.ring = ring;
-    this.stabilizer = stabilizer;
-    this.cowStore = cowStore;
-    this.opfsCheckpointer = opfsCheckpointer;
-    this.dualTransport = dualTransport;
-    this.hlcClock = hlcClock;
-    this.strokeEncoder = strokeEncoder;
+    this.ring = ring; this.stabilizer = stabilizer; this.cowStore = cowStore;
+    this.opfsCheckpointer = opfsCheckpointer; this.dualTransport = dualTransport;
+    this.hlcClock = hlcClock; this.strokeEncoder = strokeEncoder;
     this.actorNumericId = actorNumericId >>> 0;
     this.canvasTilesX = Math.max(1, canvasTilesX | 0);
     this.activeBranchId = cowStore.forkSnapshot(cowStore.rootBranchId);
 
-    this.cursorDatagramScratch[0] = 0x54;
-    this.cursorDatagramScratch[1] = 0x53;
-    this.cursorDatagramScratch[2] = 0x01;
-    this.cursorDatagramScratch[3] = 0x00;
+    this.cursorDatagramScratch[0] = 0x54; this.cursorDatagramScratch[1] = 0x53;
+    this.cursorDatagramScratch[2] = 0x01; this.cursorDatagramScratch[3] = 0x00;
     this.cursorDatagramScratch[20] = 0;
     this.cursorDatagramView = new DataView(this.cursorDatagramScratch.buffer);
     this.cursorDatagramView.setUint32(4, this.actorNumericId, true);
@@ -149,9 +144,7 @@ export class StudioSpscWorkerInputOrchestrator {
 
   public drainAndProcessRingBatch(nowWallMs: number, frameDeltaMs = 4.167): number {
     this.pointerUpTriggeredThisDrain = false;
-    let coalescedCount = 0;
-    let predictedCount = 0;
-    let processed = 0;
+    let coalescedCount = 0, predictedCount = 0, processed = 0;
 
     while (this.ring.tryDequeueInto(this.slotScratch)) {
       processed += 1;
@@ -161,19 +154,13 @@ export class StudioSpscWorkerInputOrchestrator {
       if (s.eventKind === SPSC_EVT_POINTER_DOWN) {
         if (coalescedCount > 0 || predictedCount > 0) {
           this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
-          coalescedCount = 0;
-          predictedCount = 0;
+          coalescedCount = 0; predictedCount = 0;
         }
         this.beginCowStrokeSession(s);
-        continue;
-      }
-
-      if (s.eventKind === SPSC_EVT_COALESCED_MOVE) {
-        if (!this.strokeActive) continue;
+      } else if (s.eventKind === SPSC_EVT_COALESCED_MOVE && this.strokeActive) {
         if (coalescedCount >= MAX_BATCH_SCRATCH) {
           this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
-          coalescedCount = 0;
-          predictedCount = 0;
+          coalescedCount = 0; predictedCount = 0;
         }
         const dst = this.coalescedPool[coalescedCount];
         if (dst) {
@@ -181,11 +168,7 @@ export class StudioSpscWorkerInputOrchestrator {
           dst.tiltX = s.tiltX; dst.tiltY = s.tiltY; dst.timestampMs = s.timestampMs;
           coalescedCount += 1;
         }
-        continue;
-      }
-
-      if (s.eventKind === SPSC_EVT_PREDICTED_MOVE) {
-        if (!this.strokeActive) continue;
+      } else if (s.eventKind === SPSC_EVT_PREDICTED_MOVE && this.strokeActive) {
         if (predictedCount < MAX_BATCH_SCRATCH) {
           const dst = this.predictedPool[predictedCount];
           if (dst) {
@@ -194,11 +177,7 @@ export class StudioSpscWorkerInputOrchestrator {
             predictedCount += 1;
           }
         }
-        continue;
-      }
-
-      if (s.eventKind === SPSC_EVT_POINTER_UP) {
-        if (!this.strokeActive) continue;
+      } else if (s.eventKind === SPSC_EVT_POINTER_UP && this.strokeActive) {
         if (coalescedCount < MAX_BATCH_SCRATCH) {
           const dst = this.coalescedPool[coalescedCount];
           if (dst) {
@@ -211,30 +190,21 @@ export class StudioSpscWorkerInputOrchestrator {
         this.flushMoveBatch(coalescedCount, 0, frameDeltaMs);
         coalescedCount = 0;
         this.commitActiveStrokeOnPointerUp(nowWallMs);
-        continue;
-      }
-
-      if (s.eventKind === SPSC_EVT_POINTER_CANCEL) {
-        coalescedCount = 0;
-        predictedCount = 0;
+      } else if (s.eventKind === SPSC_EVT_POINTER_CANCEL) {
+        coalescedCount = 0; predictedCount = 0;
         this.rollbackCancelledStroke();
       }
     }
 
-    if (coalescedCount > 0 || predictedCount > 0) {
-      this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
-    }
+    if (coalescedCount > 0 || predictedCount > 0) this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
     return processed;
   }
 
   public getStats(): WorkerOrchestratorStats {
     return {
-      activeCanvasBranchId: this.activeBranchId,
-      eventsDrained: this.eventsDrained,
-      strokesCommitted: this.strokesCommitted,
-      strokesCancelledRolledBack: this.strokesCancelledRolledBack,
-      cursorDatagramsEmitted: this.cursorDatagramsEmitted,
-      opfsDirtyPagesCommitted: this.opfsDirtyPagesCommitted,
+      activeCanvasBranchId: this.activeBranchId, eventsDrained: this.eventsDrained,
+      strokesCommitted: this.strokesCommitted, strokesCancelledRolledBack: this.strokesCancelledRolledBack,
+      cursorDatagramsEmitted: this.cursorDatagramsEmitted, opfsDirtyPagesCommitted: this.opfsDirtyPagesCommitted,
       hudSignalsPublished: this.hudSignalsPublished,
     };
   }
@@ -243,9 +213,7 @@ export class StudioSpscWorkerInputOrchestrator {
     const cur = this.stabilizer.ingestBatch(this.coalescedPool, coalescedCount, this.predictedPool, predictedCount, frameDeltaMs);
     this.rasterizeStabilizedSliceIntoCowTiles(cur.emitStartSlot, cur.emitCount);
     const lastSample = coalescedCount > 0 ? this.coalescedPool[coalescedCount - 1] : this.predictedPool[predictedCount - 1];
-    if (lastSample) {
-      this.emitCursorAndHud(lastSample.x, lastSample.y, lastSample.pressure, lastSample.tiltX, lastSample.tiltY, cur.activeLod);
-    }
+    if (lastSample) this.emitCursorAndHud(lastSample.x, lastSample.y, lastSample.pressure, lastSample.tiltX, lastSample.tiltY, cur.activeLod);
   }
 
   private beginCowStrokeSession(s: DecodedSpscPointerSlot): void {
@@ -259,9 +227,7 @@ export class StudioSpscWorkerInputOrchestrator {
     this.strokeUndoSnapshotBranchId = this.activeBranchId;
     this.activeBranchId = this.cowStore.forkSnapshot(this.strokeUndoSnapshotBranchId);
     this.strokeActive = true;
-    this.activeBrushId = s.brushId;
-    this.activeLayerSlot = s.layerSlot;
-    this.activeRgba = s.rgba;
+    this.activeBrushId = s.brushId; this.activeLayerSlot = s.layerSlot; this.activeRgba = s.rgba;
     this.stabilizer.beginStroke();
 
     const first = this.coalescedPool[0];
@@ -275,26 +241,32 @@ export class StudioSpscWorkerInputOrchestrator {
   }
 
   private rasterizeStabilizedSliceIntoCowTiles(startSlot: number, count: number): void {
-    const arena = this.stabilizer.emitArena;
-    const mask = arena.mask;
+    const arena = this.stabilizer.emitArena, mask = arena.mask;
     const r = (this.activeRgba >>> 24) & 0xff, g = (this.activeRgba >>> 16) & 0xff;
     const b = (this.activeRgba >>> 8) & 0xff, a = this.activeRgba & 0xff;
+    const baseBranch = this.strokeUndoSnapshotBranchId > 0 ? this.strokeUndoSnapshotBranchId : this.cowStore.rootBranchId;
 
     for (let i = 0; i < count; i += 1) {
       const slot = (startSlot + i) & mask;
-      const px = Math.max(0, Math.trunc(arena.x[slot] ?? 0));
-      const py = Math.max(0, Math.trunc(arena.y[slot] ?? 0));
+      const px = Math.max(0, Math.trunc(arena.x[slot] ?? 0)), py = Math.max(0, Math.trunc(arena.y[slot] ?? 0));
       const tileX = (px >>> 7) % this.canvasTilesX, tileY = py >>> 7;
       const logicalTile = (tileY * this.canvasTilesX + tileX) % this.cowStore.maxLogicalTiles;
       const localX = px & 0x7c, localY = py & 0x7f;
       const byteOffset = (localY * COW_TILE_DIM_PX + localX) * 4;
       const pWeight = Math.max(1, Math.min(255, Math.round((arena.pressure[slot] ?? 0.5) * a)));
+      const dryTile = this.cowStore.readTileReadOnly(baseBranch, logicalTile);
 
       for (let k = 0; k < 16; k += 4) {
-        this.stampRowScratch[k] = r;
-        this.stampRowScratch[k + 1] = g;
-        this.stampRowScratch[k + 2] = b;
-        this.stampRowScratch[k + 3] = pWeight;
+        const ba = dryTile[byteOffset + k + 3] ?? 0;
+        if (ba === 0) {
+          this.stampRowScratch[k] = r; this.stampRowScratch[k + 1] = g;
+          this.stampRowScratch[k + 2] = b; this.stampRowScratch[k + 3] = pWeight;
+        } else {
+          mixKubelkaMunkPigmentRgba8Into(
+            dryTile[byteOffset + k] ?? 0, dryTile[byteOffset + k + 1] ?? 0, dryTile[byteOffset + k + 2] ?? 0, ba,
+            r, g, b, pWeight, this.stampRowScratch, k,
+          );
+        }
       }
       this.cowStore.writeTileSubregion(this.activeBranchId, logicalTile, byteOffset, this.stampRowScratch, localX >>> 4, localY >>> 4);
     }
@@ -303,20 +275,16 @@ export class StudioSpscWorkerInputOrchestrator {
   private commitActiveStrokeOnPointerUp(nowWallMs: number): void {
     this.strokeActive = false;
     this.pointerUpTriggeredThisDrain = true;
-    const arena = this.stabilizer.emitArena;
-    const totalPts = Math.min(arena.count, MAX_COMMIT_POINTS);
+    const arena = this.stabilizer.emitArena, totalPts = Math.min(arena.count, MAX_COMMIT_POINTS);
     if (totalPts <= 0) return;
 
-    const startIdx = arena.count - totalPts;
-    const mask = arena.mask;
+    const startIdx = arena.count - totalPts, mask = arena.mask;
     let prevTs = arena.timestampMs[startIdx & mask] ?? 0;
     for (let i = 0; i < totalPts; i += 1) {
       const slot = (startIdx + i) & mask;
-      this.commitX[i] = arena.x[slot] ?? 0;
-      this.commitY[i] = arena.y[slot] ?? 0;
+      this.commitX[i] = arena.x[slot] ?? 0; this.commitY[i] = arena.y[slot] ?? 0;
       this.commitPressure[i] = arena.pressure[slot] ?? 0;
-      this.commitTiltX[i] = arena.tiltX[slot] ?? 0;
-      this.commitTiltY[i] = arena.tiltY[slot] ?? 0;
+      this.commitTiltX[i] = arena.tiltX[slot] ?? 0; this.commitTiltY[i] = arena.tiltY[slot] ?? 0;
       const ts = arena.timestampMs[slot] ?? prevTs;
       this.commitDtMs[i] = i === 0 ? 0 : Math.max(0, ts - prevTs);
       prevTs = ts;
@@ -326,17 +294,12 @@ export class StudioSpscWorkerInputOrchestrator {
     const hlc = this.hlcClock.tick(nowWallMs);
     const wireFrame = this.strokeEncoder.encodeStroke({
       strokeId: `stk-${this.hlcClock.nodeId}-${this.strokeSeq}`,
-      layerId: `lyr-${this.activeLayerSlot}`,
-      brushId: this.activeBrushId,
-      rgba: this.activeRgba,
-      hlc,
+      layerId: `lyr-${this.activeLayerSlot}`, brushId: this.activeBrushId, rgba: this.activeRgba, hlc,
       points: { count: totalPts, x: this.commitX, y: this.commitY, pressure: this.commitPressure, tiltX: this.commitTiltX, tiltY: this.commitTiltY, dtMs: this.commitDtMs },
     });
 
     this.dualTransport.sendCommittedStroke(wireFrame);
-    const cp = this.opfsCheckpointer.commitCheckpointOnPointerUp(
-      this.cowStore, this.activeBranchId, hlc, this.incrementalOpfsPagesPerFrame,
-    );
+    const cp = this.opfsCheckpointer.commitCheckpointOnPointerUp(this.cowStore, this.activeBranchId, hlc, this.incrementalOpfsPagesPerFrame);
     this.opfsDirtyPagesCommitted += cp.dirtyPagesWritten;
     this.strokesCommitted += 1;
 
@@ -348,8 +311,7 @@ export class StudioSpscWorkerInputOrchestrator {
     if (!this.strokeActive) return;
     this.strokeActive = false;
     if (this.strokeUndoSnapshotBranchId > 0 && this.strokeUndoSnapshotBranchId !== this.activeBranchId) {
-      const cleanSnapshot = this.strokeUndoSnapshotBranchId;
-      const dirtyAborted = this.activeBranchId;
+      const cleanSnapshot = this.strokeUndoSnapshotBranchId, dirtyAborted = this.activeBranchId;
       this.cowStore.markBranchDiffDirtyForGpuRender(dirtyAborted, cleanSnapshot);
       this.activeBranchId = cleanSnapshot;
       this.strokeUndoSnapshotBranchId = -1;

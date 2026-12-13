@@ -4,14 +4,18 @@
  * while the editor and stylus sampling panel evolve independently.
  */
 
+import { Suspense, lazy, type ReactElement } from "react";
+
 import { StudioPressureCalibrationPanel } from "./StudioPressureCalibrationPanel";
 import { StudioPressureCurveEditor } from "./StudioPressureCurveEditor";
 import { StudioStylusPressurePanel } from "./StudioStylusPressurePanel";
 import { StudioStylusTiltAndMouseSection } from "./brush/StudioStylusTiltAndMouseSection";
 
-import type { ReactElement } from "react";
-
 import { cn } from "@/shared/lib/utils";
+
+const LazyStudioExtremeInputPipelineSection = lazy(
+  () => import("./extreme-input-pipeline/StudioExtremeInputPipelineSection"),
+);
 
 export interface StudioPressureCurveGraphProps {
   pressureCurve: number;
@@ -49,6 +53,9 @@ export function StudioPressureCurveGraph({
       />
       <StudioStylusTiltAndMouseSection density={density} />
       <StudioStylusPressurePanel density={density} />
+      <Suspense fallback={null}>
+        <LazyStudioExtremeInputPipelineSection density={density} />
+      </Suspense>
       <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
         가로=입력 필압 · 세로=획 굵기/농도. 시험선은 실제 작품에 기록되지 않으며 현재 설정만 미리 봅니다.
       </p>
