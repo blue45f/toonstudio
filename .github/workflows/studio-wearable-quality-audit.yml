@@ -35,15 +35,15 @@ on:
       - 'scripts/studio-wearable-review-page.mjs'
       - 'scripts/verify-studio-wearable-v5.mts'
       - '.github/workflows/studio-wearable-quality-audit.yml'
-  push:
-    branches: [fix/studio-wearable-quality-audit-20260906]
-    paths: ['.github/workflows/studio-wearable-quality-audit.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: wearable-quality-${{ github.ref }}
   cancel-in-progress: true
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   review:
     name: ${{ matrix.job }}
@@ -76,12 +76,25 @@ jobs:
             git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
               fetch --no-tags --no-recurse-submodules --depth=1 origin "$BASE_SHA"
           fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-      - run: pnpm install --frozen-lockfile
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Validate committed GLB bytes and catalogue sources
         if: matrix.mode == 'catalog'
         run: |

@@ -66,12 +66,13 @@ concurrency:
   group: studio-material-morphology-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   material-morphology:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    env:
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -112,8 +113,31 @@ jobs:
           pnpm run test:studio-material-brush 2>&1 | tee "$RUNNER_TEMP/studio-material-morphology/material-tests.log"
       - name: Audit public catalogue consistency
         run: pnpm exec tsx scripts/audit-studio-brush-quality-portfolio.mts
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: 원래 Chemy 골든의 고정 도구·Chromium 별도 설치
         if: ${{ !cancelled() }}
         timeout-minutes: 5
@@ -133,6 +157,8 @@ jobs:
           TOONSPECTRUM_HYBRID_VERIFY_DIR: ${{ runner.temp }}/studio-material-morphology/hybrid-topology
         run: node scripts/verify-studio-hybrid-topology.mjs
       - name: Build and prove the atlas stays off the initial graph without relaxing any byte budget
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           pnpm run build:bundle 2>&1 | tee "$RUNNER_TEMP/studio-material-morphology/build.log"
           cp dist/.vite/manifest.json "$RUNNER_TEMP/studio-material-morphology/manifest.json"

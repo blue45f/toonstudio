@@ -28,12 +28,13 @@ concurrency:
   group: studio-raster-snapshot-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   raster-snapshots:
     runs-on: macos-latest
     timeout-minutes: 20
-    env:
-      NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -41,7 +42,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Record actual tested revision
         run: |
           mkdir -p /tmp/studio-raster-snapshot-evidence
@@ -69,6 +70,8 @@ jobs:
             apps/web/src/domains/creator/scene3d/studio-raster-worker-request-snapshot.test.ts \
             2>&1 | tee /tmp/studio-raster-snapshot-evidence/lint.log
       - name: Full frontend TypeScript check
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
         run: |
           set -o pipefail
           pnpm exec tsc -p tsconfig.json --noEmit \

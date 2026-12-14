@@ -34,6 +34,9 @@ concurrency:
   group: toonstudio-integration-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   scope:
     name: changed-scope
@@ -176,7 +179,6 @@ jobs:
     env:
       CI: "true"
       HUSKY: "0"
-      NODE_OPTIONS: --max-old-space-size=8192
       GITHUB_TOKEN: ${{ github.token }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
@@ -292,6 +294,7 @@ jobs:
         if: github.event_name == 'pull_request'
         shell: bash
         env:
+          NODE_OPTIONS: --max-old-space-size=8192
           TRACK: ${{ matrix.track }}
         run: |
           set -euo pipefail

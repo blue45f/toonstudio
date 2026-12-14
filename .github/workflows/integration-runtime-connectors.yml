@@ -18,7 +18,6 @@ on:
       - '.github/workflows/integration-runtime-connectors.yml'
       - 'eslint.config.mjs'
       - 'tsconfig.json'
-      - 'package.json'
       - 'pnpm-lock.yaml'
 
 permissions:
@@ -28,6 +27,9 @@ concurrency:
   group: integration-runtime-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   validate:
     name: Runtime contracts, UI and type safety
@@ -36,7 +38,6 @@ jobs:
     env:
       CI: 'true'
       HUSKY: '0'
-      NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -142,6 +143,7 @@ jobs:
 
       - name: Type-check Web
         env:
+          NODE_OPTIONS: --max-old-space-size=12288
           # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'

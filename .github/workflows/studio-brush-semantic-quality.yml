@@ -36,13 +36,14 @@ concurrency:
   group: studio-brush-semantic-quality-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   semantic-quality:
     name: semantic-quality
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    env:
-      NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -57,7 +58,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Verify runtime-grounded brush semantics and engine composition
         run: >-
@@ -123,9 +124,14 @@ jobs:
           key: ${{ steps.typecheck-shards-key.outputs.key }}
 
       - name: Typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: pnpm run typecheck:web
 
       - name: Build production Studio
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm run build:bundle
 
       - name: Upload semantic, material and pressure receipts

@@ -18,8 +18,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
   CI: "1"
-  NODE_OPTIONS: --max-old-space-size=8192
   QA_COMMAND_TIMEOUT_MINUTES: "35"
 
 jobs:
@@ -36,8 +36,10 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Build exact production browser bundle
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm run build:bundle
       - name: Require the production import graph before transport
         run: test -s dist/.vite/manifest.json
@@ -218,6 +220,17 @@ jobs:
       - name: 엔진 검증용 고정 WASM 준비
         run: node scripts/materialize-studio-wasm.mjs
       - run: node --test scripts/ci-enospc-followup-policy.test.mjs
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
       - name: Restore Playwright browser cache
         id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6

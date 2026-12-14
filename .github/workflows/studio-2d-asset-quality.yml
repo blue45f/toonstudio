@@ -2,7 +2,7 @@ name: Studio 2D asset quality
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    branches: [main, release/salvage-integration-20260908]
+    branches: [main]
     paths:
       - 'apps/web/src/domains/creator/studio-bg*'
       - 'apps/web/src/domains/creator/studio-2d*'
@@ -17,7 +17,7 @@ on:
       - 'apps/web/public/assets/studio/backgrounds/**'
       - '.github/workflows/studio-2d-asset-quality.yml'
   push:
-    branches: ["main", "release/salvage-integration-20260908"]
+    branches: ["main"]
     paths:
       - 'apps/web/src/domains/creator/studio-bg*'
       - 'apps/web/src/domains/creator/studio-2d*'
@@ -41,12 +41,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   asset-quality:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
-    env:
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

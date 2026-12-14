@@ -2,7 +2,7 @@ name: Feedback community validation
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    branches: [main, release/salvage-integration-20260908]
+    branches: [main]
     paths:
       - 'apps/api/src/**'
       - 'packages/core/src/**'
@@ -25,7 +25,7 @@ on:
       - 'scripts/ci-typecheck-lookup.mjs'
       - 'scripts/ci-typecheck-lookup.test.mjs'
   push:
-    branches: ["main", "release/salvage-integration-20260908"]
+    branches: ["main"]
     paths:
       - 'apps/api/src/**'
       - 'packages/core/src/**'
@@ -59,6 +59,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   feedback-community:
     name: Feedback community regression gate
@@ -81,7 +84,6 @@ jobs:
           --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
     env:
       HUSKY: '0'
-      NODE_OPTIONS: --max-old-space-size=6144
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/feedback_community_test
     steps:
       - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
@@ -234,10 +236,33 @@ jobs:
         env:
           TSX_TSCONFIG_PATH: apps/api/tsconfig.json
         run: pnpm exec tsx scripts/verify-feedback-community-db.mts 2>&1 | tee artifacts/feedback/database.log
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium
         id: browser_install
         continue-on-error: true
         run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true' && steps.browser_install.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Browser and responsive regression tests
         id: browser
         continue-on-error: true
@@ -245,12 +270,15 @@ jobs:
       - name: Build isolated UI review bundle
         id: build
         continue-on-error: true
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm exec vite build --config vite.feedback-review.config.ts 2>&1 | tee artifacts/feedback/build.log
       - name: Build complete production application
         id: production
         continue-on-error: true
         if: ${{ !cancelled() && steps.types.outcome == 'success' }}
         env:
+          NODE_OPTIONS: --max-old-space-size=6144
           TYPECHECK_OUTCOME: ${{ steps.types.outcome }}
         run: |
           set -euo pipefail

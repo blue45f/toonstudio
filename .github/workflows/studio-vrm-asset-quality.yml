@@ -14,7 +14,6 @@ on:
       - "scripts/generate-vrm-thumbnail-technical-denylist.ts"
       - "scripts/repair-studio-vrm-models.ts"
       - "scripts/repair-studio-vrm-models.test.ts"
-      - "package.json"
       - "pnpm-lock.yaml"
   push:
     branches: ["main"]
@@ -29,7 +28,6 @@ on:
       - "scripts/generate-vrm-thumbnail-technical-denylist.ts"
       - "scripts/repair-studio-vrm-models.ts"
       - "scripts/repair-studio-vrm-models.test.ts"
-      - "package.json"
       - "pnpm-lock.yaml"
   workflow_dispatch:
 
@@ -40,12 +38,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    env:
-      NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

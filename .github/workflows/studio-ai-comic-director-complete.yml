@@ -71,7 +71,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      NODE_OPTIONS: --max-old-space-size=8192
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -134,12 +134,17 @@ jobs:
       # 필요할 때만 수동 진단 실행에서 동일한 전역 검사를 재현한다.
       - name: Typecheck web and API (manual diagnostic)
         if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: pnpm run typecheck
 
       - name: Validate architecture (manual diagnostic)
         if: ${{ github.event_name == 'workflow_dispatch' }}
         run: pnpm run validate:architecture
 
-      - name: Build production application (manual diagnostic)
+      - name: Build production application without repeating typecheck (manual diagnostic)
         if: ${{ github.event_name == 'workflow_dispatch' }}
-        run: pnpm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: pnpm run build:bundle

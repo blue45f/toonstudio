@@ -24,6 +24,9 @@ concurrency:
   group: studio-mixed-viewport-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   mixed:
     runs-on: ubuntu-24.04
@@ -31,7 +34,6 @@ jobs:
     env:
       BASELINE: ${{ inputs.baseline || '905910f1f9e5b8c42b7ec733c55e00c3127df277' }}
       CANDIDATE: ${{ inputs.candidate || '2b92191b0591b2687234a1028ac0f010029d094d' }}
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -57,7 +59,7 @@ jobs:
           git diff --exit-code "$BASELINE" "$CANDIDATE" -- pnpm-lock.yaml pnpm-workspace.yaml package.json
           mkdir -p "$RUNNER_TEMP/mixed-probe" "$RUNNER_TEMP/mixed-results"
           cp scripts/benchmark-studio-mixed-viewport.mts apps/web/tools/browser-harnesses/studio-mixed-viewport.js "$RUNNER_TEMP/mixed-probe/"
-          pnpm install --frozen-lockfile
+          pnpm install --frozen-lockfile --prefer-offline
           pnpm exec playwright install --with-deps chromium
       - name: Measure application checkouts on one runner in ABBA order
         shell: bash

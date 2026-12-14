@@ -22,6 +22,9 @@ permissions:
 concurrency:
   group: studio-premium-quality-${{ github.ref }}
   cancel-in-progress: true
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   quality:
     runs-on: ubuntu-latest

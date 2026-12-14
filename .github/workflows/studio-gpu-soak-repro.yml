@@ -22,12 +22,14 @@ concurrency:
   group: studio-gpu-soak-repro-${{ github.event_name }}-${{ inputs.expected_sha || github.sha }}
   cancel-in-progress: false
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   linux-webgpu:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      NODE_OPTIONS: --max-old-space-size=8192
       EXPECTED_SHA: ${{ inputs.expected_sha }}
       QA_SUITE: brush-raster
       QA_CASE: webgpu-brush-parity,professional-bristle
@@ -69,14 +71,37 @@ jobs:
           if (!['push', 'workflow_dispatch'].includes(event) || !/^[0-9a-f]{40}$/.test(expected ?? '')
             || expected !== actual || expected !== process.env.GITHUB_SHA) throw new Error('Source SHA mismatch');
           NODE
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Verify actual soak command and workflow contracts
         run: >-
           pnpm exec vitest run --maxWorkers=1
           scripts/qa/studio-webgpu-soak-command.test.ts
           scripts/qa/studio-gpu-soak-workflow.test.mjs
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium and Linux compositor dependencies
         run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Run only the two original Linux WebGPU reproductions
         run: node scripts/qa/studio-chromium-inapp-suite-runner.mjs
       - name: Upload source, browser, renderer, queue and failure evidence

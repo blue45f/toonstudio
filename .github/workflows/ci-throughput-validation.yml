@@ -12,6 +12,9 @@ concurrency:
   group: ci-throughput-validation-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   validate:
     if: github.repository == 'blue45f/toonstudio' && github.ref == 'refs/heads/main'
@@ -19,7 +22,6 @@ jobs:
     timeout-minutes: 25
     env:
       CI: '1'
-      NODE_OPTIONS: --max-old-space-size=12288
     defaults:
       run:
         shell: bash
@@ -45,6 +47,8 @@ jobs:
           pnpm exec vitest run apps/web/src/domains/creator/bg3d/studio-bg3d-shot-batch apps/web/src/domains/creator/bg3d/studio-bg3d-tiled-client.test.ts scripts/verify-studio-engine-editor-entry.test.ts scripts/verify-studio-p5-brush-real-runtime.test.ts scripts/studio-bg3d-runtime-release-wiring.test.ts scripts/cleanup-superseded-actions-runs.test.mjs scripts/integration-test-runner-ci-policy.test.mjs scripts/run-full-test-ci.test.mjs | tee "$RUNNER_TEMP/throughput/tests.log"
           node --test scripts/ci-core-gate.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-executed-gates.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/ci-throughput-policy.test.mjs scripts/ci-throughput-validation.test.mjs | tee "$RUNNER_TEMP/throughput/preflight.log"
       - name: Require type safety and architecture
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
         run: |
           set -euo pipefail
           pnpm run typecheck | tee "$RUNNER_TEMP/throughput/typecheck.log"
@@ -52,6 +56,8 @@ jobs:
           python3 scripts/verify-pr-workflow-fanout.py
           pnpm exec eslint --max-warnings=0 scripts/ci-throughput-validation.test.mjs apps/web/src/domains/creator/bg3d/studio-bg3d-shot-batch.ts apps/web/src/domains/creator/bg3d/studio-bg3d-shot-batch-plan.ts apps/web/src/domains/creator/bg3d/studio-bg3d-shot-batch-limits.ts apps/web/src/domains/creator/bg3d/studio-bg3d-shot-batch-limits.test.ts
       - name: Require production build and unchanged bundle gate
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           set -euo pipefail
           pnpm run build:bundle | tee "$RUNNER_TEMP/throughput/build.log"

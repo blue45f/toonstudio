@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      NODE_OPTIONS: --max-old-space-size=12288
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -50,7 +50,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Verify quality-first catalogue contracts
         run: >-
@@ -85,11 +85,6 @@ jobs:
           apps/web/src/domains/creator/brush/studio-sub-tool-palette-data.test.ts
           apps/web/src/domains/creator/brush/studio-sub-tool-palette-data.ts
 
-      - name: Typecheck
-        env:
-          NODE_OPTIONS: --max-old-space-size=16384
-        run: pnpm exec tsc -p tsconfig.json --noEmit --incremental false
-
       - name: Compute typecheck-shards cache key
         id: typecheck-shards-key
         shell: bash
@@ -105,7 +100,9 @@ jobs:
           path: node_modules/.cache/typecheck-shards/report.json
           key: ${{ steps.typecheck-shards-key.outputs.key }}
 
-      - name: Build production Studio
+      - name: Typecheck and build production Studio
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm run build
 
       - name: Upload quality audit receipts

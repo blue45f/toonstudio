@@ -163,7 +163,7 @@ jobs:
       previous_worker_version_id: ${{ steps.deploy_web.outputs.previous_worker_version_id }}
     env:
       CI: "1"
-      NODE_OPTIONS: --max-old-space-size=12288
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       RELEASE_SHA: ${{ needs.verify-release-gate.outputs.release_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -216,6 +216,7 @@ jobs:
       - name: Build verified web bundle & prepare Static Assets sidecars
         shell: bash
         env:
+          NODE_OPTIONS: --max-old-space-size=6144
           VITE_CATALOG_SOURCE: ${{ vars.VITE_CATALOG_SOURCE || 'static' }}
           VITE_STUDIO_LIVE_ORIGIN: ${{ vars.VITE_STUDIO_LIVE_ORIGIN || 'https://www.toonstudio.cloud' }}
           VITE_STUDIO_REALTIME_ORIGIN: ${{ vars.VITE_STUDIO_REALTIME_ORIGIN || 'https://realtime.toonstudio.cloud' }}
@@ -245,12 +246,46 @@ jobs:
           set -euo pipefail
           node scripts/web-artifact-receipt.mjs verify dist "$RELEASE_SHA" artifacts/cloud-deploy/web-entry-receipt.json
 
-      - name: Verify actual Service Worker update UI before publication
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        if: ${{ needs.verify-release-gate.outputs.effective_deploy_web == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+
+      - name: Restore Playwright WebKit and Chromium cache
+        id: playwright-cache
+        if: ${{ needs.verify-release-gate.outputs.effective_deploy_web == 'true' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-webkit-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install WebKit and Chromium for Service Worker UI check
         if: ${{ needs.verify-release-gate.outputs.effective_deploy_web == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
           pnpm exec playwright install --with-deps webkit chromium
+
+      - name: Save Playwright WebKit and Chromium cache on main
+        if: github.ref == 'refs/heads/main' && needs.verify-release-gate.outputs.effective_deploy_web == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-webkit-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Verify actual Service Worker update UI before publication
+        if: ${{ needs.verify-release-gate.outputs.effective_deploy_web == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
           node scripts/verify-studio-service-worker-update-flow.mjs --browser webkit --report artifacts/cloud-deploy/sw-update-webkit.json
           node scripts/verify-studio-service-worker-update-flow.mjs --browser chromium --report artifacts/cloud-deploy/sw-update-chromium.json
 
@@ -314,6 +349,7 @@ jobs:
     environment: production-deploy
     env:
       CI: "1"
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       RELEASE_SHA: ${{ needs.verify-release-gate.outputs.release_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -361,7 +397,8 @@ jobs:
       api_image_sha: ${{ needs.verify-release-gate.outputs.release_sha }}
     env:
       CI: "1"
-      NODE_OPTIONS: --max-old-space-size=8192
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      NODE_OPTIONS: --max-old-space-size=3072
       IMAGE_NAME: ghcr.io/blue45f/toonspectrum-core-api
       RELEASE_SHA: ${{ needs.verify-release-gate.outputs.release_sha }}
     steps:
@@ -488,6 +525,7 @@ jobs:
       previous_api_image: ${{ steps.deploy_onpod.outputs.previous_api_image }}
     env:
       CI: "1"
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       RELEASE_SHA: ${{ needs.verify-release-gate.outputs.release_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

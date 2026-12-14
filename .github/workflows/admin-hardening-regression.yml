@@ -30,6 +30,9 @@ concurrency:
   group: admin-hardening-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   admin-regression:
     runs-on: ubuntu-latest
@@ -52,7 +55,6 @@ jobs:
       TEST_DATABASE_URL: postgresql://webdex:webdex@127.0.0.1:5432/toonspectrum_admin_test_qa
       ADMIN_WORKSPACE_TEST_RUNTIME_ROLE: webdex_runtime
       TEST_RUNTIME_DATABASE_ROLE: webdex_runtime
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -62,7 +64,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
         id: install
       - name: Prepare evidence directory
         run: mkdir -p test-results/admin-hardening
@@ -114,6 +116,7 @@ jobs:
       - name: Production build and CSP
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.types.outcome == 'success' }}
         env:
+          NODE_OPTIONS: --max-old-space-size=6144
           TYPECHECK_OUTCOME: ${{ steps.types.outcome }}
         run: |
           set -euo pipefail

@@ -29,7 +29,7 @@ concurrency:
 
 env:
   CI: "1"
-  NODE_OPTIONS: --max-old-space-size=8192
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
 
 jobs:
   lighthouse:
@@ -122,6 +122,8 @@ jobs:
           apps/web/config/public-opening.test.ts
           apps/web/config/vite-public-opening.test.ts
       - name: Build the exact candidate production bundle
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm run build:bundle
       - name: Collect CWV metrics (thresholds are warnings only)
         run: pnpm run lhci:autorun

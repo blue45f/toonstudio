@@ -19,6 +19,9 @@ concurrency:
   group: studio-menu-viewport-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   menu-viewport:
     runs-on: ubuntu-latest
@@ -32,7 +35,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Lint the production menu and regression tests
         run: pnpm exec eslint --max-warnings=0 apps/web/src/domains/creator/StudioMainMenu.tsx apps/web/src/domains/creator/studio-main-menu-viewport.ts apps/web/src/domains/creator/scene3d/studio-main-menu-viewport.test.ts apps/web/src/domains/creator/StudioMainMenu.viewport.test.tsx
       - name: Run the existing menu contracts and new viewport tests

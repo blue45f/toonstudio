@@ -2,8 +2,6 @@ name: API runtime release verification
 
 on:
   workflow_dispatch:
-  push:
-    branches: [work/api-runtime-followup-20260912]
 
 permissions:
   contents: read
@@ -18,7 +16,7 @@ jobs:
     timeout-minutes: 35
     env:
       CI: "1"
-      NODE_OPTIONS: --max-old-space-size=8192
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -40,6 +38,8 @@ jobs:
           test "${#tests[@]}" -gt 0
           pnpm exec vitest run "${tests[@]}" --reporter=default --reporter=json --outputFile=artifacts/api-runtime/vitest.json
       - name: Build and verify the long-running Render API artifact
+        env:
+          NODE_OPTIONS: --max-old-space-size=3072
         run: |
           set -euo pipefail
           pnpm --filter @webtoon-nest/api build 2>&1 | tee artifacts/api-runtime/build.log

@@ -21,6 +21,9 @@ concurrency:
   group: codeql-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   analyze:
     name: Analyze
@@ -92,7 +95,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
       - name: Sync iOS project
         # cap sync ios가 webDir(shell/)을 App/App/public으로 복사하고
         # capacitor.config.json·config.xml을 만든다. 없으면 xcodebuild가

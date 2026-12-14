@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 170
     env:
       CI: "1"
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - name: 검사 증거 임시 경로 준비
@@ -100,11 +101,34 @@ jobs:
           pnpm install --frozen-lockfile --prefer-offline 2>&1 | tee "$ASSISTED_EVIDENCE_DIR/install.log"
       - name: 검증된 Studio WASM 산출물 준비
         run: node scripts/materialize-studio-wasm.mjs
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright Chromium cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: 공식 Chromium 및 시스템 의존성 설치
         shell: bash
         run: |
           set -euo pipefail
           pnpm exec playwright install --with-deps chromium 2>&1 | tee "$ASSISTED_EVIDENCE_DIR/browser-install.log"
+      - name: Save Playwright Chromium cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: 실제 데스크톱·터치 제작 UI 46사례
         id: browser
         timeout-minutes: 150

@@ -12,7 +12,6 @@ on:
       - "apps/web/src/domains/creator/use-studio-copy-feedback*"
       - "apps/web/src/domains/creator/studio-panel-ui*"
       - "apps/web/src/domains/creator/studio-sfx-lettering*"
-      - "package.json"
       - "pnpm-lock.yaml"
       - ".github/workflows/webtoon-assistant-regression.yml"
   schedule:
@@ -26,12 +25,13 @@ concurrency:
   group: webtoon-assistant-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   webtoon-assistant-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          pnpm install --frozen-lockfile > "$RUNNER_TEMP/webtoon-install.log" 2>&1
+          pnpm install --frozen-lockfile --prefer-offline > "$RUNNER_TEMP/webtoon-install.log" 2>&1
           result=$?
           tail -n 30 "$RUNNER_TEMP/webtoon-install.log"
           exit "$result"

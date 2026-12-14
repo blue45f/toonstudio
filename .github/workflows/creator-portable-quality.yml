@@ -1,8 +1,5 @@
 name: Creator portable drawing quality
 on:
-  push:
-    branches: ['feat/offline-inference-spatial-20260913']
-    paths: ['apps/web/public/offline-draw/**', '.github/workflows/creator-portable-quality.yml']
   pull_request:
     branches: [main]
     paths: ['apps/web/public/offline-draw/**', '.github/workflows/creator-portable-quality.yml']

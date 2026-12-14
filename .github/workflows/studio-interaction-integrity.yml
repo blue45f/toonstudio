@@ -18,6 +18,9 @@ concurrency:
   group: studio-interaction-integrity-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   focus-return:
     runs-on: ubuntu-latest
@@ -31,7 +34,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Check focus-return source and regression tests
         run: pnpm exec eslint --max-warnings=0 apps/web/src/domains/creator/studio-dialog-focus-return.ts apps/web/src/domains/creator/studio-cuttoon-editor/studio-dialog-focus-return-integrity.test.ts apps/web/src/domains/creator/studio-cuttoon-editor/studio-dialog-focus-return-nested.test.ts
       - name: Run existing and extended focus-return contracts

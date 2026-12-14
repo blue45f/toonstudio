@@ -3,7 +3,7 @@ name: Studio manuscript delivery acceptance
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    branches: [main, release/salvage-integration-20260908]
+    branches: [main]
     paths:
       - 'scripts/verify-review-delivery-workflow*.mjs'
       - 'scripts/review-delivery-acceptance-ci.test.mjs'
@@ -22,7 +22,7 @@ on:
       - 'pnpm-lock.yaml'
       - '.github/workflows/studio-manuscript-delivery-acceptance.yml'
   push:
-    branches: [main, release/salvage-integration-20260908]
+    branches: [main]
     paths:
       - 'scripts/verify-review-delivery-workflow*.mjs'
       - 'scripts/review-delivery-acceptance-ci.test.mjs'
@@ -49,12 +49,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   acceptance:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

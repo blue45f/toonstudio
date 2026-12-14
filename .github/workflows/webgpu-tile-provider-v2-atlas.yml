@@ -1,13 +1,6 @@
 name: WebGPU tile provider V2 atlas
 
 on:
-  push:
-    branches:
-      - feat/webgpu-tile-provider-v2-atlas-clean-20260904
-    paths:
-      - "apps/web/src/domains/creator/render/studio-engine-webgpu-tile-provider-v2-atlas.ts"
-      - "apps/web/src/domains/creator/render/studio-engine-webgpu-tile-provider-v2-atlas.test.ts"
-      - ".github/workflows/webgpu-tile-provider-v2-atlas.yml"
   pull_request:
     paths:
       - "apps/web/src/domains/creator/render/studio-engine-webgpu-tile-provider-v2-atlas.ts"
@@ -21,6 +14,9 @@ permissions:
 concurrency:
   group: webgpu-tile-provider-v2-atlas-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
 
 jobs:
   atlas-v2:
@@ -44,7 +40,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Focused unit tests
         run: >-

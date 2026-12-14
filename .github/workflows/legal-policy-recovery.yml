@@ -16,6 +16,9 @@ permissions:
 concurrency:
   group: legal-policy-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   policy-display:
     runs-on: ubuntu-24.04

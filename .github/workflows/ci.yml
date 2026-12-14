@@ -47,7 +47,7 @@ concurrency:
 
 env:
   CI: "1"
-  NODE_OPTIONS: --max-old-space-size=12288
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
 
 jobs:
   vello:
@@ -259,7 +259,8 @@ jobs:
       - name: Strict lint changed pull-request files
         if: github.event_name == 'pull_request'
         env:
-          LINT_CACHE_LOCATION: node_modules/.cache/eslint/quick/
+          NODE_OPTIONS: "--max-old-space-size=2048"
+          LINT_CACHE_LOCATION: node_modules/.cache/eslint/full/
         run: node scripts/lint-changed.mjs --files-from="${{ steps.changed.outputs.file }}" --full-on-config
       - name: Strict lint full repository
         if: github.event_name != 'pull_request'
@@ -281,6 +282,8 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 110
+    env:
+      NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -411,6 +414,8 @@ jobs:
           fi
           pnpm run typecheck:cloudflare-realtime
       - name: 독립 관리자 타입과 CI·QA 기록 기능 검증
+        env:
+          NODE_OPTIONS: ""
         run: |
           set -euo pipefail
           pnpm run typecheck:admin
@@ -1216,10 +1221,6 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    env:
-      # The integrated production workspace crosses the 8 GiB V8 heap ceiling
-      # during Vite chunk generation. Keep the larger heap scoped to this job.
-      NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
         shell: bash
@@ -1364,6 +1365,8 @@ jobs:
           path: node_modules/.cache/typecheck-shards/report.json
           key: ${{ steps.typecheck-shards-key.outputs.key }}
       - name: Build API and web without repeating the required web typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           set -euo pipefail
           mkdir -p artifacts/core

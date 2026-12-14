@@ -1,13 +1,15 @@
 name: Creator runtime quality
 on:
   push:
-    branches: ['feat/offline-inference-spatial-20260913']
+    branches: [main]
     paths:
       - 'apps/web/public/offline-draw/**'
       - 'apps/web/public/offline-drawing/**'
       - 'apps/web/public/offline-drawing.html'
       - 'apps/web/public/spatial-reader/**'
-      - 'apps/web/src/**'
+      - 'apps/web/src/app/service-worker/**'
+      - 'apps/web/src/shared/lib/studio-offline-protocol.ts'
+      - 'apps/web/src/domains/creator/ai/CreatorInference*'
       - 'apps/api/src/modules/studio-ai/**'
       - 'services/creator-inference/**'
       - 'tools/creator-runtime/**'
@@ -36,6 +38,9 @@ permissions:
 concurrency:
   group: creator-runtime-${{ github.ref }}
   cancel-in-progress: true
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   contracts-and-browser:
     runs-on: ubuntu-24.04
@@ -99,8 +104,6 @@ jobs:
     runs-on: ubuntu-24.04
     # 캐시 없이 전체 타입 샤드를 검사한 뒤 프로덕션 번들을 생성할 시간을 확보한다.
     timeout-minutes: 180
-    env:
-      NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -112,7 +115,7 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: 의존성 보안·라이선스 감사
         run: |
           set -euo pipefail
@@ -122,6 +125,7 @@ jobs:
       - name: 전체 타입 검사와 빌드 입력 기록
         id: types
         env:
+          NODE_OPTIONS: --max-old-space-size=12288
           # 12MiB 샤드가 메모리 한도로 재시도됐을 때 성공한 절반 크기로 시작한다.
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '6291456'
         run: |
@@ -131,6 +135,7 @@ jobs:
       - name: 타입 검사가 성공한 동일 입력으로 프로덕션 빌드
         if: ${{ success() && steps.types.outcome == 'success' }}
         env:
+          NODE_OPTIONS: --max-old-space-size=6144
           TYPECHECK_OUTCOME: ${{ steps.types.outcome }}
         run: |
           set -euo pipefail

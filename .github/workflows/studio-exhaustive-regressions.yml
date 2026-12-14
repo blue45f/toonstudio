@@ -160,6 +160,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-{0}', inputs.suite || 'regressions') || '' }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   focused:
     name: Studio helper and GPU regressions
@@ -168,7 +171,6 @@ jobs:
     timeout-minutes: 15
     env:
       CI: "1"
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - name: Reserve the final minute for failure evidence
         run: |
@@ -224,7 +226,6 @@ jobs:
       actions: read
     env:
       CI: "1"
-      NODE_OPTIONS: --max-old-space-size=8192
       STUDIO_FOLLOWUP_SUITE: ${{ inputs.suite }}
       STUDIO_FOLLOWUP_SOURCE_MODE: ${{ (inputs.suite == 'interaction-followup' || inputs.suite == '3d-followup') && 'fresh-source' || inputs.source_mode || 'artifact' }}
       STUDIO_FOLLOWUP_RUN_ID: ${{ inputs.producer_run_id }}

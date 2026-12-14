@@ -24,6 +24,9 @@ concurrency:
   group: toonstudio-session-goals-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   focused-validation:
     name: focused validation
@@ -33,7 +36,6 @@ jobs:
     env:
       CI: "true"
       HUSKY: "0"
-      NODE_OPTIONS: --max-old-space-size=8192
       # 파일별 조건식을 반복하지 않고 3D 회귀가 읽는 경로만 최초 체크아웃에 전달한다.
       STUDIO_STAGE_PATHS: |-
         /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_modern_apartment_living.glb

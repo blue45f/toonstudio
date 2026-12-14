@@ -38,13 +38,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   references:
     # Playwright's font packages must be available on the same Ubuntu image as Core CI.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      NODE_OPTIONS: --max-old-space-size=8192
       VITE_TRAFFIC_ANALYTICS_ENABLED: 'false'
     steps:
       - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
@@ -126,8 +128,33 @@ jobs:
         run: pnpm exec vitest run tests/integration/web-api/shared/lib/__tests__/kmas-reference.test.ts tests/integration/web-api/shared/lib/__tests__/kmas-reference-hardening.test.ts apps/web/src/shared/lib/__tests__/kmas-reference-recovery.test.ts apps/web/src/shared/lib/__tests__/kmas-reference-merge-readiness.test.ts
       - name: Zero-warning reference lint
         run: pnpm exec eslint apps/web/src/shared/lib/kmas-reference.ts tests/integration/web-api/shared/lib/__tests__/kmas-reference.test.ts tests/integration/web-api/shared/lib/__tests__/kmas-reference-hardening.test.ts apps/web/src/shared/lib/__tests__/kmas-reference-recovery.test.ts apps/web/src/shared/lib/__tests__/kmas-reference-merge-readiness.test.ts apps/api/src/server/kmas-reference.ts apps/api/src/modules/catalog/kmas-reference.controller.ts apps/api/src/modules/catalog/catalog.module.ts apps/web/src/domains/catalog/references apps/web/src/app/routes/reference-labels.ts apps/web/src/app/routes/groups/reference.routes.tsx apps/web/src/app/routes/groups/app-routes.tsx apps/web/src/app/routes/route-titles.ts apps/web/src/shared/components/site-footer.tsx apps/web/src/app/routes/route-manifest.ts apps/web/src/domains/legal/SitemapPage.tsx e2e/kmas-references.spec.ts --max-warnings=0
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
       - run: pnpm run catalog:gen && pnpm run build:bundle
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Chromium route and interaction verification
         run: pnpm exec playwright test --config config/playwright/playwright.references.config.ts
       - name: Upload browser evidence

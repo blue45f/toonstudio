@@ -27,6 +27,9 @@ concurrency:
   group: brand-icons-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   icons:
     name: Brand icons and PWA contracts
@@ -35,7 +38,6 @@ jobs:
     env:
       CI: "true"
       HUSKY: "0"
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

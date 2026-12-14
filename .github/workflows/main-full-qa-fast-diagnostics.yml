@@ -18,8 +18,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
   CI: "1"
-  NODE_OPTIONS: --max-old-space-size=8192
 
 jobs:
   static-gates:
@@ -54,7 +54,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Run isolated static gate
         run: ${{ matrix.command }}
 
@@ -71,7 +71,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       # 설치는 공유하고 각 회귀는 별도 프로세스로 실행한다. 앞선 실패도 숨기지 않는다.
       - name: 스트로크 제안 검토 회귀
         if: ${{ !cancelled() }}
@@ -114,7 +114,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: 제작 도구 회귀용 고정 엔진 WASM 준비
         run: node scripts/materialize-studio-wasm.mjs
       - name: Run Studio test gate
@@ -166,14 +166,28 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium for browser-backed engine gates
         if: ${{ matrix.browser }}
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
         run: pnpm exec playwright install --with-deps chromium
       - name: 엔진 검증용 고정 WASM 준비
         run: node scripts/materialize-studio-wasm.mjs
       - name: Build exact production Studio bundle for browser-backed gates
         if: ${{ matrix.production_bundle }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm run build:bundle
       - name: Run one engine option gate
         env:
@@ -202,14 +216,28 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium for natural-media and integration probes
         run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Verify engine browser entry contracts
         run: |
           node scripts/materialize-studio-wasm.mjs
           pnpm exec vitest run scripts/verify-studio-engine-editor-entry.test.ts scripts/verify-studio-hokusai-live-integration.test.ts scripts/verify-studio-living-ink-integration.test.ts scripts/verify-studio-hybrid-dcc-integration.test.ts
       - name: Build exact production Studio bundle for extended browser probes
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm run build:bundle
       - name: Hokusai, living ink and hybrid DCC
         env:
@@ -255,10 +283,24 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Build exact production Studio bundle
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm run build:bundle
       - name: In-app route matrix
         env:

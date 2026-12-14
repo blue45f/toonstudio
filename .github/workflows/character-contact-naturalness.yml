@@ -85,6 +85,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   character-contact-math:
     runs-on: ubuntu-latest
@@ -127,8 +130,20 @@ jobs:
           apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.test.ts
           apps/web/src/domains/creator/vrm/studio-vrm-grip-intent-handoff.test.tsx
           apps/web/src/domains/creator/vrm/studio-vrm-poser-grip-metrics.test.tsx
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium runtime
         run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Render enlarged idle-hand and prop-contact evidence
         run: pnpm exec tsx scripts/verify-vrm-hand-visual-audit.mts
       - name: Upload hand visual evidence

@@ -25,6 +25,9 @@ permissions:
 concurrency:
   group: creator-promotion-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   contract:
     name: Promotion contract and integration guards
@@ -55,7 +58,6 @@ jobs:
     timeout-minutes: 150
     env:
       HUSKY: '0'
-      NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -70,6 +72,7 @@ jobs:
       # Core와 같은 샤드 타입 검사로 웹·API 전체를 그대로 검사한다.
       - name: Web and API typecheck
         env:
+          NODE_OPTIONS: --max-old-space-size=12288
           # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
@@ -77,7 +80,19 @@ jobs:
         run: pnpm run typecheck
       - name: Recruitment, privacy and video regressions
         run: pnpm exec vitest run packages/core/src/collaboration.test.ts apps/api/src/modules/collaboration/collaboration.repository.test.ts apps/web/src/domains/promotion/PromotionVideo.test.tsx apps/web/src/domains/promotion/promotion-draft.test.ts apps/web/src/domains/promotion/PromotionEditorPage.test.tsx apps/api/src/session-middleware.test.ts apps/api/src/csrf-middleware.test.ts
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Desktop and mobile checks with explicit API fixtures
         run: pnpm exec playwright test --config config/playwright/playwright.creator-hub.config.ts

@@ -13,6 +13,9 @@ concurrency:
   group: openssf-scorecard-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   scorecard:
     name: OpenSSF Scorecard analysis

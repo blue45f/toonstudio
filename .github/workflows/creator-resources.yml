@@ -63,6 +63,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   regression:
     runs-on: ubuntu-latest
@@ -90,15 +93,15 @@ jobs:
     timeout-minutes: 180
     env:
       HUSKY: '0'
-      NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Focused lint
         run: pnpm exec eslint apps/web/src/shared/lib/creator-resources.ts apps/web/src/shared/lib/creator-resource-workflow.ts apps/web/src/shared/lib/creator-workspace-persistence.ts apps/api/src/modules/creator-resources apps/web/src/domains/creator-resources apps/web/src/app/routes/groups/creator-resources.routes.tsx apps/web/src/app/routes/groups/app-routes.tsx apps/web/src/app/routes/groups/catalog.routes.tsx apps/web/src/app/routes/route-titles.ts apps/api/src/app.module.ts tests/creator-resources*.ts tests/creator-resource-workflow*.ts tests/creator-workspace-persistence*.ts scripts/check-creator-resources.mjs scripts/lib/compile-creator-resource-cases.mjs scripts/verify-creator-workspace-browser.mjs --max-warnings=0
@@ -106,6 +109,7 @@ jobs:
       - name: Full frontend and API type checks
         id: types
         env:
+          NODE_OPTIONS: --max-old-space-size=12288
           # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
@@ -118,6 +122,7 @@ jobs:
       - name: Production build after verified types
         if: ${{ success() && steps.types.outcome == 'success' }}
         env:
+          NODE_OPTIONS: --max-old-space-size=6144
           TYPECHECK_OUTCOME: ${{ steps.types.outcome }}
         run: |
           set -euo pipefail

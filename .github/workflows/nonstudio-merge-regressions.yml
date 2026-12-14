@@ -1,7 +1,5 @@
 name: Non-studio merge regressions
 on:
-  push:
-    branches: [feat/nonstudio-luminous-journeys-20260913]
   pull_request:
     paths:
       - apps/web/src/domains/creator/assistant/**
@@ -14,12 +12,13 @@ permissions:
 concurrency:
   group: nonstudio-merge-${{ github.ref }}
   cancel-in-progress: true
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   assistant-and-bundle:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -56,6 +55,8 @@ jobs:
           scripts/verify-studio-collaboration-entry.test.ts
       - name: Build production graph and enforce unchanged bundle limits
         if: github.event_name == 'push'
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           set -euo pipefail
           mkdir -p artifacts/nonstudio-merge

@@ -1,7 +1,5 @@
 name: Non-studio journey audit
 on:
-  push:
-    branches: [feat/nonstudio-luminous-journeys-20260913]
   pull_request:
     paths:
       - apps/web/src/shared/components/site-experience/**
@@ -18,6 +16,9 @@ permissions:
 concurrency:
   group: nonstudio-journey-${{ github.ref }}
   cancel-in-progress: true
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   focused-regressions:
     runs-on: ubuntu-24.04
@@ -119,9 +120,32 @@ jobs:
           apps/web/src/domains/community/CommunityPage.tsx
           apps/web/src/domains/community/components/community-scope-directory.tsx
           apps/web/src/domains/community/components/community-scope-directory.test.tsx
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install component browser
         if: github.event_name == 'push'
         run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Actual branch component browser checks with synthetic fixtures
         if: github.event_name == 'push'
         run: node scripts/verify-nonstudio-components.mjs

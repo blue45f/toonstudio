@@ -3,7 +3,7 @@ name: Studio brush and filter stability
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    branches: [main, release/salvage-integration-20260908]
+    branches: [main]
     paths:
       - 'apps/web/src/domains/creator/brush/**'
       - 'apps/web/src/domains/creator/brush-lab/**'
@@ -30,7 +30,19 @@ on:
       - 'scripts/studio-review-host-steps.ts'
       - 'scripts/isolated-market-api*'
       - 'scripts/prepare-studio-review-test-db.mjs'
-      - 'apps/api/**'
+      - 'apps/api/package.json'
+      - 'apps/api/tsconfig.json'
+      - 'apps/api/src/main.ts'
+      - 'apps/api/src/app.module.ts'
+      - 'apps/api/src/config/cors.ts'
+      - 'apps/api/src/config/**'
+      - 'apps/api/src/session-middleware.ts'
+      - 'apps/api/src/csrf-middleware.ts'
+      - 'apps/api/src/modules/auth/**'
+      - 'apps/api/src/modules/creator/**'
+      - 'apps/api/src/modules/traffic-analytics/**'
+      - 'apps/api/src/platform/database/**'
+      - 'apps/api/src/platform/storage/**'
       - 'apps/web/src/app/styles/studio-overlay-stacking.css'
       - 'apps/web/src/domains/creator/studio-shell/MobileFullEditNotice*'
       - 'apps/web/src/domains/creator/studio-status-overlay-stacking.test.ts'
@@ -43,7 +55,7 @@ on:
       - 'apps/web/src/domains/creator/studio-release-schedule-loader*'
       - '.github/workflows/studio-brush-filter-stability.yml'
   push:
-    branches: [main, release/salvage-integration-20260908]
+    branches: [main]
     paths:
       - 'apps/web/src/domains/creator/brush/**'
       - 'apps/web/src/domains/creator/brush-lab/**'
@@ -70,7 +82,19 @@ on:
       - 'scripts/studio-review-host-steps.ts'
       - 'scripts/isolated-market-api*'
       - 'scripts/prepare-studio-review-test-db.mjs'
-      - 'apps/api/**'
+      - 'apps/api/package.json'
+      - 'apps/api/tsconfig.json'
+      - 'apps/api/src/main.ts'
+      - 'apps/api/src/app.module.ts'
+      - 'apps/api/src/config/cors.ts'
+      - 'apps/api/src/config/**'
+      - 'apps/api/src/session-middleware.ts'
+      - 'apps/api/src/csrf-middleware.ts'
+      - 'apps/api/src/modules/auth/**'
+      - 'apps/api/src/modules/creator/**'
+      - 'apps/api/src/modules/traffic-analytics/**'
+      - 'apps/api/src/platform/database/**'
+      - 'apps/api/src/platform/storage/**'
       - 'apps/web/src/app/styles/studio-overlay-stacking.css'
       - 'apps/web/src/domains/creator/studio-shell/MobileFullEditNotice*'
       - 'apps/web/src/domains/creator/studio-status-overlay-stacking.test.ts'
@@ -98,7 +122,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      NODE_OPTIONS: --max-old-space-size=8192
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
       - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
         shell: bash
@@ -228,6 +252,7 @@ jobs:
           if-no-files-found: warn
       - run: pnpm run build:bundle
         env:
+          NODE_OPTIONS: --max-old-space-size=6144
           VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH: "true"
       - name: Require the production manifest used by SQLite durability checks
         run: test -s dist/.vite/manifest.json
@@ -270,7 +295,7 @@ jobs:
           --health-cmd "pg_isready -U studio_filter_test -d studio_filter_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      NODE_OPTIONS: --max-old-space-size=8192
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       TOONSPECTRUM_VERIFY_DIR: /tmp/studio-stability-evidence
     steps:
       - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
@@ -346,7 +371,30 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright Chromium cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright Chromium cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: 전체 빌드 산출물 수신 전 디스크·inode 사용량 기록
         shell: bash
         run: |
@@ -380,6 +428,7 @@ jobs:
       - name: 임시 정본 API와 전용 production QA 빌드 준비
         if: matrix.suite == 'filters'
         env:
+          NODE_OPTIONS: --max-old-space-size=6144
           TEST_DATABASE_URL: postgresql://studio_filter_test@127.0.0.1:5432/studio_filter_test
           VITE_STUDIO_LIVE_ORIGIN: http://127.0.0.1:5173
           VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH: "true"

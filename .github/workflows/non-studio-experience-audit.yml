@@ -1,11 +1,6 @@
 name: Non-studio experience audit
 
 on:
-  push:
-    branches: ['codex/non-studio-experience-20260913']
-    paths:
-      - 'tools/audit-non-studio-experience.py'
-      - '.github/workflows/non-studio-experience-audit.yml'
   workflow_dispatch:
 
 permissions:

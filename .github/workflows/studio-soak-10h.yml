@@ -1,9 +1,6 @@
 name: Studio 10h Soak QA
 
 on:
-  push:
-    branches:
-      - qa/studio-soak-10h-20260902
   workflow_dispatch:
     inputs:
       phase_minutes:
@@ -18,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NODE_OPTIONS: --max-old-space-size=8192
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
   SOAK_AUTO_FILE_ISSUES: "true"
   SOAK_REPEAT_THRESHOLD: "2"
   JIRA_BASE_URL: https://blue45f-1781926536822.atlassian.net
@@ -43,14 +40,28 @@ jobs:
           node-version: 24
           cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-all-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium, Firefox and WebKit
         run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-all-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Validate soak orchestrator syntax
         run: |
           node --check scripts/qa/studio-soak-runner.mjs
           node --check scripts/qa/verify-studio-cross-browser-matrix.mjs
       - name: Build production Studio assets once
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm run build
       - name: Run UX, mobile, lifecycle and persistence combinations
         continue-on-error: true
@@ -92,12 +103,26 @@ jobs:
           node-version: 24
           cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium and Linux browser dependencies
         run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Validate soak orchestrator syntax
         run: node --check scripts/qa/studio-soak-runner.mjs
       - name: Build production Studio assets once
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm run build
       - name: Run rendering, brush engine, WebGPU, WebGL2 and 3D combinations
         continue-on-error: true

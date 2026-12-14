@@ -12,7 +12,6 @@ on:
       - 'scripts/verify-studio-cc0-curated-ui.mjs'
       - 'scripts/*premium*.mts'
       - 'apps/web/public/assets/studio/cc0-20260906/**'
-      - 'package.json'
       - 'pnpm-lock.yaml'
   push:
     branches: ["main"]
@@ -25,7 +24,6 @@ on:
       - 'scripts/verify-studio-cc0-curated-ui.mjs'
       - 'scripts/*premium*.mts'
       - 'apps/web/public/assets/studio/cc0-20260906/**'
-      - 'package.json'
       - 'pnpm-lock.yaml'
   workflow_dispatch:
 
@@ -36,6 +34,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   cc0-library-runtime:
     runs-on: macos-15-intel
@@ -43,7 +44,6 @@ jobs:
     env:
       HUSKY: '0'
       CI: 'true'
-      NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -3,13 +3,13 @@ name: Studio collaboration synchronization
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    branches: [main, release/salvage-integration-20260908]
+    branches: [main]
     paths:
       - apps/web/src/domains/creator/live/**
       - scripts/verify-studio-p2p-channel-lifecycle.mjs
       - .github/workflows/studio-mesh-sync-repair.yml
   push:
-    branches: ["main", "release/salvage-integration-20260908"]
+    branches: ["main"]
     paths:
       - apps/web/src/domains/creator/live/**
       - scripts/verify-studio-p2p-channel-lifecycle.mjs
@@ -23,13 +23,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   macos-sync-contracts:
     name: macOS 동기화 계약
     runs-on: macos-15
     timeout-minutes: 25
-    env:
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

@@ -1,23 +1,6 @@
 name: Blender character pipeline
 
 on:
-  push:
-    branches:
-      - feat/blender-character-quality-pipeline-20260904
-    paths:
-      - ".github/workflows/blender-character-pipeline.yml"
-      - "config/blender/**"
-      - "docs/studio/blender-character-pipeline.md"
-      - "scripts/blender/**"
-      - "scripts/import-blender-character-package.mts"
-      - "scripts/setup-toonstudio-blender-pipeline.mts"
-      - "scripts/verify-blender-character-pipeline.mjs"
-      - "scripts/verify-blender-package-roundtrip.mts"
-      - "apps/web/src/domains/creator/vrm/studio-vrm-blender-package-import*"
-      - "apps/web/src/domains/creator/character-shaper/CharacterShaperBlenderPackage*"
-      - "apps/web/src/domains/creator/vrm/studio-vrm-blender-character-package*"
-      - "tests/blender/**"
-      - "tools/blender/toonstudio_blender_kit/**"
   pull_request:
     paths:
       - ".github/workflows/blender-character-pipeline.yml"
@@ -43,12 +26,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
   BLENDER_VERSION: 5.2.1
   # 공식 5.2.1 checksum의 Linux x64 값을 고정해 mirror 응답도 검증한다.
   BLENDER_ARCHIVE_SHA256: a31f524fa99a527d3d52b7f5aaa68c34e1a19d5a1c9473f79c5cc610fd5b10e9
   VRM_ADDON_VERSION: 4.5.0
   VRM_ADDON_SHA256: e5e0f923a0bb11eb1320870b2db8091948dd5b63014510d839016a112e40a35a
-  NODE_OPTIONS: --max-old-space-size=12288
 
 jobs:
   contracts:
@@ -69,7 +52,7 @@ jobs:
           cache: pnpm
 
       - name: Install workspace dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Validate repository architecture
         run: pnpm run validate:architecture
@@ -106,6 +89,9 @@ jobs:
 
       - name: Type-check the web workspace
         # 단일 tsc의 heap 초과를 피하고 같은 root tsconfig의 전체 파일을 분할 검사한다.
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: pnpm run typecheck:web
 
   real-blender:
@@ -135,7 +121,7 @@ jobs:
           cache: pnpm
 
       - name: Install workspace dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Restore Blender binary cache
         id: blender-cache

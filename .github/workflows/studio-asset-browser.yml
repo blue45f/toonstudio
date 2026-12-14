@@ -25,6 +25,9 @@ permissions:
 concurrency:
   group: studio-asset-browser-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   catalog-regressions:
     runs-on: ubuntu-latest
@@ -43,7 +46,7 @@ jobs:
         run: |
           mkdir -p artifacts/studio-catalog-browser
           git rev-parse HEAD > artifacts/studio-catalog-browser/tested-head.txt
-          pnpm install --frozen-lockfile
+          pnpm install --frozen-lockfile --prefer-offline
       - name: Real catalog and native insertion regression tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
@@ -95,7 +98,7 @@ jobs:
         run: |
           mkdir -p artifacts/studio-catalog-browser
           git rev-parse HEAD > artifacts/studio-catalog-browser/tested-head.txt
-          pnpm install --frozen-lockfile
+          pnpm install --frozen-lockfile --prefer-offline
       - name: Compute typecheck-shards cache key
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         id: typecheck-shards-key
@@ -114,7 +117,7 @@ jobs:
       - name: Production build and Studio bundle budget
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
-          NODE_OPTIONS: --max-old-space-size=12288
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           set -o pipefail
           pnpm run build 2>&1 | tee artifacts/studio-catalog-browser/build.log

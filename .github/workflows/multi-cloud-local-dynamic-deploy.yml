@@ -27,6 +27,9 @@ jobs:
   plan-and-verify-matrix:
     name: "Stage 1 · Dynamic Matrix & Verify AI Gate"
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     outputs:
       workspace_matrix: ${{ steps.matrix.outputs.workspace }}
       target_matrix: ${{ steps.matrix.outputs.target }}
@@ -44,7 +47,7 @@ jobs:
           cache: "pnpm"
 
       - name: Install workspace dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Compute Dynamic Workspace & Multi-Cloud Matrix
         id: matrix
@@ -98,6 +101,9 @@ jobs:
     name: "Stage 2 · Parallel Workspace Verify (${{ matrix.workspace.id }})"
     needs: plan-and-verify-matrix
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -116,7 +122,7 @@ jobs:
           cache: "pnpm"
 
       - name: Install workspace dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Execute Workspace Verify AI Gate (${{ matrix.workspace.id }})
         run: ${{ matrix.workspace.verifyCommand }}
@@ -127,6 +133,7 @@ jobs:
       - plan-and-verify-matrix
       - verify-and-package-workspaces
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:

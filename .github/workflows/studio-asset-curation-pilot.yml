@@ -1,15 +1,5 @@
 name: Studio asset curation pilot
 on:
-  push:
-    branches: [feat/studio-curated-assets-quality-20260906]
-    paths:
-      - scripts/studio_asset_curation.py
-      - scripts/acquire_studio_asset_pilot.py
-      - scripts/normalize_studio_asset_glb.py
-      - scripts/tests/test_studio_asset_glb.py
-      - scripts/tests/test_studio_asset_curation.py
-      - data/studio-assets/acquisition-plan.json
-      - .github/workflows/studio-asset-curation-pilot.yml
   workflow_dispatch:
 permissions:
   contents: read

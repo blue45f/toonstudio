@@ -19,13 +19,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   learning-quality:
     runs-on: ubuntu-latest
     # 2026-11-13 실행은 실패 없이 39/53과업을 마친 뒤 30분 제한에 도달했다. 전체 과업을 유지하는 유한 예산이다.
     timeout-minutes: 45
     env:
-      NODE_OPTIONS: --max-old-space-size=8192
       VITE_CATALOG_SOURCE: static
       PLAYWRIGHT_CHANNEL: ''
     steps:
@@ -36,6 +38,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
       - run: pnpm exec tsc -p tsconfig.learning.json
       - run: pnpm exec eslint apps/web/src/domains/learn e2e/learn.spec.ts e2e/learn-resilience.spec.ts e2e/learn-guided-lessons.spec.ts e2e/learning-direction.spec.ts apps/web/src/domains/creator/studio-impasto-relief-shading-v1.ts apps/web/src/domains/creator/scene3d/studio-impasto-relief-shading-v1.light-constants.test.ts --max-warnings=0
       # Directory discovery includes the accessibility suite instead of silently omitting it.

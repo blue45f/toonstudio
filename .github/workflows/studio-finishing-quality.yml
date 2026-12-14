@@ -3,7 +3,7 @@ name: Studio finishing quality regression
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    branches: [main, release/salvage-integration-20260908]
+    branches: [main]
     paths:
       - 'vitest.setup.ts'
       - 'scripts/check-studio-bundle.mjs'
@@ -41,7 +41,7 @@ on:
       - 'scripts/ci-typecheck-lookup.test.mjs'
       - '.github/workflows/studio-finishing-quality.yml'
   push:
-    branches: ["main", "release/salvage-integration-20260908"]
+    branches: ["main"]
     paths:
       - 'vitest.setup.ts'
       - 'scripts/check-studio-bundle.mjs'
@@ -91,6 +91,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
   quality-static:
     runs-on: ubuntu-24.04
@@ -101,7 +104,6 @@ jobs:
       actions: read
     env:
       CI: 'true'
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
         shell: bash
@@ -218,7 +220,6 @@ jobs:
       actions: read
     env:
       CI: 'true'
-      NODE_OPTIONS: --max-old-space-size=8192
     steps:
       - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
         shell: bash
@@ -345,12 +346,37 @@ jobs:
           set -euo pipefail
           node scripts/ci-shared-typecheck.mjs reuse-or-run 2>&1 | tee "$RUNNER_TEMP/finishing-quality/typecheck.log"
       - name: Build the production browser surface with CSP checks
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           set -euo pipefail
           pnpm run build:bundle 2>&1 | tee "$RUNNER_TEMP/finishing-quality/build.log"
           pnpm run check:studio-bundle 2>&1 | tee "$RUNNER_TEMP/finishing-quality/bundle.log"
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Verify production menus, rail and export entry points
         run: |
           set -euo pipefail

@@ -3,7 +3,7 @@ name: Studio asset library regression
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, consolidation/all-unmerged-20260914]
+    branches: [main]
     paths:
       - 'apps/web/src/domains/creator/*Asset*.tsx'
       - 'apps/web/src/domains/creator/studio-asset-*'
@@ -15,7 +15,6 @@ on:
       - 'apps/web/src/domains/creator/studio-template-*'
       - 'apps/web/src/domains/creator/studio-shell/StudioTemplate*'
       - 'scripts/verify-studio-asset-workspace.mts'
-      - 'package.json'
       - 'apps/web/src/domains/creator/studio-cuttoon-editor/studio-asset-library-mutations*'
       - 'apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions*'
       - '.github/workflows/studio-asset-library-regression.yml'
@@ -30,8 +29,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
   CI: '1'
-  NODE_OPTIONS: --max-old-space-size=8192
 
 jobs:
   regression:
