@@ -204,8 +204,8 @@ export function PromotionBoardPage() {
       <header className="pc-hero pc-hero-stage">
         <div className="pc-hero-art" aria-hidden="true">
           <img
-            src="/brand/hero-20261009-wave10/promote-spotlight-1680.webp"
-            srcSet="/brand/hero-20261009-wave10/promote-spotlight-960.webp 960w, /brand/hero-20261009-wave10/promote-spotlight-1680.webp 1680w"
+            src="/brand/hero/promote-spotlight-1680.webp"
+            srcSet="/brand/hero/promote-spotlight-960.webp 960w, /brand/hero/promote-spotlight-1680.webp 1680w"
             sizes="(max-width: 768px) 100vw, 1200px"
             width={1680}
             height={560}

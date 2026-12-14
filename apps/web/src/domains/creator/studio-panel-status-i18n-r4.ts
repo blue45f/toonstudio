@@ -3,10 +3,10 @@
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다. 소비 파일은
  * `panelStatusTextR4(key, fallback)`(비컴포넌트 생산자·다중 컴포넌트 파일용
- * 생산 시점 해석 헬퍼, studio-panel-status-i18n-r3c06의 panelStatusText
+ * 생산 시점 해석 헬퍼, studio-panel-primary-status-i18n의 panelStatusText
  * 선례와 동일 형태)로 호출한다.
- * studio-panel-status-i18n-r3c06.ts를 확장하지 않고 형제 모듈로 나눈
- * 근거: 그 모듈의 테스트(studio-status-i18n-r3c06.test.ts)가 등록 키
+ * studio-panel-primary-status-i18n.ts를 확장하지 않고 형제 모듈로 나눈
+ * 근거: 그 모듈의 테스트(studio-status-i18n-panel.test.ts)가 등록 키
  * 개수를 정확히 단언해, 키 6개를 같은 블록에 넣으면 기존 계약이 깨진다.
  * 네임스페이스는 기존 studio.panelStatus.*를 그대로 잇는다.
  * 대상 표면: 3라운드 c06에서 잔여 6건으로 문서화됐던 5파일
@@ -40,7 +40,7 @@ registerI18nLocaleEntries("en", {
 });
 
 /**
- * 비컴포넌트 생산자용 생산 시점 로케일 해석 헬퍼 (studio-panel-status-i18n-r3c06의
+ * 비컴포넌트 생산자용 생산 시점 로케일 해석 헬퍼 (studio-panel-primary-status-i18n의
  * `panelStatusText` 선례와 동일 형태). 키가 사전에 없으면 koFallback을 그대로
  * 돌려준다. `{token}` 보간은 useT 리졸버와 같은 규약으로 한 번만 치환한다.
  */

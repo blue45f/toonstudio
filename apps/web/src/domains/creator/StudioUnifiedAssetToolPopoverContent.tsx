@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { assetWorkspaceText as bi } from "./asset-workspace/studio-unified-asset-workspace-model";
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 
 import { STUDIO_RASTER_ASSETS } from "./render/studio-raster-assets";
 

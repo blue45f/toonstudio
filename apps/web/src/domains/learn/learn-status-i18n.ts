@@ -3,7 +3,7 @@
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다. ko 값은 이관 전 원문
  * 그대로, en은 신규 번역이며 두 로케일의 키 집합은 항상 일치해야 한다
- * (learn-status-i18n-r3c12.test.ts가 패리티를 고정한다).
+ * (learn-status-i18n.test.ts가 패리티를 고정한다).
  * `learnStatusText` 헬퍼는 engagement 선례를 따른다 — 모듈 상수·이벤트
  * 핸들러처럼 훅을 쓸 수 없는 위치에서도 같은 키를 해석한다.
  * 학습 콘텐츠 본문(레슨·용어 설명)과 안내 문구는 상태 문구가 아니라

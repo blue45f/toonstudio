@@ -21,7 +21,7 @@ import {
   type FormEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { frozenStatus4Text } from "./studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
 import { resolveStudioCommentClusterErrorFromCause } from "./status-i18n/studio-producer-error-i18n-comments";
 import {
   STUDIO_COMMENTS_MAX_BODY_LENGTH,

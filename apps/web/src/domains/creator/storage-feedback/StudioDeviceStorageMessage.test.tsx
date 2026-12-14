@@ -6,10 +6,10 @@ import { useI18n } from "@/shared/lib/i18n";
 
 import { StudioDeviceStorageMessage } from "./StudioDeviceStorageMessage";
 import { creatorStorageDetail, creatorStorageText } from "./studio-device-storage-copy";
-import { panelStatusText } from "../studio-panel-status-i18n-r3c06";
-import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
+import { panelStatusText } from "../studio-panel-primary-status-i18n";
+import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 import { vrmGenerateStatusText } from "../status-i18n/studio-vrm-generate-status-i18n";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 
 afterEach(() => { cleanup(); useI18n.setState({ lang: "ko" }); });
 

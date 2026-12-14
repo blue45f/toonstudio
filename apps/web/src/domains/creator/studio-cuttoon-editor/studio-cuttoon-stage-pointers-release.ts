@@ -16,7 +16,7 @@ import {
 import type { StudioStagePointerBatchMapper } from "../canvas/studio-stage-pointer-coordinate";
 import { flushStudioStrokeStabilizerEndpoint } from "../brush/studio-stroke-stabilizer";
 import { flushStudioThinLineInkInput } from "../studio-thin-line-ink-input-v1";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
 import {

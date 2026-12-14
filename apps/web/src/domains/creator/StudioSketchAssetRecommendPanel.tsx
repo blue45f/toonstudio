@@ -9,7 +9,7 @@
  * 닮은 소재가 없을 때의 안내 + 모양 이름 텍스트 검색 전환 버튼.
  * 데이터는 전부 props이며, 그리기 상태만 내부에 둔다.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Eraser, PencilLine, Search, Shapes, Compass } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 

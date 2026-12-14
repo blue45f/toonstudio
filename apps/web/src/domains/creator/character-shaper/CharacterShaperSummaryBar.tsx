@@ -23,7 +23,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { defineBilingualMap } from "@/shared/lib/i18n-bilingual-copy";
 
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { cn } from "@/shared/lib/utils";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 

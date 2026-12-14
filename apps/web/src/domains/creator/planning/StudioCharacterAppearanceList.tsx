@@ -18,7 +18,7 @@
  * (캐릭터 시트 패널)가 이미 갖고 있어, 패널이 고른 캐릭터를 그대로 받는다.
  */
 import { useMemo } from "react";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import type { StudioStoryCharacter } from "../studio-story-bible";
 import type {
   CharacterAppearanceRecord,

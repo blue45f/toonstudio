@@ -1,4 +1,4 @@
-import { r3c07StatusText } from "./status-i18n/studio-panel-status-i18n-r3c07-core"; import { r44CreatorStatusText } from "./r44-cat1-status-i18n";
+import { r3c07StatusText } from "./status-i18n/studio-panel-extended-status-i18n-core"; import { r44CreatorStatusText } from "./r44-cat1-status-i18n";
 import { useEffect } from "react";
 
 export function StudioOnDemandModuleStatus({ failed, onRetry, onCancel }: {

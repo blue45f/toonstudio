@@ -8,7 +8,7 @@ import {
 } from "@toonstudio/studio-project-model/pinned-review-share";
 
 import { getApiErrorMessage } from "@/platform/api";
-import { creatorSub2StatusText } from "../status-i18n/studio-creator-sub2-status-i18n-r3c13b";
+import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";

@@ -34,7 +34,7 @@ import {
 import {
   StudioVrmScenePropVisual,
 } from "./StudioVrmSemanticVisual";
-import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 import type {
   ScenePropAttachmentConfig as PropAttachmentConfig,
 } from "./studio-vrm-scene-props";

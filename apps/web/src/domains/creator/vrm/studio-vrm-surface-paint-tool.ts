@@ -18,7 +18,7 @@ import { executeStudioVrmSurfaceBrushStroke, StudioVrmSurfaceBrushBridgeError } 
 import type { StudioVrmTexturePaintRayHit, StudioVrmTexturePaintRuntime } from "./studio-vrm-texture-paint-runtime";
 import type { SurfaceBrushExecutionResult } from "../../../../../../packages/studio-brush-platform/src/brush-composition";
 import type { BrushProgramIR, DeviceCalibrationIR, RawInputSampleIR, StrokeIR } from "@toonstudio/studio-project-model";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import { resolveStudioVrmPaintRuntimeError } from "../status-i18n/studio-producer-error-i18n-vrm-paint";
 
 export const STUDIO_VRM_SURFACE_PAINT_TOOL_ID = "studio-vrm-surface-round-v12";

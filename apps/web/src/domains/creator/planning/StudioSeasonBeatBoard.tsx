@@ -12,7 +12,7 @@
  *   완전히 동일하다 (studio-episode-metrics-overlay.ts 의 정직성 규칙).
  */
 import { useMemo } from "react";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import type { SeasonPlan } from "@toonstudio/core/production";
 import type { StudioStoryCharacter } from "../studio-story-bible";
 import type { StudioStoryBeat } from "../studio-storyboard-planner";

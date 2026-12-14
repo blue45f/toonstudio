@@ -76,7 +76,7 @@ import {
   type StudioFilterPackValues,
 } from "./studio-filter-pack";
 import { isStudioFilterUnionWaveKind } from "./studio-filter-union-wave";
-import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
 import type { CurvePoint, CurveRgbChannels } from "../studio-curves";

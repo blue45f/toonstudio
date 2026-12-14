@@ -44,7 +44,7 @@ import { createPortal } from "react-dom";
 
 import { HelpStarterVisualBanner, StudioWorkspaceMiniMapCard } from "./manual/HelpDialogVisualCards";
 import { buildStudioToolHelp } from "./studio-current-tool-help";
-import { frozenStatus5Text } from "./status-i18n/studio-frozen5-status-i18n";
+import { frozenStatus5Text } from "./status-i18n/studio-viewport-chrome-status-i18n";
 import {
   searchStudioGuidedHelp,
   STUDIO_GUIDED_HELP_ARTICLE_BY_ID,

@@ -4,7 +4,7 @@ import {
   Save,
   Trash2,
 } from "lucide-react";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { useEffect, useState } from "react";
 
 import {

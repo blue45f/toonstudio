@@ -38,7 +38,7 @@ import {
   broadcastStudioExclusiveSurfaceOpen,
   subscribeStudioExclusiveSurfaceOpen,
 } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
-import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
+import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { BRUSH_PRESETS, resolveStudioBrushRenderFamily } from "../studio-brush";
 import { STUDIO_FOCUS_RING, StudioSectionHeader } from "../studio-panel-ui";
 import { STUDIO_SPECTRAL_WGM_COLOR_MIX_PROGRAM_ID } from "../studio-spectral-wgm-mix-v1";

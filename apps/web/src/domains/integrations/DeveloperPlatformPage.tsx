@@ -309,8 +309,8 @@ export function DeveloperPlatformPage() {
       <div hidden={activeScreen !== "start"}>
         <figure className="relative mb-6 overflow-hidden rounded-[1.75rem] border border-line">
           <img
-            src="/brand/hero-20261009/developers-hero.webp"
-            srcSet="/brand/hero-20261009/developers-hero-960.webp 960w, /brand/hero-20261009/developers-hero.webp 1680w"
+            src="/brand/hero/developers-hero.webp"
+            srcSet="/brand/hero/developers-hero-960.webp 960w, /brand/hero/developers-hero.webp 1680w"
             sizes="(max-width: 1280px) 100vw, 1216px"
             width={1680}
             height={560}

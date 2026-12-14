@@ -10,7 +10,7 @@
  *   시각을 보여주지 않고 "아직 없음"으로 표시한다.
  */
 
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { r4CreatorStatusText } from "./r4-cat1-status-i18n";
 import {
   CheckCircle2,

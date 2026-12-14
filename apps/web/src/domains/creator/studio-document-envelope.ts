@@ -8,7 +8,7 @@
  */
 
 import { sha256HexPortable } from "./studio-sha256";
-import { frozenStatus6Text } from "./status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
 
 export const STUDIO_DOCUMENT_ENVELOPE_LIMITS = Object.freeze({
   maxBytes: 32 * 1024 * 1024,

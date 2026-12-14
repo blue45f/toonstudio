@@ -36,7 +36,7 @@ import { useStudioReferenceLoupe } from "./reference/useStudioReferenceLoupe";
 import { studioReferenceColorSampleGeometry, type StudioReferenceColorRasterCache as ReferenceColorRasterCache } from "./reference/studio-reference-loupe";
 
 import { loadImageFileForCanvas } from "./canvas/studio-canvas-image-io";
-import { frozenStatusText } from "./studio-frozen-status-i18n";
+import { frozenStatusText } from "./studio-library-export-status-i18n";
 import {
   canonicalizeStudioAssetContentHash,
   ensureStudioAssetContentHash,

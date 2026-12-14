@@ -1,4 +1,4 @@
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 
 export function CharacterPresetShelfSkeleton() {
   return (

@@ -3,7 +3,7 @@
  * until requested, preserving the inspector density budget while keeping DCC-grade transforms one
  * disclosure away.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 

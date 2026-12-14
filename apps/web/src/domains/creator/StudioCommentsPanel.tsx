@@ -58,7 +58,7 @@ import {
   type StudioCommentsDocument,
 } from "./studio-comments";
 import { compileStudioReviewTask } from "./studio-review-task-compiler";
-import { frozenStatusText } from "./studio-frozen-status-i18n";
+import { frozenStatusText } from "./studio-library-export-status-i18n";
 import { resolveStudioCommentClusterErrorFromCause } from "./status-i18n/studio-producer-error-i18n-comments";
 import {
   actorInitial,

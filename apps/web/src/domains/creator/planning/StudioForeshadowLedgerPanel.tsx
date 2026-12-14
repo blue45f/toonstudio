@@ -10,7 +10,7 @@
  *   안 쓰는 작가의 기획 동선을 방해하지 않기 위해서다.
  */
 import { useMemo, useState } from "react";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 
 import {
   FORESHADOW_STATUSES,

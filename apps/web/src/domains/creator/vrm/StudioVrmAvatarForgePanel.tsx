@@ -33,7 +33,7 @@ import {
 } from "./studio-vrm-avatar-forge";
 import { carryAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
 import { resolveStudioVrmAvatarForgeVisualProportionMetrics } from "./studio-vrm-avatar-forge-face-controller";
-import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
+import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import {
   applyStudioVrmCharacterVariant,
   listStudioVrmCharacterVariantSummaries,

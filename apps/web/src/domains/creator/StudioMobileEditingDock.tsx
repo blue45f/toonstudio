@@ -64,7 +64,7 @@ import { elementLabel } from "./studio-element-label";
 import { requestStudioCommandSearch } from "./studio-help-center-channel";
 import { preloadStudioInspectorDrawingSurface } from "./studio-inspector-aside-loader";
 import { localizeStudioText } from "./studio-localize-text";
-import { frozenStatus4Text } from "./studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
 import {
   STUDIO_MOBILE_DRAW_SHEET_COMPACT_MIN_HEIGHT,
   STUDIO_MOBILE_DRAW_SHEET_DEFAULT_SNAP,

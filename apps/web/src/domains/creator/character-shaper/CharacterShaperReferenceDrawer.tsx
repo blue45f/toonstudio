@@ -35,7 +35,7 @@ import { ToggleRow } from "./CharacterDrawerToggleRow";
 import type { CharacterReferencePalette } from "./character-shaper-palette-extract";
 import type { ReferencePresetCombination } from "./character-shaper-reference-recommend";
 import type { CharacterShaperReferenceDrawerProps } from "./character-shaper-ui-contract";
-import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 import type { TrackingOptions } from "../vrm/studio-vrm-webcam-tracking";
 import type { StudioVrmPhotoPoseApplyPayload, StudioVrmPhotoPoseHandoff } from "../vrm/StudioVrmPhotoPoseScanner";
 import type { DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent } from "react";

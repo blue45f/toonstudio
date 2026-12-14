@@ -28,7 +28,7 @@ import {
   resolveCreatorReaderPreviewMode,
 } from "./creator-public-reader-preview";
 import { SERIES_STATUS_LABEL } from "./creator-community-utils";
-import { frozenStatus3Text } from "./studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 import { resolveCreatorPublicationReaderPolicy } from "./creator-publication-reader";
 import { useCreatorPublicationPageMeta } from "./creator-publication-page-meta";
 import {

@@ -164,8 +164,8 @@ export function SourcesPage() {
       {faceIdentities.map((face) => <img key={face.provider} src={face.src} alt="" width={320} height={240} onError={(event) => { event.currentTarget.style.display = "none"; }} className="aspect-[4/3] w-full rounded-xl border border-line object-cover" />)}
     </div>}
     mastheadArt={isAboutData ? {
-      src: "/brand/hero-20261009-wave10/about-data-archive-1680.webp",
-      srcSet: "/brand/hero-20261009-wave10/about-data-archive-960.webp 960w, /brand/hero-20261009-wave10/about-data-archive-1680.webp 1680w",
+      src: "/brand/hero/about-data-archive-1680.webp",
+      srcSet: "/brand/hero/about-data-archive-960.webp 960w, /brand/hero/about-data-archive-1680.webp 1680w",
       alt: tx("밤의 자료 아카이브에서 출처 카드와 태그가 붙은 표본을 돋보기로 검수하는 창작자"),
     } : undefined}
     heroContent={<div className="rounded-2xl border border-line bg-panel p-4 sm:p-5">

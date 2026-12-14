@@ -1,4 +1,4 @@
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Eye, EyeOff, Globe, Lock, ShieldAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 

@@ -27,13 +27,13 @@ import { useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-import { STUDIO_HYBRID_DCC_BLENDER_V28_VRM_KIT } from "./studio-hybrid-dcc-blender-v28-kit";
-import { STUDIO_HYBRID_DCC_BLENDER_V29_DUO_KIT } from "./studio-hybrid-dcc-blender-v29-kit";
+import { STUDIO_HYBRID_DCC_BLENDER_V28_VRM_KIT } from "./studio-hybrid-dcc-blender-pose-mannequin-kit";
+import { STUDIO_HYBRID_DCC_BLENDER_V29_DUO_KIT } from "./studio-hybrid-dcc-blender-duo-eyeline-kit";
 import {
   matchesKitSearchQuery,
   STUDIO_HYBRID_DCC_BLENDER_V30_GENRE_KIT,
-} from "./studio-hybrid-dcc-blender-v30-kit";
-import { STUDIO_HYBRID_DCC_BLENDER_V31_PROPS_KIT } from "./studio-hybrid-dcc-blender-v31-kit";
+} from "./studio-hybrid-dcc-blender-genre-expansion-kit";
+import { STUDIO_HYBRID_DCC_BLENDER_V31_PROPS_KIT } from "./studio-hybrid-dcc-blender-genre-hero-props-kit";
 import {
   STUDIO_HYBRID_DCC_BLENDER_V13_KIT,
   STUDIO_HYBRID_DCC_BLENDER_V14_BG_KIT,

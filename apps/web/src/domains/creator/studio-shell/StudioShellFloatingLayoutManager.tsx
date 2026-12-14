@@ -38,7 +38,7 @@ import {
   studioWorkspaceArrangingSnapshot,
   subscribeStudioWorkspaceArranging,
 } from "../studio-workspace-arrangement";
-import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n-r3c11";
+import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n";
 import { useStudioShellFloatingLayout } from "./studio-shell-floating-layout-context";
 import { StudioShellFloatingTarget } from "./StudioShellFloatingTarget";
 import { useStudioChromePortalTarget } from "./use-studio-chrome-portal-target";

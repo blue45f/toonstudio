@@ -11,7 +11,7 @@ import type {
 } from "./live/studio-live-sync-safety";
 import type { StudioLiveTransportMode } from "./live/studio-live-collaboration-transport";
 import { offlineConflictText } from "./offline-branch/studio-offline-conflict-i18n";
-import { r3c07StatusText } from "./status-i18n/studio-panel-status-i18n-r3c07-core";
+import { r3c07StatusText } from "./status-i18n/studio-panel-extended-status-i18n-core";
 
 export type StudioDraftOperationSyncTone =
   | "success"

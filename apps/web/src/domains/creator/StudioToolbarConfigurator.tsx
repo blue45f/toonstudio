@@ -1,4 +1,4 @@
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { studioToolbarProfileMatches, studioToolbarProfileNameError } from "./studio-toolbar-profile-names";
 import { StudioToolbarProfileManager } from "./StudioToolbarProfileManager";
 import { ArrowDown, ArrowUp, ChevronsDown, ChevronsUp, GripVertical, Search } from "lucide-react";

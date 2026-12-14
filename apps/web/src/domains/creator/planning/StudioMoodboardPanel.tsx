@@ -15,7 +15,7 @@ import { PAPER, type Stroke } from "@/shared/components/sketch-pad/sketch-stroke
 import { StudioToolArtwork, type StudioArtworkTool } from "../studio-tool-art/StudioToolArtwork";
 import { StudioMoodboardCharacterTransfer } from "./StudioMoodboardCharacterTransfer";
 import { StudioMoodboardConnections } from "./StudioMoodboardConnections";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 
 import {
   addMoodboardCard,

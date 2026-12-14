@@ -53,7 +53,7 @@ import {
 import { STUDIO_QUICK_ACTION_PRESENTATION } from "./studio-quick-action-presentation";
 import { QUICK_ACTION_SLOTS } from "./studio-quick-actions";
 import { studioSearchTextMatches } from "./studio-search-text";
-import { frozenStatus3Text } from "./studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 import {
   resolveStudioWorkspaceRecommendation,
   studioWorkspaceSearchAliases,

@@ -9,7 +9,7 @@ import { scanHardcodedStatusStrings } from "@/shared/language/status-i18n";
  *
  * 표시 정본은 studio.panelStatus.* 키이며 등록은 형제 모듈
  * studio-panel-status-i18n-r4.ts가 맡는다 (r3c06 모듈을 확장하면
- * studio-status-i18n-r3c06.test.ts의 키 개수 단언이 깨지는 것이 분리 근거다).
+ * studio-status-i18n-panel.test.ts의 키 개수 단언이 깨지는 것이 분리 근거다).
  * 대상은 3라운드 c06에서 잔여 6건으로 문서화됐던 바로 그 6건이며,
  * 이 테스트는 5파일의 탐지기 위반이 기본·생산자 채널 양 모드에서
  * 0건임을 고정한다.

@@ -21,7 +21,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
-import { frozenStatus3Text } from "./studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 import { studioDeleteProductionBibleEntryRequest } from "./studio-destructive-command-catalog";
 import {
   addStudioProductionBibleEntry,

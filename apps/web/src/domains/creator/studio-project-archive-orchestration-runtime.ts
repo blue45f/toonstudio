@@ -16,7 +16,7 @@ import type {
   StudioVrmProjectArchiveAttestationPlan, StudioVrmProjectArchiveUseContextInput,
 } from "./vrm/studio-vrm-license-product-gate";
 import type { MutableRefObject } from "react";
-import { frozenStatus6Text } from "./status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
 import { resolveStudioProjectArchiveErrorMessage } from "./status-i18n/studio-producer-error-i18n-project-archive";
 import { resolveStudioVrmPaintLibraryErrorFromCause } from "./status-i18n/studio-producer-error-i18n-vrm-paint";
 

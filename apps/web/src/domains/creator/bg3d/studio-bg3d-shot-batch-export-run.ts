@@ -73,7 +73,7 @@ import type {
 import type { StudioBg3dShotBatchRuntime } from "./studio-bg3d-shot-batch-runtime-loader";
 import type { StudioBg3dShotContactSheetImage } from "./studio-bg3d-shot-contact-sheet-contract";
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import { resolveBg3dShotBatchPublicPlanErrorFromCause } from "../status-i18n/studio-producer-error-i18n";
 import { resolveStudioBg3dShotBatchPlanErrorFromCause } from "../status-i18n/studio-producer-error-i18n-bg3d-measure";
 import { resolveStudioBg3dShotBatchRecoveryDegradedReason, resolveStudioBg3dShotBatchRecoveryErrorFromCause } from "../status-i18n/studio-producer-error-i18n-shot-batch-recovery";

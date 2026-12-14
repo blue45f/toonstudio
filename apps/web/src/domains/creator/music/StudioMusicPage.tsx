@@ -25,7 +25,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { SectionArt } from "@/shared/components/section-art";
 
 import { StudioMusicPageError } from "./studio-music-page-error";
-import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 import { MusicOstFlow } from "./MusicOstFlow";
 import {
   StudioMusicAlternativesSection,

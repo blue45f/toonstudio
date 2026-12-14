@@ -58,7 +58,7 @@ import {
 import { createPortal } from "react-dom";
 import { STUDIO_CANVAS_WIDTH as CANVAS_W } from "./canvas/studio-canvas-constants";
 import { handleStudioHorizontalWheel } from "./studio-horizontal-wheel";
-import { frozenStatus3Text } from "./studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 import {
   STUDIO_UI_DENSITY_MODES,
   studioUiAdvancedToolsToggleAccessibleName, studioUiAdvancedToolsToggleLabel, studioUiAdvancedToolsToggleTooltip,

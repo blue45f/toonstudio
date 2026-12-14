@@ -1,6 +1,6 @@
 import { creatorStorageText } from "./storage-feedback/studio-device-storage-copy";
 import { StudioDeviceStorageMessage } from "./storage-feedback/StudioDeviceStorageMessage";
-import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
+import { panelStatusText } from "./studio-panel-primary-status-i18n";
 // 브랜드 킷 패널 — "스타일" 툴바 그룹 팝오버 안에 서브탭 콘텐츠로 얹히는 컴포넌트.
 // 팔레트(참조)·제목/본문 글꼴·로고를 하나의 이름 붙은 킷으로 저장·이름변경·삭제하고,
 // 스와치/글꼴/로고를 각각 개별적으로 적용한다. StudioPaletteLibraryPanel과 동일한

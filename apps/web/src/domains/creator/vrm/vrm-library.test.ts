@@ -303,8 +303,7 @@ describe("VRM library helpers", () => {
         expect(receipt!.width).toBe(768); expect(receipt!.height).toBe(768);
       }
       const heroV1 = sample.thumbnailUrl!.includes("/toonstudio-hero-v1/");
-      const maxThumbnailBytes = (refinedV2 || heroV1) ? 384 * 1024 : HIGH_DETAIL_THUMBNAIL_MAX_BYTES.get(sample.id)
-        ?? (sample.thumbnailUrl!.includes("/refined-v1/") ? 320 * 1024 : 200 * 1024);
+      const maxThumbnailBytes = (refinedV2 || heroV1) ? 384 * 1024 : HIGH_DETAIL_THUMBNAIL_MAX_BYTES.get(sample.id) ?? 200 * 1024;
       expect(
         size,
         `${sample.id} thumbnail size should be < ${maxThumbnailBytes / 1024}KB`,

@@ -6,7 +6,7 @@
  * 효과음이 없는 페이지는 점선 테두리로 비워 표시해 공백 구간이 한눈에 보이게 한다.
  * 판정은 분석기가 이미 끝낸 수치뿐이며, 이 컴포넌트는 새로 계산하지 않는다.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import type { ReactElement } from "react";
 
 import {

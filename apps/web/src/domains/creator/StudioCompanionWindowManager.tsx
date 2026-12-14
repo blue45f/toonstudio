@@ -1,4 +1,4 @@
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { r45CreatorStatusText } from "./r45-cat1-status-i18n";
 import { ExternalLink, Images, ListChecks, Map, MonitorCog, Pin, X } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";

@@ -16,7 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 import * as THREE from "three";
-import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 
 import {
   POSER_FINGER_BONES,

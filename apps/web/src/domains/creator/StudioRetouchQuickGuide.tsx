@@ -1,4 +1,4 @@
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { BookOpen, CircleCheck, ImageDown, Loader2, MousePointer2 } from "lucide-react";
 
 import {

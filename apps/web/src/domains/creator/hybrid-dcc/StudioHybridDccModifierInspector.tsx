@@ -11,7 +11,7 @@ import { useId, useState } from "react";
 
 import { CONTROL_CLASS, ModifierNumberField, ModifierSelectField, ModifierToggleField } from "./StudioHybridDccModifierFields";
 import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
-import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
+import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
 import { cn } from "@/shared/lib/utils";
 

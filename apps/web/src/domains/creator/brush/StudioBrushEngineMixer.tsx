@@ -46,7 +46,7 @@ import {
   openProductBrushLibraryRepository,
 } from "./studio-brush-library-sqlite-repository";
 import { materializeStudioBrushCatalogSelection } from "./studio-brush-selection";
-import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 
 import type { NormalizedStudioBrushDynamicsSettings } from "./studio-brush-dynamics";
 

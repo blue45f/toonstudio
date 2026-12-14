@@ -11,7 +11,7 @@ import {
   studioLayerBlendModeLabel,
 } from "../studio-blend-preview";
 import type { LayerGroup, LayerSelectionDropSide } from "../studio-layers";
-import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 
 import {
   clearStudioLayerSolo,

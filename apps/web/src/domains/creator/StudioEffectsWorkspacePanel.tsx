@@ -2,7 +2,7 @@
  * Recipe browser and deterministic render-load diagnostics for the canonical smart-filter stack.
  */
 
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { useId, useMemo, useState } from "react";
 
 import {

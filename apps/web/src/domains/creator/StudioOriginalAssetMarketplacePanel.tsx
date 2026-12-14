@@ -27,7 +27,7 @@ import {
 } from "react";
 
 import { writeStudioAssetDragPayload } from "./studio-insert-drag-writer";
-import { frozenStatus4Text } from "./studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
 import {
   getProductStudioMarketplaceLibrarySqliteRepository,
   type StudioMarketplaceLibrarySqliteRepository,

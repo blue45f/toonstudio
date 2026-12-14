@@ -4,7 +4,7 @@
  * 코미포식)를 붙인다. 설정은 작품 doc의 `fx` 키에 저장되므로 백엔드 스키마 변경이 없다.
  * StudioPage는 건드리지 않고, 상세 페이지에서 추가 게시 설정으로 동작한다.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Music4, Settings2, Target } from "lucide-react";
 import { useState, type MouseEvent } from "react";
 

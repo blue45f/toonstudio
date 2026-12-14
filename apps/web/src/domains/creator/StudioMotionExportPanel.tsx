@@ -1,4 +1,4 @@
-import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
+import { panelStatusText } from "./studio-panel-primary-status-i18n";
 /**
  * StudioMotionExportPanel — 작품 상세(작성자 전용)에서 효과툰을 "모션툰 영상(WebM)"으로
  * 내보내는 패널. WorkFxPanel에 저장된 doc.fx 연출(리빌·강조·분위기·BGM)을

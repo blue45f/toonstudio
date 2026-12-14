@@ -18,7 +18,7 @@ import {
   ColorDropThresholdController,
   type ColorDropSessionState,
 } from "./drawing/studio-pressure-curve-and-colordrop";
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { STUDIO_FOCUS_RING } from "./studio-panel-ui";
 import {
   recommendStudioPressureCurveExponent,

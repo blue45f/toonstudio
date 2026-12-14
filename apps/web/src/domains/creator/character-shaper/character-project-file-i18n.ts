@@ -1,7 +1,7 @@
 /**
  * 캐릭터 셰이퍼 「프로젝트 파일」 문구 사전(ko 정본·en 번역).
  *
- * 상태 사전(`studio-r3c04-status-i18n.ts`)과 같은 방식으로 `registerI18nLocaleEntries`에 등록하고 화면은
+ * 상태 사전(`studio-creator-workflow-status-i18n.ts`)과 같은 방식으로 `registerI18nLocaleEntries`에 등록하고 화면은
  * `t(key, fallback)`로 읽는다. 두 로케일의 키 집합은 항상 같아야 한다(시험이 고정한다). 사용자 문구는 해요체다.
  */
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";

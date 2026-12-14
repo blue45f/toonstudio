@@ -1,4 +1,4 @@
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { CheckCircle2, MonitorCog, Save, Trash2, TriangleAlert } from "lucide-react";
 import { useId } from "react";
 

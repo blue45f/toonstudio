@@ -1,4 +1,4 @@
-import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
+import { panelStatusText } from "./studio-panel-primary-status-i18n";
 import { Copy, PenTool, ScanLine, Shapes } from "lucide-react";
 import { useState } from "react";
 

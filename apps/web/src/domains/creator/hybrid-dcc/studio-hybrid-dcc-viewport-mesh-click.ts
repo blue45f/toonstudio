@@ -1,6 +1,6 @@
 /** 실제 mesh click의 선택·경계점 수집을 분리한다. 편집 권위나 새 face ID는 만들지 않는다. */
 import type { ThreeEvent } from "@react-three/fiber";
-import { frozenStatus2Text } from "../status-i18n/studio-frozen2-status-i18n";
+import { frozenStatus2Text } from "../status-i18n/studio-collaboration-publish-status-i18n";
 import {
   mapStudioHybridDccRayFaceIndex, type StudioHybridDccComponentMode, type StudioHybridDccMeshSelectionSource,
   type StudioHybridDccRayHitMapping, type StudioHybridDccSelectionMode, type StudioHybridDccSelectionOperation,

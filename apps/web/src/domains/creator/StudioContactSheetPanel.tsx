@@ -7,7 +7,7 @@
  * busy 잠금 아래에 있어야 동시 실행 경쟁을 막을 수 있다 — 이 패널 안에 독립된 busy state 를
  * 두면 그 잠금이 깨진다.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { LayoutGrid, Loader2 } from "lucide-react";
 import { useState, type ReactElement } from "react";
 

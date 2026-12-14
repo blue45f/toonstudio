@@ -1,6 +1,6 @@
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import { StudioCleanPenImageLauncher } from "./drawing/StudioCleanPenImageLauncher";
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Loader2, PenTool } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

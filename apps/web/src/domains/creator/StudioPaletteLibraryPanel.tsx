@@ -30,7 +30,7 @@ import {
 
 import { cx } from "@/shared/lib/cx";
 
-import { frozenStatusText } from "./studio-frozen-status-i18n";
+import { frozenStatusText } from "./studio-library-export-status-i18n";
 import { resolveStudioPaletteInterchangeErrorFromCause, resolveStudioPaletteInterchangeWarning } from "./status-i18n/studio-producer-error-i18n-palette";
 
 type StudioPaletteInterchangeModule = typeof import("./studio-palette-interchange");

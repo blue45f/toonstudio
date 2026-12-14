@@ -1,5 +1,5 @@
 import { toolbarViewWidth } from "./studio-toolbar-configuration";
-import { frozenStatus5Text } from "./status-i18n/studio-frozen5-status-i18n";
+import { frozenStatus5Text } from "./status-i18n/studio-viewport-chrome-status-i18n";
 import { isStudioRailToolId, type StudioToolbarView } from "./studio-app-settings";
 import { StudioToolArtwork } from "./studio-tool-art/StudioToolArtwork";
 import { studioRailArtwork } from "./studio-tool-art/studio-rail-artwork";

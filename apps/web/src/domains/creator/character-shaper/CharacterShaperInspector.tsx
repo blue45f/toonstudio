@@ -35,7 +35,7 @@ import { defaultPropRigScale } from "../vrm/studio-vrm-prop-profile";
 import { propDefById } from "../vrm/studio-vrm-props";
 import { StudioVrmHairClipSide } from "../vrm/StudioVrmHairClipSide";
 import { studioVrmHairClipCopy } from "../vrm/studio-vrm-hair-clip-copy";
-import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 
 import { CHARACTER_SEMANTIC_MORPH_LABELS } from "./character-shaper-capability";
 import { characterSlotMeta } from "./character-shaper-catalog";

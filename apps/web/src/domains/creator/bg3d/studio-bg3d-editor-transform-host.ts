@@ -23,7 +23,7 @@ import {
   planBgCustomModelMorphUpdate, applyBgCustomModelTransformUpdate, planBgCustomModelPoseUpdate,
   type CustomModelMorphUpdateInput, type CustomModelPoseUpdateInput,
 } from "./studio-bg3d-custom-model-updaters";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 
 export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
   const {

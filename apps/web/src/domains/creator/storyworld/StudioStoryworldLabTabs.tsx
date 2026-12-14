@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { frozenStatus2Text } from "../status-i18n/studio-frozen2-status-i18n";
+import { frozenStatus2Text } from "../status-i18n/studio-collaboration-publish-status-i18n";
 import { resolveStoryworldIssue } from "../status-i18n/studio-producer-error-i18n-storyworld";
 import { StudioStoryworldBibleDocumentsDisclosure } from "./StudioStoryworldBibleDocumentsDisclosure";
 import { StudioStoryworldBoard } from "./StudioStoryworldBoard";

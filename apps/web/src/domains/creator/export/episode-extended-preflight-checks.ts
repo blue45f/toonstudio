@@ -18,7 +18,7 @@ import * as masterPreflight from "../wasm64-wave30-grand-milestone-verify";
 import * as cutQuality from "../wasm64-wave37-collab-webgpu-agent-fabric";
 import * as platformPreflight from "../wasm64-wave49-platform-delivery-preflight";
 import * as appMarket from "./studio-app-market-release-readiness";
-import * as bookStage2 from "./studio-book-layout-stage2-model";
+import * as bookSpreadLayout from "./studio-book-layout-spread-model";
 import * as impositionCreep from "./studio-imposition-creep";
 import * as movingToon from "./studio-movingtoon-production-engine";
 import * as pdfConformance from "./studio-pdf-conformance-export";
@@ -237,7 +237,7 @@ export async function runExtendedEpisodePreflightChecks(
     projectedMonthlyViews: 100_000,
   });
 
-  const firstSide = bookStage2.firstContentSide("left");
+  const firstSide = bookSpreadLayout.firstContentSide("left");
   const bookletSheets = impositionCreep.planMangaBookletImposition({
     pageCount: 16,
     bindingDirection: "ltr",

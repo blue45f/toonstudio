@@ -8,7 +8,7 @@ import { Download, Save, Trash2, Upload } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
-import { creatorSub2StatusText } from "../../status-i18n/studio-creator-sub2-status-i18n-r3c13b";
+import { creatorSub2StatusText } from "../../status-i18n/studio-sub-extended-status-i18n";
 import { characterInkPartKey } from "../../contracts/character-document-v3/character-surface-ink-part-scope";
 import {
   CHARACTER_PRESET_PARTS,

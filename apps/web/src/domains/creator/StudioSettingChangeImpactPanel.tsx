@@ -1,4 +1,4 @@
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { AlertTriangle, BellRing, Check, Clapperboard, Flag, Image, XCircle } from "lucide-react";
 import { useState } from "react";
 

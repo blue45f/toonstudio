@@ -14,7 +14,7 @@
  * 데이터는 전부 props 다. 선택 상태는 controlled(selectedAssetId)를
  * 우선하고, 없으면 내부 상태로 동작한다.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { History, Layers, MapPin, Repeat2 } from "lucide-react";
 import { useState } from "react";
 

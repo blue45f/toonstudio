@@ -5,7 +5,7 @@
  */
 import { StudioDrawingStyleEditor } from "./ai/StudioDrawingStyleEditor";
 import { imageLookForDrawingStyle } from "./ai/studio-drawing-style-library";
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { RotateCcw, Search, Star } from "lucide-react";
 import { useId, useState } from "react";
 

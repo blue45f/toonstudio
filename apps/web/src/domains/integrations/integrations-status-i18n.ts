@@ -3,7 +3,7 @@
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다. ko 값은 이관 전 원문
  * 그대로, en은 신규 번역이며 두 로케일의 키 집합은 항상 일치해야 한다
- * (integrations-status-i18n-r3c10.test.ts가 패리티를 고정한다). 이미
+ * (integrations-status-i18n.test.ts가 패리티를 고정한다). 이미
  * `ko ? … : …` 이중언어 삼항으로 감싸진 문구는 기존 패턴이 정본이라
  * 이 사전에 중복 등록하지 않고, 단일 한국어 상태 문구만 다룬다.
  * 비컴포넌트 생산자(getApiErrorMessage 폴백 등)도 있어 현재 로케일로

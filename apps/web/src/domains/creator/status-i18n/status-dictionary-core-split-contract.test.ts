@@ -28,8 +28,8 @@ const DICTIONARIES: readonly SplitDictionary[] = [
   { body: "domains/creator/studio-brush-canvas-status-i18n.ts", core: "domains/creator/status-i18n/studio-brush-canvas-status-i18n-core.ts" },
   { body: "shared/rest-status-i18n.ts", core: "shared/rest-status-i18n-core.ts" },
   { body: "domains/auth/components/auth-rest-status-i18n.ts", core: "domains/auth/components/auth-rest-status-i18n-core.ts" },
-  { body: "domains/creator/studio-panel-status-i18n-r3c06.ts", core: "domains/creator/status-i18n/studio-panel-status-i18n-r3c06-core.ts" },
-  { body: "domains/creator/studio-panel-status-i18n-r3c07.ts", core: "domains/creator/status-i18n/studio-panel-status-i18n-r3c07-core.ts" },
+  { body: "domains/creator/studio-panel-primary-status-i18n.ts", core: "domains/creator/status-i18n/studio-panel-primary-status-i18n-core.ts" },
+  { body: "domains/creator/studio-panel-extended-status-i18n.ts", core: "domains/creator/status-i18n/studio-panel-extended-status-i18n-core.ts" },
   { body: "domains/creator/studio-vrm-panel-status-i18n.ts", core: "domains/creator/status-i18n/studio-vrm-panel-status-i18n-core.ts" },
   { body: "domains/creator/ai/studio-ai-error-i18n-t4t5.ts", core: "domains/creator/ai/studio-ai-error-i18n-t4t5-core.ts" },
 ];

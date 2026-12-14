@@ -1029,7 +1029,7 @@ apps/web/src/domains/creator/shading/studio-normal-lighting-runtime.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting.test.ts
 apps/web/src/domains/creator/status-i18n/status-dictionary-core-split-contract.test.ts
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-core-loading.test.ts
-apps/web/src/domains/creator/status-i18n/studio-status-i18n-r3c09.test.ts
+apps/web/src/domains/creator/status-i18n/studio-brush-canvas-status-i18n.test.ts
 apps/web/src/domains/creator/storage/studio-asset-cas-runtime.test.ts
 apps/web/src/domains/creator/storage/studio-local-conditional-writes.test.ts
 apps/web/src/domains/creator/studio-2d-asset-quality.test.ts

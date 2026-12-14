@@ -241,16 +241,16 @@ export function StudioBrushLabPage() {
   const isRemixContext = context.kind === "remix";
   const heroArt = isRemixContext
     ? {
-        src: "/brand/hero-20261009/remix-brush-hero.webp",
-        srcSet: "/brand/hero-20261009/remix-brush-hero-960.webp 960w, /brand/hero-20261009/remix-brush-hero.webp 1680w",
+        src: "/brand/hero/remix-brush-hero.webp",
+        srcSet: "/brand/hero/remix-brush-hero-960.webp 960w, /brand/hero/remix-brush-hero.webp 1680w",
         alt: pickLang(
           "하나의 원고 캔버스에서 주황과 청록 두 갈래로 갈라지는 리믹스 변형 캔버스와 붓",
           "Remix canvas branching into warm orange and teal creative streams with ink brushes",
         ),
       }
     : {
-        src: "/brand/hero-20261009/brush-lab-hero.webp",
-        srcSet: "/brand/hero-20261009/brush-lab-hero-960.webp 960w, /brand/hero-20261009/brush-lab-hero.webp 1680w",
+        src: "/brand/hero/brush-lab-hero.webp",
+        srcSet: "/brand/hero/brush-lab-hero-960.webp 960w, /brand/hero/brush-lab-hero.webp 1680w",
         alt: pickLang(
           "붓과 잉크, 수채 도구와 펜 태블릿이 놓인 작가 책상에서 만화 원고를 그리는 손",
           "Artist desk with ink nibs, watercolor wash tools, and pen display illustrating a webtoon page",

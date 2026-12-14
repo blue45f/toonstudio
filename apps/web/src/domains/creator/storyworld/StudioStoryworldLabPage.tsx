@@ -31,7 +31,7 @@ import {
 } from "react";
 
 import { loadStoryworldIssueDispositions, saveStoryworldIssueDispositions } from "./disposition-store";
-import { frozenStatus2Text } from "../status-i18n/studio-frozen2-status-i18n";
+import { frozenStatus2Text } from "../status-i18n/studio-collaboration-publish-status-i18n";
 import { storyworldDraftStore } from "./draft-store";
 import { IssuesTab } from "./StudioStoryworldIssues";
 import {

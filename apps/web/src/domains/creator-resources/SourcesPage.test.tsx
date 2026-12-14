@@ -79,8 +79,8 @@ describe("resource source cost visibility", () => {
     );
     // 웨이브 10: 작은 정체성 키트 썸네일(materials)을 전용 장면 아트 전폭 마스트헤드로 교체했다.
     const art = container.querySelector<HTMLImageElement>("figure img");
-    expect(art?.getAttribute("src")).toBe("/brand/hero-20261009-wave10/about-data-archive-1680.webp");
-    expect(art?.getAttribute("srcset")).toContain("/brand/hero-20261009-wave10/about-data-archive-960.webp 960w");
+    expect(art?.getAttribute("src")).toBe("/brand/hero/about-data-archive-1680.webp");
+    expect(art?.getAttribute("srcset")).toContain("/brand/hero/about-data-archive-960.webp 960w");
     expect(container.querySelector<HTMLImageElement>(".resource-masthead-image")).toBeNull();
   });
 

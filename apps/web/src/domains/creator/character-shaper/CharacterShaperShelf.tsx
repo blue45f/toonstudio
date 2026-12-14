@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING, StudioEmptyState, studioSegmentChipClass } from "../studio-panel-ui";
 import { studioVrmHairClipCopy } from "../vrm/studio-vrm-hair-clip-copy";
-import "../studio-r3c04-status-i18n";
+import "../studio-creator-workflow-status-i18n";
 
 import { CHARACTER_GENRE_TAG_LABELS, CHARACTER_POSE_GROUPS, type CharacterPoseGroupId } from "./character-shaper-catalog";
 import { arrangeCharacterPoseShelf, POSE_GROUP_EN } from "./character-shaper-performance";

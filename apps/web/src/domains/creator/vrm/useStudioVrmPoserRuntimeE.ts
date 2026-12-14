@@ -74,7 +74,7 @@ import { canonicalizeVrmContentHash } from "./vrm-library";
 
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type { VrmLibraryEntry } from "./vrm-library";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import {
   resolveStudioVrmTexturePaintArtifactErrorFromCause,
 } from "../status-i18n/studio-producer-error-i18n-vrm-paint-artifact";

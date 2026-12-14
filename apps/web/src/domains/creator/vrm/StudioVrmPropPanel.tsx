@@ -2,7 +2,7 @@ import { ChevronDown, Compass, Plus, RotateCcw, ScanSearch, Search, Trash2 } fro
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
-import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
+import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
 import { HAIR_CLIP_ANCHORS, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import { studioVrmHairClipCopy } from "./studio-vrm-hair-clip-copy";

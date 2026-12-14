@@ -4,7 +4,7 @@
  * 판정 문구는 쓰지 않는다. 표시되는 것은 수치·자기 평균 대비 배율·구간 위치뿐이며,
  * 띠나 구간 행을 누르면 해당 컷(비트)으로 이동만 한다.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { useMemo, type ReactElement } from "react";
 
 import {

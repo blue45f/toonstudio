@@ -14,7 +14,7 @@
  * 사용자가 직접 눌렀을 때만 동기 다각형 엔진(studio-pathfinder-boolean-adapter)이
  * 실행된다. Worker 실패 시 이 섹션으로 자동 폴백하는 일은 없다.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { r5CreatorStatusText } from "./r5-cat1-status-i18n";
 import { Combine, Expand, Loader2, Zap } from "lucide-react";
 

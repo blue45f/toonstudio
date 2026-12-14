@@ -3,7 +3,7 @@
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다. ko 값은 이관 전 원문
  * 그대로, en은 신규 번역이며 두 로케일의 키 집합은 항상 일치해야 한다
- * (resource-status-i18n-r3c05.test.ts가 패리티를 고정한다).
+ * (resource-status-i18n.test.ts가 패리티를 고정한다).
  *
  * 이 도메인의 상태 문구는 모듈 함수·throw·effect 같은 비컴포넌트 생산자에도
  * 있어 훅을 쓸 수 없으므로, 생산 시점에 현재 로케일로 해석하는

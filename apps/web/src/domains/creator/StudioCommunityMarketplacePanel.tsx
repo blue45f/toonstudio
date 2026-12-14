@@ -1,6 +1,6 @@
 import type { StudioMarketplaceImageAsset } from "./studio-marketplace-assets";
-import { frozenStatus2Text } from "./status-i18n/studio-frozen2-status-i18n";
-import { frozenD1Text } from "./status-i18n/studio-frozen-d1-status-i18n";
+import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
+import { frozenD1Text } from "./status-i18n/studio-community-live-status-i18n";
 import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,

@@ -1,4 +1,4 @@
-import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
+import { panelStatusText } from "./studio-panel-primary-status-i18n";
 // 이메레스 개인 보관함 패널 — studio-emeres-templates.ts(고정 카탈로그)의 "내가 만든 틀" 탭.
 // 캔버스 요소를 캡처하거나(우클릭 "이메레스로 저장" — 통합 문서 §3 참고) 이미지를 업로드해
 // 개인 스케치/사진 참고 틀로 저장·이름변경·삭제·분류하고, 캔버스에 다시 꺼내 쓴다.

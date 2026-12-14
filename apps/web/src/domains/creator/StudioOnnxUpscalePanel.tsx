@@ -1,4 +1,4 @@
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Loader2, Scaling, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { NanopixelScaleFactor } from "./export/studio-nanopixel-fractal-upscaler";

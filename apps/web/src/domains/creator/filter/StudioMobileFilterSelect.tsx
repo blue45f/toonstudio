@@ -4,7 +4,7 @@ import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { useStudioFilterDialogIntent } from "../studio-filter-dialog-intent";
-import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 import { localizeStudioText } from "../studio-localize-text";
 import { STUDIO_EASE } from "../studio-panel-ui";
 import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";

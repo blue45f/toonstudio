@@ -25,7 +25,7 @@ import type {
 import {
   STUDIO_HYBRID_DCC_OBJECT_TRANSFORM_REVISION, type StudioHybridDccObjectTransform,
 } from "./studio-hybrid-dcc-object-transform";
-import { frozenStatus2Text } from "../status-i18n/studio-frozen2-status-i18n";
+import { frozenStatus2Text } from "../status-i18n/studio-collaboration-publish-status-i18n";
 import { createStudioHybridDccBoundaryOrbitGate, handleStudioHybridDccViewportMeshClick, type StudioHybridDccBoundaryEndpointPickHandler } from "./studio-hybrid-dcc-viewport-mesh-click";
 import { createStudioHybridDccViewportPointerEvents } from "./studio-hybrid-dcc-viewport-pointer-events";
 import { StudioHybridDccBoundaryEndpointMarkers } from "./StudioHybridDccBoundaryEndpointMarkers";

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioBundleAssetLibraryPanel } from "../StudioBundleAssetLibraryPanel";
 import { parseStudioBundleCatalog } from "../studio-bundle-asset-delivery";
 import { createStudioBundleSourceCredit } from "./studio-bundle-source-credit";
-import { panelStatusText } from "../studio-panel-status-i18n-r3c06";
+import { panelStatusText } from "../studio-panel-primary-status-i18n";
 
 import type { StudioAsset, StudioAssetContentHash, StudioAssetSaveInput, StudioAssetWithContentHash } from "../studio-asset-library";
 

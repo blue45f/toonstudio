@@ -13,7 +13,7 @@ import type { Bg3dTemplateLibraryEntry, Bg3dVerifiedStoredRecord, BgCustomModelI
 import { orderStudioBg3dHierarchySelectionRootsFirst } from "./studio-bg3d-template-instance";
 import { nameNewStudioBg3dCustomModel } from "./studio-bg3d-instance-naming";
 import { reuseVerifiedSceneAttachmentId } from "./studio-bg3d-verified-scene-placement";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import { loadStudioBg3dMetricAttachment, measureStudioBg3dPlacementAsset, scaleStudioBg3dMetricPlacementAsset, studioBg3dModelMetricPolicyMessage } from "./studio-bg3d-model-metric-placement";
 import { StudioBg3dModelMetricPolicyError } from "./studio-bg3d-model-metric-policy";
 import {

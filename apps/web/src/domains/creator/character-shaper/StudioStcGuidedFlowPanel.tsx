@@ -15,7 +15,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { AVATAR_FORGE_HAIR_STYLE_OPTIONS, avatarForgeBangStyleOptions } from "../vrm/studio-vrm-avatar-forge";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 
 import {
   buildStcShaperDraft,

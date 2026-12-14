@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { useId, useState } from "react";
 
-import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import {

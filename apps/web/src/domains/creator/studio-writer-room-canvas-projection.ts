@@ -24,7 +24,7 @@ import {
   type StudioWriterRoomScene,
   type StudioWriterRoomSfx,
 } from "./studio-writer-room";
-import { frozenStatus6Text } from "./status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
 
 export const STUDIO_WRITER_ROOM_CANVAS_PROJECTION_VERSION = 1 as const;
 

@@ -24,7 +24,7 @@ import {
   removeFrame, reorderFrame, setFrameDuration, type OnionSkinSettings, type StudioAnimFrame,
 } from "./studio-frame-animation";
 import { PANEL_LABEL_ROW, StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
-import { frozenStatus4Text } from "./studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
 import { StudioToolHintTarget } from "./StudioToolHint";
 
 import type { ReactElement } from "react";

@@ -34,7 +34,7 @@ import type {
   StudioProjectArchiveDocumentReference,
   StudioProjectArchiveImportedAttachment,
 } from "../studio-project-archive";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 
 /**
  * Portable VRM archive bridge.

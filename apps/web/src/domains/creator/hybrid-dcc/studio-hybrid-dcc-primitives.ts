@@ -52,19 +52,19 @@ export {
   STUDIO_HYBRID_DCC_BLENDER_V22_BOKEH_KIT,
   type StudioHybridDccPrecisionBgKitItem,
 };
-export { STUDIO_HYBRID_DCC_BLENDER_V23_ZDEPTH_KIT } from "./studio-hybrid-dcc-blender-v23-kit";
-export { STUDIO_HYBRID_DCC_BLENDER_V24_WEATHER_KIT } from "./studio-hybrid-dcc-blender-v24-kit";
-export { STUDIO_HYBRID_DCC_BLENDER_V25_DRAPE_KIT } from "./studio-hybrid-dcc-blender-v25-kit";
-export { STUDIO_HYBRID_DCC_BLENDER_V26_AFTERMATH_KIT } from "./studio-hybrid-dcc-blender-v26-kit";
-export { STUDIO_HYBRID_DCC_BLENDER_V27_HEATHAZE_KIT } from "./studio-hybrid-dcc-blender-v27-kit";
-export { STUDIO_HYBRID_DCC_BLENDER_V28_VRM_KIT } from "./studio-hybrid-dcc-blender-v28-kit";
-export { STUDIO_HYBRID_DCC_BLENDER_V29_DUO_KIT } from "./studio-hybrid-dcc-blender-v29-kit";
+export { STUDIO_HYBRID_DCC_BLENDER_V23_ZDEPTH_KIT } from "./studio-hybrid-dcc-blender-zdepth-sfx-kit";
+export { STUDIO_HYBRID_DCC_BLENDER_V24_WEATHER_KIT } from "./studio-hybrid-dcc-blender-weather-occlusion-kit";
+export { STUDIO_HYBRID_DCC_BLENDER_V25_DRAPE_KIT } from "./studio-hybrid-dcc-blender-wind-drape-kit";
+export { STUDIO_HYBRID_DCC_BLENDER_V26_AFTERMATH_KIT } from "./studio-hybrid-dcc-blender-aftermath-damage-kit";
+export { STUDIO_HYBRID_DCC_BLENDER_V27_HEATHAZE_KIT } from "./studio-hybrid-dcc-blender-dust-heathaze-kit";
+export { STUDIO_HYBRID_DCC_BLENDER_V28_VRM_KIT } from "./studio-hybrid-dcc-blender-pose-mannequin-kit";
+export { STUDIO_HYBRID_DCC_BLENDER_V29_DUO_KIT } from "./studio-hybrid-dcc-blender-duo-eyeline-kit";
 export {
   extractKoreanChoseong,
   matchesKitSearchQuery,
   STUDIO_HYBRID_DCC_BLENDER_V30_GENRE_KIT,
-} from "./studio-hybrid-dcc-blender-v30-kit";
-export { STUDIO_HYBRID_DCC_BLENDER_V31_PROPS_KIT } from "./studio-hybrid-dcc-blender-v31-kit";
+} from "./studio-hybrid-dcc-blender-genre-expansion-kit";
+export { STUDIO_HYBRID_DCC_BLENDER_V31_PROPS_KIT } from "./studio-hybrid-dcc-blender-genre-hero-props-kit";
 
 export type StudioHybridDccStarterPrimitiveKind =
   | "cube"

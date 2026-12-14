@@ -25,19 +25,19 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * 3차 등록 (A4 트랜치 2, 2026-10-22): 일정·게시·production-hub·ai 표면 32파일.
  * 표시 정본은 productionHub.status.* (app/productionHub 사전)·studio.aiStatus.*
  * (ai/studio-ai-status-i18n 등록)·studio.publish.status.* (publish/publish-status-i18n
- * 등록)·studio.aiToolPopover.* 키와 useBilingual 쌍 (studio-status-i18n-tranche2 계약과 짝).
+ * 등록)·studio.aiToolPopover.* 키와 useBilingual 쌍 (studio-status-i18n-workflow 계약과 짝).
  * 4차 등록 (A4 잔여 배치 1, 2026-10-22): creator 루트 패널 7파일.
  * 표시 정본은 studio.panelStatus.* (studio-panel-status-i18n 등록)·
  * studio.customFonts.* (public/i18n/studio/customFonts 사전) 키
- * (studio-status-i18n-batch1 계약과 짝).
+ * (studio-panel-status-i18n 계약과 짝).
  * 5차 등록 (A4 잔여 배치 2, 2026-10-22): StudioCuttoonEditorHost 1파일.
  * 표시 정본은 studio.hostStatus.* (studio-host-status-i18n 등록) 키
- * (studio-status-i18n-batch2 계약과 짝).
+ * (studio-host-status-i18n 계약과 짝).
  * 6차 등록 (A4 잔여 배치 3, 2026-10-22): VRM 패널 3파일·bg3d 패널 6파일.
  * 7차 등록 (A4 3라운드, 2026-10-22): creator 전 도메인 이관 표면 322파일.
- * 표시 정본은 각 배치 등록 모듈(studio-panel-status-i18n-r3c06/-r3c07,
- * studio-sub-status-i18n, studio-creator-sub2-status-i18n-r3c13b,
- * studio-brush-canvas-status-i18n, studio-frozen-status-i18n,
+ * 표시 정본은 각 배치 등록 모듈(studio-panel-primary-status-i18n/-r3c07,
+ * studio-sub-status-i18n, studio-sub-extended-status-i18n,
+ * studio-brush-canvas-status-i18n, studio-library-export-status-i18n,
  * studio-host-reason-i18n, storyworld-status-i18n 등)과 app/productionHub
  * 사전 키 (r3-c02~c14·동결·WriterRoom 배치 계약과 짝).
  * 8차 등록 (A4 4라운드, 2026-10-22): r3-c06 잔여 6건이 남아 7차 등록에서
@@ -48,7 +48,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * 탐지기 위반 0건을 확인하고 등록한다 (studio-status-i18n-r4 계약과 짝).
  * 표시 정본은 studio.vrmPanelStatus.* (studio-vrm-panel-status-i18n 등록)·
  * studio.bg3dPanelStatus.* (studio-bg3d-panel-status-i18n 등록) 키
- * (studio-status-i18n-batch3 계약과 짝).
+ * (studio-vrm-bg3d-panel-status-i18n 계약과 짝).
  * 9차 등록 (VRM 스튜디오 대응, 2026-10-29): 조형 패널 "새 VRM 캐릭터" 구역 4파일
  * (StudioVrmAvatarForgeGenerateSection·StudioVrmGenerateExpressionEditor·
  * StudioVrmGenerateHairSwayControls·StudioVrmGenerateExportInfoForm), 2026-11-30 에 의상 컨트롤

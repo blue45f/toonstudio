@@ -12,7 +12,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { StudioHudPill } from "../studio-chrome-ui";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import {
   StudioLtConvertDialog,
   type StudioLtConvertDialogSource,

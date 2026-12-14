@@ -24,7 +24,7 @@ import {
 } from "./studio-live-long-session-diagnostics";
 import { useStudioLiveViewportPreferences } from "./studio-live-viewport-preferences";
 import { useStudioMobileKeyboardOffset } from "./use-studio-mobile-keyboard-offset";
-import { creatorSub2StatusText } from "../status-i18n/studio-creator-sub2-status-i18n-r3c13b";
+import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 
 import type {
   StudioLiveAttentionRequest,

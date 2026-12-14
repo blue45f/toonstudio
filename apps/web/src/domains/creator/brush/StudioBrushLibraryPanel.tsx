@@ -2,7 +2,7 @@ import { BRUSH_SOURCE_ARCHIVE_MAX_BYTES } from "./studio-brush-original-source";
 import { r45BrushStatusText } from "./r45-cat1-status-i18n";
 import { StudioBrushOriginalSourceActions } from "./StudioBrushOriginalSourceActions";
 import { StudioBrushShareDialogEntry } from "./StudioBrushShareDialogEntry";
-import { frozenStatusText } from "../studio-frozen-status-i18n";
+import { frozenStatusText } from "../studio-library-export-status-i18n";
 // 브러시 라이브러리 패널 — OPFS SQLite를 제품 권위로 사용하고 StudioPage가 소유한 배열은
 // 기존 데스크톱/모바일 소비자를 위한 controlled projection으로 갱신한다. 이름 붙은 브러시 설정을
 // 저장·고정·복제·이름변경·안전 삭제하고,

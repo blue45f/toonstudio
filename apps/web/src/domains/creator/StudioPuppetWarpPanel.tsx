@@ -2,7 +2,7 @@
  * Studio Puppet Warp Panel
  * 퍼펫 워프(핀 메쉬 변형) 인스펙터 — 쉬운 모드(Simple)/전문 모드(Pro) 접근성 + 핀 목록(삭제) + 초기화/적용/취소.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { r44CreatorStatusText } from "./r44-cat1-status-i18n";
 import { Check, Lock, RotateCcw, RotateCw, Compass, Trash2, Unlock, Waypoints, X } from "lucide-react";
 import { useId, useState } from "react";

@@ -61,7 +61,7 @@ import type { StudioLayerLiftAvailabilityInput } from "./studio-layer-lift-avail
 import type {
   StudioLayerLiftLocalForegroundAnalyzeOptions,
 } from "./studio-layer-lift-local-provider";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 
 type TrustedWorkflowComposition =
   | StudioLayerLiftTrustedComposition

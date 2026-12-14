@@ -1,4 +1,4 @@
-import { r3c07StatusText } from "./status-i18n/studio-panel-status-i18n-r3c07-core";
+import { r3c07StatusText } from "./status-i18n/studio-panel-extended-status-i18n-core";
 import { LayoutGrid } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 

@@ -8,7 +8,7 @@
  * 심리스 타일 섹션과 같은 급). 순수 기하는 전부 studio-wrap-around가 담당하고
  * 이 컴포넌트는 포인터 수집과 캔버스 렌더만 한다.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 

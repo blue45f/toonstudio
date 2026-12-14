@@ -1,6 +1,6 @@
 import { AlertTriangle, Loader2, Upload } from "lucide-react";
 
-import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
+import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
 import { cx } from "./studio-vrm-poser-helpers";
 import { CONTROL_BUTTON } from "./StudioVrmPoserTypes";

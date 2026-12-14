@@ -1,5 +1,5 @@
 import type { WriteStudioPublicationIntegrityInput } from "../studio-publication-integrity";
-import { frozenStatus2Text } from "../status-i18n/studio-frozen2-status-i18n";
+import { frozenStatus2Text } from "../status-i18n/studio-collaboration-publish-status-i18n";
 
 /** 담당 원고의 공동 초안 저장은 게시 감사·출처를 다시 쓰는 권한을 부여하지 않는다. */
 export async function prepareStudioSavePublicationBase(input: WriteStudioPublicationIntegrityInput, boundary: {

@@ -1,4 +1,4 @@
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { AlertTriangle, ChevronDown, ListOrdered, Replace, Tag } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 

@@ -1,7 +1,7 @@
 import { Check, ExternalLink, Eye, EyeOff, MessageCircle, MousePointer2, Radio, ShieldCheck, UsersRound, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
-import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
-import { frozenD1Text } from "../status-i18n/studio-frozen-d1-status-i18n";
+import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
+import { frozenD1Text } from "../status-i18n/studio-community-live-status-i18n";
 
 import {
   nudgeStudioCommentPointAnchor,

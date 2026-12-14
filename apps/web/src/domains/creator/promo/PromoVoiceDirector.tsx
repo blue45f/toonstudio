@@ -23,7 +23,7 @@ import { buildPromoCloudVoiceRequest, promoCloudVoiceLanguage, type PromoCloudVo
 import { PromoCloudVoiceRecovery, type PromoCloudVoiceRecoveryControls } from "./PromoCloudVoiceRecovery";
 import { getPromoCloudVoiceAvailability } from "./promo-cloud-voice-availability";
 import { scopedPromoCoalesceKey } from "./promo-history";
-import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 import { downloadPromoBlob } from "./promo-media";
 import { PROMO_VOICE_PRESETS } from "./promo-voice-director";
 import {

@@ -80,7 +80,7 @@ import {
   parseStudioLiveLockResourceScope,
   studioLiveLockResourcesConflict,
 } from "@/shared/lib/studio-live-lock-resource";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import * as roomDefaults from "./studio-live-room-defaults";
 import {
   boundedTiming,

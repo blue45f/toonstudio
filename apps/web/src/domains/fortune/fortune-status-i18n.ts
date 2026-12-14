@@ -3,7 +3,7 @@
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다. ko 값은 이관 전 원문
  * 그대로, en은 신규 번역이며 두 로케일의 키 집합은 항상 일치해야 한다
- * (fortune-status-i18n-r3c10.test.ts가 패리티를 고정한다). 운세 결과 본문·
+ * (fortune-status-i18n.test.ts가 패리티를 고정한다). 운세 결과 본문·
  * 해석 텍스트는 콘텐츠 본문이라 이 사전의 대상이 아니며, 로딩·실패·빈
  * 상태와 저장·공유 상태 알림만 다룬다. 비컴포넌트 생산자도 있어 현재
  * 로케일로 해석하는 `fortuneStatusText` 헬퍼를 함께 둔다 (catalog 선례).

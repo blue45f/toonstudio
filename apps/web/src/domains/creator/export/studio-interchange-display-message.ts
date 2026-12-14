@@ -4,7 +4,7 @@
  * 한 catch에서 받는 지점은 여기서 덕 타이핑 리졸버로 해석한다.
  * 타 생산자 오류는 기존 message 경로를 유지한다.
  */
-import { frozenStatusText } from "../studio-frozen-status-i18n";
+import { frozenStatusText } from "../studio-library-export-status-i18n";
 import {
   resolveStudioCbzErrorFromCause,
   resolveStudioCbzWarning,

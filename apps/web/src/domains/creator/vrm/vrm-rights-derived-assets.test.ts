@@ -16,7 +16,7 @@ import { BUNDLED_VRM_RIGHTS_BLOCKS, SAMPLE_VRM_ENTRIES, SAMPLE_VRMS } from "./vr
 // 디스크로는 폴더가 비어 보이고, 그러면 아래 검사가 아무것도 못 잡은 채 초록이 된다.
 const THUMBNAIL_ROOT = "apps/web/public/assets/3d/characters/thumbnails";
 const THUMBNAIL_URL_PREFIX = "/assets/3d/characters/thumbnails/";
-const FLAT_THUMBNAIL_DIRS = [THUMBNAIL_ROOT, `${THUMBNAIL_ROOT}/refined-v1`, `${THUMBNAIL_ROOT}/refined-v2`];
+const FLAT_THUMBNAIL_DIRS = [THUMBNAIL_ROOT, `${THUMBNAIL_ROOT}/refined-v2`];
 
 function trackedFiles(pathspec: string): string[] {
   return execFileSync("git", ["ls-files", "--", pathspec], {

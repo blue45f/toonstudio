@@ -2,7 +2,7 @@
  * 조형 패널 "새 VRM 캐릭터" 구역(표정 편집·헤어 흔들림·의상·아바타 정보) 상태 문구 사전.
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다. 화면은 `vrmGenerateStatusText(키, …, 한국어 폴백)`
- * 으로 부르므로 키가 없거나 로케일이 비어도 한국어 폴백이 그대로 보인다(studio-frozen5-status-i18n 와
+ * 으로 부르므로 키가 없거나 로케일이 비어도 한국어 폴백이 그대로 보인다(studio-viewport-chrome-status-i18n 와
  * 같은 패턴). ko 값은 폴백과 글자 단위로 같고 en 은 신규 번역이며, 두 로케일의 키 집합은 항상 같다
  * (studio-vrm-generate-status-i18n.test.ts 가 고정한다).
  *

@@ -1,4 +1,4 @@
-import { creatorSub2StatusText } from "../status-i18n/studio-creator-sub2-status-i18n-r3c13b";
+import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 import { useStudioDirectorReviewSession } from "./useStudioDirectorReviewSession";
 import { StudioComicCoverActions } from "./StudioComicCoverActions";
 import type { StudioComicEditorContext } from "./studio-comic-session-context";

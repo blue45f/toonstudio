@@ -13,7 +13,7 @@
  * - 캐릭터·장소 필터는 모델의 필터 규칙으로 트랙 자체를 좁힌다.
  */
 import { Suspense, lazy, useMemo, useState } from "react";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import type { SeasonPlan } from "@toonstudio/core/production";
 import type { StudioStoryCharacter, StudioStoryLocation } from "../studio-story-bible";
 import type { DualSubwayTimelineDocument } from "./studio-dual-subway-timeline";

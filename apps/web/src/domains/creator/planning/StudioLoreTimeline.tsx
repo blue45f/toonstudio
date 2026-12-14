@@ -12,7 +12,7 @@
  *   있는데 연표 사건만 없을 때(사건으로 추가하기). 둘 다 출구는 허브다.
  */
 import { useMemo } from "react";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 
 import type { StudioStoryCharacter } from "../studio-story-bible";
 import type { StudioWorldLore } from "./studio-world-lore";

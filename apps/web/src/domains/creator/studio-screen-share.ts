@@ -4,7 +4,7 @@ import type {
   StudioLiveRoomEvent,
   StudioLiveSignalEnvelope,
 } from "./live/studio-live-collaboration-room";
-import { frozenStatus6Text } from "./status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
 
 export interface StudioScreenShareRoom {
   readonly participant: StudioLiveParticipant;

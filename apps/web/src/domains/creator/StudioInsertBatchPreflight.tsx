@@ -47,7 +47,7 @@ import {
 } from "./studio-insert-batch-model";
 
 import type { StudioToolBeltContentProps } from "./StudioToolBeltContent";
-import { frozenStatus4Text } from "./studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
 
 import { cn } from "@/shared/lib/utils";
 

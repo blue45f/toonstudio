@@ -2,7 +2,7 @@ import { StudioVrmStorageNotice } from "../storage-feedback/StudioDeviceStorageM
 import { StudioVrmPoseSave } from "./StudioVrmPoseSave";
 import { StudioVrmPoseClipboard } from "./StudioVrmPoseClipboard";
 import { StudioVrmPaintMaterialControls } from "./StudioVrmPaintMaterialControls";
-import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 /**
   type CustomPose,
   type ExpressionAction,

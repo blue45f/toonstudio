@@ -34,7 +34,7 @@ import {
   type StudioRasterInspectionResult,
 } from "./studio-quality-raster-inspection";
 import { StudioFinishQualityView } from "./StudioFinishQualityView";
-import { frozenStatus3Text } from "./studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 
 import type { StudioCommentsDocument } from "./studio-comments";
 import type { StudioContinuityIssue } from "./studio-continuity";

@@ -5,7 +5,7 @@
  * 룸 레이아웃 프리셋 적용, 바닥 스냅, 복제, 삭제, 개별 Transform 슬라이더를 제공한다.
  */
 
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Box, Copy, GripVertical, Layers, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 

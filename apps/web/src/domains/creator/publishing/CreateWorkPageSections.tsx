@@ -7,7 +7,7 @@ import {
 } from "./showcase-links";
 import { STUDIO_RASTER_ASSETS } from "../render/studio-raster-assets";
 import { BUBBLE_VARIANTS } from "../studio-assets";
-import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 
 import {
   deleteComment,

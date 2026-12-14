@@ -17,6 +17,20 @@ const EXEMPT_PREFIXES = Object.freeze([
   "apps/api/src/platform/database/migration-archive/",
   "docs/", "apps/web/public/", "data/asset-releases/", ".github/actions/", "node_modules/",
 ]);
+const INTRODUCED_EXEMPT_PREFIXES = Object.freeze([
+  "apps/api/src/platform/database/migrations/",
+  "apps/api/src/platform/database/migration-archive/",
+  "docs/evidence/",
+  "docs/reports/",
+  "docs/archive/",
+  "docs/retrospectives/",
+  "docs/adr/",
+  "apps/web/public/fonts/",
+  "apps/web/public/assets/3d/characters/thumbnails/refined-v2/",
+  "data/asset-releases/",
+  ".github/actions/",
+  "node_modules/",
+]);
 const CODE_CONTENT_EXTENSIONS = Object.freeze(new Set([
   ".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs", ".jsx",
   ".json", ".css", ".scss", ".html", ".py", ".rs", ".wgsl", ".yml", ".yaml",
@@ -80,7 +94,19 @@ const WORK_WAVE_CTX = Object.freeze(new Set([
 ]));
 
 const ZERO_WIDTH_PATTERN = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu;
+const NEEDS_UNICODE_NORMALIZE_RE = /[^\t\n\r\x20-\x7E]/u;
+const HAS_UPPERCASE_RE = /[A-Z]/u;
+const HISTORY_QUICK_RE = /wave|milestone|iteration|round|track|phase|sprint|nextgen|next gen|frozen|batch|tranche|stage|\br\d+(?:c|d|frz)/u;
+const VERSION_QUICK_RE = /v[2-9]/u;
+const BRAND_QUICK_RE = /nanobanana|nano banana|shapr|shaper|procreate|clipstudio|clip studio|csp|photoshop|sketchup|sketch up|zbrush|z brush|live2d|live 2d|figma|canva|notion|gathertown|gather|zep|sowork|so work|plotr|creco|tooning|gentoon|midjourney|mid journey|dalle|dall e|sora|kling|medibang|ibispaint|ibis paint|adobe illustrator|ideogram|recraft|hailuo|runway|firefly/u; // naming-hygiene-allow-test
+const EMPTY_TOKENS = Object.freeze([]);
+const EMPTY_TEMPLATES = Object.freeze([]);
+const DIR_EVAL_CACHE = new Map();
+const DIR_CACHE_LIMIT = 30000;
+const SEGMENT_TOKENS_CACHE = new Map();
+const SEGMENT_CACHE_LIMIT = 30000;
 const DATE_STAMP_PATTERN = /(?:^|[^0-9])202[4-9](?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?=$|[^0-9])/u;
+const HYPHENATED_DATE_PATTERN = /(?:^|[^0-9])202[4-9]-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?=$|[^0-9])/u;
 const EXTERNAL_ACTION_VERSION_PATTERN = /@v[2-9](?:$|\/)/iu;
 const CONTENT_BRAND_PATTERN = /(?:nano[-_]?banana|나노\s*바나나|3D\s*셰이퍼)/iu; // naming-hygiene-allow-test
 const BUILD_PRESET_BASENAME_PATTERN = /^(?:tailwind|eslint|babel|jest|vitest|postcss|prettier|vite|webpack|rollup|tsup|tsconfig)[._-]?preset/iu;
@@ -100,7 +126,8 @@ export class RefusedError extends Error {}
 
 export const compareText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 export const normalizePath = (value) => value.split(path.sep).join("/").replace(/^\.\//u, "");
-export const normalizeUnicode = (value) => value.normalize("NFKC").replace(ZERO_WIDTH_PATTERN, "");
+export const normalizeUnicode = (value) =>
+  (NEEDS_UNICODE_NORMALIZE_RE.test(value) ? value.normalize("NFKC").replace(ZERO_WIDTH_PATTERN, "") : value);
 
 const hasPair = (tokens, a, b) => tokens.some((tok, idx) => tok === a && tokens[idx + 1] === b);
 const hasPairMatch = (tokens, a, pat) => tokens.some((tok, idx) => tok === a && pat.test(tokens[idx + 1] ?? ""));
@@ -121,9 +148,10 @@ function findVersionName(tokens, parentTokens, { introduced = false } = {}) {
     if (tokenPattern.test(token)) {
       const previous = index > 0 ? tokens[index - 1] : (parentTokens.at(-1) ?? "");
       const previousPair = index > 1 ? `${tokens[index - 2]}-${previous}` : "";
+      const isAnimegan2Checkpoint = tokens[0] === "animegan2" && previous === "512";
       return !STANDARD_VERSIONED_SPECS.has(previous)
         && !STANDARD_VERSIONED_PAIR_SPECS.has(previousPair)
-        && !(introduced && previous === "will");
+        && !(introduced && (previous === "will" || isAnimegan2Checkpoint));
     }
     const glued = gluedPattern.exec(token);
     return Boolean(glued)
@@ -157,6 +185,9 @@ const HISTORY_RULES = Object.freeze([
   { id: "phase", ex: "phase2-balloon-adapter.ts → balloon-text-adapter.ts", reason: "작업 단계 번호(phaseN)는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x, idx) => (/^phase\d+[a-z]*$/u.test(x) || (x === "phase" && /^\d+[a-z]?$/u.test(t[idx + 1] ?? ""))) && !TECHNICAL_PHASE_PREFIXES.has(t[idx - 1] ?? "")) },
   { id: "sprint", ex: "sprint12-canvas-ops.ts → canvas-batch-ops.ts", reason: "스프린트 번호(sprintN) 이력 명칭은 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^sprint\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "sprint", /^\d+[a-z]?$/u) },
   { id: "nextgen", ex: "nextgen-brush-preview.tsx → procedural-brush-preview.tsx", reason: "세대 표현(nextgen) 대신 구체적 기능명을 사용하세요.", match: (t) => t.some((x) => x.includes("nextgen")) || hasPair(t, "next", "gen") },
+  { id: "matrix-cell", ex: "panel-status-r3c06.ts → panel-extended-status.ts", reason: "매트릭스·체크리스트 셀 번호(rNcNN · rNfrz · rNd)는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^r\d+(?:c\d+[a-z]*|(?:frz|d)\d*)$/u.test(x)) },
+  { id: "frozen-status", ex: "frozen5-status-i18n.ts → runtime-ops-status-i18n.ts", reason: "동결 단계 번호(frozenN-status) 대신 도메인 역할을 나타내는 이름을 사용하세요.", match: (t) => t.some((x, idx) => /^frozen\d*$/u.test(x) && t[idx + 1] === "status") },
+  { id: "batch-stage", ex: "book-layout-stage2-model.ts → book-layout-spread-model.ts", reason: "구현 배치·트랜치·단계 번호(batchN · trancheN · stageN)는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x, idx) => /^(?:batch|tranche)\d+[a-z]*$/u.test(x) || /^stage(?!2d$|3d$)\d+[a-z]*$/u.test(x) || ((x === "batch" || x === "tranche" || x === "stage") && /^(?!2d$|3d$)\d+[a-z]?$/u.test(t[idx + 1] ?? ""))) },
   { id: "date-stamp", ex: "studio-assets-20260913.ts → studio-curated-assets.ts", reason: "날짜 스탬프(YYYYMMDD)는 파일·폴더명에 넣을 수 없습니다.", match: (_t, seg) => DATE_STAMP_PATTERN.test(seg) },
 ]);
 
@@ -194,11 +225,17 @@ const BRAND_RULES = Object.freeze([
   { id: "firefly", ex: "adobe-firefly-bridge.ts → raster-synthesis-bridge.ts", match: (t) => t.includes("firefly") && (t.includes("adobe") || hasCtx(t, VIDEO_AI_BRAND_CTX)) },
 ]);
 
-export function tokenizeSegment(segment) {
+function tokenizeSegmentCached(segment) {
+  let cached = SEGMENT_TOKENS_CACHE.get(segment);
+  if (cached !== undefined) return cached;
   const clean = normalizeUnicode(segment);
   const tokens = [];
   for (const part of clean.split(/[^A-Za-z0-9가-힣]+/u)) {
     if (!part) continue;
+    if (!HAS_UPPERCASE_RE.test(part)) {
+      tokens.push(part);
+      continue;
+    }
     const split = part
       .replace(/([a-z])([A-Z])/gu, "$1 $2")
       .replace(/([0-9])([A-Z][a-z])/gu, "$1 $2")
@@ -206,13 +243,27 @@ export function tokenizeSegment(segment) {
       .split(" ");
     for (const item of split) if (item) tokens.push(item.toLowerCase());
   }
+  if (SEGMENT_TOKENS_CACHE.size >= SEGMENT_CACHE_LIMIT) SEGMENT_TOKENS_CACHE.clear();
+  SEGMENT_TOKENS_CACHE.set(segment, tokens);
   return tokens;
 }
 
-export function isExemptPath(filePath) {
-  const normalized = normalizePath(filePath);
+export function tokenizeSegment(segment) {
+  return [...tokenizeSegmentCached(segment)];
+}
+
+function isNormalizedExempt(normalized) {
   if (EXEMPT_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   return normalized.startsWith(".github/") && EXTERNAL_ACTION_VERSION_PATTERN.test(normalizeUnicode(normalized));
+}
+
+function isIntroducedExempt(normalized) {
+  if (INTRODUCED_EXEMPT_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
+  return normalized.startsWith(".github/") && EXTERNAL_ACTION_VERSION_PATTERN.test(normalizeUnicode(normalized));
+}
+
+export function isExemptPath(filePath) {
+  return isNormalizedExempt(normalizePath(filePath));
 }
 
 export function isInspectableCodeFile(filePath) {
@@ -236,45 +287,109 @@ export function isBrushPresetDataFile(filePath) {
   return BRUSH_DATA_BASENAME_PATTERN.test(base);
 }
 
-export function checkPathHygiene(filePath, { isDirectory = false } = {}) {
-  const normalized = normalizePath(filePath);
-  if (isExemptPath(normalized)) return [];
-  const rawSegments = normalized.split("/");
-  const segmentTokens = rawSegments.map((seg, idx) => tokenizeSegment(!isDirectory && idx === rawSegments.length - 1 ? stripFileExtension(seg) : seg));
-  const hits = new Map();
-  const add = (scope, segmentPath, category, rule, reason, example) => {
-    const key = `${scope}:${segmentPath}:${rule}`;
-    if (!hits.has(key)) hits.set(key, { file: normalized, scope, segmentPath, category, rule, reason, example });
-  };
+function evaluateSegmentTemplates(rawSeg, isFileSeg, segmentPath, prevSegTokens) {
+  const scope = isFileSeg ? "file" : "directory";
+  const stem = isFileSeg ? stripFileExtension(rawSeg) : rawSeg;
+  const normSeg = normalizeUnicode(stem);
+  const tok = tokenizeSegmentCached(stem);
+  const joined = tok.length > 0 ? tok.join(" ") : "";
+  const templates = [];
 
-  for (let i = 0; i < rawSegments.length; i += 1) {
-    const isFileSeg = !isDirectory && i === rawSegments.length - 1;
-    const scope = isFileSeg ? "file" : "directory";
-    const segmentPath = isFileSeg ? normalized : rawSegments.slice(0, i + 1).join("/");
-    const normSeg = normalizeUnicode(isFileSeg ? stripFileExtension(rawSegments[i]) : rawSegments[i]);
-    const tok = segmentTokens[i];
-    const prevSegTokens = i > 0 ? segmentTokens[i - 1] : [];
-
+  if (HISTORY_QUICK_RE.test(joined) || normSeg.includes("202")) {
     for (const rule of HISTORY_RULES) {
-      if (rule.match(tok, normSeg)) add(scope, segmentPath, "history-version", rule.id, rule.reason, rule.ex);
-    }
-    const verHit = findVersionName(tok, prevSegTokens);
-    if (verHit && !EXTERNAL_ACTION_VERSION_PATTERN.test(normalizeUnicode(rawSegments[i]))) {
-      add(scope, segmentPath, "history-version", "version-suffix", `버전 접미사(${verHit}) 대신 기능 중심 이름을 사용하세요.`, "brush-engine-v2.ts → brush-pigment-engine.ts");
-    }
-    for (const rule of BRAND_RULES) {
-      if (rule.match(tok, normSeg, prevSegTokens)) {
-        add(scope, segmentPath, "competitor-brand", rule.id, `경쟁사·특정 제품 상표 연상 이름(${rule.id})은 파일·폴더명에 사용할 수 없습니다.`, rule.ex);
+      if (rule.match(tok, normSeg)) {
+        templates.push({ scope, segmentPath, category: "history-version", rule: rule.id, reason: rule.reason, example: rule.ex });
       }
     }
   }
-  return [...hits.values()].sort((a, b) => compareText(a.scope, b.scope) || compareText(a.segmentPath, b.segmentPath) || compareText(a.rule, b.rule));
+  if (VERSION_QUICK_RE.test(joined)) {
+    const verHit = findVersionName(tok, prevSegTokens);
+    if (verHit && !EXTERNAL_ACTION_VERSION_PATTERN.test(normalizeUnicode(rawSeg))) {
+      templates.push({
+        scope,
+        segmentPath,
+        category: "history-version",
+        rule: "version-suffix",
+        reason: `버전 접미사(${verHit}) 대신 기능 중심 이름을 사용하세요.`,
+        example: "brush-engine-v2.ts → brush-pigment-engine.ts",
+      });
+    }
+  }
+  if (BRAND_QUICK_RE.test(joined) || normSeg.includes("나노바나나")) { // naming-hygiene-allow-test
+    for (const rule of BRAND_RULES) {
+      if (rule.match(tok, normSeg, prevSegTokens)) {
+        templates.push({
+          scope,
+          segmentPath,
+          category: "competitor-brand",
+          rule: rule.id,
+          reason: `경쟁사·특정 제품 상표 연상 이름(${rule.id})은 파일·폴더명에 사용할 수 없습니다.`,
+          example: rule.ex,
+        });
+      }
+    }
+  }
+  return { templates: templates.length === 0 ? EMPTY_TEMPLATES : templates, tokens: tok };
+}
+
+function evaluateDirectoryChain(dirPath) {
+  const cached = DIR_EVAL_CACHE.get(dirPath);
+  if (cached !== undefined) return cached;
+  const parentSlash = dirPath.lastIndexOf("/");
+  let parentTemplates = EMPTY_TEMPLATES;
+  let prevTokens = EMPTY_TOKENS;
+  let seg = dirPath;
+  if (parentSlash !== -1) {
+    const parent = evaluateDirectoryChain(dirPath.slice(0, parentSlash));
+    parentTemplates = parent.templates;
+    prevTokens = parent.lastTokens;
+    seg = dirPath.slice(parentSlash + 1);
+  }
+  const own = evaluateSegmentTemplates(seg, false, dirPath, prevTokens);
+  const templates = own.templates.length === 0
+    ? parentTemplates
+    : parentTemplates.length === 0
+      ? own.templates
+      : [...parentTemplates, ...own.templates];
+  const entry = { templates, lastTokens: own.tokens };
+  if (DIR_EVAL_CACHE.size >= DIR_CACHE_LIMIT) DIR_EVAL_CACHE.clear();
+  DIR_EVAL_CACHE.set(dirPath, entry);
+  return entry;
+}
+
+export function checkPathHygiene(filePath, { isDirectory = false } = {}) {
+  const normalized = normalizePath(filePath);
+  if (isNormalizedExempt(normalized)) return [];
+
+  let templates;
+  if (isDirectory) {
+    templates = evaluateDirectoryChain(normalized).templates;
+  } else {
+    const lastSlash = normalized.lastIndexOf("/");
+    const dirState = lastSlash === -1 ? null : evaluateDirectoryChain(normalized.slice(0, lastSlash));
+    const dirTemplates = dirState ? dirState.templates : EMPTY_TEMPLATES;
+    const prevTokens = dirState ? dirState.lastTokens : EMPTY_TOKENS;
+    const fileSeg = lastSlash === -1 ? normalized : normalized.slice(lastSlash + 1);
+    const fileRes = evaluateSegmentTemplates(fileSeg, true, normalized, prevTokens);
+    templates = fileRes.templates.length === 0
+      ? dirTemplates
+      : dirTemplates.length === 0
+        ? fileRes.templates
+        : [...dirTemplates, ...fileRes.templates];
+  }
+  if (templates.length === 0) return [];
+  const hits = templates.map((tpl) => ({ file: normalized, ...tpl }));
+  if (hits.length > 1) {
+    hits.sort((a, b) => compareText(a.scope, b.scope) || compareText(a.segmentPath, b.segmentPath) || compareText(a.rule, b.rule));
+  }
+  return hits;
 }
 
 /** 기존 경로 전체 래칫과 별도로, 추가·이동되는 경로에 강화된 명명 기준을 적용한다. */
 export function checkIntroducedPathHygiene(filePath) {
   const normalized = normalizePath(filePath);
-  if (isExemptPath(normalized)) return [];
+  if (isIntroducedExempt(normalized)) return [];
+  const skipGlobalHistoryCheck = isNormalizedExempt(normalized);
   const segments = normalized.split("/").map(normalizeUnicode);
   const tokens = segments.map((segment, index) => tokenizeSegment(index === segments.length - 1 ? stripFileExtension(segment) : segment));
   const hits = [];
@@ -285,14 +400,48 @@ export function checkIntroducedPathHygiene(filePath) {
     const scope = isFile ? "file" : "directory";
     const segmentPath = normalized.split("/").slice(0, index + 1).join("/");
     const parentPath = segments.slice(0, index).join("/");
+    const prevTokens = tokens[index - 1] ?? [];
+    const segTokens = tokens[index];
     const androidQualifier = !isFile && ANDROID_RESOURCE_PARENT_PATTERN.test(parentPath)
       && ANDROID_RESOURCE_QUALIFIER_PATTERN.test(segment);
-    const version = androidQualifier ? null : findVersionName(tokens[index], tokens[index - 1] ?? [], { introduced: true });
-    if (version) {
+    const version = androidQualifier
+      ? null
+      : (findVersionName(segTokens, prevTokens, { introduced: true })
+        ?? (skipGlobalHistoryCheck ? findVersionName(segTokens, prevTokens, { introduced: false }) : null));
+    if (version && !(skipGlobalHistoryCheck && EXTERNAL_ACTION_VERSION_PATTERN.test(segment))) {
       hits.push({
         file: normalized, scope, segmentPath, category: "history-version", rule: "version-suffix",
         reason: `신규·이동 경로의 버전 접미사(${version}) 대신 기능 중심 이름을 사용하세요.`,
         example: "stroke-v10.ts → stroke-smoothing.ts",
+      });
+    }
+    if (skipGlobalHistoryCheck) {
+      for (const rule of HISTORY_RULES) {
+        if (rule.match(segTokens, stem)) {
+          hits.push({ file: normalized, scope, segmentPath, category: "history-version", rule: rule.id, reason: rule.reason, example: rule.ex });
+        }
+      }
+      for (const rule of BRAND_RULES) {
+        if (rule.match(segTokens, stem, prevTokens)) {
+          hits.push({
+            file: normalized, scope, segmentPath, category: "competitor-brand", rule: rule.id,
+            reason: `경쟁사·특정 제품 상표 연상 이름(${rule.id})은 파일·폴더명에 사용할 수 없습니다.`, example: rule.ex,
+          });
+        }
+      }
+    }
+    if (HYPHENATED_DATE_PATTERN.test(stem)) {
+      hits.push({
+        file: normalized, scope, segmentPath, category: "history-version", rule: "date-stamp",
+        reason: "날짜 스탬프(YYYY-MM-DD)는 신규·이동 파일·폴더명에 넣을 수 없습니다.",
+        example: "experiment-report.md → input-latency-metrics.md",
+      });
+    }
+    if (segTokens.some((tok, idx) => tok === "track" && /^[a-z]$/u.test(segTokens[idx + 1] ?? "") && !TECHNICAL_TRACK_PREFIXES.has(segTokens[idx - 1] ?? ""))) {
+      hits.push({
+        file: normalized, scope, segmentPath, category: "history-version", rule: "track",
+        reason: "작업 트랙 문자(track-a 등)는 신규·이동 파일·폴더명에 넣을 수 없습니다.",
+        example: "track-a-migration.ts → roundtrip-migration-audit.ts",
       });
     }
     if (isCopyArtifact(segment, stem)) {

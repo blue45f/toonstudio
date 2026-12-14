@@ -47,7 +47,7 @@ import type { StudioSharedDocument } from "./studio-shared-document-client";
 import type { WorkDetail } from "@/platform/creator-client";
 import type { StudioExportStageLike } from "./canvas/studio-stage-handle-types";
 import type { Location, NavigateFunction } from "react-router-dom";
-import { frozenStatus6Text } from "./status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
 
 // 저장 DTO 빌더는 첫 화면에 필요 없는 사용자 의도 런타임이라 studio-save-payload 를 정적으로
 // 참조하지 않는다 — 타입은 lazy 로더의 모듈 시그니처에서만 유도해 청크 경계를 그대로 지킨다.

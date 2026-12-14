@@ -18,7 +18,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { POSER_CUT_QUERY } from "../studio-workspace-route";
 import { StudioImportHandoffEntry } from "./StudioImportHandoffEntry";
 import { StudioMobileBackStackHost } from "./StudioMobileBackStackHost";
-import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n-r3c11";
+import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 import { studioLineartHandoffs } from "../generative/creative-tools/creative-lineart-handoff";
 

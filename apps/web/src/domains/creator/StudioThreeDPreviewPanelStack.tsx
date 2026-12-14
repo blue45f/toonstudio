@@ -2,7 +2,7 @@ import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "./stud
 import { matchesCharacterStageSession, useStudioCharacterStageEntry } from "./runtime-leaves/studio-character-stage-entry";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { studioPageCanvasSize } from "./canvas/studio-page-canvas-size";
-import { panelStatusText } from "./status-i18n/studio-panel-status-i18n-r3c06-core";
+import { panelStatusText } from "./status-i18n/studio-panel-primary-status-i18n-core";
 import { Loader2 } from "lucide-react";
 import { Suspense, memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { StudioSurfaceErrorBoundary } from "./StudioSurfaceErrorBoundary";

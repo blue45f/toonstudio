@@ -3,7 +3,7 @@ import { FileJson, FolderOpen, Loader2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { prepareBlenderCharacterPackage } from "../vrm/studio-vrm-blender-package-import";
 
 import { evaluateVrmStudioGen3dPreflight } from "./character-gen3d-mcp-bridge";

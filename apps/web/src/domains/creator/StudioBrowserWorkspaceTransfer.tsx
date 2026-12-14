@@ -1,4 +1,4 @@
-import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
+import { panelStatusText } from "./studio-panel-primary-status-i18n";
 import { r5CreatorStatusText } from "./r5-cat1-status-i18n";
 import { useId, useState } from "react";
 import {

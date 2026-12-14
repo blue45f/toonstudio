@@ -12,7 +12,7 @@ import {
 import { StudioUnifiedAssetWorkspaceDetail } from "./asset-workspace/StudioUnifiedAssetWorkspaceDetail";
 import { StudioUnifiedAssetWorkspaceFilters } from "./asset-workspace/StudioUnifiedAssetWorkspaceFilters";
 import { StudioUnifiedAssetWorkspaceResults } from "./asset-workspace/StudioUnifiedAssetWorkspaceResults";
-import { frozenStatus4Text } from "./studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
 import {
   buildStudioInsertHubEntries,
   loadStudioInsertHubPreferences,

@@ -1,7 +1,7 @@
 import { Check, ChevronDown, ChevronUp, Command, LayoutGrid, List, Plus, RotateCcw, Search, Settings2, X } from "lucide-react";
 import { useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
-import { frozenStatus5Text } from "./status-i18n/studio-frozen5-status-i18n";
+import { frozenStatus5Text } from "./status-i18n/studio-viewport-chrome-status-i18n";
 
 import {
   STUDIO_EASE,

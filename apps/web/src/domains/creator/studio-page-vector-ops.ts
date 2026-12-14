@@ -31,7 +31,7 @@ import type { StudioEditorMutationTicket } from "./studio-editor-scope";
 import type { DrawEl, El } from "./studio-element-model";
 import type { PageState } from "./studio-page-state";
 import type { StudioQualityWorkerClient } from "./studio-quality-worker-client";
-import { frozenStatus6Text } from "./status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
 import {
   resolveStudioPathBooleanReasonCode,
   resolveStudioPathBooleanResult,

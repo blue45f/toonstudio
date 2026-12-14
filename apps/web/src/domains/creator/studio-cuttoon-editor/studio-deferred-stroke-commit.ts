@@ -63,7 +63,7 @@ import type {
 import type { StudioShared3dStageDccSource } from "../studio-shared-3d-stage-document";
 import type { StudioWebGpuCanvasHandle } from "../StudioWebGpuCanvas";
 import type { MutableRefObject, SetStateAction } from "react";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 /**
  * 대기(지연) 획 커밋 배치 — StudioPage 의 pendingStrokeCommitsRef 가 들고 있는 배치에서
  * timer 를 제외한 운반 형태다(takePendingStrokeCommits 가 만드는 모양 그대로).

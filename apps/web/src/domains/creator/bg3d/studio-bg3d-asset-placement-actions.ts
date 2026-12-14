@@ -1,4 +1,4 @@
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import { transitionStudioBg3dPlacementSession, type StudioBg3dPlacementPointerTarget, type StudioBg3dPlacementPreviewState, type StudioBg3dPlacementSessionState } from "./studio-bg3d-placement-session";
 import { resolveStudioBg3dAssetPlacementTransform } from "./studio-bg3d-smart-placement-geometry";
 import type { StudioBg3dPlacementPreviewAsset } from "./StudioBg3dSceneNodes";

@@ -60,7 +60,7 @@ import {
 import {
   createCreatorMarketplacePortableDelivery,
 } from "@/platform/creator-marketplace-client";
-import { frozenStatus6Text } from "./status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
 
 export const STUDIO_CREATOR_FILTER_PRESET_LIBRARY_KEY =
   "toonstudio.studio-creator-filter-presets.v1" as const;

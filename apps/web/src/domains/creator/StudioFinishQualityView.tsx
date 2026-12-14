@@ -1,4 +1,4 @@
-import { panelStatusText } from "./studio-panel-status-i18n-r3c06"; import { panelStatusTextR4 } from "./studio-panel-status-i18n-r4";
+import { panelStatusText } from "./studio-panel-primary-status-i18n"; import { panelStatusTextR4 } from "./studio-panel-status-i18n-r4";
 import { r45CreatorStatusText } from "./r45-cat1-status-i18n";
 import {
   AlertTriangle,

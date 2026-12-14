@@ -3,7 +3,7 @@
  * 2D: search + category chips + recent MRU. Placement via onAdd(svg, w, h, id).
  * 3D: searchable catalog (primitives / props / scene templates) → openTarget routing.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Box, Eye, Grip, MessageCircle, MousePointer2, Search, Compass, Star, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactElement } from "react";
 

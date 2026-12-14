@@ -1,4 +1,4 @@
-import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
+import { panelStatusText } from "./studio-panel-primary-status-i18n";
 import { r4CreatorStatusText } from "./r4-cat1-status-i18n";
 /**
  * 통합 Command Search — 스튜디오 F1 / ⌘K 단일 검색 표면.

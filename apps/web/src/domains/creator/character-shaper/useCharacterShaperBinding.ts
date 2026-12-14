@@ -63,7 +63,7 @@ import type { PropInstance } from "../vrm/studio-vrm-props";
 import type { WardrobeEquip, WardrobeSlot, WardrobeState } from "../vrm/studio-vrm-wardrobe";
 import { readStudioVrmPoserShaperSurface, type StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 import type { VRM } from "@pixiv/three-vrm";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import { shaperPreviewLockReason } from "../status-i18n/studio-lock-reason-i18n";
 
 /* -------------------------------------------------------------------------- */

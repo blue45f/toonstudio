@@ -4,6 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +17,7 @@ type ThumbnailWindow = Window & { __refinedAvatarThumbnails?: RefinedAvatarThumb
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const publicRoot = resolve(root, "apps/web/public");
-const outputRoot = resolve(publicRoot, "assets/3d/characters/thumbnails/refined-v1");
+const outputRoot = resolve(publicRoot, "assets/3d/characters/thumbnails/refined-v2");
 const origin = process.argv[2] ?? "http://127.0.0.1:5229";
 assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/u, "Only an explicitly local dev server is accepted");
 const ids = ["mega-angel", "alicia", "rubin", "unicorn-person", "vivi"] as const;
@@ -53,8 +54,26 @@ try {
     receipts.push({ ...evidence, sourceSha256: hash(source), originalThumbnailSha256: hash(original), thumbnailSha256: hash(png), thumbnailBytes: png.byteLength });
     process.stdout.write(`${id}: ${png.byteLength} bytes, ${result.renderedTriangles} rendered triangles, ${result.gpu.renderer}\n`);
   }
-  const manifest = { version: 1, generator: "generate-refined-avatar-thumbnails.mts", browser: browser.version(), sourceMaterialsPreserved: true, entries: receipts };
-  await writeFile(resolve(outputRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  const manifestPath = resolve(outputRoot, "manifest.json");
+  const nextById = new Map(receipts.map((entry) => [String(entry.id), entry]));
+  const existing = existsSync(manifestPath)
+    ? (JSON.parse(await readFile(manifestPath, "utf8")) as { version?: number; generator?: string; entries?: Array<{ id?: string }> })
+    : null;
+  const mergedEntries = existing?.entries
+    ? [...existing.entries.map((entry) => nextById.get(String(entry.id)) ?? entry), ...receipts.filter((entry) => !existing.entries!.some((old) => String(old.id) === String(entry.id)))]
+    : receipts;
+  const manifest = {
+    version: existing?.version ?? 2,
+    generator: existing?.generator ?? "generate-refined-avatar-thumbnails.mts",
+    browser: browser.version(),
+    sourceMaterialsPreserved: true,
+    requested: mergedEntries.length,
+    succeeded: mergedEntries.length,
+    failed: 0,
+    entries: mergedEntries,
+    failures: [],
+  };
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   const comparison = await page.evaluate(async (assetIds) => {
     const canvas = document.createElement("canvas");
     canvas.width = 1800;
@@ -69,7 +88,7 @@ try {
     for (let index = 0; index < assetIds.length; index += 1) {
       for (const refined of [false, true]) {
         const img = new Image();
-        img.src = `/assets/3d/characters/thumbnails/${refined ? "refined-v1/" : ""}${assetIds[index]}.png`;
+        img.src = `/assets/3d/characters/thumbnails/${refined ? "refined-v2/" : ""}${assetIds[index]}.png`;
         await img.decode();
         const x = index * 360 + 12;
         const y = refined ? 482 : 45;

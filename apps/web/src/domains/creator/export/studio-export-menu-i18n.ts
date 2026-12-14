@@ -1,5 +1,5 @@
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
-import { frozenStatusText } from "../studio-frozen-status-i18n";
+import { frozenStatusText } from "../studio-library-export-status-i18n";
 
 const ko = {
   panelNoScript: "글콘티를 저장하려면 장면 설명이나 대사를 먼저 입력하세요.",

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { HardDrive, RefreshCw, ShieldCheck, Wifi, WifiOff } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useEditorStatusSlot, useServiceStatusSlot } from "@/shared/lib/modal-status-slot";
-import { creatorSub2StatusText } from "../status-i18n/studio-creator-sub2-status-i18n-r3c13b";
+import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 
 import {
   inspectStudioOfflineDevice,

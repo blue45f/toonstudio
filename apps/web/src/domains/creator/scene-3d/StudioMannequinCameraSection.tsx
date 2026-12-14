@@ -7,7 +7,7 @@
 import { Camera, FlipHorizontal2, Hand, Loader2, Lock, RotateCcw, Unlock, Video } from "lucide-react";
 import type { ReactElement } from "react";
 
-import { frozenStatus2Text } from "../status-i18n/studio-frozen2-status-i18n";
+import { frozenStatus2Text } from "../status-i18n/studio-collaboration-publish-status-i18n";
 import { StudioSectionHeader, StudioToggleChip } from "../studio-panel-ui";
 import { STUDIO_MANNEQUIN_FOV_DEFAULT_DEG } from "./studio-mannequin-quad-view";
 import type { StudioMannequinCameraPreset, StudioMannequinProjection } from "./studio-mannequin-scene";

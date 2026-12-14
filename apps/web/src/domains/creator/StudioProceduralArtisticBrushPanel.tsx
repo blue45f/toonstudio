@@ -5,7 +5,7 @@
  * state. The parent translates these product-facing controls into a provider
  * request and commits a completed artifact as one canonical raster operation.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import {
   Brush,
   Droplets,

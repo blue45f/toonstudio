@@ -3,7 +3,7 @@
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다. ko 값은 이관 전 원문
  * 그대로, en은 신규 번역이며 두 로케일의 키 집합은 항상 일치해야 한다
- * (legal-status-i18n-r3c10.test.ts가 패리티를 고정한다). 법률·안내 본문은
+ * (legal-status-i18n.test.ts가 패리티를 고정한다). 법률·안내 본문은
  * 콘텐츠 본문이라 대상이 아니며, feedback 표면의 로딩·실패·빈 상태만
  * 다룬다. 비컴포넌트 생산자(throw·getApiErrorMessage 폴백 등)도 있어
  * 현재 로케일로 해석하는 `legalStatusText` 헬퍼를 함께 둔다 (catalog 선례).

@@ -14,7 +14,7 @@
  */
 import { Suspense, lazy, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import type { StudioStoryBible } from "../studio-story-bible";
 import { ModelSheetFreezePanel } from "../production-hub/ModelSheetFreezePanel";
 import type {

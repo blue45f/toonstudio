@@ -8,7 +8,7 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 import { MusicExternalImportPanel } from "./MusicExternalImportPanel";
 import { MusicProviderToolkit } from "./MusicProviderToolkit";
 import { MusicPublicationHint, MusicPublicationPanel } from "./MusicPublicationPanel";

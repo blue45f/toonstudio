@@ -9,7 +9,7 @@ import {
   type StudioLiveLayerOwnership,
 } from "../live/studio-live-layer-ownership";
 import { useStudioStableHandlers } from "../studio-stable-handlers";
-import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 import {
   findStudioLayerTypeahead,
   selectStudioLayerKeyboardRange,

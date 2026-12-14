@@ -1,5 +1,5 @@
 import { BellRing, CircleAlert, Clock3, Info } from "lucide-react";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { useMemo } from "react";
 
 import { creatorRoleNotifications } from "./creator-role-notifications";

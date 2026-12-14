@@ -17,7 +17,7 @@ import { createPortal } from "react-dom";
 import { useStudioModalSheet } from "../useStudioModalSheet";
 import { confirmStudioDestructiveAction } from "../studio-destructive-action-preview";
 import { studioDiscardUnpersistedMannequinStateRequest } from "../studio-destructive-command-catalog";
-import { frozenStatus2Text } from "../status-i18n/studio-frozen2-status-i18n";
+import { frozenStatus2Text } from "../status-i18n/studio-collaboration-publish-status-i18n";
 import { STUDIO_FOCUS_RING, studioSegmentChipClass } from "../studio-panel-ui";
 import { copyStudioText } from "../studio-workbench-clipboard";
 import { StudioVrmPhotoPoseScanner, type StudioVrmPhotoPoseApplyPayload } from "../vrm/StudioVrmPhotoPoseScanner";

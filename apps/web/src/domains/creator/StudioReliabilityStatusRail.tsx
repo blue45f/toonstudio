@@ -27,7 +27,7 @@
  */
 
 import { HardDrive, RefreshCw, ShieldCheck, Wifi, WifiOff } from "lucide-react";
-import { r3c07StatusText } from "./status-i18n/studio-panel-status-i18n-r3c07-core";
+import { r3c07StatusText } from "./status-i18n/studio-panel-extended-status-i18n-core";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

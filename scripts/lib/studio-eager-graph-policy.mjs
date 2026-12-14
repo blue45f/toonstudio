@@ -48,8 +48,8 @@ export const PINNED_LAZY_FILES = Object.freeze([
   `${WEB_SRC}/domains/creator/studio-brush-canvas-status-i18n.ts`,
   `${WEB_SRC}/shared/rest-status-i18n.ts`,
   `${WEB_SRC}/domains/auth/components/auth-rest-status-i18n.ts`,
-  `${WEB_SRC}/domains/creator/studio-panel-status-i18n-r3c06.ts`,
-  `${WEB_SRC}/domains/creator/studio-panel-status-i18n-r3c07.ts`,
+  `${WEB_SRC}/domains/creator/studio-panel-primary-status-i18n.ts`,
+  `${WEB_SRC}/domains/creator/studio-panel-extended-status-i18n.ts`,
   `${WEB_SRC}/domains/creator/studio-vrm-panel-status-i18n.ts`,
   `${WEB_SRC}/domains/creator/ai/studio-ai-error-i18n-t4t5.ts`,
 ].map((file) => ({ file, reason: "status-dictionary-body" })));

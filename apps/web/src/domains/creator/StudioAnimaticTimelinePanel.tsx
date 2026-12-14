@@ -5,7 +5,7 @@ import {
   createStudioAnimaticSqlitePersistence,
   type StudioAnimaticPersistencePort,
 } from "./studio-animatic-sqlite-persistence";
-import { frozenStatus3Text } from "./studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 import { resolveStudioAnimaticError } from "./status-i18n/studio-producer-error-i18n";
 import {
   addStudioAnimaticCue, createStudioAnimaticFromPages, exportStudioAnimaticDocument,

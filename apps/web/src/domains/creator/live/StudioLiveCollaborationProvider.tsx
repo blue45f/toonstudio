@@ -4,7 +4,7 @@ import { useStudioOfflineConflictSession, type StudioLiveOfflineSession } from "
 import { useStudioLiveAutoReconnect } from "./use-studio-live-auto-reconnect";
 import { requestStudioLiveTransportAuthRecovery } from "./use-studio-live-transport-auth";
 import { resolveStudioLiveProducerErrorFromCause } from "../status-i18n/studio-producer-error-i18n-live-room";
-import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 import { studioAutomergeOfflineBranchEnabled } from "../offline-branch/studio-offline-branch-feature";
 import { resolveStudioLiveCanonicalAuthority } from "./studio-live-canonical-authority";
 import { mergeBindingTelemetry } from "./studio-live-binding-telemetry";

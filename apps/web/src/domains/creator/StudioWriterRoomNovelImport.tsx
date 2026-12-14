@@ -6,7 +6,7 @@
  * 그리고 반영 시 전체 문서 수용 검증을 거치는 적용 로직.
  */
 
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { FileText } from "lucide-react";
 
 import { StudioNovelConvertPanel } from "./StudioNovelConvertPanel";

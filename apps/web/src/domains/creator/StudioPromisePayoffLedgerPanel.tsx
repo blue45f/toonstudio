@@ -18,7 +18,7 @@ import { useState } from "react";
 
 import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
 import { studioDeletePromisePayoffEntryRequest } from "./studio-destructive-command-catalog";
-import { frozenStatus5Text } from "./status-i18n/studio-frozen5-status-i18n";
+import { frozenStatus5Text } from "./status-i18n/studio-viewport-chrome-status-i18n";
 import { resolveStudioPromisePayoffErrorFromCause, resolveStudioPromisePayoffRecapCandidate, resolveStudioPromisePayoffWarning } from "./status-i18n/studio-producer-error-i18n-promise";
 import {
   addStudioPromisePayoffEntry,

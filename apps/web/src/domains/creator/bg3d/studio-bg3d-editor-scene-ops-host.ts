@@ -25,7 +25,7 @@ import {
 } from "./studio-bg3d-template-instance";
 import { readStudioBg3dTemplateStaticModelWorldBounds } from "./studio-bg3d-template-organizer-bounds";
 import { formatNumber } from "@toonstudio/core/format";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import { createStudioBg3dGeneratedPartsCommand } from "./studio-bg3d-generated-parts-command";
 import {
   hasStudioBg3dTemplateContent, prepareStudioBg3dTemplateSave,

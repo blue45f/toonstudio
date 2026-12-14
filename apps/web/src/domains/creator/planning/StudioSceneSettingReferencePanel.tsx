@@ -13,7 +13,7 @@
  * - 끊긴 참조(삭제된 캐릭터·장소 id)는 숨기지 않고 한 줄로 알린다.
  */
 import { useState } from "react";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 
 import { STUDIO_LORE_KIND_LABELS } from "./studio-world-lore";
 import {

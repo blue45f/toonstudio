@@ -11,7 +11,7 @@
  *   보여줄 뿐 이 표면에서 설정을 직접 고치는 경로는 두지 않는다.
  */
 import { useMemo, useState } from "react";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 
 import {
   FACT_CHECK_VERDICT_LABELS,

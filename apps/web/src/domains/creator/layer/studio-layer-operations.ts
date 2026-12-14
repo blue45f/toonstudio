@@ -49,7 +49,7 @@ import type { StudioExtendedBlendModeId } from "../studio-extended-blend";
 import type { PageState } from "../studio-page-state";
 import type { StudioLayerNavigatorAction } from "./StudioLayerNavigator";
 import type { SetStateAction } from "react";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 
 /**
  * Editor surface the layer commands operate on. Values are captured per render (the

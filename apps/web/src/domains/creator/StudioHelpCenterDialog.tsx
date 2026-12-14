@@ -32,7 +32,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { checkBrowserCompatibility, getBrowserInfo } from "../../platform/browser/browser-check";
-import { frozenStatus3Text } from "./studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 
 import { DiagnosticsProbeGaugeCard, StudioWorkspaceMiniMapCard } from "./manual/HelpDialogVisualCards";
 import { getStudioGpuFabricCapabilities } from "./render/studio-gpu-fabric";

@@ -25,7 +25,7 @@ import {
   StudioToggleChip,
 } from "../studio-panel-ui";
 import { StudioPoseFirstRunGuide } from "./StudioPoseFirstRunGuide";
-import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 import {
   createStudioPoseHistory,
   describeStudioPoseHistory,

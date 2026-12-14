@@ -72,7 +72,7 @@ import {
 } from "./studio-hybrid-dcc-tool-catalog";
 import { detectStudioHybridDccWebglCapability } from "./studio-hybrid-dcc-webgl-probe";
 import { describeStudioHybridDccOperationError, isStudioHybridDccRunResult } from "./studio-hybrid-dcc-operation-feedback";
-import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 import { useStudioHybridDccModeLabel } from "./studio-hybrid-dcc-workbench-modes";
 
 import type { StudioHybridDccBg3dHandoffResult } from "./studio-hybrid-dcc-bg3d-handoff";

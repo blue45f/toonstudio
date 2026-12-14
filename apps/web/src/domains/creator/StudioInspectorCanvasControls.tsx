@@ -28,7 +28,7 @@ import type { StudioTemplateGutterUnavailableReason } from "./studio-template-gu
 import { useT } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import "./studio-panel-status-i18n-r3c06";
+import "./studio-panel-primary-status-i18n";
 import { cn } from "@/shared/lib/utils";
 
 import "./localization/studio-panel-labels-i18n";

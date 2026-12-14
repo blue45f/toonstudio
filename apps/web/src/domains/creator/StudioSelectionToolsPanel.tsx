@@ -22,7 +22,7 @@ import {
   type SelectionContentTransform, type SelectionToolKind,
 } from "./studio-selection-tools";
 import { StudioToolHintTarget } from "./StudioToolHint";
-import { frozenStatus3Text } from "./studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 
 import type { StudioToolHintPreviewKind } from "./studio-tool-hint-preview-kind";
 import type { StudioToolHintSpec } from "./studio-tool-hints";

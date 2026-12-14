@@ -493,3 +493,27 @@ test("실저장소 전체 스캔(--all)이 현재 기준선 및 Git 이력과 �
   assert.ok(payload.summary.legacyBaselineFiles > 0);
   assert.ok(payload.summary.legacyBaselineDirectories > 0);
 });
+
+test("강화 규칙: animegan2-512-v2 허용, rNcNN·frozen-status·batch/stage·track-a·docs/public 날짜·버전 차단 검증", () => {
+  assert.deepEqual(
+    checkIntroducedPathHygiene("apps/web/src/domains/creator/assets/animegan2-face-paint-512-v2.onnx"),
+    [],
+  );
+  assert.deepEqual(
+    checkPathHygiene("apps/web/src/domains/creator/stage-3d-compositor/Stage3dActionForeshorteningSection.tsx"),
+    [],
+  );
+
+  assert.equal(checkPathHygiene("apps/web/src/domains/creator/status-i18n/studio-panel-r3c06.ts")[0]?.rule, "matrix-cell");
+  assert.equal(checkPathHygiene("apps/web/src/domains/creator/status-i18n/studio-r8frz2-panel.ts")[0]?.rule, "matrix-cell");
+  assert.equal(checkPathHygiene("apps/web/src/domains/creator/status-i18n/studio-frozen2-status-i18n.ts")[0]?.rule, "frozen-status");
+  assert.equal(checkPathHygiene("apps/web/src/domains/creator/status-i18n/studio-batch2-status.ts")[0]?.rule, "batch-stage");
+  assert.equal(checkPathHygiene("apps/web/src/domains/creator/export/studio-book-layout-stage2-model.ts")[0]?.rule, "batch-stage");
+
+  assert.equal(checkIntroducedPathHygiene("apps/web/src/domains/creator/track-a/migration.ts")[0]?.rule, "track");
+  assert.equal(checkIntroducedPathHygiene("docs/architecture/foo-v2.md")[0]?.rule, "version-suffix");
+  assert.equal(checkIntroducedPathHygiene("docs/operations/deploy-2026-10-08.md")[0]?.rule, "date-stamp");
+  assert.equal(checkIntroducedPathHygiene("apps/web/public/brand/hero-20261009/x.webp")[0]?.rule, "date-stamp");
+  assert.deepEqual(checkIntroducedPathHygiene("docs/evidence/2026-10-08/audit.json"), []);
+  assert.deepEqual(checkIntroducedPathHygiene("apps/web/public/fonts/pretendard-v1.woff2"), []);
+});

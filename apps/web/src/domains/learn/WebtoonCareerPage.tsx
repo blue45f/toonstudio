@@ -121,8 +121,8 @@ export function WebtoonCareerPage() {
         </>
       )}
       heroArt={{
-        src: "/brand/hero-20261009-wave11/careers-studio-team.webp",
-        srcSet: "/brand/hero-20261009-wave11/careers-studio-team-800.webp 800w, /brand/hero-20261009-wave11/careers-studio-team-1280.webp 1280w, /brand/hero-20261009-wave11/careers-studio-team.webp 1920w",
+        src: "/brand/hero/careers-studio-team.webp",
+        srcSet: "/brand/hero/careers-studio-team-800.webp 800w, /brand/hero/careers-studio-team-1280.webp 1280w, /brand/hero/careers-studio-team.webp 1920w",
         sizes: "(min-width: 80rem) 76rem, 100vw",
         alt: "노을 지는 작업실에서 글·콘티·선화·배경·채색을 나눠 맡은 창작자들이 한 편을 함께 만드는 콘셉트 아트",
         width: 1920,

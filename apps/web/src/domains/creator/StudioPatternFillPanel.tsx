@@ -14,7 +14,7 @@
  * 그리는 동안 3×3 고스트로 이음새를 보며 그리고 경계 교차 획은 타일 안
  * 조각으로 저장하는 패널 로컬 도구다 — 역시 문서에는 쓰지 않는다.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Blend, RotateCcw, Search, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 

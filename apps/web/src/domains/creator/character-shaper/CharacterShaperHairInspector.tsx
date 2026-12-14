@@ -16,7 +16,7 @@ import {
   AVATAR_FORGE_TIED_HAIR_STYLES,
 } from "../vrm/studio-vrm-avatar-forge-hair-color";
 
-import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 import { CHARACTER_HAIR_PALETTES } from "./character-shaper-catalog";
 import { characterSlotSelection } from "./character-shaper-ui-model";
 import { CharacterChipGroup, CharacterColorControl } from "./CharacterShaperControls";

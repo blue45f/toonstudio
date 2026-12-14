@@ -18,7 +18,7 @@
  * 안전하다. StudioPageThumbnail 자신에는 h-full/w-full(고정 클래스, Tailwind 가 정상 생성)만
  * 넘겨 그 section 의 aspect-ratio 로 확정된 박스를 레터박스 없이 정확히 채우게 한다.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { resolveStudioScrollRhythmEndingLabel, resolveStudioScrollRhythmInsight } from "./status-i18n/studio-producer-error-i18n-scroll-rhythm";
 import { Activity, LocateFixed, MapPin, Pause, Play, Smartphone, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";

@@ -5,7 +5,7 @@ import { CONTACT_SHEET_PAGE_PRESETS, contactSheetResultMessage, DEFAULT_CONTACT_
 import type { WatermarkSettings } from "../studio-watermark";
 import { resolveStudioCbzWarning, resolveStudioInterchangeExportErrorMessage, resolveStudioOpenRasterWarning } from "./studio-interchange-display-message";
 import { StudioContactSheetPanel } from "../StudioContactSheetPanel";
-import { frozenStatusText } from "../studio-frozen-status-i18n";
+import { frozenStatusText } from "../studio-library-export-status-i18n";
 import { resolveStudioPsdExportErrorFromCause, resolveSvgExportSkipLabel } from "../status-i18n/studio-producer-error-i18n-exports";
 import { resolveStudioPdfVectorErrorFromCause } from "../status-i18n/studio-producer-error-i18n-exports-raster";
 import { loadStudioPsdExportModule, loadStudioSvgExportModule, preloadStudioPsdExportModule, preloadStudioSvgExportModule } from "./studio-document-export-loaders";

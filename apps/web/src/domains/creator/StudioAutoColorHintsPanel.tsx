@@ -1,4 +1,4 @@
-import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
+import { panelStatusText } from "./studio-panel-primary-status-i18n";
 /** 선화와 색 힌트의 영역 계획을 표시하고, 명시한 적용 방식으로 원고에 전달한다. */
 
 import { Copy, Crosshair, Info, Loader2, Paintbrush, Compass, TriangleAlert } from "lucide-react";

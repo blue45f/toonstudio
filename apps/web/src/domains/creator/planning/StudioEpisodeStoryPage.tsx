@@ -13,7 +13,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { EpisodePacingVisualStrip } from "./StudioStoryPlanningVisuals";
 import { StudioEpisodeOpeningHandoff } from "./StudioEpisodeOpeningHandoff";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import type { SeasonPlan } from "@toonstudio/core/production";
 import {
   deriveSynopsisDraftFromBeats,

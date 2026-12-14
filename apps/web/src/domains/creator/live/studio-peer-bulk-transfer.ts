@@ -2,7 +2,7 @@ import type {
   StudioPeerFabricEvent, StudioPeerFabricPeer,
   StudioPeerFabricPort,
 } from "./studio-peer-fabric";
-import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 
 export const STUDIO_PEER_BULK_WIRE = "studio-peer-bulk-v1" as const;
 export const STUDIO_PEER_BULK_DEFAULT_CHUNK_BYTES = 24 * 1024;

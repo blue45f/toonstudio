@@ -4,7 +4,7 @@
  * - 3D 배경(8종) · 3D 데생인형(6종) · 3D 캐릭터 랩(8종) 파츠별 ON/OFF, 툰셰이더·PBR·체형·커스텀 GLB 레시피 계산
  */
 
-import { GEN3D_MCP_GENERATED_BATCH2_MODELS } from "./studio-gen3d-mcp-catalog-batch2";
+import { GEN3D_MCP_GENERATED_EXT_MODELS } from "./studio-gen3d-mcp-catalog-ext";
 import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
 
 export type Gen3dMcpGeneratedModelDomain = "bg3d" | "mannequin" | "character-lab";
@@ -632,7 +632,7 @@ export const GEN3D_MCP_GENERATED_MODELS: readonly Gen3dMcpGeneratedModelEntry[] 
     recommendedPosePresetId: "action",
     customizableParts: makeParts([["pauldron-navy-dome", "네이비 장갑 돔"], ["gold-trim-rim", "골드 가드 트림"], ["star-emblem-gem", "스타 엠블럼 코어 젬"]]),
   },
-  ...GEN3D_MCP_GENERATED_BATCH2_MODELS,
+  ...GEN3D_MCP_GENERATED_EXT_MODELS,
 ]);
 
 export type Gen3dCustomizerPaletteId =

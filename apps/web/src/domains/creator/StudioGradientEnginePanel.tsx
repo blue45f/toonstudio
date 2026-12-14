@@ -5,7 +5,7 @@
  * studio-gradient-engine의 순수 헬퍼로만 스펙을 만들어 onChange로 돌려주는
  * 상태 없는(fully-controlled) 프레젠테이션 컴포넌트. value=null이면 미적용 상태.
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Plus, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 

@@ -8,7 +8,7 @@ import { useState } from "react";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { COSTUME_PALETTES, COSTUME_SLOT_LABELS } from "../vrm/studio-vrm-costume";
 import { WARDROBE_FIT_MAX, WARDROBE_FIT_MIN, WARDROBE_ITEMS, WARDROBE_SLOT_LABELS } from "../vrm/studio-vrm-wardrobe";
-import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 
 import { CharacterColorControl, CharacterRangeControl } from "./CharacterShaperControls";
 import { computeOriginalCostumeHiddenKeysForWardrobe } from "./character-shaper-custom-quality";

@@ -10,7 +10,7 @@
  *   오버레이"다. 재생 규약은 리빌과 동일 — 컷당 1회, 재진입해도 다시 재생하지 않는다.
  * 접근성: prefers-reduced-motion이면 리빌·파티클·연출 마크를 끄고 정적으로 보여준다(소리는 별개 토글).
  */
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Music, Pause, Play, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 

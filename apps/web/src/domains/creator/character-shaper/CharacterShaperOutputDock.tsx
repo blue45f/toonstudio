@@ -6,7 +6,7 @@ import { Box, Camera, Ellipsis, FileImage, ImageDown, Images, Layers, Paintbrush
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import "../studio-r3c04-status-i18n";
+import "../studio-creator-workflow-status-i18n";
 import { useCharacterShaperOutputSettings } from "./character-shaper-session-settings";
 import { roundExportSize } from "../vrm/studio-vrm-poser-helpers";
 import { encodeStudioVrmCapturePngBlob, captureStudioVrmRgbaCooperatively } from "../vrm/studio-vrm-raster-capture";

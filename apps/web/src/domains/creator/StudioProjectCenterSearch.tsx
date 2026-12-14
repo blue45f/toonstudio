@@ -13,7 +13,7 @@ import {
 } from "./studio-project-center-search-model";
 import { StudioProjectCenterDisabledGuidance } from "./planning/StudioProjectCenterDisabledGuidance";
 import { StudioSurfaceState } from "./StudioSurfaceState";
-import { frozenStatus5Text } from "./status-i18n/studio-frozen5-status-i18n";
+import { frozenStatus5Text } from "./status-i18n/studio-viewport-chrome-status-i18n";
 
 import { cn } from "@/shared/lib/utils";
 

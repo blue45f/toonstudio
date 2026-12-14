@@ -19,7 +19,7 @@ import type { StudioProjectDiagnosticSource } from "../studio-project-diagnostic
 import { updateStudioProjectStory } from "../studio-project-feature-adapters";
 import { studioProjectSectionHref } from "../studio-project-views";
 import { ensureStudioProjectWorkspaceState } from "../studio-project-workspace-store";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { StudioCharacterCoverageMap } from "./StudioCharacterCoverageMap";
 import { StudioCharacterSheetPanel } from "./StudioCharacterSheetPanel";
 import { StudioEpisodeStoryPage } from "./StudioEpisodeStoryPage";

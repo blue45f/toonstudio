@@ -22,7 +22,7 @@ import {
   readPdf,
   type StudioPdfReadDocument,
 } from "./render/studio-canvaskit-pdf-reader";
-import { frozenStatus6Text } from "./status-i18n/studio-frozen6-status-i18n";
+import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
 import { sha256HexPortable } from "./studio-sha256";
 
 export const STUDIO_PDF_CONFORMANCE_SCANNER_ID = "toonstudio.studio.pdf-classic-xref-scanner" as const;

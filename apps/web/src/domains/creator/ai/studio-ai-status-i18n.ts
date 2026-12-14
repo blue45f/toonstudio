@@ -188,7 +188,7 @@ registerI18nLocaleEntries("en", {
 });
 
 /**
- * 비컴포넌트 생산자용 생산 시점 로케일 해석 헬퍼 (studio-panel-status-i18n-r3c06의
+ * 비컴포넌트 생산자용 생산 시점 로케일 해석 헬퍼 (studio-panel-primary-status-i18n의
  * `panelStatusText` 선례). 키가 사전에 없으면 koFallback을 그대로 돌려준다.
  * `{token}` 보간은 useT 리졸버와 같은 규약으로 한 번만 치환한다.
  */

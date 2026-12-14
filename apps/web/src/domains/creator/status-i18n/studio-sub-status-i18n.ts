@@ -4,7 +4,7 @@
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다. ko 값은 이관 전 원문
  * 그대로, en은 신규 번역이며 두 로케일의 키 집합은 항상 일치해야 한다
- * (studio-sub-status-i18n-r3c13a.test.ts가 패리티를 고정한다). 상태 문구
+ * (studio-sub-status-i18n.test.ts가 패리티를 고정한다). 상태 문구
  * (로딩·실패·성공·빈 상태·확인 중·사용 불가 사유)만 다루며, 콘텐츠 본문·
  * 폼 라벨·placeholder·예시 데이터는 대상이 아니다. 비컴포넌트 생산자
  * (클래스 경계·throw·콜백)도 있어 현재 로케일로 해석하는

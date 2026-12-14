@@ -317,7 +317,7 @@ export const preloadStudioFeature = (id: StudioFeatureId) => providers[id].prelo
 - 키가 변수나 템플릿으로 조립돼 어느 쪽에서 쓰는지 정적으로 알 수 없으면 나누지 않는다.
 - 코어에 두지 못하는 사정(예: 진입 그래프 소비 파일에 린트 경고가 있어 import 한 줄도 고칠 수 없는 경우)은 나누지 않고 사유를 남긴다.
 
-적용: 2026-10-22 `rest-status-i18n`, `auth-rest-status-i18n`, `studio-panel-status-i18n-r3c06`, `-r3c07`, `studio-vrm-panel-status-i18n`.
+적용: 2026-10-22 `rest-status-i18n`, `auth-rest-status-i18n`, `studio-panel-primary-status-i18n`, `studio-panel-extended-status-i18n`, `studio-vrm-panel-status-i18n`.
 
 ## 10. 가드레일 사용법
 

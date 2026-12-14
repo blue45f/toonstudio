@@ -39,7 +39,7 @@ import {
 } from "./studio-draft-save-outbox";
 import { studioSaveIntentScopeKey, type StudioSaveIntentScope } from "./studio-durable-save-intent";
 import { useStudioDurableSaveIntent } from "./use-studio-durable-save-intent";
-import { frozenStatus4Text } from "./studio-frozen4-status-i18n";
+import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
 import { STUDIO_SERVER_AUTOSAVE_IDLE_MS } from "./studio-page-editor-runtime-contracts";
 import { useStudioReliabilityStatus } from "./use-studio-reliability-status";
 import {

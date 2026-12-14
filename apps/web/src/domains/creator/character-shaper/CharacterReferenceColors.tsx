@@ -1,6 +1,6 @@
 import { Pipette } from "lucide-react";
 
-import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import type { CharacterReferencePalette } from "./character-shaper-palette-extract";

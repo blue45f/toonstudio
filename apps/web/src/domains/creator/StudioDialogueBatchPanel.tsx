@@ -53,7 +53,7 @@ import type { StudioStoryBibleNarrative } from "./planning/studio-character-prof
 import type { StudioStoryBible } from "./studio-story-bible";
 
 import { cx } from "@/shared/lib/cx";
-import { frozenStatus2Text } from "./status-i18n/studio-frozen2-status-i18n";
+import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 import { resolveStudioDialogueFdxLossDetail, resolveStudioDialogueInterchangeError, resolveStudioDialogueInterchangeWarning } from "./status-i18n/studio-producer-error-i18n-dialogue";
 
 export type StudioDialogueBatchPanelProps = {

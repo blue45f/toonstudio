@@ -5,7 +5,7 @@
  * 직접 import하고 `useT()`의 `t(key, fallback)` 형태로 호출한다
  * (creator/studio-panel-status-i18n 선례와 동일). ko 값은 이관 전 원문
  * 그대로, en은 신규 번역이며 두 로케일의 키 집합은 항상 일치해야 한다
- * (message-status-i18n-r3c05.test.ts가 패리티를 고정한다).
+ * (message-status-i18n.test.ts가 패리티를 고정한다).
  */
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 

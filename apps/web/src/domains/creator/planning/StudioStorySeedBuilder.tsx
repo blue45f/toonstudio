@@ -16,7 +16,7 @@
  * - 엣지: 키워드 5개 상한 안내, 미등록 장르는 폴백 키트 안내 문구.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { StorySeedFiveCutArcDiagram } from "./StudioStoryPlanningVisuals";
 
 import { GENRES } from "@/shared/lib/taxonomy";

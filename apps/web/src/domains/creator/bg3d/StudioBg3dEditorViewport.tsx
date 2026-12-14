@@ -17,7 +17,7 @@ import { CaptureBridge } from "./StudioBg3dCaptureBridge";
 import { StudioBg3dCanvasErrorBoundary } from "./StudioBg3dCanvasErrorBoundary";
 import { StudioBg3dCompositionOverlay } from "./StudioBg3dCompositionOverlay";
 import { StudioStageFramingTraceFrame } from "./StudioStageFramingTrace";
-import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
+import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { StudioBg3dEngineRecoveryActions } from "./StudioBg3dEngineRecoveryActions";
 import { StudioBg3dInferenceHud } from "./StudioBg3dInferenceHud";
 import { StudioBg3dMobileViewportToolbar } from "./StudioBg3dMobileViewportToolbar";

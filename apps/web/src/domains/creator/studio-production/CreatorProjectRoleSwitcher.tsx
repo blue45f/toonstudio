@@ -1,5 +1,5 @@
 import { BellRing, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { useMemo, useState } from "react";
 
 import { updateMyProfile, type MeProfile } from "@/platform/me-client";

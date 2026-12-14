@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import "./StudioProjectMoodboard.css";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 
 import { loadDeviceMoodboard, writeDeviceMoodboard, MoodboardChanged, type DeviceBoard } from "./studio-moodboard-device-store";
 import { StudioMoodboardCheckpointPanel } from "./StudioMoodboardCheckpointPanel";

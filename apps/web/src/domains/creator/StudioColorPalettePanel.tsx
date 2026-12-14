@@ -1,4 +1,4 @@
-import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
+import { panelStatusText } from "./studio-panel-primary-status-i18n";
 import { Check, Copy, Loader2, Palette, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

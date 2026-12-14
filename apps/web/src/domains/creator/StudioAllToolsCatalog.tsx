@@ -1,4 +1,4 @@
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { ArrowLeft, Pin, PinOff, Search } from "lucide-react";
 import { StudioToolArtwork } from "./studio-tool-art/StudioToolArtwork";
 import { studioRailArtwork } from "./studio-tool-art/studio-rail-artwork";

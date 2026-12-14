@@ -9,7 +9,7 @@
  * 시트가 비어 있는 캐릭터만 있으면 "시트 쓰기" 유도 문구만 보여준다.
  */
 import type { StudioStoryBible } from "../studio-story-bible";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import {
   characterSheetCitations,
   type StudioStoryBibleNarrative,

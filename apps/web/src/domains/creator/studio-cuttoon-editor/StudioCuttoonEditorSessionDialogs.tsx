@@ -13,7 +13,7 @@ import { createStudioPixelEditCanvas, encodeStudioPixelEditResultPng, loadStudio
 import { StudioFilterDialog as StudioSingleFilterDialog, StudioLayerLiftDialog } from "../studio-page-lazy-ui";
 import { StudioFilterGalleryDialog } from "../filter/gallery/studio-filter-gallery-lazy";
 import type { El, ImageEl } from "../studio-element-model";
-import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n-r3c11";
+import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSession) {

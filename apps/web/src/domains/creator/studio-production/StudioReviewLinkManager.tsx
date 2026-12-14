@@ -6,7 +6,7 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { studioReviewLinkHref } from "./studio-review-link-url";

@@ -29,7 +29,7 @@ const targets = [] as Array<(typeof SAMPLE_VRMS)[number]>;
 for (const model of SAMPLE_VRMS) {
   if (!model.thumbnailUrl?.startsWith("/assets/3d/characters/thumbnails/")) continue;
   if (!model.url?.startsWith("/vrm/") || !model.url.endsWith(".vrm")) continue;
-  if (model.thumbnailUrl.includes("/refined-v1/") || model.thumbnailUrl.includes("/refined-v2/")) continue;
+  if (model.thumbnailUrl.includes("/refined-v2/")) continue;
   const source = await readFile(resolve(publicRoot, model.thumbnailUrl.slice(1)));
   const size = readPngSize(source);
   if (!size || Math.min(size.width, size.height) >= 768) continue;

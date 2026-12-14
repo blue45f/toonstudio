@@ -34,7 +34,7 @@ import {
   type StudioTranslationMemoryStatus,
   type StudioTranslationMemoryStorage,
 } from "./studio-translation-memory";
-import { frozenStatus3Text } from "./studio-frozen3-status-i18n";
+import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 import { resolveStudioTranslationMemoryCreateError, resolveStudioTranslationMemoryExportError, resolveStudioTranslationMemoryImportError } from "./status-i18n/studio-producer-error-i18n";
 import {
   createStudioTranslationMemorySqlitePersistence,

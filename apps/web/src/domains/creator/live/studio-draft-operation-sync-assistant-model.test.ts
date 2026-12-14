@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { INITIAL_STUDIO_LIVE_SYNC_SNAPSHOT } from "./studio-live-sync-safety";
-import "../studio-panel-status-i18n-r3c07";
+import "../studio-panel-extended-status-i18n";
 import {
   resolveStudioDraftOperationSyncAssistant,
   type StudioDraftOperationSyncAssistantInput,

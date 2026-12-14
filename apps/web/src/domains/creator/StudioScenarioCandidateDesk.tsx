@@ -1,4 +1,4 @@
-import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
+import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { r4CreatorStatusText } from "./r4-cat1-status-i18n";
 import { Check, Images, ShieldCheck, Compass, AlertTriangle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";

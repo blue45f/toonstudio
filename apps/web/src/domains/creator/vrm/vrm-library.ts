@@ -221,9 +221,9 @@ const BUNDLED_MODELS: SampleVrm[] = [
   ...QUATERNIUS_FANTASY_VRMS,
   ...QUATERNIUS_MODULAR_VRMS,
   { id: "shion", name: "시온", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/shion.png", url: "/vrm/Sendagaya_Shibu.vrm" },
-  { id: "vivi", name: "비비", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v1/vivi.png", url: "/vrm/Vivi.vrm" },
+  { id: "vivi", name: "비비", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/vivi.png", url: "/vrm/Vivi.vrm" },
   { id: "vita", name: "비타", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/vita.png", url: "/vrm/Vita.vrm" },
-  { id: "rubin", name: "루빈", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v1/rubin.png", url: "/vrm/Victoria_Rubin.vrm" },
+  { id: "rubin", name: "루빈", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/rubin.png", url: "/vrm/Victoria_Rubin.vrm" },
   { id: "orion", name: "오리온 (로봇)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/orion.png", url: "/vrm/Avatar_Orion.vrm" },
   { id: "cryptovoxel", name: "크립토 (복셀봇)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/cryptovoxel.png", url: "/vrm/cryptovoxels.vrm", visibility: "legacy", limitations: ["no-expressions"] },
   { id: "seedsan", name: "시드상 (마스코트)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/seedsan.png", url: "/vrm/Seed_san.vrm" },
@@ -233,7 +233,7 @@ const BUNDLED_MODELS: SampleVrm[] = [
   {
     id: "alicia",
     name: "아리시아",
-    thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v1/alicia.png",
+    thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/alicia.png",
     url: "/vrm/AliciaSolid.vrm",
     // AliciaSolid 임베드 메타(author "© DWANGO Co., Ltd.", otherLicenseUrl)의 고지 의무.
     licenseNotice: {
@@ -275,7 +275,7 @@ const BUNDLED_MODELS: SampleVrm[] = [
   { id: "avocado", name: "아보카도", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/avocado.png", url: "/vrm/Avocado.vrm" },
   { id: "ice-cream", name: "아이스크림", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/ice-cream.png", url: "/vrm/IceCream.vrm" },
   { id: "pyre-sorcerer", name: "파이어소서러 (화염술사)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/pyre-sorcerer.png", url: "/vrm/PyreSorcerer.vrm" },
-  { id: "unicorn-person", name: "유니콘퍼슨 (유니콘)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v1/unicorn-person.png", url: "/vrm/UnicornPerson.vrm" },
+  { id: "unicorn-person", name: "유니콘퍼슨 (유니콘)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/unicorn-person.png", url: "/vrm/UnicornPerson.vrm" },
   { id: "lalo-bot", name: "랄로봇 (로봇)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/lalo-bot.png", url: "/vrm/LaloBot.vrm" },
   { id: "shark-person", name: "샤크퍼슨 (상어)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/shark-person.png", url: "/vrm/SharkPerson.vrm" },
   { id: "chill-penguin", name: "칠펭귄 (펭귄)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/chill-penguin.png", url: "/vrm/ChillPenguin.vrm" },
@@ -301,7 +301,7 @@ const BUNDLED_MODELS: SampleVrm[] = [
     limitations: ["limited-hand-rig"],
   },
   { id: "stitch-witch", name: "스티치위치 (마녀 인형)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/stitch-witch.png", url: "/vrm/StitchWitch.vrm" },
-  { id: "mega-angel", name: "메가엔젤 (천사)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v1/mega-angel.png", url: "/vrm/MegaAngel.vrm" },
+  { id: "mega-angel", name: "메가엔젤 (천사)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/mega-angel.png", url: "/vrm/MegaAngel.vrm" },
   { id: "mushroom-fairy", name: "머시룸페어리 (버섯 요정)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/mushroom-fairy.png", url: "/vrm/MushroomFairy.vrm" },
   { id: "weird-cat", name: "위어드캣 (고양이)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/weird-cat.png", url: "/vrm/WeirdCat.vrm" },
   { id: "cute-saurus", name: "큐트사우루스 (공룡)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/cute-saurus.png", url: "/vrm/CuteSaurus.vrm" },

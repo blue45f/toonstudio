@@ -1,4 +1,4 @@
-import { panelStatusText } from "./studio-panel-status-i18n-r3c06"; import { panelStatusTextR4 } from "./studio-panel-status-i18n-r4"; import { r5CreatorStatusText } from "./r5-cat1-status-i18n";
+import { panelStatusText } from "./studio-panel-primary-status-i18n"; import { panelStatusTextR4 } from "./studio-panel-status-i18n-r4"; import { r5CreatorStatusText } from "./r5-cat1-status-i18n";
 // 현지화 QA 리포트 — 대사 번역 패널 안에서 열리는 회차 단위 품질 보고서.
 //
 // 계산은 하나도 하지 않는다. `studio-localization-qa.runStudioLocalizationQa()`가 낸

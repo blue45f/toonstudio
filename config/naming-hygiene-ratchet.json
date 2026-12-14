@@ -1,11 +1,11 @@
 {
   "schema": "toonstudio.naming-hygiene-ratchet/1",
   "note": "scripts/check-naming-hygiene.mjs 의 기능 중심 네이밍 래칫 기준선이다. legacyFiles 와 legacyDirectories 는 기준선 생성 시점의 기존 레거시 목록이며 절대 늘릴 수 없다. 레거시를 기능 중심 이름으로 정리한 뒤 `node scripts/check-naming-hygiene.mjs --tighten` 으로만 낮춘다.",
-  "totalLegacyFiles": 1056,
+  "totalLegacyFiles": 1052,
   "totalLegacyDirectories": 206,
   "categoryCounts": {
     "history-version": 764,
-    "competitor-brand": 507
+    "competitor-brand": 503
   },
   "ruleCounts": {
     "canva": 2,
@@ -21,7 +21,7 @@
     "photoshop": 24,
     "plotr": 26,
     "procreate": 13,
-    "shaper": 277,
+    "shaper": 273,
     "sketchup": 21,
     "tooning": 8,
     "version-suffix": 276,
@@ -807,7 +807,6 @@
     "apps/web/src/domains/creator/shapr3d-parametric-cad/StudioShapr3dCadPanel.tsx",
     "apps/web/src/domains/creator/shapr3d-parametric-cad/shapr3d-cad-engine.ts",
     "apps/web/src/domains/creator/shapr3d-parametric-cad/shapr3d-cad.test.tsx",
-    "apps/web/src/domains/creator/status-i18n/studio-shaper-planning-production-status-i18n-r3c04.test.ts",
     "apps/web/src/domains/creator/studio-3d-pro/blender-sketchup-vroid-pro-ops.ts",
     "apps/web/src/domains/creator/studio-asset-expansion-20260908.test.ts",
     "apps/web/src/domains/creator/studio-bundle-manifest-v2.ts",
@@ -1113,9 +1112,6 @@
     "data/character-studio-assets/characters/shaper-academy-council/shaper-academy-council.glb",
     "data/character-studio-assets/characters/shaper-apocalypse-sniper/shaper-apocalypse-sniper.glb",
     "data/character-studio-assets/characters/shaper-atelier-male-lead/shaper-atelier-male-lead.glb",
-    "data/character-studio-assets/characters/shaper-atelier-protagonist/revisions/9142aa82031a04cf0d23f7e69e7165498860a29b85b759eca808fa3f6776c931/shaper-atelier-protagonist.glb",
-    "data/character-studio-assets/characters/shaper-atelier-protagonist/revisions/919e8d4492290cd13dd23ec42ca00b7f1b4761ded60a145652618586f3ac9b35/shaper-atelier-protagonist.glb",
-    "data/character-studio-assets/characters/shaper-atelier-protagonist/revisions/aa5f6471871c971ae3ba3c621b89d24b31db37d6d020c21544d9cdd6faa40fad/shaper-atelier-protagonist.glb",
     "data/character-studio-assets/characters/shaper-atelier-protagonist/shaper-atelier-protagonist.glb",
     "data/character-studio-assets/characters/shaper-cyber-idol/shaper-cyber-idol.glb",
     "data/character-studio-assets/characters/shaper-fantasy-saintess/shaper-fantasy-saintess.glb",

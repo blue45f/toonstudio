@@ -1,4 +1,4 @@
-import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
+import { panelStatusText } from "./studio-panel-primary-status-i18n";
 /**
  * Studio Novel Convert Panel — 소설 텍스트 → 글콘티 초안 변환 화면.
  *

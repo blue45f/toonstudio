@@ -49,7 +49,7 @@ import { StudioPublishPackageReadinessSummary } from "./publish/StudioPublishPac
 import { resolveStudioPublishPackageReadiness } from "./publish/studio-publish-package-readiness";
 import type { StudioPublishPreflightResult } from "./studio-publish-preflight";
 import type { StudioPublishComplianceResult } from "./studio-publish-compliance";
-import { frozenStatus2Text } from "./status-i18n/studio-frozen2-status-i18n";
+import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 import { resolveStudioPublishPackageIssue } from "./status-i18n/studio-producer-error-i18n-publish";
 import { AI_USAGE_META } from "./publish/studio-publish-package-ai-usage-meta";
 import {

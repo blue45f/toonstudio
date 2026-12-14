@@ -15,7 +15,7 @@ import {
   isStudioPwaImportScopeCurrent,
   releaseStudioPwaImportHandoff,
 } from "../studio-shell/studio-pwa-import-handoff";
-import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n-r3c11";
+import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n";
 import { createStudioFileChangeEvent } from "./studio-synthetic-file-change-event";
 
 export interface StudioImportHandoffHostProps {

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_VRMS } from "./vrm-library";
 
 const publicRoot = resolve(process.cwd(), "apps/web/public");
-const refinedRoot = resolve(publicRoot, "assets/3d/characters/thumbnails/refined-v1");
+const refinedRoot = resolve(publicRoot, "assets/3d/characters/thumbnails/refined-v2");
 const manifest = JSON.parse(readFileSync(resolve(refinedRoot, "manifest.json"), "utf8")) as {
   sourceMaterialsPreserved: boolean;
   entries: Array<{
@@ -31,7 +31,7 @@ describe("bundled VRM thumbnail refinement", () => {
     ["vivi", "/vrm/Vivi.vrm"],
   ])("connects %s to a captured original VRM without replacing its source or prior preview", (id, url) => {
     const entry = SAMPLE_VRMS.find((model) => model.id === id);
-    expect(entry).toMatchObject({ id, url, thumbnailUrl: `/assets/3d/characters/thumbnails/refined-v1/${id}.png` });
+    expect(entry).toMatchObject({ id, url, thumbnailUrl: `/assets/3d/characters/thumbnails/refined-v2/${id}.png` });
     const receipt = manifest.entries.find((item) => item.id === id);
     expect(receipt).toBeDefined();
     if (!receipt) return;
