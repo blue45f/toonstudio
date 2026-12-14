@@ -78,31 +78,58 @@ export function verifyPrebuiltStaticDist(rootDir, expectedSha) {
   return meta;
 }
 
+function extractReleaseShaFromBindings(bindings) {
+  if (!Array.isArray(bindings)) return null;
+  const releaseShaBinding = bindings.find((b) => b?.name === "RELEASE_SHA" && b?.type === "plain_text");
+  const text = typeof releaseShaBinding?.text === "string" ? releaseShaBinding.text.trim() : "";
+  return text || null;
+}
+
 export async function fetchActiveWorkerState(accountId, apiToken, scriptName = STATIC_WORKER_NAME, fetchImpl = fetch) {
   const headers = { authorization: `Bearer ${apiToken}` };
-  const [deploymentsRes, settingsRes] = await Promise.all([
-    fetchImpl(`${CLOUDFLARE_API}/accounts/${accountId}/workers/scripts/${scriptName}/deployments`, { headers }),
-    fetchImpl(`${CLOUDFLARE_API}/accounts/${accountId}/workers/scripts/${scriptName}/settings`, { headers }),
-  ]);
+  const deploymentsRes = await fetchImpl(
+    `${CLOUDFLARE_API}/accounts/${accountId}/workers/scripts/${scriptName}/deployments`,
+    { headers },
+  );
 
   if (!deploymentsRes.ok) {
     throw new Error(
       `[cloud-deploy:cloudflare] Cloudflare Worker 배포 이력 조회 실패 (HTTP ${deploymentsRes.status}). CLOUDFLARE_API_TOKEN의 Workers Scripts 권한을 확인하세요.`,
     );
   }
-  if (!settingsRes.ok) {
-    throw new Error(
-      `[cloud-deploy:cloudflare] Cloudflare Worker 설정 조회 실패 (HTTP ${settingsRes.status}).`,
-    );
-  }
 
   const deploymentsBody = await deploymentsRes.json();
-  const settingsBody = await settingsRes.json();
   const latestDeployment = deploymentsBody?.result?.deployments?.[0] ?? null;
   const activeVersionId = latestDeployment?.versions?.[0]?.version_id ?? null;
-  const bindings = Array.isArray(settingsBody?.result?.bindings) ? settingsBody.result.bindings : [];
-  const releaseShaBinding = bindings.find((b) => b?.name === "RELEASE_SHA" && b?.type === "plain_text");
-  const activeReleaseSha = typeof releaseShaBinding?.text === "string" ? releaseShaBinding.text.trim() : null;
+
+  // 롤백 직후 /settings는 가장 최근 업로드된 버전의 변수를 반환할 수 있으므로
+  // 실제 활성 배포 버전(/versions/{activeVersionId})의 bindings를 우선 조회한다.
+  let activeReleaseSha = null;
+  if (activeVersionId) {
+    const versionRes = await fetchImpl(
+      `${CLOUDFLARE_API}/accounts/${accountId}/workers/scripts/${scriptName}/versions/${activeVersionId}`,
+      { headers },
+    );
+    if (versionRes.ok) {
+      const versionBody = await versionRes.json();
+      activeReleaseSha = extractReleaseShaFromBindings(versionBody?.result?.resources?.bindings)
+        ?? extractReleaseShaFromBindings(versionBody?.result?.bindings);
+    }
+  }
+
+  if (!activeReleaseSha) {
+    const settingsRes = await fetchImpl(
+      `${CLOUDFLARE_API}/accounts/${accountId}/workers/scripts/${scriptName}/settings`,
+      { headers },
+    );
+    if (!settingsRes.ok) {
+      throw new Error(
+        `[cloud-deploy:cloudflare] Cloudflare Worker 설정 조회 실패 (HTTP ${settingsRes.status}).`,
+      );
+    }
+    const settingsBody = await settingsRes.json();
+    activeReleaseSha = extractReleaseShaFromBindings(settingsBody?.result?.bindings);
+  }
 
   return {
     deploymentId: latestDeployment?.id ?? null,
@@ -133,7 +160,10 @@ export function assertWorkerReleaseTransition(previous, current, releaseSha) {
 
 export async function verifyLiveStaticWebSmoke(publicBaseUrl = "https://www.toonstudio.cloud", fetchImpl = fetch) {
   const [studioRes, providersRes, capRes] = await Promise.all([
-    fetchImpl(`${publicBaseUrl}/studio`, { redirect: "manual" }),
+    fetchImpl(`${publicBaseUrl}/studio`, {
+      redirect: "manual",
+      headers: { accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
+    }),
     fetchImpl(`${publicBaseUrl}/api/auth/providers`),
     fetchImpl(`${publicBaseUrl}/api/health/capabilities`),
   ]);
