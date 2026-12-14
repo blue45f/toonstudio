@@ -445,6 +445,7 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
     const { SAMPLE_VRMS, selectableSampleVrmUrl } = require("./apps/web/src/domains/creator/vrm/vrm-library.ts");
     const { STUDIO_VRM_HERO_V1_SAMPLES } = require("./apps/web/src/domains/creator/vrm/studio-vrm-hero-v1-catalog-entries.ts");
     const { STUDIO_BG3D_HERO_V1_ENTRIES } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-hero-v1-catalog-entries.ts");
+    const { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-reviewed-prop-catalog.ts");
     const { listStudioObjectInsertItems } = require("./apps/web/src/domains/creator/studio-object-insert-catalog.ts");
     process.stdout.write(JSON.stringify({
       models: SAMPLE_VRMS.map(({ id }) => selectableSampleVrmUrl(id)).filter(Boolean),
@@ -453,6 +454,7 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
       heroScenes: STUDIO_BG3D_HERO_V1_ENTRIES.flatMap(({ desktopAsset, mobileAsset }) => [
         desktopAsset.url, mobileAsset.url, desktopAsset.thumbnailUrl,
       ]),
+      reviewedProps: [...STUDIO_BG3D_REVIEWED_PROPS, ...STUDIO_BG3D_REVIEWED_PROPS_MOBILE].map(({ url }) => url),
       insertAssets: listStudioObjectInsertItems().flatMap(({ assetUrl, thumbnailUrl }) => [assetUrl, thumbnailUrl].filter(Boolean)),
     }));
   `], { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }));
@@ -460,6 +462,8 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
   assert.equal(new Set(catalog.models).size, 117);
   assert.equal(catalog.hero.length, 8);
   assert.equal(catalog.thumbnails.length, 8);
+  assert.equal(catalog.reviewedProps.length, 6);
+  assert.equal(new Set(catalog.reviewedProps).size, 6);
 
   // 식물·해안 검사는 PNG 다음 GLB도 읽고, 한강 쉼터 검사는 세 판의 GLB를 비교한다.
   const environments = await fs.readFile(path.join(root,
@@ -481,7 +485,7 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
   assert.equal(props.filter((url) => url.startsWith("/assets/3d/tripo_")).length, 12);
   const propInputs = [...props, "/assets/3d/tripo-prop-manifest.json",
     "/assets/3d/hair-accessory-manifest.json", ...clips.map((clip) => `/assets/3d/${clip}.webp`)];
-  const prOnly = [...catalog.hero, ...backgrounds, ...catalog.heroScenes, ...insertPreviews, ...propInputs];
+  const prOnly = [...catalog.hero, ...backgrounds, ...catalog.heroScenes, ...catalog.reviewedProps, ...insertPreviews, ...propInputs];
   const officeBase = "apps/web/public/assets/virtual-studio";
   const officeFiles = execFileSync("git", ["ls-files", "--", `${officeBase}/office-cast-v2/`, `${officeBase}/toon-office-v1/characters/`],
     { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }).trim().split("\n");
@@ -490,7 +494,7 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
     assert(officeFiles.includes(`${officeBase}/${file}`), `캐릭터 자산 검증 입력 누락: ${file}`);
   }
   const retained = [
-    ...[...new Set([...catalog.models, ...catalog.thumbnails, ...backgrounds, ...catalog.heroScenes, ...catalog.insertAssets, ...propInputs])]
+    ...[...new Set([...catalog.models, ...catalog.thumbnails, ...backgrounds, ...catalog.heroScenes, ...catalog.reviewedProps, ...catalog.insertAssets, ...propInputs])]
       .map((url) => `apps/web/public${url}`),
     ...officeFiles,
   ];
@@ -500,6 +504,8 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
     "apps/web/public/assets/3d/environments/glasshouse-v1/unrelated.glb",
     "apps/web/public/assets/3d/environments/glasshouse-v1/unrelated.png",
+    "apps/web/public/assets/3d/environments/hero-v1/material-restored/unrelated.glb",
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/unrelated.glb",
     "apps/web/public/assets/3d/environments/hero-v1/lineart/kr_atelier_cafe_interior-lineart.svg",
     "apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/mobile.glb",
     "apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/contact_sheet.png",

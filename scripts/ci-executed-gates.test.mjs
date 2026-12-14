@@ -32,8 +32,9 @@ function job(name) {
 }
 
 function environmentCatalogInputs() {
-  const catalog = readFileSync(join(repoRoot, "apps/web/src/domains/creator/bg3d/studio-bg3d-environment-catalog.ts"), "utf8");
-  const inputs = [...catalog.matchAll(/from\s+"(?:\.\.\/)+public\/assets\/(3d\/environments\/[^"\n]+\.json)"/gu)]
+  const catalog = ["studio-bg3d-environment-catalog.ts", "studio-bg3d-hero-material-repairs.ts", "studio-bg3d-reviewed-prop-catalog.ts"]
+    .map((file) => readFileSync(join(repoRoot, "apps/web/src/domains/creator/bg3d", file), "utf8")).join("\n");
+  const inputs = [...catalog.matchAll(/from\s+"(?:\.\.\/)+public\/assets\/(3d\/[^"\n]+\.json)"/gu)]
     .map((match) => `apps/web/public/assets/${match[1]}`);
   assert.ok(inputs.length > 0, "실제 환경 카탈로그의 JSON 입력을 확인해야 합니다.");
   assert.equal(new Set(inputs).size, inputs.length, "환경 카탈로그 입력은 중복 없이 검증해야 합니다.");
@@ -801,6 +802,8 @@ test("필수 정적·lint·타입 checkout은 실제 3D import 메타데이터�
   const models = [...new Set([
     ...["refined-v6/hospital_reception.glb", "expansion-v1/library_reading_room.glb", "webtoon-v7/webtoon_rooftop_utility_platform.glb", "unrelated/large.glb"].map((file) => `apps/web/public/assets/3d/environments/${file}`),
     ...["boatyard-v1", "coast-v1", "specimen-v1", "glasshouse-v1"].map((pack) => `apps/web/public/assets/3d/environments/${pack}/unrelated-model.glb`),
+    "apps/web/public/assets/3d/environments/hero-v1/material-restored/unrelated-model.glb",
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/unrelated-model.glb",
   ])];
   const scratch = mkdtempSync(join(tmpdir(), "core-3d-manifests-"));
   const git = (...args) => {

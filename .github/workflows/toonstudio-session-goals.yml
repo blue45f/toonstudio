@@ -44,6 +44,18 @@ jobs:
         /apps/web/public/assets/3d/lunar_hair_clip.webp
         /apps/web/public/assets/3d/ribbon_hair_clip.glb
         /apps/web/public/assets/3d/ribbon_hair_clip.webp
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_atelier_cafe_interior.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_highschool_classroom_corridor.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_modern_apartment_living.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_school_rooftop_hero.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_seoul_alley_street_hero.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/rofan_imperial_palace_hall_balcony.glb
+        /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/neighborhood-bench-desktop.glb
+        /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/neighborhood-bench-mobile.glb
+        /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-desktop.glb
+        /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb
+        /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/reading-lamp-desktop.glb
+        /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/reading-lamp-mobile.glb
         /apps/web/public/assets/3d/webtoon-scenes/webtoon-scene-manifest.json
         /apps/web/public/assets/3d/webtoon-scenes/*.webp
         /apps/web/public/assets/3d/webtoon-scenes/catalog/*.webp
@@ -181,6 +193,8 @@ jobs:
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
             /apps/web/public/assets/3d/environments/glasshouse-v1/manifest.json
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
             /apps/web/public/assets/3d/environments/refined-v6/hospital_reception.glb
             /apps/web/public/assets/3d/environments/expansion-v1/library_reading_room.glb
             /apps/web/public/assets/3d/environments/expansion-v1/thumbnails/library_reading_room.png

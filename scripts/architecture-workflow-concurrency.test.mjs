@@ -96,3 +96,47 @@ test("새 concurrency 회귀는 설치 전 core 계약 검사에 연결된다", 
   const install = steps.findIndex((line) => /run: pnpm install --frozen-lockfile\b/u.test(line));
   assert.ok(preflight >= 0 && install > preflight);
 });
+
+function validateWasmPreparation(source) {
+  const job = source.match(/^ {2}boundaries:\n(?:^ {4,}.*\n|^$\n)*/mu)?.[0];
+  assert.ok(job, "Brush Lab을 검사하는 boundaries 작업이 필요하다");
+  const steps = job.split(/^ {6}- /mu).slice(1);
+  const commandStep = (command) => {
+    const matches = steps.flatMap((step, index) =>
+      step.match(/^(?: {8})?run: (.+)$/mu)?.[1] === command ? [{ step, index }] : []);
+    assert.equal(matches.length, 1, `필수 명령을 단독 단계로 한 번 실행한다: ${command}`);
+    return matches[0];
+  };
+  const prepare = commandStep("node scripts/materialize-studio-wasm.mjs");
+  assert.doesNotMatch(prepare.step, /^ {8}(?:if|continue-on-error|working-directory):/mu,
+    "준비를 조건부로 건너뛰거나 실패를 무시하거나 다른 경로에서 실행하지 않는다");
+  assert.ok(commandStep("pnpm install --frozen-lockfile").index < prepare.index,
+    "고정 의존성 설치 뒤 저장소의 준비기를 실행한다");
+  for (const command of [
+    "pnpm --filter @toonstudio/brush-lab build",
+    "pnpm --filter @toonstudio/brush-lab test",
+  ]) assert.ok(prepare.index < commandStep(command).index,
+    `WASM을 읽는 Brush Lab 명령 전에 고정 산출물을 준비한다: ${command}`);
+}
+
+test("아키텍처 경계는 Brush Lab 빌드·테스트 전에 고정 WASM을 준비한다", () => {
+  validateWasmPreparation(workflow);
+});
+
+test("WASM 준비 누락·검사 전용·실패 무시·조건부 실행·늦은 준비를 거부한다", () => {
+  const preparation = workflow.match(/^ {6}- name: [^\n]*\n {8}run: node scripts\/materialize-studio-wasm\.mjs\n/mu)?.[0];
+  assert.ok(preparation, "회귀 입력은 실제 고정 WASM 준비 단계를 찾아야 한다");
+  const testStep = "        run: pnpm --filter @toonstudio/brush-lab test\n";
+  const mutations = [
+    (source) => source.replace(preparation, ""),
+    (source) => source.replace("run: node scripts/materialize-studio-wasm.mjs", "run: node scripts/materialize-studio-wasm.mjs --check"),
+    (source) => source.replace("run: node scripts/materialize-studio-wasm.mjs", "run: node scripts/materialize-studio-wasm.mjs || true"),
+    (source) => source.replace(preparation, preparation.replace("        run:", "        if: false\n        run:")),
+    (source) => source.replace(preparation, "").replace(testStep, testStep + preparation),
+  ];
+  for (const mutate of mutations) {
+    const modified = mutate(workflow);
+    assert.notEqual(modified, workflow, "회귀 입력이 실제 워크플로를 변경해야 한다");
+    assert.throws(() => validateWasmPreparation(modified));
+  }
+});
