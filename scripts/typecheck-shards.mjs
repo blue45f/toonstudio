@@ -687,28 +687,35 @@ export async function main(args = process.argv.slice(2)) {
   try {
     let effectiveProject = options.project;
     let scope = "full";
+    let changedTargetPlan = null;
     if (options.changedOnly) {
-      const targetPlan = collectChangedTypecheckTargets({
+      changedTargetPlan = collectChangedTypecheckTargets({
         cwd: dirname(options.project),
         base: options.base,
         staged: options.staged,
         explicitFiles: options.changedFiles,
       });
-      if (targetPlan.mode === "empty") {
-        process.stdout.write(`[typecheck-shards] ${targetPlan.reason}\n`);
+      if (changedTargetPlan.mode === "empty") {
+        process.stdout.write(`[typecheck-shards] ${changedTargetPlan.reason}\n`);
         return 0;
       }
-      if (targetPlan.mode === "fallback-full") {
-        process.stdout.write(`[typecheck-shards] ${targetPlan.reason}\n`);
+      if (changedTargetPlan.mode === "fallback-full") {
+        process.stdout.write(`[typecheck-shards] ${changedTargetPlan.reason}\n`);
       } else {
         effectiveProject = buildScopedTsconfig({
           project: options.project,
-          files: targetPlan.files,
+          files: changedTargetPlan.files,
           scratchDir: scratch,
         });
         scope = "changed-only";
+        if (!options.explicitHeap) {
+          const scopedCeilingMb = changedTargetPlan.files.length <= 20 ? 6144 : 8192;
+          options.heapMb = Math.min(options.heapMb, scopedCeilingMb);
+        }
+        if (!options.explicitMaxBytes) options.maxBytes = Math.min(options.maxBytes, 4 * MIB);
+        options.workerConcurrency = 1;
         process.stdout.write(
-          `[typecheck-shards] 로컬 변경 범위 고속 검사(--changed-only): 대상 ${targetPlan.files.length}개 파일 `
+          `[typecheck-shards] 로컬 변경 범위 고속 검사(--changed-only): 대상 ${changedTargetPlan.files.length}개 파일 `
             + `(워커 힙 ${options.heapMb}MB · tier=${options.tuningTier})\n`,
         );
       }
@@ -721,20 +728,13 @@ export async function main(args = process.argv.slice(2)) {
     if (runOptions.list) {
       const inventory = createWorkerRunner(runOptions, scratch)({ phase: "inventory" });
       if (inventory.failed) throw new Error(`전체 프로그램 목록 생성 실패: ${describeWorkerFailure(inventory)}`);
-      partitionFiles(inventory.identity, runOptions.maxBytes).forEach((files, index) => {
-        process.stdout.write(`${index + 1}: ${files.length}개 파일\n`);
-      });
+      partitionFiles(inventory.identity, runOptions.maxBytes).forEach((files, index) => process.stdout.write(`${index + 1}: ${files.length}개 파일\n`));
       return 0;
     }
     const freeGuard = process.env.CI || process.env.GITHUB_ACTIONS
       ? null
-      : clampHeapToFreeMemory(
-        runOptions.heapMb,
-        runOptions.maxBytes,
-        perWorkerFreeForAdaptive(readHostAvailableMemoryBytes(), runOptions.workerConcurrency ?? 1),
-      );
-    const effectiveFreeCapMb = freeGuard?.safeFreeCapMb != null
-      && String(runOptions.tuningTier ?? "").includes("+host-heap")
+      : clampHeapToFreeMemory(runOptions.heapMb, runOptions.maxBytes, perWorkerFreeForAdaptive(readHostAvailableMemoryBytes(), runOptions.workerConcurrency ?? 1));
+    const effectiveFreeCapMb = freeGuard?.safeFreeCapMb != null && String(runOptions.tuningTier ?? "").includes("+host-heap")
       ? Math.max(freeGuard.safeFreeCapMb, Math.floor(runOptions.heapMb * 0.95))
       : (freeGuard?.safeFreeCapMb ?? null);
     const recycleThresholds = resolveWorkerRecycleThresholds({ heapMb: runOptions.heapMb, safeFreeCapMb: effectiveFreeCapMb });
@@ -746,10 +746,7 @@ export async function main(args = process.argv.slice(2)) {
     let cachedIdentityRef = null;
     let cachedIdentityJson = "";
     const serializeCheckpoint = (checkpoint) => {
-      if (checkpoint.identity !== cachedIdentityRef) {
-        cachedIdentityRef = checkpoint.identity;
-        cachedIdentityJson = JSON.stringify(checkpoint.identity);
-      }
+      if (checkpoint.identity !== cachedIdentityRef) { cachedIdentityRef = checkpoint.identity; cachedIdentityJson = JSON.stringify(checkpoint.identity); }
       const rest = { ...checkpoint, scope };
       delete rest.identity;
       const restJson = JSON.stringify(rest);
@@ -776,8 +773,7 @@ export async function main(args = process.argv.slice(2)) {
   } catch (error) {
     if (!options.list) {
       mkdirSync(dirname(options.report), { recursive: true });
-      writeFileSync(options.report, `${JSON.stringify({ schemaVersion: 1, project: options.project, complete: false,
-        failure: error instanceof Error ? error.message : String(error) }, null, 2)}\n`);
+      writeFileSync(options.report, `${JSON.stringify({ schemaVersion: 1, project: options.project, complete: false, failure: error instanceof Error ? error.message : String(error) }, null, 2)}\n`);
     }
     throw error;
   } finally {

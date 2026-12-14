@@ -394,8 +394,8 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
   const singleWorkerDenseCapMb = effectiveConcurrency === 1
     && totalGiB >= 28
     && freeMemoryBytes !== undefined
-    && freeMemoryBytes >= 12.5 * GIB
-    ? Math.floor(((freeMemoryBytes / MIB) * 0.9) / 64) * 64
+    && (freeMemoryBytes >= 12.5 * GIB || (nodeOptionsHeapMb >= 12288 && freeMemoryBytes >= 7.5 * GIB))
+    ? (freeMemoryBytes >= 12.5 * GIB ? Math.floor(((freeMemoryBytes / MIB) * 0.9) / 64) * 64 : 12288)
     : null;
   const freeCeilingMb = singleWorkerDenseCapMb !== null
     ? Math.max(freeGuard?.safeFreeCapMb ?? 0, singleWorkerDenseCapMb)

@@ -31,7 +31,7 @@ describe("bundle visualizer contract", () => {
 
   it("exposes exactly one visualize script that opts in and builds the web bundle", () => {
     expect(pkg.scripts["bundle:visualize"]).toBe(
-      "BUNDLE_VISUALIZER=1 NODE_OPTIONS='--max-old-space-size=12288' vite build --config apps/web/vite.config.ts",
+      "BUNDLE_VISUALIZER=1 NODE_OPTIONS='--max-old-space-size=4096' vite build --config apps/web/vite.config.ts",
     );
     // The plain bundle build must not opt in: no env flag, no report.
     expect(pkg.scripts["build:bundle"]).not.toContain("BUNDLE_VISUALIZER");

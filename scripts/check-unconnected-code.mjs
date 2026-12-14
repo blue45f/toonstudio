@@ -58,9 +58,12 @@
  */
 
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import fsp from "node:fs/promises";
 import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
+const SOURCE_EXTENSION_SET = new Set(SOURCE_EXTENSIONS);
+const READ_CONCURRENCY = 8;
 const TEST_FILE_PATTERN =
   /(?:\.test|\.spec|\.test\.helper|[.-]test-fixtures?|\.test-support|\.test-utils)\.[cm]?[tj]sx?$|(?:__tests__|__fixtures__)\//;
 
@@ -96,11 +99,23 @@ function parseArgs(argv) {
 
 function walk(directory) {
   const files = [];
-  if (!existsSync(directory)) return files;
-  for (const name of readdirSync(directory)) {
-    const path = join(directory, name);
-    if (statSync(path).isDirectory()) files.push(...walk(path));
-    else if (SOURCE_EXTENSIONS.includes(extname(path))) files.push(normalize(path));
+  let entries;
+  try {
+    entries = readdirSync(directory, { withFileTypes: true });
+  } catch (error) {
+    if (error.code === "ENOENT") return files;
+    throw error;
+  }
+  for (const entry of entries) {
+    const fullPath = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...walk(fullPath));
+    } else if (entry.isFile()) {
+      if (SOURCE_EXTENSION_SET.has(extname(entry.name))) files.push(normalize(fullPath));
+    } else if (entry.isSymbolicLink()) {
+      if (statSync(fullPath).isDirectory()) files.push(...walk(fullPath));
+      else if (SOURCE_EXTENSION_SET.has(extname(entry.name))) files.push(normalize(fullPath));
+    }
   }
   return files;
 }
@@ -122,34 +137,92 @@ function isConventionEntry(srcRelativePath) {
   );
 }
 
-function resolveModule(fromFile, specifier, srcRoot, sourceFiles) {
-  let base;
-  if (specifier.startsWith("@/")) base = resolve(srcRoot, specifier.slice(2));
-  else if (specifier.startsWith(".")) base = resolve(dirname(fromFile), specifier);
-  else return null;
-  const candidates = [
-    base,
-    ...SOURCE_EXTENSIONS.map((extension) => `${base}${extension}`),
-    ...SOURCE_EXTENSIONS.map((extension) => join(base, `index${extension}`)),
-  ].map(normalize);
-  return candidates.find((candidate) => sourceFiles.has(candidate)) ?? null;
+function resolveModuleBase(base, sourceFiles) {
+  if (sourceFiles.has(base)) return base;
+  for (let i = 0; i < SOURCE_EXTENSIONS.length; i += 1) {
+    const candidate = `${base}${SOURCE_EXTENSIONS[i]}`;
+    if (sourceFiles.has(candidate)) return candidate;
+  }
+  const indexPrefix = `${base}${sep}index`;
+  for (let i = 0; i < SOURCE_EXTENSIONS.length; i += 1) {
+    const candidate = `${indexPrefix}${SOURCE_EXTENSIONS[i]}`;
+    if (sourceFiles.has(candidate)) return candidate;
+  }
+  return null;
 }
 
-const IMPORT_SPECIFIER_PATTERNS = [
-  /(?:^|[\r\n;])\s*import\s+["']([^"']+)["']/gu,
-  /(?:^|[\r\n;])\s*(?:import|export)\s+(?:type\s+)?[^;]*?\s+from\s+["']([^"']+)["']/gu,
-  /import\(\s*["']([^"']+)["']\s*\)/gu,
-];
+function resolveModule(fromFile, specifier, srcRoot, sourceFiles, aliasCache) {
+  if (specifier.startsWith("@/")) {
+    let cached = aliasCache?.get(specifier);
+    if (cached !== undefined) return cached;
+    cached = resolveModuleBase(normalize(resolve(srcRoot, specifier.slice(2))), sourceFiles);
+    aliasCache?.set(specifier, cached);
+    return cached;
+  }
+  if (specifier.startsWith(".")) {
+    return resolveModuleBase(normalize(resolve(dirname(fromFile), specifier)), sourceFiles);
+  }
+  return null;
+}
 
-function importsFor(file, sourceText, srcRoot, sourceFiles) {
+const BARE_IMPORT_RE = /(?:^|[\r\n;])\s*import\s+["']([^"']+)["']/gu;
+const FROM_SPECIFIER_RE = /\sfrom\s+["']([^"']+)["']/gu;
+const LINE_OR_SEMI_IMPORT_EXPORT_RE = /(?:^|[\r\n;])\s*(?:import|export)\s/;
+const START_IMPORT_EXPORT_RE = /^\s*(?:import|export)\s/;
+const DYNAMIC_IMPORT_RE = /import\(\s*["']([^"']+)["']\s*\)/gu;
+const IMPORT_KEYWORD_WS_RE = /import\s/gu;
+const IMPORT_FROM_ANCHOR_RE = /^import\s+(?:type\s+)?([\s\S]*?)\s+from\s+["']([^"']+)["']/u;
+const BARE_IMPORT_STRIP_RE = /import\s+["'][^"']+["'];?/gu;
+const EXPORT_BRACE_WS_RE = /export\s+(?:type\s+)?\{/gu;
+const CLOSE_BRACE_FROM_RE = /\}\s+from\s+["']([^"']+)["']/gu;
+const EXPORT_NAMED_FROM_ANCHOR_RE = /^export\s+(?:type\s+)?\{([\s\S]*?)\}\s+from\s+["']([^"']+)["']/u;
+const EXPORT_STAR_STRIP_RE = /export\s+\*\s+(?:as\s+[A-Za-z_$][\w$]*\s+)?from\s+["'][^"']+["'];?/gu;
+const EXPORT_STAR_RE = /export\s+\*\s+from\s+["']([^"']+)["']/gu;
+const EXPORT_DEFAULT_FN_RE = /export\s+default\s+function\s+([A-Z][\w$]*)/u;
+const EXPORT_DEFAULT_ID_RE = /export\s+default\s+([A-Z][\w$]*)\s*;/u;
+const EXPORT_FN_RE = /export\s+(?:default\s+)?function\s+([A-Z][\w$]*)/gu;
+const EXPORT_CONST_RE = /export\s+const\s+([A-Z][\w$]*)\s*(?::[^=;]+)?=/gu;
+const EXPORT_CLASS_RE = /export\s+class\s+([A-Z][\w$]*)/gu;
+const EXPORT_LIST_RE = /export\s*\{([^}]*)\}/gu;
+
+function extractImportsAndDynamic(file, sourceText, srcRoot, sourceFiles, aliasCache) {
   const imports = new Set();
-  for (const pattern of IMPORT_SPECIFIER_PATTERNS) {
-    for (const match of sourceText.matchAll(pattern)) {
-      const resolved = resolveModule(file, match[1], srcRoot, sourceFiles);
+  const dynamicTargets = new Set();
+  if (!sourceText.includes("import") && !sourceText.includes("export")) {
+    return { imports, dynamicTargets };
+  }
+  BARE_IMPORT_RE.lastIndex = 0;
+  let match;
+  while ((match = BARE_IMPORT_RE.exec(sourceText)) !== null) {
+    const resolved = resolveModule(file, match[1], srcRoot, sourceFiles, aliasCache);
+    if (resolved) imports.add(resolved);
+  }
+  FROM_SPECIFIER_RE.lastIndex = 0;
+  let minStart = 0;
+  while ((match = FROM_SPECIFIER_RE.exec(sourceText)) !== null) {
+    const idx = match.index;
+    const semi = idx > 0 ? sourceText.lastIndexOf(";", idx - 1) : -1;
+    const windowStart = Math.max(minStart, semi + 1);
+    const slice = sourceText.slice(windowStart, idx);
+    const hasPrefix =
+      windowStart === 0 || (semi >= minStart && semi === windowStart - 1)
+        ? START_IMPORT_EXPORT_RE.test(slice) || LINE_OR_SEMI_IMPORT_EXPORT_RE.test(slice)
+        : LINE_OR_SEMI_IMPORT_EXPORT_RE.test(slice);
+    if (hasPrefix) {
+      const resolved = resolveModule(file, match[1], srcRoot, sourceFiles, aliasCache);
       if (resolved) imports.add(resolved);
     }
+    minStart = idx + match[0].length;
   }
-  return imports;
+  DYNAMIC_IMPORT_RE.lastIndex = 0;
+  while ((match = DYNAMIC_IMPORT_RE.exec(sourceText)) !== null) {
+    const resolved = resolveModule(file, match[1], srcRoot, sourceFiles, aliasCache);
+    if (resolved) {
+      imports.add(resolved);
+      dynamicTargets.add(resolved);
+    }
+  }
+  return { imports, dynamicTargets };
 }
 
 /** True for PascalCase component names; excludes UPPER_SNAKE_CASE constants. */
@@ -159,23 +232,22 @@ function isPascalCaseComponentName(name) {
 
 /** Exported PascalCase component names declared by a .tsx module. */
 function exportedComponents(sourceText) {
+  if (!sourceText.includes("export")) return [];
   const names = new Set();
-  const patterns = [
-    /export\s+(?:default\s+)?function\s+([A-Z][\w$]*)/gu,
-    /export\s+const\s+([A-Z][\w$]*)\s*(?::[^=;]+)?=/gu,
-    /export\s+class\s+([A-Z][\w$]*)/gu,
-  ];
-  for (const pattern of patterns) {
-    for (const match of sourceText.matchAll(pattern)) {
+  for (const pattern of [EXPORT_FN_RE, EXPORT_CONST_RE, EXPORT_CLASS_RE]) {
+    pattern.lastIndex = 0;
+    let match;
+    while ((match = pattern.exec(sourceText)) !== null) {
       if (isPascalCaseComponentName(match[1])) names.add(match[1]);
     }
   }
-  const defaultReference = sourceText.match(/export\s+default\s+([A-Z][\w$]*)\s*;/u);
+  const defaultReference = sourceText.match(EXPORT_DEFAULT_ID_RE);
   if (defaultReference && isPascalCaseComponentName(defaultReference[1])) {
     names.add(defaultReference[1]);
   }
-  const exportList = /export\s*\{([\s\S]*?)\}/gu;
-  for (const match of sourceText.matchAll(exportList)) {
+  EXPORT_LIST_RE.lastIndex = 0;
+  let match;
+  while ((match = EXPORT_LIST_RE.exec(sourceText)) !== null) {
     for (const part of match[1].split(",")) {
       const name = part.trim().replace(/^type\s+/u, "");
       if (!name) continue;
@@ -188,156 +260,339 @@ function exportedComponents(sourceText) {
   return [...names];
 }
 
-function escapeRegExp(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+function parseImportClauseBindings(clause, bindings) {
+  const namespace = clause.match(/\*\s+as\s+([A-Za-z_$][\w$]*)/u);
+  if (namespace) bindings.set(namespace[1], "*");
+  const named = clause.match(/\{([\s\S]*?)\}/u);
+  if (named) {
+    for (const part of named[1].split(",")) {
+      const name = part.trim().replace(/^type\s+/u, "");
+      if (!name) continue;
+      const alias = name.match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/u);
+      if (alias) bindings.set(alias[2], alias[1]);
+      else if (/^[A-Za-z_$][\w$]*$/u.test(name)) bindings.set(name, name);
+    }
+  }
+  const rest = clause.replace(/\{[\s\S]*?\}/u, "").replace(/\*\s+as\s+[A-Za-z_$][\w$]*/u, "");
+  const defaultBinding = rest.match(/([A-Za-z_$][\w$]*)/u);
+  if (defaultBinding) bindings.set(defaultBinding[1], "default");
 }
 
-/**
- * Local bindings one file imports from one specific module, as
- * Map<localName, originalName>. Handles default, named, aliased
- * (`X as Y`), and namespace (`* as Ns` -> originalName "*") imports.
- */
-function bindingsForModule(importerText, importerFile, targetFile, srcRoot, sourceFiles) {
-  const bindings = new Map();
-  const pattern = /import\s+(?:type\s+)?([\s\S]*?)\s+from\s+["']([^"']+)["']/gu;
-  for (const match of importerText.matchAll(pattern)) {
-    if (resolveModule(importerFile, match[2], srcRoot, sourceFiles) !== targetFile) continue;
-    const clause = match[1].trim();
-    const namespace = clause.match(/\*\s+as\s+([A-Za-z_$][\w$]*)/u);
-    if (namespace) bindings.set(namespace[1], "*");
-    const named = clause.match(/\{([\s\S]*?)\}/u);
-    if (named) {
-      for (const part of named[1].split(",")) {
-        const name = part.trim().replace(/^type\s+/u, "");
-        if (!name) continue;
-        const alias = name.match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/u);
-        if (alias) bindings.set(alias[2], alias[1]);
-        else if (/^[A-Za-z_$][\w$]*$/u.test(name)) bindings.set(name, name);
+function scanImportFromStatements(sourceText, file, srcRoot, sourceFiles, aliasCache) {
+  const bindingsByTarget = new Map();
+  const stripSpans = [];
+  if (!sourceText.includes("import")) return { bindingsByTarget, stripSpans };
+  let pos = 0;
+  while (pos < sourceText.length) {
+    IMPORT_KEYWORD_WS_RE.lastIndex = pos;
+    const impMatch = IMPORT_KEYWORD_WS_RE.exec(sourceText);
+    if (!impMatch) break;
+    const impStart = impMatch.index;
+    FROM_SPECIFIER_RE.lastIndex = impStart + impMatch[0].length;
+    const fromMatch = FROM_SPECIFIER_RE.exec(sourceText);
+    if (!fromMatch) break;
+    const fromEnd = fromMatch.index + fromMatch[0].length;
+    const parsed = IMPORT_FROM_ANCHOR_RE.exec(sourceText.slice(impStart, fromEnd));
+    if (parsed) {
+      const stripEnd = sourceText[fromEnd] === ";" ? fromEnd + 1 : fromEnd;
+      stripSpans.push([impStart, stripEnd]);
+      const target = resolveModule(file, parsed[2], srcRoot, sourceFiles, aliasCache);
+      if (target) {
+        let bindings = bindingsByTarget.get(target);
+        if (!bindings) {
+          bindings = new Map();
+          bindingsByTarget.set(target, bindings);
+        }
+        parseImportClauseBindings(parsed[1].trim(), bindings);
+      }
+      pos = fromEnd;
+    } else {
+      pos = impStart + impMatch[0].length;
+    }
+  }
+  return { bindingsByTarget, stripSpans };
+}
+
+function stripExportBraceFromStatements(sourceText) {
+  if (!sourceText.includes("export")) return sourceText;
+  let result = "";
+  let cursor = 0;
+  let pos = 0;
+  while (pos < sourceText.length) {
+    EXPORT_BRACE_WS_RE.lastIndex = pos;
+    const openMatch = EXPORT_BRACE_WS_RE.exec(sourceText);
+    if (!openMatch) break;
+    const start = openMatch.index;
+    CLOSE_BRACE_FROM_RE.lastIndex = start + openMatch[0].length;
+    const closeMatch = CLOSE_BRACE_FROM_RE.exec(sourceText);
+    if (!closeMatch) break;
+    const end = closeMatch.index + closeMatch[0].length;
+    if (EXPORT_NAMED_FROM_ANCHOR_RE.test(sourceText.slice(start, end))) {
+      const stripEnd = sourceText[end] === ";" ? end + 1 : end;
+      result += sourceText.slice(cursor, start);
+      cursor = stripEnd;
+      pos = end;
+    } else {
+      pos = start + openMatch[0].length;
+    }
+  }
+  if (cursor === 0) return sourceText;
+  return result + sourceText.slice(cursor);
+}
+
+function applyStripSpans(sourceText, spans) {
+  if (spans.length === 0) return sourceText;
+  let out = "";
+  let cursor = 0;
+  for (const [start, end] of spans) {
+    out += sourceText.slice(cursor, start);
+    cursor = end;
+  }
+  return out + sourceText.slice(cursor);
+}
+
+function withoutImportStatements(sourceText, importFromSpans) {
+  let cleaned = applyStripSpans(sourceText, importFromSpans);
+  if (cleaned.includes("import")) cleaned = cleaned.replace(BARE_IMPORT_STRIP_RE, "");
+  if (cleaned.includes("export")) {
+    cleaned = stripExportBraceFromStatements(cleaned);
+    if (cleaned.includes("export")) cleaned = cleaned.replace(EXPORT_STAR_STRIP_RE, "");
+  }
+  return cleaned;
+}
+
+function isWordCharCode(code) {
+  return (
+    code === 95 ||
+    (code >= 48 && code <= 57) ||
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122)
+  );
+}
+
+function hasWordInText(text, word) {
+  const len = word.length;
+  if (len === 0) return false;
+  const leftIsWord = isWordCharCode(word.charCodeAt(0));
+  const rightIsWord = isWordCharCode(word.charCodeAt(len - 1));
+  let idx = text.indexOf(word);
+  while (idx !== -1) {
+    const prevIsWord = idx > 0 && isWordCharCode(text.charCodeAt(idx - 1));
+    const rightPos = idx + len;
+    const nextIsWord = rightPos < text.length && isWordCharCode(text.charCodeAt(rightPos));
+    if (prevIsWord !== leftIsWord && nextIsWord !== rightIsWord) return true;
+    idx = text.indexOf(word, idx + 1);
+  }
+  return false;
+}
+
+function collectNamespaceMembers(text, ns, out) {
+  const prefix = `${ns}.`;
+  const prefixLen = prefix.length;
+  const leftIsWord = isWordCharCode(ns.charCodeAt(0));
+  let idx = text.indexOf(prefix);
+  while (idx !== -1) {
+    const prevIsWord = idx > 0 && isWordCharCode(text.charCodeAt(idx - 1));
+    if (prevIsWord !== leftIsWord) {
+      let end = idx + prefixLen;
+      while (end < text.length && isWordCharCode(text.charCodeAt(end))) end += 1;
+      if (end > idx + prefixLen) {
+        const base = text.slice(idx + prefixLen, end);
+        if (base !== "default") out.add(base);
+        let extEnd = end;
+        while (extEnd < text.length && (isWordCharCode(text.charCodeAt(extEnd)) || text.charCodeAt(extEnd) === 36)) {
+          extEnd += 1;
+        }
+        if (extEnd > end) {
+          const extended = text.slice(idx + prefixLen, extEnd);
+          if (isWordCharCode(extended.charCodeAt(extended.length - 1)) && extended !== "default") {
+            out.add(extended);
+          }
+        }
       }
     }
-    const rest = clause.replace(/\{[\s\S]*?\}/u, "").replace(/\*\s+as\s+[A-Za-z_$][\w$]*/u, "");
-    const defaultBinding = rest.match(/([A-Za-z_$][\w$]*)/u);
-    if (defaultBinding) bindings.set(defaultBinding[1], "default");
+    idx = text.indexOf(prefix, idx + 1);
   }
-  return bindings;
-}
-
-/** Strip import and re-export statements so identifier scans see real usage only. */
-function withoutImportStatements(sourceText) {
-  return sourceText
-    .replace(/import\s+(?:type\s+)?[\s\S]*?\s+from\s+["'][^"']+["'];?/gu, "")
-    .replace(/import\s+["'][^"']+["'];?/gu, "")
-    .replace(/export\s+(?:type\s+)?\{[\s\S]*?\}\s+from\s+["'][^"']+["'];?/gu, "")
-    .replace(/export\s+\*\s+(?:as\s+[A-Za-z_$][\w$]*\s+)?from\s+["'][^"']+["'];?/gu, "");
 }
 
 /**
  * Re-export edges of one file: Map<targetFile, Map<exportedName, originalName>>.
  * `export * from "./x"` is recorded as exportedName "*" -> originalName "*".
  */
-function reexportsFor(file, sourceText, srcRoot, sourceFiles) {
+function reexportsFor(file, sourceText, srcRoot, sourceFiles, aliasCache) {
   const edges = new Map();
+  if (!sourceText.includes("export") || !sourceText.includes("from")) return edges;
   const add = (target, exportedName, originalName) => {
-    if (!edges.has(target)) edges.set(target, new Map());
-    edges.get(target).set(exportedName, originalName);
+    let bucket = edges.get(target);
+    if (!bucket) {
+      bucket = new Map();
+      edges.set(target, bucket);
+    }
+    bucket.set(exportedName, originalName);
   };
-  const namedPattern = /export\s+(?:type\s+)?\{([\s\S]*?)\}\s+from\s+["']([^"']+)["']/gu;
-  for (const match of sourceText.matchAll(namedPattern)) {
-    const target = resolveModule(file, match[2], srcRoot, sourceFiles);
-    if (!target) continue;
-    for (const part of match[1].split(",")) {
-      const name = part.trim().replace(/^type\s+/u, "");
-      if (!name) continue;
-      const alias = name.match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/u);
-      if (alias) add(target, alias[2], alias[1]);
-      else if (/^[A-Za-z_$][\w$]*$/u.test(name)) add(target, name, name);
+  let pos = 0;
+  while (pos < sourceText.length) {
+    EXPORT_BRACE_WS_RE.lastIndex = pos;
+    const openMatch = EXPORT_BRACE_WS_RE.exec(sourceText);
+    if (!openMatch) break;
+    const start = openMatch.index;
+    CLOSE_BRACE_FROM_RE.lastIndex = start + openMatch[0].length;
+    const closeMatch = CLOSE_BRACE_FROM_RE.exec(sourceText);
+    if (!closeMatch) break;
+    const end = closeMatch.index + closeMatch[0].length;
+    const parsed = EXPORT_NAMED_FROM_ANCHOR_RE.exec(sourceText.slice(start, end));
+    if (parsed) {
+      const target = resolveModule(file, parsed[2], srcRoot, sourceFiles, aliasCache);
+      if (target) {
+        for (const part of parsed[1].split(",")) {
+          const name = part.trim().replace(/^type\s+/u, "");
+          if (!name) continue;
+          const alias = name.match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/u);
+          if (alias) add(target, alias[2], alias[1]);
+          else if (/^[A-Za-z_$][\w$]*$/u.test(name)) add(target, name, name);
+        }
+      }
+      pos = end;
+    } else {
+      pos = start + openMatch[0].length;
     }
   }
-  const starPattern = /export\s+\*\s+from\s+["']([^"']+)["']/gu;
-  for (const match of sourceText.matchAll(starPattern)) {
-    const target = resolveModule(file, match[1], srcRoot, sourceFiles);
+  EXPORT_STAR_RE.lastIndex = 0;
+  let match;
+  while ((match = EXPORT_STAR_RE.exec(sourceText)) !== null) {
+    const target = resolveModule(file, match[1], srcRoot, sourceFiles, aliasCache);
     if (target) add(target, "*", "*");
   }
   return edges;
 }
 
-export function analyze({ root, src }) {
+export async function analyze({ root, src }) {
   const srcRoot = resolve(root, src);
   const allFiles = walk(srcRoot);
   const sourceFiles = new Set(allFiles);
-  const texts = new Map(allFiles.map((file) => [file, readFileSync(file, "utf8")]));
+  const fileIndexByPath = new Map(allFiles.map((file, index) => [file, index]));
+  const fileCount = allFiles.length;
 
-  // file -> set of importing files (product and test importers tracked apart)
-  const importers = new Map(allFiles.map((file) => [file, { product: new Set(), test: new Set() }]));
-  for (const file of allFiles) {
-    const bucket = isTestFile(relative(root, file)) ? "test" : "product";
-    for (const dependency of importsFor(file, texts.get(file), srcRoot, sourceFiles)) {
-      if (dependency !== file) importers.get(dependency)[bucket].add(file);
+  const hasProductImporter = new Uint8Array(fileCount);
+  const hasTestImporter = new Uint8Array(fileCount);
+  const hasDynamicImporter = new Uint8Array(fileCount);
+  const isTestFlags = new Uint8Array(fileCount);
+  const repoPaths = new Array(fileCount);
+  const isConventionFlags = new Uint8Array(fileCount);
+
+  for (let i = 0; i < fileCount; i += 1) {
+    const file = allFiles[i];
+    const repoPath = relative(root, file).split(sep).join("/");
+    repoPaths[i] = repoPath;
+    if (isTestFile(repoPath)) {
+      isTestFlags[i] = 1;
+    } else {
+      const srcPath = relative(srcRoot, file).split(sep).join("/");
+      if (isConventionEntry(srcPath)) isConventionFlags[i] = 1;
     }
   }
 
-  // Per-file identifier usage outside import statements, for component checks.
-  const usageTexts = new Map(
-    allFiles
-      .filter((file) => !isTestFile(relative(root, file)))
-      .map((file) => [file, withoutImportStatements(texts.get(file))]),
-  );
-
-  // Import bindings and re-export edges per file, plus a reverse index
-  // (target file -> files that import or re-export from it), so component
-  // usage can be traced through barrels: page -> barrel -> component module.
-  const importBindingsByFile = new Map();
+  const usedNamesByDependent = new Map();
   const reexportsByFile = new Map();
-  const dependentsByTarget = new Map(allFiles.map((file) => [file, new Set()]));
-  for (const file of allFiles) {
-    if (isTestFile(relative(root, file))) continue;
-    const bindingMap = new Map();
-    for (const target of importsFor(file, texts.get(file), srcRoot, sourceFiles)) {
-      bindingMap.set(target, bindingsForModule(texts.get(file), file, target, srcRoot, sourceFiles));
-      if (target !== file) dependentsByTarget.get(target).add(file);
+  const dependentsByTarget = new Map();
+  const defaultExportName = new Map();
+  const tsxExportedComponents = new Map();
+  const aliasCache = new Map();
+
+  const addDependent = (targetIdx, dependentIdx) => {
+    let bucket = dependentsByTarget.get(targetIdx);
+    if (!bucket) {
+      bucket = new Set();
+      dependentsByTarget.set(targetIdx, bucket);
     }
-    importBindingsByFile.set(file, bindingMap);
-    const reexports = reexportsFor(file, texts.get(file), srcRoot, sourceFiles);
-    reexportsByFile.set(file, reexports);
-    for (const target of reexports.keys()) {
-      if (target !== file) dependentsByTarget.get(target).add(file);
+    bucket.add(dependentIdx);
+  };
+
+  function processFile(fileIdx, sourceText) {
+    const file = allFiles[fileIdx];
+    const isTest = isTestFlags[fileIdx] === 1;
+    const { imports, dynamicTargets } = extractImportsAndDynamic(file, sourceText, srcRoot, sourceFiles, aliasCache);
+
+    for (const dependency of imports) {
+      const depIdx = fileIndexByPath.get(dependency);
+      if (depIdx === undefined || depIdx === fileIdx) continue;
+      if (isTest) hasTestImporter[depIdx] = 1;
+      else hasProductImporter[depIdx] = 1;
     }
-  }
-  // Modules loaded through a dynamic import() in product code are mounted by
-  // construction (lazy boundaries); their exported components are treated as
-  // used so code-split surfaces are never false-flagged as unmounted.
-  const dynamicImportTargets = new Map(allFiles.map((file) => [file, new Set()]));
-  for (const file of allFiles) {
-    if (isTestFile(relative(root, file))) continue;
-    for (const match of texts.get(file).matchAll(/import\(\s*["']([^"']+)["']\s*\)/gu)) {
-      const target = resolveModule(file, match[1], srcRoot, sourceFiles);
-      if (target && target !== file) dynamicImportTargets.get(target).add(file);
+    if (isTest) return;
+
+    for (const target of dynamicTargets) {
+      const targetIdx = fileIndexByPath.get(target);
+      if (targetIdx !== undefined && targetIdx !== fileIdx) hasDynamicImporter[targetIdx] = 1;
+    }
+
+    const { bindingsByTarget, stripSpans } = scanImportFromStatements(sourceText, file, srcRoot, sourceFiles, aliasCache);
+    if (bindingsByTarget.size > 0) {
+      const usageText = withoutImportStatements(sourceText, stripSpans);
+      const usedByTargetIdx = new Map();
+      for (const [target, bindings] of bindingsByTarget) {
+        const targetIdx = fileIndexByPath.get(target);
+        if (targetIdx === undefined) continue;
+        if (targetIdx !== fileIdx) addDependent(targetIdx, fileIdx);
+        const usedNames = new Set();
+        for (const [localName, originalName] of bindings) {
+          if (originalName === "*") {
+            collectNamespaceMembers(usageText, localName, usedNames);
+          } else if (hasWordInText(usageText, localName)) {
+            usedNames.add(originalName);
+          }
+        }
+        if (usedNames.size > 0) usedByTargetIdx.set(targetIdx, usedNames);
+      }
+      if (usedByTargetIdx.size > 0) usedNamesByDependent.set(fileIdx, usedByTargetIdx);
+    }
+
+    const reexports = reexportsFor(file, sourceText, srcRoot, sourceFiles, aliasCache);
+    if (reexports.size > 0) {
+      const reexportsByTargetIdx = new Map();
+      for (const [target, mapping] of reexports) {
+        const targetIdx = fileIndexByPath.get(target);
+        if (targetIdx === undefined) continue;
+        reexportsByTargetIdx.set(targetIdx, mapping);
+        if (targetIdx !== fileIdx) addDependent(targetIdx, fileIdx);
+      }
+      if (reexportsByTargetIdx.size > 0) reexportsByFile.set(fileIdx, reexportsByTargetIdx);
+    }
+
+    if (sourceText.includes("export")) {
+      const defMatch =
+        sourceText.match(EXPORT_DEFAULT_FN_RE)?.[1] ??
+        sourceText.match(EXPORT_DEFAULT_ID_RE)?.[1] ??
+        null;
+      if (defMatch) defaultExportName.set(fileIdx, defMatch);
+      if (file.endsWith(".tsx") && isConventionFlags[fileIdx] === 0) {
+        const components = exportedComponents(sourceText);
+        if (components.length > 0) tsxExportedComponents.set(fileIdx, components);
+      }
     }
   }
 
-  const defaultExportName = new Map(
-    allFiles.map((file) => [
-      file,
-      texts.get(file).match(/export\s+default\s+function\s+([A-Z][\w$]*)/u)?.[1] ??
-        texts.get(file).match(/export\s+default\s+([A-Z][\w$]*)\s*;/u)?.[1] ??
-        null,
-    ]),
+  let nextIndex = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(READ_CONCURRENCY, fileCount) }, async () => {
+      while (nextIndex < fileCount) {
+        const idx = nextIndex;
+        nextIndex += 1;
+        const text = await fsp.readFile(allFiles[idx], "utf8");
+        processFile(idx, text);
+      }
+    }),
   );
 
-  /**
-   * Is `component`, exported by `moduleFile`, actually referenced by product
-   * code? Walks dependents outward: re-export edges forward the name (with
-   * aliasing) through barrels; an import edge terminates the walk and counts
-   * only when the local binding is referenced outside import/export
-   * statements in the importing file.
-   */
-  function componentIsUsed(moduleFile, component) {
-    const queue = [[moduleFile, component]];
-    const visited = new Set([`${moduleFile}#${component}`]);
-    while (queue.length > 0) {
-      const [currentFile, currentName] = queue.shift();
-      for (const dependent of dependentsByTarget.get(currentFile) ?? []) {
-        const reexports = reexportsByFile.get(dependent)?.get(currentFile);
+  function componentIsUsed(moduleIdx, component) {
+    const queue = [[moduleIdx, component]];
+    const visited = new Set([`${moduleIdx}#${component}`]);
+    for (let head = 0; head < queue.length; head += 1) {
+      const [currentIdx, currentName] = queue[head];
+      const dependents = dependentsByTarget.get(currentIdx);
+      if (!dependents) continue;
+      for (const dependentIdx of dependents) {
+        const reexports = reexportsByFile.get(dependentIdx)?.get(currentIdx);
         if (reexports) {
           for (const [exportedName, originalName] of reexports) {
             const forwards =
@@ -347,31 +602,20 @@ export function analyze({ root, src }) {
                   : exportedName
                 : null;
             if (forwards !== null) {
-              const key = `${dependent}#${forwards}`;
+              const key = `${dependentIdx}#${forwards}`;
               if (!visited.has(key)) {
                 visited.add(key);
-                queue.push([dependent, forwards]);
+                queue.push([dependentIdx, forwards]);
               }
             }
           }
         }
-        const bindings = importBindingsByFile.get(dependent)?.get(currentFile);
-        if (bindings) {
-          const usageText = usageTexts.get(dependent) ?? "";
-          for (const [localName, originalName] of bindings) {
-            const matches =
-              originalName === currentName ||
-              (originalName === "default" && defaultExportName.get(currentFile) === currentName);
-            if (matches && new RegExp(`\\b${escapeRegExp(localName)}\\b`, "u").test(usageText)) {
-              return true;
-            }
-            if (
-              originalName === "*" &&
-              new RegExp(`\\b${escapeRegExp(localName)}\\.${escapeRegExp(currentName)}\\b`, "u").test(usageText)
-            ) {
-              return true;
-            }
-          }
+        const usedNames = usedNamesByDependent.get(dependentIdx)?.get(currentIdx);
+        if (
+          usedNames &&
+          (usedNames.has(currentName) || (usedNames.has("default") && defaultExportName.get(currentIdx) === currentName))
+        ) {
+          return true;
         }
       }
     }
@@ -379,29 +623,25 @@ export function analyze({ root, src }) {
   }
 
   const findings = [];
-  for (const file of allFiles) {
-    const repoPath = relative(root, file).split(sep).join("/");
-    if (isTestFile(repoPath)) continue;
-    const srcPath = relative(srcRoot, file).split(sep).join("/");
-    if (isConventionEntry(srcPath)) continue;
+  for (let i = 0; i < fileCount; i += 1) {
+    if (isTestFlags[i] === 1 || isConventionFlags[i] === 1) continue;
+    const repoPath = repoPaths[i];
+    const hasProduct = hasProductImporter[i] === 1;
+    const hasTest = hasTestImporter[i] === 1;
 
-    const { product, test } = importers.get(file);
-    if (product.size === 0 && test.size === 0) {
+    if (!hasProduct && !hasTest) {
       findings.push({ category: "orphan-module", path: repoPath, name: null });
       continue;
     }
-    if (product.size === 0) {
+    if (!hasProduct) {
       findings.push({ category: "test-only-module", path: repoPath, name: null });
       continue;
     }
-    if (!file.endsWith(".tsx")) continue;
-
-    // Imported somewhere: an exported component is unmounted when no product
-    // file that imports this module ever references its local binding outside
-    // the import statement (JSX tag, createElement, lazy(), value use).
-    if ((dynamicImportTargets.get(file)?.size ?? 0) > 0) continue;
-    for (const component of exportedComponents(texts.get(file))) {
-      if (!componentIsUsed(file, component)) {
+    if (hasDynamicImporter[i] === 1) continue;
+    const components = tsxExportedComponents.get(i);
+    if (!components) continue;
+    for (const component of components) {
+      if (!componentIsUsed(i, component)) {
         findings.push({ category: "unmounted-component", path: repoPath, name: component });
       }
     }
@@ -425,10 +665,11 @@ function readBaseline(root, baselinePath) {
   return { entries: entries.map((entry) => (typeof entry === "string" ? entry : findingKey(entry))), missing: false };
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const findings = analyze(args);
+  const findings = await analyze(args);
   const keys = findings.map(findingKey);
+  const keySet = new Set(keys);
 
   if (args.writeBaseline) {
     const baseline = {
@@ -444,7 +685,7 @@ function main() {
   const { entries: baselineKeys, missing: baselineMissing } = readBaseline(args.root, args.baseline);
   const baselineSet = new Set(baselineKeys);
   const newFindings = findings.filter((finding) => !baselineSet.has(findingKey(finding)));
-  const resolvedKeys = baselineKeys.filter((key) => !keys.includes(key));
+  const resolvedKeys = baselineKeys.filter((key) => !keySet.has(key));
 
   const report = {
     tool: "check-unconnected-code",

@@ -9,7 +9,7 @@ const { test } = process.env.VITEST ? await import("vitest") : await import("nod
 const hook = fileURLToPath(new URL("../.husky/pre-push", import.meta.url));
 const harness = fileURLToPath(new URL("./agent-harness.mjs", import.meta.url));
 
-function runHook({ failure = "", baseMissing = false, changedAuditPath = "", heapOverride = "" } = {}) {
+function runHook({ failure = "", baseMissing = false, changedAuditPath = "", heapOverride = "", fullTypecheck = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "toonstudio-push-order-"));
   try {
     const log = join(directory, "calls");
@@ -19,7 +19,7 @@ function runHook({ failure = "", baseMissing = false, changedAuditPath = "", hea
       ["#!/bin/sh", record, ...lines].join("\n") + "\n", { mode: 0o755 });
     mock("pnpm", [
       'if [ "$*" = "run harness:verify --pre-push" ]; then exec "$REAL_NODE" "$HARNESS" verify --pre-push; fi',
-      'if [ "$*" = "run typecheck" ] && [ "$NODE_OPTIONS" != "--max-old-space-size=16384" ]; then exit 23; fi',
+      'if [ "$*" = "run typecheck" ] && [ "$NODE_OPTIONS" != "--max-old-space-size=12288" ]; then exit 23; fi',
       'if [ "$1 $2" = "run typecheck:web" ] && [ "$TOONSTUDIO_TYPECHECK_AUTO_TUNE" != "0" ]; then exit 24; fi',
       fail,
     ]);
@@ -35,6 +35,7 @@ function runHook({ failure = "", baseMissing = false, changedAuditPath = "", hea
         CALLS: log, REAL_NODE: process.execPath, HARNESS: harness, FAIL_AT: failure,
         PRE_PUSH_BASE: "refs/heads/comparison", BASE_MISSING: baseMissing ? "1" : "0", AUDIT_PATH: changedAuditPath,
         TOONSTUDIO_TYPECHECK_HEAP_MB: heapOverride,
+        TOONSTUDIO_PRE_PUSH_FULL_TYPECHECK: fullTypecheck ? "1" : "0",
       },
       encoding: "utf8",
     });
@@ -46,7 +47,7 @@ function runHook({ failure = "", baseMissing = false, changedAuditPath = "", hea
   }
 }
 
-for (const failure of ["validate:architecture", "lint-changed.mjs", "secretlint-files.mjs", "run typecheck", ""]) {
+for (const failure of ["validate:architecture", "lint-changed.mjs", "secretlint-files.mjs", "typecheck-shards.mjs --changed-only", ""]) {
   test(`푸시 훅의 실행 순서와 종료 코드 · ${failure || "전체 성공"}`, () => {
     const result = runHook({ failure });
     assert.equal(result.status, failure ? 17 : 0, result.diagnostic);
@@ -55,20 +56,29 @@ for (const failure of ["validate:architecture", "lint-changed.mjs", "secretlint-
     const preflightIndex = calls.indexOf(preflight);
     assert.ok(preflightIndex >= 1, `preflight가 harness:verify 이후에 실행되어야 합니다: ${JSON.stringify(calls)}`);
     assert.deepEqual(calls.slice(preflightIndex, preflightIndex + 3), [preflight, "scripts/verify-pnpm-lockfile.mjs", "rev-parse --verify --quiet refs/heads/comparison"]);
-    const count = calls.filter((call) => call === "run typecheck").length;
-    if (failure && failure !== "run typecheck") {
+    const webChanged = "scripts/typecheck-shards.mjs --changed-only --base=refs/heads/comparison";
+    const count = calls.filter((call) => call === webChanged).length;
+    if (failure && failure !== "typecheck-shards.mjs --changed-only") {
       assert.equal(count, 0);
     } else {
       assert.equal(count, 1);
       for (const check of ["validate:architecture", "lint-changed.mjs", "secretlint-files.mjs"]) {
         const index = calls.findIndex((call) => call.includes(check));
-        assert.ok(index >= 0 && index < calls.indexOf("run typecheck"));
+        assert.ok(index >= 0 && index < calls.indexOf(webChanged));
       }
+      assert.ok(calls.indexOf("scripts/verify-workspace-package-links.mjs") < calls.indexOf(webChanged));
     }
     assert.equal(calls.includes("scripts/run-changed-unit-tests.mjs --base=refs/heads/comparison"), !failure);
     assert.ok(!calls.includes("run audit:security") && !calls.includes("run audit:licenses"));
   });
 }
+
+test("TOONSTUDIO_PRE_PUSH_FULL_TYPECHECK=1 지정 시 전체 typecheck를 12288MB 상한으로 실행한다", () => {
+  const result = runHook({ fullTypecheck: true });
+  assert.equal(result.status, 0, result.diagnostic);
+  assert.equal(result.calls.filter((call) => call === "run typecheck").length, 1);
+  assert.equal(result.calls.some((call) => call.includes("--changed-only")), false);
+});
 
 test("기준 ref가 없으면 전체 시크릿을 검사하고 구조·타입·변경 단위 검사를 유지한다", () => {
   const { calls, status, diagnostic } = runHook({ baseMissing: true });
@@ -96,12 +106,13 @@ test("문서 전용 푸시는 구조·린트·시크릿 검사를 유지하되 �
   assert.ok(result.calls.includes("scripts/lint-changed.mjs --base=refs/heads/comparison"));
   assert.ok(result.calls.includes("scripts/secretlint-files.mjs --base=refs/heads/comparison"));
   assert.equal(result.calls.includes("run typecheck"), false);
+  assert.equal(result.calls.some((call) => call.includes("--changed-only")), false);
   assert.match(result.diagnostic, /문서 전용 푸시로 전체 typecheck를 생략/u);
 
-  // tsconfig.json에 포함되는 .mts 파일은 docs 아래에 있더라도 전체 typecheck를 유지한다.
+  // tsconfig.json에 포함되는 .mts 파일은 docs 아래에 있더라도 타입 검사를 유지한다.
   const mtsResult = runHook({ changedAuditPath: "docs/tool.mts" });
   assert.equal(mtsResult.status, 0, mtsResult.diagnostic);
-  assert.equal(mtsResult.calls.includes("run typecheck"), true);
+  assert.equal(mtsResult.calls.includes("scripts/typecheck-shards.mjs --changed-only --base=refs/heads/comparison"), true);
 });
 
 for (const failure of ["", "run typecheck:web", "@webtoon-nest/api run typecheck"]) {

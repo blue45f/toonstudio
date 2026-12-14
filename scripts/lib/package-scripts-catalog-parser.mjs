@@ -31,7 +31,7 @@ const PNPM_TRUE_BUILTINS = new Set([
   "deploy", "doctor", "server", "setup", "root", "bin", "help", "init", "create", "approve-builds",
 ]);
 export const KNOWN_LOCAL_BINS = new Set([
-  "vitest", "tsc", "tsx", "eslint", "vite", "playwright", "wrangler", "knip",
+  "vitest", "tsc", "tsx", "eslint", "oxlint", "vite", "playwright", "wrangler", "knip",
   "drizzle-kit", "prettier", "turbo", "cap", "lhci", "type-coverage", "sonar-scanner",
   "secretlint", "commitlint", "husky", "lint-staged", "analyze-trace",
 ]);

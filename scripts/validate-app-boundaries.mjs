@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import fsp from "node:fs/promises";
 import path from "node:path";
 
 const ROOT = process.cwd();
@@ -40,11 +41,47 @@ const CONTRACT_FORBIDDEN_IMPORT_PREFIXES = [
   "node:",
 ];
 
+const BARE_IMPORT_EXPORT_RE = /(?:import|export)\s+["']([^"']+)["']/g;
+const FROM_SPECIFIER_RE = /\sfrom\s+["']([^"']+)["']/g;
+const IMPORT_EXPORT_CLAUSE_RE = /(?:import|export)\s[\s\S]/;
+const DYNAMIC_IMPORT_RE = /import\(\s*["']([^"']+)["']\s*\)/g;
+const REQUIRE_SPECIFIER_RE = /require\(\s*["']([^"']+)["']\s*\)/g;
+const READ_CONCURRENCY = 16;
+
+const APP_PREFIX_ENTRIES = Object.entries(APP_SOURCE_ROOTS).map(([app, root]) => ({
+  app,
+  root,
+  rootPrefix: `${root}/`,
+  dirPrefix: `${path.posix.dirname(root)}/`,
+  sharedPrefix: `${root}/shared/`,
+  domainsPrefix: `${root}/domains/`,
+}));
+const PACKAGE_PREFIXES = PACKAGE_SOURCE_ROOTS.map((root) => `${root}/`);
+const LAB_PREFIX_ENTRIES = LAB_APPS.map((lab) => ({
+  lab,
+  countKey: `${lab}ToApps`,
+  dirPrefix: `${path.posix.dirname(APP_SOURCE_ROOTS[lab])}/`,
+}));
+const PRODUCT_APP_SET = new Set(PRODUCT_APPS);
+const WEB_AND_ADMIN_APPS = ["web", "admin"].map((app) => ({
+  app,
+  sharedPrefix: `${APP_SOURCE_ROOTS[app]}/shared/`,
+  domainsPrefix: `${APP_SOURCE_ROOTS[app]}/domains/`,
+  sharedKey: `${app}SharedToDomain`,
+  deepKey: `${app}CrossDomainDeepImport`,
+}));
+
 function walk(relativeRoot) {
   const absoluteRoot = path.join(ROOT, relativeRoot);
-  if (!fs.existsSync(absoluteRoot)) return [];
+  let entries;
+  try {
+    entries = fs.readdirSync(absoluteRoot, { withFileTypes: true });
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
   const files = [];
-  for (const entry of fs.readdirSync(absoluteRoot, { withFileTypes: true })) {
+  for (const entry of entries) {
     const relative = path.posix.join(relativeRoot, entry.name);
     if (entry.isDirectory()) files.push(...walk(relative));
     else if (SOURCE_EXTENSIONS.has(path.extname(entry.name))) files.push(relative);
@@ -52,48 +89,65 @@ function walk(relativeRoot) {
   return files;
 }
 
+function collectRegexMatches(pattern, source, values) {
+  pattern.lastIndex = 0;
+  let match;
+  while ((match = pattern.exec(source)) !== null) values.add(match[1]);
+}
+
+function collectFromSpecifiers(source, values) {
+  FROM_SPECIFIER_RE.lastIndex = 0;
+  let minStart = 0;
+  let match;
+  while ((match = FROM_SPECIFIER_RE.exec(source)) !== null) {
+    const idx = match.index;
+    const prevDouble = idx > 0 ? source.lastIndexOf('"', idx - 1) : -1;
+    const prevSingle = idx > 0 ? source.lastIndexOf("'", idx - 1) : -1;
+    const windowStart = Math.max(minStart, prevDouble + 1, prevSingle + 1);
+    if (IMPORT_EXPORT_CLAUSE_RE.test(source.slice(windowStart, idx))) {
+      values.add(match[1]);
+    }
+    minStart = idx + match[0].length;
+  }
+}
+
 function importsFrom(source) {
+  const hasImportOrExport = source.includes("import") || source.includes("export");
+  const hasRequire = source.includes("require");
+  if (!hasImportOrExport && !hasRequire) return [];
   const values = new Set();
-  const patterns = [
-    /(?:import|export)\s+(?:[^'\"]+?\s+from\s+)?["']([^"']+)["']/g,
-    /import\(\s*["']([^"']+)["']\s*\)/g,
-    /require\(\s*["']([^"']+)["']\s*\)/g,
-  ];
-  for (const pattern of patterns) {
-    for (const match of source.matchAll(pattern)) values.add(match[1]);
+  if (hasImportOrExport) {
+    collectRegexMatches(BARE_IMPORT_EXPORT_RE, source, values);
+    collectFromSpecifiers(source, values);
+    collectRegexMatches(DYNAMIC_IMPORT_RE, source, values);
+  }
+  if (hasRequire) {
+    collectRegexMatches(REQUIRE_SPECIFIER_RE, source, values);
   }
   return [...values];
 }
 
-function normalizeTarget(file, specifier) {
+function normalizeTarget(fileDir, owner, specifier) {
   const clean = specifier.split(/[?#]/, 1)[0];
   if (clean.startsWith("@admin/")) return path.posix.join("apps/admin-web/src", clean.slice(7));
   if (clean.startsWith("@/")) {
     // 각 앱의 `@/*`는 자기 src를 가리킨다. 패키지·미분류 파일은 루트 tsconfig처럼 Web src로 해석한다.
-    const owner = applicationOwner(file);
     const ownerRoot = owner && owner !== "package" ? APP_SOURCE_ROOTS[owner] : null;
     return path.posix.join(ownerRoot ?? APP_SOURCE_ROOTS.web, clean.slice(2));
   }
   if (clean.startsWith("apps/")) return clean;
   if (!clean.startsWith(".")) return null;
-  const absolute = path.resolve(ROOT, path.dirname(file), clean);
-  return path.relative(ROOT, absolute).split(path.sep).join("/");
+  const resolved = path.posix.normalize(path.posix.join(fileDir, clean));
+  return resolved === "." ? "" : resolved;
 }
 
-function domainOf(file, app) {
-  const sourceRoot = APP_SOURCE_ROOTS[app];
-  if (!sourceRoot) return null;
-  const prefix = `${sourceRoot}/domains/`;
-  if (!file.startsWith(prefix)) return null;
-  return file.slice(prefix.length).split("/", 1)[0] || null;
+function domainOfPrefix(file, domainsPrefix) {
+  if (!file.startsWith(domainsPrefix)) return null;
+  return file.slice(domainsPrefix.length).split("/", 1)[0] || null;
 }
 
 function packageSource(file) {
-  return PACKAGE_SOURCE_ROOTS.some((root) => file.startsWith(`${root}/`));
-}
-
-function appDirectory(app) {
-  return `${path.posix.dirname(APP_SOURCE_ROOTS[app])}/`;
+  return PACKAGE_PREFIXES.some((prefix) => file.startsWith(prefix));
 }
 
 const TEST_MODULE_PATTERN = /(?:^|\/)(?:__tests__\/.*|[^/]+\.(?:test|spec|integration)\.[cm]?[jt]sx?)$/u;
@@ -104,16 +158,14 @@ const APP_SOURCE_REFERENCE_PATTERNS = [
 ];
 
 function applicationOwner(file) {
-  for (const [app, root] of Object.entries(APP_SOURCE_ROOTS)) {
-    if (file.startsWith(`${root}/`)) return app;
+  for (const entry of APP_PREFIX_ENTRIES) {
+    if (file.startsWith(entry.rootPrefix)) return entry.app;
   }
   return packageSource(file) ? "package" : null;
 }
 
-function crossApplicationTestReferences(file, source) {
-  if (!TEST_MODULE_PATTERN.test(file)) return [];
-  const owner = applicationOwner(file);
-  if (!owner) return [];
+function crossApplicationTestReferences(file, owner, source) {
+  if (!owner || !TEST_MODULE_PATTERN.test(file)) return [];
   const references = new Set();
   for (const pattern of APP_SOURCE_REFERENCE_PATTERNS) {
     pattern.lastIndex = 0;
@@ -152,67 +204,72 @@ function record(key, file, target) {
   if (bucket.length < 5) bucket.push(`${file} -> ${target}`);
 }
 
-for (const file of SOURCE_ROOTS.flatMap(walk)) {
-  const source = fs.readFileSync(path.join(ROOT, file), "utf8");
-  for (const referencedApp of crossApplicationTestReferences(file, source)) {
-    record("crossAppTestOutsideIntegration", file, `apps/${referencedApp}/src`);
+function checkCrossAppAndLabImports(file, owner, target) {
+  const isContracts = file.startsWith("packages/contracts/src/");
+  if (isContracts && target.startsWith("apps/")) record("contractsToApps", file, target);
+  if (owner === "web" && target.startsWith("apps/admin-web/")) record("webToAdmin", file, target);
+  if (owner === "web" && target.startsWith("apps/api/")) record("webToApi", file, target);
+  if (owner === "admin" && target.startsWith("apps/web/")) record("adminToWeb", file, target);
+  if (owner === "admin" && target.startsWith("apps/api/")) record("adminToApi", file, target);
+  if (owner === "api" && target.startsWith("apps/web/")) record("apiToWeb", file, target);
+  if (owner === "api" && target.startsWith("apps/admin-web/")) record("apiToAdmin", file, target);
+  if (owner === "package" && target.startsWith("apps/")) record("packagesToApps", file, target);
+
+  // 실험 앱은 다른 앱 소스를 import하지 않고, 제품 앱도 실험 앱 소스를 import하지 않는다.
+  for (const entry of LAB_PREFIX_ENTRIES) {
+    if (owner === entry.lab && target.startsWith("apps/") && !target.startsWith(entry.dirPrefix)) {
+      record(entry.countKey, file, target);
+    }
   }
-  for (const specifier of importsFrom(source)) {
-    if (
-      file.startsWith("packages/contracts/src/")
-      && CONTRACT_FORBIDDEN_IMPORT_PREFIXES.some(
-        (prefix) => specifier === prefix || specifier.startsWith(prefix),
-      )
-    ) {
-      record("contractsForbiddenImport", file, specifier);
+  if (PRODUCT_APP_SET.has(owner) && LAB_PREFIX_ENTRIES.some((entry) => target.startsWith(entry.dirPrefix))) {
+    record("appsToLabs", file, target);
+  }
+}
+
+function checkDomainBoundaries(file, target) {
+  for (const cfg of WEB_AND_ADMIN_APPS) {
+    if (file.startsWith(cfg.sharedPrefix) && target.startsWith(cfg.domainsPrefix)) {
+      record(cfg.sharedKey, file, target);
     }
-
-    const target = normalizeTarget(file, specifier);
-    if (!target) continue;
-
-    if (file.startsWith("packages/contracts/src/") && target.startsWith("apps/")) {
-      record("contractsToApps", file, target);
-    }
-
-    if (file.startsWith(`${APP_SOURCE_ROOTS.web}/`) && target.startsWith("apps/admin-web/")) record("webToAdmin", file, target);
-    if (file.startsWith(`${APP_SOURCE_ROOTS.web}/`) && target.startsWith("apps/api/")) record("webToApi", file, target);
-    if (file.startsWith(`${APP_SOURCE_ROOTS.admin}/`) && target.startsWith("apps/web/")) record("adminToWeb", file, target);
-    if (file.startsWith(`${APP_SOURCE_ROOTS.admin}/`) && target.startsWith("apps/api/")) record("adminToApi", file, target);
-    if (file.startsWith(`${APP_SOURCE_ROOTS.api}/`) && target.startsWith("apps/web/")) record("apiToWeb", file, target);
-    if (file.startsWith(`${APP_SOURCE_ROOTS.api}/`) && target.startsWith("apps/admin-web/")) record("apiToAdmin", file, target);
-    if (packageSource(file) && target.startsWith("apps/")) record("packagesToApps", file, target);
-
-    // 실험 앱은 다른 앱 소스를 import하지 않고, 제품 앱도 실험 앱 소스를 import하지 않는다.
-    const owner = applicationOwner(file);
-    for (const lab of LAB_APPS) {
-      if (owner === lab && target.startsWith("apps/") && !target.startsWith(appDirectory(lab))) {
-        record(`${lab}ToApps`, file, target);
-      }
-    }
-    if (PRODUCT_APPS.includes(owner) && LAB_APPS.some((lab) => target.startsWith(appDirectory(lab)))) {
-      record("appsToLabs", file, target);
-    }
-
-    for (const app of ["web", "admin"]) {
-      const appRoot = APP_SOURCE_ROOTS[app];
-      const sharedPrefix = `${appRoot}/shared/`;
-      const domainPrefix = `${appRoot}/domains/`;
-      if (file.startsWith(sharedPrefix) && target.startsWith(domainPrefix)) {
-        record(`${app}SharedToDomain`, file, target);
-      }
-
-      const sourceDomain = domainOf(file, app);
-      const targetDomain = domainOf(target, app);
-      if (sourceDomain && targetDomain && sourceDomain !== targetDomain) {
-        const publicBoundary = target.includes(`/domains/${targetDomain}/public`);
-        const integrationBoundary = target.includes("/integrations/");
-        if (!publicBoundary && !integrationBoundary) {
-          record(`${app}CrossDomainDeepImport`, file, target);
-        }
+    const sourceDomain = domainOfPrefix(file, cfg.domainsPrefix);
+    const targetDomain = domainOfPrefix(target, cfg.domainsPrefix);
+    if (sourceDomain && targetDomain && sourceDomain !== targetDomain) {
+      if (!target.includes(`/domains/${targetDomain}/public`) && !target.includes("/integrations/")) {
+        record(cfg.deepKey, file, target);
       }
     }
   }
 }
+
+function inspectFile(file, source) {
+  const owner = applicationOwner(file);
+  const isContracts = file.startsWith("packages/contracts/src/");
+  const fileDir = path.posix.dirname(file);
+  for (const referencedApp of crossApplicationTestReferences(file, owner, source)) {
+    record("crossAppTestOutsideIntegration", file, `apps/${referencedApp}/src`);
+  }
+  for (const specifier of importsFrom(source)) {
+    if (isContracts && CONTRACT_FORBIDDEN_IMPORT_PREFIXES.some((p) => specifier === p || specifier.startsWith(p))) {
+      record("contractsForbiddenImport", file, specifier);
+    }
+    const target = normalizeTarget(fileDir, owner, specifier);
+    if (!target) continue;
+    checkCrossAppAndLabImports(file, owner, target);
+    checkDomainBoundaries(file, target);
+  }
+}
+
+const allFiles = SOURCE_ROOTS.flatMap(walk);
+let nextFileIndex = 0;
+await Promise.all(
+  Array.from({ length: Math.min(READ_CONCURRENCY, allFiles.length) }, async () => {
+    while (nextFileIndex < allFiles.length) {
+      const file = allFiles[nextFileIndex];
+      nextFileIndex += 1;
+      inspectFile(file, await fsp.readFile(path.join(ROOT, file), "utf8"));
+    }
+  }),
+);
 
 const budgets = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
 if (process.argv.includes("--write-baseline")) {

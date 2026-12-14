@@ -11,60 +11,99 @@ function normalize(value) {
 }
 
 export function repositoryFiles(root = ROOT) {
-  const result = spawnSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
-    cwd: root,
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  const result = spawnSync(
+    "git",
+    ["-c", "core.quotepath=false", "ls-files", "-t", "-c", "-d", "-o", "--exclude-standard", "-z"],
+    {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    },
+  );
   if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error(`git ls-files failed: ${result.stderr.trim()}`);
   }
   // 스테이징 여부와 무관하게 현재 소스를 검사해 삭제 전 경로나 새 위반을 놓치지 않는다.
-  return [...new Set(result.stdout.split("\0").filter(Boolean).map(normalize))]
-    .filter((file) => fs.existsSync(path.join(root, file)));
+  const present = new Set();
+  const excluded = new Set();
+  for (const entry of result.stdout.split("\0")) {
+    if (!entry) continue;
+    const tag = entry[0];
+    const file = normalize(entry.slice(2));
+    if (tag === "R" || tag === "S") excluded.add(file);
+    else present.add(file);
+  }
+  for (const file of excluded) present.delete(file);
+  return [...present];
 }
 
-function filesUnder(files, directory) {
-  const prefix = `${normalize(directory).replace(/\/$/u, "")}/`;
-  return files.filter((file) => file.startsWith(prefix)).length;
-}
-
-function directFilesUnder(files, directory) {
-  const prefix = `${normalize(directory).replace(/\/$/u, "")}/`;
-  return files.filter((file) => {
-    if (!file.startsWith(prefix)) return false;
-    return !file.slice(prefix.length).includes("/");
-  }).length;
-}
+const CREATOR_ROOT_PREFIX = "apps/web/src/domains/creator/";
+const PREFIX_COUNTERS = [
+  ["webAdminFiles", "apps/web/src/domains/admin/"],
+  ["desktopSyncAgentFiles", "apps/desktop-sync-agent/"],
+  ["trackedQaFiles", ".qa/"],
+  ["trackedArtifactFiles", "artifacts/"],
+  ["webCompatFiles", "apps/web/src/compat/"],
+  ["webComponentsFiles", "apps/web/src/components/"],
+  ["webHooksFiles", "apps/web/src/hooks/"],
+  ["webInfrastructureFiles", "apps/web/src/infrastructure/"],
+  ["webGeneratedFiles", "apps/web/src/generated/"],
+  ["webStylesFiles", "apps/web/src/styles/"],
+  ["webTypesFiles", "apps/web/src/types/"],
+  ["rootAndroidFiles", "android/"],
+  ["rootIosFiles", "ios/"],
+  ["rootMobileShellFiles", "mobile-shell/"],
+  ["rootMobileResourcesFiles", "resources/"],
+  ["rootMediaFiles", "media/"],
+  ["rootAutomationFiles", "automation/"],
+  ["rootMarketplaceBenchmarkFiles", "marketplace-benchmark/"],
+];
 
 export function measureSourceLayout(files) {
-  return {
-    // 레거시 평면 남용·이관 잔재와 퇴역 디렉터리 재유입만 차단한다.
-    // 정상 기능 확장·마이그레이션 추가·대형 파일 분할이 일어나는 활성 폴더(apps/api/**, packages/core/**)는 파일 수 상한으로 묶지 않는다.
-    creatorRootFiles: directFilesUnder(files, "apps/web/src/domains/creator"),
-    webAdminFiles: filesUnder(files, "apps/web/src/domains/admin"),
-    desktopSyncAgentFiles: filesUnder(files, "apps/desktop-sync-agent"),
-    trackedQaFiles: filesUnder(files, ".qa"),
-    trackedArtifactFiles: filesUnder(files, "artifacts"),
-    webCompatFiles: filesUnder(files, "apps/web/src/compat"),
-    webComponentsFiles: filesUnder(files, "apps/web/src/components"),
-    webHooksFiles: filesUnder(files, "apps/web/src/hooks"),
-    webInfrastructureFiles: filesUnder(files, "apps/web/src/infrastructure"),
-    webGeneratedFiles: filesUnder(files, "apps/web/src/generated"),
-    webStylesFiles: filesUnder(files, "apps/web/src/styles"),
-    webTypesFiles: filesUnder(files, "apps/web/src/types"),
-    rootAndroidFiles: filesUnder(files, "android"),
-    rootIosFiles: filesUnder(files, "ios"),
-    rootMobileShellFiles: filesUnder(files, "mobile-shell"),
-    rootMobileResourcesFiles: filesUnder(files, "resources"),
-    rootCapacitorConfigFiles: files.includes("capacitor.config.ts") ? 1 : 0,
-    rootMediaFiles: filesUnder(files, "media"),
-    rootAutomationFiles: filesUnder(files, "automation"),
-    rootMarketplaceBenchmarkFiles: filesUnder(files, "marketplace-benchmark"),
-    rootViteConfigFiles: files.includes("vite.config.ts") ? 1 : 0,
-    rootDrizzleConfigFiles: files.includes("drizzle.config.ts") ? 1 : 0,
+  // 레거시 평면 남용·이관 잔재와 퇴역 디렉터리 재유입만 차단한다.
+  // 정상 기능 확장·마이그레이션 추가·대형 파일 분할이 일어나는 활성 폴더(apps/api/**, packages/core/**)는 파일 수 상한으로 묶지 않는다.
+  const counts = {
+    creatorRootFiles: 0,
+    webAdminFiles: 0,
+    desktopSyncAgentFiles: 0,
+    trackedQaFiles: 0,
+    trackedArtifactFiles: 0,
+    webCompatFiles: 0,
+    webComponentsFiles: 0,
+    webHooksFiles: 0,
+    webInfrastructureFiles: 0,
+    webGeneratedFiles: 0,
+    webStylesFiles: 0,
+    webTypesFiles: 0,
+    rootAndroidFiles: 0,
+    rootIosFiles: 0,
+    rootMobileShellFiles: 0,
+    rootMobileResourcesFiles: 0,
+    rootCapacitorConfigFiles: 0,
+    rootMediaFiles: 0,
+    rootAutomationFiles: 0,
+    rootMarketplaceBenchmarkFiles: 0,
+    rootViteConfigFiles: 0,
+    rootDrizzleConfigFiles: 0,
   };
+  for (const rawFile of files) {
+    const file = normalize(rawFile);
+    if (file.startsWith(CREATOR_ROOT_PREFIX)) {
+      if (!file.slice(CREATOR_ROOT_PREFIX.length).includes("/")) counts.creatorRootFiles += 1;
+      continue;
+    }
+    if (file === "capacitor.config.ts") { counts.rootCapacitorConfigFiles = 1; continue; }
+    if (file === "vite.config.ts") { counts.rootViteConfigFiles = 1; continue; }
+    if (file === "drizzle.config.ts") { counts.rootDrizzleConfigFiles = 1; continue; }
+    for (const [key, prefix] of PREFIX_COUNTERS) {
+      if (file.startsWith(prefix)) {
+        counts[key] += 1;
+        break;
+      }
+    }
+  }
+  return counts;
 }
 
 export function validateSourceLayout({ files, budgets }) {

@@ -36,11 +36,18 @@ function git(root, args) {
   return result.stdout.split("\0").filter(Boolean);
 }
 
-/** apps/ · packages/ 아래에서 git 이 아는 파일(작업 트리에서 지운 파일 제외). */
+/** apps/ · packages/ 아래에서 git 이 아는 파일(작업 트리에서 지운 파일·sparse 제외 파일 제외). */
 export function listWorkspaceFiles(root) {
-  const deleted = new Set(git(root, ["ls-files", "-z", "--deleted", "--", "apps", "packages"]));
-  const listed = git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "apps", "packages"]);
-  return [...new Set(listed)].filter((file) => !deleted.has(file)).sort(compareText);
+  const present = new Set();
+  const excluded = new Set();
+  for (const entry of git(root, ["ls-files", "-z", "-t", "-c", "-d", "-o", "--exclude-standard", "--", "apps", "packages"])) {
+    const tag = entry[0];
+    const file = entry.slice(2);
+    if (tag === "R" || tag === "S") excluded.add(file);
+    else present.add(file);
+  }
+  for (const file of excluded) present.delete(file);
+  return [...present].sort(compareText);
 }
 
 function scriptKindFor(file) {
@@ -258,11 +265,14 @@ export function createWorkspaceResolver(root, files) {
     return null;
   };
 
+  const nonRelativeCache = new Map();
   const resolve = (rawSpecifier, fromFile) => {
     const specifier = rawSpecifier.split("?", 1)[0];
     if (specifier.startsWith("./") || specifier.startsWith("../") || specifier === "." || specifier === "..") {
       return probe(path.posix.join(path.posix.dirname(fromFile), specifier));
     }
+    if (nonRelativeCache.has(specifier)) return nonRelativeCache.get(specifier);
+    let resolved = null;
     for (const alias of aliases) {
       const matches = alias.wildcard
         ? specifier.startsWith(alias.prefix) && specifier.endsWith(alias.suffix) && specifier.length >= alias.prefix.length + alias.suffix.length
@@ -271,11 +281,14 @@ export function createWorkspaceResolver(root, files) {
       const captured = alias.wildcard ? specifier.slice(alias.prefix.length, specifier.length - alias.suffix.length) : "";
       for (const target of alias.targets) {
         // Alias wildcards substitute every "*" with the same captured path segment.
-        const resolved = probe(alias.wildcard ? target.split("*").join(captured) : target);
-        if (resolved) return resolved;
+        const candidate = probe(alias.wildcard ? target.split("*").join(captured) : target);
+        if (candidate) { resolved = candidate; break; }
       }
+      if (resolved) break;
     }
-    return resolvePackage(specifier);
+    if (!resolved) resolved = resolvePackage(specifier);
+    nonRelativeCache.set(specifier, resolved);
+    return resolved;
   };
 
   const packageSpecifiers = new Map();
@@ -411,7 +424,9 @@ function hintsFor(file, packageSpecifiers) {
  * 금지 export 를 가져오는 제품 파일을 찾는다.
  * @returns {{ imports: Map<string, Map<string, { names: Set<string>, via: Set<string> }>>, notices: string[] }}
  */
-export function traceDerivedImports({ productFiles, readText, resolver, modules = DERIVED_MODULES, fileExists }) {
+export function traceDerivedImports({
+  productFiles, readText, resolver, modules = DERIVED_MODULES, fileExists, preseededHints = null, preseededCandidates = null,
+}) {
   const parsed = new Map();
   const sourceOf = (file) => {
     if (!parsed.has(file)) parsed.set(file, parseSource(file, readText(file)));
@@ -462,8 +477,8 @@ export function traceDerivedImports({ productFiles, readText, resolver, modules 
     imports.get(module).set(importer, row);
   };
 
-  const candidates = new Map();
-  const scannedHints = new Set();
+  const candidates = preseededCandidates ? new Map(preseededCandidates) : new Map();
+  const scannedHints = preseededHints ? new Set(preseededHints) : new Set();
   const referenceCache = new Map();
   for (let round = 0; round < MAX_TRACE_ROUNDS; round += 1) {
     const freshHints = new Set();
@@ -519,17 +534,46 @@ export function scanRepository({ root, modules = DERIVED_MODULES }) {
   const files = listWorkspaceFiles(root);
   const fileSet = new Set(files);
   const productFiles = files.filter(isProductSourceFile);
-  const readText = (file) => fs.readFileSync(path.join(root, file), "utf8");
   const resolver = createWorkspaceResolver(root, files);
+  const liveTargets = new Set(
+    modules.filter((entry) => entry.state === "live" && fileSet.has(entry.path)).map((entry) => entry.path),
+  );
+  const initialHints = new Set();
+  for (const target of liveTargets) {
+    for (const hint of hintsFor(target, resolver.packageSpecifiers)) initialHints.add(hint);
+  }
+  const initialHintList = [...initialHints];
+  const cachedTexts = new Map();
+  const preseededCandidates = new Map();
+  const moduleCandidateFiles = [];
 
   const markers = Object.fromEntries(MARKER_RULES.map((rule) => [rule, new Map()]));
   for (const file of productFiles) {
-    const { counts, lines } = scanMarkers(file, readText(file));
+    const text = fs.readFileSync(path.join(root, file), "utf8");
+    const { counts, lines } = scanMarkers(file, text);
     for (const rule of MARKER_RULES) if (counts[rule] > 0) markers[rule].set(file, { count: counts[rule], lines: lines[rule] });
+    if (liveTargets.has(file)) cachedTexts.set(file, text);
+    const hasImportOrExportFrom = text.includes("import") || (text.includes("export") && text.includes("from"));
+    if (!hasImportOrExportFrom) continue;
+    moduleCandidateFiles.push(file);
+    for (let i = 0; i < initialHintList.length; i += 1) {
+      if (text.includes(initialHintList[i])) {
+        preseededCandidates.set(file, text);
+        cachedTexts.set(file, text);
+        break;
+      }
+    }
   }
+  const readText = (file) => cachedTexts.get(file) ?? fs.readFileSync(path.join(root, file), "utf8");
   // 가져오는 쪽과 경유 모듈 후보는 제품 파일만이다(시험 파일은 대상이 아니다).
   const { imports, notices } = traceDerivedImports({
-    productFiles, readText, resolver, modules, fileExists: (file) => fileSet.has(file),
+    productFiles: moduleCandidateFiles,
+    readText,
+    resolver,
+    modules,
+    fileExists: (file) => fileSet.has(file),
+    preseededHints: initialHints,
+    preseededCandidates,
   });
   return { productFileCount: productFiles.length, derivedImports: imports, markers, notices };
 }

@@ -237,6 +237,22 @@ test("영속 워커 풀은 RSS·heapUsed 임계치 초과 시에만 워커를 �
   assert.ok(singleDenseRuntime.heapMb >= 12288, `expected >= 12288MB on 32G+NODE_OPTIONS, got ${singleDenseRuntime.heapMb}`);
   assert.ok(singleDenseRuntime.maxBytes <= 12 * MiB, `expected <= 12MiB shard cap, got ${singleDenseRuntime.maxBytes}`);
 
+  const compressedMacRuntime = resolveRuntimeExecutionBudget(
+    parseArguments(["--heap-mb", "8192", "--max-source-bytes", String(12 * MiB), "--auto-tune"], {
+      totalMemoryBytes: 32 * GiB,
+      freeMemoryBytes: 8 * GiB,
+      isCi: false,
+      env: {},
+    }),
+    {
+      env: { NODE_OPTIONS: "--max-old-space-size=12288" },
+      totalMemoryBytes: 32 * GiB,
+      freeMemoryBytes: 8 * GiB,
+      isCi: false,
+    },
+  );
+  assert.equal(compressedMacRuntime.heapMb, 12288);
+
   assert.equal(resolveWorkerConcurrency(2, false, 32 * GiB), 1);
   assert.equal(resolveWorkerConcurrency(2, true, 24 * GiB), 2);
   assert.equal(resolveWorkerConcurrency(3, true, 24 * GiB), 2);

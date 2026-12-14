@@ -2,6 +2,7 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { totalmem } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -53,12 +54,12 @@ function read(root, path) {
   return readFileSync(join(root, path), "utf8");
 }
 
-function run(command, args, { capture = false, allowFailure = false } = {}) {
+function run(command, args, { capture = false, allowFailure = false, env = process.env } = {}) {
   const result = spawnSync(command, args, {
     cwd: ROOT,
     encoding: capture ? "utf8" : undefined,
     stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit",
-    env: process.env,
+    env,
   });
   if (result.error) {
     if (allowFailure) return result;
@@ -422,8 +423,17 @@ function verify(options) {
     base: options.base,
   });
   if (classification.needsArchitecture) run("pnpm", ["run", "validate:architecture"]);
+  const fullTypecheckEnv = !isCi && totalmem() >= 28 * 1024 ** 3
+    ? {
+        ...process.env,
+        TOONSTUDIO_TYPECHECK_AUTO_TUNE: process.env.TOONSTUDIO_TYPECHECK_AUTO_TUNE ?? "1",
+        TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: process.env.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES ?? "3145728",
+        NODE_OPTIONS: [process.env.NODE_OPTIONS, "--max-old-space-size=12288"].filter(Boolean).join(" "),
+      }
+    : process.env;
   for (const [command, commandArgs] of classification.typecheckCommands) {
-    run(command, commandArgs);
+    const useHighHeapEnv = command === "pnpm" && commandArgs[0] === "run" && commandArgs[1] === "typecheck";
+    run(command, commandArgs, useHighHeapEnv ? { env: fullTypecheckEnv } : undefined);
   }
   if (classification.source) run(process.execPath, ["scripts/run-changed-unit-tests.mjs", sourceArgument]);
 

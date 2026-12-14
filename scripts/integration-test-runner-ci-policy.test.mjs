@@ -164,10 +164,10 @@ describe("database integration runner CI policy", () => {
     // 브라우저 gate의 bundle 빌드는 build의 Vite 절반과 같아야 한다.
     // 앞 절반은 noEmit 전체 Program을 검사하므로 생성할 dist를 변경하지 않는다.
     expect(packageManifest.scripts?.build).toBe(
-      "pnpm run typecheck:web && NODE_OPTIONS='--max-old-space-size=12288' vite build --config apps/web/vite.config.ts",
+      "pnpm run typecheck:web && NODE_OPTIONS='--max-old-space-size=4096' vite build --config apps/web/vite.config.ts",
     );
     expect(packageManifest.scripts?.["build:bundle"]).toBe(
-      "NODE_OPTIONS='--max-old-space-size=12288' vite build --config apps/web/vite.config.ts",
+      "NODE_OPTIONS='--max-old-space-size=4096' vite build --config apps/web/vite.config.ts",
     );
     // pnpm runs `pre<script>`/`post<script>` around any script name. `build` gets the catalog
     // generation (apps/web/public/data/ is gitignored, so without it the bundle ships no catalog) and the

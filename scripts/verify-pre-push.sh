@@ -9,27 +9,16 @@ node scripts/verify-pnpm-lockfile.mjs
 BASE="${PRE_PUSH_BASE:-origin/main}"
 git rev-parse --verify --quiet "$BASE" >/dev/null || BASE=""
 
-# 빠른 검사 결과가 모두 도착한 뒤에만 전체 타입 검사를 시작한다.
-pnpm run validate:architecture &
-PID_ARCH=$!
+# 동시 Node 피크 RSS 폭증을 막기 위해 구조·린트·시크릿 빠른 검사를 순차 실행한다.
+pnpm run validate:architecture
 
 if [ -n "$BASE" ]; then
-  node scripts/lint-changed.mjs "--base=$BASE" &
-  PID_LINT=$!
-  node scripts/secretlint-files.mjs "--base=$BASE" &
-  PID_SECRET=$!
+  node scripts/lint-changed.mjs "--base=$BASE"
+  node scripts/secretlint-files.mjs "--base=$BASE"
 else
-  node scripts/lint-changed.mjs &
-  PID_LINT=$!
-  pnpm run quality:secrets &
-  PID_SECRET=$!
+  node scripts/lint-changed.mjs
+  pnpm run quality:secrets
 fi
-
-quick_status=0
-for check_pid in "$PID_ARCH" "$PID_LINT" "$PID_SECRET"; do
-  wait "$check_pid" || quick_status=$?
-done
-[ "$quick_status" -eq 0 ] || exit "$quick_status"
 
 skip_typecheck=0
 if [ -n "$BASE" ]; then
@@ -56,8 +45,13 @@ elif [ -n "$TOONSTUDIO_TYPECHECK_HEAP_MB" ]; then
   node scripts/verify-workspace-package-links.mjs
   TOONSTUDIO_TYPECHECK_AUTO_TUNE=0 pnpm run typecheck:web --heap-mb "$TOONSTUDIO_TYPECHECK_HEAP_MB" --worker-concurrency 1
   pnpm --filter @webtoon-nest/api run typecheck
+elif [ "${TOONSTUDIO_PRE_PUSH_FULL_TYPECHECK:-0}" = "1" ] || [ -z "$BASE" ]; then
+  TOONSTUDIO_TYPECHECK_AUTO_TUNE=1 NODE_OPTIONS='--max-old-space-size=12288' pnpm run typecheck
 else
-  TOONSTUDIO_TYPECHECK_AUTO_TUNE=1 NODE_OPTIONS='--max-old-space-size=16384' pnpm run typecheck
+  # 기본 로컬 푸시는 변경 범위(--changed-only, 워커 힙 <=3GB)로 검사하고 전역 설정 변경 시에만 전체 샤드로 폴백한다.
+  node scripts/verify-workspace-package-links.mjs
+  TOONSTUDIO_TYPECHECK_AUTO_TUNE=1 NODE_OPTIONS='--max-old-space-size=12288' node scripts/typecheck-shards.mjs --changed-only "--base=$BASE"
+  pnpm --filter @webtoon-nest/api run typecheck
 fi
 
 if [ -n "$BASE" ]; then
