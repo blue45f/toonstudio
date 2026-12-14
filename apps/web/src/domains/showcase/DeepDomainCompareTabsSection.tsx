@@ -33,7 +33,7 @@ import {
   type DeepCompareCompetitorId, type DeepCompareDomainId,
   type DeepCompareFilterMode, type DeepCompareToolId,
 } from "./deep-domain-compare-data";
-import { startSafeViewTransition } from "./nextgen-web-platform-enhancer";
+import { startSafeViewTransition } from "./web-platform-enhancer";
 
 import { cn } from "@/shared/lib/utils";
 

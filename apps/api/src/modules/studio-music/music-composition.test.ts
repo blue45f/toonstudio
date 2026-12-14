@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { defaultMusicBrief, MUSIC_MAX_BYTES } from "@toonstudio/core/studio-music";
 
-import { composeMusic, musicStatus } from "../../server/studio-music-core";
+import { composeMusic, musicStatus } from "./music-composition";
 
 const env = { STUDIO_MUSIC_ENABLED: "true", STUDIO_MUSIC_LICENSE_ACKNOWLEDGED: "true", ELEVENLABS_API_KEY: "test-only-key", UPSTASH_REDIS_REST_URL: "https://example.upstash.io", UPSTASH_REDIS_REST_TOKEN: "test-only-token" };
 const key = "00000000-0000-4000-8000-000000000001";

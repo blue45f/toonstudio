@@ -258,7 +258,7 @@ pnpm run cloudflare:static:dry-run
 git switch main
 git pull --ff-only
 git status --short
-RENDER_CORE_API_ORIGIN=https://toonstudio-api.onpod.ai pnpm run verify:render-core-origin
+CORE_API_ORIGIN=https://toonstudio-api.onpod.ai pnpm run verify:core-api-origin
 export CLOUDFLARE_CORE_API_ORIGIN=https://toonstudio-api.onpod.ai
 export TOONSPECTRUM_MANUAL_DEPLOY_APPROVAL=cloudflare-static-production
 export TOONSPECTRUM_APPROVED_MAIN_SHA=<사용자가 승인한 main의 소문자 40자리 SHA>

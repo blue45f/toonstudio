@@ -652,7 +652,7 @@ export const ENGINEERING_CHAPTERS = [
     technologies: ["Audio provider adapters", "Budget limits", "Deduplication", "OPFS library", "Rights metadata"],
     evidence: [
       evidence("code", "apps/web/src/domains/creator/music/StudioMusicPage.tsx", "오디오 결과와 로컬 라이브러리 화면", "Audio results and local library screen"),
-      evidence("code", "apps/api/src/server/studio-music-core.ts", "서버 전용 공급자 호출·일일 예산·중복 호출 방지", "Server-only provider invocation, daily budget and duplicate-call protection"),
+      evidence("code", "apps/api/src/modules/studio-music/music-composition.ts", "서버 전용 공급자 호출·일일 예산·중복 호출 방지", "Server-only provider invocation, daily budget and duplicate-call protection"),
     ],
     reuseSteps: [
       { ko: "성공 조건을 실제 media artifact 생성으로 정의합니다.", en: "Define success as creation of a real media artifact." },

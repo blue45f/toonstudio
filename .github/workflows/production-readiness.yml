@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      RENDER_CORE_API_ORIGIN: https://toonspectrum-core-api.onrender.com
+      CORE_API_ORIGIN: https://toonstudio-api.onpod.ai
       PUBLIC_APP_ORIGIN: https://www.toonstudio.cloud
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -34,8 +34,8 @@ jobs:
       - name: Verify free-infrastructure boundaries
         run: pnpm run verify:free-infrastructure
 
-      - name: Verify Render Core API authority
-        run: pnpm run verify:render-core-origin
+      - name: Verify current Core API authority
+        run: pnpm run verify:core-api-origin
 
       - name: Verify production edge does not traverse Vercel
         shell: bash
@@ -52,6 +52,6 @@ jobs:
             echo "::error::Production API still traverses Vercel."
             exit 1
           fi
-          grep -Eiq '^x-render-origin-server: Render' "$headers"
+          grep -Eiq '^x-toonstudio-api-lane:[[:space:]]*core-stateful-onpod[[:space:]]*$' "$headers"
           node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' "$body"
-          echo "Cloudflare edge and Render Core API authority verified."
+          echo "Cloudflare edge and current Core API authority verified."

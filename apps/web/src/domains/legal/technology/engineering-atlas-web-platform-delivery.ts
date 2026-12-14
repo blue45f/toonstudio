@@ -281,8 +281,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_DELIVERY: readonly EngineeringAtlasE
     ),
     background: [
       t(
-        "브라우저에는 해마다 새 기능이 들어옵니다. 어떤 기능은 한두 브라우저에만 있고 어떤 기능은 아직 초안입니다. 그래서 새 기능을 쓸 때의 첫 질문은 이 브라우저에 있나입니다. ToonStudio는 이 질문을 27개 기능에 대해 한 모듈(nextgen-web-capabilities)에 모아, 항상 있다 없다만 답하고 절대 오류를 던지지 않게 만들었습니다.",
-        "Browsers gain new features every year. Some exist in only one or two browsers and some are still drafts, so the first question before using a new feature is whether this browser has it. ToonStudio gathers that question for 27 features into one module (nextgen-web-capabilities) that only ever answers yes or no and never throws.",
+        "브라우저에는 해마다 새 기능이 들어옵니다. 어떤 기능은 한두 브라우저에만 있고 어떤 기능은 아직 초안입니다. 그래서 새 기능을 쓸 때의 첫 질문은 이 브라우저에 있나입니다. ToonStudio는 이 질문을 27개 기능에 대해 한 모듈(web-platform-capabilities)에 모아, 항상 있다 없다만 답하고 절대 오류를 던지지 않게 만들었습니다.",
+        "Browsers gain new features every year. Some exist in only one or two browsers and some are still drafts, so the first question before using a new feature is whether this browser has it. ToonStudio gathers that question for 27 features into one module (web-platform-capabilities) that only ever answers yes or no and never throws.",
       ),
       t(
         "흐름은 세 단계입니다. 감지(try/catch로 감싼 탐지기가 true나 false를 돌려줌), 표지(설정의 실험 기능 화면이 27개를 지원 또는 미지원으로 보여 줌), 끄기(실제로 연결된 3개 기능은 토글로 사용자가 끌 수 있고 기본은 켜짐)입니다. 실험 기능은 미지원 환경에서 조용히 없는 것이 허용되는 운용 방침이라 별도 폴백을 만들지 않습니다.",
@@ -323,7 +323,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_DELIVERY: readonly EngineeringAtlasE
       ],
       messages: [
         { from: "user", to: "settings", label: t("실험 기능 열기", "Open experimental features") },
-        { from: "settings", to: "registry", label: t("detectNextgenCapabilities()", "detectNextgenCapabilities()") },
+        { from: "settings", to: "registry", label: t("detectWebPlatformCapabilities()", "detectWebPlatformCapabilities()") },
         {
           from: "registry",
           to: "registry",
@@ -367,9 +367,9 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_DELIVERY: readonly EngineeringAtlasE
           "Shows support for 27 features as marks and offers toggles for the three wired ones (keep screen on, prepare the studio, screen transition).",
         ),
         paths: [
-          "apps/web/src/domains/account/NextgenLabSettingsSection.tsx",
-          "apps/web/src/shared/lib/nextgen-web-capabilities.ts",
-          "apps/web/src/shared/lib/nextgen-lab-settings.ts",
+          "apps/web/src/domains/account/ExperimentalFeatureSettingsSection.tsx",
+          "apps/web/src/shared/lib/web-platform-capabilities.ts",
+          "apps/web/src/shared/lib/experimental-feature-settings.ts",
         ],
         route: "/settings",
       },
@@ -472,10 +472,10 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_DELIVERY: readonly EngineeringAtlasE
           ["}"],
         ]),
         explain: t(
-          "nextgen-lab-settings.ts를 줄였습니다. 실제 코드는 각 값이 불리언인지도 확인하고, 다른 탭에서 바꾼 값을 storage 이벤트로 반영합니다. 서버로 동기화하지 않는 기기별 설정입니다.",
-          "Condensed from nextgen-lab-settings.ts. The real code also checks that each value is a boolean and applies values changed in another tab via the storage event. These are per-device settings, not synced to a server.",
+          "experimental-feature-settings.ts를 줄였습니다. 실제 코드는 각 값이 불리언인지도 확인하고, 다른 탭에서 바꾼 값을 storage 이벤트로 반영합니다. 서버로 동기화하지 않는 기기별 설정입니다.",
+          "Condensed from experimental-feature-settings.ts. The real code also checks that each value is a boolean and applies values changed in another tab via the storage event. These are per-device settings, not synced to a server.",
         ),
-        source: "apps/web/src/shared/lib/nextgen-lab-settings.ts",
+        source: "apps/web/src/shared/lib/experimental-feature-settings.ts",
         verify: "types",
       },
     ],
@@ -547,12 +547,12 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_DELIVERY: readonly EngineeringAtlasE
       {
         value: "27",
         label: t("등록된 차세대 API 감지 항목 수", "Registered next-gen API detectors"),
-        source: "apps/web/src/shared/lib/nextgen-web-capabilities.ts",
+        source: "apps/web/src/shared/lib/web-platform-capabilities.ts",
       },
       {
         value: "3",
         label: t("사용자가 끌 수 있는 실험 기능 토글 수", "Experimental toggles users can switch off"),
-        source: "apps/web/src/shared/lib/nextgen-lab-settings.ts",
+        source: "apps/web/src/shared/lib/experimental-feature-settings.ts",
       },
     ],
     reviewedAt: "2026-10-07",

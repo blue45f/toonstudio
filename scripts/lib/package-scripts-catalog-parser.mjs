@@ -37,9 +37,9 @@ export const KNOWN_LOCAL_BINS = new Set([
 ]);
 
 const PINNED_ACTIVE_ORIGIN_SCRIPTS = Object.freeze({
-  "verify:render-core-origin": "scripts/verify-render-core-origin.mjs",
-  "test:render-core-origin": "scripts/verify-render-core-origin.test.mjs",
-  "deploy:status:origin": "scripts/verify-render-core-origin.mjs",
+  "verify:core-api-origin": "scripts/verify-core-api-origin.mjs",
+  "test:core-api-origin": "scripts/verify-core-api-origin.test.mjs",
+  "deploy:status:origin": "scripts/verify-core-api-origin.mjs",
 });
 
 const FILE_LIKE_EXT_RE = /\.(?:[cm]?[jt]sx?|py|sh|zsh|bash|jsonc?|ya?ml|html|md|mdx|sql|txt|csv)$/iu;

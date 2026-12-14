@@ -5,7 +5,7 @@ import type { ArchitectureGuideSection } from "./engineering-architecture-guide-
 /**
  * 아키텍처 해설 · 만들고 지키는 구조 2/3 — 프런트와 백엔드를 한 버전으로 맞추기(10번).
  * 사용자 요청: "SHA 처럼 백엔드·프런트 빌드를 맞추는 기술". 코드로 확인되는 장치만 쓰고, 코드에 없는 것은 없다고 쓴다.
- * 근거는 2026-10-08 기준 scripts/deploy-cloudflare-static.mjs, production-database-migrations.yml, verify-render-core-origin.mjs,
+ * 근거는 2026-10-08 기준 scripts/deploy-cloudflare-static.mjs, production-database-migrations.yml, verify-core-api-origin.mjs,
  * 서비스 워커 프리캐시 계획, packages/contracts 와 프로토콜 버전 시험이다. 운영 대시보드와 운영 응답 헤더는 열람하지 않았다.
  * 도감의 빌드 정렬 카드(engineering-atlas-platform-ops-build*.ts)와 같은 사실을 구조·흐름으로만 엮는다.
  */
@@ -55,7 +55,7 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
       {
         from: "op",
         to: "api",
-        label: t("verify:render-core-origin", "verify:render-core-origin"),
+        label: t("verify:core-api-origin", "verify:core-api-origin"),
         note: t("live·ready 응답 계약, 리다이렉트 없음", "live and ready contract, no redirect"),
       },
       {
@@ -98,8 +98,8 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
       "The DB workflow checks that the SHA is an ancestor of main and keeps the SQL checksum and the SHA in the ledger.",
     ),
     t(
-      "Core API를 올린 뒤 verify:render-core-origin이 live·ready 응답 계약을 확인해야 화면을 올립니다.",
-      "After the Core API is up, verify:render-core-origin must confirm the live and ready reply contract before the screen ships.",
+      "Core API를 올린 뒤 verify:core-api-origin이 live·ready 응답 계약을 확인해야 화면을 올립니다.",
+      "After the Core API is up, verify:core-api-origin must confirm the live and ready reply contract before the screen ships.",
     ),
     t(
       "정적 웹 스크립트는 HEAD가 승인 SHA와 같을 때만 규칙 검사, 빌드, sw.js 점검·배포를 돌립니다.",
@@ -168,7 +168,7 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
         "배포한 API가 live·ready 응답 계약대로인지, 리다이렉트와 Vercel 흔적이 없는지 화면을 올리기 전 절차로 확인합니다.",
         "Before the screen ships, a step confirms that the deployed API follows the live and ready contract, with no redirects or Vercel traces.",
       ),
-      paths: ["scripts/verify-render-core-origin.mjs", ".github/workflows/production-readiness.yml"],
+      paths: ["scripts/verify-core-api-origin.mjs", ".github/workflows/production-readiness.yml"],
     },
     {
       what: t("공유 계약과 버전 문", "Shared contract and version gate"),

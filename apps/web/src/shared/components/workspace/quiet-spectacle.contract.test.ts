@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-const visualV3 = readFileSync(new URL("./workspace-visual-v3.css", import.meta.url), "utf8");
+const visualV3 = readFileSync(new URL("./workspace-appearance.css", import.meta.url), "utf8");
 const polish = readFileSync(
   new URL("../../../domains/creator/workspace/studio-workspace-polish.css", import.meta.url),
   "utf8",

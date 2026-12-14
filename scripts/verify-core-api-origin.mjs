@@ -28,15 +28,15 @@ function verificationError(path, code, message, details = {}) {
   return new OriginVerificationError(`${path} ${message}`, { code, ...details });
 }
 
-export function parseRenderCoreOrigin(raw) {
+export function parseCoreApiOrigin(raw) {
   if (typeof raw !== "string" || raw.trim() === "") {
-    throw verificationError("RENDER_CORE_API_ORIGIN", "UNSAFE_ORIGIN", "HTTPS 원점이 필요합니다.");
+    throw verificationError("CORE_API_ORIGIN", "UNSAFE_ORIGIN", "HTTPS 원점이 필요합니다.");
   }
   let origin;
   try {
     origin = new URL(raw.trim());
   } catch {
-    throw verificationError("RENDER_CORE_API_ORIGIN", "UNSAFE_ORIGIN", "절대 HTTPS 원점이어야 합니다.");
+    throw verificationError("CORE_API_ORIGIN", "UNSAFE_ORIGIN", "절대 HTTPS 원점이어야 합니다.");
   }
   if (
     origin.protocol !== "https:"
@@ -47,7 +47,7 @@ export function parseRenderCoreOrigin(raw) {
     || origin.hash !== ""
   ) {
     throw verificationError(
-      "RENDER_CORE_API_ORIGIN", "UNSAFE_ORIGIN", "자격증명·경로·쿼리·fragment 없는 HTTPS 원점이어야 합니다.",
+      "CORE_API_ORIGIN", "UNSAFE_ORIGIN", "자격증명·경로·쿼리·fragment 없는 HTTPS 원점이어야 합니다.",
     );
   }
   return origin;
@@ -130,7 +130,7 @@ async function probe({ fetchImpl, origin, path, expectedBody, requestTimeoutMs, 
       redirect: "manual",
       headers: {
         accept: "application/json",
-        "user-agent": "toonstudio-render-core-verifier/1",
+        "user-agent": "toonstudio-core-api-verifier/1",
       },
       signal: controller.signal,
     });
@@ -177,7 +177,7 @@ async function probe({ fetchImpl, origin, path, expectedBody, requestTimeoutMs, 
   }
 }
 
-export async function verifyRenderCoreOrigin({
+export async function verifyCoreApiOrigin({
   origin,
   fetchImpl = globalThis.fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
@@ -189,7 +189,7 @@ export async function verifyRenderCoreOrigin({
 } = {}) {
   const attempts = [];
   try {
-    const parsed = parseRenderCoreOrigin(origin instanceof URL ? origin.href : origin);
+    const parsed = parseCoreApiOrigin(origin instanceof URL ? origin.href : origin);
     if (typeof fetchImpl !== "function" || typeof nowImpl !== "function"
       || typeof wallNowImpl !== "function" || typeof sleepImpl !== "function"
       || (onAttempt !== undefined && typeof onAttempt !== "function")) {
@@ -265,8 +265,8 @@ export async function verifyRenderCoreOrigin({
 async function main() {
   const originArgument = process.argv.find((argument) => argument.startsWith("--origin="));
   const origin = originArgument?.slice("--origin=".length)
-    ?? process.env.RENDER_CORE_API_ORIGIN;
-  const result = await verifyRenderCoreOrigin({
+    ?? process.env.CORE_API_ORIGIN;
+  const result = await verifyCoreApiOrigin({
     origin,
     onAttempt: (attempt) => console.log(`[core-origin] 상태 확인 ${JSON.stringify(attempt)}`),
   });

@@ -85,7 +85,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_SURFACE: readonly EngineeringAtlasEn
           "apps/web/src/domains/catalog/TitleDetailHero.tsx",
           "apps/web/src/shared/navigation/router-link.tsx",
           "apps/web/src/app/styles/globals.css",
-          "apps/web/src/shared/lib/nextgen-lab-settings.ts",
+          "apps/web/src/shared/lib/experimental-feature-settings.ts",
         ],
       },
       {
@@ -358,8 +358,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_SURFACE: readonly EngineeringAtlasEn
           "A toggle (on by default) lets users turn it off, and support is shown from detection results.",
         ),
         paths: [
-          "apps/web/src/shared/lib/nextgen-lab-settings.ts",
-          "apps/web/src/domains/account/NextgenLabSettingsSection.tsx",
+          "apps/web/src/shared/lib/experimental-feature-settings.ts",
+          "apps/web/src/domains/account/ExperimentalFeatureSettingsSection.tsx",
         ],
       },
       {

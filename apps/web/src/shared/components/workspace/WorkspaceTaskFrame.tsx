@@ -12,7 +12,7 @@ import { useWorkspaceScrollRestoration } from "./useWorkspaceScrollRestoration";
 import "./workspace.css";
 import "./workspace-redesign.css";
 import "./workspace-task-frame.css";
-import "@/shared/components/workspace/workspace-visual-v3.css";
+import "@/shared/components/workspace/workspace-appearance.css";
 
 const PageRoleAndJourneyNavigator = lazyRetry(
   () => import("./PageRoleAndJourneyNavigator").then((module) => ({

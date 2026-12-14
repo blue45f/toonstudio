@@ -9,14 +9,17 @@ import {
   formatStudioShortcutChord,
   hideStudioRailTool,
   listStudioShortcutConflicts,
+  loadStudioAppSettings,
   matchStudioShortcut,
   moveStudioRailTool,
   normalizeStudioAppSettings,
   normalizeStudioRailVisibleIds,
   normalizeStudioShortcutChordKey,
   parseStudioShortcutChord,
+  saveStudioAppSettings,
   showStudioRailTool,
   studioRailHiddenIds,
+  STUDIO_APP_SETTINGS_STORAGE_KEY,
   STUDIO_APP_SETTINGS_TABS,
   STUDIO_RAIL_TOOL_CATALOG,
   STUDIO_SHORTCUT_ACTIONS,
@@ -75,55 +78,57 @@ describe("studio-app-settings", () => {
     expect(listStudioShortcutConflicts(defaults.shortcuts).size).toBe(0);
   });
 
-  it("저장값이 있는 1판 사용자는 휠·두 손가락·세 손가락 동작이 그대로 이행된다", () => {
-    // 1판 저장 형식 그대로(스키마 버전 없음). saveStudioAppSettings가 늘 전체를 썼다.
-    const storedDefault = normalizeStudioAppSettings({
-      mouse: { wheel: "zoom", reverseWheel: false, middleButton: "pan", rightButton: "context" },
-      touch: { oneFingerDrag: "draw", twoFinger: "pan-zoom", threeFinger: "undo", palmRejection: true, toolHintHoldMs: 480 },
-    });
-    expect(storedDefault.schemaVersion).toBe(2);
-    expect(storedDefault.mouse.wheel).toBe("zoom");
-    // 1판에는 두 손가락 톡 칸이 없었지만 그리기 도구에서 늘 되돌리기였다. 그 동작을 이어 준다.
-    expect(storedDefault.touch).toMatchObject({ twoFinger: "pan-zoom", twoFingerTap: "undo", threeFinger: "undo" });
-
-    const storedUndoRedo = normalizeStudioAppSettings({
-      mouse: { wheel: "brush-size" },
-      touch: { twoFinger: "undo-redo", threeFinger: "toggle-ui" },
-    });
-    expect(storedUndoRedo.mouse.wheel).toBe("brush-size");
-    expect(storedUndoRedo.touch).toMatchObject({ twoFinger: "none", twoFingerTap: "undo", threeFinger: "toggle-ui" });
-
-    // 1판 기록에서 빠진 칸은 그때 기본값으로 채운다(새 기본값을 슬쩍 얹지 않는다).
-    const partialLegacy = normalizeStudioAppSettings({ general: { densityMode: "full" } });
-    expect(partialLegacy.mouse.wheel).toBe("zoom");
-    expect(partialLegacy.touch).toMatchObject({ twoFinger: "pan-zoom", twoFingerTap: "undo", threeFinger: "undo" });
-
-    // 다시 저장하고 읽어도(2판) 같은 값이며, 정규화는 몇 번을 거쳐도 같다.
-    const roundTrip = normalizeStudioAppSettings(JSON.parse(JSON.stringify(storedDefault)));
-    expect(roundTrip).toEqual(storedDefault);
-    expect(normalizeStudioAppSettings(roundTrip)).toEqual(roundTrip);
+  it("누락되거나 지원하지 않는 입력 설정은 현재 기본값 하나를 따른다", () => {
+    for (const schemaVersion of [undefined, 1, 2]) {
+      const settings = normalizeStudioAppSettings({
+        schemaVersion,
+        general: { densityMode: "full" },
+        touch: { twoFinger: "undo-redo" },
+      });
+      expect(settings.schemaVersion).toBe(2);
+      expect(settings.mouse.wheel).toBe("pan");
+      expect(settings.touch).toMatchObject({ twoFinger: "pan-zoom", twoFingerTap: "undo", threeFinger: "redo" });
+    }
   });
 
-  it("저장값이 없는 새 사용자만 새 기본값(휠=이동, 두 손가락 톡=되돌리기, 세 손가락 톡=다시)을 받는다", () => {
+  it("현재 지원하는 휠·터치 설정을 유지하고 잘못된 값만 기본값으로 정규화한다", () => {
     for (const fresh of [normalizeStudioAppSettings(undefined), normalizeStudioAppSettings(null), defaultStudioAppSettings()]) {
       expect(fresh.mouse.wheel).toBe("pan");
       expect(fresh.touch).toMatchObject({ twoFinger: "pan-zoom", twoFingerTap: "undo", threeFinger: "redo" });
     }
-    // 2판 기록은 사용자가 고른 값을 지키고, 모르는 값만 2판 기본값으로 되돌린다.
-    const v2 = normalizeStudioAppSettings({
+    const configured = normalizeStudioAppSettings({
       schemaVersion: 2,
       mouse: { wheel: "zoom" },
       touch: { twoFinger: "none", twoFingerTap: "none", threeFinger: "toggle-ui" },
       general: { toolIconStyle: "illustrated" },
     });
-    expect(v2.mouse.wheel).toBe("zoom");
-    expect(v2.touch).toMatchObject({ twoFinger: "none", twoFingerTap: "none", threeFinger: "toggle-ui" });
-    // 그림 아이콘은 은퇴했다: 예전에 "그림"을 저장한 사람도 선 글리프로 읽는다(깨지지 않는다).
-    expect(v2.general.toolIconStyle).toBe("line");
-    const v2Unknown = normalizeStudioAppSettings({ schemaVersion: 2, mouse: { wheel: "spin" }, touch: { threeFinger: "five" }, general: { toolIconStyle: "3d" } });
-    expect(v2Unknown.mouse.wheel).toBe("pan");
-    expect(v2Unknown.touch.threeFinger).toBe("redo");
-    expect(v2Unknown.general.toolIconStyle).toBe("line");
+    expect(configured.mouse.wheel).toBe("zoom");
+    expect(configured.touch).toMatchObject({ twoFinger: "none", twoFingerTap: "none", threeFinger: "toggle-ui" });
+    expect(configured.general.toolIconStyle).toBe("line");
+    const unknown = normalizeStudioAppSettings({ schemaVersion: 2, mouse: { wheel: "spin" }, touch: { threeFinger: "five" }, general: { toolIconStyle: "3d" } });
+    expect(unknown.mouse.wheel).toBe("pan");
+    expect(unknown.touch.threeFinger).toBe("redo");
+    expect(unknown.general.toolIconStyle).toBe("line");
+  });
+
+  it("현재 설정을 같은 저장 키로 왕복하고 반복 정규화해도 선택값이 달라지지 않는다", () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+    };
+    const settings = normalizeStudioAppSettings({
+      schemaVersion: 2,
+      mouse: { wheel: "brush-size", reverseWheel: true },
+      touch: { twoFinger: "none", twoFingerTap: "none", threeFinger: "undo" },
+    });
+
+    expect(saveStudioAppSettings(storage, settings)).toBe(true);
+    expect([...values.keys()]).toEqual([STUDIO_APP_SETTINGS_STORAGE_KEY]);
+    const stored = values.get(STUDIO_APP_SETTINGS_STORAGE_KEY);
+    expect(loadStudioAppSettings(storage)).toEqual(settings);
+    expect(normalizeStudioAppSettings(settings)).toEqual(settings);
+    expect(values.get(STUDIO_APP_SETTINGS_STORAGE_KEY)).toBe(stored);
   });
 
   it("이전 캐릭터 도구 고정과 프로필을 하나의 작업실로 복원한다", () => {

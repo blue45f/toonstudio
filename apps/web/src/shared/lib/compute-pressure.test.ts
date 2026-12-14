@@ -112,10 +112,10 @@ describe("compute-pressure 소비처 가드", () => {
       .sort();
 
     // 현재 소비처는 압력 표시 설정 화면과 캐시 한도/사전 워밍업 스로틀(intelligent-resource-cache)뿐이다.
-    // 새 소비처를 붙이면 NextgenLabSettingsSection.tsx 의 "compute-pressure" 설명과
+    // 새 소비처를 붙이면 ExperimentalFeatureSettingsSection.tsx 의 "compute-pressure" 설명과
     // domains/legal/technology 의 Compute Pressure 서술을 실제 동작에 맞게 바꾼 뒤 이 목록을 갱신한다.
     expect(consumers).toEqual([
-      "domains/account/NextgenLabSettingsSection.tsx",
+      "domains/account/ExperimentalFeatureSettingsSection.tsx",
       "shared/runtime/intelligent-resource-cache.ts",
     ]);
   });

@@ -221,7 +221,7 @@ describe("Tech presentation deck data integrity & repo evidence", () => {
       "apps/web/src/domains/showcase/StudioNextGenInnovationsStrip.tsx",
       "apps/web/src/domains/showcase/benchmark-visual-matrix-data.ts",
       "apps/web/src/domains/showcase/brush-filter-competitor-data.ts",
-      "apps/web/src/domains/showcase/nextgen-web-platform-enhancer.ts",
+      "apps/web/src/domains/showcase/web-platform-enhancer.ts",
     ];
     for (const relPath of unslopAuditedFiles) {
       const source = readFileSync(path.join(REPO_ROOT, relPath), "utf8");

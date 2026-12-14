@@ -14,14 +14,14 @@ import {
 } from "./webcodecs-cuts-exporter";
 
 const TONE_CLASSES = [
-  "nextgen-chip--tone-1",
-  "nextgen-chip--tone-2",
-  "nextgen-chip--tone-3",
-  "nextgen-chip--tone-4",
-  "nextgen-chip--tone-5",
+  "browser-creation-chip--tone-1",
+  "browser-creation-chip--tone-2",
+  "browser-creation-chip--tone-3",
+  "browser-creation-chip--tone-4",
+  "browser-creation-chip--tone-5",
 ] as const;
 
-export interface StudioNextGenCutsTabProps {
+export interface StudioCutExportTabProps {
   readonly cutsDurationSec: 15 | 30 | 45;
   readonly cutsCodec: CutsPreferredCodec;
   readonly cutsPreset: CutsMotionPreset;
@@ -39,7 +39,7 @@ export interface StudioNextGenCutsTabProps {
   readonly onRunExport: () => void;
 }
 
-export function StudioNextGenCutsTab({
+export function StudioCutExportTab({
   cutsDurationSec,
   cutsCodec,
   cutsPreset,
@@ -55,18 +55,18 @@ export function StudioNextGenCutsTab({
   onToggleSubtitles,
   onToggleSfxSync,
   onRunExport,
-}: StudioNextGenCutsTabProps) {
-  const bt = useBilingual("StudioNextGenCutsTab");
+}: StudioCutExportTabProps) {
+  const bt = useBilingual("StudioCutExportTab");
 
   return (
     <section
-      id="nextgen-panel-cuts"
+      id="browser-creation-panel-cuts"
       role="tabpanel"
-      aria-labelledby="nextgen-tab-cuts"
-      data-testid="nextgen-panel-cuts"
-      className="nextgen-hub__panel space-y-4"
+      aria-labelledby="browser-creation-tab-cuts"
+      data-testid="browser-creation-panel-cuts"
+      className="browser-creation-hub__panel space-y-4"
     >
-      <div className="nextgen-hub__card space-y-3 p-4">
+      <div className="browser-creation-hub__card space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="flex items-center gap-2 text-sm font-bold text-fg">
@@ -224,7 +224,7 @@ export function StudioNextGenCutsTab({
           <button
             type="button"
             disabled={cutsExporting}
-            data-testid="nextgen-cuts-export-btn"
+            data-testid="browser-creation-cuts-export-btn"
             onClick={onRunExport}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-xs font-extrabold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-60"
           >
@@ -237,7 +237,7 @@ export function StudioNextGenCutsTab({
 
         {cutsProgress ? (
           <div
-            data-testid="nextgen-cuts-progress"
+            data-testid="browser-creation-cuts-progress"
             className="space-y-1.5 rounded-xl border border-line bg-card p-3 text-xs tabular-nums"
           >
             <div className="flex justify-between font-bold text-fg">
@@ -246,7 +246,7 @@ export function StudioNextGenCutsTab({
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-panel">
               <div
-                className="nextgen-hub__spectrum-bar h-full"
+                className="browser-creation-hub__spectrum-bar h-full"
                 style={{ width: `${cutsProgress.percent}%` }}
               />
             </div>
@@ -255,7 +255,7 @@ export function StudioNextGenCutsTab({
 
         {cutsResult ? (
           <div
-            data-testid="nextgen-cuts-result"
+            data-testid="browser-creation-cuts-result"
             className="rounded-xl border border-good/40 bg-good/10 p-3 text-xs text-fg"
           >
             <p className="flex items-center gap-1.5 font-extrabold text-good">

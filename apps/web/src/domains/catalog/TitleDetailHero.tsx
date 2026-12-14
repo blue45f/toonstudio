@@ -20,7 +20,7 @@ import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { useNextgenLabSettings } from "@/shared/hooks/use-nextgen-lab-settings";
+import { useExperimentalFeatureSettings } from "@/shared/hooks/use-experimental-feature-settings";
 import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { genreBorder, genreColor, genreTint } from "@/shared/lib/genre-color";
 import { PLATFORMS } from "@/shared/lib/platforms";
@@ -111,7 +111,7 @@ export function TitleDetailHero({
   });
   const sectionHref = (anchor: string) => `${location.pathname}${location.search}${anchor}`;
   const hydrated = useHydrated();
-  const labSettings = useNextgenLabSettings();
+  const labSettings = useExperimentalFeatureSettings();
   const current = useApp((s) => s.reads[title.id]);
   const setRead = useApp((s) => s.setRead);
   const saved = hydrated && current != null && current !== "dropped";

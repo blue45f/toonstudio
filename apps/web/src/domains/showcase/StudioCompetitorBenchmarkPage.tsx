@@ -22,7 +22,7 @@ import { EcosystemBenchmarkVisualDeck } from "./EcosystemBenchmarkVisualDeck";
 import { probeBrowserNextGenWebApis, type NextGenWebApiProbeReport } from "./nextgen-tech-showcase-data";
 import {
   installSpeculationRulesOnce, readMotionAndContrastPreferences, startSafeViewTransition,
-} from "./nextgen-web-platform-enhancer";
+} from "./web-platform-enhancer";
 import { BENCHMARK_PAGE_COPY } from "./showcase-ui-copy";
 import {
   buildStudioBenchmarkMatrixCsv, downloadStudioBenchmarkCsv,

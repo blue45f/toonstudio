@@ -410,7 +410,7 @@ export const TECH_RARE_WEB_APIS_18: readonly RareWebPlatformApiEntry[] = [
     why: bi("무거운 JS 애니메이션 라이브러리 없이 DOM 스냅샷 간 180ms 네이티브 전환을 실행하고, 모션 감소 시 즉시 동기 갱신해요.", "Runs 180ms native DOM snapshot cross-fades without JS animation libraries while honoring reduced-motion immediately."),
     whereUsed: bi("`/tech`·`/compare/studio` 탭·슬라이드 전환 래퍼, 라우터 UX 모델, 능력 프로브 8개 파일에서 사용해요.", "Powers `/tech` and `/compare/studio` tab/slide transitions, router UX helpers, and probes across 8 files."),
     reusePlaybook: bi("멀티뷰 문서 포털, 이커머스 필터 전환, SPA 대시보드 탭 전환에 안전 폴백과 함께 도입할 수 있어요.", "Clean drop-in upgrade for docs portals, commerce filters, and dashboard view switches."),
-    repoPath: "apps/web/src/domains/showcase/nextgen-web-platform-enhancer.ts",
+    repoPath: "apps/web/src/domains/showcase/web-platform-enhancer.ts",
   },
   {
     id: "opfs",
@@ -458,7 +458,7 @@ export const TECH_RARE_WEB_APIS_18: readonly RareWebPlatformApiEntry[] = [
     why: bi("메인 UI 스레드 부하와 무관한 전용 오디오 스레드에서 펜촉 마찰음과 공간 오디오 DSP를 글리치 없이 합성해요.", "Synthesizes nib-on-paper acoustics and spatial DSP on a dedicated audio thread free from UI frame drops."),
     whereUsed: bi("차세대 웹 플랫폼 오디오 브리지, 크롬 미디어 툴, 멀티코어 스케줄러 패널 6개 파일에서 다뤄요.", "Wired into next-gen web audio bridges, media tools, and scheduler diagnostics across 6 files."),
     reusePlaybook: bi("브라우저 신디사이저/DAW, 실시간 음성 필터, 웹 게임 절차적 효과음 엔진에 그대로 활용할 수 있어요.", "Reusable for browser DAWs, real-time voice processors, and procedural game sound engines."),
-    repoPath: "apps/web/src/domains/creator/nextgen-web-platform/chrome-nextgen-apis.ts",
+    repoPath: "apps/web/src/domains/creator/browser-creation-tools/browser-creation-capabilities.ts",
   },
   {
     id: "webhid-webmidi",

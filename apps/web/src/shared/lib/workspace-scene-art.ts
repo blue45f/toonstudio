@@ -2,7 +2,7 @@
  * 작업공간 씬 아트(전경 배경) opt-in 계약 — BLUEPRINT §6.3 "조용한 스펙터클".
  *
  * 기본값은 끔이다. 사용자가 명시적으로 켠 경우에만 `:root`에
- * `data-workspace-scene-art="on"`을 걸고, workspace-visual-v3.css가 그때만
+ * `data-workspace-scene-art="on"`을 걸고, workspace-appearance.css가 그때만
  * 불투명도 상한(데스크톱 .2 / 모바일 .13) 안에서 씬 아트를 표시한다.
  * 집중 셸(.workspace-focused-shell)은 CSS 선택자에서 제외돼 있어 밀도(집중)
  * 모드에서는 이 설정과 무관하게 항상 꺼진다.

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import { DEFAULT_DEMO_CUTS_PANELS } from "../../nextgen-web-platform/webcodecs-cuts-exporter";
+import { DEFAULT_DEMO_CUTS_PANELS } from "../../browser-creation-tools/webcodecs-cuts-exporter";
 import type { EncodedVideoChunkLike } from "../studio-webcodecs-video-export";
 
 import { ShortsMp4ExporterPanel } from "./ShortsMp4ExporterPanel";

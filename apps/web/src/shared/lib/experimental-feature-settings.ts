@@ -4,7 +4,7 @@
 // 감지 자체가 1차 게이트이고 이 설정은 사용자가 끌 수 있는 2차 게이트다.
 // 서버 동기화는 없다(기기·브라우저 단위 성질이 강하고, 계정 설정과 섞을 이유가 없다).
 
-export interface NextgenLabSettings {
+export interface ExperimentalFeatureSettings {
   /** 작품 리더에서 화면 꺼짐 방지(Wake Lock)를 쓴다. */
   readonly readerWakeLock: boolean;
   /** 공개 페이지에서 스튜디오 문서를 미리 렌더링(Speculation Rules)한다. */
@@ -13,36 +13,36 @@ export interface NextgenLabSettings {
   readonly viewTransitions: boolean;
 }
 
-export const NEXTGEN_LAB_DEFAULTS: NextgenLabSettings = {
+export const EXPERIMENTAL_FEATURE_DEFAULTS: ExperimentalFeatureSettings = {
   readerWakeLock: true,
   studioPrerender: true,
   viewTransitions: true,
 };
 
-export const NEXTGEN_LAB_STORAGE_KEY = "toonstudio.nextgen-lab.settings.v1";
+export const EXPERIMENTAL_FEATURE_STORAGE_KEY = "toonstudio.nextgen-lab.settings.v1";
 
 const listeners = new Set<() => void>();
-let snapshot: NextgenLabSettings = readFromStorage();
+let snapshot: ExperimentalFeatureSettings = readFromStorage();
 
-function readFromStorage(): NextgenLabSettings {
+function readFromStorage(): ExperimentalFeatureSettings {
   try {
-    if (typeof localStorage === "undefined") return NEXTGEN_LAB_DEFAULTS;
-    const raw = localStorage.getItem(NEXTGEN_LAB_STORAGE_KEY);
-    if (!raw) return NEXTGEN_LAB_DEFAULTS;
-    const parsed = JSON.parse(raw) as Partial<Record<keyof NextgenLabSettings, unknown>>;
+    if (typeof localStorage === "undefined") return EXPERIMENTAL_FEATURE_DEFAULTS;
+    const raw = localStorage.getItem(EXPERIMENTAL_FEATURE_STORAGE_KEY);
+    if (!raw) return EXPERIMENTAL_FEATURE_DEFAULTS;
+    const parsed = JSON.parse(raw) as Partial<Record<keyof ExperimentalFeatureSettings, unknown>>;
     return {
       readerWakeLock: typeof parsed.readerWakeLock === "boolean"
         ? parsed.readerWakeLock
-        : NEXTGEN_LAB_DEFAULTS.readerWakeLock,
+        : EXPERIMENTAL_FEATURE_DEFAULTS.readerWakeLock,
       studioPrerender: typeof parsed.studioPrerender === "boolean"
         ? parsed.studioPrerender
-        : NEXTGEN_LAB_DEFAULTS.studioPrerender,
+        : EXPERIMENTAL_FEATURE_DEFAULTS.studioPrerender,
       viewTransitions: typeof parsed.viewTransitions === "boolean"
         ? parsed.viewTransitions
-        : NEXTGEN_LAB_DEFAULTS.viewTransitions,
+        : EXPERIMENTAL_FEATURE_DEFAULTS.viewTransitions,
     };
   } catch {
-    return NEXTGEN_LAB_DEFAULTS;
+    return EXPERIMENTAL_FEATURE_DEFAULTS;
   }
 }
 
@@ -51,15 +51,15 @@ function notify(): void {
 }
 
 /** useSyncExternalStore용 스냅샷 — 쓰기가 있을 때만 참조가 바뀐다. */
-export function getNextgenLabSettingsSnapshot(): NextgenLabSettings {
+export function getExperimentalFeatureSettingsSnapshot(): ExperimentalFeatureSettings {
   return snapshot;
 }
 
-export function updateNextgenLabSettings(patch: Partial<NextgenLabSettings>): NextgenLabSettings {
+export function updateExperimentalFeatureSettings(patch: Partial<ExperimentalFeatureSettings>): ExperimentalFeatureSettings {
   snapshot = { ...snapshot, ...patch };
   try {
     if (typeof localStorage !== "undefined") {
-      localStorage.setItem(NEXTGEN_LAB_STORAGE_KEY, JSON.stringify(snapshot));
+      localStorage.setItem(EXPERIMENTAL_FEATURE_STORAGE_KEY, JSON.stringify(snapshot));
     }
   } catch {
     // 저장 실패(프라이빗 모드·용량)는 세션 내 상태만으로 계속 동작한다.
@@ -68,7 +68,7 @@ export function updateNextgenLabSettings(patch: Partial<NextgenLabSettings>): Ne
   return snapshot;
 }
 
-export function subscribeNextgenLabSettings(listener: () => void): () => void {
+export function subscribeExperimentalFeatureSettings(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -79,7 +79,7 @@ export function subscribeNextgenLabSettings(listener: () => void): () => void {
 if (typeof window !== "undefined") {
   try {
     window.addEventListener("storage", (event) => {
-      if (event.key !== NEXTGEN_LAB_STORAGE_KEY) return;
+      if (event.key !== EXPERIMENTAL_FEATURE_STORAGE_KEY) return;
       snapshot = readFromStorage();
       notify();
     });

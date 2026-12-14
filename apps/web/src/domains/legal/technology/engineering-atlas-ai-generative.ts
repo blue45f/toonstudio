@@ -398,7 +398,7 @@ const MUSIC_GENERATION_GUARDED: EngineeringAtlasEntry = {
         "Checks sign-in and the request ID, validates the brief, and only after Redis Lua handles budget and receipt atomically does it call the provider. Without the switch and keys it answers 503.",
       ),
       paths: [
-        "apps/api/src/server/studio-music-core.ts#composeMusic",
+        "apps/api/src/modules/studio-music/music-composition.ts#composeMusic",
         "apps/api/src/modules/studio-music/studio-music.module.ts",
         "packages/core/src/studio-music.ts#parseMusicBrief",
       ],
@@ -470,7 +470,7 @@ const MUSIC_GENERATION_GUARDED: EngineeringAtlasEntry = {
         "MUSIC_ADMISSION_LUA와 admit을 줄인 예제입니다. 확인과 증가가 서버 안에서 한 번에 일어나 두 요청이 한도를 함께 넘을 수 없고, 확인 서버에 닿지 못하면 유료 생성을 시작하지 않습니다. 실제 스크립트는 같은 요청의 중복·충돌 영수증과 사용자·전체 두 예산을 함께 다룹니다.",
         "A trimmed MUSIC_ADMISSION_LUA and admit. Check and increment happen in one step inside the server so two requests cannot overshoot together, and if the checking service is unreachable no paid generation starts. The real script also handles duplicate and conflicting receipts and both the per-user and global budgets.",
       ),
-      source: "apps/api/src/server/studio-music-core.ts",
+      source: "apps/api/src/modules/studio-music/music-composition.ts",
       verify: "types",
     },
     {
@@ -588,12 +588,12 @@ const MUSIC_GENERATION_GUARDED: EngineeringAtlasEntry = {
     {
       value: "180 s / 1,200 s",
       label: t("사용자당 / 전체 하루 예산(코드 기본값, UTC 하루)", "Per-user / global daily budget (code default, UTC day)"),
-      source: "apps/api/src/server/studio-music-core.ts",
+      source: "apps/api/src/modules/studio-music/music-composition.ts",
     },
     {
       value: "48,000 ms",
       label: t("공급자 호출 제한 시간(클라이언트 55,000ms)", "Provider call timeout (client 55,000 ms)"),
-      source: "apps/api/src/server/studio-music-core.ts",
+      source: "apps/api/src/modules/studio-music/music-composition.ts",
     },
     {
       value: "2,500,000 B",

@@ -12,8 +12,8 @@ import {
 } from "./engineering-seminar-test-kit";
 import { PUBLISHED_ENGINEERING_CHAPTERS } from "./engineering-story-published-content";
 
-import { NEXTGEN_LAB_DEFAULTS } from "@/shared/lib/nextgen-lab-settings";
-import { NEXTGEN_CAPABILITY_IDS } from "@/shared/lib/nextgen-web-capabilities";
+import { EXPERIMENTAL_FEATURE_DEFAULTS } from "@/shared/lib/experimental-feature-settings";
+import { WEB_PLATFORM_CAPABILITY_IDS } from "@/shared/lib/web-platform-capabilities";
 
 /**
  * 심화 강의 레슨(`SEMINAR_LESSONS`)의 콘텐츠 계약 검사. 준비실 예상 질문은 engineering-seminar-prep.test.ts 가 맡는다.
@@ -379,10 +379,10 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-nextgen-web", claim: "감지 27종, 끌 수 있는 토글 3개, WebTransport 코드만", needles: ["27종", "3개", "nextgen-web-capabilities.ts"],
+    lesson: "seminar-nextgen-web", claim: "감지 27종, 끌 수 있는 토글 3개, WebTransport 코드만", needles: ["27종", "3개", "web-platform-capabilities.ts"],
     check: () => {
-      expect(NEXTGEN_CAPABILITY_IDS).toHaveLength(27);
-      expect(Object.keys(NEXTGEN_LAB_DEFAULTS)).toHaveLength(3);
+      expect(WEB_PLATFORM_CAPABILITY_IDS).toHaveLength(27);
+      expect(Object.keys(EXPERIMENTAL_FEATURE_DEFAULTS)).toHaveLength(3);
       expect(cardText("webtransport-experiment")).toContain("WebSocket");
     },
   },

@@ -1,5 +1,5 @@
 /**
- * Chrome 2025–2026 차세대 웹 플랫폼 API 통합·기능 탐지·우아한 폴백 레이어.
+ * 브라우저 제작 API의 지원 여부 탐지와 사용할 수 없는 기능의 대체 동작.
  *
  * View Transitions, scheduler.yield(), Compute Pressure(PressureObserver),
  * Canvas HDR/Display-P3(float16) 코어 탐지와 미디어·입력 API 배럴 재노출을 제공한다.
@@ -25,7 +25,7 @@ export {
   type StudioAudioWorkletHandle,
   type WebNnProbeResult,
   type WebtoonFontCategory,
-} from "./chrome-nextgen-media-tools";
+} from "./browser-media-tools";
 
 export type ComputePressureState = "nominal" | "fair" | "serious" | "critical";
 
@@ -41,7 +41,7 @@ export interface ComputePressureThrottlePolicy {
   readonly guidanceEn: string;
 }
 
-export interface ChromeNextGenFeatureStatus {
+export interface BrowserCreationFeatureStatus {
   readonly id:
     | "viewTransitions"
     | "schedulerYield"
@@ -61,7 +61,7 @@ export interface ChromeNextGenFeatureStatus {
   readonly fallbackLabelEn: string;
 }
 
-export interface ChromeNextGenCapabilities {
+export interface BrowserCreationCapabilities {
   readonly viewTransitions: boolean;
   readonly schedulerYield: boolean;
   readonly computePressure: boolean;
@@ -75,8 +75,8 @@ export interface ChromeNextGenCapabilities {
   readonly webCodecs: boolean;
   readonly supportedCount: number;
   readonly totalCount: number;
-  readonly tier: "nextgen-full" | "progressive" | "compat-fallback";
-  readonly features: readonly ChromeNextGenFeatureStatus[];
+  readonly tier: "enhanced" | "progressive" | "compat-fallback";
+  readonly features: readonly BrowserCreationFeatureStatus[];
 }
 
 export interface ViewTransitionLike {
@@ -130,7 +130,7 @@ export interface WebNnNavigatorMlLike {
   }): Promise<WebNnContextLike>;
 }
 
-export interface ChromeNextGenRuntimeEnv {
+export interface BrowserCreationRuntimeEnvironment {
   readonly win?: Window & {
     readonly EyeDropper?: EyeDropperConstructorLike;
     readonly queryLocalFonts?: () => Promise<readonly LocalFontDataLike[]>;
@@ -156,16 +156,16 @@ export interface ChromeNextGenRuntimeEnv {
   readonly scriptSupports?: (type: string) => boolean;
 }
 
-function resolveRuntimeEnv(env?: ChromeNextGenRuntimeEnv): ChromeNextGenRuntimeEnv {
+function resolveRuntimeEnv(env?: BrowserCreationRuntimeEnvironment): BrowserCreationRuntimeEnvironment {
   const win =
     env?.win ??
-    (typeof window !== "undefined" ? (window as ChromeNextGenRuntimeEnv["win"]) : undefined);
+    (typeof window !== "undefined" ? (window as BrowserCreationRuntimeEnvironment["win"]) : undefined);
   const doc =
     env?.doc ??
-    (typeof document !== "undefined" ? (document as ChromeNextGenRuntimeEnv["doc"]) : undefined);
+    (typeof document !== "undefined" ? (document as BrowserCreationRuntimeEnvironment["doc"]) : undefined);
   const nav =
     env?.nav ??
-    (typeof navigator !== "undefined" ? (navigator as ChromeNextGenRuntimeEnv["nav"]) : undefined);
+    (typeof navigator !== "undefined" ? (navigator as BrowserCreationRuntimeEnvironment["nav"]) : undefined);
   const scriptSupports =
     env?.scriptSupports ??
     (typeof HTMLScriptElement !== "undefined" && typeof HTMLScriptElement.supports === "function"
@@ -174,7 +174,7 @@ function resolveRuntimeEnv(env?: ChromeNextGenRuntimeEnv): ChromeNextGenRuntimeE
   return { win, doc, nav, scriptSupports };
 }
 
-export function prefersReducedMotion(env?: ChromeNextGenRuntimeEnv): boolean {
+export function prefersReducedMotion(env?: BrowserCreationRuntimeEnvironment): boolean {
   const { win } = resolveRuntimeEnv(env);
   if (!win || typeof win.matchMedia !== "function") return false;
   try {
@@ -191,7 +191,7 @@ export interface CanvasHdrDisplayP3Probe {
   readonly recommendedColorSpace: "display-p3" | "srgb";
 }
 
-export function probeCanvasHdrDisplayP3(env?: ChromeNextGenRuntimeEnv): CanvasHdrDisplayP3Probe {
+export function probeCanvasHdrDisplayP3(env?: BrowserCreationRuntimeEnvironment): CanvasHdrDisplayP3Probe {
   const { win, doc } = resolveRuntimeEnv(env);
   let hdrDisplay = false;
   let displayP3 = false;
@@ -229,9 +229,9 @@ export function probeCanvasHdrDisplayP3(env?: ChromeNextGenRuntimeEnv): CanvasHd
   };
 }
 
-export function detectChromeNextGenCapabilities(
-  env?: ChromeNextGenRuntimeEnv,
-): ChromeNextGenCapabilities {
+export function detectBrowserCreationCapabilities(
+  env?: BrowserCreationRuntimeEnvironment,
+): BrowserCreationCapabilities {
   const resolved = resolveRuntimeEnv(env);
   const { win, doc, nav, scriptSupports } = resolved;
   const globalObj = globalThis as unknown as {
@@ -262,7 +262,7 @@ export function detectChromeNextGenCapabilities(
     typeof (win?.VideoEncoder ?? globalObj.VideoEncoder) === "function" &&
     typeof (win?.VideoFrame ?? globalObj.VideoFrame) === "function";
 
-  const features: readonly ChromeNextGenFeatureStatus[] = [
+  const features: readonly BrowserCreationFeatureStatus[] = [
     {
       id: "viewTransitions",
       supported: viewTransitions,
@@ -356,7 +356,7 @@ export function detectChromeNextGenCapabilities(
   const supportedCount = features.filter((item) => item.supported).length;
   const totalCount = features.length;
   const tier =
-    supportedCount >= 8 ? "nextgen-full" : supportedCount >= 3 ? "progressive" : "compat-fallback";
+    supportedCount >= 8 ? "enhanced" : supportedCount >= 3 ? "progressive" : "compat-fallback";
 
   return {
     viewTransitions,
@@ -389,7 +389,7 @@ export function runScopedViewTransition(
   options?: {
     readonly scopeName?: string;
     readonly transitionTypes?: readonly string[];
-    readonly env?: ChromeNextGenRuntimeEnv;
+    readonly env?: BrowserCreationRuntimeEnvironment;
   },
 ): ScopedViewTransitionResult {
   const resolved = resolveRuntimeEnv(options?.env);
@@ -428,7 +428,7 @@ export function runScopedViewTransition(
 /** scheduler.yield() 우선 메인 스레드 양보 + 안전한 setTimeout(0) 폴백. */
 export async function yieldToMainThread(options?: {
   readonly signal?: AbortSignal;
-  readonly env?: ChromeNextGenRuntimeEnv;
+  readonly env?: BrowserCreationRuntimeEnvironment;
 }): Promise<{ readonly mechanism: "scheduler-yield" | "timeout-fallback" }> {
   if (options?.signal?.aborted) {
     throw new DOMException("작업이 취소됐어요.", "AbortError");
@@ -516,7 +516,7 @@ export function createComputePressureMonitor(
   onChange: (policy: ComputePressureThrottlePolicy) => void,
   options?: {
     readonly sampleIntervalMs?: number;
-    readonly env?: ChromeNextGenRuntimeEnv;
+    readonly env?: BrowserCreationRuntimeEnvironment;
   },
 ): ComputePressureMonitorHandle {
   const resolved = resolveRuntimeEnv(options?.env);

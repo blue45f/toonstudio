@@ -2,7 +2,7 @@
 /**
  * 기능 중심 파일·폴더·브러시 네이밍 래칫 게이트 (무의존성 Node ESM).
  *
- *   node scripts/check-naming-hygiene.mjs --all [--base <ref>]  전체 추적·신규 파일 및 커밋 콘텐츠 래칫 대조
+ *   node scripts/check-naming-hygiene.mjs --all [--base <ref>]  전체 경로 래칫 및 커밋·스테이징·작업 트리 콘텐츠 검사
  *   node scripts/check-naming-hygiene.mjs --staged              스테이징 변경 파일·추가 줄 초고속 검사
  *   node scripts/check-naming-hygiene.mjs --tighten             정리된 레거시만 기준선에서 하향 잠금
  *   node scripts/check-naming-hygiene.mjs --init-baseline       최초 1회 HEAD 기준 레거시 스냅샷 생성
@@ -24,6 +24,7 @@ import {
   RefusedError,
   UsageError,
   buildBaselineFromFiles,
+  checkIntroducedPathHygiene,
   checkLineHygiene,
   checkPathHygiene,
   compareText,
@@ -48,6 +49,7 @@ export {
   RefusedError,
   UsageError,
   buildBaselineFromFiles,
+  checkIntroducedPathHygiene,
   checkLineHygiene,
   checkPathHygiene,
   deriveLegacyDirsFromFiles,
@@ -159,6 +161,11 @@ function listAllPresentFiles(root) {
 
 function listHeadFiles(root) {
   return gitPaths(root, resolveGitSha(root, "HEAD") ? ["ls-tree", "-r", "--name-only", "-z", "HEAD"] : ["ls-files", "-z", "--cached"]);
+}
+
+function listIntroducedFiles(root, diffScopeArgs) {
+  // rename을 삭제+추가로 읽어 내용이 같은 파일의 이름 변경도 검사한다.
+  return gitPaths(root, ["diff", "--no-renames", "--name-only", "--diff-filter=A", "-z", ...diffScopeArgs, "--"]);
 }
 
 function collectDiffContentViolations(root, diffScopeArgs, expectedFiles) {
@@ -275,7 +282,7 @@ function formatTextReport(mode, elapsedMs, evaluation) {
     lines.push(
       "",
       `기준 정책: ${POLICY_REF}`,
-      "조치 방법: 이력·웨이브·트랙·버전(V1~V9)·경쟁사 상표 대신 역할·질감·기능 중심 이름으로 변경하세요.",
+      "조치 방법: 작업 이력·버전·사본 표기·경쟁사 상표 대신 역할·질감·기능 중심 이름으로 변경하세요.",
       `테스트·픽스처 파일의 금지어 검증 줄 예외는 해당 줄 끝에 \`// ${ALLOW_TEST_MARKER}\` 주석을 명시하세요(프로덕션 코드에서는 무효).`,
     );
   } else if (mode === "all" && evaluation.tightenable.length > 0) {
@@ -331,13 +338,21 @@ export function main(argv = process.argv.slice(2), { log = console.log, error = 
     const legacyDirSet = new Set((existing?.legacyDirectories ?? []).map(normalizePath));
     const isStaged = opts.mode === "staged";
     const stagedFiles = gitPaths(opts.root, ["diff", "--cached", "--no-renames", "--name-only", "--diff-filter=ACMR", "-z", "--"]);
-    const files = isStaged ? stagedFiles : listAllPresentFiles(opts.root);
+    // 작업 트리에서만 삭제해도 인덱스·커밋에 남은 경로는 실제 커밋/푸시 대상이다.
+    const files = isStaged ? stagedFiles : [...listAllPresentFiles(opts.root), ...stagedFiles];
+    const introducedFiles = listIntroducedFiles(opts.root, ["--cached"]);
 
     let contentViolations = collectDiffContentViolations(opts.root, ["--cached"], stagedFiles);
     if (!isStaged) {
+      introducedFiles.push(...gitPaths(opts.root, ["ls-files", "-z", "--others", "--exclude-standard"]));
+      introducedFiles.push(...listIntroducedFiles(opts.root, []));
+      const unstagedFiles = gitPaths(opts.root, ["diff", "--no-renames", "--name-only", "--diff-filter=ACMR", "-z", "--"]);
+      contentViolations.push(...collectDiffContentViolations(opts.root, [], unstagedFiles));
       if (opts.base) {
         if (!resolveGitSha(opts.root, opts.base)) throw new BaselineError(`--base ref 를 찾을 수 없습니다: ${opts.base}`);
         const committedFiles = gitPaths(opts.root, ["diff", "--no-renames", "--name-only", "--diff-filter=ACMR", "-z", `${opts.base}...HEAD`, "--"]);
+        files.push(...committedFiles);
+        introducedFiles.push(...listIntroducedFiles(opts.root, [`${opts.base}...HEAD`]));
         contentViolations = [
           ...collectDiffContentViolations(opts.root, [`${opts.base}...HEAD`], committedFiles),
           ...contentViolations,
@@ -346,7 +361,7 @@ export function main(argv = process.argv.slice(2), { log = console.log, error = 
       contentViolations = deduplicateViolations([...contentViolations, ...collectUntrackedContentViolations(opts.root)]);
     }
 
-    const evaluation = evaluatePaths({ files, legacySet, legacyDirSet, contentViolations, includeTightenable: !isStaged });
+    const evaluation = evaluatePaths({ files, legacySet, legacyDirSet, introducedFiles, contentViolations, includeTightenable: !isStaged });
     const elapsedMs = Math.round(performance.now() - started);
     const failed = evaluation.violations.length > 0;
     log(opts.json ? JSON.stringify({ ok: !failed, mode: opts.mode, base: opts.base, elapsedMs, policyRef: POLICY_REF, ...evaluation }, null, 2) : formatTextReport(opts.mode, elapsedMs, evaluation));

@@ -4,45 +4,45 @@
  * 모바일(320~430px) 엄지 영역 5대 액션 플로팅 독 · prefers-reduced-motion 100% 준수.
  */
 
-.nextgen-hub {
-  --nextgen-spectrum-1: oklch(0.74 0.16 205);
-  --nextgen-spectrum-2: oklch(0.71 0.19 245);
-  --nextgen-spectrum-3: oklch(0.76 0.17 38);
-  --nextgen-spectrum-4: oklch(0.79 0.16 154);
-  --nextgen-spectrum-5: oklch(0.83 0.16 84);
-  --nextgen-ease: cubic-bezier(0.16, 1, 0.3, 1);
+.browser-creation-hub {
+  --browser-creation-spectrum-1: oklch(0.74 0.16 205);
+  --browser-creation-spectrum-2: oklch(0.71 0.19 245);
+  --browser-creation-spectrum-3: oklch(0.76 0.17 38);
+  --browser-creation-spectrum-4: oklch(0.79 0.16 154);
+  --browser-creation-spectrum-5: oklch(0.83 0.16 84);
+  --browser-creation-ease: cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
   border-radius: 1.25rem;
   border: 1px solid color-mix(in oklch, var(--color-accent) 32%, var(--color-line));
   background:
     radial-gradient(
       120% 90% at 0% 0%,
-      color-mix(in oklch, var(--nextgen-spectrum-1) 14%, transparent),
+      color-mix(in oklch, var(--browser-creation-spectrum-1) 14%, transparent),
       transparent 55%
     ),
     radial-gradient(
       95% 85% at 100% 0%,
-      color-mix(in oklch, var(--nextgen-spectrum-2) 15%, transparent),
+      color-mix(in oklch, var(--browser-creation-spectrum-2) 15%, transparent),
       transparent 52%
     ),
     var(--color-card);
   color: var(--color-fg);
 }
 
-.nextgen-hub__spectrum-bar {
+.browser-creation-hub__spectrum-bar {
   height: 4px;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
-    var(--nextgen-spectrum-1) 0%,
-    var(--nextgen-spectrum-2) 26%,
-    var(--nextgen-spectrum-3) 54%,
-    var(--nextgen-spectrum-5) 78%,
-    var(--nextgen-spectrum-4) 100%
+    var(--browser-creation-spectrum-1) 0%,
+    var(--browser-creation-spectrum-2) 26%,
+    var(--browser-creation-spectrum-3) 54%,
+    var(--browser-creation-spectrum-5) 78%,
+    var(--browser-creation-spectrum-4) 100%
   );
 }
 
-.nextgen-hub__tab {
+.browser-creation-hub__tab {
   min-height: 44px;
   border-radius: 0.75rem;
   border: 1px solid var(--color-line);
@@ -50,59 +50,59 @@
   color: var(--color-fg-2);
   word-break: keep-all;
   transition:
-    background-color 180ms var(--nextgen-ease),
-    border-color 180ms var(--nextgen-ease),
-    color 180ms var(--nextgen-ease),
-    transform 180ms var(--nextgen-ease);
+    background-color 180ms var(--browser-creation-ease),
+    border-color 180ms var(--browser-creation-ease),
+    color 180ms var(--browser-creation-ease),
+    transform 180ms var(--browser-creation-ease);
 }
 
-.nextgen-hub__tab:hover {
+.browser-creation-hub__tab:hover {
   border-color: color-mix(in oklch, var(--color-accent) 48%, var(--color-line));
   background: var(--color-raised);
   color: var(--color-fg);
 }
 
-.nextgen-hub__tab[aria-selected="true"] {
+.browser-creation-hub__tab[aria-selected="true"] {
   border-color: var(--color-accent);
   background: linear-gradient(
     135deg,
-    color-mix(in oklch, var(--nextgen-spectrum-1) 20%, var(--color-panel)),
-    color-mix(in oklch, var(--nextgen-spectrum-2) 22%, var(--color-panel))
+    color-mix(in oklch, var(--browser-creation-spectrum-1) 20%, var(--color-panel)),
+    color-mix(in oklch, var(--browser-creation-spectrum-2) 22%, var(--color-panel))
   );
   color: var(--color-fg);
 }
 
 /* @starting-style 진입 트랜지션: 팝오버·탭 패널이 부드럽게 펼쳐진다. */
-.nextgen-hub__panel {
+.browser-creation-hub__panel {
   opacity: 1;
   transform: translateY(0);
   transition:
-    opacity 200ms var(--nextgen-ease),
-    transform 200ms var(--nextgen-ease);
+    opacity 200ms var(--browser-creation-ease),
+    transform 200ms var(--browser-creation-ease);
 }
 
 @starting-style {
-  .nextgen-hub__panel {
+  .browser-creation-hub__panel {
     opacity: 0;
     transform: translateY(6px);
   }
 }
 
-.nextgen-hub__card {
+.browser-creation-hub__card {
   border-radius: 1rem;
   border: 1px solid var(--color-line);
   background: color-mix(in oklch, var(--color-panel) 88%, var(--color-card));
   transition:
-    border-color 180ms var(--nextgen-ease),
-    transform 180ms var(--nextgen-ease);
+    border-color 180ms var(--browser-creation-ease),
+    transform 180ms var(--browser-creation-ease);
 }
 
-.nextgen-hub__card:hover {
+.browser-creation-hub__card:hover {
   border-color: color-mix(in oklch, var(--color-accent) 42%, var(--color-line));
 }
 
 /* Scroll-Driven Animations: 지원 브라우저에서 스크롤 진입 시 부드럽게 드러난다. */
-@keyframes nextgen-scroll-reveal {
+@keyframes browser-creation-scroll-reveal {
   from {
     opacity: 0.72;
     transform: translateY(10px) scale(0.99);
@@ -114,8 +114,8 @@
 }
 
 @supports (animation-timeline: view()) {
-  .nextgen-hub__scroll-card {
-    animation-name: nextgen-scroll-reveal;
+  .browser-creation-hub__scroll-card {
+    animation-name: browser-creation-scroll-reveal;
     animation-duration: 1ms;
     animation-fill-mode: both;
     animation-timing-function: linear;
@@ -125,37 +125,37 @@
 }
 
 /* OKLCH 스펙트럼 칩 변주 (기능 카드·컷츠 타임라인·온보딩 단계용) */
-.nextgen-chip--tone-1 {
-  border-color: color-mix(in oklch, var(--nextgen-spectrum-1) 48%, var(--color-line));
-  background: color-mix(in oklch, var(--nextgen-spectrum-1) 14%, var(--color-panel));
+.browser-creation-chip--tone-1 {
+  border-color: color-mix(in oklch, var(--browser-creation-spectrum-1) 48%, var(--color-line));
+  background: color-mix(in oklch, var(--browser-creation-spectrum-1) 14%, var(--color-panel));
 }
 
-.nextgen-chip--tone-2 {
-  border-color: color-mix(in oklch, var(--nextgen-spectrum-2) 48%, var(--color-line));
-  background: color-mix(in oklch, var(--nextgen-spectrum-2) 14%, var(--color-panel));
+.browser-creation-chip--tone-2 {
+  border-color: color-mix(in oklch, var(--browser-creation-spectrum-2) 48%, var(--color-line));
+  background: color-mix(in oklch, var(--browser-creation-spectrum-2) 14%, var(--color-panel));
 }
 
-.nextgen-chip--tone-3 {
-  border-color: color-mix(in oklch, var(--nextgen-spectrum-3) 48%, var(--color-line));
-  background: color-mix(in oklch, var(--nextgen-spectrum-3) 14%, var(--color-panel));
+.browser-creation-chip--tone-3 {
+  border-color: color-mix(in oklch, var(--browser-creation-spectrum-3) 48%, var(--color-line));
+  background: color-mix(in oklch, var(--browser-creation-spectrum-3) 14%, var(--color-panel));
 }
 
-.nextgen-chip--tone-4 {
-  border-color: color-mix(in oklch, var(--nextgen-spectrum-4) 48%, var(--color-line));
-  background: color-mix(in oklch, var(--nextgen-spectrum-4) 14%, var(--color-panel));
+.browser-creation-chip--tone-4 {
+  border-color: color-mix(in oklch, var(--browser-creation-spectrum-4) 48%, var(--color-line));
+  background: color-mix(in oklch, var(--browser-creation-spectrum-4) 14%, var(--color-panel));
 }
 
-.nextgen-chip--tone-5 {
-  border-color: color-mix(in oklch, var(--nextgen-spectrum-5) 48%, var(--color-line));
-  background: color-mix(in oklch, var(--nextgen-spectrum-5) 14%, var(--color-panel));
+.browser-creation-chip--tone-5 {
+  border-color: color-mix(in oklch, var(--browser-creation-spectrum-5) 48%, var(--color-line));
+  background: color-mix(in oklch, var(--browser-creation-spectrum-5) 14%, var(--color-panel));
 }
 
 /* CSS Anchor Positioning: 스포트라이트 힌트 팝오버를 단계 트리거에 고정한다. */
-.nextgen-spotlight-anchor-wrap {
+.browser-creation-spotlight-anchor-wrap {
   position: relative;
 }
 
-.nextgen-spotlight-popover {
+.browser-creation-spotlight-popover {
   border-radius: 0.875rem;
   border: 1px solid color-mix(in oklch, var(--color-accent) 45%, var(--color-line));
   background: var(--color-raised);
@@ -163,25 +163,25 @@
   opacity: 1;
   transform: translateY(0);
   transition:
-    opacity 180ms var(--nextgen-ease),
-    transform 180ms var(--nextgen-ease);
+    opacity 180ms var(--browser-creation-ease),
+    transform 180ms var(--browser-creation-ease);
 }
 
 @starting-style {
-  .nextgen-spotlight-popover {
+  .browser-creation-spotlight-popover {
     opacity: 0;
     transform: translateY(4px);
   }
 }
 
-@supports (anchor-name: --nextgen-spotlight-trigger) {
-  .nextgen-spotlight-trigger {
-    anchor-name: --nextgen-spotlight-trigger;
+@supports (anchor-name: --browser-creation-spotlight-trigger) {
+  .browser-creation-spotlight-trigger {
+    anchor-name: --browser-creation-spotlight-trigger;
   }
 
-  .nextgen-spotlight-popover[data-anchor-mode="floating"] {
+  .browser-creation-spotlight-popover[data-anchor-mode="floating"] {
     position: absolute;
-    position-anchor: --nextgen-spotlight-trigger;
+    position-anchor: --browser-creation-spotlight-trigger;
     top: anchor(bottom);
     left: anchor(left);
     margin-top: 0.5rem;
@@ -191,7 +191,7 @@
 }
 
 /* T-057: 모바일(320~430px) 엄지 영역 5대 핵심 액션 플로팅 독 */
-.nextgen-mobile-dock-stage {
+.browser-creation-mobile-dock-stage {
   margin-inline: auto;
   border-radius: 1.5rem;
   border: 1px solid var(--color-line-strong);
@@ -204,7 +204,7 @@
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-.nextgen-mobile-dock {
+.browser-creation-mobile-dock {
   display: grid;
   grid-template-columns: repeat(5, minmax(44px, 1fr));
   gap: 0.375rem;
@@ -215,7 +215,7 @@
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-.nextgen-mobile-dock__btn {
+.browser-creation-mobile-dock__btn {
   display: flex;
   min-width: 44px;
   min-height: 48px;
@@ -231,13 +231,13 @@
   font-weight: 700;
   word-break: keep-all;
   transition:
-    background-color 150ms var(--nextgen-ease),
-    border-color 150ms var(--nextgen-ease),
-    color 150ms var(--nextgen-ease),
-    transform 150ms var(--nextgen-ease);
+    background-color 150ms var(--browser-creation-ease),
+    border-color 150ms var(--browser-creation-ease),
+    color 150ms var(--browser-creation-ease),
+    transform 150ms var(--browser-creation-ease);
 }
 
-.nextgen-mobile-dock__btn[aria-pressed="true"] {
+.browser-creation-mobile-dock__btn[aria-pressed="true"] {
   border-color: var(--color-accent);
   background: var(--color-accent-soft);
   color: var(--color-fg);
@@ -245,12 +245,12 @@
 
 /* 모션 감소 설정 100% 존중 */
 @media (prefers-reduced-motion: reduce) {
-  .nextgen-hub__tab,
-  .nextgen-hub__panel,
-  .nextgen-hub__card,
-  .nextgen-hub__scroll-card,
-  .nextgen-spotlight-popover,
-  .nextgen-mobile-dock__btn {
+  .browser-creation-hub__tab,
+  .browser-creation-hub__panel,
+  .browser-creation-hub__card,
+  .browser-creation-hub__scroll-card,
+  .browser-creation-spotlight-popover,
+  .browser-creation-mobile-dock__btn {
     animation: none !important;
     transition: none !important;
     transform: none !important;
@@ -259,10 +259,10 @@
 
 /* 강제 고대비 모드 대응 */
 @media (forced-colors: active) {
-  .nextgen-hub,
-  .nextgen-hub__spectrum-bar,
-  .nextgen-hub__tab[aria-selected="true"],
-  .nextgen-mobile-dock-stage {
+  .browser-creation-hub,
+  .browser-creation-hub__spectrum-bar,
+  .browser-creation-hub__tab[aria-selected="true"],
+  .browser-creation-mobile-dock-stage {
     background: Canvas;
     background-image: none;
   }

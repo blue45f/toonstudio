@@ -5,6 +5,7 @@ import {
   type StudioAppSettings,
   type StudioAppSettingsTab,
 } from "./studio-app-settings";
+import { STUDIO_APP_SETTINGS_SCHEMA_VERSION } from "./input-settings/studio-input-settings";
 
 export const STUDIO_APP_SETTINGS_EXPORT_KIND = "toonstudio.studio-app-settings" as const;
 export const STUDIO_APP_SETTINGS_EXPORT_VERSION = 1 as const;
@@ -101,7 +102,7 @@ export interface StudioAppSettingsExportEnvelope {
 }
 
 export type StudioAppSettingsImportResult =
-  | { readonly ok: true; readonly settings: StudioAppSettings; readonly source: "envelope" | "legacy" }
+  | { readonly ok: true; readonly settings: StudioAppSettings }
   | {
       readonly ok: false;
       readonly reason: "empty" | "too-large" | "invalid-json" | "unsupported-kind" | "unsupported-version" | "invalid-settings";
@@ -136,17 +137,10 @@ function hasOwnSettingKey(
 
 function hasValidStudioAppSettingsSections(
   value: Record<string, unknown>,
-  requireAllSections: boolean,
 ): boolean {
-  const presentTabs = STUDIO_APP_SETTINGS_TABS.filter((tab) => hasOwnSettingKey(value, tab));
-  if (requireAllSections) {
-    if (presentTabs.length !== STUDIO_APP_SETTINGS_TABS.length) return false;
-  } else if (presentTabs.length === 0) {
-    return false;
-  }
-
   const defaults = defaultStudioAppSettings();
-  return presentTabs.every((tab) => {
+  return STUDIO_APP_SETTINGS_TABS.every((tab) => {
+    if (!hasOwnSettingKey(value, tab)) return false;
     const section = value[tab];
     if (!isRecord(section)) return false;
     return Object.keys(defaults[tab]).some((key) => hasOwnSettingKey(section, key));
@@ -300,25 +294,19 @@ export function importStudioAppSettings(raw: string): StudioAppSettingsImportRes
     return { ok: false, reason: "invalid-json", message: "올바른 JSON 설정 파일이 아니에요." };
   }
   if (!isRecord(parsed)) return { ok: false, reason: "invalid-settings", message: "설정 객체를 찾지 못했어요." };
-  if ("kind" in parsed || "version" in parsed || "settings" in parsed) {
-    if (parsed.kind !== STUDIO_APP_SETTINGS_EXPORT_KIND) {
-      return { ok: false, reason: "unsupported-kind", message: "ToonStudio 설정 파일 형식이 아니에요." };
-    }
-    if (parsed.version !== STUDIO_APP_SETTINGS_EXPORT_VERSION) {
-      return { ok: false, reason: "unsupported-version", message: "지원하지 않는 설정 파일 버전이에요." };
-    }
-    if (
-      !isRecord(parsed.settings)
-      || !hasValidStudioAppSettingsSections(parsed.settings, true)
-    ) {
-      return { ok: false, reason: "invalid-settings", message: "설정 데이터가 손상됐어요." };
-    }
-    return { ok: true, settings: normalizeStudioAppSettings(parsed.settings), source: "envelope" };
+  if (parsed.kind !== STUDIO_APP_SETTINGS_EXPORT_KIND) {
+    return { ok: false, reason: "unsupported-kind", message: "ToonStudio 설정 파일 형식이 아니에요." };
   }
-  if (!hasValidStudioAppSettingsSections(parsed, false)) {
+  if (parsed.version !== STUDIO_APP_SETTINGS_EXPORT_VERSION) {
+    return { ok: false, reason: "unsupported-version", message: "지원하지 않는 설정 파일 버전이에요." };
+  }
+  if (!isRecord(parsed.settings) || !hasValidStudioAppSettingsSections(parsed.settings)) {
     return { ok: false, reason: "invalid-settings", message: "설정 데이터가 손상됐어요." };
   }
-  return { ok: true, settings: normalizeStudioAppSettings(parsed), source: "legacy" };
+  if (parsed.settings.schemaVersion !== STUDIO_APP_SETTINGS_SCHEMA_VERSION) {
+    return { ok: false, reason: "unsupported-version", message: "지원하지 않는 설정 파일 버전이에요." };
+  }
+  return { ok: true, settings: normalizeStudioAppSettings(parsed.settings) };
 }
 
 export function studioSettingsTabFallbackLabel(tab: StudioAppSettingsTab): string {

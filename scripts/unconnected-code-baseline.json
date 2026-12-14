@@ -387,7 +387,6 @@
     "test-only-module:apps/web/src/shared/lib/creator-marketplace-usage-ledger.ts",
     "test-only-module:apps/web/src/shared/lib/i18n-namespace-contract.ts",
     "test-only-module:apps/web/src/shared/lib/i18n-route-completeness.ts",
-    "test-only-module:apps/web/src/shared/lib/market-platform-v2-contract.ts",
     "test-only-module:apps/web/src/shared/lib/rate-limit.ts",
     "test-only-module:apps/web/src/shared/lib/server/calendar.ts",
     "test-only-module:apps/web/src/shared/lib/studio-live-facilitation-control.ts",

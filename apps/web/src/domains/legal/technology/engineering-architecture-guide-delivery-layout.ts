@@ -351,7 +351,7 @@ const BUILD_AND_SHIP: ArchitectureGuideSection = {
         "render.yaml은 Render 서비스 둘의 자동 배포를 끄고, 화면을 올리기 전 live·ready 응답 계약을 확인합니다.",
         "render.yaml turns auto-deploy off for both Render services, and the live and ready reply contract is checked before the screen ships.",
       ),
-      paths: ["render.yaml", "scripts/verify-render-core-origin.mjs"],
+      paths: ["render.yaml", "scripts/verify-core-api-origin.mjs"],
     },
     {
       what: t("수동 DB 마이그레이션 워크플로", "Manual database migration workflow"),

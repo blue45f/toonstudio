@@ -5,7 +5,7 @@
 // 감지 결과는 "이 환경에서 켜도 되는가"만 알려 줄 뿐, 폴백 구현을 강제하지 않는다
 // (실험 기능은 미지원 환경에서 조용히 없는 것이 허용된다는 운용 방침).
 
-export const NEXTGEN_CAPABILITY_IDS = [
+export const WEB_PLATFORM_CAPABILITY_IDS = [
   "compute-pressure",
   "idle-detection",
   "screen-wake-lock",
@@ -35,9 +35,9 @@ export const NEXTGEN_CAPABILITY_IDS = [
   "virtual-keyboard",
 ] as const;
 
-export type NextgenCapabilityId = (typeof NEXTGEN_CAPABILITY_IDS)[number];
+export type WebPlatformCapabilityId = (typeof WEB_PLATFORM_CAPABILITY_IDS)[number];
 
-export type NextgenCapabilityMap = Readonly<Record<NextgenCapabilityId, boolean>>;
+export type WebPlatformCapabilityMap = Readonly<Record<WebPlatformCapabilityId, boolean>>;
 
 type GlobalLike = Record<string, unknown>;
 
@@ -98,7 +98,7 @@ function globalHas(key: string): boolean {
   }
 }
 
-const DETECTORS: Readonly<Record<NextgenCapabilityId, () => boolean>> = {
+const DETECTORS: Readonly<Record<WebPlatformCapabilityId, () => boolean>> = {
   // Compute Pressure — Chrome/Edge 125+ 데스크톱. Firefox·Safari 미지원.
   "compute-pressure": () => hasConstructor("PressureObserver"),
   // Idle Detection — Chrome 94+, 권한 필요. Firefox·Safari 미지원.
@@ -201,15 +201,15 @@ const DETECTORS: Readonly<Record<NextgenCapabilityId, () => boolean>> = {
 };
 
 /** 현재 환경의 실험 웹 API 지원 여부를 전부 감지한다. 어떤 경우에도 던지지 않는다. */
-export function detectNextgenCapabilities(): NextgenCapabilityMap {
-  const result = {} as Record<NextgenCapabilityId, boolean>;
-  for (const id of NEXTGEN_CAPABILITY_IDS) {
-    result[id] = isNextgenCapabilitySupported(id);
+export function detectWebPlatformCapabilities(): WebPlatformCapabilityMap {
+  const result = {} as Record<WebPlatformCapabilityId, boolean>;
+  for (const id of WEB_PLATFORM_CAPABILITY_IDS) {
+    result[id] = isWebPlatformCapabilitySupported(id);
   }
   return result;
 }
 
-export function isNextgenCapabilitySupported(id: NextgenCapabilityId): boolean {
+export function isWebPlatformCapabilitySupported(id: WebPlatformCapabilityId): boolean {
   try {
     return DETECTORS[id]();
   } catch {

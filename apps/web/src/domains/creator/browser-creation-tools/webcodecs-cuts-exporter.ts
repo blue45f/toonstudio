@@ -9,9 +9,9 @@
 import {
   getComputePressurePolicy,
   yieldToMainThread,
-  type ChromeNextGenRuntimeEnv,
+  type BrowserCreationRuntimeEnvironment,
   type ComputePressureState,
-} from "./chrome-nextgen-apis";
+} from "./browser-creation-capabilities";
 
 export type CutsMotionPreset =
   | "ken-burns-zoom"
@@ -458,7 +458,7 @@ export interface WebCodecsNegotiationResult {
 
 export async function negotiateWebCodecsVideoConfig(
   config?: CutsExportConfig,
-  env?: ChromeNextGenRuntimeEnv,
+  env?: BrowserCreationRuntimeEnvironment,
 ): Promise<WebCodecsNegotiationResult> {
   const globalObj = globalThis as unknown as {
     readonly VideoEncoder?: VideoEncoderConstructorLike;
@@ -557,7 +557,7 @@ export async function exportCutsMovingWebtoon(
     readonly onProgress?: (progress: CutsExportProgress) => void;
     readonly createFrame?: (frameIndex: number, timestampUs: number) => { close(): void };
     readonly maxSimulatedFrames?: number;
-    readonly env?: ChromeNextGenRuntimeEnv;
+    readonly env?: BrowserCreationRuntimeEnvironment;
   },
 ): Promise<CutsExportResult> {
   const timeline = buildCutsTimelinePlan(panels, config);

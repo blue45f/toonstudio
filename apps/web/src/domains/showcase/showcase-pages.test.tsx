@@ -40,7 +40,7 @@ import {
 import {
   installSpeculationRulesOnce,
   startSafeViewTransition,
-} from "./nextgen-web-platform-enhancer";
+} from "./web-platform-enhancer";
 import { StudioCompetitorBenchmarkPage } from "./StudioCompetitorBenchmarkPage";
 import { MARKET_UPDATE_PRODUCTS } from "./studio-market-update-brief";
 import { ToonStudioTechShowcasePage } from "./ToonStudioTechShowcasePage";

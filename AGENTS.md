@@ -84,13 +84,17 @@
 ### 정식 오픈 전 개발 기준
 
 - ToonStudio는 **정식 오픈 전**이다. 별도 호환 요구가 명시되지 않은 새 작업은 최신 코드와 현재 정본 형식 하나에 맞춰 구현하고 검증한다. 현재 기능의 완성도·성능·안정성과 단순한 구조를 우선한다.
-- 이전 원고 포맷이나 레거시 저장 구조를 맞추기 위한 신규 읽기 경로, 이중 쓰기, 호환 어댑터, 과거 데이터 변환·백필 등은 기본 작업 범위에 넣지 않는다. 새 형식을 변경할 때도 과거 형식 테스트를 통과하는 것을 신규 기능의 완료 조건으로 추가하지 않는다. 정식 오픈 시 지원할 버전과 이전 경로를 별도 결정한다.
+- 이전 원고 포맷이나 레거시 저장 구조를 맞추기 위한 읽기 경로, 이중 쓰기, 호환 어댑터, 과거 데이터 변환·백필은 기본적으로 유지·추가하지 않는다. 기존 코드도 현재 소비자가 없는 변환기·재수출 shim·대체 구현을 확인해 제거한다. 변경한 생산자·소비자·테스트를 현재 계약 하나로 함께 맞추며, 구형 형식 테스트 통과를 완료 조건으로 추가하지 않는다. 정식 오픈 시 지원할 버전과 이전 경로를 별도 결정한다.
+- 애플리케이션 요청 경로에서 옛 DB를 자동 수리하거나 DDL·백필을 실행하지 않는다. 현재 스키마는 배포 migration과 빈 DB bootstrap이 소유하고, 실행 중에는 준비 상태만 확인한다. 사용하지 않는 API·구형 설정 가져오기·과거 경로 별칭을 관성적으로 남기지 않는다.
 - 예전 형식을 지원하지 않는다는 것은 기존 원고·백업·운영 데이터를 삭제하거나 덮어써도 된다는 뜻이 아니다. 최신 형식의 계정·프로젝트 분리, 동시 편집 보호, 저장·복구 검증은 유지한다. 현역 API·DB를 배포하는 데 필요한 순방향 스키마 변경, 필수 CI·보안·롤백은 5절과 8절을 그대로 따른다.
+- 상세 기준과 실제 예시는 [명명과 호환 정책](docs/engineering/naming-and-compatibility.md)을 따른다. 이 출시 단계 원칙은 Web·API·패키지·하네스에 동일하게 적용한다.
 
 ### 기능 중심 네이밍 및 다중 AI 규율 강제
 
-- **기능 중심 파일·폴더·브러시 명명:** 새로 만드는 파일·폴더·식별자·브러시 표시 이름에는 작업 이력·웨이브(`wave`)·트랙(`trackN`)·단계(`phaseN`)·스프린트(`sprint`)·세대 홍보(`nextgen`)·날짜 스탬프(`YYYYMMDD`)·버전 표기(`V1~V9`)·경쟁사 상표명을 넣지 않는다. 역할·동작·질감이 드러나는 직관적인 이름을 쓴다(예: `tile-streaming-budget.ts`, `StudioAutoLayoutPanel.tsx`, `거친 4B 연필`).
-- **자동 래칫 게이트:** `scripts/check-naming-hygiene.mjs`와 `config/naming-hygiene-ratchet.json`이 기존 기준선 대비 신규 위반을 커밋(`.husky/pre-commit`의 `--staged`)과 검증(`scripts/agent-harness.mjs verify`의 `--all`) 단계에서 차단한다. 레거시 정리 후에는 `node scripts/check-naming-hygiene.mjs --tighten`으로 기준선을 낮춘다.
+- **기능 중심 파일·폴더·브러시 명명:** 파일·폴더·식별자·브러시 표시 이름에는 작업 이력·웨이브(`wave`)·트랙(`trackN`)·단계(`phaseN`)·스프린트(`sprint`)·세대 홍보(`nextgen`)·날짜 스탬프(`YYYYMMDD`)·구현 버전(`v1`, `v2`, `v10` 등)·경쟁사 상표명을 넣지 않는다. 파일은 역할·동작, 폴더는 도메인·실행 책임, 브러시는 질감이 드러나는 이름을 쓴다(예: `music-composition.ts`, `web-platform-capabilities.ts`, `StudioAutoLayoutPanel.tsx`, `거친 4B 연필`).
+- **현재 구현 하나:** 대체 구현은 기존 역할명에서 수정하고 폐기한 구현을 함께 제거한다. `new`, `old`, `final`, `copy`, `backup`으로 구현 세대나 사본을 구별하지 않는다. 실제 백업·복제·최종 제출 기능은 그 기능을 설명하는 이름을 사용할 수 있다. `utils`·`common`·`shared`로 책임이 불명확한 코드를 모으지 않는다.
+- **의미 있는 식별자 예외:** 외부 API·파일 규격, 직렬화 schema 값, DB migration 순서, 플랫폼이 요구하는 리소스 qualifier는 실제 계약에 필요한 표기를 유지한다. 이 예외를 내부 구현 세대명이나 옛 구현 보존 근거로 사용하지 않는다. 경로 변경 시 import·동적 로더·테스트·CI·현재 문서를 함께 갱신하며 구 경로 재수출 별칭을 만들지 않는다.
+- **자동 래칫 게이트:** `scripts/check-naming-hygiene.mjs`와 `config/naming-hygiene-ratchet.json`이 기존 기준선 대비 신규 위반을 커밋(`.husky/pre-commit`의 `--staged`)과 검증(`scripts/agent-harness.mjs verify`의 `--all`) 단계에서 차단한다. 신규·이름 변경 경로에는 모든 자리수의 구현 버전과 편집기 사본 이름도 검사한다. `--all`은 미스테이징 변경을 포함한다. 기존 부채 목록을 늘리거나 재초기화하지 않으며, 정리 후에는 `node scripts/check-naming-hygiene.mjs --tighten`으로 기준선을 낮춘다.
 - **인프라·배포 사전 조회 및 4단계 수명주기:** 인프라·시크릿·배포 작업 전 `pnpm run deploy:doctor -- --json`과 `node scripts/deploy-secrets-map.mjs --json`으로 자원·키 경계를 확인한다. 모든 인프라 단위는 4단계 수명주기(`active-core` / `optional-offload-lane` / `on-demand-burst-only` / `retired-forbidden`)를 지키며, 퇴역(`retired-forbidden`) 공급자나 금지 명령은 재도입하지 않는다.
 
 ## 7. 아키텍처 경계

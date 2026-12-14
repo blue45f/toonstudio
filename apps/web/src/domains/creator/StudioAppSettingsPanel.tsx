@@ -216,9 +216,7 @@ export function StudioAppSettingsPanel({
       onChange(result.settings);
       setNotice({
         tone: "success",
-        message: result.source === "legacy"
-          ? t("studio.settings.center.import.legacy")
-          : t("studio.settings.center.import.success"),
+        message: t("studio.settings.center.import.success"),
       });
     } catch {
       setNotice({

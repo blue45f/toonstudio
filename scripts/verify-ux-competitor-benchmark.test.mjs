@@ -59,7 +59,7 @@ export const TOONSPECTRUM_NAVIGATION_GROUPS = SITE_NAVIGATION_GROUPS;`,
     "apps/web/src/shared/components/workspace/WorkspaceChrome.menu-boundary.test.tsx",
     "apps/web/src/shared/components/site-shell-mobile-accessibility.test.tsx",
     "apps/web/src/shared/components/site-mobile-purpose.test.ts",
-    "apps/web/src/shared/components/workspace/sitewide-visual-v3.contract.test.ts",
+    "apps/web/src/shared/components/workspace/workspace-appearance.contract.test.ts",
     "apps/web/src/app/styles/layout-token-contract.contract.test.ts",
     "apps/web/src/shared/components/workspace/WorkspaceContextPanel.adaptive.test.tsx",
     "apps/web/src/shared/components/workspace/multidevice-spectrum-ux.contract.test.ts",
@@ -103,7 +103,7 @@ export function WorkspaceTaskFrame() { return <PageRoleAndJourneyNavigator />; }
   // 축 2, 3, 5: 멀티디바이스 + OKLCH 스펙트럼 + 접근성 CSS (원시 HEX 0건 · transition:all 0건)
   writeFixtureFile(
     tmp,
-    "apps/web/src/shared/components/workspace/workspace-visual-v3.css",
+    "apps/web/src/shared/components/workspace/workspace-appearance.css",
     `:root {
   --ts-spectrum-creation: oklch(0.62 0.21 18);
   --ts-spectrum-3d: oklch(0.64 0.16 185);
@@ -163,9 +163,9 @@ export function WorkspaceTaskFrame() { return <PageRoleAndJourneyNavigator />; }
   );
   writeFixtureFile(
     tmp,
-    "apps/web/src/domains/creator/nextgen-web-platform/nextgen-web-platform.css",
-    `.nextgen-dock { padding-bottom: env(safe-area-inset-bottom); color: oklch(0.2 0.02 260); }
-@supports (animation-timeline: view()) { .nextgen-card { animation-timeline: view(); } }
+    "apps/web/src/domains/creator/browser-creation-tools/browser-creation-tools.css",
+    `.browser-creation-dock { padding-bottom: env(safe-area-inset-bottom); color: oklch(0.2 0.02 260); }
+@supports (animation-timeline: view()) { .browser-creation-card { animation-timeline: view(); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none; } }`,
   );
 
@@ -208,7 +208,7 @@ export function undoSmartFormAutofill() {}`,
   // 축 6: 60초 온보딩 + 1:1 AI 고객센터 풀스택
   writeFixtureFile(
     tmp,
-    "apps/web/src/domains/creator/nextgen-web-platform/beginner-onboarding-mobile-dock.ts",
+    "apps/web/src/domains/creator/browser-creation-tools/beginner-onboarding-mobile-dock.ts",
     `export const BEGINNER_ONBOARDING_STORAGE_KEY = "k";
 export const BEGINNER_ONBOARDING_STEPS = [
   { id: "s1", durationSec: 10 },
@@ -222,17 +222,17 @@ export const MOBILE_THUMB_DOCK_ACTIONS = [];`,
   );
   writeFixtureFile(
     tmp,
-    "apps/web/src/domains/creator/nextgen-web-platform/StudioNextGenBeginnerTab.tsx",
+    "apps/web/src/domains/creator/browser-creation-tools/StudioBeginnerOnboardingTab.tsx",
     `import { BEGINNER_ONBOARDING_STEPS } from "./beginner-onboarding-mobile-dock";`,
   );
   writeFixtureFile(
     tmp,
     "apps/web/src/domains/creator/studio-shell/StudioExportPanel.tsx",
-    `const Hub = React.lazy(() => import("../nextgen-web-platform/StudioNextGenWebPlatformHub"));`,
+    `const Hub = React.lazy(() => import("../browser-creation-tools/StudioBrowserCreationToolsHub"));`,
   );
   writeFixtureFile(
     tmp,
-    "apps/web/src/domains/creator/nextgen-web-platform/__tests__/nextgen-web-platform.test.tsx",
+    "apps/web/src/domains/creator/browser-creation-tools/__tests__/browser-creation-tools.test.tsx",
     `// test`,
   );
   writeFixtureFile(
@@ -557,7 +557,7 @@ describe("ux-competitor-benchmark passing fixture & fault injection", () => {
       );
       writeFixtureFile(
         tmp,
-        "apps/web/src/shared/components/workspace/workspace-visual-v3.css",
+        "apps/web/src/shared/components/workspace/workspace-appearance.css",
         `.workspace-shell { color: #ff00aa; background: #112233; transition: all 0.2s ease; backdrop-filter: blur(12px); }`,
       );
 
@@ -600,7 +600,7 @@ export const SMART_FORM_WORKFLOW_SCHEMAS = {
       );
       writeFixtureFile(
         tmp,
-        "apps/web/src/domains/creator/nextgen-web-platform/beginner-onboarding-mobile-dock.ts",
+        "apps/web/src/domains/creator/browser-creation-tools/beginner-onboarding-mobile-dock.ts",
         `export const BEGINNER_ONBOARDING_STORAGE_KEY = "k";
 export const BEGINNER_ONBOARDING_STEPS = [
   { id: "s1", durationSec: 40 },

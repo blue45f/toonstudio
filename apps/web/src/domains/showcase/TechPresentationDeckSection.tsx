@@ -14,7 +14,7 @@ import {
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import type { BilingualText } from "./competitor-benchmark-data";
-import { startSafeViewTransition } from "./nextgen-web-platform-enhancer";
+import { startSafeViewTransition } from "./web-platform-enhancer";
 import { TECH_DECK_UI_COPY } from "./showcase-ui-copy";
 import {
   TECH_AI_SHOWCASE_MODULES, TECH_GLOSSARY_CATEGORIES, TECH_PLAIN_GLOSSARY, TECH_PRESENTATION_SLIDES,

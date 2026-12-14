@@ -58,7 +58,7 @@ describe("mobile route density contract", () => {
     const menuDestinations = source("./SiteMenuDestinations.tsx");
     const menuStyles = source("./site-menu.css");
     const scene = source("./route-purpose-scene.css");
-    const workspace = source("./workspace/workspace-visual-v3.css");
+    const workspace = source("./workspace/workspace-appearance.css");
     const workspaceNavigation = source("./workspace/WorkspaceNavigation.tsx");
 
     // 휴대폰 ⚙ 묶음은 고정 9rem 대신 실제 하단 탭 높이에서 계산한 기준선 위에 놓인다.

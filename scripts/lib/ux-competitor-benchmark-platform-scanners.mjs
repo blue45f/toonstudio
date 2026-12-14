@@ -21,12 +21,12 @@ const BYTES_PER_MIB = 1024 * 1024;
 /** 축 6: 초보자 60초 첫 1컷 온보딩 & 1:1 AI 고객센터 */
 export function scanAxis6BeginnerOnboardingAiSupport(root) {
   const onboardingModelPath =
-    "apps/web/src/domains/creator/nextgen-web-platform/beginner-onboarding-mobile-dock.ts";
+    "apps/web/src/domains/creator/browser-creation-tools/beginner-onboarding-mobile-dock.ts";
   const beginnerTabPath =
-    "apps/web/src/domains/creator/nextgen-web-platform/StudioNextGenBeginnerTab.tsx";
+    "apps/web/src/domains/creator/browser-creation-tools/StudioBeginnerOnboardingTab.tsx";
   const exportPanelPath = "apps/web/src/domains/creator/studio-shell/StudioExportPanel.tsx";
-  const nextgenTestPath =
-    "apps/web/src/domains/creator/nextgen-web-platform/__tests__/nextgen-web-platform.test.tsx";
+  const browserCreationTestPath =
+    "apps/web/src/domains/creator/browser-creation-tools/__tests__/browser-creation-tools.test.tsx";
 
   const supportChatPath =
     "apps/web/src/domains/creator/support-chat-ai/StudioAiSupportCenterChat.tsx";
@@ -72,8 +72,8 @@ export function scanAxis6BeginnerOnboardingAiSupport(root) {
 
   const presentApiFiles = apiSupportFiles.filter((file) => fileExists(root, file));
   const exportPanelSrc = readText(root, exportPanelPath) ?? "";
-  const nextgenLazyWired = exportPanelSrc.includes("StudioNextGenWebPlatformHub");
-  const testFiles = [nextgenTestPath, supportTestPath, apiSupportTestPath];
+  const browserCreationLazyWired = exportPanelSrc.includes("StudioBrowserCreationToolsHub");
+  const testFiles = [browserCreationTestPath, supportTestPath, apiSupportTestPath];
   const presentTests = testFiles.filter((file) => fileExists(root, file));
 
   const checks = [
@@ -83,7 +83,7 @@ export function scanAxis6BeginnerOnboardingAiSupport(root) {
       maxPoints: 2.5,
       earnedPoints: onboardingComplete ? 2.5 : durations.length >= 5 ? 1.0 : 0,
       evidence: `steps=${durations.length}, totalSec=${totalOnboardingSec}s, tabWired=${beginnerTabSrc.includes("BEGINNER_ONBOARDING_STEPS")}`,
-      remediationKo: "nextgen-web-platform의 5단계 60초 첫 1컷 온보딩 상태 머신과 StudioNextGenBeginnerTab.tsx를 복구하세요.",
+      remediationKo: "browser-creation-tools의 5단계 60초 첫 1컷 온보딩 상태 머신과 StudioBeginnerOnboardingTab.tsx를 복구하세요.",
       targetFiles: [onboardingModelPath, beginnerTabPath],
     }),
     makeCheck({
@@ -108,9 +108,9 @@ export function scanAxis6BeginnerOnboardingAiSupport(root) {
       id: "onboarding-support-tests-and-wiring",
       labelKo: "온보딩·AI 고객센터 프론트/백엔드 자동화 테스트 및 진입 연결",
       maxPoints: 2.5,
-      earnedPoints: round1((presentTests.length / testFiles.length) * 2.0 + (nextgenLazyWired ? 0.5 : 0)),
-      evidence: `tests=${presentTests.length}/${testFiles.length}, nextgenLazyWired=${nextgenLazyWired}`,
-      remediationKo: "nextgen-web-platform·support-chat-ai·customer-support-chat 단위 테스트와 StudioExportPanel 지연 연결을 유지하세요.",
+      earnedPoints: round1((presentTests.length / testFiles.length) * 2.0 + (browserCreationLazyWired ? 0.5 : 0)),
+      evidence: `tests=${presentTests.length}/${testFiles.length}, browserCreationLazyWired=${browserCreationLazyWired}`,
+      remediationKo: "browser-creation-tools·support-chat-ai·customer-support-chat 단위 테스트와 StudioExportPanel 지연 연결을 유지하세요.",
       targetFiles: [...testFiles, exportPanelPath],
     }),
   ];

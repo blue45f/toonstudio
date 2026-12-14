@@ -23,7 +23,7 @@ import {
   buildStudioSpeculationRulesSpec,
   createComputePressureMonitor,
   createStudioAudioWorkletProcessor,
-  detectChromeNextGenCapabilities,
+  detectBrowserCreationCapabilities,
   getComputePressurePolicy,
   injectSpeculationRules,
   openStudioReferencePipWindow,
@@ -36,11 +36,11 @@ import {
   type LocalFontCatalogEntry,
   type WebNnProbeResult,
   type WebtoonFontCategory,
-} from "./chrome-nextgen-apis";
-import "./nextgen-web-platform.css";
-import { StudioNextGenBeginnerTab } from "./StudioNextGenBeginnerTab";
-import { StudioNextGenCutsTab } from "./StudioNextGenCutsTab";
-import { StudioNextGenPlatformTab } from "./StudioNextGenPlatformTab";
+} from "./browser-creation-capabilities";
+import "./browser-creation-tools.css";
+import { StudioBeginnerOnboardingTab } from "./StudioBeginnerOnboardingTab";
+import { StudioCutExportTab } from "./StudioCutExportTab";
+import { StudioBrowserPlatformTab } from "./StudioBrowserPlatformTab";
 import {
   DEFAULT_DEMO_CUTS_PANELS,
   buildCutsTimelinePlan,
@@ -53,7 +53,7 @@ import {
 
 type HubTabId = "platform" | "cuts" | "beginner";
 
-export interface StudioNextGenWebPlatformHubProps {
+export interface StudioBrowserCreationToolsHubProps {
   readonly projectId: string;
   readonly locale: "ko" | "en";
   readonly manuscriptWidth?: number;
@@ -61,17 +61,17 @@ export interface StudioNextGenWebPlatformHubProps {
   readonly initialTab?: HubTabId;
 }
 
-export function StudioNextGenWebPlatformHub({
+export function StudioBrowserCreationToolsHub({
   projectId,
   manuscriptWidth = 800,
   manuscriptHeight = 1280,
   initialTab = "platform",
-}: StudioNextGenWebPlatformHubProps) {
-  const bt = useBilingual("StudioNextGenWebPlatformHub");
+}: StudioBrowserCreationToolsHubProps) {
+  const bt = useBilingual("StudioBrowserCreationToolsHub");
   const [activeTab, setActiveTab] = useState<HubTabId>(initialTab);
   const [statusMessage, setStatusMessage] = useState<string>("");
 
-  const capabilities = useMemo(() => detectChromeNextGenCapabilities(), []);
+  const capabilities = useMemo(() => detectBrowserCreationCapabilities(), []);
   const hdrInfo = useMemo(() => probeCanvasHdrDisplayP3(), []);
   const [pressureState, setPressureState] = useState<ComputePressureState>("nominal");
   const [livePressureActive, setLivePressureActive] = useState(false);
@@ -176,7 +176,7 @@ export function StudioNextGenWebPlatformHub({
       () => {
         setActiveTab(nextTab);
       },
-      { scopeName: "nextgen-hub-tab", transitionTypes: ["tab-switch"] },
+      { scopeName: "browser-creation-hub-tab", transitionTypes: ["tab-switch"] },
     );
   }, []);
 
@@ -282,10 +282,10 @@ export function StudioNextGenWebPlatformHub({
 
   return (
     <div
-      data-testid="nextgen-web-platform-hub"
-      className="nextgen-hub mt-3 space-y-4 p-4 sm:p-5 [word-break:keep-all]"
+      data-testid="browser-creation-tools-hub"
+      className="browser-creation-hub mt-3 space-y-4 p-4 sm:p-5 [word-break:keep-all]"
     >
-      <div className="nextgen-hub__spectrum-bar" aria-hidden="true" />
+      <div className="browser-creation-hub__spectrum-bar" aria-hidden="true" />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
@@ -307,7 +307,7 @@ export function StudioNextGenWebPlatformHub({
           </p>
         </div>
         <div
-          data-testid="nextgen-capability-score"
+          data-testid="browser-creation-capability-score"
           className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-accent/40 bg-accent-soft/45 px-3.5 text-xs font-bold text-fg tabular-nums"
         >
           <Zap size={14} className="text-accent" aria-hidden="true" />
@@ -336,12 +336,12 @@ export function StudioNextGenWebPlatformHub({
             key={tab.id}
             type="button"
             role="tab"
-            id={`nextgen-tab-${tab.id}`}
+            id={`browser-creation-tab-${tab.id}`}
             aria-selected={activeTab === tab.id}
-            aria-controls={`nextgen-panel-${tab.id}`}
-            data-testid={`nextgen-tab-${tab.id}`}
+            aria-controls={`browser-creation-panel-${tab.id}`}
+            data-testid={`browser-creation-tab-${tab.id}`}
             onClick={() => handleSelectTab(tab.id)}
-            className="nextgen-hub__tab flex min-h-11 items-center justify-center gap-2 px-3 text-xs font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="browser-creation-hub__tab flex min-h-11 items-center justify-center gap-2 px-3 text-xs font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {tab.icon}
             <span>{bt(tab.labelKo, tab.labelEn)}</span>
@@ -352,7 +352,7 @@ export function StudioNextGenWebPlatformHub({
       {statusMessage ? (
         <p
           role="status"
-          data-testid="nextgen-status-banner"
+          data-testid="browser-creation-status-banner"
           className="rounded-xl border border-accent/35 bg-accent-soft/35 px-3 py-2 text-xs font-semibold text-fg"
         >
           {statusMessage}
@@ -360,7 +360,7 @@ export function StudioNextGenWebPlatformHub({
       ) : null}
 
       {activeTab === "platform" ? (
-        <StudioNextGenPlatformTab
+        <StudioBrowserPlatformTab
           capabilities={capabilities}
           hdrInfo={hdrInfo}
           pressureState={pressureState}
@@ -385,7 +385,7 @@ export function StudioNextGenWebPlatformHub({
       ) : null}
 
       {activeTab === "cuts" ? (
-        <StudioNextGenCutsTab
+        <StudioCutExportTab
           cutsDurationSec={cutsDurationSec}
           cutsCodec={cutsCodec}
           cutsPreset={cutsPreset}
@@ -405,7 +405,7 @@ export function StudioNextGenWebPlatformHub({
       ) : null}
 
       {activeTab === "beginner" ? (
-        <StudioNextGenBeginnerTab
+        <StudioBeginnerOnboardingTab
           onboardingState={onboardingState}
           onboardingSummary={onboardingSummary}
           spotlightHintOpen={spotlightHintOpen}
@@ -434,4 +434,4 @@ export function StudioNextGenWebPlatformHub({
   );
 }
 
-export default StudioNextGenWebPlatformHub;
+export default StudioBrowserCreationToolsHub;

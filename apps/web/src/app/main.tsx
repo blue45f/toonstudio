@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { getAuthSession, getLastUnauthorizedDropHadSession } from "../domains/auth/public/session/auth-session-state";
 import { registerUnauthorizedSessionProbe } from "../platform/api-error";
 import { installStaticCatalog } from "../shared/catalog/catalog-static";
-import { getNextgenLabSettingsSnapshot } from "../shared/lib/nextgen-lab-settings";
+import { getExperimentalFeatureSettingsSnapshot } from "../shared/lib/experimental-feature-settings";
 import { installSpeculationRules, runWhenDocumentActivated, STUDIO_PRERENDER_URLS } from "../shared/lib/speculation-rules";
 import { initializeCreatorContinuity } from "../shared/lib/creator-continuity-store";
 import { initializePwaInstallCapture } from "../shared/lib/pwa-install-store";
@@ -78,7 +78,7 @@ function bootApplication(): void {
     if (!onStudioDocument) {
       installSpeculationRules({
         urls: STUDIO_PRERENDER_URLS,
-        isEnabled: () => getNextgenLabSettingsSnapshot().studioPrerender,
+        isEnabled: () => getExperimentalFeatureSettingsSnapshot().studioPrerender,
       });
     }
   }

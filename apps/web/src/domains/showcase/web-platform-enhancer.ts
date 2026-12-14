@@ -1,4 +1,4 @@
-import { getNextgenLabSettingsSnapshot } from "@/shared/lib/nextgen-lab-settings";
+import { getExperimentalFeatureSettingsSnapshot } from "@/shared/lib/experimental-feature-settings";
 import { buildSpeculationRulesJson, STUDIO_PRERENDER_URLS } from "@/shared/lib/speculation-rules";
 
 /**
@@ -201,7 +201,7 @@ export function installSpeculationRulesOnce(
     return { installed: false, status: "no-document", urls: [] };
   }
 
-  if (!options?.urls && !getNextgenLabSettingsSnapshot().studioPrerender) {
+  if (!options?.urls && !getExperimentalFeatureSettingsSnapshot().studioPrerender) {
     return { installed: false, status: "disabled", urls: [] };
   }
 
