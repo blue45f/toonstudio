@@ -1,4 +1,4 @@
-import { BadRequestException, HttpException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, HttpException, UnauthorizedException } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Studio3dGenerationController } from "./studio-3d-generation.controller";
@@ -249,6 +249,78 @@ describe("Studio3dGenerationService Meshy integration", () => {
     const deletions = fetchImpl.mock.calls.filter(([, init]) => init?.method === "DELETE");
     expect(deletions.map(([url]) => String(url))).toEqual(["https://api.meshy.ai/openapi/v2/tasks/svc-meshy-job-1"]);
     expect(new Headers(deletions[0]?.[1]?.headers).get("authorization")).toBe("Bearer server-meshy-fixture");
+  });
+
+  it("원격 취소를 지원하지 않는 Tripo 작업을 보존하고 결과를 회수한다", async () => {
+    delete process.env.DATABASE_URL;
+    process.env.NODE_ENV = "test";
+    process.env.STUDIO_3D_JOB_SECRET = "tripo-cancellation-recovery-fixture";
+    const glbBytes = createValidGlbBytes();
+    const service = new Studio3dGenerationService();
+    service.setTripo3dFetchForTesting(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/v3/generation/text-to-model")) {
+        return Response.json({ code: 0, data: { task_id: "recoverable-tripo-1" } });
+      }
+      if (url.endsWith("/v3/tasks/recoverable-tripo-1")) {
+        return Response.json({ code: 0, data: {
+          task_id: "recoverable-tripo-1",
+          status: "success",
+          output: { model_url: "https://cdn.tripo3d.ai/models/recoverable-tripo-1.glb" },
+        } });
+      }
+      return new Response(new Uint8Array(glbBytes), { status: 200 });
+    });
+
+    const key = "tsk_tripo_cancel_recovery";
+    const created = await service.create("tripo-owner", "tripo-cancel-request", {
+      mode: "text-to-3d",
+      prompt: "a wooden bookshelf",
+      transport: "byok",
+      options: { provider: TRIPO_3D_PROVIDER_ID },
+    }, key);
+    expect(created.state).toBe("generating-geometry");
+    await expect(service.cancel("tripo-owner", created.id, key)).rejects.toBeInstanceOf(ConflictException);
+    expect(await service.get("tripo-owner", created.id)).toEqual(created);
+    expect((await service.get("tripo-owner", created.id)).cancellationRequestedAtMs).toBeUndefined();
+
+    const ready = await service.advance("tripo-owner", created.id, key);
+    expect(ready.state).toBe("ready");
+    expect(ready.artifactRevision?.byteLength).toBe(glbBytes.byteLength);
+  });
+
+  it("Meshy 제출 중 식별자가 없으면 취소하지 않고 제출 결과를 보존한다", async () => {
+    delete process.env.DATABASE_URL;
+    process.env.NODE_ENV = "test";
+    process.env.STUDIO_3D_JOB_SECRET = "meshy-pending-submission-fixture";
+    const normalFetch = makeMeshyMockFetch(createValidGlbBytes(), []);
+    let releaseSubmission: ((response: Response) => void) | undefined;
+    const pendingSubmission = new Promise<Response>((resolve) => { releaseSubmission = resolve; });
+    const service = new Studio3dGenerationService();
+    service.setMeshy3dFetchForTesting(async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/openapi/v2/text-to-3d") && init?.method === "POST") {
+        return pendingSubmission;
+      }
+      return normalFetch(input, init);
+    });
+
+    const key = `meshy:${statusTestKey}`;
+    const creating = service.create("pending-owner", "pending-meshy-request", statusTestInput, key);
+    await vi.waitFor(async () => {
+      const jobs = await service.list("pending-owner");
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0]?.state).toBe("uploading");
+    });
+    const [pending] = await service.list("pending-owner");
+    if (!pending) throw new Error("생성 중인 작업이 필요합니다.");
+    await expect(service.cancel("pending-owner", pending.id, key)).rejects.toBeInstanceOf(ConflictException);
+    expect(await service.get("pending-owner", pending.id)).toEqual(pending);
+    releaseSubmission?.(Response.json({ id: "svc-meshy-job-1", status: "PENDING", output: null }, { status: 202 }));
+
+    const submitted = await creating;
+    expect(submitted.state).toBe("generating-geometry");
+    expect((await service.advance("pending-owner", submitted.id, key)).state).toBe("ready");
   });
 
   it.each(["conflict", "network"] as const)("원격 취소 %s 오류 후 같은 유료 작업의 GLB를 회수할 수 있다", async (failure) => {
