@@ -39,17 +39,15 @@ describe("studio immersive shell", () => {
     );
   });
 
-  it("loads optional public settings outside the startup and immersive editor paths", () => {
+  it("전체 메뉴와 겹치는 숨겨진 설정을 앱·몰입 편집기에서 시작하지 않는다", () => {
     const appSource = readFileSync(
       path.resolve(process.cwd(), "apps/web/src/app/App.tsx"),
       "utf8",
     );
     expect(appSource).not.toMatch(/import\s*\{[^}]*FloatingControls[^}]*\}\s*from/);
-    expect(appSource).toContain("const FloatingControls = lazy(");
-    expect(appSource).toContain('import("@/shared/components/FloatingControls")');
-    const controlsSource = appSource.slice(appSource.indexOf("function WebFloatingControls()"));
-    expect(controlsSource).toMatch(/<Suspense fallback=\{null\}>\s*<FloatingControls/);
-    expect(appSource).toContain("floatingControls={isolatedChrome ? null : <WebFloatingControls />}");
+    expect(appSource).not.toContain("@/shared/components/FloatingControls");
+    expect(appSource).not.toContain("<WebFloatingControls");
+    expect(appSource).not.toContain("floatingControls=");
   });
 
   it("keeps one retained 3D host in the AppShell chrome layer", () => {

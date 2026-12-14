@@ -24,7 +24,10 @@ import { extname, join, normalize, resolve } from "node:path";
 
 import { chromium, type Browser, type Page } from "playwright";
 
-import { STUDIO_SERVICE_WORKER_STATIC_CRITICAL_URLS } from "../apps/web/src/app/service-worker/studio-service-worker-precache-plan";
+import {
+  collectStudioBootstrapUrls,
+  resolveStudioServiceWorkerStaticCriticalUrls,
+} from "../apps/web/src/app/service-worker/studio-service-worker-precache-plan";
 
 import { isPathInsideDirectory } from "./lib/path-containment.mjs";
 import { findFreePort } from "./lib/studio-verify-preview-harness.mjs";
@@ -370,7 +373,7 @@ async function main(): Promise<void> {
           return { url, status: 0, ok: false, error: String(error) };
         }
       })),
-    [...STUDIO_SERVICE_WORKER_STATIC_CRITICAL_URLS]);
+    resolveStudioServiceWorkerStaticCriticalUrls(collectStudioBootstrapUrls(readFileSync(join(DIST, "index.html"), "utf8"))));
     report.offlineStaticCritical = offlineStaticCritical;
     const unavailableStaticCritical = offlineStaticCritical.filter((entry) => !entry.ok);
     check(

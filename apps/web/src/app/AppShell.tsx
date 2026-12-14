@@ -52,11 +52,6 @@ const SiteCreationCompass = lazy(() =>
     default: mod.SiteCreationCompass,
   })),
 );
-const PublicSiteWayfinder = lazy(() =>
-  import("@/shared/components/public-site-wayfinder").then((mod) => ({
-    default: mod.PublicSiteWayfinder,
-  })),
-);
 const SiteNextSteps = lazy(() =>
   import("@/shared/components/site-experience/SiteNextSteps").then((mod) => ({
     default: mod.SiteNextSteps,
@@ -360,7 +355,7 @@ export function AppShell({
           ) : null}
           {publicCreativeRoute && !immersiveVirtualExperience && supportsPublicSiteOnwardJourney(pathname) ? (
             <ErrorBoundary resetKey={pathname}>
-              <Suspense fallback={<Suspense fallback={null}><PublicSiteWayfinder /></Suspense>}>
+              <Suspense fallback={null}>
                 <PublicSiteNextSteps pathname={pathname} />
               </Suspense>
             </ErrorBoundary>

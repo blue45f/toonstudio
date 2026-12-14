@@ -21,7 +21,7 @@ import { studioFoleyImportHashPlugin, studioFoleyPreloads } from "./config/vite-
 import { studioHeaderWarmup } from "./config/vite-studio-header-warmup";
 import { STUDIO_I18N_NAMESPACES } from "./src/shared/lib/i18n-asset-manifest";
 import {
-  STUDIO_SERVICE_WORKER_STATIC_CRITICAL_URLS,
+  resolveStudioServiceWorkerStaticCriticalUrls,
   planStudioServiceWorkerPrecache,
   studioServiceWorkerBuildId,
   type StudioServiceWorkerManifest,
@@ -427,7 +427,7 @@ function studioServiceWorkerPlugin(): Plugin {
       // Only the app build emits a manifest; any nested/library build skips.
       if (!existsSync(manifestPath)) return;
 
-      await compactBootstrapAssets(outDir);
+      const bootstrapUrls = await compactBootstrapAssets(outDir);
 
       const manifest = JSON.parse(
         readFileSync(manifestPath, "utf8"),
@@ -455,7 +455,7 @@ function studioServiceWorkerPlugin(): Plugin {
         manifest,
         appEntryKey: "index.html",
         warmUrls: STUDIO_SERVICE_WORKER_WARM_URLS,
-        staticCriticalUrls: STUDIO_SERVICE_WORKER_STATIC_CRITICAL_URLS,
+        staticCriticalUrls: resolveStudioServiceWorkerStaticCriticalUrls(bootstrapUrls),
         sizeOf,
         fingerprintOf,
       });

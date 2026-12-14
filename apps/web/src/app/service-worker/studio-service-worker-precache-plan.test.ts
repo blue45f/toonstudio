@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  collectStudioBootstrapUrls,
   collectStudioManifestClosure,
   planStudioServiceWorkerPrecache,
+  resolveStudioServiceWorkerStaticCriticalUrls,
   studioServiceWorkerBuildId,
   STUDIO_PRECACHE_BUDGET,
   type StudioViteManifest,
@@ -71,6 +73,23 @@ describe("collectStudioManifestClosure", () => {
 });
 
 describe("planStudioServiceWorkerPrecache", () => {
+  it("문서에 연결한 테마의 콘텐츠 주소를 고정 주소 대신 저장하고 누락 파일은 거절한다", () => {
+    const versioned = `/assets/bootstrap-theme-${"a".repeat(64)}.js`;
+    const html = `<script src="${versioned}" data-first-home="/assets/UnifiedHomePage-12345678.js"></script>`;
+    const critical = resolveStudioServiceWorkerStaticCriticalUrls(collectStudioBootstrapUrls(html));
+    expect(critical).toContain(versioned);
+    expect(critical).not.toContain("/bootstrap-theme.js");
+    expect(critical).toContain("/bootstrap-entry.js");
+    const plan = planStudioServiceWorkerPrecache({
+      manifest: MANIFEST, appEntryKey: "index.html", staticCriticalUrls: critical,
+      sizeOf: (url) => url === versioned ? null : sizeOf(url) ?? 1,
+    });
+    expect(plan.violations).toEqual([`critical precache target has no file on disk: ${versioned}`]);
+    expect(resolveStudioServiceWorkerStaticCriticalUrls(collectStudioBootstrapUrls(""))).toContain("/bootstrap-theme.js");
+    expect(resolveStudioServiceWorkerStaticCriticalUrls([`https://example.org${versioned}`, "/assets/other.js"]))
+      .toContain("/bootstrap-theme.js");
+  });
+
   it("splits the shell from the deferred warm set", () => {
     const plan = planStudioServiceWorkerPrecache({
       manifest: MANIFEST,

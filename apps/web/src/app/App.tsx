@@ -28,12 +28,6 @@ const EngagementHeaderNotifications = lazy(() =>
   }))),
 );
 
-// Optional public-page settings must not join the Studio startup bundle.
-const FloatingControls = lazy(() =>
-  afterPublicFirstPaint(() => import("@/shared/components/FloatingControls").then((mod) => ({
-    default: mod.FloatingControls,
-  }))),
-);
 const BackToTop = lazy(() =>
   import("@/shared/components/back-to-top").then((mod) => ({
     default: mod.BackToTop,
@@ -52,6 +46,11 @@ const SiteFooter = lazy(() =>
 const SiteBackgroundMusicPlayer = lazy(() =>
   afterPublicFirstPaint(() => import("@/shared/components/SiteBackgroundMusicPlayer").then((mod) => ({
     default: mod.SiteBackgroundMusicPlayer,
+  }))),
+);
+const PublicTactileRuntime = lazy(() =>
+  afterPublicFirstPaint(() => import("./PublicTactileRuntime").then((module) => ({
+    default: module.PublicTactileRuntime,
   }))),
 );
 const StudioBg3dRetainedOwnerHost = lazy(() =>
@@ -194,20 +193,6 @@ function useKmasEntryMerge(enabled: boolean) {
   }, [enabled]);
 }
 
-/** 공개 화면 전용 설정 묶음. 몰입형·관리자 화면은 AppRuntime이 아예 마운트하지 않는다. */
-function WebFloatingControls() {
-  return (
-    <Suspense fallback={null}>
-      <FloatingControls
-        placement="bottom-right"
-        mobileMode="menu"
-        showSound={false}
-        showBgm={false}
-      />
-    </Suspense>
-  );
-}
-
 /**
  * Route-level immersive owner: site GNB/footer never flash on /studio (including the
  * lazy StudioPage load gap). The current route owns rendering; this bridge mirrors
@@ -305,7 +290,6 @@ function AppRuntime() {
         }
         footer={isolatedChrome ? null : <DeferredFooter immediate={publicExperience} />}
         publicExperience={publicExperience}
-        floatingControls={isolatedChrome ? null : <WebFloatingControls />}
         showSkipLink={!studioImmersive}
         showCommandPalette={!adminChrome}
         showGlobalOverlays={!adminChrome}
@@ -329,6 +313,9 @@ function AppRuntime() {
             ) : null}
             {!isolatedChrome ? (
               <>
+                <Suspense fallback={null}>
+                  <PublicTactileRuntime />
+                </Suspense>
                 <DeferredBackToTop />
                 <DeskCloudHost />
                 {publicExperience && !isHomePage ? (
