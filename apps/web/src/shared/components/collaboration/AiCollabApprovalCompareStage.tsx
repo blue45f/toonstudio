@@ -366,7 +366,7 @@ export function AiCollabApprovalCompareStage({
                         ? bt("좌표 (62%, 38%) 차단 핀: 역광 명암·대사 여백 수정", "Pin (62%, 38%) blocking: contrast & balloon margin")
                         : activeStep.id === "approve"
                           ? bt("차단 0건 · PD가 2차 수정본 승인 영수증 고정", "0 blocking · PD locked approval on Rev 2")
-                          : bt("식자 담당자 인수 수락 완료 · 출고 대기열 반영", "Accepted by lettering · Ready for export")}
+                          : bt("대사 작업 담당자 인수 수락 완료 · 출고 대기열 반영", "Accepted by lettering · Ready for export")}
                 </text>
                 <text x="26" y="168" fill="var(--color-fg-3)" fontSize="9.5">
                   {bt("예시 시뮬레이션 · 실제 이용 통계 아님", "Simulated example · not live usage stats")}
