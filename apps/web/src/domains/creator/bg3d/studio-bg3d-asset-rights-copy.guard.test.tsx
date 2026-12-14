@@ -46,6 +46,7 @@ import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
 // 패널 안의 문단을 읽으려고 패널을 그리므로, 번들 환경 카탈로그(정적 자산 매니페스트)는 문구와 무관하게 비워 둔다.
 vi.mock("./studio-bg3d-environment-catalog", () => ({
   getStudioBg3dEnvironmentAsset: () => undefined,
+  getStudioBg3dBundledAssetKind: () => null,
   isStudioBg3dEnvironmentAssetId: () => false,
 }));
 

@@ -79,6 +79,8 @@ jobs:
           fi
           printf 'DESKTOP_SYNC_VERSION=%s\n' "$version" >> "$GITHUB_ENV"
           printf 'REQUIRE_SIGNED=%s\n' "$require_signed" >> "$GITHUB_ENV"
+      - name: Prepare verified Studio WASM artifacts
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Test sync, credentials, sessions, conflicts, and release packaging
         run: pnpm run verify:studio-competitor-replacement
       - name: Stage self-contained release
