@@ -7,6 +7,7 @@ import { WebVitalsDashboardPage } from "./WebVitalsDashboardPage";
 import {
   buildWebVitalsReportCsv,
   parseWebVitalsDaysParam,
+  parseWebVitalsDeviceParam,
   parseWebVitalsStatusParam,
   readWebVitalsUrlState,
   type WebVitalsReport,
@@ -194,6 +195,7 @@ describe("WebVitalsDashboardPage (G6)", () => {
       days: 90,
       status: "pass",
       query: "/discover",
+      deviceType: "all",
     });
   });
 
@@ -234,7 +236,51 @@ describe("WebVitalsDashboardPage (G6)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "실측 CSV" }));
     expect(createUrl).toHaveBeenCalledTimes(1);
-    expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-web-vitals-7d.csv");
+    expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-web-vitals-all-7d.csv");
+  });
+
+  it("모바일 링크를 복원하고 표본이 없어도 기기를 바꾸며 다른 URL 조건을 보존한다", async () => {
+    window.history.replaceState({}, "", "/admin/analytics/traffic?keep=1&wvDays=7&wvStatus=fail&wvPath=%2Fdiscover&wvDevice=mobile#web-vitals");
+    api.state.data = { ...REGRESSED_REPORT, deviceType: "mobile", paths: [], alerts: [] };
+    render(<WebVitalsDashboardPage />);
+    expect(api.lastPath).toBe("/api/admin/traffic/web-vitals?days=7&deviceType=mobile");
+    expect(screen.getByRole("combobox", { name: "성능 실측 기기" })).toHaveProperty("value", "mobile");
+    expect(screen.getByText(/아직 수집된 실측 데이터가 없어요/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "필터 링크 복사" }));
+    await waitFor(() => expect(clipboardWrite).toHaveBeenCalledTimes(1));
+    expect(clipboardWrite.mock.calls[0]?.[0]).toContain("wvDevice=mobile#web-vitals");
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "desktop" } });
+    expect(api.lastPath).toBe("/api/admin/traffic/web-vitals?days=7&deviceType=desktop");
+    expect(window.location.search).toContain("wvDevice=desktop");
+    expect(window.location.search).toContain("keep=1");
+    expect(window.location.search).toContain("wvStatus=fail");
+    expect(window.location.hash).toBe("#web-vitals");
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "all" } });
+    expect(api.lastPath).toBe("/api/admin/traffic/web-vitals?days=7");
+    expect(window.location.search).not.toContain("wvDevice");
+  });
+
+  it("기기 필터를 확인하지 않은 API 응답을 모바일 실측으로 표시하거나 내보내지 않는다", () => {
+    window.history.replaceState({}, "", "/admin/analytics/traffic?wvDevice=mobile");
+    api.state.data = REGRESSED_REPORT;
+    render(<WebVitalsDashboardPage />);
+    expect(screen.getByText(/기기 조건을 확인할 수 없어요/)).toBeTruthy();
+    expect(screen.queryByText("4.50초")).toBeNull();
+    expect(screen.getByRole("button", { name: "실측 CSV" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "다시 불러오기" })).toBeTruthy();
+  });
+
+  it("CSV 모든 행에 서버가 반환한 기기와 집계기준시각을 기록한다", () => {
+    const csv = buildWebVitalsReportCsv(REGRESSED_REPORT.paths, REGRESSED_REPORT.alerts, 7, {
+      deviceType: "mobile", generatedAt: REGRESSED_REPORT.generatedAt,
+    });
+    const [header, ...rows] = csv.split("\r\n");
+    expect(header).toContain("집계기간(일),기기,집계기준시각");
+    expect(rows.length).toBe(4);
+    for (const row of rows) expect(row).toMatch(new RegExp(`,7,mobile,${REGRESSED_REPORT.generatedAt}$`));
+    expect(parseWebVitalsDeviceParam("mobile")).toBe("mobile");
+    expect(parseWebVitalsDeviceParam("tablet")).toBe("tablet");
+    expect(parseWebVitalsDeviceParam("unknown")).toBe("all");
   });
 });
 
@@ -285,6 +331,7 @@ describe("WebVitalsDashboardPage URL 상태 동기화 및 CSV 내보내기", () 
       days: 90,
       status: "pass",
       query: "/discover",
+      deviceType: "all",
     });
   });
 
@@ -314,6 +361,6 @@ describe("WebVitalsDashboardPage URL 상태 동기화 및 CSV 내보내기", () 
 
     fireEvent.click(screen.getByRole("button", { name: "실측 CSV" }));
     expect(createUrl).toHaveBeenCalledTimes(1);
-    expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-web-vitals-7d.csv");
+    expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-web-vitals-all-7d.csv");
   });
 });
