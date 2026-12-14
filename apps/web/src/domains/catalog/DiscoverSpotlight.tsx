@@ -140,7 +140,10 @@ function Poster({
           alt=""
           priority={priority}
           srcSet={coverStandardSrcSet(title.coverImage)}
-          sizes={priority ? "(max-width: 639px) 70vw, (max-width: 1023px) 45vw, 42rem" : "3rem"}
+          // 표지 열은 콘텐츠 폭의 최대 46%다. wide 컨테이너의 상한과 좌우 여백을 함께 반영한다.
+          sizes={priority
+              ? "(max-width: 36rem) calc((100vw - 2.75rem) * 0.412), (min-width: 1320px) calc((1320px - 4rem) * 0.46), (min-width: 1280px) calc((100vw - 4rem) * 0.46), (min-width: 640px) calc((100vw - 3rem) * 0.46), calc((100vw - 2rem) * 0.46)"
+            : "3rem"}
           className="absolute inset-0 size-full object-cover"
           fallback={<PosterFallback title={title} className={glyphClassName} compact={compact} />}
         />

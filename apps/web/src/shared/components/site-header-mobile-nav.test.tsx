@@ -29,6 +29,12 @@ function menu(menuOpen = true, closeMenu = vi.fn(), pathname = "/market", onOpen
   </MemoryRouter>;
 }
 
+async function renderReadyMenu(...args: Parameters<typeof menu>) {
+  const view = render(menu(...args));
+  await within(screen.getByRole("dialog")).findByRole("searchbox");
+  return view;
+}
+
 function StatefulMenuOwner() {
   const [open, setOpen] = useState(true);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -47,8 +53,10 @@ function StatefulMenuOwner() {
   </>;
 }
 
-function renderStatefulMenu() {
-  return render(<MemoryRouter initialEntries={["/community"]}><StatefulMenuOwner /></MemoryRouter>);
+async function renderStatefulMenu() {
+  const view = render(<MemoryRouter initialEntries={["/community"]}><StatefulMenuOwner /></MemoryRouter>);
+  await within(screen.getByRole("dialog")).findByRole("searchbox");
+  return view;
 }
 
 function rankingMenuLink() {
@@ -62,8 +70,8 @@ function rankingMenuLink() {
 }
 
 describe("모바일 전체 메뉴", () => {
-  it.each(["/", "/about", "/help", "/support", "/community", "/research"])("%s의 전체 메뉴는 주 행동과 모든 목적지를 하나씩만 두고 두 시작 행동·여섯 균형 그룹·내 공간 유틸리티 바를 보존한다", (pathname) => {
-    render(menu(true, vi.fn(), pathname));
+  it.each(["/", "/about", "/help", "/support", "/community", "/research"])("%s의 전체 메뉴는 주 행동과 모든 목적지를 하나씩만 두고 두 시작 행동·여섯 균형 그룹·내 공간 유틸리티 바를 보존한다", async (pathname) => {
+    await renderReadyMenu(true, vi.fn(), pathname);
     const dialog = screen.getByRole("dialog");
     const links = Array.from(dialog.querySelectorAll("a[href]"), (link) => link.getAttribute("href"));
     expect(links).toHaveLength(new Set(links).size);
@@ -83,7 +91,7 @@ describe("모바일 전체 메뉴", () => {
   });
 
   it("실제 메뉴를 닫아도 RouterLink 이동을 먼저 처리하고 본문을 유지한다", async () => {
-    renderStatefulMenu();
+    await renderStatefulMenu();
     const link = rankingMenuLink();
     const click = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
     fireEvent(link, click);
@@ -92,8 +100,8 @@ describe("모바일 전체 메뉴", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("링크의 이동 취소 가드가 실행되면 메뉴와 현재 경로를 유지한다", () => {
-    renderStatefulMenu();
+  it("링크의 이동 취소 가드가 실행되면 메뉴와 현재 경로를 유지한다", async () => {
+    await renderStatefulMenu();
     const link = rankingMenuLink();
     const guard = vi.fn((event: Event) => {
       expect(link.isConnected).toBe(true);
@@ -108,8 +116,8 @@ describe("모바일 전체 메뉴", () => {
 
   it.each([
     { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 },
-  ])("수정키·보조 클릭 %j는 현재 메뉴를 닫거나 경로를 바꾸지 않는다", (modifier) => {
-    renderStatefulMenu();
+  ])("수정키·보조 클릭 %j는 현재 메뉴를 닫거나 경로를 바꾸지 않는다", async (modifier) => {
+    await renderStatefulMenu();
     const link = rankingMenuLink();
     const preventNativeNavigation = (event: Event) => event.preventDefault();
     document.addEventListener("click", preventNativeNavigation);
@@ -119,8 +127,8 @@ describe("모바일 전체 메뉴", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
-  it("여섯 균형 목적을 접어서 보여 주고 현재 목적만 펼쳐 세부 기능으로 연결한다", () => {
-    render(menu());
+  it("여섯 균형 목적을 접어서 보여 주고 현재 목적만 펼쳐 세부 기능으로 연결한다", async () => {
+    await renderReadyMenu();
     const dialog = screen.getByRole("dialog");
     expect(dialog.querySelectorAll("details")).toHaveLength(6);
     expect(dialog.querySelectorAll("details[open]")).toHaveLength(1);
@@ -133,8 +141,8 @@ describe("모바일 전체 메뉴", () => {
     expect(dialog.querySelector('a[href="/play"]')).not.toBeNull();
   });
 
-  it("작품 시작하기와 내 작업을 앞에 두고 상세 디렉터리·도움말로 연결한다", () => {
-    render(menu());
+  it("작품 시작하기와 내 작업을 앞에 두고 상세 디렉터리·도움말로 연결한다", async () => {
+    await renderReadyMenu();
     const navigation = within(screen.getByRole("dialog")).getByRole("navigation", { name: "전체 서비스 메뉴" });
     expect(within(navigation).getByRole("link", { name: "작품 시작하기" }).getAttribute("href")).toBe("/create");
     expect(within(navigation).getByRole("link", { name: "내 작업" }).getAttribute("href")).toBe("/studio");
@@ -142,8 +150,8 @@ describe("모바일 전체 메뉴", () => {
     expect(navigation.querySelector('a[href="/help"]')).not.toBeNull();
   });
 
-  it("모든 기존 목적지를 메뉴 이름 검색으로 직접 찾고 중복 결과를 만들지 않는다", () => {
-    render(menu());
+  it("모든 기존 목적지를 메뉴 이름 검색으로 직접 찾고 중복 결과를 만들지 않는다", async () => {
+    await renderReadyMenu();
     const dialog = screen.getByRole("dialog");
     const destinations = [
       ...siteNavigationGroupsForPath("/market").flatMap((group) => group.items),
@@ -165,8 +173,8 @@ describe("모바일 전체 메뉴", () => {
     ["/production", "연재 · 출고 · 팀", "/sitemap/publish"],
     ["/publish", "연재 · 출고 · 팀", "/sitemap/publish"],
     ["/community", "커뮤니티 · 쉬어가기", "/sitemap/connect"],
-  ])("%s에서 현재 목적 하나를 강조하고 해당 기능 페이지를 연다", (pathname, groupLabel, href) => {
-    render(menu(true, vi.fn(), pathname));
+  ])("%s에서 현재 목적 하나를 강조하고 해당 기능 페이지를 연다", async (pathname, groupLabel, href) => {
+    await renderReadyMenu(true, vi.fn(), pathname);
     const dialog = screen.getByRole("dialog");
     const highlighted = dialog.querySelectorAll('[data-current-journey="true"]');
     expect(highlighted).toHaveLength(1);
@@ -178,7 +186,7 @@ describe("모바일 전체 메뉴", () => {
 
   it("키보드 포커스를 메뉴 안에 유지하고 닫힐 때 배경 조작을 복원한다", async () => {
     const closeMenu = vi.fn();
-    const view = render(menu(true, closeMenu));
+    const view = await renderReadyMenu(true, closeMenu);
     const dialog = screen.getByRole("dialog");
     const close = within(dialog).getByRole("button", { name: "nav.allMenu common.close" });
     await waitFor(() => expect(document.activeElement).toBe(close));
@@ -230,9 +238,9 @@ describe("모바일 전체 메뉴", () => {
     expect(screen.queryByRole("navigation", { name: "nav.quickAccess" })).toBeNull();
   });
 
-  it("현재 경로를 가리키는 링크를 눌러도 전체 메뉴를 닫고 도움 링크 이름은 자르지 않는다", () => {
+  it("현재 경로를 가리키는 링크를 눌러도 전체 메뉴를 닫고 도움 링크 이름은 자르지 않는다", async () => {
     const closeMenu = vi.fn();
-    render(menu(true, closeMenu, "/market"));
+    await renderReadyMenu(true, closeMenu, "/market");
     const dialog = screen.getByRole("dialog", { name: "nav.allMenu" });
     expect(dialog.parentElement?.className).toContain("z-[110]");
 
@@ -294,7 +302,7 @@ describe("모바일의 공통 다섯 행동 현재 위치", () => {
     expect(current[0]?.getAttribute("href")).toBe("/sitemap");
   });
 
-  it.each(["/sitemap", "/sitemap/create", "/sitemap/all"])("%s에서 더보기는 현재 탭이고 전체 기능 링크는 정확한 목적지만 표시한다", (pathname) => {
+  it.each(["/sitemap", "/sitemap/create", "/sitemap/all"])("%s에서 더보기는 현재 탭이고 전체 기능 링크는 정확한 목적지만 표시한다", async (pathname) => {
     const onOpenMenu = vi.fn();
     const closeMenu = vi.fn();
     const view = render(menu(false, closeMenu, pathname, onOpenMenu));
@@ -303,6 +311,7 @@ describe("모바일의 공통 다섯 행동 현재 위치", () => {
     expect(within(nav).getByRole("button", { name: "더보기", current: true })).toBeTruthy();
 
     view.rerender(menu(true, closeMenu, pathname, onOpenMenu));
+    await within(screen.getByRole("dialog")).findByRole("searchbox");
     const directory = within(screen.getByRole("dialog")).getByRole("link", { name: "전체 기능" });
     expect(directory.getAttribute("href")).toBe("/sitemap/all");
     expect(directory.getAttribute("aria-current")).toBe(pathname === "/sitemap/all" ? "page" : null);
@@ -345,8 +354,8 @@ describe("모바일의 공통 다섯 행동 현재 위치", () => {
     expect(document.querySelector("[data-site-menu-overlay]")?.getAttribute("data-menu-origin")).toBe("top");
   });
 
-  it("전체 메뉴에 베타 안내를 다시 여는 줄이 있다(BETA 칩이 없는 작업공간 머리에서도 닿는다)", () => {
-    render(menu(true, vi.fn(), "/studio"));
+  it("전체 메뉴에 베타 안내를 다시 여는 줄이 있다(BETA 칩이 없는 작업공간 머리에서도 닿는다)", async () => {
+    await renderReadyMenu(true, vi.fn(), "/studio");
     const dialog = screen.getByRole("dialog");
     const line = within(dialog).getByRole("button", { name: "베타 안내" });
     expect(line.getAttribute("data-site-menu-beta-notice")).toBe("true");

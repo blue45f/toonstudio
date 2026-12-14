@@ -14,7 +14,7 @@ import {
 } from "./site-navigation";
 import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
 import { resolveSpectrumNavDomain } from "./icons/spectrum-nav-domain";
-import { SiteMenuDestinations } from "./SiteMenuDestinations";
+import { loadChunkWithReloadRecovery } from "@/shared/lib/chunk-load-recovery";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { SiteMenuUtilities } from "./SiteMenuUtilities";
 import { useSiteMenuAudioHandoff } from "./use-site-menu-audio-handoff";
@@ -44,6 +44,7 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 const BOTTOM_BAR_SELECTOR = ".site-bottom-tabs, [data-workspace-mobile-tabs]";
 /** 닫힘 움직임 길이. 이 동안 판은 눌리지 않고 접근성 트리에서도 빠진다. */
 const MENU_EXIT_MS = 220;
+type MenuDestinationsComponent = typeof import("./SiteMenuDestinations").SiteMenuDestinations;
 
 function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -160,6 +161,10 @@ export function MobileHeaderNavigation({
   // 처음부터 열린 채로 그려지는 경우(지연 불러오기 직후)도 '열림'으로 보고 방향·움직임을 정한다.
   const wasOpenRef = useRef(false);
   const [closing, setClosing] = useState(false);
+  const [SiteMenuDestinations, setMenuDestinations] = useState<MenuDestinationsComponent | null>(null);
+  const [menuLoadFailed, setMenuLoadFailed] = useState(false);
+  const [menuLoadAttempt, setMenuLoadAttempt] = useState(0);
+  const pendingMenuSearch = useRef(false);
   useSiteTabInputModality();
   const navigationContext = siteNavigationContextForPath(pathname);
   /** 지도는 하나다. 현재 경로가 속한 여정 구간만 강조 표시한다. */
@@ -175,6 +180,31 @@ export function MobileHeaderNavigation({
    * destinations from the navigation model (no legacy /new or /more aliases). */
   const showBottomTabs = isMobileViewport && !hideBottomTabs;
 
+  // 하단 탭만 표시할 때는 전체 메뉴의 검색·목적지 목록을 내려받지 않는다.
+  useEffect(() => {
+    if (!menuOpen || SiteMenuDestinations) return;
+    let active = true;
+    setMenuLoadFailed(false);
+    void loadChunkWithReloadRecovery(
+      () => import("./SiteMenuDestinations"), "site-menu-destinations",
+    ).then(
+      (module) => { if (active) setMenuDestinations(() => module.SiteMenuDestinations); },
+      () => { if (active) setMenuLoadFailed(true); },
+    );
+    return () => { active = false; };
+  }, [menuOpen, SiteMenuDestinations, menuLoadAttempt]);
+
+  useLayoutEffect(() => {
+    if (!menuOpen) { pendingMenuSearch.current = false; return; }
+    if (!SiteMenuDestinations || !pendingMenuSearch.current) return;
+    const input = panelRef.current?.querySelector<HTMLInputElement>('input[type="search"]');
+    if (input) {
+      pendingMenuSearch.current = false;
+      input.focus({ preventScroll: true });
+      input.select();
+    }
+  }, [SiteMenuDestinations, menuOpen, panelRef]);
+
   useEffect(() => {
     const committed = previousLocationKey.current !== locationKey;
     previousLocationKey.current = locationKey;
@@ -185,6 +215,7 @@ export function MobileHeaderNavigation({
 
   useEffect(() => {
     const remember = (event: Event) => {
+      if (event.type === "pointerdown") pendingMenuSearch.current = false;
       const target = event.target instanceof Element ? event.target : null;
       lastPressRef.current = {
         fromBottom: target?.closest(BOTTOM_BAR_SELECTOR) != null,
@@ -235,7 +266,10 @@ export function MobileHeaderNavigation({
       const target = requested ?? focusableElements(dialog)[0] ?? dialog;
       target.focus({ preventScroll: true });
     };
-    const focusId = window.requestAnimationFrame(focusFirst);
+    const focusId = window.requestAnimationFrame(() => {
+      // 준비 중 요청한 검색 초점이나 사용자가 고른 메뉴 컨트롤을 뒤늦게 덮어쓰지 않는다.
+      if (!dialog.contains(ownerDocument.activeElement)) focusFirst();
+    });
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (ime.shouldIgnoreKeyDown(event) || event.defaultPrevented) return;
@@ -245,14 +279,16 @@ export function MobileHeaderNavigation({
       const plainSearch = !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
         && (event.key === "F1" || (event.key === "/" && !(event.target instanceof HTMLInputElement)));
       if (commandSearch || plainSearch) {
+        // 본문이 아직 없어도 전역 검색창이 겹쳐 열리지 않게 메뉴가 요청을 소유한다.
+        event.preventDefault();
+        event.stopPropagation();
         const input = dialog.querySelector<HTMLInputElement>('input[type="search"]');
+        pendingMenuSearch.current = input === null;
         if (input) {
-          event.preventDefault();
-          event.stopPropagation();
           input.focus();
           input.select();
-          return;
         }
+        return;
       }
       if (event.key === "Escape") {
         event.preventDefault();
@@ -262,6 +298,7 @@ export function MobileHeaderNavigation({
       }
       if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey)
         return;
+      pendingMenuSearch.current = false;
 
       const focusable = focusableElements(dialog);
       if (focusable.length === 0) {
@@ -345,7 +382,7 @@ export function MobileHeaderNavigation({
             </div>
 
             <nav aria-label={bi("전체 서비스 메뉴", "All service navigation")} className="site-menu-navigation">
-              <SiteMenuDestinations locale={locale} currentGroupId={currentGroupId}
+              {SiteMenuDestinations ? <SiteMenuDestinations locale={locale} currentGroupId={currentGroupId}
                 currentPathname={pathname} isActive={isActive} menuId={menuId}
                 reservedDestinationHrefs={["/sitemap/all", "/settings"]}>
                 <Link href="/sitemap/all" aria-current={isActive("/sitemap/all", true) ? "page" : undefined} className="site-menu-directory">
@@ -371,7 +408,23 @@ export function MobileHeaderNavigation({
                     <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{bi("베타 안내", "Beta notice")}</span>
                   </button>
                 </div>
-              </SiteMenuDestinations>
+              </SiteMenuDestinations> : <div className="space-y-3 p-4">
+                <p role={menuLoadFailed ? "alert" : "status"} className="text-sm text-fg-2 [word-break:keep-all]">
+                  {menuLoadFailed
+                    ? bi("메뉴를 불러오지 못했어요.", "Couldn't load the menu.")
+                    : bi("메뉴를 불러오는 중", "Loading the menu")}
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {menuLoadFailed && <button type="button" className="site-menu-link" onClick={() => {
+                    // 재시도 버튼을 지우기 전에 유지되는 닫기 버튼으로 초점을 옮긴다.
+                    panelRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
+                    setMenuLoadAttempt((attempt) => attempt + 1);
+                  }}>{bi("다시 시도", "Try again")}</button>}
+                  <Link href="/sitemap/all" className="site-menu-link">
+                    {bi("전체 기능", "All tools")}
+                  </Link>
+                </div>
+              </div>}
             </nav>
           </div>
         </div>

@@ -90,8 +90,8 @@ describe("Workspace의 공통 전체 메뉴", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(dialog.closest(".workspace-sidebar")).toBeNull();
-    expect(within(dialog).getByRole("link", { name: "전체 기능" }).getAttribute("href")).toBe("/sitemap/all");
-    expect(within(dialog).getByRole("button", { name: /배경 음악/u })).toBeTruthy();
+    expect((await within(dialog).findByRole("link", { name: "전체 기능" })).getAttribute("href")).toBe("/sitemap/all");
+    expect(await within(dialog).findByRole("button", { name: /배경 음악/u })).toBeTruthy();
     expect(document.querySelector('nav[data-site-product]')).toBeNull();
   });
 
@@ -104,6 +104,7 @@ describe("Workspace의 공통 전체 메뉴", () => {
     await waitFor(() => expect(document.activeElement).toBe(close));
     expect(screen.getByTestId("workspace-action").closest("[inert]")).not.toBeNull();
     expect(document.body.style.overflow).toBe("hidden");
+    await within(dialog).findByRole("searchbox");
     fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
     const last = document.activeElement;
     expect(last).not.toBe(close);
@@ -123,7 +124,7 @@ describe("Workspace의 공통 전체 메뉴", () => {
     fireEvent.click(await menuTrigger());
     const dialog = await screen.findByRole("dialog");
     const close = within(dialog).getByRole("button", { name: /닫기/u });
-    const input = within(dialog).getByRole("searchbox");
+    const input = await within(dialog).findByRole("searchbox");
     await waitFor(() => expect(document.activeElement).toBe(close));
     for (const key of [{ key: "k", metaKey: true }, { key: "k", ctrlKey: true }, { key: "F1" }, { key: "/" }]) {
       close.focus();
@@ -160,7 +161,7 @@ describe("Workspace의 공통 전체 메뉴", () => {
     window.addEventListener(SITE_OST_PANEL_OPEN_EVENT, open);
     try {
       view(); fireEvent.click(await menuTrigger());
-      fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /배경 음악/u }));
+      fireEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: /배경 음악/u }));
       await waitFor(() => expect(received).toBe(1));
     } finally { window.removeEventListener(SITE_OST_PANEL_OPEN_EVENT, open); }
   });

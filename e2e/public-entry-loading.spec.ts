@@ -194,3 +194,64 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+for (const { width, dpr, imageWidth } of [
+  { width: 375, dpr: 2, imageWidth: 320 },
+  { width: 375, dpr: 3, imageWidth: 480 },
+  { width: 390, dpr: 2, imageWidth: 320 },
+  { width: 1440, dpr: 1, imageWidth: 640 },
+]) {
+  test.describe("대표 표지 선택 " + width + "px DPR " + dpr, () => {
+    test.use({ deviceScaleFactor: dpr });
+    test("실제 표시 폭을 충족하는 표지를 선택하고 과대 이미지를 받지 않는다", async ({ page }) => {
+      await preparePage(page, "ko", "light", "reduce", width);
+      const lead = {
+        id: "responsive-cover", slug: "responsive-cover", type: "webtoon",
+        title: "표지 검증 작품", author: "검증 작가", genres: ["드라마"], tags: [],
+        synopsis: "대표 표지의 실제 선택 너비를 검증한다.", cover: ["#405060", "#203040"],
+        coverImage: "https://image-comic.pstatic.net/fixture/spotlight.jpg",
+        status: "completed", ageRating: "all", releaseYear: 2026, availability: [],
+        stats: { views: 10, likes: 0, bookmarks: 0, ratingAvg: 4, ratingCount: 1,
+          ratingDist: [0, 0, 0, 1, 0], rankDelta: 0, trendingScore: 0, completionRate: 0, bingeIndex: 0 },
+      };
+      const requestedWidths: Array<number | null> = [];
+      page.on("request", (request) => {
+        const url = new URL(request.url());
+        if (url.pathname !== "/api/cover" || url.searchParams.get("u") !== lead.coverImage) return;
+        const width = url.searchParams.get("w");
+        requestedWidths.push(width === null ? null : Number(width));
+      });
+      await page.route("**/data/home.json", (route) => route.fulfill({ json: {
+        spotlight: lead, featured: [lead], topRated: [], waitFree: [], newest: [],
+        todayDay: "월", todayReleases: [], genres: ["드라마"],
+        stats: { titles: 1, platforms: 1, genres: 1 }, generatedAt: "2026-12-14T00:00:00.000Z",
+      } }));
+      await page.route("**/api/config", (route) => route.fulfill({ json: { showCovers: true, offlineFallback: false } }));
+      await page.route("**/api/cover?**", (route) => route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1440"><rect width="960" height="1440" fill="#405060"/></svg>',
+      }));
+      await page.goto("/discover", { waitUntil: "domcontentloaded" });
+      const image = page.locator(".discover-room-cover img[srcset]");
+      await expect(image).toHaveAttribute("srcset", /\/api\/cover/u);
+      await expect(image).toHaveAttribute("loading", "eager");
+      await expect(image).toHaveAttribute("fetchpriority", "high");
+      await expect.poll(() => image.evaluate((node) => {
+        if (!(node instanceof HTMLImageElement) || !node.currentSrc) return null;
+        return new URL(node.currentSrc).searchParams.get("w");
+      })).toBe(String(imageWidth));
+      await expect.poll(() => image.evaluate((node) =>
+        node instanceof HTMLImageElement && node.complete && node.naturalWidth > 0)).toBe(true);
+      const dimensions = await image.evaluate((node) => {
+        if (!(node instanceof HTMLImageElement)) throw new Error("대표 표지 이미지가 없습니다.");
+        return { rendered: node.getBoundingClientRect().width, dpr: devicePixelRatio };
+      });
+      expect(dimensions.dpr).toBe(dpr);
+      expect(dimensions.rendered).toBeGreaterThan(0);
+      expect(dimensions.rendered * dpr).toBeLessThanOrEqual(imageWidth);
+      expect(requestedWidths.length).toBeGreaterThan(0);
+      expect(requestedWidths.every((requested) => requested !== null && requested > 0 && requested <= imageWidth)).toBe(true);
+      await assertThemeAndWidth(page, "light");
+    });
+  });
+}

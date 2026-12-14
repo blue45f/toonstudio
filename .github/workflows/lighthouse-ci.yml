@@ -138,5 +138,6 @@ jobs:
             .lighthouseci/*.report.html
             .lighthouseci/*.report.json
             .lighthouseci/manifest.json
-          retention-days: 5
+          # 두 주의 원본을 함께 비교할 수 있도록 다음 주간 보고까지 보존한다.
+          retention-days: 14
           if-no-files-found: warn

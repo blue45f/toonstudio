@@ -62,7 +62,7 @@ describe("모바일 헤더의 첫 진입", () => {
     trigger.focus();
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
-    fireEvent.change(within(dialog).getByRole("searchbox"), { target: { value: "랭킹" } });
+    fireEvent.change(await within(dialog).findByRole("searchbox"), { target: { value: "랭킹" } });
     const ranking = within(dialog).getByRole("link", { name: "랭킹" });
     expect(ranking.getAttribute("href")).toBe("/ranking");
     ranking.focus();
@@ -137,7 +137,7 @@ describe("모바일 헤더의 첫 진입", () => {
     const trigger = screen.getByRole("button", { name: /^전체 메뉴/u });
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
-    const search = within(dialog).getByRole("searchbox");
+    const search = await within(dialog).findByRole("searchbox");
     fireEvent.change(search, { target: { value: "랭킹" } });
     const ranking = within(dialog).getByRole("link", { name: "랭킹" });
     ranking.focus();
