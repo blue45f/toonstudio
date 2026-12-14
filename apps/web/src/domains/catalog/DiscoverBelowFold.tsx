@@ -15,7 +15,9 @@ export function DiscoverBelowFold({ children, reserve, eager = false }: {
   readonly eager?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(eager);
+  // 더보기·필터로 한 번 공개한 내용은 접은 뒤에도 같은 카드와 입력 상태를 유지한다.
+  if (eager && !ready) setReady(true);
   const visible = eager || ready;
   useEffect(() => {
     if (visible) return;
