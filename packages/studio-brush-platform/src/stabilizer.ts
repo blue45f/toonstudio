@@ -24,6 +24,7 @@ import type {
  */
 
 let stabilizerPackedScratch = new Float64Array(0);
+let stabilizerOutScratch = new Float64Array(0);
 
 function getStabilizerPackedScratch(minLength: number): Float64Array {
   if (stabilizerPackedScratch.length < minLength) {
@@ -32,6 +33,15 @@ function getStabilizerPackedScratch(minLength: number): Float64Array {
     stabilizerPackedScratch = new Float64Array(nextLen);
   }
   return stabilizerPackedScratch;
+}
+
+function getStabilizerOutScratch(minLength: number): Float64Array {
+  if (stabilizerOutScratch.length < minLength) {
+    let nextLen = Math.max(256 * 2, stabilizerOutScratch.length);
+    while (nextLen < minLength) nextLen *= 2;
+    stabilizerOutScratch = new Float64Array(nextLen);
+  }
+  return stabilizerOutScratch.subarray(0, minLength);
 }
 
 export function applyStabilizer(
@@ -67,12 +77,14 @@ export function applyStabilizer(
     }
     if (allFinite) {
       try {
+        const outLen = sampleCount * 2;
         const xyOut = wasmAccel.stabilizeStrokeSamples(
           packed.subarray(0, packedLen),
           config.kind,
           config.strength,
+          getStabilizerOutScratch(outLen),
         );
-        if (xyOut.length === sampleCount * 2) {
+        if (xyOut.length === outLen) {
           const out = new Array<ModeledSampleIR>(sampleCount);
           const lastIdx = sampleCount - 1;
           for (let i = 0; i < lastIdx; i += 1) {

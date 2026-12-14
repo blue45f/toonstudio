@@ -198,23 +198,40 @@ function encodeBase64Url(bytes: Uint8Array): string {
     .replace(/=+$/u, "");
 }
 
+const SHARED_TEXT_ENCODER = new TextEncoder();
+const SHARED_UTF8_FATAL_DECODER = new TextDecoder("utf-8", { fatal: true });
+const MAX_CACHED_TICKET_KEYS = 4;
+const SIGN_HMAC_KEY_CACHE = new Map<string, Promise<CryptoKey | null>>();
+const VERIFY_HMAC_KEY_CACHE = new Map<string, Promise<CryptoKey | null>>();
+
 function decodeBase64Url(source: string): Uint8Array | null {
-  if (!BASE64URL_PATTERN.test(source)) {
+  const remainder = source.length % 4;
+  if (remainder === 1 || !BASE64URL_PATTERN.test(source)) {
     return null;
   }
-  const padding = "=".repeat((4 - (source.length % 4)) % 4);
+  const padding = remainder === 0 ? "" : remainder === 2 ? "==" : "=";
   try {
     const binary = atob(
       source.replaceAll("-", "+").replaceAll("_", "/") + padding,
     );
-    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    return bytes;
   } catch {
     return null;
   }
 }
 
 function encodeText(value: string): Uint8Array {
-  return new TextEncoder().encode(value);
+  return SHARED_TEXT_ENCODER.encode(value);
+}
+
+function exceedsTicketMaxBytes(ticket: string): boolean {
+  if (ticket.length > REALTIME_TICKET_MAX_BYTES) return true;
+  if (ticket.length * 3 <= REALTIME_TICKET_MAX_BYTES) return false;
+  return SHARED_TEXT_ENCODER.encode(ticket).byteLength > REALTIME_TICKET_MAX_BYTES;
 }
 
 function copyToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -223,12 +240,10 @@ function copyToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return copy.buffer;
 }
 
-async function importHmacKey(
-  secret: RealtimeTicketSecret,
+async function importRawHmacKey(
+  secretBytes: Uint8Array,
   usage: "sign" | "verify",
 ): Promise<CryptoKey | null> {
-  const secretBytes =
-    typeof secret === "string" ? encodeText(secret) : new Uint8Array(secret);
   if (secretBytes.byteLength < 32) {
     return null;
   }
@@ -239,6 +254,30 @@ async function importHmacKey(
     false,
     [usage],
   );
+}
+
+async function importHmacKey(
+  secret: RealtimeTicketSecret,
+  usage: "sign" | "verify",
+): Promise<CryptoKey | null> {
+  if (typeof secret !== "string") {
+    return await importRawHmacKey(new Uint8Array(secret), usage);
+  }
+  const cache = usage === "sign" ? SIGN_HMAC_KEY_CACHE : VERIFY_HMAC_KEY_CACHE;
+  let cached = cache.get(secret);
+  if (cached !== undefined) {
+    return await cached;
+  }
+  if (cache.size >= MAX_CACHED_TICKET_KEYS) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cached = importRawHmacKey(encodeText(secret), usage).catch((error) => {
+    cache.delete(secret);
+    throw error;
+  });
+  cache.set(secret, cached);
+  return await cached;
 }
 
 function signedTicketBytes(payloadSegment: string): Uint8Array {
@@ -276,7 +315,7 @@ export async function verifyRealtimeTicket(
   if (
     typeof ticket !== "string" ||
     ticket.length === 0 ||
-    new TextEncoder().encode(ticket).byteLength > REALTIME_TICKET_MAX_BYTES
+    exceedsTicketMaxBytes(ticket)
   ) {
     return { ok: false, code: "malformed" };
   }
@@ -312,7 +351,7 @@ export async function verifyRealtimeTicket(
   let decoded: unknown;
   try {
     decoded = JSON.parse(
-      new TextDecoder("utf-8", { fatal: true }).decode(payloadBytes),
+      SHARED_UTF8_FATAL_DECODER.decode(payloadBytes),
     ) as unknown;
   } catch {
     return { ok: false, code: "invalid-claims" };

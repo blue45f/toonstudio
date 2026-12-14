@@ -183,42 +183,77 @@ export class StudioBrowserNpuAccelerator {
     sharpness = 0.45,
     threshold = 0.12,
   ): Float32Array {
-    if (width <= 0 || height <= 0 || lumaTensor.length !== width * height) {
+    const total = width * height;
+    if (width <= 0 || height <= 0 || lumaTensor.length !== total) {
       throw new RangeError(
-        `선화 텐서 크기(${lumaTensor.length})가 width*height(${width * height})와 일치하지 않습니다.`,
+        `선화 텐서 크기(${lumaTensor.length})가 width*height(${total})와 일치하지 않습니다.`,
       );
     }
 
-    const out = new Float32Array(width * height);
-    const sample = (x: number, y: number): number => {
-      const cx = x < 0 ? 0 : x >= width ? width - 1 : x;
-      const cy = y < 0 ? 0 : y >= height ? height - 1 : y;
-      return lumaTensor[cy * width + cx] ?? 0;
+    const out = new Float32Array(total);
+    const maxX = width - 1;
+    const maxY = height - 1;
+    const evalBorderPixel = (x: number, y: number): void => {
+      const xm1 = x > 0 ? x - 1 : 0;
+      const xp1 = x < maxX ? x + 1 : maxX;
+      const ym1Row = (y > 0 ? y - 1 : 0) * width;
+      const yRow = y * width;
+      const yp1Row = (y < maxY ? y + 1 : maxY) * width;
+
+      const tl = lumaTensor[ym1Row + xm1] ?? 0;
+      const tc = lumaTensor[ym1Row + x] ?? 0;
+      const tr = lumaTensor[ym1Row + xp1] ?? 0;
+      const ml = lumaTensor[yRow + xm1] ?? 0;
+      const mc = lumaTensor[yRow + x] ?? 0;
+      const mr = lumaTensor[yRow + xp1] ?? 0;
+      const bl = lumaTensor[yp1Row + xm1] ?? 0;
+      const bc = lumaTensor[yp1Row + x] ?? 0;
+      const br = lumaTensor[yp1Row + xp1] ?? 0;
+
+      const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+      const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+      const edgeMag = gx === 0 && gy === 0 ? 0 : Math.sqrt(gx * gx + gy * gy);
+      const boosted = clamp01(mc - sharpness * edgeMag);
+      out[yRow + x] = boosted < threshold ? 0 : boosted;
     };
 
-    for (let y = 0; y < height; y += 1) {
-      const rowOffset = y * width;
+    if (width < 3 || height < 3) {
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) evalBorderPixel(x, y);
+      }
+    } else {
       for (let x = 0; x < width; x += 1) {
-        const tl = sample(x - 1, y - 1);
-        const tc = sample(x, y - 1);
-        const tr = sample(x + 1, y - 1);
-        const ml = sample(x - 1, y);
-        const mc = sample(x, y);
-        const mr = sample(x + 1, y);
-        const bl = sample(x - 1, y + 1);
-        const bc = sample(x, y + 1);
-        const br = sample(x + 1, y + 1);
+        evalBorderPixel(x, 0);
+        evalBorderPixel(x, maxY);
+      }
+      for (let y = 1; y < maxY; y += 1) {
+        evalBorderPixel(0, y);
+        evalBorderPixel(maxX, y);
+        const yRow = y * width;
+        const topRow = yRow - width;
+        const botRow = yRow + width;
+        for (let x = 1; x < maxX; x += 1) {
+          const tl = lumaTensor[topRow + x - 1] ?? 0;
+          const tc = lumaTensor[topRow + x] ?? 0;
+          const tr = lumaTensor[topRow + x + 1] ?? 0;
+          const ml = lumaTensor[yRow + x - 1] ?? 0;
+          const mc = lumaTensor[yRow + x] ?? 0;
+          const mr = lumaTensor[yRow + x + 1] ?? 0;
+          const bl = lumaTensor[botRow + x - 1] ?? 0;
+          const bc = lumaTensor[botRow + x] ?? 0;
+          const br = lumaTensor[botRow + x + 1] ?? 0;
 
-        const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
-        const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
-        const edgeMag = Math.hypot(gx, gy);
-        const boosted = clamp01(mc - sharpness * edgeMag);
-        out[rowOffset + x] = boosted < threshold ? 0 : boosted;
+          const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+          const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+          const edgeMag = gx === 0 && gy === 0 ? 0 : Math.sqrt(gx * gx + gy * gy);
+          const boosted = clamp01(mc - sharpness * edgeMag);
+          out[yRow + x] = boosted < threshold ? 0 : boosted;
+        }
       }
     }
 
     this.completedLineartPasses += 1;
-    this.totalTensorElementsProcessed += out.length;
+    this.totalTensorElementsProcessed += total;
     return out;
   }
 
@@ -243,40 +278,40 @@ export class StudioBrowserNpuAccelerator {
 
     const prev = history[history.length - 2]!;
     const dt1 = Math.max(0.5, latest.timestampMs - prev.timestampMs);
-    const vx1 = (latest.x - prev.x) / dt1;
-    const vy1 = (latest.y - prev.y) / dt1;
-    const vp1 = (latest.pressure - prev.pressure) / dt1;
+    const invDt1 = 1 / dt1;
+    const vx1 = (latest.x - prev.x) * invDt1;
+    const vy1 = (latest.y - prev.y) * invDt1;
+    const vp1 = (latest.pressure - prev.pressure) * invDt1;
 
     let ax = 0;
     let ay = 0;
     if (history.length >= 3) {
       const prev2 = history[history.length - 3]!;
       const dt0 = Math.max(0.5, prev.timestampMs - prev2.timestampMs);
-      const vx0 = (prev.x - prev2.x) / dt0;
-      const vy0 = (prev.y - prev2.y) / dt0;
-      const meanDt = 0.5 * (dt0 + dt1);
-      ax = ((vx1 - vx0) / meanDt) * 0.35;
-      ay = ((vy1 - vy0) / meanDt) * 0.35;
+      const invDt0 = 1 / dt0;
+      const vx0 = (prev.x - prev2.x) * invDt0;
+      const vy0 = (prev.y - prev2.y) * invDt0;
+      const invMeanDt = 2 / (dt0 + dt1);
+      ax = (vx1 - vx0) * invMeanDt * 0.35;
+      ay = (vy1 - vy0) * invMeanDt * 0.35;
     }
 
     this.completedStylusPredictions += 1;
     this.totalTensorElementsProcessed += history.length * 4;
 
-    return horizonsMs.map((horizonMs) => {
-      const dt = Math.max(0, Math.min(24, horizonMs));
-      const damping = Math.exp(-dt / 32);
-      const predX = latest.x + vx1 * dt + 0.5 * ax * dt * dt * damping;
-      const predY = latest.y + vy1 * dt + 0.5 * ay * dt * dt * damping;
-      const predPressure = clamp01(latest.pressure + vp1 * dt * 0.5);
-      const confidence = clamp01(0.96 - dt * 0.015);
-      return {
-        x: predX,
-        y: predY,
-        pressure: predPressure,
+    const out = new Array<StudioPredictedStylusPoint>(horizonsMs.length);
+    for (let i = 0; i < horizonsMs.length; i += 1) {
+      const dt = Math.max(0, Math.min(24, horizonsMs[i] ?? 0));
+      const halfDtSqDamped = 0.5 * dt * dt * Math.exp(-dt * 0.03125);
+      out[i] = {
+        x: latest.x + vx1 * dt + ax * halfDtSqDamped,
+        y: latest.y + vy1 * dt + ay * halfDtSqDamped,
+        pressure: clamp01(latest.pressure + vp1 * dt * 0.5),
         horizonMs: dt,
-        confidence,
+        confidence: clamp01(0.96 - dt * 0.015),
       };
-    });
+    }
+    return out;
   }
 
   projectNormalizedTextEmbedding(

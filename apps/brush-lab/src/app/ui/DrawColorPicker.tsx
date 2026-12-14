@@ -92,7 +92,7 @@ export function DrawColorPicker({ color, recentColors, onChange }: DrawColorPick
               if (hexText !== color) commitHexText(hexText);
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter") commitHexText(hexText);
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) commitHexText(hexText);
             }}
           />
         </div>

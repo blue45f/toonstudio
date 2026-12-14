@@ -175,10 +175,14 @@ function weld(source: GeometrySource): WeldedSource {
     mapping.push(chosen);
   }
   const triangles: Triangle[] = [], degenerates: StudioBg3dPrimitiveEditDegenerateTriangle[] = [];
+  const minWeldArea = source.extent ** 2 * 1e-12;
   for (const [id, triangle] of source.triangles.entries()) {
-    const mapped: Triangle = [mapping[triangle[0]], mapping[triangle[1]], mapping[triangle[2]]];
+    const m0 = mapping[triangle[0]];
+    const m1 = mapping[triangle[1]];
+    const m2 = mapping[triangle[2]];
+    const mapped: Triangle = [m0, m1, m2];
     const areaAfterWeld = area(positions, mapped);
-    if (new Set(mapped).size !== 3 || areaAfterWeld <= source.extent ** 2 * 1e-12) {
+    if (m0 === m1 || m1 === m2 || m0 === m2 || areaAfterWeld <= minWeldArea) {
       degenerates.push({ sourceTriangleId: id, sourceVertexIndices: triangle, areaBeforeWeld: area(source.positions, triangle), areaAfterWeld });
       continue;
     }
@@ -219,8 +223,10 @@ function boxFaces(source: WeldedSource, extent: number, edges: ReadonlyMap<strin
   for (let seed = 0; seed < source.triangles.length; seed += 1) {
     if (visited.has(seed)) continue;
     const group: number[] = [], queue = [seed]; visited.add(seed);
-    while (queue.length > 0) {
-      const id = queue.shift();
+    let head = 0;
+    while (head < queue.length) {
+      const id = queue[head];
+      head += 1;
       if (id === undefined) throw new ConversionFailure("mesh-validation-failed");
       group.push(id);
       for (const other of neighbors[id]) if (!visited.has(other)) { visited.add(other); queue.push(other); }

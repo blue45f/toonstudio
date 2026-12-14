@@ -447,15 +447,20 @@ export function selectNextAlarmAt(
   eventOrNonceRowsExist: boolean,
   connectionExpirations: readonly number[],
 ): number | null {
-  const validExpirations = connectionExpirations.filter(
-    (expiresAtMs) =>
-      Number.isSafeInteger(expiresAtMs) && expiresAtMs > nowMs,
-  );
-  const candidates = [
-    ...(eventOrNonceRowsExist ? [nowMs + cleanupIntervalMs] : []),
-    ...validExpirations,
-  ];
-  return candidates.length > 0 ? Math.min(...candidates) : null;
+  let earliestAlarmAt = eventOrNonceRowsExist
+    ? nowMs + cleanupIntervalMs
+    : Number.POSITIVE_INFINITY;
+  for (let index = 0; index < connectionExpirations.length; index += 1) {
+    const expiresAtMs = connectionExpirations[index]!;
+    if (
+      Number.isSafeInteger(expiresAtMs) &&
+      expiresAtMs > nowMs &&
+      expiresAtMs < earliestAlarmAt
+    ) {
+      earliestAlarmAt = expiresAtMs;
+    }
+  }
+  return earliestAlarmAt !== Number.POSITIVE_INFINITY ? earliestAlarmAt : null;
 }
 
 export function selectAlarmCoveringCleanupWindow(
@@ -465,18 +470,21 @@ export function selectAlarmCoveringCleanupWindow(
   connectionExpirations: readonly number[],
 ): number | null {
   const cleanupDeadline = nowMs + cleanupIntervalMs;
-  const candidates = [
-    ...(currentAlarmAt !== null && currentAlarmAt > nowMs
-      ? [currentAlarmAt]
-      : []),
-    ...connectionExpirations.filter(
-      (expiresAtMs) =>
-        Number.isSafeInteger(expiresAtMs) && expiresAtMs > nowMs,
-    ),
-  ];
-  if (candidates.length === 0) {
-    return null;
+  let earliestAlarmAt =
+    currentAlarmAt !== null &&
+    Number.isSafeInteger(currentAlarmAt) &&
+    currentAlarmAt > nowMs
+      ? currentAlarmAt
+      : Number.POSITIVE_INFINITY;
+  for (let index = 0; index < connectionExpirations.length; index += 1) {
+    const expiresAtMs = connectionExpirations[index]!;
+    if (
+      Number.isSafeInteger(expiresAtMs) &&
+      expiresAtMs > nowMs &&
+      expiresAtMs < earliestAlarmAt
+    ) {
+      earliestAlarmAt = expiresAtMs;
+    }
   }
-  const earliestAlarmAt = Math.min(...candidates);
   return earliestAlarmAt <= cleanupDeadline ? earliestAlarmAt : null;
 }

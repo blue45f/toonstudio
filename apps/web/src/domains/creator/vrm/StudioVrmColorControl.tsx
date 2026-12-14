@@ -49,7 +49,7 @@ export function VrmColorControl({
           if (!HEX_COLOR_PATTERN.test(draft)) setDraft(value);
         }}
         onKeyDown={(event) => {
-          if (event.key === "Enter") event.currentTarget.blur();
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
           if (event.key === "Escape") {
             setDraft(value);
             event.currentTarget.blur();

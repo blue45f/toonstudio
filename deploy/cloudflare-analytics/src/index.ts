@@ -19,10 +19,27 @@ const MAX_BODY_BYTES = 262_144;
 const MAX_RPC_TOKEN_LENGTH = 4_096;
 const MAX_SQL_BYTES = 50_000;
 const encoder = new TextEncoder();
+const fatalDecoder = new TextDecoder("utf-8", { fatal: true });
+const expectedSecretDigestCache = new Map<string, Promise<ArrayBuffer>>();
 const headers = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
 
 function response(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers });
+}
+
+function cachedExpectedSecretDigest(secret: string): Promise<ArrayBuffer> {
+  let cached = expectedSecretDigestCache.get(secret);
+  if (cached) return cached;
+  if (expectedSecretDigestCache.size >= 4) {
+    const oldest = expectedSecretDigestCache.keys().next().value;
+    if (oldest !== undefined) expectedSecretDigestCache.delete(oldest);
+  }
+  cached = crypto.subtle.digest("SHA-256", encoder.encode(`Bearer ${secret}`)).catch((error) => {
+    expectedSecretDigestCache.delete(secret);
+    throw error;
+  });
+  expectedSecretDigestCache.set(secret, cached);
+  return cached;
 }
 
 async function authorized(request: Request, secret: string): Promise<boolean> {
@@ -31,7 +48,7 @@ async function authorized(request: Request, secret: string): Promise<boolean> {
   if (supplied.length > MAX_RPC_TOKEN_LENGTH + "Bearer ".length) return false;
   const [actual, expected] = await Promise.all([
     crypto.subtle.digest("SHA-256", encoder.encode(supplied)),
-    crypto.subtle.digest("SHA-256", encoder.encode(`Bearer ${secret}`)),
+    cachedExpectedSecretDigest(secret),
   ]);
   // 고정 길이 digest를 비교하여 토큰의 일치 접두사에 따라 조기 종료하지 않는다.
   const left = new Uint8Array(actual);
@@ -42,6 +59,13 @@ async function authorized(request: Request, secret: string): Promise<boolean> {
 }
 
 async function readBoundedJson(request: Request): Promise<unknown> {
+  const contentLength = request.headers.get("content-length");
+  if (contentLength !== null) {
+    const declared = Number(contentLength);
+    if (!Number.isFinite(declared) || declared < 0 || declared > MAX_BODY_BYTES) {
+      throw new Error("body too large");
+    }
+  }
   if (!request.body) throw new Error("missing body");
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -63,7 +87,7 @@ async function readBoundedJson(request: Request): Promise<unknown> {
   const bytes = new Uint8Array(length);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  return JSON.parse(fatalDecoder.decode(bytes));
 }
 
 function isStatement(value: unknown): value is Statement {

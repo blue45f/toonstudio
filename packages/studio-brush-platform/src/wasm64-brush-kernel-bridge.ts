@@ -28,6 +28,7 @@ export interface StudioBrushWasm64Accelerator {
     samplesXyt: Float64Array,
     mode: "none" | "ema" | "spring",
     strength: number,
+    out?: Float64Array,
   ) => Float64Array;
   readonly mixPigmentsKm16Packed?: (rgbaA: number, rgbaB: number, ratio: number) => number;
   readonly getScratchStats?: () => StudioBrushWasm64ScratchStats;
@@ -232,14 +233,18 @@ export function createStudioBrushWasm64AcceleratorFromExports(
   const accelerator: StudioBrushWasm64Accelerator = {
     addressBits: isMem64 ? 64 : 32,
     memory64Active: isMem64,
-    stabilizeStrokeSamples(samplesXyt, mode, strength) {
+    stabilizeStrokeSamples(samplesXyt, mode, strength, out) {
       if (disposed) throw new Error("해제된 브러시 Wasm64 가속기예요");
       const sampleCount = Math.floor(samplesXyt.length / 3);
-      if (sampleCount === 0) return new Float64Array(0);
+      if (sampleCount === 0) return out ? out.subarray(0, 0) : new Float64Array(0);
+      const inFloatLen = sampleCount * 3;
+      const srcAliasesWasm = samplesXyt.buffer === memory.buffer;
+      const srcByteOffset = samplesXyt.byteOffset;
       ensureScratchCapacity(sampleCount);
-      new Float64Array(memory.buffer, inPtr, sampleCount * 3).set(
-        samplesXyt.subarray(0, sampleCount * 3),
-      );
+      const safeSrc = srcAliasesWasm
+        ? new Float64Array(memory.buffer, srcByteOffset, inFloatLen)
+        : samplesXyt.subarray(0, inFloatLen);
+      new Float64Array(memory.buffer, inPtr, inFloatLen).set(safeSrc);
       const modeCode = mode === "none" ? 0 : mode === "ema" ? 1 : 2;
       const rc = rawStab(
         isMem64 ? BigInt(inPtr) : inPtr,
@@ -248,10 +253,17 @@ export function createStudioBrushWasm64AcceleratorFromExports(
         strength,
         isMem64 ? BigInt(outPtr) : outPtr,
       );
-      if (rc < 0) {
+      if (rc < 0 || rc > sampleCount) {
         throw new Error(`wasm_stabilize_stroke_samples 오류 코드: ${rc}`);
       }
-      return new Float64Array(memory.buffer, outPtr, rc * 2).slice();
+      const outFloatLen = rc * 2;
+      const wasmOutView = new Float64Array(memory.buffer, outPtr, outFloatLen);
+      if (out && out.buffer !== memory.buffer && out.length >= outFloatLen) {
+        const target = out.subarray(0, outFloatLen);
+        target.set(wasmOutView);
+        return target;
+      }
+      return wasmOutView.slice();
     },
     mixPigmentsKm16Packed: rawKm16
       ? (rgbaA, rgbaB, ratio) => {
@@ -294,10 +306,12 @@ export async function createStudioBrushWasm64AcceleratorFromBytes(
 ): Promise<StudioBrushWasm64Accelerator> {
   const view =
     wasmBytes instanceof Uint8Array
-      ? new Uint8Array(wasmBytes)
-      : new Uint8Array(wasmBytes.slice(0));
+      ? wasmBytes.buffer instanceof ArrayBuffer
+        ? new Uint8Array(wasmBytes.buffer, wasmBytes.byteOffset, wasmBytes.byteLength)
+        : new Uint8Array(wasmBytes)
+      : new Uint8Array(wasmBytes);
   const isMem64 = detectMemory64FromWasmBytes(view);
-  const { instance } = await WebAssembly.instantiate(view.buffer, {});
+  const { instance } = await WebAssembly.instantiate(view, {});
   return createStudioBrushWasm64AcceleratorFromExports(instance.exports, {
     autoRegister: options.autoRegister,
     isMemory64: isMem64,

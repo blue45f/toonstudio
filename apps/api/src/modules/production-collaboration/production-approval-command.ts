@@ -28,17 +28,22 @@ export function assertProductionTaskMutationSafety(
   const completed = before.tasks.filter((task) =>
     (task.status === "approved" || task.status === "done") && productionTaskHasCurrentApprovedOutputs(task, before)).map((task) => task.id);
   const issues: string[] = [];
+  const beforeTasksById = new Map(before.tasks.map((entry) => [entry.id, entry]));
   const active = new Map(activeAssignments(after.assignments, at).filter((entry) => entry.status === "active")
     .map((entry) => [entry.id, entry]));
   for (const task of after.tasks) {
-    const current = before.tasks.find((entry) => entry.id === task.id);
+    const current = beforeTasksById.get(task.id);
     const available = (id: string) => {
       const assignment = active.get(id);
       return assignment?.projectId === task.projectId && scopeContains(assignment.scope, task.scope);
     };
     const scopeChanged = current != null && !isDeepStrictEqual(current.scope, task.scope);
-    const added = [...task.assignmentIds.filter((id) => scopeChanged || !current?.assignmentIds.includes(id)),
-      ...task.reviewerAssignmentIds.filter((id) => scopeChanged || !current?.reviewerAssignmentIds.includes(id))];
+    const currentAssignmentSet = current && !scopeChanged ? new Set(current.assignmentIds) : null;
+    const currentReviewerSet = current && !scopeChanged ? new Set(current.reviewerAssignmentIds) : null;
+    const added = [
+      ...task.assignmentIds.filter((id) => !currentAssignmentSet?.has(id)),
+      ...task.reviewerAssignmentIds.filter((id) => !currentReviewerSet?.has(id)),
+    ];
     if (added.some((id) => !available(id))) issues.push(`${task.title}: 현재 활동 기간과 작업 범위에 맞는 담당자·검수자만 새로 배정할 수 있어요.`);
     if (current?.status !== task.status && task.status === "in-progress" && !task.assignmentIds.some(available)) {
       issues.push(`${task.title}: 작업을 시작하기 전에 현재 활동 기간과 범위에 맞는 활성 담당자를 배정하세요.`);
@@ -101,14 +106,24 @@ export function assertProductionSubmissionApproval(
   if (!policy || policy.lanes.length === 0) throw new BadRequestException("산출물 범위의 필수 검수 정책이 필요해요.");
   const active = eligibleProductionReviewAssignments(aggregate, deliverable.scope, at);
   const eligible = new Set(active.map((entry) => entry.id));
-  const latest = new Map<string, ReviewDecision>();
-  for (const entry of aggregate.reviewDecisions.filter((entry) => entry.reviewRoundId === submission.id
-    && eligible.has(entry.assignmentId) && validateReviewDecision(policy, entry).length === 0)) {
+  const latest = new Map<string, { readonly decision: ReviewDecision; readonly createdAtMs: number }>();
+  for (const entry of aggregate.reviewDecisions) {
+    if (entry.reviewRoundId !== submission.id || !eligible.has(entry.assignmentId)) continue;
+    const createdAtMs = Date.parse(entry.createdAt);
+    if (!Number.isFinite(createdAtMs) || validateReviewDecision(policy, entry).length > 0) continue;
     const key = `${entry.lane}:${entry.assignmentId}`;
     const previous = latest.get(key);
-    if (!previous || Date.parse(entry.createdAt) >= Date.parse(previous.createdAt)) latest.set(key, entry);
+    if (!previous || createdAtMs >= previous.createdAtMs) {
+      latest.set(key, { decision: entry, createdAtMs });
+    }
   }
-  const decisions = currentProductionReviewDecisions(aggregate, policy, deliverable.scope, [...latest.values()], at);
+  const decisions = currentProductionReviewDecisions(
+    aggregate,
+    policy,
+    deliverable.scope,
+    Array.from(latest.values(), (item) => item.decision),
+    at,
+  );
   const approval = evaluateReviewApproval(policy, decisions.map((entry) => entry.value === "approve-with-conditions"
     ? { ...entry, value: "request-changes" as const } : entry));
   if (!approval.approved) throw new BadRequestException({ message: "이 제출본의 필수 검수 승인을 완료하세요.", approval });

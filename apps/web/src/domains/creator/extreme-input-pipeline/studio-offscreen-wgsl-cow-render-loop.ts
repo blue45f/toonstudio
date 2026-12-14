@@ -1,14 +1,10 @@
 /**
  * 워커 오케스트레이터 64KB(128x128 RGBA8) CoW 더티 타일 비트맵 <-> OffscreenCanvas WGSL 16x16 Kubelka-Munk
- * 120Hz/240Hz 무할당(0 B/frame) 직결 렌더 루프.
- * - 매 틱마다 SAB SPSC 포인터 링버퍼를 드레인한 뒤, 32비트 하드웨어 워드 스캔(Math.clz32)으로
- *   유휴 프레임에서는 O(words) 만에 GPU 업로드·디스패치 0건으로 조기 종료한다.
- * - 뷰포트 스크롤 시 스크린-스페이스 아틀라스를 종이 기질로 리셋하고 노출된 점유 서브타일만 무손실 플러시한다.
- * - pointercancel 팜 리젝션 롤백 및 WebGPU device.lost 복구 시 64KB CoW 정본에서 점진적 무끊김 재수화한다.
+ * 120Hz/240Hz 무할당(0 B/frame) 직결 렌더 루프 (O(N) Quickselect p50/p99 텔레메트리 포함).
  */
 
 import {
-  COW_TILE_DIM_PX, SUBTILE_WORDS_PER_TILE, StudioCowTileSnapshotStore, WGSL_SUBTILE_DIM_PX,
+  COW_TILE_DIM_PX, SUBTILE_WORDS_PER_TILE, StudioCowTileSnapshotStore,
 } from "./studio-cow-tile-snapshot-store";
 import { StudioSpscWorkerInputOrchestrator } from "./studio-spsc-worker-input-orchestrator";
 import { StudioWebGpuSpectralTileDispatcher, type OffscreenWebGpuBackendLike } from "./studio-webgpu-spectral-tile-dispatcher";
@@ -51,6 +47,27 @@ export interface WorkerRafSchedulerLike {
 
 const FRAME_HIST_CAPACITY = 2048;
 const FRAME_HIST_MASK = FRAME_HIST_CAPACITY - 1;
+
+function quickselectFloat64(arr: Float64Array, leftBound: number, rightBound: number, k: number): number {
+  let left = leftBound, right = rightBound;
+  while (left < right) {
+    const mid = (left + right) >>> 1;
+    const pivot = arr[mid] ?? 0;
+    arr[mid] = arr[right] ?? 0;
+    arr[right] = pivot;
+    let store = left;
+    for (let i = left; i < right; i += 1) {
+      const v = arr[i] ?? 0;
+      if (v < pivot) { arr[i] = arr[store] ?? 0; arr[store] = v; store += 1; }
+    }
+    arr[right] = arr[store] ?? 0;
+    arr[store] = pivot;
+    if (k === store) return pivot;
+    if (k < store) right = store - 1;
+    else left = store + 1;
+  }
+  return arr[left] ?? 0;
+}
 
 export class StudioOffscreenWgslCowRenderLoop {
   public readonly orchestrator: StudioSpscWorkerInputOrchestrator;
@@ -150,9 +167,7 @@ export class StudioOffscreenWgslCowRenderLoop {
 
   public hasPendingLiveGpuDirtyWork(): boolean {
     const words = this.cowStore.gpuRenderDirtyTileWords;
-    for (let i = 0; i < words.length; i += 1) {
-      if ((words[i] ?? 0) !== 0) return true;
-    }
+    for (let i = 0; i < words.length; i += 1) if ((words[i] ?? 0) !== 0) return true;
     return false;
   }
 
@@ -200,14 +215,11 @@ export class StudioOffscreenWgslCowRenderLoop {
     const maxTileX = Math.min(this.canvasTilesX - 1, (this.vpX + this.vpWidth - 1) >>> 7);
     const minTileY = Math.max(0, this.vpY >>> 7);
     const maxTileY = Math.min(this.canvasTilesY - 1, (this.vpY + this.vpHeight - 1) >>> 7);
-
     let markedTiles = 0;
     for (let ty = minTileY; ty <= maxTileY; ty += 1) {
       for (let tx = minTileX; tx <= maxTileX; tx += 1) {
         const logicalTile = (ty * this.canvasTilesX + tx) % this.cowStore.maxLogicalTiles;
-        if (this.cowStore.markTileOccupiedSubtilesDirtyForGpuRender(activeBranch, logicalTile)) {
-          markedTiles += 1;
-        }
+        if (this.cowStore.markTileOccupiedSubtilesDirtyForGpuRender(activeBranch, logicalTile)) markedTiles += 1;
       }
     }
     return markedTiles;
@@ -229,57 +241,44 @@ export class StudioOffscreenWgslCowRenderLoop {
       this.lastRenderedBranchId = activeBranch;
     }
 
-    const liveMacro = this.cowStore.gpuRenderDirtyTileWords;
-    const liveSub = this.cowStore.gpuRenderDirtySubtileWords;
-    const macroCount = this.cowStore.macroDirtyWordCount;
-    const checkDeferred = this.viewportChanged;
+    const liveMacro = this.cowStore.gpuRenderDirtyTileWords, liveSub = this.cowStore.gpuRenderDirtySubtileWords;
+    const macroCount = this.cowStore.macroDirtyWordCount, checkDeferred = this.viewportChanged;
     this.viewportChanged = false;
 
     const vpRight = this.vpX + this.vpWidth, vpBottom = this.vpY + this.vpHeight;
-    const maxSubX = Math.min(this.vpWidth, this.dispatcher.atlasWidthPx), maxSubY = Math.min(this.vpHeight, this.dispatcher.atlasHeightPx);
-    const maxWg = this.dispatcher.maxWorkgroupsPerFrame;
+    const maxSubX = Math.min(this.vpWidth, this.dispatcher.atlasWidthPx);
+    const maxSubY = Math.min(this.vpHeight, this.dispatcher.atlasHeightPx);
+    const maxWg = this.dispatcher.maxWorkgroupsPerFrame, tilesX = this.canvasTilesX;
     let wgCount = 0, culledTiles = 0;
 
     for (let w = 0; w < macroCount; w += 1) {
-      const liveWord = liveMacro[w] ?? 0;
-      const defWord = checkDeferred ? (this.deferredMacroTileWords[w] ?? 0) : 0;
-      let combinedWord = liveWord | defWord;
+      let combinedWord = (liveMacro[w] ?? 0) | (checkDeferred ? (this.deferredMacroTileWords[w] ?? 0) : 0);
       if (combinedWord === 0) continue;
-
       liveMacro[w] = 0;
       if (checkDeferred) this.deferredMacroTileWords[w] = 0;
 
       while (combinedWord !== 0) {
         const lsb = combinedWord & -combinedWord;
-        const bit = 31 - Math.clz32(lsb);
-        const logicalTile = (w << 5) + bit;
+        const logicalTile = (w << 5) + (31 - Math.clz32(lsb));
         combinedWord ^= lsb;
         if (logicalTile >= this.cowStore.maxLogicalTiles) continue;
 
-        const tileX = logicalTile % this.canvasTilesX;
-        const tileY = Math.floor(logicalTile / this.canvasTilesX);
-        const tileOriginX = tileX * COW_TILE_DIM_PX, tileOriginY = tileY * COW_TILE_DIM_PX;
+        const tileY = (logicalTile / tilesX) | 0;
+        const tileX = logicalTile - tileY * tilesX;
+        const tileOriginX = tileX << 7, tileOriginY = tileY << 7;
         const subBase = logicalTile * SUBTILE_WORDS_PER_TILE;
 
-        const intersectsViewport =
-          tileOriginX + COW_TILE_DIM_PX > this.vpX && tileOriginX < vpRight &&
-          tileOriginY + COW_TILE_DIM_PX > this.vpY && tileOriginY < vpBottom;
-
-        if (!intersectsViewport) {
+        if (!(tileOriginX + COW_TILE_DIM_PX > this.vpX && tileOriginX < vpRight && tileOriginY + COW_TILE_DIM_PX > this.vpY && tileOriginY < vpBottom)) {
           this.deferredMacroTileWords[w] = (this.deferredMacroTileWords[w] ?? 0) | lsb;
           for (let sw = 0; sw < SUBTILE_WORDS_PER_TILE; sw += 1) {
             const lw = liveSub[subBase + sw] ?? 0;
-            if (lw !== 0) {
-              this.deferredSubtileWords[subBase + sw] = (this.deferredSubtileWords[subBase + sw] ?? 0) | lw;
-              liveSub[subBase + sw] = 0;
-            }
+            if (lw !== 0) { this.deferredSubtileWords[subBase + sw] = (this.deferredSubtileWords[subBase + sw] ?? 0) | lw; liveSub[subBase + sw] = 0; }
           }
           culledTiles += 1;
           continue;
         }
 
         const relTileX = tileOriginX - this.vpX, relTileY = tileOriginY - this.vpY;
-
         for (let sw = 0; sw < SUBTILE_WORDS_PER_TILE; sw += 1) {
           let subWord = (liveSub[subBase + sw] ?? 0) | (this.deferredSubtileWords[subBase + sw] ?? 0);
           if (subWord === 0) continue;
@@ -288,24 +287,20 @@ export class StudioOffscreenWgslCowRenderLoop {
 
           while (subWord !== 0) {
             const sLsb = subWord & -subWord;
-            const sBit = 31 - Math.clz32(sLsb);
-            const subIdx = (sw << 5) + sBit;
+            const subIdx = (sw << 5) + (31 - Math.clz32(sLsb));
             subWord ^= sLsb;
-
             const subX = subIdx & 7, subY = (subIdx >>> 3) & 7;
-            const atlasX = relTileX + subX * WGSL_SUBTILE_DIM_PX, atlasY = relTileY + subY * WGSL_SUBTILE_DIM_PX;
+            const atlasX = relTileX + (subX << 4), atlasY = relTileY + (subY << 4);
             if (atlasX < 0 || atlasY < 0 || atlasX >= maxSubX || atlasY >= maxSubY) {
               this.deferredMacroTileWords[w] = (this.deferredMacroTileWords[w] ?? 0) | lsb;
               this.deferredSubtileWords[subBase + sw] = (this.deferredSubtileWords[subBase + sw] ?? 0) | sLsb;
               continue;
             }
-
             if (wgCount >= maxWg) {
               this.cowStore.gpuRenderDirtyTileWords[w] = (this.cowStore.gpuRenderDirtyTileWords[w] ?? 0) | lsb;
               liveSub[subBase + sw] = (liveSub[subBase + sw] ?? 0) | sLsb | subWord;
               break;
             }
-
             this.wgLogicalTiles[wgCount] = logicalTile;
             this.wgSubtilePackedXY[wgCount] = (subY << 3) | subX;
             this.wgAtlasOriginX[wgCount] = atlasX; this.wgAtlasOriginY[wgCount] = atlasY;
@@ -318,8 +313,7 @@ export class StudioOffscreenWgslCowRenderLoop {
     let uploadedBytes = 0;
     if (wgCount > 0) {
       const dispatchRes = this.dispatcher.dispatchDirtySubtileWorklist(
-        this.cowStore, activeBranch, this.wgLogicalTiles, this.wgSubtilePackedXY,
-        this.wgAtlasOriginX, this.wgAtlasOriginY, wgCount,
+        this.cowStore, activeBranch, this.wgLogicalTiles, this.wgSubtilePackedXY, this.wgAtlasOriginX, this.wgAtlasOriginY, wgCount,
       );
       uploadedBytes = dispatchRes.uploadedPayloadBytes;
       this.activeDispatchedFrames += 1;
@@ -334,7 +328,6 @@ export class StudioOffscreenWgslCowRenderLoop {
     this.frameHistoryMs[this.totalFramesTicked & FRAME_HIST_MASK] = elapsedMs;
     this.totalFramesTicked += 1;
     if (elapsedMs > 16.67) this.severeJankFramesOver16Ms += 1;
-
     if (wgCount > 0 || culledTiles > 0) {
       this.orchestrator.ring.publishGpuRenderHudMetrics(wgCount, culledTiles, Math.round(elapsedMs * 1000.0));
     }
@@ -360,11 +353,11 @@ export class StudioOffscreenWgslCowRenderLoop {
     const sampleCount = Math.min(this.totalFramesTicked, FRAME_HIST_CAPACITY);
     let p50 = 0, p99 = 0;
     if (sampleCount > 0) {
-      for (let i = 0; i < sampleCount; i += 1) this.sortScratchMs[i] = this.frameHistoryMs[i] ?? 0;
-      const sub = this.sortScratchMs.subarray(0, sampleCount);
-      sub.sort();
-      p50 = sub[Math.floor(sampleCount * 0.5)] ?? 0;
-      p99 = sub[Math.min(sampleCount - 1, Math.floor(sampleCount * 0.99))] ?? 0;
+      this.sortScratchMs.set(this.frameHistoryMs.subarray(0, sampleCount), 0);
+      const k50 = Math.floor(sampleCount * 0.5);
+      const k99 = Math.min(sampleCount - 1, Math.floor(sampleCount * 0.99));
+      p50 = quickselectFloat64(this.sortScratchMs, 0, sampleCount - 1, k50);
+      p99 = k99 === k50 ? p50 : quickselectFloat64(this.sortScratchMs, k50, sampleCount - 1, k99);
     }
     return {
       totalFramesTicked: this.totalFramesTicked, idleSkippedFrames: this.idleSkippedFrames,

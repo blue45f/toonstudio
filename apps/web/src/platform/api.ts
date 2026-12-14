@@ -29,7 +29,13 @@ function apiBase() {
 // `/foo` → `/api/foo`, 이미 `/api/...` 이면 그대로. VITE_API_BASE 가 있으면 앞에 붙인다.
 export function apiPath(path: string): string {
   const clean = path.startsWith("/") ? path : `/${path}`;
-  const rooted = clean.startsWith("/api/") || clean === "/api" ? clean : `/api${clean}`;
+  const rooted =
+    clean === "/api"
+    || clean.startsWith("/api/")
+    || clean.startsWith("/api?")
+    || clean.startsWith("/api#")
+      ? clean
+      : `/api${clean}`;
   return `${apiBase()}${rooted}`;
 }
 
@@ -53,7 +59,7 @@ function isCredentialAttemptPath(pathname: string): boolean {
 function reconcileApiSession(response: Response, pathname: string, revision: number | undefined): void {
   if (response.status === 401 && !isCredentialAttemptPath(pathname) && revision === getAuthSessionRevision()) {
     handleUnauthorizedSession();
-  } else if (response.ok) {
+  } else if (response.ok && (revision === undefined || revision === getAuthSessionRevision())) {
     notifyApiOriginSuccess(pathname, response);
   }
 }
@@ -241,7 +247,12 @@ export async function apiFetch(
     // 2xx 스트리밍 응답(SSE·바이너리 오디오)에서 clone()을 호출하면 미소비 스트림 분기가 메모리에 누적되므로
     // 오류 응답(!response.ok)일 때만 복제해 진단 이벤트를 발행한다.
     if (!response.ok && typeof response.clone === "function") {
-      await observeApiResponse(response.clone(), undefined, { method });
+      const cloned = response.clone();
+      try {
+        await observeApiResponse(cloned, undefined, { method });
+      } catch {
+        await cloned.body?.cancel().catch(() => {});
+      }
     }
     return response;
   } finally {

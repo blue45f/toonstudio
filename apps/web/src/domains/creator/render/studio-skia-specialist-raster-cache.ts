@@ -113,9 +113,26 @@ export function createStudioSkiaSpecialistRasterCache(
   const prepare = options.prepare ?? prepareStudioSkiaSpecialistRaster;
   const entries = new Map<string, CacheEntry>();
   const queue: PendingPermit[] = [];
+  let queueHead = 0;
+  let activeQueuedPermits = 0;
   let activePreparations = 0;
   let clock = 0;
   let disposed = false;
+
+  const dequeuePending = (): PendingPermit | undefined => {
+    if (queueHead >= queue.length) return undefined;
+    const item = queue[queueHead];
+    queue[queueHead] = undefined as never;
+    queueHead += 1;
+    if (queueHead >= queue.length) {
+      queue.length = 0;
+      queueHead = 0;
+    } else if (queueHead >= 64 && queueHead * 2 >= queue.length) {
+      queue.splice(0, queueHead);
+      queueHead = 0;
+    }
+    return item;
+  };
 
   const releasePermit = (): void => {
     activePreparations = Math.max(0, activePreparations - 1);
@@ -123,15 +140,15 @@ export function createStudioSkiaSpecialistRasterCache(
   };
 
   const grantPermits = (): void => {
-    while (activePreparations < maxConcurrentPreparations && queue.length > 0) {
-      const pending = queue.shift();
+    while (activePreparations < maxConcurrentPreparations && queueHead < queue.length) {
+      const pending = dequeuePending();
       if (!pending || !pending.active) continue;
+      pending.active = false;
+      activeQueuedPermits = Math.max(0, activeQueuedPermits - 1);
       if (disposed || pending.signal.aborted) {
-        pending.active = false;
         pending.reject(disposed ? disposedError() : abortError());
         continue;
       }
-      pending.active = false;
       activePreparations += 1;
       let released = false;
       pending.resolve(() => {
@@ -149,6 +166,7 @@ export function createStudioSkiaSpecialistRasterCache(
       function onAbort(): void {
         if (!pending.active) return;
         pending.active = false;
+        activeQueuedPermits = Math.max(0, activeQueuedPermits - 1);
         signal.removeEventListener("abort", onAbort);
         reject(abortError());
       }
@@ -165,6 +183,7 @@ export function createStudioSkiaSpecialistRasterCache(
         },
       };
       signal.addEventListener("abort", onAbort, { once: true });
+      activeQueuedPermits += 1;
       queue.push(pending);
       grantPermits();
     });
@@ -179,27 +198,49 @@ export function createStudioSkiaSpecialistRasterCache(
     entry.lease = null;
   };
 
+  const safeLeaseBytes = (entry: CacheEntry): number => {
+    const raw = entry.lease?.bytes ?? 0;
+    return Number.isFinite(raw) && raw > 0 ? raw : 0;
+  };
+
   const residentBytes = (): number => {
     let total = 0;
     for (const entry of entries.values()) {
-      if (entry.lease) total += entry.lease.bytes;
+      if (entry.lease) total += safeLeaseBytes(entry);
     }
     return total;
   };
 
   const evict = (): void => {
     if (disposed) return;
-    const candidates = [...entries.values()]
-      .filter((entry) => entry.lease && entry.references === 0 && entry.waiters === 0)
-      .sort((left, right) => {
-        if (left.invalidated !== right.invalidated) return left.invalidated ? -1 : 1;
-        return left.lastUsed - right.lastUsed;
-      });
-    let bytes = residentBytes();
+    let bytes = 0;
+    for (const entry of entries.values()) {
+      if (entry.lease && entry.invalidated && entry.references === 0 && entry.waiters === 0) {
+        removeEntry(entry);
+        continue;
+      }
+      if (entry.lease) bytes += safeLeaseBytes(entry);
+    }
     let count = entries.size;
-    for (const entry of candidates) {
-      if (!entry.invalidated && bytes <= maxResidentBytes && count <= maxEntries) break;
-      bytes -= entry.lease?.bytes ?? 0;
+    if (bytes <= maxResidentBytes && count <= maxEntries) return;
+
+    const candidates: CacheEntry[] = [];
+    let prevLastUsed = -Infinity;
+    let needsSort = false;
+    for (const entry of entries.values()) {
+      if (entry.lease && entry.references === 0 && entry.waiters === 0) {
+        if (entry.lastUsed < prevLastUsed) needsSort = true;
+        prevLastUsed = entry.lastUsed;
+        candidates.push(entry);
+      }
+    }
+    if (needsSort) {
+      candidates.sort((left, right) => left.lastUsed - right.lastUsed);
+    }
+    for (let index = 0; index < candidates.length; index += 1) {
+      if (bytes <= maxResidentBytes && count <= maxEntries) break;
+      const entry = candidates[index]!;
+      bytes -= safeLeaseBytes(entry);
       count -= 1;
       removeEntry(entry);
     }
@@ -226,6 +267,9 @@ export function createStudioSkiaSpecialistRasterCache(
     entry.promise = (async () => {
       const releasePermitForEntry = await acquirePermit(controller.signal);
       try {
+        if (disposed || entry.removed || controller.signal.aborted) {
+          throw disposed ? disposedError() : abortError();
+        }
         const lease = await prepare(element, plan, {
           ...(acquireOptions.authority ? { authority: acquireOptions.authority } : {}),
           ...(acquireOptions.dependencies ? { dependencies: acquireOptions.dependencies } : {}),
@@ -333,7 +377,7 @@ export function createStudioSkiaSpecialistRasterCache(
         preparingCount,
         activeReferenceCount,
         residentBytes: residentBytes(),
-        queuedCount: queue.filter((pending) => pending.active).length,
+        queuedCount: activeQueuedPermits,
         activePreparations,
       });
     },
@@ -341,11 +385,15 @@ export function createStudioSkiaSpecialistRasterCache(
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      for (const pending of queue.splice(0)) {
-        if (!pending.active) continue;
+      for (let index = queueHead; index < queue.length; index += 1) {
+        const pending = queue[index];
+        if (!pending || !pending.active) continue;
         pending.active = false;
         pending.reject(disposedError());
       }
+      queue.length = 0;
+      queueHead = 0;
+      activeQueuedPermits = 0;
       for (const entry of [...entries.values()]) removeEntry(entry);
     },
   };

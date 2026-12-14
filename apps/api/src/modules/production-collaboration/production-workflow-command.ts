@@ -31,9 +31,10 @@ export function applyProductionWorkflowCommand(
       command.type === "instantiate-workflow"
         ? buildProductionWorkflowTasks(aggregate, command.episodeId, command.instanceId, at)
         : transitionProductionTaskBatch(aggregate, command.transitions, at);
+    const changedById = new Map(changed.map((entry) => [entry.id, entry]));
     const ids = new Set(aggregate.tasks.map((task) => task.id));
     const tasks = [
-      ...aggregate.tasks.map((task) => changed.find((entry) => entry.id === task.id) ?? task),
+      ...aggregate.tasks.map((task) => changedById.get(task.id) ?? task),
       ...changed.filter((task) => !ids.has(task.id)),
     ];
     return { ...aggregate, tasks };

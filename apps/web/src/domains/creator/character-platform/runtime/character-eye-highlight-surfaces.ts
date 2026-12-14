@@ -94,13 +94,19 @@ function drawVertices(mesh: THREE.Mesh, slots: readonly number[] | null): number
   const index = geometry.getIndex();
   const position = geometry.getAttribute("position");
   if (!position) return [];
-  const ranges = slots === null || geometry.groups.length === 0
-    ? [{ start: 0, count: index ? index.count : position.count }]
-    : geometry.groups.filter((group) => slots.includes(group.materialIndex ?? 0));
+  const totalElements = index ? index.count : position.count;
+  const slotSet = slots !== null ? new Set(slots) : null;
+  const ranges = slotSet === null || geometry.groups.length === 0
+    ? slotSet === null || slotSet.has(0)
+      ? [{ start: 0, count: totalElements }]
+      : []
+    : geometry.groups.filter((group) => slotSet.has(group.materialIndex ?? 0));
   const used = new Set<number>();
   for (const range of ranges) {
-    const end = Math.min(range.start + range.count, index ? index.count : position.count);
-    for (let item = range.start; item < end; item += 1) used.add(index ? index.getX(item) : item);
+    const start = Math.max(0, range.start);
+    const rawCount = Number.isFinite(range.count) ? range.count : totalElements;
+    const end = Math.min(start + Math.max(0, rawCount), totalElements);
+    for (let item = start; item < end; item += 1) used.add(index ? index.getX(item) : item);
   }
   return [...used];
 }
@@ -343,23 +349,57 @@ export function analyzeCharacterEyeHighlightRig(source: CharacterEyeHighlightRig
   return { draws, sides: { left: side("left"), right: side("right") }, modelHighlights: highlights, reason: null };
 }
 
+const _eyeMorphDelta = new THREE.Vector3();
+const _eyeGeomToLocalMat3 = new THREE.Matrix3();
+const _eyeWorldScale = new THREE.Vector3();
+const _eyeFallbackUp = new THREE.Vector3(0, 1, 0);
+const _eyeFallbackRight = new THREE.Vector3(1, 0, 0);
+
 /** 이 눈의 이번 프레임 측정값(월드). 모프 영향도는 측정한 메시의 현재 값이다. */
 export function measureCharacterEyeFrame(side: CharacterEyeSideRig, target?: Partial<CharacterEyeFrame>): CharacterEyeFrame {
   const center = (target?.center ?? new THREE.Vector3()).copy(side.localCenter);
   const influences = side.mesh.morphTargetInfluences;
-  if (influences && side.morphCenterDeltas.length > 0) {
-    const delta = new THREE.Vector3();
-    side.morphCenterDeltas.forEach((morph, index) => {
+  const morphDeltas = side.morphCenterDeltas;
+  if (influences && morphDeltas.length > 0) {
+    _eyeMorphDelta.set(0, 0, 0);
+    let hasActiveMorph = false;
+    const count = Math.min(morphDeltas.length, influences.length);
+    for (let index = 0; index < count; index += 1) {
       const weight = influences[index] ?? 0;
-      if (weight !== 0) delta.addScaledVector(morph, weight);
-    });
-    center.add(delta.applyMatrix3(new THREE.Matrix3().setFromMatrix4(side.geometryToLocal)));
+      if (Number.isFinite(weight) && Math.abs(weight) > 1e-7) {
+        _eyeMorphDelta.addScaledVector(morphDeltas[index]!, weight);
+        hasActiveMorph = true;
+      }
+    }
+    if (hasActiveMorph) {
+      _eyeGeomToLocalMat3.setFromMatrix4(side.geometryToLocal);
+      center.add(_eyeMorphDelta.applyMatrix3(_eyeGeomToLocalMat3));
+    }
   }
   const world = side.frame.matrixWorld;
   center.applyMatrix4(world);
-  const forward = (target?.forward ?? new THREE.Vector3()).copy(side.localForward).transformDirection(world);
-  const up = (target?.up ?? new THREE.Vector3()).copy(side.localUp).transformDirection(world);
-  up.addScaledVector(forward, -up.dot(forward)).normalize();
-  const scale = new THREE.Vector3().setFromMatrixScale(world);
-  return { center, forward, up, radius: side.localRadius * Math.max(scale.x, scale.y, scale.z) };
+  const forward = (
+    target?.forward && target.forward !== center ? target.forward : new THREE.Vector3()
+  ).copy(side.localForward).transformDirection(world);
+  if (!Number.isFinite(forward.lengthSq()) || forward.lengthSq() < 1e-8) {
+    forward.set(0, 0, 1);
+  }
+  const up = (
+    target?.up && target.up !== center && target.up !== forward ? target.up : new THREE.Vector3()
+  ).copy(side.localUp).transformDirection(world);
+  up.addScaledVector(forward, -up.dot(forward));
+  if (!Number.isFinite(up.lengthSq()) || up.lengthSq() < 1e-8) {
+    const fallback = Math.abs(forward.dot(_eyeFallbackUp)) < 0.9 ? _eyeFallbackUp : _eyeFallbackRight;
+    up.copy(fallback).addScaledVector(forward, -fallback.dot(forward));
+  }
+  up.normalize();
+  _eyeWorldScale.setFromMatrixScale(world);
+  const maxScale = Math.max(_eyeWorldScale.x, _eyeWorldScale.y, _eyeWorldScale.z);
+  const radius = Number.isFinite(maxScale) && maxScale > 0 ? side.localRadius * maxScale : side.localRadius;
+  if (target && target.center === center && target.forward === forward && target.up === up) {
+    const mutableTarget = target as { center: THREE.Vector3; forward: THREE.Vector3; up: THREE.Vector3; radius: number };
+    mutableTarget.radius = radius;
+    return mutableTarget;
+  }
+  return { center, forward, up, radius };
 }

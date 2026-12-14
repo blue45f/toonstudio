@@ -1,9 +1,9 @@
 /**
  * 64바이트 캐시라인 정렬 SharedArrayBuffer SPSC Atomics 포인터 링버퍼 및 Zero-VDOM HUD 브리지.
- * - Cache Line 0 (0..63B): 메인 스레드 전용 writeIndex, droppedCount, strokeEpoch (거짓 공유 0).
- * - Cache Line 1 (64..127B): 워커 전용 readIndex, workerPhase (거짓 공유 0).
- * - Cache Line 2 (128..191B): 워커 -> 메인 스레드 Zero-VDOM HUD 및 WGSL 렌더 텔레메트리 (React VDOM 0 Hz).
- * - Ring Slots (192B..): 2의 거듭제곱 용량의 64바이트 고정 보폭 포인터 샘플 슬롯.
+ * - Line 0 (0..63B): 메인 스레드 전용 writeIndex, droppedCount, strokeEpoch.
+ * - Line 1 (64..127B): 워커 전용 readIndex, workerPhase.
+ * - Line 2 (128..191B): 워커 -> 메인 스레드 Zero-VDOM HUD 및 WGSL 렌더 텔레메트리.
+ * - Ring Slots (192B..): 2의 거듭제곱 용량 64바이트 포인터 슬롯 (단일 Atomics 배치 펜스).
  */
 
 export const CACHE_LINE_BYTES = 64 as const;
@@ -86,14 +86,9 @@ export function allocateSabSpscPointerRingBuffer(
   requestedSlots = 4096,
   allowArrayBufferFallback = false,
 ): SharedArrayBuffer | ArrayBuffer {
-  const cap = nextPow2Slots(requestedSlots);
-  const totalBytes = RING_SLOTS_BYTE_OFFSET + cap * POINTER_SLOT_BYTES;
-  if (typeof SharedArrayBuffer !== "undefined") {
-    return new SharedArrayBuffer(totalBytes);
-  }
-  if (allowArrayBufferFallback) {
-    return new ArrayBuffer(totalBytes);
-  }
+  const totalBytes = RING_SLOTS_BYTE_OFFSET + nextPow2Slots(requestedSlots) * POINTER_SLOT_BYTES;
+  if (typeof SharedArrayBuffer !== "undefined") return new SharedArrayBuffer(totalBytes);
+  if (allowArrayBufferFallback) return new ArrayBuffer(totalBytes);
   throw new Error("SharedArrayBuffer를 사용할 수 없습니다: COOP=same-origin 및 COEP 헤더를 확인하세요.");
 }
 
@@ -148,9 +143,10 @@ export class SabSpscPointerRingView {
     return this.isSharedMemory ? Atomics.load(this.i32, 1) : (this.i32[1] ?? 0);
   }
 
-  public incrementDroppedCount(): void {
-    if (this.isSharedMemory) Atomics.add(this.i32, 1, 1);
-    else this.i32[1] = (this.i32[1] ?? 0) + 1;
+  public incrementDroppedCount(delta = 1): void {
+    if (delta <= 0) return;
+    if (this.isSharedMemory) Atomics.add(this.i32, 1, delta);
+    else this.i32[1] = (this.i32[1] ?? 0) + delta;
   }
 
   public bumpStrokeEpoch(): number {
@@ -164,31 +160,14 @@ export class SabSpscPointerRingView {
     return (this.loadWriteIndex() - this.loadReadIndex()) | 0;
   }
 
-  public tryEnqueueRaw(
-    x: number,
-    y: number,
-    tsMs: number,
-    pressure: number,
-    tiltX: number,
-    tiltY: number,
-    twistDeg: number,
-    kind: SpscPointerEventKind,
-    pointerId: number,
-    brushId: number,
-    layerSlot: number,
-    rgba: number,
-    seqNo: number,
-  ): boolean {
-    const writeIdx = this.loadWriteIndex();
-    const readIdx = this.loadReadIndex();
-    if (((writeIdx - readIdx) | 0) >= this.capacitySlots) {
-      this.incrementDroppedCount();
-      return false;
-    }
-    const byteBase = RING_SLOTS_BYTE_OFFSET + (writeIdx & this.slotMask) * POINTER_SLOT_BYTES;
+  public writeSlotAtUnchecked(
+    writeIdx: number, x: number, y: number, tsMs: number,
+    pressure: number, tiltX: number, tiltY: number, twistDeg: number,
+    kind: SpscPointerEventKind, pointerId: number, packedTool: number, rgba: number, seqNo: number,
+  ): void {
+    const byteBase = RING_SLOTS_BYTE_OFFSET + ((writeIdx & this.slotMask) << 6);
     const f64Idx = byteBase >>> 3;
     const f32Idx = byteBase >>> 2;
-
     this.f64[f64Idx] = x;
     this.f64[f64Idx + 1] = y;
     this.f64[f64Idx + 2] = tsMs;
@@ -198,24 +177,16 @@ export class SabSpscPointerRingView {
     this.f32[f32Idx + 9] = twistDeg;
     this.i32[f32Idx + 10] = kind;
     this.i32[f32Idx + 11] = pointerId;
-    this.u32[f32Idx + 12] = ((brushId & 0xffff) | ((layerSlot & 0xffff) << 16)) >>> 0;
+    this.u32[f32Idx + 12] = packedTool;
     this.u32[f32Idx + 13] = rgba >>> 0;
     this.u32[f32Idx + 14] = seqNo >>> 0;
     this.u32[f32Idx + 15] = 0;
-
-    this.storeWriteIndex((writeIdx + 1) | 0);
-    return true;
   }
 
-  public tryDequeueInto(out: DecodedSpscPointerSlot): boolean {
-    const readIdx = this.loadReadIndex();
-    const writeIdx = this.loadWriteIndex();
-    if (readIdx === writeIdx) return false;
-
-    const byteBase = RING_SLOTS_BYTE_OFFSET + (readIdx & this.slotMask) * POINTER_SLOT_BYTES;
+  public readSlotAtUnchecked(readIdx: number, out: DecodedSpscPointerSlot): void {
+    const byteBase = RING_SLOTS_BYTE_OFFSET + ((readIdx & this.slotMask) << 6);
     const f64Idx = byteBase >>> 3;
     const f32Idx = byteBase >>> 2;
-
     out.x = this.f64[f64Idx] ?? 0;
     out.y = this.f64[f64Idx + 1] ?? 0;
     out.timestampMs = this.f64[f64Idx + 2] ?? 0;
@@ -230,19 +201,35 @@ export class SabSpscPointerRingView {
     out.layerSlot = (packed >>> 16) & 0xffff;
     out.rgba = this.u32[f32Idx + 13] ?? 0;
     out.sequenceNo = this.u32[f32Idx + 14] ?? 0;
+  }
 
+  public tryEnqueueRaw(
+    x: number, y: number, tsMs: number, pressure: number, tiltX: number, tiltY: number, twistDeg: number,
+    kind: SpscPointerEventKind, pointerId: number, brushId: number, layerSlot: number, rgba: number, seqNo: number,
+  ): boolean {
+    const writeIdx = this.loadWriteIndex();
+    const readIdx = this.loadReadIndex();
+    if (((writeIdx - readIdx) | 0) >= this.capacitySlots) {
+      this.incrementDroppedCount(1);
+      return false;
+    }
+    const packedTool = ((brushId & 0xffff) | ((layerSlot & 0xffff) << 16)) >>> 0;
+    this.writeSlotAtUnchecked(writeIdx, x, y, tsMs, pressure, tiltX, tiltY, twistDeg, kind, pointerId, packedTool, rgba, seqNo);
+    this.storeWriteIndex((writeIdx + 1) | 0);
+    return true;
+  }
+
+  public tryDequeueInto(out: DecodedSpscPointerSlot): boolean {
+    const readIdx = this.loadReadIndex();
+    if (readIdx === this.loadWriteIndex()) return false;
+    this.readSlotAtUnchecked(readIdx, out);
     this.storeReadIndex((readIdx + 1) | 0);
     return true;
   }
 
   public publishZeroVdomHud(
-    cursorX: number,
-    cursorY: number,
-    pressure: number,
-    tiltAzimuthRad: number,
-    activeLod: number,
-    transportModeCode: number,
-    saveStatusCode: number,
+    cursorX: number, cursorY: number, pressure: number, tiltAzimuthRad: number,
+    activeLod: number, transportModeCode: number, saveStatusCode: number,
   ): number {
     this.f32[32] = cursorX;
     this.f32[33] = cursorY;
@@ -258,9 +245,7 @@ export class SabSpscPointerRingView {
   }
 
   public publishGpuRenderHudMetrics(
-    dispatchedWorkgroups: number,
-    culledOffscreenTiles: number,
-    frameDurationMicros: number,
+    dispatchedWorkgroups: number, culledOffscreenTiles: number, frameDurationMicros: number,
   ): number {
     this.i32[40] = dispatchedWorkgroups | 0;
     this.i32[41] = culledOffscreenTiles | 0;
@@ -295,6 +280,7 @@ export class StudioMainThreadPointerProducer {
   private sequenceNo = 0;
   private brushId = 1;
   private layerSlot = 0;
+  private packedTool = 1;
   private rgba = 0x111111ff;
   private readonly maxPredictedHorizon: number;
 
@@ -306,6 +292,7 @@ export class StudioMainThreadPointerProducer {
   public setActiveToolParams(brushId: number, layerSlot: number, rgba: number): void {
     this.brushId = brushId & 0xffff;
     this.layerSlot = layerSlot & 0xffff;
+    this.packedTool = (this.brushId | (this.layerSlot << 16)) >>> 0;
     this.rgba = rgba >>> 0;
   }
 
@@ -321,24 +308,29 @@ export class StudioMainThreadPointerProducer {
 
   public onPointerMove(ev: NativeCanvasPointerEventLike): number {
     if (ev.pointerId !== this.activePointerId) return 0;
-    let enqueued = 0;
+    let writeIdx = this.ring.loadWriteIndex();
+    let freeSlots = this.ring.capacitySlots - ((writeIdx - this.ring.loadReadIndex()) | 0);
+    let enqueued = 0, dropped = 0;
+    const packedTool = this.packedTool, rgba = this.rgba, pid = ev.pointerId;
+
     const coalesced = ev.getCoalescedEvents !== undefined ? ev.getCoalescedEvents() : null;
-    if (coalesced !== null && coalesced.length > 0) {
-      for (let i = 0; i < coalesced.length; i += 1) {
+    const cLen = coalesced !== null ? coalesced.length : 0;
+    if (cLen > 0 && coalesced !== null) {
+      for (let i = 0; i < cLen; i += 1) {
         const s = coalesced[i];
         if (!s) continue;
         this.sequenceNo += 1;
-        if (this.ring.tryEnqueueRaw(
-          s.offsetX, s.offsetY, s.timeStamp, s.pressure, s.tiltX, s.tiltY, s.twist ?? 0,
-          SPSC_EVT_COALESCED_MOVE, ev.pointerId, this.brushId, this.layerSlot, this.rgba, this.sequenceNo,
-        )) enqueued += 1;
+        if (freeSlots > 0) {
+          this.ring.writeSlotAtUnchecked(writeIdx, s.offsetX, s.offsetY, s.timeStamp, s.pressure, s.tiltX, s.tiltY, s.twist ?? 0, SPSC_EVT_COALESCED_MOVE, pid, packedTool, rgba, this.sequenceNo);
+          writeIdx = (writeIdx + 1) | 0; freeSlots -= 1; enqueued += 1;
+        } else dropped += 1;
       }
     } else {
       this.sequenceNo += 1;
-      if (this.ring.tryEnqueueRaw(
-        ev.offsetX, ev.offsetY, ev.timeStamp, ev.pressure, ev.tiltX, ev.tiltY, ev.twist ?? 0,
-        SPSC_EVT_COALESCED_MOVE, ev.pointerId, this.brushId, this.layerSlot, this.rgba, this.sequenceNo,
-      )) enqueued += 1;
+      if (freeSlots > 0) {
+        this.ring.writeSlotAtUnchecked(writeIdx, ev.offsetX, ev.offsetY, ev.timeStamp, ev.pressure, ev.tiltX, ev.tiltY, ev.twist ?? 0, SPSC_EVT_COALESCED_MOVE, pid, packedTool, rgba, this.sequenceNo);
+        writeIdx = (writeIdx + 1) | 0; freeSlots -= 1; enqueued += 1;
+      } else dropped += 1;
     }
 
     const predicted = ev.getPredictedEvents !== undefined ? ev.getPredictedEvents() : null;
@@ -348,12 +340,15 @@ export class StudioMainThreadPointerProducer {
         const p = predicted[j];
         if (!p) continue;
         this.sequenceNo += 1;
-        if (this.ring.tryEnqueueRaw(
-          p.offsetX, p.offsetY, p.timeStamp, p.pressure, p.tiltX, p.tiltY, p.twist ?? 0,
-          SPSC_EVT_PREDICTED_MOVE, ev.pointerId, this.brushId, this.layerSlot, this.rgba, this.sequenceNo,
-        )) enqueued += 1;
+        if (freeSlots > 0) {
+          this.ring.writeSlotAtUnchecked(writeIdx, p.offsetX, p.offsetY, p.timeStamp, p.pressure, p.tiltX, p.tiltY, p.twist ?? 0, SPSC_EVT_PREDICTED_MOVE, pid, packedTool, rgba, this.sequenceNo);
+          writeIdx = (writeIdx + 1) | 0; freeSlots -= 1; enqueued += 1;
+        } else dropped += 1;
       }
     }
+
+    if (enqueued > 0) this.ring.storeWriteIndex(writeIdx);
+    if (dropped > 0) this.ring.incrementDroppedCount(dropped);
     return enqueued;
   }
 

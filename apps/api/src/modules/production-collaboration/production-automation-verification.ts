@@ -16,7 +16,8 @@ export function verifyProductionAutomationCommand(aggregate: ProductionProjectAg
     || supplied.some((rule) => rule.lastEvaluatedAt !== evaluationTime || rule.updatedAt !== evaluationTime)) {
     throw new ConflictException("automation_preview_expired");
   }
-  const rules = supplied.map((entry) => (aggregate.automationRules ?? []).find((rule) => rule.id === entry.id));
+  const storedRuleById = new Map((aggregate.automationRules ?? []).map((rule) => [rule.id, rule]));
+  const rules = supplied.map((entry) => storedRuleById.get(entry.id));
   if (rules.some((rule) => !rule?.enabled)) throw new ConflictException("automation_rule_changed");
   let plan: ReturnType<typeof deriveProductionAutomationExecutionPlan>;
   try { plan = deriveProductionAutomationExecutionPlan(aggregate, rules.filter((rule) => rule !== undefined), new Date(timestamp)); }

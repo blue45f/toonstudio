@@ -160,6 +160,8 @@ export class StudioBg3dGeometryWorkerClient {
   readonly #workerFactory: () => StudioBg3dGeometryWorkerLike | null;
   readonly #timeoutMs: number;
   readonly #queue: PendingJob[] = [];
+  #queueHead = 0;
+  #queuedUnsettledCount = 0;
   #active: PendingJob | null = null;
   #disposed = false;
   #nextGenerationId = 1;
@@ -186,7 +188,7 @@ export class StudioBg3dGeometryWorkerClient {
     if (options.signal?.aborted) {
       return Promise.reject(new StudioBg3dGeometryWorkerClientError("aborted"));
     }
-    if (this.#queue.length + (this.#active ? 1 : 0) >= STUDIO_BG3D_GEOMETRY_WORKER_MAX_QUEUED_JOBS + 1) {
+    if (this.#queuedUnsettledCount + (this.#active ? 1 : 0) >= STUDIO_BG3D_GEOMETRY_WORKER_MAX_QUEUED_JOBS + 1) {
       return Promise.reject(new StudioBg3dGeometryWorkerClientError("capacity-exceeded"));
     }
 
@@ -215,6 +217,7 @@ export class StudioBg3dGeometryWorkerClient {
         return;
       }
       this.#queue.push(job);
+      this.#queuedUnsettledCount += 1;
       this.#emitProgress(job, "queued", 0);
       this.#drain();
     });
@@ -225,11 +228,32 @@ export class StudioBg3dGeometryWorkerClient {
     this.#disposed = true;
     const active = this.#active;
     if (active) this.#settle(active, new StudioBg3dGeometryWorkerClientError("disposed"), false);
-    while (this.#queue.length > 0) {
-      const queued = this.#queue.shift();
-      if (queued) this.#settle(queued, new StudioBg3dGeometryWorkerClientError("disposed"), false);
+    while (this.#queueHead < this.#queue.length) {
+      const queued = this.#dequeueHead();
+      if (queued) {
+        if (!queued.settled) this.#queuedUnsettledCount = Math.max(0, this.#queuedUnsettledCount - 1);
+        this.#settle(queued, new StudioBg3dGeometryWorkerClientError("disposed"), false);
+      }
     }
+    this.#queue.length = 0;
+    this.#queueHead = 0;
+    this.#queuedUnsettledCount = 0;
     this.#active = null;
+  }
+
+  #dequeueHead(): PendingJob | undefined {
+    if (this.#queueHead >= this.#queue.length) return undefined;
+    const item = this.#queue[this.#queueHead];
+    this.#queue[this.#queueHead] = undefined as never;
+    this.#queueHead += 1;
+    if (this.#queueHead >= this.#queue.length) {
+      this.#queue.length = 0;
+      this.#queueHead = 0;
+    } else if (this.#queueHead >= 32 && this.#queueHead * 2 >= this.#queue.length) {
+      this.#queue.splice(0, this.#queueHead);
+      this.#queueHead = 0;
+    }
+    return item;
   }
 
   #allocateGenerationId(): number {
@@ -246,9 +270,10 @@ export class StudioBg3dGeometryWorkerClient {
 
   #drain(): void {
     if (this.#disposed || this.#active) return;
-    let job = this.#queue.shift();
-    while (job?.settled) job = this.#queue.shift();
+    let job = this.#dequeueHead();
+    while (job?.settled) job = this.#dequeueHead();
     if (!job) return;
+    this.#queuedUnsettledCount = Math.max(0, this.#queuedUnsettledCount - 1);
     if (job.signal?.aborted) {
       this.#settle(job, new StudioBg3dGeometryWorkerClientError("aborted"));
       return;
@@ -372,6 +397,9 @@ export class StudioBg3dGeometryWorkerClient {
 
   #abort(job: PendingJob): void {
     if (job.settled) return;
+    if (this.#active !== job) {
+      this.#queuedUnsettledCount = Math.max(0, this.#queuedUnsettledCount - 1);
+    }
     this.#settle(job, new StudioBg3dGeometryWorkerClientError("aborted"));
   }
 

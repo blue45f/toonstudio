@@ -31,6 +31,21 @@ import type { RealtimeWorkerEnv } from "./runtime-types";
 export { RealtimeRoom } from "./room";
 export { RealtimeActorDirectory } from "./actor-directory";
 
+const UTF8_ENCODER = new TextEncoder();
+const SECRET_BYTE_LEN_CACHE = new Map<string, number>();
+
+function cachedUtf8ByteLength(secret: string): number {
+  const hit = SECRET_BYTE_LEN_CACHE.get(secret);
+  if (hit !== undefined) return hit;
+  if (SECRET_BYTE_LEN_CACHE.size >= 4) {
+    const oldest = SECRET_BYTE_LEN_CACHE.keys().next().value;
+    if (oldest !== undefined) SECRET_BYTE_LEN_CACHE.delete(oldest);
+  }
+  const len = UTF8_ENCODER.encode(secret).byteLength;
+  SECRET_BYTE_LEN_CACHE.set(secret, len);
+  return len;
+}
+
 function isPublicRootRequest(request: Request, url: URL): boolean {
   if (
     url.hostname !== "realtime.toonstudio.cloud" ||
@@ -73,7 +88,7 @@ async function handleFetch(
   const url = new URL(request.url);
   const controlConfigured =
     typeof env.REALTIME_CONTROL_SECRET === "string" &&
-    new TextEncoder().encode(env.REALTIME_CONTROL_SECRET).byteLength >= 32 &&
+    cachedUtf8ByteLength(env.REALTIME_CONTROL_SECRET) >= 32 &&
     env.REALTIME_CONTROL_SECRET !== env.REALTIME_TICKET_SECRET;
   if (
     request.method === "GET" &&

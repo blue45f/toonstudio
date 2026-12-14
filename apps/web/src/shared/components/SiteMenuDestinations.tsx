@@ -13,7 +13,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -34,6 +34,16 @@ import "./site-menu.css";
 import "./site-menu-progressive.css";
 
 const INITIAL_SEARCH_RESULTS = 5;
+
+const EXTRA_DESTINATIONS_BY_GROUP = (() => {
+  const grouped = new Map<string, (typeof EXTRA_SITE_MENU_DESTINATIONS)[number][]>();
+  for (const item of EXTRA_SITE_MENU_DESTINATIONS) {
+    const bucket = grouped.get(item.groupId);
+    if (bucket) bucket.push(item);
+    else grouped.set(item.groupId, [item]);
+  }
+  return grouped;
+})();
 
 const TASK_PICTOGRAMS: Readonly<Partial<Record<string, LucideIcon>>> = {
   create: Palette,
@@ -101,37 +111,60 @@ export function SiteMenuDestinations({
   const resultList = useRef<HTMLDivElement>(null);
   const extraResultsId = `${menuId}-more-results`;
   const searching = query.trim().length > 0;
-  const results = searchSiteMenu(query);
+  const results = useMemo(() => searchSiteMenu(query), [query]);
   // 보관함·휴지통은 같은 경로에 딸린 별도 보기다. 가장 구체적인 목적지만 현재로 읽는다.
-  const view = new URLSearchParams(location.search).get("view");
-  const currentResult = results.filter(({ href, exact }) => {
-    const [path, viewQuery] = href.split("?");
-    if (!path || !isActive(path, exact)) return false;
-    if (viewQuery) return new URLSearchParams(viewQuery).get("view") === view;
-    return path !== "/studio" || (view !== "archived" && view !== "trash");
-  }).sort((left, right) => right.href.length - left.href.length)[0];
-  const occupiedHrefs = new Set(reservedDestinationHrefs);
-  const claimDestinations = <T extends { readonly href: string }>(items: readonly T[]): T[] => items.filter((item) => {
-    if (occupiedHrefs.has(item.href)) return false;
-    occupiedHrefs.add(item.href);
-    return true;
-  });
-  const primaryActions = claimDestinations([SITE_NAVIGATION_ITEMS.make, SITE_NAVIGATION_ITEMS.studio]);
-  const destinationGroups = resolveNavigationGroupsFor().map((group) => ({
-    ...group,
-    directItems: claimDestinations([
-      ...group.items,
-      ...EXTRA_SITE_MENU_DESTINATIONS.filter((item) => item.groupId === group.id),
-    ]),
-  }));
-  const groupIds = new Set(destinationGroups.map((group) => group.id));
-  const personalUtilityItems = claimDestinations([
-    ...SITE_UTILITY_NAVIGATION,
-    ...EXTRA_SITE_MENU_DESTINATIONS.filter((item) => !groupIds.has(item.groupId)),
-  ]);
-  const currentDirect = [...destinationGroups.flatMap((group) => group.directItems), ...personalUtilityItems]
-    .filter((item) => isActive(item.href, item.exact))
-    .sort((left, right) => right.href.length - left.href.length)[0];
+  const view = useMemo(() => new URLSearchParams(location.search).get("view"), [location.search]);
+  let currentResult: (typeof results)[number] | undefined;
+  for (const candidate of results) {
+    const [path, viewQuery] = candidate.href.split("?");
+    if (!path || !isActive(path, candidate.exact)) continue;
+    const matchesView = viewQuery
+      ? new URLSearchParams(viewQuery).get("view") === view
+      : path !== "/studio" || (view !== "archived" && view !== "trash");
+    if (!matchesView) continue;
+    if (!currentResult || candidate.href.length > currentResult.href.length) {
+      currentResult = candidate;
+    }
+  }
+  const { primaryActions, destinationGroups, personalUtilityItems } = useMemo(() => {
+    const occupiedHrefs = new Set(reservedDestinationHrefs);
+    const claimDestinations = <T extends { readonly href: string }>(items: readonly T[]): T[] => items.filter((item) => {
+      if (occupiedHrefs.has(item.href)) return false;
+      occupiedHrefs.add(item.href);
+      return true;
+    });
+    const nextPrimary = claimDestinations([SITE_NAVIGATION_ITEMS.make, SITE_NAVIGATION_ITEMS.studio]);
+    const nextGroups = resolveNavigationGroupsFor().map((group) => ({
+      ...group,
+      directItems: claimDestinations([
+        ...group.items,
+        ...(EXTRA_DESTINATIONS_BY_GROUP.get(group.id) ?? []),
+      ]),
+    }));
+    const groupIds = new Set(nextGroups.map((group) => group.id));
+    const nextPersonal = claimDestinations([
+      ...SITE_UTILITY_NAVIGATION,
+      ...EXTRA_SITE_MENU_DESTINATIONS.filter((item) => !groupIds.has(item.groupId)),
+    ]);
+    return {
+      primaryActions: nextPrimary,
+      destinationGroups: nextGroups,
+      personalUtilityItems: nextPersonal,
+    };
+  }, [reservedDestinationHrefs]);
+  let currentDirect: (typeof destinationGroups)[number]["directItems"][number] | (typeof personalUtilityItems)[number] | undefined;
+  for (const group of destinationGroups) {
+    for (const item of group.directItems) {
+      if (isActive(item.href, item.exact) && (!currentDirect || item.href.length > currentDirect.href.length)) {
+        currentDirect = item;
+      }
+    }
+  }
+  for (const item of personalUtilityItems) {
+    if (isActive(item.href, item.exact) && (!currentDirect || item.href.length > currentDirect.href.length)) {
+      currentDirect = item;
+    }
+  }
   const updateSearch = (value: string) => {
     setQuery(value);
     setShowAllResults(false);

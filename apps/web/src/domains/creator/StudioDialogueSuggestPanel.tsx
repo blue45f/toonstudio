@@ -14,7 +14,7 @@ import {
 // 캔버스 요소)에 개입해야 해서, 상태를 이 컴포넌트 내부로 가져오면 오히려 부모와 자식 둘 다 같은
 // 값을 따로 들고 동기화해야 하는 이중 소유가 생긴다.
 import { Loader2, MessageSquareQuote, Plus, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { AnswerTuningControls } from "./ai/AnswerTuningControls";
 import type { AnswerTuning } from "./ai/answer-tuning";
@@ -103,6 +103,17 @@ export function StudioDialogueSuggestPanel({
     (lockedTarget ? lockedTarget.originalText : currentSelectedOriginalText)?.trim() ?? "";
   // 팔레트 패널과 동일 — 결과·에러가 fold 아래에 생긴다. 도착 시 nearest 스크롤.
   const feedbackRef = useRef<HTMLDivElement | null>(null);
+  const enrichedCandidates = useMemo(
+    () =>
+      candidates?.map((candidate) => {
+        const line = formatDialogueSuggestionLine(candidate);
+        const readability = analyzeWebtoonDialogueReadability(candidate.text);
+        const globalPreview = buildGlobalLocalizedDialoguePreview(candidate.text);
+        const enPreview = globalPreview.find((entry) => entry.locale === "en");
+        return { candidate, line, readability, enPreview };
+      }) ?? null,
+    [candidates],
+  );
   const hasFeedback = Boolean(candidates || error);
   useEffect(() => {
     if (hasFeedback) feedbackRef.current?.scrollIntoView?.({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
@@ -126,7 +137,10 @@ export function StudioDialogueSuggestPanel({
         value={situationText}
         onChange={(e) => onSituationTextChange(e.target.value.slice(0, 500))}
         onKeyDown={(e) => {
-          if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && canGenerate) onGenerate();
+          if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !e.nativeEvent.isComposing && canGenerate) {
+            e.preventDefault();
+            onGenerate();
+          }
         }}
         placeholder={translateCurrentStaticSourceText("domains.creator.StudioDialogueSuggestPanel", "ko", "예: 오랜만에 만난 옛 친구를 알아보고 반가워하는 장면")}
         rows={2}
@@ -191,7 +205,7 @@ export function StudioDialogueSuggestPanel({
           />
         ) : null}
 
-        {candidates && candidates.length > 0 && (
+        {enrichedCandidates && enrichedCandidates.length > 0 && (
           <div className="flex flex-col gap-1.5">
             {switchedAwayFromLockedTarget && lockedTarget ? (
               <p
@@ -214,11 +228,7 @@ export function StudioDialogueSuggestPanel({
                 <p className="mt-0.5 whitespace-pre-wrap text-fg-2">“{effectiveOriginalText}”</p>
               </div>
             ) : null}
-            {candidates.map((candidate, i) => {
-              const line = formatDialogueSuggestionLine(candidate);
-              const readability = analyzeWebtoonDialogueReadability(candidate.text);
-              const globalPreview = buildGlobalLocalizedDialoguePreview(candidate.text);
-              const enPreview = globalPreview.find((entry) => entry.locale === "en");
+            {enrichedCandidates.map(({ candidate, line, readability, enPreview }, i) => {
               return (
                 <div key={`${i}-${line}`} className="flex flex-col gap-1 rounded-lg border border-line bg-card/70 p-2">
                   <p className="whitespace-pre-wrap text-xs leading-relaxed text-fg-2">{line}</p>
