@@ -28,8 +28,8 @@ obscure, or claim ownership of these libraries.
 | `lazy-brush` | 2.0.2 | MIT | <https://github.com/dulnan/lazy-brush> |
 | `perfect-freehand` | 1.2.3 | MIT | <https://github.com/steveruizok/perfect-freehand> |
 | `p5.brush` standalone entry | 2.2.1 | MIT | <https://github.com/acamposuribe/p5.brush> |
-| `remotion` | 4.0.545, 4.0.548 | Remotion License — eligibility-based free use or Company License | <https://github.com/remotion-dev/remotion/tree/f587adbd69c04c051fb2bd69ce23ae99d23d8634>, <https://github.com/remotion-dev/remotion/tree/62b4e34e27621727179329709a7506d6f13e908a> |
-| `@remotion/player` | 4.0.548 | Remotion License — eligibility-based free use or Company License | <https://github.com/remotion-dev/remotion/tree/62b4e34e27621727179329709a7506d6f13e908a/packages/player> |
+| `remotion` | 4.0.549 | Remotion License — eligibility-based free use or Company License | <https://registry.npmjs.org/remotion/4.0.549> |
+| `@remotion/player` | 4.0.549 | Remotion License — eligibility-based free use or Company License | <https://registry.npmjs.org/@remotion/player/4.0.549> |
 | `p5` peer resolution for `p5.brush` | 2.3.1 | LGPL-2.1 | <https://github.com/processing/p5.js> |
 | `libtess` dependency of the resolved `p5` peer | 1.2.2 | SGI-B-2.0 | <https://github.com/brendankenny/libtess.js> |
 | `hokusai-brush`, `hokusai-core`, and `hokusai-tile-mem` | 0.3.0 | MIT OR Apache-2.0 | <https://github.com/reearth/hokusai/tree/f7e998173c0e7427b95afe0b6947e3103da60f00> |
@@ -69,9 +69,9 @@ CC BY-NC 4.0이며 <https://github.com/scrtwpns/mixbox>에서 확인할 수 있�
 상업 허가를 뜻하지 않는다. 자체 구현의 출처·한계는 `docs/features/latent-pigment-mixing.md`를
 참조한다. 이 소스 변경과 실제 운영 배포의 갱신 여부는 별도로 검증한다.
 
-The application pins `remotion` and `@remotion/player` to `4.0.548`;
-`packages/product-tour-film` retains `remotion@4.0.545` in the resolved graph.
-Both versions carry the same reviewed license text. These packages use the custom Remotion License rather than a standard
+The application pins `remotion` and `@remotion/player` to `4.0.549`;
+`packages/product-tour-film` uses the same `remotion@4.0.549` in the resolved graph.
+These packages use the custom Remotion License rather than a standard
 SPDX license. The Free License applies only to eligible individuals, non-profit
 or not-for-profit organizations, for-profit organizations with up to three
 employees, and qualifying evaluation use. Other for-profit organizations must

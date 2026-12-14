@@ -1,4 +1,7 @@
+/// <reference types="node" />
+
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 
 import { parse } from "yaml";
@@ -129,12 +132,13 @@ describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
     expect(build).toContain(`데스크톱 ${desktop}·모바일 ${mobile}`);
     expect(build).toContain(`${desktop} desktop, ${mobile} mobile`);
 
-    const store = "node_modules/.pnpm";
-    const versions = readdirSync(store)
-      .filter((name) => name.startsWith("rolldown@"))
-      .map((name) => (JSON.parse(read(join(store, name, "node_modules", "rolldown", "package.json"))) as { version: string }).version);
-    expect(versions.length).toBeGreaterThan(0);
-    expect(versions.some((version) => build.includes(`Rolldown ${version}`))).toBe(true);
+    const workspaceRequire = createRequire(join(process.cwd(), "package.json"));
+    const viteRequire = createRequire(workspaceRequire.resolve("vite/package.json"));
+    const rolldown = JSON.parse(read(viteRequire.resolve("rolldown/package.json"))) as { version: string };
+    const statedVersions = [...build.matchAll(/Rolldown (\d+\.\d+\.\d+)/gu)]
+      .map((match) => match[1]);
+    expect(statedVersions.length).toBeGreaterThan(0);
+    for (const version of statedVersions) expect(version).toBe(rolldown.version);
     expect(read("docs/perf/heavy-feature-findings.md")).toContain("91 %");
     expect(build).toContain("91%");
   });
@@ -247,7 +251,9 @@ describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
 
   it("고정된 Remotion 4 라이선스의 무료 상업 사용과 인원 미검증을 구별한다", () => {
     const manifest = JSON.parse(read("node_modules/remotion/package.json")) as { version: string };
-    expect(manifest.version).toBe("4.0.549");
+    const workspace = JSON.parse(read("package.json")) as { dependencies: { remotion: string } };
+    expect(workspace.dependencies.remotion).toMatch(/^4\.\d+\.\d+$/u);
+    expect(manifest.version).toBe(workspace.dependencies.remotion);
     const license = read("node_modules/remotion/LICENSE.md");
     expect(license).toContain("- an individual");
     expect(license).toContain("- a for-profit organization with up to 3 employees");
