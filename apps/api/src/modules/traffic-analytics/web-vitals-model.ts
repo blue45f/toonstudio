@@ -20,6 +20,13 @@ import { BadRequestException } from "@nestjs/common";
 export const WEB_VITAL_NAMES = ["LCP", "CLS", "INP"] as const;
 export type WebVitalName = (typeof WEB_VITAL_NAMES)[number];
 export type WebVitalRating = "good" | "needs-improvement" | "poor";
+export type WebVitalsDeviceType = "mobile" | "desktop" | "tablet";
+
+export function parseWebVitalsDeviceType(value: unknown): WebVitalsDeviceType | undefined {
+  if (value === undefined || value === "all") return undefined;
+  if (value === "mobile" || value === "desktop" || value === "tablet") return value;
+  throw new BadRequestException("지원하지 않는 기기 조건이에요.");
+}
 
 /** §6.4 budget = the "good" ceiling; the second value is the "poor" floor. */
 export const WEB_VITAL_THRESHOLDS: Record<

@@ -12,11 +12,13 @@ import {
   buildWebVitalsReportCsv,
   downloadAdminCsv as downloadWebVitalsCsv,
   formatWebVitalValue,
+  parseWebVitalsDeviceParam,
   readWebVitalsUrlState,
   syncWebVitalsUrlState,
   webVitalRatingLabel,
   webVitalRatingTone,
   type WebVitalsAlert,
+  type WebVitalsDeviceType,
   type WebVitalsPathSummary,
   type WebVitalsRangeDays,
   type WebVitalsReport,
@@ -24,6 +26,10 @@ import {
 } from "../admin-console-model";
 
 const RANGE_OPTIONS: readonly WebVitalsRangeDays[] = [7, 30, 90];
+const DEVICE_OPTIONS: readonly WebVitalsDeviceType[] = ["all", "mobile", "desktop", "tablet"];
+const DEVICE_LABELS: Record<WebVitalsDeviceType, string> = {
+  all: "전체 기기", mobile: "모바일", desktop: "PC", tablet: "태블릿",
+};
 
 const TRIAGE_STATUS_OPTIONS: readonly {
   readonly id: WebVitalsTriageStatus;
@@ -154,26 +160,32 @@ export function WebVitalsDashboardPage() {
   const [days, setDays] = useState<WebVitalsRangeDays>(initialUrlState.days);
   const [statusFilter, setStatusFilter] = useState<WebVitalsTriageStatus>(initialUrlState.status);
   const [pathQuery, setPathQuery] = useState<string>(initialUrlState.query);
+  const [deviceType, setDeviceType] = useState<WebVitalsDeviceType>(initialUrlState.deviceType);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const { data, loading, error, reload } = useApiResource<WebVitalsReport>(
-    `/api/admin/traffic/web-vitals?days=${days}`,
+  const { data: response, loading, error, reload } = useApiResource<WebVitalsReport>(
+    `/api/admin/traffic/web-vitals?days=${days}${deviceType === "all" ? "" : `&deviceType=${deviceType}`}`,
     t("adminWebVitals.error", "성능 실측을 불러오지 못했어요."),
   );
+  const cohortMismatch = Boolean(response && (response.deviceType ?? "all") !== deviceType);
+  const data = cohortMismatch ? null : response;
 
   const applyTriageState = (patch: {
     days?: WebVitalsRangeDays;
     status?: WebVitalsTriageStatus;
     query?: string;
+    deviceType?: WebVitalsDeviceType;
   }) => {
     const nextDays = patch.days ?? days;
     const nextStatus = patch.status ?? statusFilter;
     const nextQuery = patch.query ?? pathQuery;
+    const nextDeviceType = patch.deviceType ?? deviceType;
     setCopiedLink(false);
     setDays(nextDays);
     setStatusFilter(nextStatus);
     setPathQuery(nextQuery);
-    syncWebVitalsUrlState({ days: nextDays, status: nextStatus, query: nextQuery });
+    setDeviceType(nextDeviceType);
+    syncWebVitalsUrlState({ days: nextDays, status: nextStatus, query: nextQuery, deviceType: nextDeviceType });
   };
 
   const statusCounts = useMemo(() => {
@@ -202,16 +214,17 @@ export function WebVitalsDashboardPage() {
   }, [data?.paths, pathQuery, statusFilter]);
 
   const handleCopyTriageLink = async () => {
-    const url = `${window.location.origin}${window.location.pathname}${window.location.search}`;
-    const ok = await copyText(url);
+    const ok = await copyText(window.location.href);
     setCopiedLink(ok);
   };
 
   const handleExportCsv = () => {
     if (!data) return;
     downloadWebVitalsCsv(
-      `toonstudio-web-vitals-${data.windowDays}d.csv`,
-      buildWebVitalsReportCsv(filteredPaths, data.alerts, data.windowDays),
+      `toonstudio-web-vitals-${data.deviceType ?? "all"}-${data.windowDays}d.csv`,
+      buildWebVitalsReportCsv(filteredPaths, data.alerts, data.windowDays, {
+        deviceType: data.deviceType ?? "all", generatedAt: data.generatedAt,
+      }),
     );
   };
 
@@ -223,6 +236,19 @@ export function WebVitalsDashboardPage() {
           {t("adminWebVitals.title", "성능 실측 (Core Web Vitals)")}
         </h2>
         <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-sm">
+            {t("adminWebVitals.device.label", "기기")}
+            <select
+              aria-label={t("adminWebVitals.device.filter", "성능 실측 기기")}
+              value={deviceType}
+              onChange={(event) => applyTriageState({ deviceType: parseWebVitalsDeviceParam(event.currentTarget.value) })}
+              className="min-h-11 rounded-xl border border-line bg-panel px-3 text-fg focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {DEVICE_OPTIONS.map((option) => (
+                <option key={option} value={option}>{t(`adminWebVitals.device.${option}`, DEVICE_LABELS[option])}</option>
+              ))}
+            </select>
+          </label>
           {RANGE_OPTIONS.map((option) => (
             <button
               key={option}
@@ -271,10 +297,12 @@ export function WebVitalsDashboardPage() {
             <div key={index} className="skeleton h-36 rounded-2xl" />
           ))}
         </div>
-      ) : error && !data ? (
+      ) : (error || cohortMismatch) && !data ? (
         <div className="mt-6 rounded-2xl border border-line bg-card p-6 text-center">
-          <p className="text-sm text-fg-2">
-            {t("adminWebVitals.loadFailed", "성능 실측을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")}
+          <p role="alert" className="text-sm text-fg-2">
+            {cohortMismatch
+              ? t("adminWebVitals.device.unverified", "기기 조건을 확인할 수 없어요. 새로고침 후 다시 확인해 주세요.")
+              : t("adminWebVitals.loadFailed", "성능 실측을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")}
           </p>
           <button
             type="button"
@@ -357,8 +385,12 @@ export function WebVitalsDashboardPage() {
             </>
           )}
           <p className="mt-4 text-xs text-fg-3">
+            {t(`adminWebVitals.device.${data.deviceType ?? "all"}`, DEVICE_LABELS[data.deviceType ?? "all"])} ·
             최근 {data.windowDays}일 실측 · 직전 {data.windowDays}일과 비교해 회귀를 판정해요 ·
             기준 LCP 2.5초 · CLS 0.1 · INP 200ms (p75)
+          </p>
+          <p className="mt-1 text-xs text-fg-3">
+            {t("adminWebVitals.device.samples", "지표별 유효 표본 30건부터 판정해요. 표본 수는 고유 방문자 수와 달라요.")}
           </p>
         </>
       ) : null}

@@ -85,10 +85,12 @@ export class D1TrafficAnalyticsRepository implements TrafficAnalyticsRepository 
   }
 
   async webVitalsSamples(query: TrafficWebVitalsQuery): Promise<readonly WebVitalsSample[]> {
+    const deviceType = query.deviceType ?? null;
     const results = await this.executor.execute([{
       sql: `SELECT path, lcp_ms, cls, inp_ms FROM traffic_web_vital
-        WHERE occurred_at >= ? AND occurred_at < ? ORDER BY occurred_at ASC LIMIT 200000`,
-      params: [query.start.toISOString(), query.end.toISOString()],
+        WHERE occurred_at >= ? AND occurred_at < ? AND (? IS NULL OR device_type = ?)
+        ORDER BY occurred_at ASC LIMIT 200000`,
+      params: [query.start.toISOString(), query.end.toISOString(), deviceType, deviceType],
     }]);
     const rows = results[0]?.results ?? [];
     return rows.map((row) => ({

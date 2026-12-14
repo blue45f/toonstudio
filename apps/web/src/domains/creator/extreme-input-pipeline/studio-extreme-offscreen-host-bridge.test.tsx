@@ -345,4 +345,54 @@ describe("진단 패널의 워커 취소 처리", () => {
     expect(previousWorker.terminate).toHaveBeenCalledTimes(1);
     expect(currentWorker.terminate).not.toHaveBeenCalled();
   });
+
+  it("되돌리기·다시 실행(Cmd+Z/Cmd+Shift+Z), 20,000px 스크롤 오프셋 및 HLC 피어 합류 액션을 워커 RPC와 직결한다", async () => {
+    render(<StudioExtremeInputPipelineSection />);
+    const worker = ControlledWorker.latest();
+    await act(async () => { worker.ready(); });
+
+    fireEvent.click(screen.getByRole("button", { name: "중단 4,096px" }));
+    const vpCmd = worker.commands.findLast((c) => c.type === "set-viewport");
+    expect(vpCmd && "viewport" in vpCmd ? vpCmd.viewport.y : -1).toBe(4_096);
+    await act(async () => {
+      worker.reply({ type: "ack", requestId: worker.requestId("set-viewport") });
+    });
+
+    const section = document.querySelector("section[data-studio-extreme-input-pipeline-section='true']")!;
+    fireEvent.keyDown(section, { key: "z", metaKey: true });
+    await act(async () => {
+      worker.reply({
+        type: "history-result",
+        requestId: worker.requestId("undo"),
+        payload: { applied: true, activeCanvasBranchId: 2, dirtyTilesMarked: 1, undoDepth: 0, redoDepth: 1 },
+      });
+    });
+    expect(screen.getByText(/CoW 되돌리기 완료/)).toBeTruthy();
+
+    fireEvent.keyDown(section, { key: "Z", metaKey: true, shiftKey: true });
+    await act(async () => {
+      worker.reply({
+        type: "history-result",
+        requestId: worker.requestId("redo"),
+        payload: { applied: true, activeCanvasBranchId: 3, dirtyTilesMarked: 1, undoDepth: 1, redoDepth: 0 },
+      });
+    });
+    expect(screen.getByText(/CoW 다시 실행 완료/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "HLC 피어 합류" }));
+    const peerCmd = worker.commands.findLast((c) => c.type === "simulate-peer-stroke");
+    expect(peerCmd && "y" in peerCmd ? peerCmd.y : -1).toBe(4_160);
+    await act(async () => {
+      worker.reply({
+        type: "peer-merge-result",
+        requestId: worker.requestId("simulate-peer-stroke"),
+        payload: {
+          strokeId: "peer-busan-1", pointsApplied: 24, remoteStrokesApplied: 1,
+          mergedHlc: { wallMs: 1000, logical: 1, nodeId: "worker" },
+          undoDepthPreserved: 1, redoDepthPreserved: 0, wireBytes: 98,
+        },
+      });
+    });
+    expect(screen.getByText(/98B 평면형 코덱/)).toBeTruthy();
+  });
 });

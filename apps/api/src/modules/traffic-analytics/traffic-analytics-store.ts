@@ -1,4 +1,5 @@
 import { dbPool } from "../../platform/database";
+import type { TrafficWebVitalsQuery } from "./traffic-analytics.repository";
 
 import type {
   TrafficShareChannel,
@@ -466,10 +467,7 @@ export async function persistTrafficWebVitals(
  * definition. The row cap keeps a pathological window from exhausting memory;
  * at the beacon rate limit the cap is far above real traffic.
  */
-export async function listTrafficWebVitalsSamples(input: {
-  start: Date;
-  end: Date;
-}): Promise<
+export async function listTrafficWebVitalsSamples(input: TrafficWebVitalsQuery): Promise<
   { path: string; lcpMs: number | null; cls: number | null; inpMs: number | null }[]
 > {
   const result = await dbPool.query<{
@@ -482,10 +480,11 @@ export async function listTrafficWebVitalsSamples(input: {
       SELECT path, lcp_ms, cls, inp_ms
       FROM public.traffic_web_vital
       WHERE occurred_at >= $1 AND occurred_at < $2
+        AND ($3::text IS NULL OR device_type = $3)
       ORDER BY occurred_at ASC
       LIMIT 200000
     `,
-    [input.start, input.end],
+    [input.start, input.end, input.deviceType ?? null],
   );
   return result.rows.map((row) => ({
     path: row.path,

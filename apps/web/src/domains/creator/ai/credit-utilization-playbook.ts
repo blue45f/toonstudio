@@ -1,12 +1,14 @@
+import {
+  FLOW_COSTS_CHECKED_ON,
+  FLOW_CREDIT_SOURCE_URL,
+  FLOW_IMAGE_SOURCE_URL,
+  FLOW_VIDEO_PRESETS,
+} from "../promo/video-credit-budget";
+
 /**
- * 추가 결제(₩0) 없이 이미 보유한 무료 등급·일일 할당·잔여 크레딧·연결 MCP 슬롯을
- * 웹툰 제작 공정에 곧바로 연결하는 실전 크레딧 활용 플레이북 모델.
- *
- * 원칙:
- * - 모든 레시피는 자동 충전(auto-reload)과 유료 추가 결제(top-up)를 차단한다(₩0).
- * - 변동 가능한 실시간 잔액을 임의의 숫자로 단정하지 않고, 확인된 단위 요율이나
- *   "보유 잔액 확인 후 사용 (추가 과금 차단)" 안내만 제공한다.
- * - 브라우저 저장소(localStorage 등)에 쓰지 않는 순수 결정론 도메인 모듈이다.
+ * 무료·구독 포함 한도를 확인한 뒤 수동으로 실행할 제작 계획.
+ * 계정 잔액·자동 충전 설정을 조회하거나 외부 요청·과금 차단을 실행하지 않는다.
+ * 체크리스트 완료와 키·MCP 연결은 무료분 검증을 대신하지 않는다.
  */
 
 export type CreditPlaybookCategoryId =
@@ -49,10 +51,13 @@ export interface CreditPlaybookRecipe {
   readonly poolProviderKo: string;
   readonly poolTier: CreditPlaybookPoolTier;
   readonly poolTierLabelKo: string;
-  readonly verifiedPoolSpecKo: string;
+  readonly poolSpecKo: string;
   readonly balanceGuardKo: string;
-  readonly zeroBillingConfirmed: true;
-  readonly autoReloadBlocked: true;
+  readonly accountVerified: false;
+  readonly billingGuardEnforced: false;
+  readonly executionMode: "plan-only";
+  readonly spendScope: "free-or-included";
+  readonly referenceLinks?: readonly { readonly href: string; readonly labelKo: string }[];
   readonly modelsAndTools: readonly string[];
   readonly creationStageKo: string;
   readonly workflowSummaryKo: string;
@@ -74,25 +79,29 @@ export interface CreditPlaybookSelectionSummary {
   readonly visibleRecipes: number;
   readonly totalSteps: number;
   readonly completedSteps: number;
-  readonly zeroAdditionalBillingKrw: 0;
+  readonly requestedAdditionalPaidBillingKrw: 0;
 }
 
 export const CREDIT_PLAYBOOK_ANCHOR = "ai-credit-playbook";
 
-export const PLAYBOOK_ZERO_OVERAGE_POLICY = Object.freeze({
-  additionalPaidBillingKrw: 0 as const,
+export const PLAYBOOK_FREE_ONLY_POLICY = Object.freeze({
+  requestedAdditionalPaidBillingKrw: 0 as const,
+  paidBalanceUseAllowed: false as const,
   autoReloadAllowed: false as const,
   paidTopUpAllowed: false as const,
-  labelKo: "추가 과금 ₩0 차단 · 자동 충전 꺼짐",
+  accountVerified: false as const,
+  billingGuardEnforced: false as const,
+  executionMode: "plan-only" as const,
+  labelKo: "무료·구독 포함분 전용 계획 · 계정 미확인",
   detailKo:
-    "이미 보유한 무료 등급·일일 할당·잔여 크레딧·연결 MCP 슬롯만 우선 소진하며, 한도에 닿으면 추가 결제 없이 다음 풀이나 로컬 모드로 멈춰요.",
+    "무료·구독 포함분의 출처·잔액·만료와 요청 비용을 공급사에서 확인한 뒤 수동으로 실행하세요. 이 화면은 잔액 조회나 자동 충전·과금 차단을 실행하지 않아요. 구매 잔액·충전·유료 전환은 허용하지 않아요.",
 });
 
 export const CREDIT_PLAYBOOK_CATEGORIES: readonly CreditPlaybookCategorySpec[] = Object.freeze([
   Object.freeze({
     id: "all",
     labelKo: "전체 레시피",
-    descriptionKo: "추가 결제 없이 바로 쓸 수 있는 6가지 크레딧·무료 풀 활용 묶음",
+    descriptionKo: "무료·구독 포함 한도를 확인한 뒤 사용할 6가지 제작 계획",
   }),
   Object.freeze({
     id: "continuity",
@@ -107,7 +116,7 @@ export const CREDIT_PLAYBOOK_CATEGORIES: readonly CreditPlaybookCategorySpec[] =
   Object.freeze({
     id: "3d-staging",
     labelKo: "3D 소품·배경",
-    descriptionKo: "잔여 크레딧 3D 소품 생성 및 무결성 검수",
+    descriptionKo: "무료·구독 포함 한도 확인 후 3D 소품 생성·검수",
   }),
   Object.freeze({
     id: "semantic-index",
@@ -122,7 +131,7 @@ export const CREDIT_PLAYBOOK_CATEGORIES: readonly CreditPlaybookCategorySpec[] =
   Object.freeze({
     id: "design-voice",
     labelKo: "SNS·UI·보이스",
-    descriptionKo: "연결된 MCP 무료 슬롯 홍보·교정 묶음",
+    descriptionKo: "연결 도구별 무료 한도를 확인할 홍보·교정 계획",
   }),
 ]);
 
@@ -134,11 +143,13 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
     titleKo: "10~30화 세계관·말투 일관성 프롬프트 캐시 배치",
     poolProviderKo: "Claude Prompt Caching + Batch",
     poolTier: "included-quota",
-    poolTierLabelKo: "보유 키·배치 풀",
-    verifiedPoolSpecKo: "ANTHROPIC_API_KEY / Claude CLI · HTTP 200 · 13,000 RPM 상한",
-    balanceGuardKo: "보유 잔액 확인 후 사용 (추가 과금 차단)",
-    zeroBillingConfirmed: true,
-    autoReloadBlocked: true,
+    poolTierLabelKo: "API 무료 발급분 확인 필요",
+    poolSpecKo: "Claude 콘솔의 무료 발급분·모델 적용 범위·만료 확인 필요",
+    balanceGuardKo: "무료·구독 포함분 확인 전 실행 보류 · 구매 잔액 사용 금지",
+    accountVerified: false,
+    billingGuardEnforced: false,
+    executionMode: "plan-only",
+    spendScope: "free-or-included",
     modelsAndTools: Object.freeze([
       "Claude 1h 프롬프트 캐시",
       "Batch API",
@@ -149,22 +160,22 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
       "10~30화 세계관과 캐릭터 설정 바이블을 1h 프롬프트 캐시에 고정해 설정 충돌과 캐릭터 말투 일관성 검수 토큰 소모를 줄여요.",
     expectedBenefitKo:
       "반복 참조하는 장편 설정집을 캐시에 올리고 비긴급 회차 검수는 Batch로 묶어 같은 보유 한도 안에서 더 많은 회차를 점검해요.",
-    cascadeLinkHintKo: "3단계 정책에서 Claude 풀이 한도에 닿으면 자동 충전 없이 다음 풀 또는 로컬 코치로 넘겨요.",
+    cascadeLinkHintKo: "CLI·API 키 연결은 잔액 확인이 아니에요. 해당 호출에 적용되는 무료분이 확인되지 않으면 제출을 보류하세요.",
     steps: Object.freeze([
       Object.freeze({
         id: "pin-bible-cache",
-        labelKo: "설정 바이블 1h 캐시 접두사 고정",
-        detailKo: "인물 호칭, 금기 설정, 어조 샘플을 프롬프트 앞단에 고정해 1시간 동안 재사용해요.",
+        labelKo: "무료 발급분 확인 후 설정 바이블 캐시 계획",
+        detailKo: "콘솔의 발급 출처·만료·대상 API를 확인하고, 모델이 지원하는 캐시의 비용 상한을 계산해요.",
       }),
       Object.freeze({
         id: "queue-batch-episodes",
         labelKo: "10~30화 대사 묶음 Batch 큐 제출",
-        detailKo: "13,000 RPM 상한 안에서 마감 여유 회차를 배치로 처리해 설정 충돌 목록만 추려요.",
+        detailKo: "계정의 현재 요청 한도와 최대 입력·출력·캐시 비용을 확인한 뒤 작은 묶음으로 제출해요.",
       }),
       Object.freeze({
         id: "verify-zero-reload",
-        labelKo: "보유 잔액 확인 및 자동 충전 차단 유지",
-        detailKo: "보유 잔액 확인 후 사용하고, 한도 차단선에 닿으면 추가 결제 없이 대기해요.",
+        labelKo: "실제 차감과 남은 무료분 확인",
+        detailKo: "자동 충전·구매 잔액으로 이어질 수 있는 경로는 사용하지 않고, 남은 무료분보다 요청 상한이 크면 멈춰요.",
       }),
     ]),
     routes: Object.freeze([
@@ -177,33 +188,34 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
     category: "vision-qa",
     categoryLabelKo: "시각·오디오 검수",
     titleKo: "완성 컷 말풍선 가림 · 시선 동선 · 다국어 대사 리허설",
-    poolProviderKo: "Gemini 무료 등급 비전·오디오",
+    poolProviderKo: "Gemini 비전·오디오의 무료 적용 범위 확인",
     poolTier: "free-tier",
     poolTierLabelKo: "무료 등급 우선",
-    verifiedPoolSpecKo: "gemini-3.8-flash 비전 + gemini-3.8-flash-tts · 무료 등급 HTTP 200",
-    balanceGuardKo: "무료 등급 일일 할당 우선 소진 (추가 과금 차단)",
-    zeroBillingConfirmed: true,
-    autoReloadBlocked: true,
+    poolSpecKo: "AI Studio 웹 할당과 Gemini API 무료 등급·Cloud 크레딧은 별도 확인",
+    balanceGuardKo: "선택 모델·입출력의 무료 적용과 남은 한도 확인 전 실행 보류",
+    accountVerified: false,
+    billingGuardEnforced: false,
+    executionMode: "plan-only",
+    spendScope: "free-or-included",
     modelsAndTools: Object.freeze([
-      "gemini-3.8-flash 비전",
-      "gemini-3.8-flash-tts",
+      "Gemini 비전 · 지원 모델 확인",
+      "Gemini TTS · 무료 적용 확인",
     ]),
     creationStageKo: "완성 컷 마감 검수 · 모션웹툰 리허설",
     workflowSummaryKo:
       "완성된 웹툰 컷에서 말풍선이 인물 눈·표정을 가리지 않는지 짚어 내고, 다국어 대사 템포를 음성 리허설로 바로 들어봐요.",
-    expectedBenefitKo:
-      "결제 전환 없이 무료 등급 비전과 TTS를 연달아 써서 업로드 전 가독성과 대사 호흡을 먼저 다듬어요.",
-    cascadeLinkHintKo: "2순위 기본 우선순위인 Google Gemini 무료 풀이 차감되며, 차단선 도달 시 ₩0으로 멈춰요.",
+    expectedBenefitKo: "비전과 TTS 각각에 무료 할당이 확인된 경우 업로드 전 가독성과 대사 호흡을 검토할 수 있어요.",
+    cascadeLinkHintKo: "구독 웹 사용량을 API 잔액으로 옮겨 계산하지 않아요. 이 안내는 API 호출이나 자동 전환을 실행하지 않아요.",
     steps: Object.freeze([
       Object.freeze({
         id: "scan-cut-vision",
         labelKo: "컷 이미지 시선 동선·말풍선 가림 점검",
-        detailKo: "gemini-3.8-flash 비전으로 얼굴 겹침과 세로 스크롤 읽기 순서를 확인해요.",
+        detailKo: "현재 지원되는 비전 모델과 무료 적용을 확인한 뒤 얼굴 겹침과 세로 스크롤 읽기 순서를 검토해요.",
       }),
       Object.freeze({
         id: "rehearse-tts-lines",
         labelKo: "다국어 대사 길이·호흡 리허설",
-        detailKo: "gemini-3.8-flash-tts로 한국어·외국어 대사가 컷 체류 시간에 맞는지 들어봐요.",
+        detailKo: "TTS의 별도 한도와 최대 비용을 확인한 뒤 한국어·외국어 대사의 길이를 검토해요.",
       }),
       Object.freeze({
         id: "apply-cut-fixes",
@@ -221,32 +233,32 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
     category: "3d-staging",
     categoryLabelKo: "3D 소품·배경",
     titleKo: "한국형 웹툰 소품 팩 확장 · 3D 무대 검수",
-    poolProviderKo: "Meshy 잔여 크레딧 3D 소품·배경 생성",
+    poolProviderKo: "Meshy 무료·구독 포함분 3D 소품·배경 계획",
     poolTier: "retained-balance",
-    poolTierLabelKo: "기존 보유 크레딧",
-    verifiedPoolSpecKo: "기존 보유 크레딧 풀 · glbforge 100/100 검수 연동",
-    balanceGuardKo: "보유 잔액 확인 후 사용 (추가 과금 차단)",
-    zeroBillingConfirmed: true,
-    autoReloadBlocked: true,
+    poolTierLabelKo: "무료·구독 포함분 확인 필요",
+    poolSpecKo: "무료분의 출처·만료·작업 비용 확인 · glbforge 검수 계획",
+    balanceGuardKo: "총 잔액을 무료분으로 취급하지 않음 · 구매 잔액 사용 금지",
+    accountVerified: false,
+    billingGuardEnforced: false,
+    executionMode: "plan-only",
+    spendScope: "free-or-included",
     modelsAndTools: Object.freeze([
-      "Meshy 잔여 크레딧",
-      "glbforge 100/100 검수",
+      "Meshy 무료·구독 포함 한도",
+      "glbforge 무결성 검수",
     ]),
     creationStageKo: "3D 소품 제작 · 배경 구도 배치",
-    workflowSummaryKo:
-      "추가 결제 없이 기존 보유 크레딧 안에서 한국형 웹툰 소품 팩을 만들고, glbforge 100/100 무결성 검수 후 3D 배경에 배치해요.",
-    expectedBenefitKo:
-      "자주 등장하는 실내·거리 소품을 기존 잔여 크레딧으로 미리 확보해 반복 작화 시간을 줄여요.",
-    cascadeLinkHintKo: "3D 소품 생성 전 보유 크레딧 잔액을 확인하고, 추가 충전 없이 검수 통과 GLB만 들여와요.",
+    workflowSummaryKo: "무료·구독 포함분이 확인되면 한국형 웹툰 소품 팩을 만들고, glbforge 무결성 검수 후 3D 배경에 배치해요.",
+    expectedBenefitKo: "확인한 무료 한도 안에서 반복 등장하는 소품을 준비해 작화에 재사용할 수 있어요.",
+    cascadeLinkHintKo: "3D 소품 생성 전 무료분과 최대 작업 비용을 확인하고, 검수 통과 GLB만 가져와요.",
     steps: Object.freeze([
       Object.freeze({
         id: "check-meshy-balance",
-        labelKo: "보유 잔액 확인 후 소품 우선순위 선정",
+        labelKo: "무료·구독 포함분 확인 후 소품 우선순위 선정",
         detailKo: "카페, 교실, 자취방처럼 반복 등장하는 한국형 소품부터 생성 목록에 올려요.",
       }),
       Object.freeze({
         id: "run-glbforge-gate",
-        labelKo: "glbforge 100/100 토폴로지·접지 검수",
+        labelKo: "glbforge 토폴로지·접지 검수",
         detailKo: "비매니폴드 모서리 0건, 1m 실측 스케일, 바닥 Y=0 접지 상태를 확인해요.",
       }),
       Object.freeze({
@@ -267,10 +279,12 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
     poolProviderKo: "Cloudflare Workers AI 일일 10,000 Neurons",
     poolTier: "free-tier",
     poolTierLabelKo: "일일 무료 할당",
-    verifiedPoolSpecKo: "일일 10,000 Neurons 무료 · bge-m3 임베딩 + whisper 전사",
-    balanceGuardKo: "일일 10,000 Neurons 무료 한도 내 사용 (추가 과금 차단)",
-    zeroBillingConfirmed: true,
-    autoReloadBlocked: true,
+    poolSpecKo: "일일 10,000 Neurons 무료 · bge-m3 임베딩 + whisper 전사",
+    balanceGuardKo: "공개 제공량과 계정의 남은 무료분은 별도 · 과금 설정 확인 필요",
+    accountVerified: false,
+    billingGuardEnforced: false,
+    executionMode: "plan-only",
+    spendScope: "free-or-included",
     modelsAndTools: Object.freeze([
       "bge-m3 임베딩",
       "whisper 음성 전사",
@@ -279,9 +293,8 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
     creationStageKo: "장편 복선 검색 · 음성 메모 정리",
     workflowSummaryKo:
       "50화 이상 쌓인 회차 대사와 설정 메모를 bge-m3로 색인해 복선을 찾고, 녹음한 보이스 메모를 whisper로 텍스트 초안화해요.",
-    expectedBenefitKo:
-      "매일 리셋되는 일일 10,000 Neurons 무료 할당을 먼저 소진해 장편 대사 검색과 음성 메모 정리를 비용 없이 해결해요.",
-    cascadeLinkHintKo: "만료 인지 소진 원칙에 따라 매일 초기화되는 일일 무료 할당을 가장 먼저 사용해요.",
+    expectedBenefitKo: "계정의 현재 무료 할당과 대상 모델이 확인되면 대사 검색과 음성 메모 정리에 배정할 수 있어요.",
+    cascadeLinkHintKo: "계정의 재설정 시각·남은 할당·요청 비용을 확인한 뒤 제작 순서를 정하세요.",
     steps: Object.freeze([
       Object.freeze({
         id: "embed-episode-archive",
@@ -312,31 +325,36 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
     poolProviderKo: "Google Flow 무료 일일·구독 크레딧",
     poolTier: "included-quota",
     poolTierLabelKo: "일일·구독 크레딧",
-    verifiedPoolSpecKo: "gflow-cli · Veo 3.1 Fast 샷당 10크레딧 기준 · Nano Banana 아틀리에 이미지",
-    balanceGuardKo: "샷당 10크레딧 기준 · 보유 잔액 확인 후 사용 (추가 과금 차단)",
-    zeroBillingConfirmed: true,
-    autoReloadBlocked: true,
+    poolSpecKo: `${FLOW_COSTS_CHECKED_ON} 공식 안내 · 이미지 일일 한도와 영상 크레딧 분리 · 계정 미조회`,
+    balanceGuardKo: "Flow에서 모델·길이·해상도·출력 수·실제 표시 비용과 무료 잔액 확인",
+    accountVerified: false,
+    billingGuardEnforced: false,
+    executionMode: "plan-only",
+    spendScope: "free-or-included",
+    referenceLinks: Object.freeze([
+      Object.freeze({ href: FLOW_CREDIT_SOURCE_URL, labelKo: "Flow 영상 비용 안내" }),
+      Object.freeze({ href: FLOW_IMAGE_SOURCE_URL, labelKo: "Flow 이미지 일일 한도" }),
+    ]),
     modelsAndTools: Object.freeze([
-      "gflow-cli",
-      "Veo 3.1 Fast (10cr/샷)",
-      "Nano Banana 아틀리에 이미지",
+      "Google Flow 공식 웹",
+      ...FLOW_VIDEO_PRESETS.map((preset) => preset.label),
+      "Nano Banana 3 · 0크레딧·별도 일일 이미지 한도",
     ]),
     creationStageKo: "예고편 숏폼 · 16:9 작품 표지",
-    workflowSummaryKo:
-      "Nano Banana 아틀리에 이미지로 16:9 표지·기준 컷을 맞춘 뒤, Veo 3.1 Fast(샷당 10크레딧 기준)로 짧은 예고편 클립을 생성해요.",
+    workflowSummaryKo: "Nano Banana 3의 별도 일일 이미지 한도로 표지·기준 컷을 준비하고, 영상은 현행 모델과 실제 조건별 비용을 확인한 뒤 수동으로 생성해요.",
     expectedBenefitKo:
       "구독·일일 무료 크레딧을 핵심 예고편 2~3샷에만 집중 배치해 추가 충전 없이 홍보 영상 재료를 모아요.",
-    cascadeLinkHintKo: "만료되는 일일·구독 크레딧을 먼저 쓰고 소진 시 추가 과금 없이 홍보 편집기로 결과만 가져와요.",
+    cascadeLinkHintKo: "이 카드는 생성·잔액 조회를 실행하지 않아요. 영상 비용은 홍보 편집기에서 조건을 정하고 Flow 표시값과 대조하세요. 음악도 별도 지갑이에요.",
     steps: Object.freeze([
       Object.freeze({
         id: "lock-atelier-keyframe",
-        labelKo: "Nano Banana 아틀리에 이미지로 16:9 기준 컷 고정",
-        detailKo: "표지와 예고편 첫 장면의 색감·인물 비율을 먼저 맞춰 재시도 횟수를 줄여요.",
+        labelKo: "Nano Banana 3 이미지 일일 한도와 0크레딧 확인",
+        detailKo: "영상 잔액과 구분한 이미지 한도 안에서 표지·첫 장면의 색감과 인물 비율을 맞춰요.",
       }),
       Object.freeze({
         id: "render-veo-fast-shots",
-        labelKo: "Veo 3.1 Fast 샷당 10크레딧 기준 숏폼 생성",
-        detailKo: "gflow-cli에서 보유 잔액 확인 후 핵심 2~3개 샷만 선택해 생성해요.",
+        labelKo: "현행 영상 모델의 설정과 실제 비용 확인",
+        detailKo: "Flow 공식 화면에서 무료·구독 포함분과 모델·길이·해상도·출력 수·우선순위를 확인한 뒤 작은 묶음을 생성해요.",
       }),
       Object.freeze({
         id: "assemble-promo-reel",
@@ -354,13 +372,15 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
     category: "design-voice",
     categoryLabelKo: "SNS·UI·보이스",
     titleKo: "SNS 카드뉴스 · UI 토큰 · 15초 보이스 테스트 묶음",
-    poolProviderKo: "연결 MCP 무료 슬롯 묶음",
+    poolProviderKo: "연결 MCP별 무료 적용 확인",
     poolTier: "connected-mcp",
-    poolTierLabelKo: "연결 MCP 무료 슬롯",
-    verifiedPoolSpecKo: "Canva · Figma · ElevenLabs 15초 · GitHub Models 무료 슬롯",
-    balanceGuardKo: "보유 잔액 확인 후 사용 (추가 과금 차단)",
-    zeroBillingConfirmed: true,
-    autoReloadBlocked: true,
+    poolTierLabelKo: "연결과 무료 한도는 별도",
+    poolSpecKo: "Canva · Figma · ElevenLabs · GitHub Models 계정별 기능·무료 한도 확인",
+    balanceGuardKo: "MCP 연결만으로 무료 사용을 확인하지 않음 · 요청 전 비용 확인",
+    accountVerified: false,
+    billingGuardEnforced: false,
+    executionMode: "plan-only",
+    spendScope: "free-or-included",
     modelsAndTools: Object.freeze([
       "Canva 카드뉴스",
       "Figma UI 토큰",
@@ -368,11 +388,9 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
       "GitHub Models 교정",
     ]),
     creationStageKo: "런칭 홍보 · 작품 페이지 정리 · 보이스 티저",
-    workflowSummaryKo:
-      "GitHub Models로 짧은 홍보 문구를 다듬고, Canva 카드뉴스·Figma UI 토큰·ElevenLabs 15초 보이스 테스트를 연결된 무료 슬롯으로 묶어 실행해요.",
-    expectedBenefitKo:
-      "이미 연결된 MCP 무료 슬롯을 한 흐름으로 엮어 유료 플랜 전환 없이 연재 런칭 패키지를 빠르게 테스트해요.",
-    cascadeLinkHintKo: "각 MCP 도구의 무료 슬롯 한도 안에서만 동작하며, 초과 결제는 차단돼요.",
+    workflowSummaryKo: "각 계정의 무료 적용을 확인한 뒤 GitHub Models 문구 교정, Canva 카드뉴스, Figma UI 토큰, 15초 보이스 시안을 수동으로 준비해요.",
+    expectedBenefitKo: "무료 적용이 확인된 도구만 골라 연재 런칭 패키지를 계획할 수 있어요.",
+    cascadeLinkHintKo: "연결된 도구마다 잔액·무료 적용·과금 설정을 확인하고, 확인되지 않은 도구는 실행하지 않아요.",
     steps: Object.freeze([
       Object.freeze({
         id: "proofread-github-models",
@@ -387,7 +405,7 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
       Object.freeze({
         id: "test-elevenlabs-15s",
         labelKo: "ElevenLabs 15초 예고편 보이스 테스트",
-        detailKo: "15초 무료 슬롯 길이 안에서 목소리 톤을 시험하고 모션 웹툰과 맞춰 봐요.",
+        detailKo: "15초는 시안 길이예요. 실제 무료 할당과 음성 생성 비용을 먼저 확인하고 목소리 톤을 검토해요.",
       }),
     ]),
     routes: Object.freeze([
@@ -481,19 +499,21 @@ export function summarizeCreditPlaybookSelection(
     visibleRecipes: visible.length,
     totalSteps,
     completedSteps,
-    zeroAdditionalBillingKrw: PLAYBOOK_ZERO_OVERAGE_POLICY.additionalPaidBillingKrw,
+    requestedAdditionalPaidBillingKrw: PLAYBOOK_FREE_ONLY_POLICY.requestedAdditionalPaidBillingKrw,
   });
 }
 
-export function assertAllPlaybookRecipesZeroBilling(
+export function assertPlaybookRecipesAreUnverifiedPlans(
   recipes: readonly CreditPlaybookRecipe[] = CREDIT_PLAYBOOK_RECIPES,
 ): boolean {
   return (
     recipes.length > 0
     && recipes.every(
       (recipe) =>
-        recipe.zeroBillingConfirmed === true
-        && recipe.autoReloadBlocked === true
+        recipe.accountVerified === false
+        && recipe.billingGuardEnforced === false
+        && recipe.executionMode === "plan-only"
+        && recipe.spendScope === "free-or-included"
         && recipe.routes.length > 0
         && recipe.steps.length > 0,
     )
@@ -512,36 +532,36 @@ export const SUBSCRIPTION_BENEFIT_LANES: readonly SubscriptionBenefitLane[] = Ob
   Object.freeze({
     id: "google-ai-pro-ultra",
     providerKo: "Google AI Pro / Ultra · GCP",
-    includedPlanKo: "Flow/Veo 월간 크레딧 · Gemini 2.5 Flash/Pro · GCP 크레딧",
-    assignRoleKo: "16:9 표지(Nano Banana), 예고편 Veo 숏폼, 컷 말풍선 비전 QA, 대사 TTS 리허설",
-    zeroExtraGuardKo: "구독 포함 한도와 무료 등급 먼저 소진하고 초과 과금은 차단해요.",
+    includedPlanKo: "Flow 영상·이미지·음악 각각의 한도 / Gemini 웹 / 별도 수령한 Cloud 크레딧",
+    assignRoleKo: "Nano Banana 3 기준 컷, Flow 예고편, 공개 컷 검수·대사 리허설 계획",
+    zeroExtraGuardKo: "제품별 계정·할당·만료·무료 출처를 확인하고 구매 잔액이나 유료 API로 전환하지 않아요.",
   }),
   Object.freeze({
     id: "claude-pro-max",
-    providerKo: "Claude Pro / Max · Prompt Cache",
-    includedPlanKo: "Claude Code · Cowork · 1h 프롬프트 캐시 & Batch",
+    providerKo: "Claude Pro / Max / Ultra · API 혜택 별도 확인",
+    includedPlanKo: "Claude 앱·Code 구독 사용량 / 별도 수령한 대상 API 크레딧",
     assignRoleKo: "10~30화 세계관·캐릭터 말투 일관성 대량 검증과 코드·테스트 품질 감사",
-    zeroExtraGuardKo: "보유 한도 안에서 캐시·배치로만 돌리고 자동 충전은 끄고 멈춰요.",
+    zeroExtraGuardKo: "API 무료 발급·대상 호출·만료를 콘솔에서 확인해요. 구독 로그인과 API 키의 사용량을 합치지 않아요.",
   }),
   Object.freeze({
     id: "chatgpt-plus-pro-codex",
     providerKo: "ChatGPT Plus / Pro · Codex",
-    includedPlanKo: "Codex 작업 · GPT Image 시안 · 장문 콘티 구조화",
+    includedPlanKo: "ChatGPT·Codex 구독 사용량 / 별도 수령한 대상 API 크레딧",
     assignRoleKo: "에피소드 비트 시트 초안, 콘티 컷 분할 보조, 병렬 PR/테스트 검토",
-    zeroExtraGuardKo: "기존 구독 포함 횟수 안에서만 쓰고 API 종량제 자동 결제는 열지 않아요.",
+    zeroExtraGuardKo: "발급된 API 무료분의 적용 범위를 확인해요. Codex API 키 사용에 구독 API 크레딧이 적용된다고 가정하지 않아요.",
   }),
   Object.freeze({
     id: "grok-xai-supergrok",
-    providerKo: "Grok / xAI · SuperGrok & 월 크레딧",
-    includedPlanKo: "구독 포함 고속 추론 · 실시간 트렌드 요약 · 대사 변주",
+    providerKo: "Grok / xAI · 구독·API 한도 별도 확인",
+    includedPlanKo: "현재 계정에서 확인한 앱 구독 사용량 또는 무료 API 발급분",
     assignRoleKo: "런칭 해시태그·독자 반응 키워드 점검, 컷 대사 어투 빠른 대안 생성",
-    zeroExtraGuardKo: "월간 무료/구독 포함분만 쓰고 보유 잔액 소진 시 로컬/다음 풀로 넘겨요.",
+    zeroExtraGuardKo: "실제 무료 적용·만료를 확인하기 전에는 실행하지 않아요. 구매 잔액·자동 충전은 사용하지 않아요.",
   }),
   Object.freeze({
     id: "media-3d-voice-mcp",
     providerKo: "Canva · Meshy · Deepgram · 로컬 WASM64",
-    includedPlanKo: "Canva 4컷 카드뉴스 · Meshy 24종 100/100 · Deepgram Flux · ₩0 WASM64",
-    assignRoleKo: "홍보 카드뉴스, 3D 배경/소품 조립, 음성 자막·전사, 로컬 1,000획 0.18ms 엔진",
-    zeroExtraGuardKo: "잔액 0 슬롯(tripo-cli 등)은 건너뛰고 로컬 Rust WASM64·WebGPU로 처리해요.",
+    includedPlanKo: "도구별 무료·구독 포함 기능을 확인한 뒤 선택 / 로컬 실행 별도",
+    assignRoleKo: "홍보 카드뉴스, 3D 배경·소품 조립, 음성 자막·전사와 로컬 편집",
+    zeroExtraGuardKo: "MCP 연결은 잔액 검증이 아니에요. 무료 출처가 미확인 또는 소진이면 수동 실행을 보류하세요.",
   }),
 ]);

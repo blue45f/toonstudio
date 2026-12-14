@@ -75,7 +75,9 @@ describe("PromoCardNewsBridge", () => {
     const root = screen.getByTestId("promo-card-news-bridge");
     expect(within(root).getByTestId("card-news-slide-count").textContent).toContain("4장 구성");
     expect(within(root).getByTestId("card-news-dimensions").textContent).toContain("1080×1350");
-    expect(within(root).getByTestId("card-news-zero-billing").textContent).toContain("추가 결제 ₩0 차단");
+    expect(within(root).getByTestId("card-news-usage-policy").textContent).toContain("무료·구독 포함만 요청");
+    expect(root.textContent).toContain("외부 계정을 확인하거나 결제를 차단하지 않아요");
+    expect(root.textContent).not.toMatch(/추가 결제 ₩0 차단|무료 슬롯 실생성/u);
 
     // 4-card strip renders all 4 roles
     const strip = within(root).getByTestId("card-news-preview-strip");
@@ -114,12 +116,20 @@ describe("PromoCardNewsBridge", () => {
     const jsonCopied = String(copyTextMock.mock.calls[0]?.[0] ?? "");
     expect(jsonCopied).toContain("1920");
     expect(jsonCopied).toContain("DAHc-UHbDnc");
+    expect(JSON.parse(jsonCopied)).toMatchObject({
+      requestedSpendScope: "free-or-included", billingGuardEnforced: false,
+      accountVerified: false, executionMode: "manual-handoff",
+    });
+    expect(jsonCopied).not.toContain("paidOverageBlocked");
     expect(within(root).getByRole("button", { name: /카드뉴스 JSON 복사됨/u })).toBeTruthy();
+    expect(within(root).getByRole("status").textContent).toContain("무료·구독 포함 여부와 비용을 확인하세요");
+    expect(within(root).getByRole("status").textContent).not.toContain("추가 결제(₩0)");
 
     // Copy Google Slides & Docs brief
     fireEvent.click(within(root).getByRole("button", { name: /Slides·Docs 카피 복사/u }));
     await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(2));
     expect(String(copyTextMock.mock.calls[1]?.[0] ?? "")).toContain("GOOGLE SLIDES 4장 슬라이드 아웃라인");
+    expect(String(copyTextMock.mock.calls[1]?.[0] ?? "")).toContain("결제 차단은 적용하지 않아요");
     expect(within(root).getByRole("button", { name: /Slides·Docs 카피 복사됨/u })).toBeTruthy();
 
     // Download JSON

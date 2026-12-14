@@ -685,7 +685,7 @@ function AdminTrafficContent({ uid }: { uid: string }) {
       <section
         id="web-vitals"
         aria-label={t("admin.webVitals.title", "웹 바이탈 실사용 성능")}
-        className="rounded-2xl border border-line bg-card p-4 sm:p-5"
+        className="scroll-mt-24 rounded-2xl border border-line bg-card p-4 sm:p-5"
       >
         <WebVitalsDashboardPage />
       </section>

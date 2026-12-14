@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSiteExperience } from "./site-experience-context";
 import { useSaveData } from "@/shared/lib/use-save-data";
 
@@ -10,6 +10,8 @@ export interface AtelierMotionOptions {
    * 운영체제의 모션 감소 설정은 언제나 따른다. 화면의 주 내용인 연출에만 쓴다.
    */
   readonly honorDefaultCalm?: boolean;
+  /** false면 가시성 관측만 끈다. 모션·데이터 절약 설정은 계속 따른다. */
+  readonly observeVisibility?: boolean;
 }
 
 /**
@@ -19,35 +21,60 @@ export interface AtelierMotionOptions {
 export function useAtelierMotion(options?: AtelierMotionOptions) {
   const hostRef = useRef<HTMLDivElement>(null);
   const settings = useSiteExperience();
-  const [visible, setVisible] = useState(false);
-  const [foreground, setForeground] = useState(() => typeof document !== "undefined" && document.visibilityState !== "hidden");
+  const observeVisibility = options?.observeVisibility !== false;
+  // 재생을 다시 요청하면 이전 관측값 대신 새 알림을 기다린다.
+  const observation = useMemo(() => ({ enabled: observeVisibility }), [observeVisibility]);
+  const [visibility, setVisibility] = useState<{
+    observation: typeof observation | null;
+    visible: boolean;
+    foreground: boolean;
+  }>({ observation: null, visible: false, foreground: false });
   const [reduced, setReduced] = useState(() => typeof window === "undefined" || typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [paused, setPaused] = useState(false);
   const saveData = useSaveData();
   useEffect(() => {
+    if (!observation.enabled) return;
+    let active = true;
+    const updateVisibility = (visible?: boolean) => {
+      if (!active) return;
+      const foreground = document.visibilityState !== "hidden";
+      setVisibility((current) => {
+        if (!active) return current;
+        const nextVisible = visible ?? (current.observation === observation && current.visible);
+        if (current.observation === observation && current.visible === nextVisible && current.foreground === foreground) return current;
+        return { observation, visible: nextVisible, foreground };
+      });
+    };
+    const onVisibility = () => updateVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
     const host = hostRef.current;
-    if (!host || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry?.isIntersecting ?? false), { threshold: 0.08 });
-    observer.observe(host);
-    return () => observer.disconnect();
-  }, []);
+    let observer: IntersectionObserver | undefined;
+    if (host && typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(([entry]) => updateVisibility(entry?.isIntersecting ?? false), { threshold: 0.08 });
+      observer.observe(host);
+    }
+    return () => {
+      active = false;
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [observation]);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onChange = () => setReduced(media.matches);
-    const onVisibility = () => setForeground(document.visibilityState !== "hidden");
     // Older embedded WebKit exposes only the legacy MediaQueryList listener.
     if (typeof media.addEventListener === "function") media.addEventListener("change", onChange);
     else media.addListener?.(onChange);
-    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       if (typeof media.removeEventListener === "function") media.removeEventListener("change", onChange);
       else media.removeListener?.(onChange);
-      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
   const calm = settings?.mode === "calm"
     && (options?.honorDefaultCalm !== false || settings.modeChosen !== false);
   const motionAllowed = !reduced && !calm;
-  return { hostRef, running: motionAllowed && visible && foreground && !paused, motionAllowed, paused, setPaused, saveData };
+  const running = motionAllowed && observation.enabled && visibility.observation === observation
+    && visibility.visible && visibility.foreground && !paused;
+  return { hostRef, running, motionAllowed, paused, setPaused, saveData };
 }

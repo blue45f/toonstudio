@@ -3,6 +3,7 @@ import {
   WEB_VITAL_NAMES,
   type WebVitalName,
   type WebVitalRating,
+  type WebVitalsDeviceType,
 } from "./web-vitals-model";
 
 /**
@@ -78,6 +79,7 @@ export type WebVitalsAlert = {
 export type WebVitalsReport = {
   generatedAt: string;
   windowDays: number;
+  deviceType: WebVitalsDeviceType | "all";
   status: "ok" | "regressed" | "insufficient-data";
   paths: WebVitalsPathSummary[];
   alerts: WebVitalsAlert[];
@@ -251,6 +253,7 @@ export function buildWebVitalsReport(input: {
   previousSamples: readonly WebVitalsSample[];
   generatedAt: Date;
   windowDays: number;
+  deviceType?: WebVitalsDeviceType;
 }): WebVitalsReport {
   const paths = summarizeWebVitalsSamples(input.currentSamples);
   const previous = summarizeWebVitalsSamples(input.previousSamples);
@@ -264,6 +267,7 @@ export function buildWebVitalsReport(input: {
   return {
     generatedAt: input.generatedAt.toISOString(),
     windowDays: input.windowDays,
+    deviceType: input.deviceType ?? "all",
     status,
     paths,
     alerts,

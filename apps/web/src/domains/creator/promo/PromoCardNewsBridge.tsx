@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { Check, Copy, Download, ExternalLink, FileText, LayoutGrid, ShieldCheck } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, FileText, LayoutGrid } from "lucide-react";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -51,8 +51,8 @@ export function PromoCardNewsBridge({
     setCopiedTarget(ok ? "json" : null);
     const nextMessage = ok
       ? bt(
-          "Canva 4장 런칭 카드뉴스 전달 JSON을 복사했어요. 추가 결제(₩0) 없이 초안 템플릿에 바로 채울 수 있어요.",
-          "Copied 4-card launch JSON payload without additional billing.",
+          "Canva 4장 런칭 카드뉴스 전달 JSON을 복사했어요. 사용 전 Canva에서 무료·구독 포함 여부와 비용을 확인하세요.",
+          "Copied the 4-card launch JSON. Before use, check costs and whether the resources are free or included in your Canva plan.",
         )
       : bt(
           "클립보드에 복사하지 못했어요. 아래 JSON 파일 저장을 이용해 주세요.",
@@ -116,7 +116,7 @@ export function PromoCardNewsBridge({
 
       <ul
         className="promo-chip-row tabular-nums"
-        aria-label={bt("카드뉴스 규격 및 비용 가드 요약", "Card news spec and zero-billing summary")}
+        aria-label={bt("카드뉴스 규격 및 사용 요청 정책", "Card news specification and requested usage policy")}
       >
         <li className="promo-chip" data-testid="card-news-slide-count">
           {bt("4장 구성", "4 cards")}
@@ -126,13 +126,16 @@ export function PromoCardNewsBridge({
         </li>
         <li
           className="promo-chip gap-1 [word-break:keep-all]"
-          data-tone="good"
-          data-testid="card-news-zero-billing"
+          data-testid="card-news-usage-policy"
         >
-          <ShieldCheck size={12} className="shrink-0" aria-hidden="true" />
-          <span>{bt("추가 결제 ₩0 차단", "₩0 overage blocked")}</span>
+          <FileText size={12} className="shrink-0" aria-hidden="true" />
+          <span>{bt("무료·구독 포함만 요청", "Request free or included only")}</span>
         </li>
       </ul>
+      <p className="promo-muted mt-1 [word-break:keep-all]">
+        {bt("외부 계정을 확인하거나 결제를 차단하지 않아요. 사용 전 Canva·Google에서 비용을 확인하세요.",
+          "External accounts are not verified and billing is not blocked. Check costs in Canva or Google before use.")}
+      </p>
 
       <div
         className="mt-3 flex flex-wrap gap-2"
@@ -188,8 +191,8 @@ export function PromoCardNewsBridge({
           </strong>
           <p className="m-0 text-fg-2 tabular-nums [word-break:keep-all]">
             {bt(
-              `Canva 무료 슬롯 실생성 초안(${PROMO_CARD_NEWS_VERIFIED_DRAFT.designId}) · ${pack.preset.platformHintKo}`,
-              `Verified Canva free-slot draft (${PROMO_CARD_NEWS_VERIFIED_DRAFT.designId})`,
+              `Canva 기존 초안(${PROMO_CARD_NEWS_VERIFIED_DRAFT.designId}) · ${pack.preset.platformHintKo}`,
+              `Existing Canva draft (${PROMO_CARD_NEWS_VERIFIED_DRAFT.designId})`,
             )}
           </p>
           <div className="flex flex-wrap gap-2 pt-0.5">
@@ -293,8 +296,8 @@ export function PromoCardNewsBridge({
           {bt("Google Slides·Docs 4장 카피 브리프 미리보기", "Preview Google Slides & Docs 4-card brief")}
         </summary>
         <div className="atelier-surface-card ink-frame mt-3 rounded-xl border border-line bg-card p-3">
-          <p className="mt-0 mb-2 text-xs font-semibold text-good [word-break:keep-all]">
-            {pack.budgetGuardKo}
+          <p className="mt-0 mb-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+            {bt(pack.usagePolicyKo, pack.usagePolicyEn)}
           </p>
           <pre className="m-0 overflow-x-auto rounded-lg border border-line bg-canvas p-2.5 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
             <code>{pack.slidesAndDocsBriefText}</code>

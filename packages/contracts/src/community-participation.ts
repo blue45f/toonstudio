@@ -11,6 +11,10 @@ export const COMMUNITY_PARTICIPATION_ACTIVITY_OPTIONS = ["professional", "indepe
 export const COMMUNITY_PARTICIPATION_PAIN_OPTIONS = ["income", "discovery", "schedule", "feedback", "production", "none", "other"] as const;
 export const COMMUNITY_PARTICIPATION_MONTHLY_BUDGET_OPTIONS = ["none", "under10000", "10000-29999", "30000-49999", "50000-plus"] as const;
 export const COMMUNITY_PARTICIPATION_AUDIENCE_OPTIONS = ["none", "under100", "100-999", "1000-9999", "10000-plus"] as const;
+export const COMMUNITY_PARTICIPATION_TEAM_SIZE_OPTIONS = ["solo", "2-3", "4-6", "7-10", "11-plus", "forming"] as const;
+export const COMMUNITY_PARTICIPATION_COLLABORATION_TOOL_OPTIONS = ["chat", "email", "shared-drive", "spreadsheet", "project-tool", "in-person", "none"] as const;
+export const COMMUNITY_PARTICIPATION_COLLABORATION_PAIN_OPTIONS = ["version-confusion", "unclear-feedback", "approval-delay", "handoff-context", "role-ownership", "none", "unsure"] as const;
+export const COMMUNITY_PARTICIPATION_HANDOFF_WAIT_OPTIONS = ["under-hour", "same-day", "one-two-days", "three-plus-days", "unknown", "not-applicable"] as const;
 
 function hasReadableCharacters(value: string): boolean {
   for (const character of value) {
@@ -58,6 +62,13 @@ const creatorAnswers = z.object({
   seasonNote: boundedText(200).optional(),
   audienceSize: z.enum(COMMUNITY_PARTICIPATION_AUDIENCE_OPTIONS).optional(),
   episodeTarget: z.number().int().min(0).max(10_000_000).optional(),
+  teamSize: z.enum(COMMUNITY_PARTICIPATION_TEAM_SIZE_OPTIONS).optional(),
+  collaborationTools: z.array(z.enum(COMMUNITY_PARTICIPATION_COLLABORATION_TOOL_OPTIONS)).max(7)
+    .transform((values) => [...new Set(values)].sort())
+    .refine((values) => !values.includes("none") || values.length === 1, "전달 방식 없음은 단독으로 선택해 주세요.").optional(),
+  collaborationPain: z.enum(COMMUNITY_PARTICIPATION_COLLABORATION_PAIN_OPTIONS).optional(),
+  handoffWait: z.enum(COMMUNITY_PARTICIPATION_HANDOFF_WAIT_OPTIONS).optional(),
+  collaborationIntent: z.enum(COMMUNITY_PARTICIPATION_INTENT_OPTIONS).optional(),
   feedback: boundedText(1_000).optional(),
 }).strict();
 

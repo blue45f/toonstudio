@@ -159,6 +159,29 @@ export class StudioStylusEuroCatmullStabilizer {
     return this.cursorScratch;
   }
 
+  /** pointerup 시 마지막 제어점(kx[2] -> kx[3]) 및 펜 리프트 종점까지 무할당 마감 방출한다. */
+  public finishStrokeTail(releaseX?: number, releaseY?: number): StabilizerBatchCursor {
+    const startTotal = this.emitArena.count;
+    if (this.initialized && this.knotCount === 4) {
+      const x2 = this.kx[2] ?? 0, y2 = this.ky[2] ?? 0, x3 = this.kx[3] ?? 0, y3 = this.ky[3] ?? 0;
+      const p3 = this.kp[3] ?? 0.5, tx3 = this.ktx[3] ?? 0, ty3 = this.kty[3] ?? 0, ts3 = this.kts[3] ?? 0;
+      const endX = releaseX ?? (2 * x3 - x2), endY = releaseY ?? (2 * y3 - y2);
+      if (Math.hypot(x3 - x2, y3 - y2) >= 0.02) {
+        this.pushKnot(endX, endY, p3, tx3, ty3, ts3);
+        this.subdivideCentripetalSpan();
+      }
+      if (releaseX !== undefined && releaseY !== undefined && Math.hypot(endX - x3, endY - y3) >= 0.02) {
+        this.pushKnot(2 * endX - x3, 2 * endY - y3, p3, tx3, ty3, ts3);
+        this.subdivideCentripetalSpan();
+      }
+    }
+    this.cursorScratch.emitStartSlot = startTotal & this.emitArena.mask;
+    this.cursorScratch.emitCount = this.emitArena.count - startTotal;
+    this.cursorScratch.predictedCount = 0;
+    this.cursorScratch.activeLod = 0;
+    return this.cursorScratch;
+  }
+
   private ingestSingleCoalesced(s: RawStylusSample): void {
     if (!this.initialized) {
       this.initialized = true;

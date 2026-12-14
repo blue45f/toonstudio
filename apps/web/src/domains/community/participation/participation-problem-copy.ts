@@ -1,0 +1,15 @@
+export const PARTICIPATION_PROBLEM_COPY = {
+  storage: ["내용을 보내려면 수집·보관 동의가 필요해요.", "Agree to collection and storage before sending."],
+  age: ["소식을 받으려면 만 14세 이상인 연령대를 선택해 주세요.", "Select an age group of 14 or older to receive updates."],
+  contact: ["소식을 받으려면 별도 연락 동의가 필요해요.", "Separate contact consent is required to receive updates."],
+  email: ["연락 동의 후 올바른 이메일을 입력해 주세요.", "Enter a valid email address after giving contact consent."],
+  portfolio: ["포트폴리오는 로그인 정보가 없는 HTTPS 주소로 입력해 주세요.", "Use an HTTPS portfolio URL without embedded login details."],
+  number: ["예상 금액은 안내한 범위의 정수로 입력해 주세요. 이전 단계에서 수정할 수 있어요.", "Use whole-number amounts within the displayed limits. Go back to edit them."],
+  invalid: ["입력 내용을 확인해 주세요. 답변은 유지돼요. 이전 단계에서 수정할 수 있어요.", "Check the entered details. Your answers are still here and can be edited in previous steps."],
+  crypto: ["이 브라우저에서 안전한 철회증을 만들 수 없어요. 최신 브라우저의 HTTPS 페이지에서 다시 시도해 주세요.", "This browser cannot create secure withdrawal credentials. Try again in an up-to-date browser on an HTTPS page."],
+  unavailable: ["현재 접수 서버를 확인할 수 없어요. 서버 상태를 다시 확인한 뒤 보내 주세요.", "The submission service is unavailable. Check its status again before sending."],
+  network: ["서버의 접수 확인을 받지 못했어요. 입력한 내용은 유지돼요. 중복 접수를 막기 위해 같은 내용으로 다시 요청합니다.", "The server has not confirmed receipt. Your input is still here. Retry sends the same request to prevent duplicate submissions."],
+  limited: ["요청이 잠시 많아요. 잠시 후 같은 내용으로 재시도해 주세요.", "There are too many requests right now. Wait a moment, then retry the same submission."],
+  conflict: ["이미 사용했거나 철회된 접수 번호예요. 기존 철회증은 보관돼요. 새 번호로 작성하면 답변을 검토하고 다시 동의한 뒤 보낼 수 있어요.", "This number was used or withdrawn. Your original receipt will be kept. Review your answers and consent again before submitting with a new number."],
+  receipt: ["안전하게 철회할 수 있도록 먼저 아래 철회증을 내려받아 주세요. 이 탭에 보관할 수 없어 이번 요청은 서버에 보내지 않았어요. 다운로드 목록에서 파일을 확인하고 ‘철회증 파일을 보관했어요’를 선택한 뒤 같은 내용으로 재시도할 수 있어요.", "Download the receipt below first so you can withdraw safely. This tab cannot save it, so this attempt has not been sent. Check your downloads list, confirm that you have saved the file, then retry the same submission."],
+} as const;

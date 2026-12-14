@@ -13,64 +13,20 @@ import {
 import { Link } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { StudioPinnedReviewPanel } from "../virtual-space/StudioPinnedReviewPanel";
 import { ManuscriptFlowPipelineSvg } from "../components/StudioWorkflowVisualDiagrams";
 import type { ProductionReviewCandidate } from "./production-manuscript-competitive-model";
 import type { ProductionManuscriptProcess } from "./production-manuscript-model";
+import { productionManuscriptFlow, type ProductionManuscriptFlowDestination, type ProductionManuscriptFlowStageId } from "./production-manuscript-next-action";
 import { ProductionManuscriptLifecyclePanel } from "./ProductionManuscriptLifecyclePanel";
 import { ProductionQuickExportPanel } from "./ProductionQuickExportPanel";
 
-type FlowDestination = "versions" | "feedback" | "delivery" | "workbench";
-
-type NextAction =
-  | Readonly<{ title: string; detail: string; kind: "editor"; label: string }>
-  | Readonly<{ title: string; detail: string; kind: FlowDestination; label: string }>;
-function nextAction(process: ProductionManuscriptProcess): NextAction {
-  if (!process.headRevision) return {
-    title: "첫 작업본을 시작하세요",
-    detail: "편집기에서 원고를 만든 뒤 체크포인트 또는 검수 제출본으로 저장해요.",
-    kind: "editor",
-    label: "편집기에서 시작",
-  };
-  if (process.openRequiredFeedbackCount > 0 || process.latestReview?.status === "changes-requested") return {
-    title: `필수 수정 ${process.openRequiredFeedbackCount}개를 처리하세요`,
-    detail: "검수본의 정확한 위치와 담당자를 확인한 뒤 새 수정본으로 보완해요.",
-    kind: "feedback",
-    label: "필수 수정 확인",
-  };
-  if (process.latestReview?.status === "open") return {
-    title: "현재 검수를 완료하세요",
-    detail: "의견을 묶어 발행하고 해결 여부를 확인한 뒤 승인 또는 수정 요청을 기록해요.",
-    kind: "feedback",
-    label: "검수 계속",
-  };
-  if (!process.reviewSnapshotRevision || process.hasUnapprovedChanges) return {
-    title: "지금 작업본을 검수 제출본으로 고정하세요",
-    detail: "편집기에서 현재 문서를 검수 제출본으로 저장해요. 제작 허브에서 임의로 제출본을 만들지 않아요.",
-    kind: "editor",
-    label: "검수 제출 준비",
-  };
-  if (!process.approvedRevision) return {
-    title: "제출된 검수본을 승인하거나 수정 요청하세요",
-    detail: "고정된 검수 제출본만 심사하며 편집 중인 최신 작업본으로 자동 바뀌지 않아요.",
-    kind: "feedback",
-    label: "검수 결정",
-  };
-  if (!process.releaseRevision) return {
-    title: "최종 승인본을 출력하거나 공식 전달하세요",
-    detail: "빠른 출력과 수신자·파일 목록 기반 공식 전달 중 목적에 맞게 선택해요.",
-    kind: "delivery",
-    label: "출력·전달",
-  };
-  return {
-    title: "납품 완료본과 후속 변경을 확인하세요",
-    detail: "전달 기록은 그대로 보존돼요. 후속 수정은 새 작업본, 검수, 승인으로 다시 진행해요.",
-    kind: "versions",
-    label: "전달 이력 확인",
-  };
-}
+const STAGE_ICONS: Readonly<Record<ProductionManuscriptFlowStageId, typeof Edit3>> = {
+  work: Edit3, submission: Send, approval: BadgeCheck, release: PackageCheck,
+};
 
 export function ProductionUnifiedManuscriptFlow({
   projectId,
@@ -85,8 +41,9 @@ export function ProductionUnifiedManuscriptFlow({
   readonly process: ProductionManuscriptProcess | null;
   readonly candidate: ProductionReviewCandidate | null;
   readonly editorHref: string | null;
-  readonly onOpen: (destination: FlowDestination) => void;
+  readonly onOpen: (destination: ProductionManuscriptFlowDestination) => void;
 }) {
+  const bt = useBilingual("ProductionUnifiedManuscriptFlow");
   if (!process) {
     return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center">
       <FileCheck2 className="mx-auto size-8 text-fg-3" aria-hidden="true" />
@@ -94,35 +51,29 @@ export function ProductionUnifiedManuscriptFlow({
       <p className="mt-1 text-sm text-fg-2">작업, 제출, 검수, 승인, 출력 흐름을 한 화면에서 이어갈 수 있어요.</p>
     </section>;
   }
-  const action = nextAction(process);
+  const flow = productionManuscriptFlow(process);
+  const { action } = flow;
   const isText = process.processType === "text";
-  const readOnlyComplete = isText && Boolean(process.approvedRevision || process.releaseRevision);
-  const stages = [
-    { label: "작업본", ok: Boolean(process.headRevision), icon: Edit3 },
-    { label: "검수 제출", ok: Boolean(process.reviewSnapshotRevision), icon: Send },
-    { label: "최종 승인본", ok: Boolean(process.approvedRevision), icon: BadgeCheck },
-    { label: "납품 완료본", ok: Boolean(process.releaseRevision), icon: PackageCheck },
-  ];
-  const activeStepIndex = process.releaseRevision ? 3 : process.approvedRevision ? 2 : process.reviewSnapshotRevision ? 1 : 0;
+  const readOnlyComplete = isText && (flow.currentApproval || flow.currentRelease);
 
-  return <div className="space-y-4" data-production-unified-flow="">
+  return <div className="space-y-4 [word-break:keep-all]" data-production-unified-flow="">
     <ProductionManuscriptLifecyclePanel process={process} onOpen={onOpen} />
     <section className={cn(
       "rounded-3xl border p-4 sm:p-6",
       process.openRequiredFeedbackCount > 0 ? "border-bad/35 bg-bad/10" : "border-accent/30 bg-card",
     )} aria-labelledby="next-safe-action-title">
       <div className="mb-3 rounded-xl border border-line bg-panel px-3 py-2">
-        <ManuscriptFlowPipelineSvg activeStepIndex={activeStepIndex} />
+        <ManuscriptFlowPipelineSvg activeStepIndex={flow.activeStepIndex} />
       </div>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">다음 추천 작업</p>
-          <h2 id="next-safe-action-title" className="mt-2 text-xl font-bold text-fg">{action.title}</h2>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{action.detail}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{bt("다음 추천 작업", "Next action")}</p>
+          <h2 id="next-safe-action-title" className="mt-2 text-xl font-bold text-fg">{bt(action.title.ko, action.title.en)}</h2>
+          <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{bt(action.detail.ko, action.detail.en)}</p>
         </div>
         {action.kind === "editor" && editorHref ? (
           <Link to={editorHref} className={buttonClass({ size: "sm", className: "min-h-11 shrink-0" })}>
-            <Edit3 className="size-4" aria-hidden="true" /> {action.label}
+            <Edit3 className="size-4" aria-hidden="true" /> {bt(action.label.ko, action.label.en)}
           </Link>
         ) : action.kind !== "editor" ? (
           <button type="button" onClick={() => onOpen(action.kind)} className={buttonClass({ size: "sm", className: "min-h-11 shrink-0" })}>
@@ -130,21 +81,28 @@ export function ProductionUnifiedManuscriptFlow({
               : action.kind === "workbench" ? <GitCompareArrows className="size-4" aria-hidden="true" />
                 : action.kind === "feedback" ? <MessageSquare className="size-4" aria-hidden="true" />
                   : <Send className="size-4" aria-hidden="true" />}
-            {action.label}<ArrowRight className="size-4" aria-hidden="true" />
+            {bt(action.label.ko, action.label.en)}<ArrowRight className="size-4" aria-hidden="true" />
           </button>
         ) : null}
       </div>
-      <div className="mt-4 grid gap-2 sm:grid-cols-4">
-        {stages.map(({ label, ok, icon: Icon }) => (
-          <div key={label} className={cn(
-            "flex min-h-12 items-center gap-2 rounded-xl border px-3 text-xs font-bold",
-            ok ? "border-good/30 bg-good/10 text-good" : "border-line bg-panel text-fg-3",
+      <ol className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label={bt("현재 작업본의 협업 단계", "Collaboration stages for the current work")}>
+        {flow.stages.map(({ id, label, state, status }) => {
+          const Icon = STAGE_ICONS[id];
+          return <li key={id} className={cn(
+            "flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold",
+            state === "current" ? "border-good/30 bg-good/10 text-fg"
+              : state === "preserved" ? "border-warn/30 bg-warn/10 text-fg-2" : "border-line bg-panel text-fg-2",
           )}>
-            <Icon className="size-4" aria-hidden="true" />{label}
-            <span className="ml-auto">{ok ? "완료" : "대기"}</span>
-          </div>
-        ))}
-      </div>
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            <span>{bt(label.ko, label.en)}</span>
+            <span className="ml-auto shrink-0">{state === "preserved" ? bt("보관 중", "Preserved")
+              : state === "missing" && id !== "work" ? bt("대기", "Pending") : bt(status.ko, status.en)}</span>
+          </li>;
+        })}
+      </ol>
+      {flow.hasPreservedRecords ? <p className="mt-3 text-xs leading-5 text-fg-2">
+        {bt("보관 중인 제출·승인·전달 기록과 현재 작업본의 완료 여부를 구분해요. 새 수정본은 다시 검수하고 승인해요.", "Preserved submission, approval and release records do not mark the current work complete. New revisions need review and approval.")}
+      </p> : null}
     </section>
 
     {isText ? <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="text-lifecycle-title">
@@ -160,7 +118,7 @@ export function ProductionUnifiedManuscriptFlow({
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-line bg-panel p-3">
           <p className="text-xs font-bold text-fg-3">현재 의미</p>
-          <p className="mt-1 text-sm font-bold text-fg">{readOnlyComplete ? "완료 기준본 · 읽기 우선" : "편집 가능한 작업본"}</p>
+          <p className="mt-1 text-sm font-bold text-fg">{readOnlyComplete ? bt("완료 기준본 · 읽기 우선", "Current final version · Read first") : bt("편집 가능한 작업본", "Editable working version")}</p>
         </div>
         <div className="rounded-xl border border-line bg-panel p-3">
           <p className="text-xs font-bold text-fg-3">수정 방법</p>
