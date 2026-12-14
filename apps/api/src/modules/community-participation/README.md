@@ -9,6 +9,7 @@
 | 경로 | 요청 및 응답 |
 | --- | --- |
 | `GET /community/participation/status` | DB 테이블과 필수 열이 조회 가능한 경우 `{available:true, privacyVersion, retentionDays:180}`. DB 또는 스키마 오류는 503. |
+| `GET /community/participation/summary` | 팀 협업 설문 5개 항목의 익명 합산 요약(`source:"self-reported-survey"`). 연락처·자유입력·ID는 읽지 않으며 응답 5건 미만에서는 항목별 분포를 `null`로 숨긴다. DB 오류는 503. |
 | `POST /community/participation` | `submissionId` UUID, `withdrawalToken` 64자리 소문자 hex, 역할·연령·동의·선택 응답. 저장 후 `{accepted:true,receiptId:submissionId}`. |
 | `POST /community/participation/withdraw` | `{submissionId,withdrawalToken}`. 일치하는 철회 키로 원문을 지운 뒤 `{withdrawn:true,receiptId:submissionId}`. 이미 철회한 올바른 영수증도 성공. 잘못된 ID와 키는 동일한 404. |
 | `GET /admin/community-participation?limit=50&before=<receiptId>` | 기존 서명 세션과 활성 관리자·운영자 역할을 확인한 후 `{items:[{receiptId,payload,createdAt,expiresAt}]}`. `limit`은 1–100. 마지막 항목의 영수증 ID를 다음 페이지 커서로 사용한다. |

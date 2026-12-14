@@ -117,9 +117,101 @@ export const CommunityParticipationSchema = z.discriminatedUnion("role", [
 export const CommunityParticipationWithdrawalSchema = z.object(credentials).strict();
 export const CommunityParticipationReceiptSchema = z.object({ accepted: z.literal(true), receiptId: z.string().uuid() }).strict();
 export const CommunityParticipationWithdrawalReceiptSchema = z.object({ withdrawn: z.literal(true), receiptId: z.string().uuid() }).strict();
+export const COMMUNITY_PARTICIPATION_STATUS_SCHEMA_VERSION = COMMUNITY_PARTICIPATION_PRIVACY_VERSION;
+export const TEAM_COLLABORATION_SUMMARY_MIN_COHORT = 5 as const;
+
+const nonNegativeCount = z.number().int().min(0);
+
+const teamSizeCountsSchema = z.object({
+  solo: nonNegativeCount,
+  "2-3": nonNegativeCount,
+  "4-6": nonNegativeCount,
+  "7-10": nonNegativeCount,
+  "11-plus": nonNegativeCount,
+  forming: nonNegativeCount,
+}).strict();
+
+const collaborationToolCountsSchema = z.object({
+  chat: nonNegativeCount,
+  email: nonNegativeCount,
+  "shared-drive": nonNegativeCount,
+  spreadsheet: nonNegativeCount,
+  "project-tool": nonNegativeCount,
+  "in-person": nonNegativeCount,
+  none: nonNegativeCount,
+}).strict();
+
+const collaborationPainCountsSchema = z.object({
+  "version-confusion": nonNegativeCount,
+  "unclear-feedback": nonNegativeCount,
+  "approval-delay": nonNegativeCount,
+  "handoff-context": nonNegativeCount,
+  "role-ownership": nonNegativeCount,
+  none: nonNegativeCount,
+  unsure: nonNegativeCount,
+}).strict();
+
+const handoffWaitCountsSchema = z.object({
+  "under-hour": nonNegativeCount,
+  "same-day": nonNegativeCount,
+  "one-two-days": nonNegativeCount,
+  "three-plus-days": nonNegativeCount,
+  unknown: nonNegativeCount,
+  "not-applicable": nonNegativeCount,
+}).strict();
+
+const collaborationIntentCountsSchema = z.object({
+  yes: nonNegativeCount,
+  maybe: nonNegativeCount,
+  no: nonNegativeCount,
+}).strict();
+
 export const CommunityParticipationStatusSchema = z.object({
   available: z.literal(true), privacyVersion: z.literal(COMMUNITY_PARTICIPATION_PRIVACY_VERSION), retentionDays: z.literal(COMMUNITY_PARTICIPATION_RETENTION_DAYS),
 }).strict();
+
+export const TeamCollaborationDemandSummarySchema = z.object({
+  source: z.literal("self-reported-survey"),
+  totalResponses: nonNegativeCount,
+  minCohortForBreakdown: z.literal(TEAM_COLLABORATION_SUMMARY_MIN_COHORT),
+  breakdownAvailable: z.boolean(),
+  teamSizeCounts: teamSizeCountsSchema.nullable(),
+  collaborationToolCounts: collaborationToolCountsSchema.nullable(),
+  collaborationPainCounts: collaborationPainCountsSchema.nullable(),
+  handoffWaitCounts: handoffWaitCountsSchema.nullable(),
+  collaborationIntentCounts: collaborationIntentCountsSchema.nullable(),
+  updatedAt: z.string().datetime(),
+}).strict().superRefine((value, ctx) => {
+  const expectedAvailable = value.totalResponses >= TEAM_COLLABORATION_SUMMARY_MIN_COHORT;
+  if (value.breakdownAvailable !== expectedAvailable) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["breakdownAvailable"],
+      message: "응답 수와 분포 공개 여부가 일치하지 않아요.",
+    });
+  }
+  const buckets = [
+    value.teamSizeCounts,
+    value.collaborationToolCounts,
+    value.collaborationPainCounts,
+    value.handoffWaitCounts,
+    value.collaborationIntentCounts,
+  ];
+  if (value.breakdownAvailable && buckets.some((entry) => entry === null)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["teamSizeCounts"],
+      message: "분포 공개 상태에서는 항목별 집계가 필요해요.",
+    });
+  }
+  if (!value.breakdownAvailable && buckets.some((entry) => entry !== null)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["teamSizeCounts"],
+      message: "최소 인원 미만에서는 항목별 집계를 숨겨야 해요.",
+    });
+  }
+});
 
 export type CommunityParticipationInput = z.infer<typeof CommunityParticipationSchema>;
 export type CommunityParticipationPayload = z.infer<typeof CommunityParticipationPayloadSchema>;
@@ -127,3 +219,9 @@ export type CommunityParticipationWithdrawal = z.infer<typeof CommunityParticipa
 export type CommunityParticipationReceipt = z.infer<typeof CommunityParticipationReceiptSchema>;
 export type CommunityParticipationWithdrawalReceipt = z.infer<typeof CommunityParticipationWithdrawalReceiptSchema>;
 export type CommunityParticipationStatus = z.infer<typeof CommunityParticipationStatusSchema>;
+export type TeamCollaborationDemandSummary = z.infer<typeof TeamCollaborationDemandSummarySchema>;
+export type TeamCollaborationTeamSizeCounts = z.infer<typeof teamSizeCountsSchema>;
+export type TeamCollaborationToolCounts = z.infer<typeof collaborationToolCountsSchema>;
+export type TeamCollaborationPainCounts = z.infer<typeof collaborationPainCountsSchema>;
+export type TeamCollaborationHandoffWaitCounts = z.infer<typeof handoffWaitCountsSchema>;
+export type TeamCollaborationIntentCounts = z.infer<typeof collaborationIntentCountsSchema>;

@@ -11,9 +11,12 @@ import {
   CommunityParticipationPayloadSchema,
   CommunityParticipationSchema,
   CommunityParticipationWithdrawalSchema,
+  TEAM_COLLABORATION_SUMMARY_MIN_COHORT,
+  TeamCollaborationDemandSummarySchema,
   type CommunityParticipationReceipt,
   type CommunityParticipationStatus,
   type CommunityParticipationWithdrawalReceipt,
+  type TeamCollaborationDemandSummary,
 } from "@toonstudio/contracts/community-participation";
 import { z } from "zod";
 
@@ -76,6 +79,23 @@ export class CommunityParticipationService {
     await this.storage(() => this.store.ready());
     return { available: true, privacyVersion: COMMUNITY_PARTICIPATION_PRIVACY_VERSION,
       retentionDays: COMMUNITY_PARTICIPATION_RETENTION_DAYS };
+  }
+
+  async collaborationSummary(): Promise<TeamCollaborationDemandSummary> {
+    const raw = await this.storage(() => this.store.summarizeCollaboration());
+    const breakdownAvailable = raw.totalResponses >= TEAM_COLLABORATION_SUMMARY_MIN_COHORT;
+    return TeamCollaborationDemandSummarySchema.parse({
+      source: "self-reported-survey",
+      totalResponses: raw.totalResponses,
+      minCohortForBreakdown: TEAM_COLLABORATION_SUMMARY_MIN_COHORT,
+      breakdownAvailable,
+      teamSizeCounts: breakdownAvailable ? raw.teamSizeCounts : null,
+      collaborationToolCounts: breakdownAvailable ? raw.collaborationToolCounts : null,
+      collaborationPainCounts: breakdownAvailable ? raw.collaborationPainCounts : null,
+      handoffWaitCounts: breakdownAvailable ? raw.handoffWaitCounts : null,
+      collaborationIntentCounts: breakdownAvailable ? raw.collaborationIntentCounts : null,
+      updatedAt: new Date().toISOString(),
+    });
   }
 
   async create(body: unknown): Promise<CommunityParticipationReceipt> {
