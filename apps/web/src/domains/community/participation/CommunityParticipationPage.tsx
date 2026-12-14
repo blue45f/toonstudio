@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Mail, PenLine, Share2 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Mail, PenLine, Share2, Users } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { Container } from "@/shared/components/container";
 import { ShareDialog } from "@/shared/components/share-dialog";
@@ -12,7 +12,9 @@ import { numericAnswerValid, skipParticipationQuestion } from "./participation-m
 import { ParticipationQuestion, PARTICIPATION_BUTTON, PARTICIPATION_PRIMARY } from "./ParticipationQuestion";
 import { ParticipationReview } from "./ParticipationReview";
 import { ParticipationReceipts } from "./ParticipationReceipts";
+import { TeamPilotDemandSection } from "./TeamPilotDemandSection";
 import { useParticipation } from "./use-participation";
+import { PARTICIPATION_PROBLEM_COPY } from "./participation-problem-copy";
 
 const ROLE_CARDS = [
   { role: "reader", icon: BookOpen, ko: "독자로 참여하기", en: "Participate as a reader", detailKo: "읽고 싶은 작품과 독서 경험을 10단계로 나눠요.", detailEn: "Share the work you want and your reading experience in 10 steps." },
@@ -20,26 +22,14 @@ const ROLE_CARDS = [
   { role: "updates", icon: Mail, ko: "소식만 받기", en: "Get updates only", detailKo: "설문 없이 이메일로 참여 안내를 신청해요.", detailEn: "Sign up for participation updates by email, without a survey." },
 ] as const;
 
-const PROBLEM_COPY = {
-  storage: ["내용을 보내려면 수집·보관 동의가 필요해요.", "Agree to collection and storage before sending."],
-  age: ["소식을 받으려면 만 14세 이상인 연령대를 선택해 주세요.", "Select an age group of 14 or older to receive updates."],
-  contact: ["소식을 받으려면 별도 연락 동의가 필요해요.", "Separate contact consent is required to receive updates."],
-  email: ["연락 동의 후 올바른 이메일을 입력해 주세요.", "Enter a valid email address after giving contact consent."],
-  portfolio: ["포트폴리오는 로그인 정보가 없는 HTTPS 주소로 입력해 주세요.", "Use an HTTPS portfolio URL without embedded login details."],
-  number: ["예상 금액은 안내한 범위의 정수로 입력해 주세요. 이전 단계에서 수정할 수 있어요.", "Use whole-number amounts within the displayed limits. Go back to edit them."],
-  invalid: ["입력 내용을 확인해 주세요. 답변은 유지돼요. 이전 단계에서 수정할 수 있어요.", "Check the entered details. Your answers are still here and can be edited in previous steps."],
-  crypto: ["이 브라우저에서 안전한 철회증을 만들 수 없어요. 최신 브라우저의 HTTPS 페이지에서 다시 시도해 주세요.", "This browser cannot create secure withdrawal credentials. Try again in an up-to-date browser on an HTTPS page."],
-  unavailable: ["현재 접수 서버를 확인할 수 없어요. 서버 상태를 다시 확인한 뒤 보내 주세요.", "The submission service is unavailable. Check its status again before sending."],
-  network: ["서버의 접수 확인을 받지 못했어요. 입력한 내용은 유지돼요. 중복 접수를 막기 위해 같은 내용으로 다시 요청합니다.", "The server has not confirmed receipt. Your input is still here. Retry sends the same request to prevent duplicate submissions."],
-  limited: ["요청이 잠시 많아요. 잠시 후 같은 내용으로 재시도해 주세요.", "There are too many requests right now. Wait a moment, then retry the same submission."],
-  conflict: ["이미 사용했거나 철회된 접수 번호예요. 기존 철회증은 보관돼요. 새 번호로 작성하면 답변을 검토하고 다시 동의한 뒤 보낼 수 있어요.", "This number was used or withdrawn. Your original receipt will be kept. Review your answers and consent again before submitting with a new number."],
-  receipt: ["안전하게 철회할 수 있도록 먼저 아래 철회증을 내려받아 주세요. 이 탭에 보관할 수 없어 이번 요청은 서버에 보내지 않았어요. 다운로드 목록에서 파일을 확인하고 ‘철회증 파일을 보관했어요’를 선택한 뒤 같은 내용으로 재시도할 수 있어요.", "Download the receipt below first so you can withdraw safely. This tab cannot save it, so this attempt has not been sent. Check your downloads list, confirm that you have saved the file, then retry the same submission."],
-} as const;
-
 export function CommunityParticipationPage() {
   const t = useBilingual("community.participation.page");
   useDocumentTitle(t("참여 제안 · 툰스튜디오", "Participation · ToonStudio"));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focusParam = searchParams.get("focus");
+  const [teamFocusOpen, setTeamFocusOpen] = useState(() => focusParam === "team");
   const model = useParticipation();
+  const { setActiveRole } = model;
   const role = model.activeRole;
   const draft = role ? model.drafts[role] : null;
   const submission = role ? model.submissions[role] : null;
@@ -49,8 +39,29 @@ export function CommunityParticipationPage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const step = draft?.step ?? 0;
   const accepted = submission?.phase === "accepted";
+  useEffect(() => {
+    if (focusParam === "team") {
+      setTeamFocusOpen(true);
+      setActiveRole(null);
+    }
+  }, [focusParam, setActiveRole]);
   useEffect(() => { if (role) heading.current?.focus(); }, [role, step, accepted]);
-  const problem = submission?.problem ? PROBLEM_COPY[submission.problem] : null;
+  const openTeamFocus = () => {
+    model.setActiveRole(null);
+    setTeamFocusOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.set("focus", "team");
+    setSearchParams(next, { replace: true });
+  };
+  const closeTeamFocus = () => {
+    setTeamFocusOpen(false);
+    if (searchParams.get("focus") === "team") {
+      const next = new URLSearchParams(searchParams);
+      next.delete("focus");
+      setSearchParams(next, { replace: true });
+    }
+  };
+  const problem = submission?.problem ? PARTICIPATION_PROBLEM_COPY[submission.problem] : null;
   const changeDraft = (update: Parameters<typeof model.updateDraft>[1]) => { if (role) model.updateDraft(role, update); };
   const next = () => {
     if (!role || !draft || !question) return;
@@ -77,7 +88,7 @@ export function CommunityParticipationPage() {
       {model.availability === "unavailable" && <button type="button" className={PARTICIPATION_BUTTON} onClick={model.refreshAvailability}>{t("서버 상태 다시 확인", "Check service again")}</button>}
     </div>
 
-    {!role && <section className="grid gap-4 md:grid-cols-3" aria-label={t("참여 방식 선택", "Choose how to participate")}>
+    {!role && !teamFocusOpen && <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4" aria-label={t("참여 방식 선택", "Choose how to participate")}>
       {ROLE_CARDS.map(({ role: cardRole, icon: Icon, ko, en, detailKo, detailEn }) => <article key={cardRole} className="flex flex-col rounded-2xl border border-line bg-card p-5">
         <Icon size={26} className="text-accent" aria-hidden="true" />
         <h2 className="mt-4 text-lg font-semibold">{t(ko, en)}</h2>
@@ -85,7 +96,21 @@ export function CommunityParticipationPage() {
         <button type="button" className={`${PARTICIPATION_PRIMARY} mt-5 w-full`} onClick={() => model.setActiveRole(cardRole)}>{t(ko, en)}</button>
         {(model.drafts[cardRole].step > 0 || model.submissions[cardRole].pending) && <p className="mt-2 text-sm text-fg-2">{t("작성 중인 내용이 있어요", "You have a draft here")}</p>}
       </article>)}
+      <article className="flex flex-col rounded-2xl border border-accent/45 bg-card p-5">
+        <Users size={26} className="text-accent" aria-hidden="true" />
+        <h2 className="mt-4 text-lg font-semibold">{t("제작팀 협업·파일럿", "Team pilot & workflow")}</h2>
+        <p className="mt-2 flex-1 text-sm leading-6 text-fg-2">{t("함께 일하는 팀 규모, 검수·인계 병목, 2주 파일럿 의향을 30초 안에 남겨요.", "Share your team size, review bottlenecks, and 2-week pilot intent in 30 seconds.")}</p>
+        <button type="button" data-testid="participation-open-team-focus" className={`${PARTICIPATION_PRIMARY} mt-5 w-full`} onClick={openTeamFocus}>{t("제작팀 수요 남기기", "Share team demand")}</button>
+      </article>
     </section>}
+
+    {!role && teamFocusOpen && <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-fg-2">{t("제작팀 협업·2주 파일럿 수요", "Team collaboration & 2-week pilot demand")}</p>
+        <button type="button" className={PARTICIPATION_BUTTON} onClick={closeTeamFocus}>{t("닫고 다른 참여 보기", "Close and choose another")}</button>
+      </div>
+      <TeamPilotDemandSection id="community-team-pilot-demand" defaultExpanded />
+    </div>}
 
     {role && draft && submission && <section className="mx-auto max-w-3xl rounded-2xl border border-line bg-card p-4 sm:p-7" aria-labelledby="participation-question-title">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -104,7 +129,7 @@ export function CommunityParticipationPage() {
         </div>}
         <h2 ref={heading} tabIndex={-1} id="participation-question-title" className="mb-5 text-xl font-semibold leading-8 outline-none sm:text-2xl">{role === "updates" ? t("설문 없이 소식을 신청하세요", "Sign up for updates without a survey") : question ? t(question.ko, question.en) : ""}</h2>
         <form noValidate onSubmit={(event) => { event.preventDefault(); if (review) void model.send(role); else next(); }}>
-          {review ? <ParticipationReview role={role} draft={draft} disabled={submission.pending} onChange={changeDraft} /> : question && <ParticipationQuestion question={question} draft={draft} disabled={submission.pending} onChange={changeDraft} />}
+          {review ? <ParticipationReview participantRole={role} draft={draft} disabled={submission.pending} onChange={changeDraft} /> : question && <ParticipationQuestion question={question} draft={draft} disabled={submission.pending} onChange={changeDraft} />}
           {problem && <p role="alert" className="mt-5 rounded-xl border border-line bg-raised p-4 text-sm leading-6">{t(problem[0], problem[1])}</p>}
           <div className="mt-6 flex flex-wrap justify-between gap-3 border-t border-line pt-5">
             <div className="flex flex-wrap gap-2">
@@ -124,7 +149,7 @@ export function CommunityParticipationPage() {
       </>}
     </section>}
 
-    <ParticipationReceipts receipts={model.receipts} storageFailed={model.receiptStorageFailed} onImport={model.addReceipt} onWithdrawn={model.removeReceipt} onBackupConfirmation={model.confirmReceiptBackup} />
+    {!teamFocusOpen && <ParticipationReceipts receipts={model.receipts} storageFailed={model.receiptStorageFailed} onImport={model.addReceipt} onWithdrawn={model.removeReceipt} onBackupConfirmation={model.confirmReceiptBackup} />}
   </Container>;
 }
 

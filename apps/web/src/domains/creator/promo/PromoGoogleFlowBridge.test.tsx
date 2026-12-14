@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe("PromoGoogleFlowBridge", () => {
-  it("shows shot/ingredients/credit counts, switches credit tiers, copies prompts, and exports JSON pack", async () => {
+  it("현재 생성 비용과 미확인 잔액을 표시하고 프롬프트 복사와 팩 저장을 지원한다", async () => {
     const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:flow-pack");
     const revokeObjectUrlSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -73,8 +73,8 @@ describe("PromoGoogleFlowBridge", () => {
     expect(moodImg.getAttribute("height")).toBe("720");
 
     expect(screen.getByTestId("flow-bridge-counts").textContent).toContain("샷 3개");
-    expect(screen.getByTestId("flow-bridge-credits").textContent).toContain("예상 15 크레딧");
-    expect(screen.getByTestId("flow-bridge-tier-badge").textContent).toContain("일일 지급량 기준");
+    expect(screen.getByTestId("flow-bridge-credits").textContent).toContain("예상 45 크레딧");
+    expect(screen.getByTestId("flow-bridge-tier-badge").textContent).toContain("잔액 확인 필요");
     expect(screen.getByTestId("flow-bridge-overage-badge").textContent).toContain("잔액 미확인");
     expect(within(root).getByRole("heading", { name: "콘티로 예고편 만들기" })).toBeTruthy();
     expect(within(root).getByRole("link", { name: /Google AI 크레딧 내역/u }).getAttribute("href"))
@@ -88,25 +88,26 @@ describe("PromoGoogleFlowBridge", () => {
     expect(flowLink.getAttribute("rel")).toBe("noopener noreferrer");
     expect(flowLink.className).toContain("min-h-11");
 
-    // Progressive disclosure exposes Veo 3.1 / Nano Banana / Gemini Omni stack & active 2026-12 model guidance
-    expect(screen.getByTestId("flow-bridge-models").textContent).toContain("Veo 3.1 · Nano Banana · Gemini Omni");
-    expect(screen.getByTestId("flow-bridge-models").textContent).not.toMatch(/Veo 3\.1 Fast|Veo 3\.1 Quality/u);
+    // 현재 모델과 장면별 제작 프롬프트를 표시한다.
+    expect(screen.getByTestId("flow-bridge-models").textContent).toContain("Omni Flash 1.2 · Veo 3.1 Lite · Nano Banana 3");
 
-    // Switching to Omni 1.2 Flash 720p (18 credits/shot -> 54 credits) shows the estimated shortfall
-    fireEvent.change(within(root).getByLabelText("Flow 영상 크레딧 계산 기준"), {
-      target: { value: "omni-1-2-flash" },
+    // 해상도 변경으로 예상 비용은 바뀌어도 잔액을 새로 추정하지 않는다.
+    fireEvent.change(within(root).getByLabelText("Flow 영상 생성 모델"), {
+      target: { value: "omni-flash-360p" },
     });
-    expect(screen.getByTestId("flow-bridge-credits").textContent).toContain("예상 54 크레딧");
-    expect(screen.getByTestId("flow-bridge-tier-badge").textContent).toContain("일일 지급량보다 4크레딧 많음");
+    expect(screen.getByTestId("flow-bridge-credits").textContent).toContain("예상 15 크레딧");
+    expect(screen.getByTestId("flow-bridge-tier-badge").textContent).toContain("잔액 확인 필요");
 
     // Copy prompts
     fireEvent.click(within(root).getByRole("button", { name: /Flow 프롬프트 복사/u }));
     await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(1));
     const copiedPayload = String(copyTextMock.mock.calls[0]?.[0] ?? "");
     expect(copiedPayload).toContain("은하수 레시피");
-    expect(copiedPayload).toContain("Veo 3.1 · Nano Banana · Gemini Omni");
+    expect(copiedPayload).toContain("Omni Flash 1.2 · Veo 3.1 Lite · Nano Banana 3");
     expect(copiedPayload).toContain("Check the Flow balance and cost before generating.");
     expect(within(root).getByRole("button", { name: /Flow 프롬프트 복사됨/u })).toBeTruthy();
+    expect(within(root).getByRole("status").textContent).toContain("생성 전에 Flow에서 무료·구독 잔액");
+    expect(within(root).getByRole("status").textContent).not.toContain("바로 생성");
 
     // Download JSON bundle
     fireEvent.click(within(root).getByRole("button", { name: /Ingredients 팩 JSON 저장/u }));
@@ -131,34 +132,9 @@ describe("PromoGoogleFlowBridge", () => {
     await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(3));
     expect(String(copyTextMock.mock.calls[2]?.[0] ?? "")).toContain("Atelier Art Direction Lock: OFF");
 
-    // Collapsible gflow CLI disclosure renders credits/character/image commands and copies them
-    const cliDisclosure = within(root).getByTestId("flow-cli-disclosure") as HTMLDetailsElement;
-    expect(cliDisclosure.open).toBe(false);
-    const cliSummary = within(cliDisclosure).getByText("gflow 연결과 명령 예시");
-    fireEvent.click(cliSummary);
-    expect(within(cliDisclosure).getByTestId("flow-cli-budget-note").textContent).toContain(
-      "복사한 예시는 잔액만 조회해요.",
-    );
-    expect(cliDisclosure.querySelector(".atelier-surface-card.ink-frame")).not.toBeNull();
-    expect(within(cliDisclosure).getByTestId("flow-cli-auth-notice").textContent).toContain("gflow auth login");
-    expect(within(cliDisclosure).getByTestId("flow-cli-auth-notice").textContent).not.toContain("0건");
-    expect(cliDisclosure.textContent).toContain("toonstudio design-tools --check flow-credits");
-    expect(cliDisclosure.textContent).toContain("gflow character create");
-    expect(cliDisclosure.textContent).toContain("gflow image gen");
-    expect(cliDisclosure.textContent).toContain("gflow data download");
-
-    fireEvent.click(within(cliDisclosure).getByRole("button", { name: /명령 예시 복사/u }));
-    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(4));
-    expect(String(copyTextMock.mock.calls[3]?.[0] ?? "")).toContain("toonstudio design-tools --check flow-credits");
-    const cliText = String(copyTextMock.mock.calls[3]?.[0] ?? "");
-    expect(cliText).toContain("# gflow data download");
-    expect(cliText).toContain("# gflow video r2v --model 'omni-1.2-flash'");
-    expect(cliText).toContain("# gflow video upscale");
-    expect(cliText).not.toMatch(/veo-3\.1-(?:fast|quality)|imagen4/u);
-    expect(cliText.split("\n").filter((line) => !line.startsWith("# "))).toEqual([
-      "toonstudio design-tools --check flow-credits",
-    ]);
-    expect(within(cliDisclosure).getByRole("button", { name: /명령 예시 복사됨/u })).toBeTruthy();
+    // 오래된 비공식 생성 명령을 앱에서 실행하거나 복사하지 않는다.
+    expect(within(root).queryByTestId("flow-cli-disclosure")).toBeNull();
+    expect(root.textContent).not.toMatch(/gflow|Veo 3.1 Fast|Veo 3.1 Quality/u);
 
     // Mood reference image hides cleanly on error without leaving a broken img node
     fireEvent.error(moodImg);
@@ -167,6 +143,33 @@ describe("PromoGoogleFlowBridge", () => {
     createObjectUrlSpy.mockRestore();
     revokeObjectUrlSpy.mockRestore();
     clickSpy.mockRestore();
+  });
+
+  it("복사 완료 안내는 소진·부족 잔액과 미확인 생성 조건에서 생성을 보류한다", async () => {
+    const project = makeProjectWithPanels(3);
+    const props = { project, hookArchetype: "cliffhanger-0to3s" as const, maxPanels: 12, onAttachPanel: vi.fn() };
+    const { rerender } = render(<PromoGoogleFlowBridge {...props} />);
+    const root = screen.getByTestId("promo-google-flow-bridge");
+    const disclosure = within(root).getByTestId("flow-ai-pro-ecosystem-disclosure");
+    fireEvent.click(within(disclosure).getByText(/예고편 예산 짜기/u));
+    fireEvent.change(within(disclosure).getByLabelText("현재 Google AI 구독"), { target: { value: "pro" } });
+    const videoBalance = within(disclosure).getByLabelText("영상 잔여 크레딧");
+    let copies = 0;
+    const copyAndExpect = async (expected: string) => {
+      fireEvent.click(within(root).getByRole("button", { name: /Flow 프롬프트 복사/u }));
+      copies += 1;
+      await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(copies));
+      await waitFor(() => expect(within(root).getByRole("status").textContent).toContain(expected));
+      expect(within(root).getByRole("status").textContent).not.toContain("바로 생성");
+    };
+    for (const balance of ["0", "20"]) {
+      fireEvent.change(videoBalance, { target: { value: balance } });
+      await copyAndExpect("입력한 영상 잔액이 부족하니 생성을 보류하세요");
+    }
+    fireEvent.change(videoBalance, { target: { value: "50" } });
+    await copyAndExpect("생성 전에 Flow에서 무료·구독 잔액");
+    rerender(<PromoGoogleFlowBridge {...props} project={{ ...project, ratio: "1:1" }} />);
+    await copyAndExpect("생성 조건과 비용이 확인될 때까지 생성을 보류하세요");
   });
 
   it("keeps promo-studio.css select caret high-specificity override and atelier specular rim intact", () => {
@@ -290,7 +293,8 @@ describe("StudioPromoPage Google Flow bridge wiring", () => {
       </MemoryRouter>,
     );
 
-    const bridge = await screen.findByTestId("promo-google-flow-bridge", {}, { timeout: 5000 });
+    // 같은 Suspense 경계의 카드뉴스 도구까지 지연 로딩한 뒤 연결 동작을 검증한다.
+    const bridge = await screen.findByTestId("promo-google-flow-bridge", {}, { timeout: 5_000 });
     expect(bridge).toBeTruthy();
     expect(screen.getByText("0 / 12컷")).toBeTruthy();
 

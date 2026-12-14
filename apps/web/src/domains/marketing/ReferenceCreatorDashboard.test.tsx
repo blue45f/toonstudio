@@ -146,7 +146,7 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     expect(examples.hasAttribute("tabindex")).toBe(false);
     const caption = document.getElementById(examples.getAttribute("aria-describedby") ?? "");
     expect(caption?.textContent).toContain("예제 원고를 편집하는 모습이에요.");
-    const scenes = within(examples).getAllByRole("button", { name: /시연 \d+초/u });
+    const scenes = within(examples).getAllByRole("button", { name: /^\d+초 .+ 시연$/u });
     expect(scenes).toHaveLength(3);
     for (const scene of scenes) expect(scene.tabIndex).toBe(0);
     const [draw, review, done] = scenes;
@@ -183,8 +183,10 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
       "/brand/home/proof-export.webp",
     ]);
     const finaleImages = images.filter((image) => image.closest(".hb-finale-art"));
-    // 마무리 밴드는 시작 카드와 다른 컷(완성본 휴대폰 화면)을 쓴다.
-    expect(finaleImages.map((image) => image.getAttribute("src"))).toEqual(["/brand/home/finale-wide.svg"]);
+    // 마무리 밴드는 리마스터 2x WebP(1600×900 / 모바일 900×1200)를 쓴다.
+    expect(finaleImages.map((image) => image.getAttribute("src"))).toEqual(["/brand/home/finale-wide.webp"]);
+    expect(finaleImages[0]?.getAttribute("width")).toBe("1600");
+    expect(finaleImages[0]?.getAttribute("height")).toBe("900");
     for (const image of images.filter((item) => !cover.includes(item) && !tourImages.includes(item) && !finaleImages.includes(item))) {
       expect(image.getAttribute("src")).toMatch(/^\/brand\/manuscript-cards\/(?:start|story|together)-wide\.svg$/u);
     }
@@ -196,7 +198,9 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     expect(small?.[0]?.getAttribute("srcset")).toBe("/brand/ink-tide/courier-small.jpg");
     for (const source of root?.querySelectorAll("source") ?? []) {
       if (source === small?.[0]) continue;
-      expect(source.getAttribute("srcset")).toMatch(/^\/brand\/(?:manuscript-cards\/(?:start|story|together)|home\/finale)-tall\.svg$/u);
+      expect(source.getAttribute("srcset")).toMatch(
+        /^\/brand\/(?:manuscript-cards\/(?:start|story|together)-tall\.svg|home\/finale-tall\.webp)$/u,
+      );
     }
     // 영상과 포스터는 시연을 열기 전까지 불러오지 않는다.
     expect(root?.querySelectorAll("video")).toHaveLength(0);

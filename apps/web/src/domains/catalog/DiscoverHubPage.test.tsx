@@ -154,7 +154,7 @@ describe("DiscoverHubPage", () => {
 
     const spotlight = screen.getByRole("article", { name: "스포트라이트 작품" });
     expect(within(spotlight).getByRole("link", { name: "스포트라이트 작품 작품 보기" }).getAttribute("href")).toBe("/title/lead");
-    expect(within(spotlight).getByRole("link", { name: "스포트라이트 작품 표지로 작품 열기" }).getAttribute("href")).toBe("/title/lead");
+    expect(within(spotlight).getByRole("link", { name: "판타지 스포트라이트 작품 작가 표지로 작품 열기" }).getAttribute("href")).toBe("/title/lead");
     fireEvent.click(within(spotlight).getByText("함께 추천하는 작품"));
     expect(within(spotlight).getByRole("link", { name: /작품-f1/ }).getAttribute("href")).toBe("/title/f1");
     // 대표 작품 카드는 히어로 제목 뒤, 첫 레일보다 앞에 온다.
@@ -198,9 +198,9 @@ describe("DiscoverHubPage", () => {
     fireEvent.keyDown(input, { key: "Escape", isComposing: true });
     expect(screen.getByTestId("discover-local-matches")).toBeTruthy();
     const nav = within(screen.getByTestId("catalog-hub-nav"));
-    expect(nav.getByRole("link", { name: "추천" }).getAttribute("href")).toBe("/discover");
+    expect(nav.getByRole("link", { name: "발견 홈" }).getAttribute("href")).toBe("/discover");
     fireEvent.compositionEnd(input);
-    expect(nav.getByRole("link", { name: "추천" }).getAttribute("href"))
+    expect(nav.getByRole("link", { name: "발견 홈" }).getAttribute("href"))
       .toBe(`/discover?q=${encodeURIComponent("판타지")}`);
     const matches = within(screen.getByTestId("discover-local-matches"));
     expect(matches.getByRole("link", { name: "전체 검색 결과 보기" }).getAttribute("href"))
@@ -314,7 +314,7 @@ describe("DiscoverHubPage", () => {
     mockResource({ data: snapshot(currentKstWeekDay()) });
     renderPage();
 
-    const finder = screen.getByText("제목이 기억나지 않으세요?").closest("details") as HTMLDetailsElement;
+    const finder = screen.getByText("제목이 기억나지 않나요?").closest("details") as HTMLDetailsElement;
     // 접혀 있는 동안에는 폼도, 그것을 담은 지연 청크도 없다(탐색 허브 첫 화면을 가볍게 둔다).
     expect(finder.open).toBe(false);
     expect(document.querySelector("[data-memory-finder]")).toBeNull();

@@ -207,16 +207,17 @@ describe("검색 페이지 결과 우선 배치", () => {
     expect(urls[2].searchParams.has("sort")).toBe(false);
   });
 
-  it("보조 목적지와 추천 검색을 삭제하지 않고, 생성형 머리 그림은 그리지 않는다", () => {
+  it("추천 검색과 랭킹 이동은 유지하고 하단 중복 서브내비와 생성형 머리 그림은 그리지 않는다", () => {
     page();
     const tools = screen.getByTestId("search-page-tools");
     const hrefs = Array.from(tools.querySelectorAll("a")).map((link) => link.getAttribute("href"));
-    for (const href of ["/discover", "/cuts", "/character-chat", "/studio", "/market", "/ranking", "/search?q=로맨스판타지", "/search?q=회귀", "/search?q=일상", "/search?q=액션", "/search?q=스릴러", "/search?pricing=free"]) {
+    for (const href of ["/ranking", "/search?q=로맨스판타지", "/search?q=회귀", "/search?q=일상", "/search?q=액션", "/search?q=스릴러", "/search?pricing=free"]) {
       expect(hrefs).toContain(href);
     }
     // 공용 머리 그림 배정(site-page-header-art)을 비워 일러스트 풀 그림이 들어오지 않는다.
     expect(tools.querySelector('img[src*="illustrated-20260928"]')).toBeNull();
-    expect(tools.querySelector('[aria-label="문맥 안내"]')).not.toBeNull();
+    expect(tools.querySelector('[aria-label="문맥 안내"]')).toBeNull();
+    expect(within(tools).queryByRole("navigation", { name: "작품 발견 방식" })).toBeNull();
   });
 
   it("native anchor와 초점 가능한 검색 목적지를 유지한다", () => {

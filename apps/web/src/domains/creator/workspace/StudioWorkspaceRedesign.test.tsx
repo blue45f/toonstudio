@@ -20,10 +20,11 @@ function project() {
 }
 
 describe("studio-first visual redesign retains real actions", () => {
-  it("내 작업 머리줄은 로고·배경 음악 자리·계정뿐이고 본문 입력을 보존한다", () => {
+  it("내 작업 머리줄은 로고·경량 ⌘K 검색·배경 음악 자리·계정을 두고 본문 입력을 보존한다", () => {
     const { container } = render(<MemoryRouter><StudioWorkspaceLibraryShell><textarea aria-label="기존 원고" defaultValue="보존할 입력" /></StudioWorkspaceLibraryShell></MemoryRouter>);
-    // 검색은 ⌘K와 레일 '전체 메뉴' 시트의 검색 칸이 맡는다. 머리줄에 따로 두지 않는다.
-    expect(screen.queryByRole("button", { name: /작품·도구·메뉴 검색/u })).toBeNull();
+    const search = screen.getByRole("button", { name: "작품·도구·메뉴 검색 ⌘ K" });
+    expect(search.closest("header.workspace-topbar")).not.toBeNull();
+    expect(search.className).toContain("workspace-search-trigger");
     // 사이트 OST 플레이어가 음표 단추 하나로 붙는 자리(폰에서는 단추를 숨기고 '더보기' 시트가 같은 플레이어를 연다).
     const dock = container.querySelector(".workspace-topbar #workspace-audio-dock");
     expect(dock).not.toBeNull();

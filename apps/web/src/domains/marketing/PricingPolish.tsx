@@ -3,33 +3,53 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { cx } from "@/shared/lib/cx";
 import Link from "@/shared/navigation/router-link";
 
 /**
  * 요금제 페이지 표현 컴포넌트 — 등급 카드, 숫자 카운트업, 시작 단추.
  *
- * 카드는 기울이거나 빛나지 않는다(목적 없는 움직임·색 그림자 금지). 숫자 카운트업만
- * `useReducedMotion()`으로 분기해 모션 감소 환경에서는 즉시 최종 값을 보인다.
+ * `TiltCard`는 모션 허용 환경에서 `usePointerTilt` 기반 3D 포인터 틸트와
+ * `.atelier-chromatic-card` 스페큘러 림을 활성화하고, `useReducedMotion()`이 참이면
+ * 정적 카드(`data-tilt="static"`)로 안전 해제한다.
  */
 
 export interface TiltCardProps {
   children: ReactNode;
   className?: string;
-  /** 추천 플랜 표시. 테두리는 카드 클래스가 맡고, 여기서는 데이터 속성만 남긴다(색 그림자 없음). */
+  /** 강조 플랜 표시. 테두리는 카드 클래스가 맡고, 여기서는 데이터 속성만 남긴다. */
   glow?: boolean;
   /** 스크린리더용 카드 라벨. */
   label?: string;
+  /** 도메인 안료 스코프(`data-spectrum-domain`). */
+  domain?: "draw" | "3d" | "character" | "market" | "collab";
 }
 
-/** 등급 카드 — 상단 안료 헤어라인을 갖춘 평평한 면 하나. 이름은 기존 사용처와의 호환을 위해 유지한다. */
-export function TiltCard({ children, className, glow = false, label }: TiltCardProps) {
+/** 등급 카드 — 모션 허용 시 3D 틸트 + 도메인 스페큘러 림, 감속 모드 시 정적 평면. */
+export function TiltCard({ children, className, glow = false, label, domain }: TiltCardProps) {
+  const reduceMotion = useReducedMotion();
+  const isStatic = Boolean(reduceMotion);
+  const { ref, handlers } = usePointerTilt<HTMLElement>({
+    maxTilt: 4.5,
+    disabled: isStatic,
+    perspectivePx: 920,
+    enableSpecularRim: !isStatic,
+  });
+
   return (
     <article
+      ref={isStatic ? undefined : ref}
+      {...(isStatic ? {} : handlers)}
       aria-label={label}
-      data-tilt="static"
+      data-tilt={isStatic ? "static" : "interactive"}
       data-emphasis={glow ? "true" : undefined}
-      className={cx("relative overflow-visible", className)}
+      data-spectrum-domain={domain}
+      className={cx(
+        "relative",
+        isStatic ? "overflow-visible" : "atelier-chromatic-card atelier-stage-3d",
+        className,
+      )}
     >
       <span
         aria-hidden="true"
@@ -38,7 +58,11 @@ export function TiltCard({ children, className, glow = false, label }: TiltCardP
         <span
           className={cx(
             "absolute inset-x-0 top-0 h-0.5 transition-opacity duration-150 motion-reduce:transition-none",
-            glow ? "bg-[var(--spectrum-pigment-draw)] opacity-95" : "bg-line-strong opacity-60",
+            glow
+              ? "bg-[var(--spectrum-pigment-draw)] opacity-95"
+              : domain
+                ? "bg-[var(--spectrum-domain-pigment,var(--color-line-strong))] opacity-80"
+                : "bg-line-strong opacity-60",
           )}
         />
       </span>

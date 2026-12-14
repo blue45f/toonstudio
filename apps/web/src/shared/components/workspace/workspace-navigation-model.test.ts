@@ -50,17 +50,26 @@ describe("studio-first navigation contract", () => {
 });
 
 describe("workspace identity continuity", () => {
-  it.each(["/home", "/team", "/hub"])("carries only project identity into %s", (href) => {
+  it.each([
+    "/home", "/team", "/hub",
+    "/studio/comic", "/studio/easy-comic", "/studio/motion-webtoon",
+    "/studio/bg3d", "/studio/poser", "/studio/character", "/studio/assets",
+    "/studio/publish", "/studio/storyworld", "/studio/mcp", "/production",
+    "/market", "/research", "/learn",
+    "/studio/assets/characters/new", "/studio/assets/brushes/new",
+  ])("carries only project identity into %s", (href) => {
     const context = workspaceNavigationContext("/home", "?project=old+work&panel=work&tab=members&private=never-copy");
     expect(workspaceNavigationHref(href, context)).toBe(`${href}?project=old+work`);
   });
   it("retains personal scope instead of falling back to the most recent work", () => {
     const context = workspaceNavigationContext("/team", "?scope=personal&project=not-selected");
     expect(workspaceNavigationHref("/home", context)).toBe("/home?scope=personal");
+    expect(workspaceNavigationHref("/market", context)).toBe("/market");
   });
   it("uses the live route identity rather than a conflicting query", () => {
     const context = workspaceNavigationContext("/studio/p/a%2Fb/space", "?project=other&scope=personal");
     expect(workspaceNavigationHref("/hub", context)).toBe("/hub?project=a%2Fb");
+    expect(workspaceNavigationHref("/studio/assets", context)).toBe("/studio/assets?project=a%2Fb");
   });
   it("encodes identities without creating new query parameters or outside links", () => {
     const href = workspaceNavigationHref("/team", { projectId: "a&panel=work#outside" });
@@ -70,7 +79,7 @@ describe("workspace identity continuity", () => {
   it("keeps malformed encoded live identities explicit and never throws", () => {
     expect(workspaceNavigationContext("/studio/p/%E0%A4/space", "")).toEqual({ projectId: "%E0%A4" });
   });
-  it.each(["/studio", "/collaborate", "/market", "https://outside.example/home"])("does not propagate private identity to %s", (href) => {
+  it.each(["/studio", "/create", "/collaborate", "/community", "https://outside.example/home"])("does not propagate private identity to %s", (href) => {
     expect(workspaceNavigationHref(href, { projectId: "private-work" })).toBe(href);
   });
 });

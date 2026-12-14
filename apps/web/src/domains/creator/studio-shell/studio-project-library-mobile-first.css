@@ -103,11 +103,12 @@
 .studio-library-project-row-main:has([data-studio-selection-checkbox]) .studio-library-project-row-description { grid-column: 3; }
 .studio-library-project-row [data-studio-selection-checkbox], .studio-library-resume [data-studio-selection-checkbox] { width: 44px; height: 44px; border-radius: 8px; }
 
-.studio-library-project-row-description { display: grid; gap: 4px; min-width: 0; flex: 1; padding-inline-end: 40px; }
+.studio-library-project-row-description { display: grid; gap: 4px; min-width: 0; flex: 1; }
 .studio-library-project-row [data-studio-selection-checkbox], .studio-library-project-row form, .studio-library-row-save-attention { position: relative; z-index: 2; }
 .studio-library-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0; color: var(--color-fg-2); font-size: 0.75rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .studio-library-project-row-description h3 { margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.35; overflow-wrap: anywhere; color: var(--color-fg); }
 .studio-library-row-resume-context { margin: 0; color: var(--color-fg-2); font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; }
+.studio-library-project-row-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; min-width: 0; }
 /* 카드의 유일한 링크. 글자는 조용히 두고, 누르는 면은 카드 전체(::after)다. */
 .studio-library-row-continue {
   display: inline-flex; min-width: 0; min-height: 44px; width: fit-content; align-items: center; gap: 6px;
@@ -116,8 +117,8 @@
 .studio-library-project-row:hover .studio-library-row-continue { color: var(--color-fg); }
 .studio-library-row-continue > svg { flex: none; }
 
-/* ⋯(작업 관리)는 카드 오른쪽 위. 열면 카드 위에 떠 있는 메뉴가 된다(그림자는 떠 있는 것에만). */
-.studio-library-project-row-actions { position: absolute; top: 6px; right: 6px; z-index: 2; }
+/* ⋯(작업 관리)는 썸네일 바깥 카드 푸터 행에 배치한다. 열면 카드 위에 떠 있는 메뉴가 된다. */
+.studio-library-project-row-actions { position: relative; z-index: 2; flex-shrink: 0; margin-inline-start: auto; }
 .studio-library-row-save-attention { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; }
 .studio-library-card-menu { position: relative; }
 .studio-library-card-menu > summary {

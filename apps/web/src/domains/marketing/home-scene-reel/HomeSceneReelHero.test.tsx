@@ -16,6 +16,8 @@ vi.mock("@/domains/creator/studio-shell/studio-quick-start-launch", () => launch
 let reduced = false;
 let changeReducedPreference = () => undefined;
 let changeVisibility = (_visible: boolean) => undefined;
+let notifyOnObserve = true;
+const heroObservers: VisibleHeroObserver[] = [];
 const initialLanguage = useI18n.getState().lang;
 
 class VisibleHeroObserver implements IntersectionObserver {
@@ -23,8 +25,10 @@ class VisibleHeroObserver implements IntersectionObserver {
   readonly rootMargin = "0px";
   readonly scrollMargin = "0px";
   readonly thresholds = [0.08];
+  readonly disconnect = vi.fn();
   constructor(private readonly callback: IntersectionObserverCallback) {}
   observe(target: Element) {
+    if (target.hasAttribute("data-hero-motion")) heroObservers.push(this);
     changeVisibility = (visible: boolean) => {
       const bounds = target.getBoundingClientRect();
       this.callback([{
@@ -33,15 +37,17 @@ class VisibleHeroObserver implements IntersectionObserver {
       }], this);
       return undefined;
     };
-    changeVisibility(true);
+    if (notifyOnObserve) changeVisibility(true);
   }
   unobserve() {}
   takeRecords(): IntersectionObserverEntry[] { return []; }
-  disconnect() {}
 }
 
 beforeEach(() => {
   reduced = false;
+  notifyOnObserve = true;
+  heroObservers.length = 0;
+  changeVisibility = () => undefined;
   sessionStorage.clear();
   launcher.startStudioQuickStartInBrowser.mockReset();
   useI18n.setState({ lang: "ko" });
@@ -284,6 +290,52 @@ describe("홈 장면 릴 히어로", () => {
     expect(reel()?.getAttribute("data-reel-auto")).toBe("true");
     expect(motionState()).toBe("playing");
     expect(playbackButton().getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("정지·멈춤에서는 관측하지 않고 다시 재생하면 새 가시성 알림을 기다린다", () => {
+    notifyOnObserve = false;
+    mount();
+    expect(heroObservers).toHaveLength(0);
+    fireEvent.click(playbackButton());
+    expect(heroObservers).toHaveLength(1);
+    expect(motionState()).toBe("paused");
+    const previous = heroObservers[0];
+    if (!previous) throw new Error("재생 요청 뒤 관측이 필요합니다.");
+    const previousVisibility = changeVisibility;
+    act(() => changeVisibility(true));
+    expect(motionState()).toBe("playing");
+    fireEvent.click(playbackButton());
+    expect(reel()?.getAttribute("data-reel-playback")).toBe("paused");
+    expect(previous.disconnect).toHaveBeenCalledOnce();
+    act(() => previousVisibility(true));
+    expect(motionState()).toBe("paused");
+
+    fireEvent.click(playbackButton());
+    expect(heroObservers).toHaveLength(2);
+    act(() => previousVisibility(true));
+    expect(motionState()).toBe("paused");
+    act(() => changeVisibility(false));
+    expect(motionState()).toBe("paused");
+    act(() => changeVisibility(true));
+    expect(motionState()).toBe("playing");
+  });
+
+  it("포인터로 한 번 재생한 장면이 끝나면 정지 그림으로 돌아가 관측도 해제한다", () => {
+    notifyOnObserve = false;
+    mount();
+    fireEvent.click(sceneButton("그리기"), { detail: 1 });
+    expect(reel()?.getAttribute("data-reel-playback")).toBe("once");
+    expect(motionState()).toBe("paused");
+    const observer = heroObservers[0];
+    if (!observer) throw new Error("한 번 재생할 때 관측이 필요합니다.");
+    act(() => changeVisibility(true));
+    expect(motionState()).toBe("playing");
+    finishActiveSceneProgress();
+    expect(reel()?.getAttribute("data-reel-playback")).toBe("still");
+    expect(motionState()).toBe("paused");
+    expect(observer.disconnect).toHaveBeenCalledOnce();
+    fireEvent.click(sceneButton("그리기"), { detail: 0 });
+    expect(heroObservers).toHaveLength(1);
   });
 
   it("데이터 절약을 켠 방문자도 정지 그림으로 시작한다(누르면 재생할 수 있다)", () => {

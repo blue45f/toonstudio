@@ -49,6 +49,7 @@ describe("관리자 트래픽 저장소 권한 경계", () => {
     expect(repository.webVitalsSamples).toHaveBeenCalledTimes(2);
     expect(report.status).toBe("regressed");
     expect(report.windowDays).toBe(30);
+    expect(report.deviceType).toBe("all");
     expect(report.alerts[0]).toMatchObject({ metric: "LCP", severity: "critical" });
 
     admin.mockRejectedValue(new Error("forbidden"));
@@ -60,5 +61,22 @@ describe("관리자 트래픽 저장소 권한 경계", () => {
     const { repository, service } = fixture();
     vi.mocked(repository.overview).mockRejectedValue(new Error("unavailable"));
     await expect(service.getOverview("admin", "1")).rejects.toThrow("unavailable");
+  });
+
+  it("모바일 비교는 같은 기기와 연속된 동일 길이 기간만 조회한다", async () => {
+    const { repository, service } = fixture();
+    const report = await service.getWebVitals("admin", "7", "mobile");
+    const [current, previous] = vi.mocked(repository.webVitalsSamples).mock.calls.map(([query]) => query);
+    expect(current).toBeDefined();
+    expect(previous).toBeDefined();
+    if (!current || !previous) throw new Error("비교 기간 조회가 누락됐어요.");
+    expect(current.deviceType).toBe("mobile");
+    expect(previous.deviceType).toBe("mobile");
+    expect(previous.end).toEqual(current.start);
+    expect(current.end.getTime() - current.start.getTime()).toBe(7 * 86_400_000);
+    expect(previous.end.getTime() - previous.start.getTime()).toBe(7 * 86_400_000);
+    expect(report).toMatchObject({ deviceType: "mobile", windowDays: 7, status: "insufficient-data" });
+    vi.mocked(repository.webVitalsSamples).mockRejectedValue(new Error("unavailable"));
+    await expect(service.getWebVitals("admin", "7", "mobile")).rejects.toThrow("unavailable");
   });
 });

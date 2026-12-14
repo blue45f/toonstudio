@@ -384,13 +384,14 @@ describe("탐색 페이지 간격·검색·카드 밀도·이미지 fallback 및
     fireEvent.change(screen.getByRole("searchbox", { name: "현재 목록에서 제목·작가·태그 찾기" }), {
       target: { value: "존재하지않는작품명" },
     });
-    const emptyImg = container.querySelector('img[src="/images/empty-generic.webp"]') as HTMLImageElement;
+    const emptyState = screen.getByTestId("explore-visual-empty-state");
+    const emptyImg = emptyState.querySelector('img[src="/assets/studio/vibrant-sprites/emblem-discover.webp"]') as HTMLImageElement;
     expect(emptyImg).not.toBeNull();
     fireEvent.error(emptyImg);
     // 깨진 그림은 숨겨 두지 않고 문서에서 빼며, 그 자리에 안내 배지를 세운다.
     expect(emptyImg.isConnected).toBe(false);
-    expect(container.querySelector('img[src="/images/empty-generic.webp"]')).toBeNull();
-    expect(screen.getByTestId("explore-empty-art-fallback")).toBeTruthy();
+    expect(emptyState.querySelector('img[src="/assets/studio/vibrant-sprites/emblem-discover.webp"]')).toBeNull();
+    expect(within(emptyState).getByTestId("vibrant-empty-fallback-discover")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
     expect(screen.getAllByTestId("title-card")).toHaveLength(2);

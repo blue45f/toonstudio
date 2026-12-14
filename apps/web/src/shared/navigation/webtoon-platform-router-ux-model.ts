@@ -452,7 +452,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
     id: "discover-hub",
     koTitle: "작품 탐색 · 큐레이션",
     enTitle: "Discover & Curation",
-    accentToken: "oklch(0.68 0.16 245)",
+    accentToken: "oklch(0.75 0.145 72)",
     items: [
       { id: "discover", href: "/discover", koLabel: "통합 탐색", enLabel: "Discover", exact: true },
       { id: "explore", href: "/explore", koLabel: "장르·태그", enLabel: "Genres & Tags" },
@@ -466,7 +466,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
     id: "community-hub",
     koTitle: "커뮤니티 · 갤러리 · 홍보",
     enTitle: "Community & Showcase",
-    accentToken: "oklch(0.7 0.17 42)",
+    accentToken: "oklch(0.72 0.125 198)",
     items: [
       { id: "community", href: "/community", koLabel: "커뮤니티 홈", enLabel: "Community", exact: true },
       { id: "community-promote", href: "/community/promote", koLabel: "작품·작가 홍보", enLabel: "Promote Work", badge: "UP" },
@@ -480,7 +480,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
     id: "studio-hub",
     koTitle: "창작 스튜디오 · 파이프라인",
     enTitle: "Creator Studio Pipeline",
-    accentToken: "oklch(0.71 0.16 290)",
+    accentToken: "oklch(0.68 0.16 28)",
     items: [
       { id: "create", href: "/create", koLabel: "창작 시작점", enLabel: "Launchpad", exact: true },
       { id: "studio", href: "/studio", koLabel: "통합 스튜디오", enLabel: "Studio Home", badge: "AI STUDIO", exact: true },
@@ -497,7 +497,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
     id: "market-hub",
     koTitle: "소재 마켓 · 3D · 브러시",
     enTitle: "Asset Market & 3D Studio",
-    accentToken: "oklch(0.72 0.15 190)",
+    accentToken: "oklch(0.72 0.145 158)",
     items: [
       { id: "market", href: "/market", koLabel: "소재 마켓 홈", enLabel: "Market Home", exact: true },
       { id: "market-browse", href: "/market/browse", koLabel: "전체 소재 탐색", enLabel: "Browse Assets", badge: "3D·ASSET" },
@@ -510,7 +510,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
     id: "personal-library-hub",
     koTitle: "내 서재 · 감상 · 컬렉션",
     enTitle: "My Library & Collections",
-    accentToken: "oklch(0.71 0.15 330)",
+    accentToken: "oklch(0.71 0.13 198)",
     items: [
       { id: "library-shelf", href: "/library", koLabel: "내 서재 (관심·구독)", enLabel: "Saved Shelf", exact: true },
       { id: "library-diary", href: "/library?tab=diary", koLabel: "최근 감상·일기", enLabel: "Reading Diary", badge: "NEW" },
@@ -527,7 +527,7 @@ const PROMO_SUBNAV_PATHS = new Set([
 ]);
 const CATALOG_SUBNAV_PATHS = new Set([
   "/discover", "/explore", "/ranking", "/calendar", "/recommend",
-  "/search", "/random", "/compare", "/sitemap", "/tags",
+  "/search", "/random", "/compare", "/tags",
   "/authors", "/insights", "/news", "/guide",
 ]);
 const COMMUNITY_SUBNAV_PATHS = new Set([
@@ -536,7 +536,7 @@ const COMMUNITY_SUBNAV_PATHS = new Set([
   "/cafes", "/community/events", "/community/timelapse", "/community/author", "/community/pencafe",
 ]);
 const STUDIO_SUBNAV_PATHS = new Set([
-  "/create", "/story-lab", "/learn", "/tutorials", "/guides",
+  "/create", "/story-lab", "/tutorials", "/guides",
   "/studio", "/studio/new", "/studio/comic", "/studio/character",
   "/studio/assets/characters/new", "/character-shaper", "/character-lab",
   "/studio/import", "/studio/motion-webtoon", "/studio/publish", "/publish",

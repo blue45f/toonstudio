@@ -3,7 +3,7 @@ import "./discover-hub-layout.css";
 import "./catalog-reading-room.css";
 
 import { ArrowRight, Compass, NotebookPen, Search, X } from "lucide-react";
-import { Suspense, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -11,6 +11,7 @@ import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { Container, Section } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { genreBorder, genreColor, genreTint } from "@/shared/lib/genre-color";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { takePublicOpening } from "@/shared/lib/public-opening";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -19,6 +20,7 @@ import { GENRES } from "@/shared/lib/taxonomy";
 import Link from "@/shared/navigation/router-link";
 import { useApiResource } from "@/platform/use-api-resource";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
 
 import { DiscoverBelowFold } from "./DiscoverBelowFold";
 import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
@@ -165,6 +167,14 @@ export function DiscoverHubPage() {
   return (
     <PageEntrance variant="rise">
     <Container size="wide" className="discover-hub-page min-w-0 py-5 sm:py-6 lg:py-8">
+      <VibrantPageIdentityBanner
+        pageId="discover"
+        density="compact"
+        ctaVariant="outline"
+        showQuickLinks={false}
+        headingLevel="p"
+        className="mb-5"
+      />
       <div className="discover-hub-hero" data-searching={localMatches ? "true" : undefined} data-has-spotlight={showSpotlight ? "true" : "false"}>
         <div className="discover-hub-intro">
           <header className="discover-hub-header" aria-labelledby="discover-title">
@@ -219,29 +229,63 @@ export function DiscoverHubPage() {
             </div>
             <DiscoverHubNavTabs current="discover" />
             {!localMatches && (
-              <nav aria-label={bt("장르로 바로 찾기", "Jump in by genre")}>
-                <ul className="discover-hub-quick-genres">
-                  {GENRES.slice(0, QUICK_GENRE_COUNT).map((genre) => (
-                    <li key={genre} className="discover-hub-quick-genre">
+              <>
+                <nav aria-label={bt("장르로 바로 찾기", "Jump in by genre")}>
+                  <ul className="discover-hub-quick-genres">
+                    {GENRES.slice(0, QUICK_GENRE_COUNT).map((genre) => {
+                      const pigment = genreColor(genre, 0.72);
+                      const tint = genreTint(genre, 0.14);
+                      const border = genreBorder(genre, 0.45);
+                      return (
+                        <li key={genre} className="discover-hub-quick-genre">
+                          <Link
+                            href={`/explore?genre=${encodeURIComponent(genre)}`}
+                            style={{
+                              "--spectrum-domain-pigment": pigment,
+                              "--spectrum-domain-pigment-soft": genreTint(genre, 0.22),
+                              "--spectrum-domain-pigment-border": border,
+                              backgroundColor: tint,
+                              borderColor: border,
+                            } as CSSProperties}
+                            className="atelier-kinetic-pill inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-fg [word-break:keep-all]"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="size-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: pigment }}
+                            />
+                            #{genre}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                    <li className="shrink-0">
                       <Link
-                        href={`/explore?genre=${encodeURIComponent(genre)}`}
-                        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card/70 px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                        href="/explore"
+                        className="ink-arrow inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-panel px-3.5 text-xs font-semibold text-accent transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [word-break:keep-all]"
                       >
-                        #{genre}
+                        {bt("전체 장르", "All genres")}
+                        <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
                       </Link>
                     </li>
-                  ))}
-                  <li className="shrink-0">
-                    <Link
-                      href="/explore"
-                      className="ink-arrow inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-accent transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-                    >
-                      {bt("전체 장르", "All genres")}
-                      <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
-                    </Link>
-                  </li>
-                </ul>
-              </nav>
+                  </ul>
+                </nav>
+                <div
+                  data-testid="discover-top-create-bridge"
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/70 px-3.5 py-1.5 text-xs text-fg-2"
+                >
+                  <span className="[word-break:keep-all]">
+                    {bt("마음에 남은 연출이 보이면 바로 내 원고로 그려 봐요.", "Spotted a scene mood you like? Turn it straight into your own 3-panel draft.")}
+                  </span>
+                  <Link
+                    href="/create?intent=my-story"
+                    className="ink-arrow inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-accent underline-offset-4 hover:underline [word-break:keep-all]"
+                  >
+                    {bt("이 분위기로 3컷 시작", "Start a 3-panel draft")}
+                    <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                  </Link>
+                </div>
+              </>
             )}
           </header>
         </div>
@@ -320,7 +364,7 @@ export function DiscoverHubPage() {
         <PageMotionExplainerBanner
           id="discover-story-guide"
           locale={bt("ko", "en") === "en" ? "en" : "ko"}
-          domain="collab"
+          domain="character"
           defaultCollapsed
           kicker={bt("4초 영상", "4-second guide")}
           heading={bt(
@@ -328,8 +372,8 @@ export function DiscoverHubPage() {
             "Which panel made you stop scrolling?",
           )}
           summary={bt(
-            "대사 한 줄, 긴 여백, 뜻밖의 표정. 기억에 남은 이유를 찾고 내 이야기의 첫 장면을 떠올려 보세요.",
-            "A line of dialogue, a long pause, a look. Find what held your attention, then imagine the opening of your own story.",
+            "정기 연재·자유 연재·숏폼 컷츠로 작품을 고른 뒤, 마음에 남은 장면을 내 원고 기획으로 바로 이어요.",
+            "Browse originals, indie picks, and short cuts, then turn memorable scenes directly into your story setup.",
           )}
           steps={[
             {
@@ -367,7 +411,7 @@ export function DiscoverHubPage() {
           <SiteDisclosure
             id="memory-finder"
             icon={NotebookPen}
-            title={bt("제목이 기억나지 않으세요?", "Can't remember the title?")}
+            title={bt("제목이 기억나지 않나요?", "Can't remember the title?")}
             summary={bt(
               "기억나는 장면이나 줄거리만 적으면 후보를 찾아 드려요. 확인된 것과 짐작한 것을 나눠서 말해요.",
               "Describe a scene or the plot and I'll look for candidates — separating what is confirmed from what is a guess.",

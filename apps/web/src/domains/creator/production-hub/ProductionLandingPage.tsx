@@ -2,11 +2,9 @@ import "./production-hub-i18n";
 import "../studio-shell/creator-workflow-surfaces.css";
 import "./production-front-door.css";
 import {
-  ArrowRight, BadgeCheck, BriefcaseBusiness, ChevronDown, ClipboardCheck, Columns2, Download,
-  GalleryVerticalEnd, Info, Kanban, Layers3, LayoutDashboard, Link2, MessageSquareMore,
-  Plus, RefreshCw, Users, type LucideIcon,
+  ArrowRight, ChevronDown, Columns2, Download, Info, LayoutDashboard, Link2, Plus, RefreshCw,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -31,6 +29,11 @@ import { ProductionPortfolioVisualBar } from "./ProductionPortfolioVisualBar";
 import { ProductionCreateProjectEntry } from "./ProductionCreateProjectEntry";
 import { ProductionGrandAtelierCollabHub } from "./ProductionGrandAtelierCollabHub";
 import { ProductionMyReviewTriageSection } from "./ProductionMyReviewTriageSection";
+import {
+  ProductionEmptyPipelinePreview,
+  ProductionModuleVisualGrid,
+  ProductionVisualFlowBoard,
+} from "./ProductionVisualFlowBoard";
 import { openProductionDemoSession } from "./production-demo-adapter";
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
 import { PRODUCTION_PROCESS_LABELS } from "./production-labels";
@@ -60,6 +63,7 @@ import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObj
 import { getApiErrorMessage } from "@/platform/api";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import { selectSeries } from "./series-status";
 import { useT } from "@/shared/lib/i18n";
@@ -67,65 +71,20 @@ import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 
 const SAMPLE_BASE = "/production/projects/sample-project";
 
+const LazyAiCollabApprovalCompareStage = lazyRetry(
+  () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })),
+  "AiCollabApprovalCompareStage",
+);
+
+const LazyTeamPilotDemandSection = lazyRetry(
+  () => import("@/domains/community/public/team-collaboration-feedback").then((m) => ({ default: m.TeamPilotDemandSection })),
+  "TeamPilotDemandSection",
+);
+
 interface Copy {
   readonly ko: string;
   readonly en: string;
 }
-
-interface FlowStep {
-  readonly id: string;
-  readonly domain: "3d" | "draw" | "market";
-  readonly icon: LucideIcon;
-  readonly title: Copy;
-  readonly copy: Copy;
-  readonly href: string;
-}
-
-const FLOW_STEPS: readonly FlowStep[] = [
-  {
-    id: "board",
-    domain: "3d",
-    icon: Kanban,
-    title: { ko: "마감 정하기", en: "Set deadlines" },
-    copy: { ko: "담당과 마감을 정하고 진행 상태를 확인하세요.", en: "Set owners and deadlines, then follow progress." },
-    href: `${SAMPLE_BASE}/production?boardLayout=process`,
-  },
-  {
-    id: "room",
-    domain: "draw",
-    icon: MessageSquareMore,
-    title: { ko: "수정 요청하기", en: "Request changes" },
-    copy: { ko: "원고 위에 수정할 곳을 표시하세요.", en: "Mark the places that need changes on the page." },
-    href: `${SAMPLE_BASE}/episodes/episode-12`,
-  },
-  {
-    id: "approve",
-    domain: "market",
-    icon: BadgeCheck,
-    title: { ko: "검수하고 승인하기", en: "Review and approve" },
-    copy: { ko: "수정 요청과 승인 상태를 확인하세요.", en: "Check requested changes and approvals." },
-    href: `${SAMPLE_BASE}/review`,
-  },
-];
-
-interface ModuleCard {
-  readonly icon: LucideIcon;
-  readonly title: Copy;
-  readonly copy: Copy;
-  readonly href: string;
-}
-
-const MODULES: readonly ModuleCard[] = [
-  { icon: Kanban, title: { ko: "제작 보드", en: "Production board" }, copy: { ko: "누가 어디까지 그렸는지 확인", en: "Manage owners, deadlines and progress" }, href: `${SAMPLE_BASE}/production` },
-  { icon: MessageSquareMore, title: { ko: "회차 룸", en: "Episode room" }, copy: { ko: "고칠 컷에 의견 남기기", en: "Page viewer with pinned comments" }, href: `${SAMPLE_BASE}/episodes/episode-12` },
-  { icon: Layers3, title: { ko: "원고·버전", en: "Manuscripts" }, copy: { ko: "최신본과 최종본을 나눠 관리", en: "Latest vs. final versions" }, href: `${SAMPLE_BASE}/manuscripts` },
-  { icon: Columns2, title: { ko: "버전 비교", en: "Compare versions" }, copy: { ko: "선화와 채색을 나란히 확인", en: "Compare line art and color versions" }, href: `${SAMPLE_BASE}/episodes/episode-12?roomView=compare` },
-  { icon: ClipboardCheck, title: { ko: "검수·승인", en: "Review" }, copy: { ko: "역할별 승인과 게시 조건 확인", en: "Check role approvals and publishing requirements" }, href: `${SAMPLE_BASE}/review` },
-  { icon: Users, title: { ko: "사람·권한", en: "People & access" }, copy: { ko: "소유자부터 게스트까지 역할별 권한", en: "Owner, admin, member, guest" }, href: "/team/people" },
-  { icon: BriefcaseBusiness, title: { ko: "구인·의뢰", en: "Hiring" }, copy: { ko: "팀원 모집과 작업 의뢰", en: "Recruit and commission work" }, href: "/collaborate" },
-  { icon: GalleryVerticalEnd, title: { ko: "검수본 공개 전시", en: "Approved showcase" }, copy: { ko: "작가가 공개를 허락한 검수본", en: "Reviews creators chose to show" }, href: "/showcase/reviews" },
-  { icon: LayoutDashboard, title: { ko: "샘플 프로젝트", en: "Sample project" }, copy: { ko: "로그인 없이 전체 흐름 체험", en: "Try the whole flow without signing in" }, href: `${SAMPLE_BASE}/overview` },
-];
 
 const INBOX_BUCKETS: Readonly<Record<ProductionPersonalInboxItem["bucket"], { readonly label: Copy; readonly tone: ProductionTone }>> = {
   dueToday: { label: { ko: "오늘 제출", en: "Due today" }, tone: "danger" },
@@ -135,96 +94,6 @@ const INBOX_BUCKETS: Readonly<Record<ProductionPersonalInboxItem["bucket"], { re
   waitingInput: { label: { ko: "입력 대기", en: "Waiting for input" }, tone: "warning" },
   blockingOthers: { label: { ko: "다음 작업 대기 중", en: "Others waiting" }, tone: "danger" },
 };
-
-function FlowCards() {
-  const bt = useBilingual("ProductionLandingPage");
-  return (
-    <section aria-labelledby="production-flow-title" className="production-front-flow mt-6 sm:mt-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="production-flow-title" className="text-xl font-semibold tracking-tight text-fg [word-break:keep-all]">{bt("어떤 작업을 해 볼까요?", "What would you like to try?")}</h2>
-          <p className="mt-1 text-sm text-fg-2">{bt("《밤의 우편배달부》 팀에서 마감과 원고 수정을 연습해 보세요.", "Try setting a deadline or marking a revision with the Night Mail Carrier team.")}</p>
-        </div>
-        <ProductionSampleBadge label={bt("예시 데이터", "Example data")} />
-      </div>
-      <ol className="mt-4 grid gap-3 sm:grid-cols-3">
-        {FLOW_STEPS.map((step) => {
-          const Icon = step.icon;
-          return (
-            <li key={step.id}>
-              <Link
-                to={step.href}
-                data-spectrum-domain={step.domain}
-                className="group flex h-full min-h-24 overflow-hidden rounded-2xl border border-line bg-card outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none sm:flex-col"
-              >
-                <span className="production-front-step" aria-hidden="true"><Icon size={22} /></span>
-                <span className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
-                  <span className="flex items-center gap-2 text-sm font-semibold text-fg">
-                    {bt(step.title.ko, step.title.en)}
-                  </span>
-                  <span className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">{bt(step.copy.ko, step.copy.en)}</span>
-                  <span className="production-front-cta mt-auto inline-flex items-center gap-1 pt-2 text-xs font-semibold">
-                    {bt("열어 보기", "Open")}
-                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
-                  </span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
-}
-
-function ModuleGrid() {
-  const bt = useBilingual("ProductionLandingPage");
-  const detailsRef = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const details = detailsRef.current;
-    if (!details) return;
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key !== "Escape" || !details?.open) return;
-      event.preventDefault();
-      event.stopPropagation();
-      details.open = false;
-      details.querySelector("summary")?.focus();
-    }
-    details.addEventListener("keydown", closeOnEscape);
-    return () => details.removeEventListener("keydown", closeOnEscape);
-  }, []);
-  return (
-    <section className="mt-6" aria-label={bt("연재 관리 도구", "Series management tools")}>
-      <details ref={detailsRef} aria-labelledby="production-tools-title" className="group/tools rounded-2xl border border-line bg-card p-3 sm:p-4">
-        <summary id="production-tools-title" className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-1 text-sm font-semibold text-fg outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-          {bt("제작 도구 더 보기", "More production tools")}
-          <ChevronDown className="size-4 shrink-0 transition-transform group-open/tools:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-        </summary>
-        <p className="mt-2 text-xs leading-5 text-fg-2">{bt("원고를 비교하고 함께 그릴 사람을 찾아보세요. 예시 작품은 로그인 없이 열 수 있어요.", "Compare drafts or find collaborators. You can open the sample series without signing in.")}</p>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {MODULES.map((module) => {
-            const Icon = module.icon;
-            return (
-              <li key={module.href + module.title.ko}>
-                <Link
-                  to={module.href}
-                  className="group flex h-full min-h-12 items-start gap-3 rounded-xl border border-line bg-panel p-3 outline-none transition-colors hover:border-accent/45 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
-                >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Icon className="size-4" aria-hidden="true" /></span>
-                  <span className="min-w-0">
-                    <strong className="block text-sm font-semibold text-fg group-hover:text-accent">{bt(module.title.ko, module.title.en)}</strong>
-                    <span className="mt-1 block text-xs leading-5 text-fg-2">{bt(module.copy.ko, module.copy.en)}</span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </details>
-      <p className="mt-2 px-1 text-xs text-fg-3">{bt("원고·버전, 사람·권한, 구인·의뢰는 더 보기에서 찾으세요.", "Find manuscripts, people, access and hiring in More tools.")}</p>
-    </section>
-  );
-}
 
 function PortfolioSection({
   actorId,
@@ -290,16 +159,19 @@ function PortfolioSection({
 
   if (!loading && !error && projects.length === 0) {
     return (
-      <ActionableEmptyState
-        icon={LayoutDashboard}
-        art="team"
-        className="mt-6"
-        title={bt("어떤 작품의 연재를 준비할까요?", "Which work are you preparing to release?")}
-        description={bt("계정에 저장한 작품을 연결하면 회차별 마감과 담당자를 정하고, 원고에 수정 요청을 남길 수 있어요.", "Connect a saved work to set episode deadlines, assign tasks and leave notes on the page.")}
-        primary={<ProductionCreateProjectEntry actorId={actorId} first />}
-        secondary={{ href: "/create", label: bt("새 작품 시작하기", "Start a new work") }}
-        sample={{ href: `${SAMPLE_BASE}/overview`, label: bt("예시로 먼저 보기", "Explore the sample") }}
-      />
+      <div>
+        <ProductionEmptyPipelinePreview />
+        <ActionableEmptyState
+          icon={LayoutDashboard}
+          art="team"
+          className="mt-6"
+          title={bt("어떤 작품의 연재를 준비할까요?", "Which work are you preparing to release?")}
+          description={bt("계정에 저장한 작품을 연결하면 회차별 마감과 담당자를 정하고, 원고에 수정 요청을 남길 수 있어요.", "Connect a saved work to set episode deadlines, assign tasks and leave notes on the page.")}
+          primary={<ProductionCreateProjectEntry actorId={actorId} first />}
+          secondary={{ href: "/create", label: bt("새 작품 시작하기", "Start a new work") }}
+          sample={{ href: `${SAMPLE_BASE}/overview`, label: bt("예시로 먼저 보기", "Explore the sample") }}
+        />
+      </div>
     );
   }
 
@@ -555,11 +427,16 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
     <header className="creator-workflow-intro production-front-intro relative overflow-hidden rounded-2xl border border-line bg-panel p-4 sm:p-8 lg:p-10">
       <div className="relative grid items-center gap-10">
         <div>
-          <IntroHeading className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-fg [text-wrap:balance] [word-break:keep-all] sm:text-5xl">
-            {directoryMode
-              ? bt("팀 프로젝트 찾기", "Find a team project")
-              : bt("연재 관리", "Manage series")}
-          </IntroHeading>
+          <div className="flex items-center gap-3.5">
+            <span aria-hidden="true" data-spectrum-domain="collab" className="atelier-emblem-stage size-12 p-1.5 sm:size-14">
+              <img src="/assets/studio/vibrant-sprites/emblem-production.webp" alt="" width={48} height={48} loading="eager" decoding="async" className="size-full object-contain" />
+            </span>
+            <IntroHeading className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-fg [text-wrap:balance] [word-break:keep-all] sm:text-5xl">
+              {directoryMode
+                ? bt("팀 프로젝트 찾기", "Find a team project")
+                : bt("연재 관리", "Manage series")}
+            </IntroHeading>
+          </div>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">
             {bt(
               "회차마다 담당자와 마감을 정해요. 고칠 컷에 의견을 남기고 다음 공개일을 챙기세요.",
@@ -654,7 +531,12 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
         {userId ? (
           <>
           <header className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-2xl font-semibold text-fg sm:text-3xl">{bt("연재 관리", "Manage series")}</h1>
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" data-spectrum-domain="collab" className="atelier-emblem-stage size-11 p-1.5">
+                <img src="/assets/studio/vibrant-sprites/emblem-production.webp" alt="" width={36} height={36} loading="eager" decoding="async" className="size-full object-contain" />
+              </span>
+              <h1 className="text-2xl font-semibold text-fg [word-break:keep-all] sm:text-3xl">{bt("연재 관리", "Manage series")}</h1>
+            </div>
             {!projectsLoading && (projectsError || projects.length > 0) ? <ProductionCreateProjectEntry actorId={userId} /> : null}
           </header>
           <PortfolioSection
@@ -685,10 +567,10 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
         {userId ? <details className="group mt-6 rounded-2xl border border-line bg-panel">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">{bt("샘플 체험과 제작 안내", "Sample and production guide")}<ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" /></summary>
           {intro}
-          <FlowCards />
+          <ProductionVisualFlowBoard />
         </details> : <>
           {intro}
-          <FlowCards />
+          <ProductionVisualFlowBoard />
         </>}
         {userId ? (
           reviewProjects.length > 0 ? (
@@ -761,7 +643,23 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           </summary>
           <ProductionGrandAtelierCollabHub />
         </details>
-        <ModuleGrid />
+        <Suspense fallback={null}>
+          <LazyAiCollabApprovalCompareStage
+            id="ai-collab-compare"
+            pilotHref="#team-pilot-demand"
+            sampleHref={`${SAMPLE_BASE}/overview`}
+            compareDetailHref="/compare/studio#ai-collab-compare"
+            className="mt-6"
+          />
+        </Suspense>
+        <Suspense fallback={null}>
+          <LazyTeamPilotDemandSection
+            id="team-pilot-demand"
+            defaultExpanded
+            className="mt-6"
+          />
+        </Suspense>
+        <ProductionModuleVisualGrid />
       </div>
     </div>
   );

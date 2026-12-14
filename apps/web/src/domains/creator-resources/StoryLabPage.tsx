@@ -7,6 +7,7 @@ import {
   buildStoryLabWorksheetFromIdea,
   type AiBlueprintToneId,
 } from "@/domains/creator/public/ai-quick-blueprint";
+import { stagePendingStudioScriptSeed } from "@/domains/creator/public/fresh-ideas-bridges";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
@@ -450,7 +451,42 @@ export function StoryLabPage() {
         <div className="flex flex-wrap gap-2" data-testid="story-lab-handoff-actions">
           <button type="button" className={RESOURCE_BUTTON} onClick={() => downloadText("webtoon-story-plan.md", storyMarkdown(story))}>{tx("현재 기획서 내보내기")}</button>
           <Link href="/research?view=focus" className={RESOURCE_BUTTON}>{bt("리서치 데스크로 자료 찾기", "Find references in Research")} →</Link>
-          <Link href="/studio/new?lane=storyboard" className={cn(RESOURCE_BUTTON, "border-accent/50 bg-accent-soft/50 text-accent")}>{bt("콘티 스튜디오로 넘기기", "Open storyboard studio")} →</Link>
+          <Link
+            href={(() => {
+              const params = new URLSearchParams({ lane: "storyboard", handoff: "story-lab" });
+              const trimmedTitle = story.title?.trim();
+              if (trimmedTitle) params.set("title", trimmedTitle.slice(0, 80));
+              return `/studio/new?${params.toString()}`;
+            })()}
+            data-testid="story-lab-send-storyboard-link"
+            onClick={() => {
+              const protagonist = story.protagonist?.trim() || (blueprintLocale === "ko" ? "주인공" : "Protagonist");
+              const desire = story.desire?.trim() || (blueprintLocale === "ko" ? "원하는 목표" : "Goal");
+              const obstacle = story.obstacle?.trim() || (blueprintLocale === "ko" ? "핵심 장애물" : "Obstacle");
+              const stakes = story.stakes?.trim() || (blueprintLocale === "ko" ? "선택의 대가" : "Stakes");
+              const worldLine = story.world?.trim() ? `\n배경: ${story.world.trim()}` : "";
+              const turnLine = story.turn?.trim() || stakes;
+              const endingLine = story.ending?.trim() ? `\n결말 방향: ${story.ending.trim()}` : "";
+              const scriptText = [
+                `[컷 1 - 인물과 욕망]\n${protagonist}: ${desire}${worldLine}`,
+                `[컷 2 - 갈등과 장애물]\n장애물: ${obstacle}\n대가: ${stakes}`,
+                `[컷 3 - 첫 화 전환]\n전환: ${turnLine}${endingLine}`,
+              ].join("\n\n");
+              stagePendingStudioScriptSeed({
+                publicTemplate: true,
+                packetId: `story-lab-${Date.now()}`,
+                sourceLabelKo: story.title?.trim() ? `스토리 연구실 · ${story.title.trim()}` : "스토리 연구실 기획 초안",
+                scriptText,
+                cutCount: 3,
+                dialogueCount: 3,
+                locale: blueprintLocale,
+                cutCountOption: 3,
+              });
+            }}
+            className={cn(RESOURCE_BUTTON, "border-accent/50 bg-accent-soft/50 text-accent")}
+          >
+            {bt("콘티 스튜디오로 넘기기", "Open storyboard studio")} →
+          </Link>
         </div>
         <StoryLabPlotCoachCard story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onFillSuggestedBeat={(field, value) => { setInputError(null); remember(editStoryDraft(draft, workspace.story, field, value)); }} />
         <StoryLabFiveLensRemixer story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onApplyFields={(updates, mode) => { setInputError(null); let next = draft; for (const [field, val] of Object.entries(updates) as [StoryField, string][]) { if (!val || (mode === "empty-only" && story[field]?.trim())) continue; next = editStoryDraft(next, workspace.story, field, val); } if (next) remember(next); }} />

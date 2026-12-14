@@ -256,6 +256,17 @@ const GLYPHS: Readonly<Record<Studio3dToolIconName, ReactNode>> = {
   ),
 };
 
+type Studio3dToolCategory = "face" | "outfit" | "stage" | "surface";
+
+const STUDIO_3D_TOOL_CATEGORIES: Readonly<Record<Studio3dToolIconName, Studio3dToolCategory>> = {
+  "face-shape": "face", eyes: "face", irises: "face", nose: "face",
+  mouth: "face", ears: "face", hair: "face", expression: "face",
+  body: "outfit", top: "outfit", bottom: "outfit", shoes: "outfit",
+  accessory: "outfit", pose: "outfit", "hand-pose": "outfit",
+  camera: "stage", scene: "stage", orbit: "stage",
+  "surface-ink": "surface", layers: "surface", export: "surface",
+};
+
 export interface Studio3dToolIconProps extends Omit<LucideProps, "ref" | "name"> {
   readonly name: Studio3dToolIconName;
 }
@@ -266,7 +277,7 @@ const Studio3dSvg = createLucideIcon("Studio3dTool", []);
 export const Studio3dToolIcon = forwardRef<SVGSVGElement, Studio3dToolIconProps>(function Studio3dToolIcon(
   { name, size = 20, className, children, ...props }, ref,
 ) {
-  return <Studio3dSvg ref={ref} data-studio-3d-tool-icon={name} size={size} strokeWidth={2}
+  return <Studio3dSvg ref={ref} data-studio-3d-tool-icon={name} data-studio-3d-category={STUDIO_3D_TOOL_CATEGORIES[name]} size={size} strokeWidth={2}
     className={["studio-3d-tool-icon", className].filter(Boolean).join(" ")}
     aria-hidden="true" focusable="false" {...props}>{GLYPHS[name]}{children}</Studio3dSvg>;
 });

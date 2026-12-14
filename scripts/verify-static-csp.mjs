@@ -27,6 +27,17 @@ function hasExactToken(tokens, expected) {
   return tokens.some((token) => token === expected);
 }
 
+function connectionHostname(source) {
+  if (source === "connect-src" || source.startsWith("'") || /^[a-z][a-z0-9+.-]*:$/iu.test(source)) {
+    return null;
+  }
+  const url = URL.parse(source.includes("://") ? source : `https://${source}`);
+  if (!url) {
+    throw new Error("connect-src에 해석할 수 없는 호스트 주소가 있습니다. 네트워크 허용 목록을 확인하세요.");
+  }
+  return url.hostname.replace(/\.$/u, "");
+}
+
 function rootCsp(responsePolicy) {
   const root = responsePolicy.headers?.find((entry) => entry.source === "/(.*)");
   return root?.headers?.find((header) => header.key === "Content-Security-Policy")?.value;
@@ -355,7 +366,10 @@ export function verifyStaticCspContract({ html, responsePolicy, bootstrapCompatS
   if (supabaseOrigins.length !== 1 || supabaseOrigins[0] !== productionSupabaseOrigin) {
     throw new Error("connect-src must contain only the exact production Supabase origin.");
   }
-  const groqUrls = connections.filter((value) => value.toLowerCase().includes("groq.com"));
+  const groqUrls = connections.filter((value) => {
+    const hostname = connectionHostname(value);
+    return hostname === "groq.com" || hostname?.endsWith(".groq.com");
+  });
   if (groqUrls.length !== 1 || groqUrls[0] !== "https://api.groq.com/openai/v1/audio/transcriptions") {
     throw new Error("connect-src는 Groq 음성 전사 주소 하나만 허용해야 합니다.");
   }

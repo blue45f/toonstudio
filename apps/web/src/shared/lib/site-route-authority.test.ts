@@ -76,4 +76,29 @@ describe("site route authority", () => {
       projectContext: "optional",
     });
   });
+
+  it("registers the 7 core product hubs in SITE_ROUTE_AUTHORITIES with canonical roles", () => {
+    expect(resolveSiteRouteAuthority("/create")).toMatchObject({
+      id: "create-start", product: "studio", purpose: "create", tier: "core", access: "public",
+    });
+    expect(resolveSiteRouteAuthority("/my")).toMatchObject({
+      id: "my-space", product: "studio", purpose: "manage", tier: "core", access: "sign-in",
+      label: { ko: "내 공간", en: "My Space" },
+    });
+    expect(resolveSiteRouteAuthority("/discover")).toMatchObject({
+      id: "discover-hub", product: "spectrum", purpose: "discover", tier: "ecosystem", access: "public",
+    });
+    expect(resolveSiteRouteAuthority("/explore")).toMatchObject({
+      id: "explore-catalog", product: "spectrum", purpose: "discover", tier: "ecosystem", access: "public",
+    });
+    expect(resolveSiteRouteAuthority("/market")).toMatchObject({
+      id: "asset-market", product: "studio", purpose: "create", tier: "ecosystem", access: "public",
+    });
+    expect(resolveSiteRouteAuthority("/community")).toMatchObject({
+      id: "community-plaza", product: "spectrum", purpose: "connect", tier: "ecosystem", access: "public",
+    });
+    expect(resolveSiteRouteAuthority("/learn")).toMatchObject({
+      id: "learn-academy", product: "studio", purpose: "learn", tier: "ecosystem", access: "public",
+    });
+  });
 });

@@ -50,23 +50,28 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     expect(container.querySelector('a[href="/create"]')).toBe(link);
   });
 
-  it("기획부터 발행까지 네 단계와 역할별 진입점을 빠짐없이 유지한다", () => {
+  it("기획부터 출고·독자 발견까지 다섯 단계와 역할별 진입점을 빠짐없이 유지한다", () => {
     renderPage();
-    const steps = within(screen.getByRole("list", { name: "작품이 지나는 네 단계" })).getAllByRole("link");
-    expect(steps.map((link) => link.getAttribute("href"))).toEqual(["/story-lab", "/create", "/production", "/studio/publish"]);
-    expect(screen.getByRole("list", { name: "작품이 지나는 네 단계" }).tagName).toBe("OL");
-    expect(within(screen.getByRole("list", { name: "역할별 시작점" })).getAllByRole("link")).toHaveLength(4);
+    const steps = within(screen.getByRole("list", { name: "작품이 지나는 다섯 단계" })).getAllByRole("link");
+    expect(steps.map((link) => link.getAttribute("href"))).toEqual(["/story-lab", "/studio/bg3d", "/create", "/production", "/studio/publish"]);
+    expect(screen.getByRole("list", { name: "작품이 지나는 다섯 단계" }).tagName).toBe("OL");
+    const roleLinks = within(screen.getByRole("list", { name: "역할별 시작점" })).getAllByRole("link");
+    expect(roleLinks).toHaveLength(5);
+    expect(roleLinks.map((link) => link.getAttribute("href"))).toContain("/discover");
+    const pillarLinks = within(screen.getByRole("list", { name: "툰스튜디오 5대 기둥" })).getAllByRole("link");
+    expect(pillarLinks.map((link) => link.getAttribute("href"))).toEqual(["/studio", "/studio/bg3d", "/market", "/production", "/discover"]);
     expect(within(screen.getByRole("list", { name: "소개 영상" })).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/product-tour", "/brand-film"]);
   });
 
-  it("다섯 기능 탭을 반복 전환해도 해당 작업공간 연결을 보존한다", () => {
+  it("다섯 기능 탭을 반복 전환해도 해당 작업공간 연결과 해요체 어투를 보존한다", () => {
     renderPage();
     const tabs = within(screen.getByRole("tablist", { name: "핵심 기능" }));
-    const expected = [["3D", "3D 캐릭터 만들기", "/studio/assets/characters/new"], ["협업", "연재 관리 열기", "/production"], ["AI 보조", "AI 도구 보기", "/studio/ai-lab"], ["드로잉", "캔버스 열기", "/studio/canvas"]] as const;
+    const expected = [["3D", "3D 캐릭터 만들기", "/studio/assets/characters/new"], ["협업", "연재 관리 열기", "/production"], ["가상 스튜디오", "가상 스튜디오 입장", "/studio/space"], ["AI 보조", "AI 도구 보기", "/studio/ai-lab"], ["드로잉", "캔버스 열기", "/studio/canvas"]] as const;
     for (const [tab, label, href] of expected) {
       fireEvent.click(tabs.getByRole("tab", { name: tab }));
       expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe(href);
       expect(tabs.getByRole("tab", { name: tab }).getAttribute("aria-selected")).toBe("true");
+      expect(document.body.textContent ?? "").not.toMatch(/다룹니다|연결합니다|작업합니다|결정합니다/u);
     }
   });
 
@@ -78,5 +83,26 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     expect(details?.querySelectorAll("a")).toHaveLength(11);
     expect(details?.querySelector('a[href="/help"]')).toBeTruthy();
     expect(details?.querySelector('a[href="/ir"]')).toBeTruthy();
+  });
+
+  it("창작 세계 쇼케이스(srcSet)·3D 탭 아트워크·5단계 컬러 파이프라인·3D 역할 아이콘을 연결한다", () => {
+    renderPage();
+    const worldStage = screen.getByTestId("about-creation-world-stage");
+    const worldImg = worldStage.querySelector('img[src="/brand/atelier-20260927/creation-world.webp"]');
+    expect(worldImg).toBeTruthy();
+    expect(worldImg?.getAttribute("srcset")).toContain("creation-world-960.webp");
+
+    const tabs = within(screen.getByRole("tablist", { name: "핵심 기능" }));
+    fireEvent.click(tabs.getByRole("tab", { name: "3D" }));
+    expect(document.querySelector('img[src="/assets/site-experience/site-art-v1/cards/nb-spatial-stage-640.webp"]')).toBeTruthy();
+
+    const pipeline = screen.getByTestId("about-workflow-pipeline");
+    expect(pipeline.querySelectorAll("img[src^='/brand/toonstudio-premium-icons/']")).toHaveLength(5);
+    const roles = screen.getByTestId("about-audience-role-grid");
+    expect(roles.querySelectorAll("img[src^='/brand/toonstudio-premium-icons/']")).toHaveLength(5);
+
+    const bridge = screen.getByTestId("about-collab-proof-bridge");
+    expect(bridge.querySelector('a[href="/compare/studio#ai-collab-compare"]')).toBeTruthy();
+    expect(bridge.querySelector('a[href="/production#team-pilot-demand"]')).toBeTruthy();
   });
 });

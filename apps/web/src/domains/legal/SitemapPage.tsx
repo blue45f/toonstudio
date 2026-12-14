@@ -15,11 +15,13 @@ import {
   SITE_UTILITY_NAVIGATION,
   siteNavigationLocale,
   siteNavigationText,
+  type SiteNavigationGroup,
   type SiteNavigationItem,
 } from "@/shared/components/site-navigation";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { searchSiteMenu, supplementalMenuDestinations } from "@/shared/components/site-menu-search";
 import { OpenSearchButton } from "@/shared/components/open-search-button";
+import { SpectrumNavIcon } from "@/shared/components/icons/SpectrumNavIcon";
 import { SitePurposeGraphic } from "@/shared/components/SiteMenuDestinations";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -39,14 +41,44 @@ function useLegacyDirectoryTarget(): string | null {
   return hasFilter || hash.startsWith("#sitemap-") ? `/sitemap/all${search}${hash}` : null;
 }
 
-function MenuDestination({ item }: { readonly item: SiteNavigationItem }) {
+function MenuDestination({
+  item,
+  tone = "domain",
+}: {
+  readonly item: SiteNavigationItem;
+  readonly tone?: "domain" | "on-accent";
+}) {
   const locale = useI18n((state) => state.lang);
   const Icon = item.icon;
   return <Link href={item.href} aria-label={siteNavigationText(item.label, locale)} className="sitemap-menu-destination">
-    <Icon size={21} aria-hidden="true" />
+    <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={20} strokeWidth={1.7} badge tone={tone} />
     <span><strong>{siteNavigationText(item.label, locale)}</strong><small>{siteNavigationText(item.description, locale)}</small></span>
     <ChevronRight size={18} aria-hidden="true" />
   </Link>;
+}
+
+const PERSONAL_SECTION_GROUP: SiteNavigationGroup = {
+  id: "personal",
+  label: { ko: "내 공간", en: "My Space" },
+  description: {
+    ko: "작업 홈, 내 서재, 계정, 알림과 설정을 한곳에서",
+    en: "Work home, library, account, notifications and settings in one place",
+  },
+  items: SITE_UTILITY_NAVIGATION,
+};
+
+function resolveSitemapSection(rawSection?: string): {
+  readonly group: SiteNavigationGroup | undefined;
+  readonly extra: readonly SiteNavigationItem[];
+} {
+  const key = rawSection?.toLowerCase();
+  if (!key) return { group: undefined, extra: [] };
+  if (key === "personal") {
+    return { group: PERSONAL_SECTION_GROUP, extra: supplementalMenuDestinations("personal") };
+  }
+  const canonicalKey = key === "rest" ? "connect" : key;
+  const group = SITE_NAVIGATION_GROUPS.find((item) => item.id === canonicalKey);
+  return { group, extra: group ? supplementalMenuDestinations(group.id) : [] };
 }
 
 export function SitemapPage() {
@@ -78,12 +110,14 @@ export function SitemapPage() {
     const ranks = new Map(searchSiteMenu(query).map((item, rank) => [item.href, rank] as const));
     const rank = (item: SiteNavigationItem) => ranks.get(item.href) ?? Number.MAX_SAFE_INTEGER;
     const quickLinks = new Set([SITE_NAVIGATION_ITEMS.make.href, SITE_NAVIGATION_ITEMS.studio.href]);
-    return SITE_NAVIGATION_GROUPS.flatMap((group, index) => {
+    const searchableGroups = query && activeGroupId === "all"
+      ? [...SITE_NAVIGATION_GROUPS, PERSONAL_SECTION_GROUP]
+      : SITE_NAVIGATION_GROUPS;
+    return searchableGroups.flatMap((group, index) => {
       if (activeGroupId !== "all" && group.id !== activeGroupId) return [];
       const entries = [
         ...group.items,
         ...supplementalMenuDestinations(group.id, Boolean(query)),
-        ...(group.id === "personal" && filtering ? SITE_UTILITY_NAVIGATION : []),
       ];
       const cards = entries.filter((item) => {
         if (!filtering && quickLinks.has(item.href)) return false;
@@ -114,17 +148,25 @@ export function SitemapPage() {
   };
 
   const handleExportHubCsv = () => {
-    const rows = filteredGroups.flatMap(({ group, cards }) => {
-      const items = !filtering && group.id === "create"
-        ? [SITE_NAVIGATION_ITEMS.make, SITE_NAVIGATION_ITEMS.studio, ...cards]
-        : !filtering && group.id === "personal" ? [...cards, ...SITE_UTILITY_NAVIGATION] : cards;
-      return items.map((card) => ({
-        groupTitle: siteNavigationText(group.label, locale),
+    const rows = [
+      ...filteredGroups.flatMap(({ group, cards }) => {
+        const items = !filtering && group.id === "create"
+          ? [SITE_NAVIGATION_ITEMS.make, SITE_NAVIGATION_ITEMS.studio, ...cards]
+          : cards;
+        return items.map((card) => ({
+          groupTitle: siteNavigationText(group.label, locale),
+          title: siteNavigationText(card.label, locale),
+          description: siteNavigationText(card.description, locale),
+          href: card.href,
+        }));
+      }),
+      ...(!filtering ? SITE_UTILITY_NAVIGATION.map((card) => ({
+        groupTitle: siteNavigationText(PERSONAL_SECTION_GROUP.label, locale),
         title: siteNavigationText(card.label, locale),
         description: siteNavigationText(card.description, locale),
         href: card.href,
-      }));
-    });
+      })) : []),
+    ];
     downloadSitemapHubCsv(
       `toonstudio-sitemap-hub-${langKey}.csv`,
       buildSitemapHubCsv(rows, langKey),
@@ -179,7 +221,7 @@ export function SitemapPage() {
       <button type="button" onClick={resetHubFilters}>{bt("필터 초기화", "Reset filter")}</button>
     </div> : (
       <nav className="sitemap-menu-start" aria-label={bt("바로 시작", "Quick start")}>
-        <MenuDestination item={SITE_NAVIGATION_ITEMS.make} />
+        <MenuDestination item={SITE_NAVIGATION_ITEMS.make} tone="on-accent" />
         <MenuDestination item={SITE_NAVIGATION_ITEMS.studio} />
       </nav>
     )}
@@ -212,7 +254,7 @@ export function SitemapPage() {
       </section>
     </div>
 
-    {!filtering && <nav className="sitemap-menu-utilities" aria-label={bt("계정과 도움말", "Account and help")}>
+    {!filtering && <nav className="sitemap-menu-utilities" aria-label={bt("내 공간과 도움말", "My Space and help")}>
       {SITE_UTILITY_NAVIGATION.map((item) => <Link key={item.id} href={item.href}>{siteNavigationText(item.label, locale)}</Link>)}
     </nav>}
     <div className="sitemap-actions">
@@ -236,8 +278,7 @@ export function SitemapSectionPage() {
   const { section } = useParams<{ section: string }>();
   const bt = useBilingual("SitemapPage");
   const locale = useI18n((state) => state.lang);
-  const group = SITE_NAVIGATION_GROUPS.find((item) => item.id === section?.toLowerCase());
-  const extra = group ? supplementalMenuDestinations(group.id) : [];
+  const { group, extra } = resolveSitemapSection(section);
 
   return <div className="sitemap-menu-page" data-sitemap-view="section">
     <Link href="/sitemap" className="sitemap-menu-back"><ArrowLeft size={18} aria-hidden="true" />{bt("전체 메뉴", "All menus")}</Link>

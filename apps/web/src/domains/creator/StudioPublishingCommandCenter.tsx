@@ -1,10 +1,19 @@
 import "./studio-shell/creator-workflow-surfaces.css";
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CalendarClock, Check, ChevronLeft, ChevronRight,
-  Globe2, ImagePlus, Link2, Loader2, LockKeyhole, PenLine, RefreshCw, Save, Send,
-  ShieldCheck, Star, Trash2, Upload,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CalendarClock, ChevronLeft, ChevronRight,
+  Globe2, ImagePlus, Link2, LockKeyhole, PenLine, RefreshCw, Save, Send,
+  ShieldCheck, Star, Trash2,
 } from "lucide-react";
 import { StudioPublishingPreflightPanel } from "./StudioPublishingPreflightPanel";
+import {
+  StudioPublishBusyBar,
+  StudioPublishCoverFocalButtons,
+  StudioPublishCoverFocalPreview,
+  StudioPublishEmptyDropzone,
+  StudioPublishSmartphonePreview,
+  StudioPublishVisualStepper,
+  type PublishCommandStep,
+} from "./review-export/StudioPublishVisualStepper";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -132,7 +141,7 @@ type UploadPage = {
   outputFormat: "webp" | "stored";
 };
 
-type CommandStep = "content" | "distribution" | "review";
+type CommandStep = PublishCommandStep;
 type SaveIntent = "draft" | "publish";
 type PublishHandoffContext = {
   id: string;
@@ -140,27 +149,11 @@ type PublishHandoffContext = {
   sourceWorkId: string | null;
 };
 
-const COMMAND_STEPS: readonly {
-  id: CommandStep;
-  label: string;
-  description: string;
-}[] = [
-  { id: "content", label: "원고", description: "이미지·작품 정보" },
-  { id: "distribution", label: "게시 설정", description: "공개·예약·독자 정책" },
-  { id: "review", label: "최종 확인", description: "미리보기·사전검사" },
+const COMMAND_STEPS: readonly { readonly id: CommandStep; readonly label: string }[] = [
+  { id: "content", label: "원고" },
+  { id: "distribution", label: "게시 설정" },
+  { id: "review", label: "최종 확인" },
 ];
-
-const COVER_FOCAL_PRESETS = [
-  { label: "좌상단", x: 0, y: 0 },
-  { label: "상단", x: 0.5, y: 0 },
-  { label: "우상단", x: 1, y: 0 },
-  { label: "왼쪽", x: 0, y: 0.5 },
-  { label: "중앙", x: 0.5, y: 0.5 },
-  { label: "오른쪽", x: 1, y: 0.5 },
-  { label: "좌하단", x: 0, y: 1 },
-  { label: "하단", x: 0.5, y: 1 },
-  { label: "우하단", x: 1, y: 1 },
-] as const;
 
 function uid() {
   return `publish-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -1569,7 +1562,7 @@ export function StudioPublishingCommandCenter({
           role="status"
           aria-busy="true"
         >
-          <Loader2 size={14} aria-hidden className="shrink-0 animate-spin text-accent motion-reduce:animate-none" />
+          <StudioPublishBusyBar />
           {frozenStatus2Text("studio.frozenStatus2.pub.handoffChecking", "편집기에서 전달한 원고를 확인하고 있어요…")}
         </div>
       ) : null}
@@ -1646,7 +1639,7 @@ export function StudioPublishingCommandCenter({
       ) : null}
       {hydrating && (
         <div className="mb-4 flex items-center gap-2 rounded-xl border border-line bg-card/60 px-3 py-2 text-sm text-fg-2" role="status" aria-busy="true">
-          <Loader2 size={14} aria-hidden className="shrink-0 animate-spin text-accent motion-reduce:animate-none" />
+          <StudioPublishBusyBar />
           {frozenStatus2Text("studio.frozenStatus2.pub.hydratingExisting", "기존 작품과 게시 정책을 불러오는 중…")}
         </div>
       )}
@@ -1692,33 +1685,16 @@ export function StudioPublishingCommandCenter({
         <StudioPublishingPersistenceSummaryStatus status={persistenceStatus} savingLabel={savingBusyLabel} />
       </div>
 
-      <nav aria-label="게시 단계" className="mb-5 grid gap-2 md:grid-cols-3">
-        {COMMAND_STEPS.map((candidate, index) => {
-          const active = candidate.id === step;
-          const complete = index < currentStepIndex;
-          return (
-            <button
-              key={candidate.id}
-              type="button"
-              disabled={workspaceLocked}
-              aria-current={active ? "step" : undefined}
-              onClick={() => setStep(candidate.id)}
-              className={cn(
-                "flex min-h-16 items-center gap-3 rounded-xl border px-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-60",
-                active
-                  ? "border-accent/60 bg-accent/10"
-                  : "border-line bg-card/35 hover:border-accent/30 hover:bg-card/60",
-              )}
-            >
-              <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border text-xs font-bold", active || complete ? "border-accent/50 bg-accent/15 text-accent" : "border-line text-fg-3")}>{complete ? <Check size={14} /> : index + 1}</span>
-              <span>
-                <span className="block text-sm font-semibold text-fg">{candidate.label}</span>
-                <span className="block text-xs text-fg-3">{candidate.description}</span>
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+      <StudioPublishVisualStepper
+        step={step}
+        currentStepIndex={currentStepIndex}
+        workspaceLocked={workspaceLocked}
+        pageCount={pages.length}
+        visibilityText={visibilityLabel(directive)}
+        errorCount={preflight.errors.length}
+        warningCount={preflight.warnings.length}
+        onSelectStep={setStep}
+      />
 
       {step === "content" && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -1729,7 +1705,7 @@ export function StudioPublishingCommandCenter({
                 <p className="mt-1 text-xs text-fg-3">PNG·JPG·WebP, 최대 {MAX_PAGES}장 · 표지 페이지와 3:4 초점을 직접 고를 수 있어요.</p>
               </div>
               <label className={cn(buttonClass({ size: "sm", variant: "outline", className: "ml-auto min-h-11 gap-1.5" }), mutationLocked && "pointer-events-none opacity-60")}>
-                {loadingFiles ? <Loader2 size={14} aria-hidden className="animate-spin text-accent motion-reduce:animate-none" /> : <ImagePlus size={14} />}
+                {loadingFiles ? <StudioPublishBusyBar /> : <ImagePlus size={14} />}
                 이미지 추가
                 <input
                   type="file"
@@ -1743,26 +1719,7 @@ export function StudioPublishingCommandCenter({
             </div>
 
             {pages.length === 0 ? (
-              <>
-                <label className={cn("mt-4 flex min-h-64 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-canvas/35 px-6 text-center transition-colors hover:border-accent/45 hover:bg-accent/5", mutationLocked && "pointer-events-none opacity-60")}>
-                <span className="grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent"><Upload size={22} /></span>
-                <span className="mt-3 text-sm font-semibold text-fg">완성 원고를 선택하세요</span>
-                <span className="mt-1 max-w-sm text-xs leading-relaxed text-fg-3">디코딩 픽셀 수와 원본 배치 크기를 먼저 검사한 뒤 게시용 해상도로 안전하게 바꿔요.</span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  multiple
-                  className="sr-only"
-                  disabled={mutationLocked}
-                  onChange={onPickImages}
-                />
-              </label>
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-line bg-card/50 p-3">
-                <span className="w-full text-center text-xs text-fg-3 sm:w-auto sm:text-left [word-break:keep-all]">아직 원고가 없다면 작업실에서 원고를 열거나 새 작품 제작 흐름을 시작하세요.</span>
-                <Link href="/studio" className={buttonClass({ variant: "outline", size: "sm" })}>작업실 열기</Link>
-                <Link href="/create" className={buttonClass({ variant: "ghost", size: "sm" })}>새 작품 만들기</Link>
-              </div>
-              </>
+              <StudioPublishEmptyDropzone mutationLocked={mutationLocked} onPickImages={onPickImages} />
             ) : (
               <ol className={cn("mt-4", STUDIO_UPLOAD_PAGE_LIST_CLASS)}>
                 {pages.map((page, index) => (
@@ -1802,56 +1759,22 @@ export function StudioPublishingCommandCenter({
             )}
 
             {coverPage ? (
-              <section
-                className="mt-4 grid gap-4 rounded-2xl border border-line bg-canvas/55 p-3 sm:grid-cols-[10rem_minmax(0,1fr)] md:p-4"
-                aria-labelledby="studio-publish-cover-heading"
+              <StudioPublishCoverFocalPreview
+                coverSrc={coverPreview ?? coverPage.src}
+                coverPageName={coverPage.name}
+                title={title}
+                focalX={coverFocalX}
+                focalY={coverFocalY}
               >
-                <div className="relative mx-auto aspect-[3/4] w-full max-w-40 overflow-hidden rounded-xl border border-line bg-raised">
-                  <img
-                    src={coverPreview ?? coverPage.src}
-                    alt={`${title.trim() || "작품"} 표지 미리보기`}
-                    className="h-full w-full object-cover"
-                    style={{ objectPosition: `${coverFocalX * 100}% ${coverFocalY * 100}%` }}
+                <div role="group" aria-label="표지 초점 위치" className="mt-3 grid w-fit grid-cols-3 gap-1.5">
+                  <StudioPublishCoverFocalButtons
+                    focalX={coverFocalX}
+                    focalY={coverFocalY}
+                    disabled={mutationLocked}
+                    onSelect={selectCoverFocalPoint}
                   />
-                  <span className="absolute bottom-2 right-2 rounded-full bg-[oklch(0.14_0.015_70/0.82)] px-2 py-0.5 text-xs font-bold text-[oklch(0.96_0.008_85)]">3:4</span>
                 </div>
-                <div className="min-w-0">
-                  <h3 id="studio-publish-cover-heading" className="text-sm font-bold text-fg">표지 크롭과 초점</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                    <strong className="text-fg-2">{coverPage.name}</strong> 이미지를 갤러리와 공유 카드용 3:4 표지로 써요. 원고 이미지는 자르지 않아요.
-                  </p>
-                  <div role="group" aria-label="표지 초점 위치" className="mt-3 grid w-fit grid-cols-3 gap-1.5">
-                    {COVER_FOCAL_PRESETS.map((preset) => {
-                      const selected = coverFocalX === preset.x && coverFocalY === preset.y;
-                      return (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          disabled={mutationLocked}
-                          aria-pressed={selected}
-                          aria-label={`표지 초점 ${preset.label}`}
-                          title={preset.label}
-                          onClick={() => selectCoverFocalPoint(preset.x, preset.y)}
-                          className={cn(
-                            "grid size-11 place-items-center rounded-lg border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
-                            selected
-                              ? "border-accent/60 bg-accent/15 text-accent"
-                              : "border-line bg-card/65 text-fg-3 hover:border-accent/35 hover:text-fg",
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "size-2 rounded-full border",
-                              selected ? "border-accent bg-accent" : "border-fg-3",
-                            )}
-                            aria-hidden
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </section>
+              </StudioPublishCoverFocalPreview>
             ) : null}
           </section>
 
@@ -1929,30 +1852,29 @@ export function StudioPublishingCommandCenter({
 
       {step === "review" && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section className="rounded-2xl border border-line bg-panel/35 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <div>
-                <h2 className="text-lg font-bold text-fg">독자 화면 최종 미리보기</h2>
+          <StudioPublishSmartphonePreview
+            readingModeLabel={
+              directive.readingMode === "vertical"
+                ? "세로 스크롤"
+                : directive.readingDirection === "rtl"
+                  ? "페이지 · 우→좌"
+                  : "페이지 · 좌→우"
+            }
+            pageCount={pages.length}
+            errorCount={preflight.errors.length}
+            warningCount={preflight.warnings.length}
+          >
+            {pages.length === 0 ? (
+              <div className="grid min-h-80 place-items-center text-sm text-fg-3">{frozenStatus2Text("studio.frozenStatus2.pub.noPagesToShow", "표시할 원고가 없어요.")}</div>
+            ) : directive.readingMode === "vertical" ? (
+              pages.map((page) => <img key={page.id} src={page.src} alt={`${title || "작품"} ${page.name}`} className="block h-auto w-full" />)
+            ) : (
+              <div className="relative">
+                <img src={pages[0].src} alt={`${title || "작품"} 첫 페이지`} className="block h-auto w-full" />
+                <span className="absolute bottom-3 right-3 rounded-full bg-canvas/85 px-2.5 py-1 text-xs font-semibold text-fg">1 / {pages.length}</span>
               </div>
-              <span className="ml-auto rounded-full border border-line bg-card/60 px-2.5 py-1 text-xs text-fg-3">
-                {directive.readingMode === "vertical" ? "세로 스크롤" : directive.readingDirection === "rtl" ? "페이지 · 우→좌" : "페이지 · 좌→우"}
-              </span>
-            </div>
-            <div className="mt-4 rounded-2xl border border-line bg-canvas p-3 sm:p-5">
-              <div className="mx-auto max-w-[720px] overflow-hidden rounded-xl bg-raised/60">
-                {pages.length === 0 ? (
-                  <div className="grid min-h-80 place-items-center text-sm text-fg-3">{frozenStatus2Text("studio.frozenStatus2.pub.noPagesToShow", "표시할 원고가 없어요.")}</div>
-                ) : directive.readingMode === "vertical" ? (
-                  pages.map((page) => <img key={page.id} src={page.src} alt={`${title || "작품"} ${page.name}`} className="block h-auto w-full" />)
-                ) : (
-                  <div className="relative">
-                    <img src={pages[0].src} alt={`${title || "작품"} 첫 페이지`} className="block h-auto w-full" />
-                    <span className="absolute bottom-3 right-3 rounded-full bg-[oklch(0.14_0.015_70/0.82)] px-2.5 py-1 text-xs text-[oklch(0.96_0.008_85)]">1 / {pages.length}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
+            )}
+          </StudioPublishSmartphonePreview>
 
           <aside className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
             <StudioPublishAccountReviewCard
@@ -2009,7 +1931,7 @@ export function StudioPublishingCommandCenter({
           className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
           onClick={() => void handleSave("draft")}
         >
-          {saving ? <Loader2 size={14} aria-hidden className="animate-spin text-accent motion-reduce:animate-none" /> : <Save size={14} />}
+          {saving ? <StudioPublishBusyBar /> : <Save size={14} />}
           초안 저장
         </button>
         {step !== "content" && (
@@ -2023,7 +1945,7 @@ export function StudioPublishingCommandCenter({
         )}
         {step === "review" && (
           <button type="button" disabled={primaryDisabled} title={primaryDisabled ? (!loggedIn ? "로그인하면 게시할 수 있어요." : preflight.errors.length > 0 ? "사전검사 오류를 해결하면 게시할 수 있어요." : !publisherConfirmed ? "게시 계정 확인에 체크하면 게시할 수 있어요." : "필수 입력과 저장 상태를 확인해 주세요.") : undefined} data-unavailable-reason={primaryDisabled ? (!loggedIn ? "로그인하면 게시할 수 있어요." : preflight.errors.length > 0 ? "사전검사 오류를 해결하면 게시할 수 있어요." : !publisherConfirmed ? "게시 계정 확인에 체크하면 게시할 수 있어요." : "필수 입력과 저장 상태를 확인해 주세요.") : undefined} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })} onClick={() => void handleSave("publish")}>
-            {saving ? <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" /> : directive.mode === "scheduled" ? <CalendarClock size={14} /> : <Send size={14} />}
+            {saving ? <StudioPublishBusyBar tone="current" /> : directive.mode === "scheduled" ? <CalendarClock size={14} /> : <Send size={14} />}
             {publicationActionLabel(directive, Boolean(workId))}
           </button>
         )}

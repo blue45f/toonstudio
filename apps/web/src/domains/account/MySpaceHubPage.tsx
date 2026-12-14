@@ -6,24 +6,13 @@ import {
   ArrowRight,
   BellRing,
   BookOpen,
-  ChartColumn,
   Check,
   ChevronRight,
   Clock3,
-  Coins,
-  Crown,
   FileSpreadsheet,
-  Film,
-  Images,
-  KeyRound,
   Layers,
-  Library,
   Link2,
-  Mail,
   Search,
-  Settings,
-  Store,
-  UserRound,
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -33,6 +22,11 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { MySpaceDailyPulseRibbon } from "./MySpaceDailyPulseRibbon";
+import {
+  MySpaceDataLocationFlow,
+  MySpaceVisualShortcutGrid,
+  MySpaceVisualStarterStrip,
+} from "./MySpaceVisualShortcutGrid";
 import { MySpaceVaultAndRestBar } from "./MySpaceVaultAndRestBar";
 import { buildMySpaceSummaryCsv } from "./my-space-summary-csv";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
@@ -203,11 +197,7 @@ const COPY = {
   },
 } as const;
 
-const ICONS = [Layers, Images, Library, Store, BookOpen, UserRound, Mail, Settings, KeyRound, Coins, ChartColumn, Crown, Mail, Film] as const;
 const QUICK_ICONS = [BellRing, Users, BookOpen] as const;
-
-/** 바로가기를 묶는 순서 — 창작 도구가 먼저, 그다음 읽기와 계정. */
-const GROUP_ORDER = ["reader", "creator", "account"] as const;
 
 const ROW_LINK_CLASS =
   "flex min-h-11 items-start gap-3 rounded-[var(--site-control-radius)] px-2 py-2.5 transition-colors duration-150 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none";
@@ -292,7 +282,7 @@ export function MySpaceHubPage() {
 
   const normalizedQuery = filterQuery.trim().toLowerCase();
   const visibleDestinations = copy.destinations
-    .map((entry, index) => ({ entry, icon: ICONS[index] }))
+    .map((entry) => ({ entry }))
     .filter(({ entry }) => {
       const matchesRole = roleFilter === "all" || roleFilter === "choose" || entry[3] === roleFilter;
       if (!matchesRole) return false;
@@ -467,15 +457,17 @@ export function MySpaceHubPage() {
             </div>
           ) : (
             <ActionableEmptyState
-              art="none"
+              art="library"
               icon={Layers}
               title={copy.emptyTitle}
               description={copy.emptyBody}
               primary={{ href: "/create", label: copy.createAction }}
               secondary={{ href: "/studio/import", label: copy.importAction }}
               sample={{ href: "/production/projects/sample-project/overview", label: copy.sampleAction }}
-              className="p-4 sm:p-6 [&_h2]:text-lg sm:[&_h2]:text-2xl [&_p]:mt-1 [&_p]:text-sm [&>div]:gap-3 [&>div>span]:hidden sm:[&>div>span]:grid"
-            />
+              className="p-4 sm:p-6 [&_h2]:text-lg sm:[&_h2]:text-2xl [&_p]:mt-1 [&_p]:text-sm [&>div]:gap-3"
+            >
+              <MySpaceVisualStarterStrip locale={locale} />
+            </ActionableEmptyState>
           )}
         </section>
 
@@ -588,23 +580,20 @@ export function MySpaceHubPage() {
             </div>
           </div>
           {!showDestinations ? <p className="mt-3 text-sm text-fg-2">{copy.chooseBody}</p> : visibleDestinations.length > 0 ? (
-            <div data-testid="my-space-destination-results" className="mt-3 grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
-              {GROUP_ORDER.map((group) => {
-                const rows = visibleDestinations.filter(({ entry }) => entry[3] === group);
-                if (rows.length === 0) return null;
-                const groupLabel = copy.filters.find(([id]) => id === group)?.[1] ?? group;
-                return (
-                  <div key={group} className="min-w-0" data-my-space-group={group}>
-                    <h3 className="px-2 text-xs font-semibold text-fg-3">{groupLabel}</h3>
-                    <ul className="mt-1 divide-y divide-line">
-                      {rows.map(({ entry: [title, body, href], icon }) => (
-                        <ShortcutRow key={href} href={href} icon={icon} title={title} description={body} />
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
-            </div>
+            <MySpaceVisualShortcutGrid
+              locale={locale}
+              items={visibleDestinations.map(({ entry: [title, description, href, group] }) => ({
+                title,
+                description,
+                href,
+                group,
+              }))}
+              groupLabels={{
+                reader: copy.filters.find(([id]) => id === "reader")?.[1] ?? "reader",
+                creator: copy.filters.find(([id]) => id === "creator")?.[1] ?? "creator",
+                account: copy.filters.find(([id]) => id === "account")?.[1] ?? "account",
+              }}
+            />
           ) : (
             <div
               role="status"
@@ -656,9 +645,7 @@ export function MySpaceHubPage() {
           </summary>
           <div className="pb-4">
             <p className="max-w-2xl text-xs leading-5 text-fg-2">{copy.guideBody}</p>
-            <ol className="mt-2 max-w-2xl list-decimal space-y-1 ps-5 text-xs leading-5 text-fg-2 marker:text-fg-3">
-              {copy.guideSteps.map((step) => <li key={step}>{step}</li>)}
-            </ol>
+            <MySpaceDataLocationFlow steps={copy.guideSteps} locale={locale} />
             <p className="mt-3 max-w-2xl text-xs leading-5 text-fg-2">{copy.body}</p>
             <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3" aria-live="polite">{syncCopy}</p>
             <SiteContextualSubNav pathnameOverride="/my" className="mt-3" />

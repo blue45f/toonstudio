@@ -69,5 +69,12 @@ describe("StudioCompetitorBenchmarkPage CSV & URL sync", () => {
     const targetPersona = BENCHMARK_PERSONAS[0]!.id;
     fireEvent.click(screen.getByTestId(`benchmark-persona-${targetPersona}`));
     expect(screen.getByTestId(`benchmark-persona-spotlight-${targetPersona}`)).toBeTruthy();
+
+    const heroStage = screen.getByTestId("benchmark-hero-visual-stage");
+    expect(heroStage.querySelector('img[src="/assets/studio/vibrant-sprites/emblem-benchmark.webp"]')).toBeTruthy();
+    expect(screen.getByTestId("benchmark-hero-spectrum-bars").querySelectorAll("li")).toHaveLength(7);
+    expect(screen.getByTestId("benchmark-device-card-digitizer").querySelector('img[src="/assets/studio/vibrant-sprites/device-digitizer.webp"]')).toBeTruthy();
+    expect(screen.getByTestId("benchmark-device-card-vr-headset").querySelector('img[src="/assets/studio/vibrant-sprites/device-vr-headset.webp"]')).toBeTruthy();
+    expect(root.textContent ?? "").not.toMatch(/[\uAC00-\uD7A3]/u);
   });
 });

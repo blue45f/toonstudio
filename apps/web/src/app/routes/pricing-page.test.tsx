@@ -100,7 +100,7 @@ describe("pricing page", () => {
     const hrefs = [...document.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/membership");
     expect(hrefs).toContain("/support-us");
-    expect(hrefs).toContain("/studio/new");
+    expect(hrefs).toContain("/create");
   });
 
   it("sets the pricing document title", () => {
@@ -117,6 +117,7 @@ describe("pricing polish integration", () => {
     for (const card of cards) {
       expect(card.getAttribute("data-tilt")).toBe("static");
     }
+    expect(screen.getByRole("article", { name: "Team" }).getAttribute("data-spectrum-domain")).toBe("collab");
   });
 
   it("does not push a fixed recommended tier — only the tier the finder picked is marked", () => {
@@ -167,7 +168,7 @@ describe("pricing polish integration", () => {
     renderPricing();
     const free = screen.getByRole("article", { name: "Free" });
     const freeCta = within(free).getByRole("link", { name: "Free로 시작하기" });
-    expect(freeCta.getAttribute("href")).toBe("/studio/new");
+    expect(freeCta.getAttribute("href")).toBe("/create");
     // 결제 CTA는 두지 않는다 — Free 외 등급 카드는 받는 방법을 설명하는 멤버십 정책 동선만 둔다.
     for (const plan of ["Creator", "Pro", "Team"]) {
       const card = screen.getByRole("article", { name: plan });
@@ -216,6 +217,7 @@ describe("pricing polish integration", () => {
     fireEvent.click(screen.getByTestId("workstyle-preset-studio-team"));
     expect(document.querySelector('[data-plan-id="team"]')?.getAttribute("data-matched-plan")).toBe("true");
     expect(document.querySelectorAll('[data-matched-plan="true"]')).toHaveLength(1);
+    expect(screen.getByTestId("pricing-matcher-pilot-cta").getAttribute("href")).toBe("#team-pilot-demand");
 
     // 혼자 입문 선택 후 마켓 판매·고해상도 토글 시 Creator로 실시간 승격
     fireEvent.click(screen.getByTestId("workstyle-preset-solo-starter"));
@@ -230,5 +232,26 @@ describe("pricing polish integration", () => {
     const synergy = screen.getByTestId("credit-subscription-synergy-card");
     expect(synergy.getAttribute("id")).toBe("credit-synergy");
     expect(within(synergy).getByTestId("synergy-ranking-fairness-note")).toBeTruthy();
+  });
+
+  it("히어로 비주얼 스테이지와 4등급 용량 미니 스펙트럼 바를 렌더하면서도 article 4개와 EN 한글 0건 계약을 지킨다", () => {
+    renderPricing();
+    const heroStage = screen.getByTestId("pricing-visual-hero-stage");
+    expect(heroStage.querySelector("article")).toBeNull();
+    expect(heroStage.querySelector('img[src="/brand/pricing-hero-atelier.webp"]')).toBeTruthy();
+    expect(heroStage.querySelector('img[src="/assets/studio/vibrant-sprites/emblem-pricing.webp"]')).toBeTruthy();
+    expect(within(screen.getByTestId("pricing-hero-log-bars")).getAllByRole("listitem")).toHaveLength(4);
+    for (const planId of ["free", "creator", "pro", "team"]) {
+      expect(screen.getByTestId(`pricing-plan-capacity-bar-${planId}`)).toBeTruthy();
+    }
+    expect(screen.getAllByRole("article")).toHaveLength(4);
+
+    cleanup();
+    useI18n.setState({ lang: "en" });
+    renderPricing();
+    expect(screen.getByTestId("pricing-visual-hero-stage").textContent ?? "").not.toMatch(/[가-힣]/u);
+    for (const planId of ["free", "creator", "pro", "team"]) {
+      expect(screen.getByTestId(`pricing-plan-capacity-bar-${planId}`).textContent ?? "").not.toMatch(/[가-힣]/u);
+    }
   });
 });

@@ -34,6 +34,10 @@ const LEARN: AppBreadcrumbItem = { ko: "웹툰 배우기", en: "Learn", href: "/
 
 const ECOSYSTEM: AppBreadcrumbItem = { ko: "생태계", en: "Ecosystem", href: "/ecosystem" };
 const TEAM: AppBreadcrumbItem = { ko: "협업", en: "Team", href: "/team" };
+const MY_SPACE: AppBreadcrumbItem = { ko: "내 공간", en: "My space", href: "/my" };
+const SITEMAP: AppBreadcrumbItem = { ko: "전체 메뉴", en: "All features", href: "/sitemap" };
+const COMMUNITY_CAFES: AppBreadcrumbItem = { ko: "장르 카페", en: "Cafes", href: "/community/cafes" };
+const AUTHORS: AppBreadcrumbItem = { ko: "작가 디렉터리", en: "Authors", href: "/authors" };
 
 /** 홈 > 대분류 > 중분류 > 현재 페이지 형태의 4단 트레일. */
 function trail2(parent: AppBreadcrumbItem, sub: AppBreadcrumbItem, leafKo: string, leafEn: string): AppBreadcrumbItem[] {
@@ -48,6 +52,7 @@ const studio = (ko: string, en: string): AppBreadcrumbItem[] => trail(STUDIO, ko
 const res = (ko: string, en: string): AppBreadcrumbItem[] => trail(RESEARCH, ko, en);
 const fort = (ko: string, en: string): AppBreadcrumbItem[] => trail(FORTUNE, ko, en);
 const mkt = (ko: string, en: string): AppBreadcrumbItem[] => trail(MARKET, ko, en);
+const my = (ko: string, en: string): AppBreadcrumbItem[] => trail(MY_SPACE, ko, en);
 
 /** 주요 2뎁스 이상 경로의 큐레이션 브레드크럼 트레일(미등록 경로는 빈 배열). */
 const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
@@ -112,7 +117,7 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
   "/promo-library": root("홍보 영상 자료실", "Promo video library"),
   "/membership": root("멤버십", "Membership"),
   "/membership/usage": [HOME, { ko: "멤버십", en: "Membership", href: "/membership" }, { ko: "이용 내역", en: "Usage" }],
-  "/account/points": [HOME, { ko: "내 정보", en: "My profile", href: "/me" }, { ko: "포인트 지갑", en: "Points wallet" }],
+  "/account/points": my("포인트 지갑", "Points wallet"),
   "/settings/ai": trail(SETTINGS, "AI 설정", "AI settings"),
   "/settings/integrations": trail(SETTINGS, "작업 도구 연결", "Integrations"),
   "/settings/api-keys": [HOME, SETTINGS, { ko: "작업 도구 연결", en: "Integrations", href: "/settings/integrations" }, { ko: "API 키 관리", en: "API key hub" }],
@@ -164,9 +169,9 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
   "/insights": root("트렌드", "Trends"),
   "/news": trail(DISCOVER, "새 소식", "News"),
   "/guide": trail(DISCOVER, "작품 가이드", "Guide"),
-  "/library": [HOME, { ko: "내 공간", en: "My space", href: "/my" }, { ko: "내 서재", en: "My library" }],
+  "/library": my("내 서재", "My library"),
   "/my": root("내 공간", "My space"),
-  "/me": [HOME, { ko: "내 공간", en: "My space", href: "/my" }, { ko: "공개 프로필", en: "Public profile" }],
+  "/me": my("공개 프로필", "Public profile"),
   "/fortune/today": fort("오늘의 운세", "Today"),
   "/fortune/tarot": fort("타로", "Tarot"),
   "/fortune/saju": fort("사주", "Saju"),
@@ -224,10 +229,10 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
   "/creator/early-access": studio("얼리 액세스 관리", "Early access"),
   "/creator/membership": studio("창작자 멤버십 설정", "Creator membership"),
   "/creator/revenue": studio("창작자 수익·정산", "Creator revenue"),
-  "/memberships": [HOME, { ko: "내 공간", en: "My space", href: "/my" }, { ko: "구독 중인 멤버십", en: "My memberships" }],
+  "/memberships": my("구독 중인 멤버십", "My memberships"),
   "/market/seller": mkt("판매자 센터", "Seller center"),
   "/asset-points": mkt("포인트 지갑", "Asset points wallet"),
-  "/research/checklist": [HOME, { ko: "리서치", en: "Research", href: "/research" }, { ko: "출판·권리 체크리스트", en: "Preflight checklist" }],
+  "/research/checklist": res("출판·권리 체크리스트", "Preflight checklist"),
   "/community/reviews": trail(COMMUNITY, "작품 리뷰", "Reviews"),
   "/community/promote/new": trail2(COMMUNITY, { ko: "홍보 게시판", en: "Promote", href: "/community/promote" }, "홍보글 작성", "Write promo post"),
   "/studio/pdf-workbench": studio("PDF·전자책 워크벤치", "PDF & eBook workbench"),
@@ -258,13 +263,116 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
   "/about/data": trail(ABOUT, "데이터 안내", "Data"),
   "/about/crawler": trail(ABOUT, "수집 안내", "Crawler"),
   "/team/organization": trail(TEAM, "조직", "Organization"),
+  // 핵심 1·2뎁스 정본 허브 및 작업실 경로 완결
+  "/studio": root("스튜디오", "Studio"),
+  "/create": root("작품 시작하기", "Start a work"),
+  "/production": root("연재 관리", "Production"),
+  "/community": root("커뮤니티", "Community"),
+  "/research": root("창작 리서치", "Research"),
+  "/showcase": root("창작 갤러리", "Showcase"),
+  "/reviews": trail(COMMUNITY, "독자 리뷰", "Reviews"),
+  "/opportunities": root("창작 기회", "Opportunities"),
+  "/team": root("협업", "Team"),
+  "/home": root("작업 홈", "Work home"),
+  "/hub": root("둘러보기", "Explore hub"),
+  "/sitemap": root("전체 메뉴", "All features"),
+  "/settings": my("환경 설정", "Settings"),
+  "/notifications": my("알림 센터", "Notifications"),
+  "/messages": my("메시지", "Messages"),
+  "/studio/comic": studio("웹툰 에디터", "Comic editor"),
+  "/studio/easy-comic": studio("쉬운 웹툰", "Easy comic"),
+  "/studio/space": studio("가상 스튜디오", "Virtual studio"),
+  "/studio/storyworld": studio("스토리월드", "Storyworld"),
+  "/studio/assets/characters/new": studio("3D 캐릭터 작업실", "3D character studio"),
+  "/studio/assets/brushes/new": studio("브러시 제작실", "Brush studio"),
+  "/studio/canvas": studio("캔버스 에디터", "Canvas editor"),
+  "/fortune": root("운세", "Fortune"),
+  "/play": root("창작 놀이터", "Creative playground"),
+  "/now": root("지금 쉬어가기", "Take a break"),
+  "/about": root("소개", "About"),
+  "/about/studio": trail(ABOUT, "스튜디오 소개", "About studio"),
+  "/cuts": root("컷츠", "Cuts"),
+  "/events": root("이벤트", "Events"),
+  "/newsletter": root("뉴스레터", "Newsletter"),
+  "/character-chat": root("캐릭터 토크", "Character Talk"),
+  "/creators": trail(COMMUNITY, "작가 디렉터리", "Creators"),
+  "/status": root("서비스 상태", "Service status"),
+  "/contact": trail(ABOUT, "문의하기", "Contact"),
 };
 
-/** 경로에 대한 브레드크럼 트레일을 돌려준다. 큐레이션에 없으면 빈 배열. */
+const STUDIO_PROJECT_SECTIONS: Readonly<Record<string, readonly [string, string]>> = {
+  overview: ["프로젝트 홈", "Project home"],
+  story: ["기획·스토리", "Story"],
+  production: ["제작 보드", "Production"],
+  assets: ["작품 재료", "Assets"],
+  review: ["검수", "Review"],
+  export: ["출고", "Export"],
+  settings: ["프로젝트 설정", "Project settings"],
+  space: ["작품 협업 공간", "Collaboration space"],
+};
+
+const PRODUCTION_PROJECT_SECTIONS: Readonly<Record<string, readonly [string, string]>> = {
+  overview: ["프로젝트 홈", "Project overview"],
+  planning: ["기획", "Planning"],
+  episodes: ["회차 관리", "Episodes"],
+  production: ["제작 보드", "Production"],
+  schedule: ["일정", "Schedule"],
+  control: ["운영 현황", "Control"],
+  risks: ["리스크", "Risks"],
+  handoff: ["인수인계", "Handoff"],
+  review: ["검수", "Review"],
+  procurement: ["외주·조달", "Procurement"],
+  rights: ["권리 관리", "Rights"],
+  settings: ["설정", "Settings"],
+};
+
+const SITEMAP_SECTION_LABELS: Readonly<Record<string, readonly [string, string]>> = {
+  create: ["원고 제작", "Create"],
+  stage3d: ["3D 무대 · 캐릭터", "3D Stage & Character"],
+  publish: ["연재 · 출고 · 팀", "Publish & Team"],
+  grow: ["소재 · 리서치 · 배움", "Assets & Learn"],
+  discover: ["작품 찾기", "Discover"],
+  connect: ["커뮤니티 · 쉬어가기", "Community & Rest"],
+  rest: ["쉬어가기", "Rest"],
+  personal: ["내 공간", "My space"],
+};
+
+/** 경로에 대한 브레드크럼 트레일을 돌려준다. 큐레이션 및 동적 패턴에 없으면 빈 배열. */
 export function resolveBreadcrumbTrail(pathname: string): AppBreadcrumbItem[] {
   const canonical = canonicalSitePath(pathname);
   if (CURATED_TRAILS[canonical]) return CURATED_TRAILS[canonical]!;
   if (canonical.startsWith("/learn/paths/")) return trail(LEARN, "학습 경로", "Learning path");
   if (canonical.startsWith("/learn/lessons/")) return trail(LEARN, "강좌 레슨", "Lesson");
+
+  const studioProject = /^\/studio\/p\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?$/u.exec(canonical);
+  if (studioProject) {
+    const section = studioProject[2];
+    if (section === "d" && studioProject[3]) return studio("원고 에디터", "Manuscript editor");
+    const label = section ? STUDIO_PROJECT_SECTIONS[section] : undefined;
+    return label ? studio(label[0], label[1]) : studio("프로젝트", "Project");
+  }
+
+  const productionProject = /^\/production\/projects\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?$/u.exec(canonical);
+  if (productionProject) {
+    const section = productionProject[2];
+    if (section === "episodes" && productionProject[3]) return trail(PRODUCTION, "회차 작업실", "Episode room");
+    const label = section ? PRODUCTION_PROJECT_SECTIONS[section] : undefined;
+    return label ? trail(PRODUCTION, label[0], label[1]) : trail(PRODUCTION, "프로젝트", "Project");
+  }
+
+  if (/^\/market\/resource\/[^/]+$/u.test(canonical)) return mkt("소재 상세", "Asset detail");
+  if (/^\/community\/post\/[^/]+$/u.test(canonical)) return trail(COMMUNITY, "게시글", "Post");
+  if (/^\/community\/cafes\/[^/]+$/u.test(canonical)) return trail2(COMMUNITY, COMMUNITY_CAFES, "카페 상세", "Cafe");
+  if (/^\/collaborate\/[^/]+$/u.test(canonical)) return trail(COLLABORATE, "의뢰·모집 상세", "Collaboration detail");
+  if (/^\/showcase\/work\/[^/]+$/u.test(canonical)) return trail(SHOWCASE, "작품 상세", "Work detail");
+
+  const sitemapSection = /^\/sitemap\/([^/]+)$/u.exec(canonical);
+  if (sitemapSection?.[1]) {
+    const label = SITEMAP_SECTION_LABELS[sitemapSection[1]] ?? ["구역 안내", "Section"];
+    return trail(SITEMAP, label[0], label[1]);
+  }
+
+  if (/^\/events\/[^/]+$/u.test(canonical)) return trail(EVENTS, "이벤트 상세", "Event detail");
+  if (/^\/author\/[^/]+$/u.test(canonical)) return trail2(DISCOVER, AUTHORS, "작가 상세", "Author");
   return [];
 }

@@ -100,10 +100,20 @@ function update(patch: Partial<PwaInstallSnapshot>): void {
 export function initializePwaInstallCapture(): void {
   if (initialized || typeof window === "undefined") return;
   initialized = true;
+  const earlyWindow = window as Window & {
+    __toonstudioEarlyInstallPrompt?: BeforeInstallPromptEvent;
+    __toonstudioPwaCaptureReady?: boolean;
+  };
+  earlyWindow.__toonstudioPwaCaptureReady = true;
+  const earlyPrompt = earlyWindow.__toonstudioEarlyInstallPrompt ?? null;
+  if (earlyPrompt) {
+    delete earlyWindow.__toonstudioEarlyInstallPrompt;
+    installPrompt = earlyPrompt;
+  }
   const standalone = detectStandalone();
   const platform = detectPlatform(navigator.userAgent);
   snapshot = Object.freeze({
-    status: standalone ? "installed" : platform === "ios" ? "manual" : "idle",
+    status: standalone ? "installed" : installPrompt ? "available" : platform === "ios" ? "manual" : "idle",
     platform,
     standalone,
     online: navigator.onLine,

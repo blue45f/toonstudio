@@ -1,144 +1,47 @@
 /**
  * 전용 모듈 WebWorker 런타임:
  * - 메인 스레드에서 이관받은 OffscreenCanvas(또는 SAB 제로카피 프레젠테이션 버퍼)와 SharedArrayBuffer SPSC 링버퍼를 결합한다.
- * - 워커 내 navigator.gpu GPUDevice(또는 안전 Canvas2D 폴백), OPFS SyncAccessHandle(또는 메모리 익스텐트),
- *   64비트 HLC + 2차 차분 평면형 ZigZag-LEB128 코덱, 64KB CoW 스냅샷 스토어,
- *   120Hz/240Hz StudioOffscreenWgslCowRenderLoop를 구동한다.
+ * - 워커 내 navigator.gpu GPUDevice, OPFS 이중 버퍼링 슈퍼블록 자동 재수화, 64비트 HLC + 평면형 ZigZag-LEB128 코덱,
+ *   64KB CoW Undo/Redo 히스토리, 120Hz/240Hz StudioOffscreenWgslCowRenderLoop를 구동한다.
  */
 
-import { SabSpscPointerRingView, StudioMainThreadPointerProducer, type NativePointerSampleLike } from "./studio-sab-spsc-pointer-ring";
+import { SabSpscPointerRingView, StudioMainThreadPointerProducer } from "./studio-sab-spsc-pointer-ring";
 import { StudioStylusEuroCatmullStabilizer } from "./studio-stylus-euro-catmull-stabilizer";
-import { COW_PAGE_SIZE_BYTES, COW_TILE_DIM_PX, StudioCowTileSnapshotStore, computeBytesCrc32 } from "./studio-cow-tile-snapshot-store";
+import { COW_TILE_DIM_PX, StudioCowTileSnapshotStore, computeBytesCrc32 } from "./studio-cow-tile-snapshot-store";
 import {
-  InWorkerSqliteCheckpointCatalog, MultiTabWebLockRegistry,
-  StudioSqliteOpfsCowCheckpointer, type OpfsSyncExtentLike,
+  InWorkerSqliteCheckpointCatalog, MultiTabWebLockRegistry, StudioSqliteOpfsCowCheckpointer,
 } from "./studio-sqlite-opfs-cow-checkpointer";
 import { StudioClientDualTransportAdapter } from "./studio-client-dual-transport-adapter";
-import { StudioSpscWorkerInputOrchestrator, type WorkerOrchestratorStats } from "./studio-spsc-worker-input-orchestrator";
+import { StudioSpscWorkerInputOrchestrator, type OrchestratorHistoryStepOutcome } from "./studio-spsc-worker-input-orchestrator";
 import { StudioHybridLogicalClock, StudioPlanarZigZagStrokeCodec } from "./studio-hlc-planar-stroke-codec";
 import { StudioWebGpuSpectralTileDispatcher } from "./studio-webgpu-spectral-tile-dispatcher";
 import {
   StudioBrowserWebGpuOffscreenBackend,
-  type BrowserOffscreenBackendDiagnostics,
   type BrowserOffscreenBackendProbeLike,
   type SharedRgbaSinkLike,
 } from "./studio-browser-webgpu-offscreen-backend";
 import {
   StudioOffscreenWgslCowRenderLoop,
-  type OffscreenRenderTelemetrySnapshot,
   type RenderViewportRectPx,
-  type TargetRefreshHz,
   type WorkerRafSchedulerLike,
 } from "./studio-offscreen-wgsl-cow-render-loop";
+import {
+  encodeSyntheticPeerWire,
+  openOpfsOrMemoryExtent,
+  type ExtremeDeviceLossDrillResult,
+  type ExtremePeerStrokeDrillResult,
+  type ExtremeWorkerCommand,
+  type ExtremeWorkerDiagnosticsPayload,
+  type ExtremeWorkerInitCommand,
+} from "./studio-extreme-worker-protocol";
 
-export interface ExtremeWorkerInitCommand {
-  readonly type: "init";
-  readonly requestId: number;
-  readonly canvas: OffscreenCanvas | null;
-  readonly sharedPresentBuffer?: SharedArrayBuffer | null;
-  readonly surfaceWidthPx: number;
-  readonly surfaceHeightPx: number;
-  readonly ringBuffer: SharedArrayBuffer | ArrayBuffer;
-  readonly sharedZeroCopy: boolean;
-  readonly manuscriptId: string;
-  readonly tabId: string;
-  readonly canvasWidthPx: number;
-  readonly canvasHeightPx: number;
-  readonly viewport: RenderViewportRectPx;
-  readonly targetHz: TargetRefreshHz;
-}
-
-export type ExtremeWorkerCommand =
-  | ExtremeWorkerInitCommand
-  | { readonly type: "set-tool"; readonly brushId: number; readonly layerSlot: number; readonly rgba: number }
-  | { readonly type: "fallback-pointer"; readonly phase: "down" | "move" | "up" | "cancel"; readonly sample: NativePointerSampleLike }
-  | { readonly type: "set-viewport"; readonly requestId: number; readonly viewport: RenderViewportRectPx }
-  | { readonly type: "set-refresh-hz"; readonly requestId: number; readonly targetHz: TargetRefreshHz }
-  | { readonly type: "query-diagnostics"; readonly requestId: number; readonly sampleX?: number; readonly sampleY?: number }
-  | { readonly type: "simulate-device-loss"; readonly requestId: number; readonly sampleX?: number; readonly sampleY?: number }
-  | { readonly type: "clear-canvas"; readonly requestId: number }
-  | { readonly type: "dispose"; readonly requestId: number };
-
-export interface ExtremeWorkerDiagnosticsPayload {
-  readonly sharedZeroCopy: boolean;
-  readonly opfsBackendKind: "opfs-sync-access" | "memory-extent";
-  readonly gpu: BrowserOffscreenBackendDiagnostics;
-  readonly atlasCrc32: number;
-  readonly gpuSamplePixel: readonly [number, number, number, number];
-  readonly orchestrator: WorkerOrchestratorStats;
-  readonly renderLoop: OffscreenRenderTelemetrySnapshot;
-  readonly lastWireStrokeBytes: number;
-  readonly activeGpuResourceCount: number;
-  readonly destroyedGpuResourceCount: number;
-  readonly zeroCowSlabLeakVerified: boolean;
-}
-
-export interface ExtremeDeviceLossDrillResult {
-  readonly preLossAtlasCrc32: number;
-  readonly postRecoveryAtlasCrc32: number;
-  readonly crcParityMatched: boolean;
-  readonly rehydratedTiles: number;
-  readonly recoveryFrames: number;
-  readonly postRecoverySamplePixel: readonly [number, number, number, number];
-  readonly gpu: BrowserOffscreenBackendDiagnostics;
-  readonly zeroCowSlabLeakVerified: boolean;
-}
-
-interface SyncAccessHandleLike {
-  write(buf: Uint8Array, options?: { at?: number }): number;
-  read(buf: Uint8Array, options?: { at?: number }): number;
-  flush(): void;
-  getSize(): number;
-  close(): void;
-}
-
-async function openOpfsOrMemoryExtent(manuscriptId: string): Promise<{
-  extent: OpfsSyncExtentLike;
-  kind: "opfs-sync-access" | "memory-extent";
-  close(): void;
-}> {
-  try {
-    const storage = globalThis.navigator?.storage as (StorageManager & { getDirectory?: () => Promise<FileSystemDirectoryHandle> }) | undefined;
-    if (typeof storage?.getDirectory === "function") {
-      const root = await storage.getDirectory();
-      const dir = await root.getDirectoryHandle("toonstudio-cow-slabs", { create: true });
-      const safeName = manuscriptId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 48) || "default";
-      const file = await dir.getFileHandle(`${safeName}.slab`, { create: true });
-      const createSync = (file as FileSystemFileHandle & { createSyncAccessHandle?: () => Promise<SyncAccessHandleLike> }).createSyncAccessHandle;
-      if (typeof createSync === "function") {
-        const handle = await createSync.call(file);
-        return {
-          kind: "opfs-sync-access",
-          extent: {
-            writeAtOffset: (off, src) => handle.write(src, { at: off }),
-            readAtOffset: (off, dst) => handle.read(dst, { at: off }),
-            flush: () => handle.flush(),
-            getSizeBytes: () => handle.getSize(),
-          },
-          close: () => { try { handle.close(); } catch { /* ignore */ } },
-        };
-      }
-    }
-  } catch { /* fall back to deterministic in-worker memory extent */ }
-
-  const mem = new Uint8Array(64 * COW_PAGE_SIZE_BYTES);
-  return {
-    kind: "memory-extent",
-    extent: {
-      writeAtOffset(off, src) {
-        if (off + src.byteLength <= mem.byteLength) mem.set(src, off);
-        return src.byteLength;
-      },
-      readAtOffset(off, dst) {
-        if (off + dst.byteLength <= mem.byteLength) dst.set(mem.subarray(off, off + dst.byteLength));
-        return dst.byteLength;
-      },
-      flush() {},
-      getSizeBytes: () => mem.byteLength,
-    },
-    close() {},
-  };
-}
+export type {
+  ExtremeDeviceLossDrillResult,
+  ExtremePeerStrokeDrillResult,
+  ExtremeWorkerCommand,
+  ExtremeWorkerDiagnosticsPayload,
+  ExtremeWorkerInitCommand,
+};
 
 function createWorkerScheduler(getIntervalMs: () => number): WorkerRafSchedulerLike {
   return {
@@ -151,8 +54,11 @@ let offscreenCanvas: OffscreenCanvas | null = null;
 let sharedRgbaSink: SharedRgbaSinkLike | null = null;
 let surfaceW = 384;
 let surfaceH = 128;
+let activeViewport: RenderViewportRectPx = { x: 0, y: 0, width: 384, height: 128 };
 let sharedZeroCopyFlag = false;
 let opfsKind: "opfs-sync-access" | "memory-extent" = "memory-extent";
+let rehydratedBootGeneration = 0;
+let peerSeq = 0;
 let closeOpfs: (() => void) | null = null;
 let gpuBackend: BrowserOffscreenBackendProbeLike | null = null;
 let cowStore: StudioCowTileSnapshotStore | null = null;
@@ -196,7 +102,7 @@ async function handleUnexpectedGpuDeviceLoss(): Promise<void> {
   const fresh = await StudioBrowserWebGpuOffscreenBackend.create(offscreenCanvas, () => { void handleUnexpectedGpuDeviceLoss(); }, sharedRgbaSink);
   gpuBackend = fresh;
   renderLoop.recoverFromDeviceLoss(fresh);
-  primeVisiblePaperSubstrate({ x: 0, y: 0, width: surfaceW, height: surfaceH });
+  primeVisiblePaperSubstrate(activeViewport);
 }
 
 const workerScope = globalThis as unknown as {
@@ -212,6 +118,7 @@ workerScope.onmessage = (event: MessageEvent<ExtremeWorkerCommand>) => {
         offscreenCanvas = cmd.canvas;
         surfaceW = cmd.surfaceWidthPx;
         surfaceH = cmd.surfaceHeightPx;
+        activeViewport = cmd.viewport;
         sharedZeroCopyFlag = cmd.sharedZeroCopy;
         if (cmd.sharedPresentBuffer) {
           const seqView = new Int32Array(cmd.sharedPresentBuffer, 0, 1);
@@ -243,6 +150,7 @@ workerScope.onmessage = (event: MessageEvent<ExtremeWorkerCommand>) => {
           ringView, new StudioStylusEuroCatmullStabilizer(), cowStore, checkpointer, transport,
           new StudioHybridLogicalClock(`worker-${cmd.tabId}`, Date.now()), strokeCodec, 1, tilesX,
         );
+        rehydratedBootGeneration = checkpointer.rehydrateFromPersistentExtent(cowStore, orchestrator.currentCanvasBranchId).generation;
 
         const atlasW = Math.max(COW_TILE_DIM_PX, Math.ceil(cmd.viewport.width / COW_TILE_DIM_PX) * COW_TILE_DIM_PX);
         const atlasH = Math.max(COW_TILE_DIM_PX, Math.ceil(cmd.viewport.height / COW_TILE_DIM_PX) * COW_TILE_DIM_PX);
@@ -252,7 +160,10 @@ workerScope.onmessage = (event: MessageEvent<ExtremeWorkerCommand>) => {
         primeVisiblePaperSubstrate(cmd.viewport);
         renderLoop.startWorkerRafLoop(createWorkerScheduler(() => (renderLoop?.currentRefreshHz === 120 ? 8.333 : 4.167)));
 
-        workerScope.postMessage({ type: "ready", requestId: cmd.requestId, gpu: gpuBackend.getDiagnostics(), opfsBackendKind: opfsKind, sharedZeroCopy: sharedZeroCopyFlag });
+        workerScope.postMessage({
+          type: "ready", requestId: cmd.requestId, gpu: gpuBackend.getDiagnostics(),
+          opfsBackendKind: opfsKind, sharedZeroCopy: sharedZeroCopyFlag, rehydratedBootGeneration,
+        });
         return;
       }
 
@@ -268,6 +179,7 @@ workerScope.onmessage = (event: MessageEvent<ExtremeWorkerCommand>) => {
       }
 
       if (cmd.type === "set-viewport" && renderLoop) {
+        activeViewport = cmd.viewport;
         renderLoop.setViewport(cmd.viewport); primeVisiblePaperSubstrate(cmd.viewport);
         workerScope.postMessage({ type: "ack", requestId: cmd.requestId }); return;
       }
@@ -277,10 +189,23 @@ workerScope.onmessage = (event: MessageEvent<ExtremeWorkerCommand>) => {
         workerScope.postMessage({ type: "ack", requestId: cmd.requestId }); return;
       }
 
-      if (cmd.type === "clear-canvas" && orchestrator && cowStore && renderLoop) {
-        orchestrator.switchActiveBranchForUndoRedo(cowStore.forkSnapshot(cowStore.rootBranchId));
-        for (let guard = 0; guard < 32 && renderLoop.hasPendingLiveGpuDirtyWork(); guard += 1) renderLoop.tickFrame(performance.now(), Date.now());
-        workerScope.postMessage({ type: "ack", requestId: cmd.requestId }); return;
+      if ((cmd.type === "clear-canvas" || cmd.type === "undo" || cmd.type === "redo") && orchestrator && renderLoop) {
+        const payload: OrchestratorHistoryStepOutcome = cmd.type === "clear-canvas"
+          ? orchestrator.clearCanvasWithUndo(Date.now())
+          : cmd.type === "undo" ? orchestrator.undo(Date.now()) : orchestrator.redo(Date.now());
+        drainAllPendingWork();
+        workerScope.postMessage({ type: "history-result", requestId: cmd.requestId, payload }); return;
+      }
+
+      if ((cmd.type === "replay-remote-stroke" || cmd.type === "simulate-peer-stroke") && orchestrator && strokeCodec && renderLoop) {
+        peerSeq += 1;
+        const wire = cmd.type === "replay-remote-stroke"
+          ? cmd.wire
+          : encodeSyntheticPeerWire(strokeCodec, cmd.rgba ?? 0xf0c408ff, cmd.y ?? (activeViewport.y + 64), peerSeq);
+        const merged = orchestrator.ingestRemoteWireStroke(wire, Date.now());
+        drainAllPendingWork();
+        const payload: ExtremePeerStrokeDrillResult = { ...merged, wireBytes: wire.byteLength };
+        workerScope.postMessage({ type: "peer-merge-result", requestId: cmd.requestId, payload }); return;
       }
 
       if (cmd.type === "simulate-device-loss" && renderLoop && gpuBackend && cowStore) {
@@ -290,7 +215,7 @@ workerScope.onmessage = (event: MessageEvent<ExtremeWorkerCommand>) => {
         const freshBackend = await StudioBrowserWebGpuOffscreenBackend.create(offscreenCanvas, () => { void handleUnexpectedGpuDeviceLoss(); }, sharedRgbaSink);
         gpuBackend = freshBackend;
         const rehydratedTiles = renderLoop.recoverFromDeviceLoss(freshBackend);
-        primeVisiblePaperSubstrate({ x: 0, y: 0, width: surfaceW, height: surfaceH });
+        primeVisiblePaperSubstrate(activeViewport);
         let recoveryFrames = 0;
         while (renderLoop.hasPendingLiveGpuDirtyWork() && recoveryFrames < 48) {
           renderLoop.tickFrame(performance.now(), Date.now());
@@ -311,8 +236,8 @@ workerScope.onmessage = (event: MessageEvent<ExtremeWorkerCommand>) => {
         drainAllPendingWork();
         const samplePixel = await gpuBackend.readbackGpuPixelRgba(cmd.sampleX ?? 0, cmd.sampleY ?? 0);
         const payload: ExtremeWorkerDiagnosticsPayload = {
-          sharedZeroCopy: sharedZeroCopyFlag, opfsBackendKind: opfsKind, gpu: gpuBackend.getDiagnostics(),
-          atlasCrc32: computeAtlasDigest(), gpuSamplePixel: samplePixel,
+          sharedZeroCopy: sharedZeroCopyFlag, opfsBackendKind: opfsKind, rehydratedBootGeneration,
+          gpu: gpuBackend.getDiagnostics(), atlasCrc32: computeAtlasDigest(), gpuSamplePixel: samplePixel,
           orchestrator: orchestrator.getStats(), renderLoop: renderLoop.getTelemetrySnapshot(),
           lastWireStrokeBytes: strokeCodec?.lastWireByteLength ?? 0,
           activeGpuResourceCount: dispatcher.activeGpuResourceCount, destroyedGpuResourceCount: dispatcher.totalDestroyedResourceCount,
@@ -324,6 +249,7 @@ workerScope.onmessage = (event: MessageEvent<ExtremeWorkerCommand>) => {
 
       if (cmd.type === "dispose") {
         renderLoop?.stopWorkerRafLoop();
+        orchestrator?.disposeHistoryBranches();
         if (cowStore && orchestrator?.opfsCheckpointer.hasPendingCheckpoint) orchestrator.opfsCheckpointer.stepPendingCheckpoint(cowStore, 4096);
         dispatcher?.dispose();
         gpuBackend?.forceSimulateDeviceLoss();

@@ -28,6 +28,15 @@ function jobFor(input: PersonalInferenceJob, existing?: PersonalInferenceJob | n
   if (job.mode !== "storyboard-images" || existing && job.id !== existing.id) throw new PromoJobError("result");
   return job;
 }
+function randomPromoImageSeed(): number {
+  const values = new Uint32Array(1);
+  for (;;) {
+    crypto.getRandomValues(values);
+    // 균등한 31비트에서 컷별 seed 증가를 위해 남겨 둔 상위 구간만 다시 뽑는다.
+    const seed = (values[0] ?? 0) >>> 1;
+    if (seed < 2_147_483_600) return seed;
+  }
+}
 export function createPromoImageJobManager({ scope, storage, client = promoImageJobClient, current, signal, onSaved }: ManagerOptions) {
   function guard() { signal.throwIfAborted(); if (!current()) throw new PromoJobError("changed"); }
   async function read() { guard(); const rows = await storage.read(signal); guard(); onSaved?.(rows); return rows; }
@@ -60,7 +69,7 @@ export function createPromoImageJobManager({ scope, storage, client = promoImage
     guard(); if (!consent) throw new PromoJobError("consent");
     const existing = await read(); if (existing.some(promoJobActive)) throw new PromoJobError("blocked");
     const original = parsePromoProject(project); const scenes = promoImageScenes(text, original);
-    const request = promoImageRequest(original, scenes, (crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % 2_147_483_600);
+    const request = promoImageRequest(original, scenes, randomPromoImageSeed());
     const capabilities = await client.capabilities(signal, scope); guard();
     if (!capabilities.enabled || !capabilities.engines["storyboard-images"]?.configured) throw new PromoJobError("runtime");
     const source = await storage.stage(promoProjectBytes(original), "application/json", signal); guard();

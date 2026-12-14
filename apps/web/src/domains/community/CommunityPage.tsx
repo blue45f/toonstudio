@@ -24,6 +24,15 @@ import {
   COMMUNITY_SCOPE_ICONS,
   COMMUNITY_SCOPE_LABEL_KEYS,
 } from "./community-cafe-labels";
+import {
+  COMMUNITY_DIRECTORY_VISUALS,
+  COMMUNITY_PAGE_COPY as COPY,
+  COMMUNITY_PROMOTE_CARDS,
+  LEAGUE_TIER_COPY_KEYS,
+  LEAGUE_TIER_IMAGES,
+  type CommunityPromoteCardSpec,
+} from "./community-page-copy";
+import { CommunityPlazaHeroStage } from "./CommunityPlazaHeroStage";
 import { CommunityActivityPreview } from "./components/community-activity-preview";
 import { CommunityFanPulseStrip } from "./components/community-fan-pulse-strip";
 import { CommunityScopeDirectory } from "./components/community-scope-directory";
@@ -33,15 +42,14 @@ import { normalizeFanCafeSearch } from "./components/use-fan-cafe-search";
 
 import type { FanCafeScopeFilter } from "@/shared/lib/types";
 
-import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
+import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { Container, Section } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { COMMUNITY_SCOPE_DIRECTORIES } from "@/shared/lib/community-ui";
 import { useT } from "@/shared/lib/i18n";
 import {
-  defineBilingualText,
   formatI18nTemplate,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
@@ -52,259 +60,16 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 const SCOPES = ["title", "author", "pencafe"] as const;
 type SectionViewId = "feed" | "league" | "promote" | "all";
 
-const COPY = {
-  browseMenu: defineBilingualText("communityPage", "browseMenu", "커뮤니티 종류 · 참여하기", "Community spaces and participation"),
-  sectionView: defineBilingualText("communityPage", "sectionView", "커뮤니티 구역 보기 전환", "Community sections"),
-  allSections: defineBilingualText("communityPage", "allSections", "전체 보기", "All sections"),
-  leagueSection: defineBilingualText("communityPage", "leagueSection", "승격 리그 · 활동", "Promotion league & activity"),
-  feedSection: defineBilingualText("communityPage", "feedSection", "대화방 · 통합 피드", "Conversations & unified feed"),
-  promoteSection: defineBilingualText("communityPage", "promoteSection", "작품 홍보 · 예고편", "Promotion & trailers"),
-  guideSection: defineBilingualText("communityPage", "guideSection", "커뮤니티 빠른 길잡이", "Community quick guide"),
-  quickGuideRegion: defineBilingualText("communityPage", "quickGuideRegion", "커뮤니티 빠른 길잡이", "Community quick guide"),
-  quickGuidePrompt: defineBilingualText(
-    "communityPage",
-    "quickGuidePrompt",
-    "처음 방문하셨나요? 관심 있는 활동부터 바로 참여해 보세요",
-    "First time here? Jump right into an activity that interests you",
-  ),
-  quickReviews: defineBilingualText("communityPage", "quickReviews", "작품 리뷰·감상평 보기", "Read work reviews"),
-  quickTimelapse: defineBilingualText("communityPage", "quickTimelapse", "작화 타임랩스 갤러리", "Drawing timelapse gallery"),
-  quickPromoteNew: defineBilingualText("communityPage", "quickPromoteNew", "내 신작 홍보하기", "Promote my new work"),
-  quickPromoVideo: defineBilingualText("communityPage", "quickPromoVideo", "홍보 영상·트레일러 만들기", "Create promo trailer"),
-  quickCuts: defineBilingualText("communityPage", "quickCuts", "숏폼 컷츠 피드", "Short-form Cuts feed"),
-  quickNewsletter: defineBilingualText("communityPage", "quickNewsletter", "뉴스레터 구독·발송", "Newsletter hub"),
-  quickParticipate: defineBilingualText("communityPage", "quickParticipate", "독자·작가 참여와 소식 신청", "Reader and creator participation"),
-  leagueRegion: defineBilingualText(
-    "communityPage",
-    "leagueRegion",
-    "오픈 연재 승격 리그 및 창작자 성장 트랙",
-    "Open serialization promotion league and creator growth tracks",
-  ),
-  leagueEyebrow: defineBilingualText(
-    "communityPage",
-    "leagueEyebrow",
-    "연재 성장 단계",
-    "Serialization growth stages",
-  ),
-  leagueHeading: defineBilingualText(
-    "communityPage",
-    "leagueHeading",
-    "지금 내 작품에 필요한 단계는?",
-    "Where is your series now?",
-  ),
-  stageSummary: defineBilingualText("communityPage", "stageSummary", "연재 단계별로 작품을 소개할 곳과 다음 작업을 찾아보세요.", "Find a place to share your work and plan your next step."),
-  promoteSummary: defineBilingualText("communityPage", "promoteSummary", "신작을 소개하거나 예고편을 만들고 독자와 만나세요.", "Introduce a new work or make a trailer for readers."),
-  stageHelp: defineBilingualText("communityPage", "stageHelp", "단계를 고르면 필요한 작업과 이동할 곳을 볼 수 있어요.", "Choose a stage to see what to do and where to go."),
-  tierChallengeBadge: defineBilingualText("communityPage", "tierChallengeBadge", "1단계 · 오픈 연재", "Stage 1 · Open Canvas"),
-  tierChallengeLabel: defineBilingualText("communityPage", "tierChallengeLabel", "도전만화 · 오픈 캔버스", "Challenge · Open Canvas"),
-  tierChallengeDesc: defineBilingualText(
-    "communityPage",
-    "tierChallengeDesc",
-    "첫 화를 만들고, 독자의 첫인상을 듣고 싶은 장면을 골라 보세요.",
-    "Make your first episode and choose a scene to ask readers about.",
-  ),
-  tierChallengeCta: defineBilingualText("communityPage", "tierChallengeCta", "오픈 연재 시작", "Start open series"),
-  tierChallengeMeter: defineBilingualText("communityPage", "tierChallengeMeter", "열독 · 피드백 축적", "Reader feedback"),
-  tierBestBadge: defineBilingualText("communityPage", "tierBestBadge", "2단계 · 승격 후보", "Stage 2 · Showcase"),
-  tierBestLabel: defineBilingualText("communityPage", "tierBestLabel", "베스트도전 · 쇼케이스 승격", "Best Challenge · Showcase"),
-  tierBestDesc: defineBilingualText(
-    "communityPage",
-    "tierBestDesc",
-    "작품 소개와 대표 컷을 준비해 독자의 반응을 살펴보세요.",
-    "Prepare an introduction and a sample panel to share with readers.",
-  ),
-  tierBestCta: defineBilingualText("communityPage", "tierBestCta", "작품 홍보관 등록", "Submit to showcase"),
-  tierBestMeter: defineBilingualText("communityPage", "tierBestMeter", "승격 지표 심사", "Promotion index"),
-  tierOriginalsBadge: defineBilingualText("communityPage", "tierOriginalsBadge", "3단계 · 정식 연재", "Stage 3 · Originals"),
-  tierOriginalsLabel: defineBilingualText("communityPage", "tierOriginalsLabel", "정식 요일연재 · 오리지널", "Weekly Originals"),
-  tierOriginalsDesc: defineBilingualText(
-    "communityPage",
-    "tierOriginalsDesc",
-    "요일별 편성표에서 연재 작품과 발행 주기를 살펴보세요.",
-    "Explore the weekly lineup and see how series are scheduled.",
-  ),
-  tierOriginalsCta: defineBilingualText("communityPage", "tierOriginalsCta", "요일연재 편성표", "Weekly calendar"),
-  tierOriginalsMeter: defineBilingualText("communityPage", "tierOriginalsMeter", "주간 독자 도달", "Weekly reach"),
-  tierIpBadge: defineBilingualText("communityPage", "tierIpBadge", "4단계 · 수익·IP", "Stage 4 · Revenue & IP"),
-  tierIpLabel: defineBilingualText("communityPage", "tierIpLabel", "수익화 · 2차 IP 사업화", "Monetization & IP Expansion"),
-  tierIpDesc: defineBilingualText(
-    "communityPage",
-    "tierIpDesc",
-    "작품별 수익과 정산 기록을 살펴보고 다음 제작 계획을 세워 보세요.",
-    "Review earnings and settlement records to plan the next production.",
-  ),
-  tierIpCta: defineBilingualText("communityPage", "tierIpCta", "수익·정산 센터", "Revenue center"),
-  tierIpMeter: defineBilingualText("communityPage", "tierIpMeter", "정산 · IP 확장", "IP readiness"),
-  reaSupportSummary: defineBilingualText(
-    "communityPage",
-    "reaSupportSummary",
-    "창작 활동 지원 도구",
-    "Creator support tools",
-  ),
-  reaLinkTimelapse: defineBilingualText(
-    "communityPage",
-    "reaLinkTimelapse",
-    "작업 과정 타임랩스 갤러리",
-    "Production timelapse gallery",
-  ),
-  reaLinkHuman: defineBilingualText(
-    "communityPage",
-    "reaLinkHuman",
-    "직접 그린 창작물 모아보기",
-    "Hand-drawn creator works",
-  ),
-  reaLinkAiProvenance: defineBilingualText(
-    "communityPage",
-    "reaLinkAiProvenance",
-    "AI 보조 표기·색상 팔레트 보기",
-    "AI disclosure & color palette",
-  ),
-  reaLinkMembership: defineBilingualText(
-    "communityPage",
-    "reaLinkMembership",
-    "창작자 멤버십·선공개 후원",
-    "Creator membership & early access",
-  ),
-  reaLinkRecruiting: defineBilingualText(
-    "communityPage",
-    "reaLinkRecruiting",
-    "스튜디오 어시스턴트 구인 매칭",
-    "Studio assistant recruiting",
-  ),
-  reaSimulatorGroup: defineBilingualText(
-    "communityPage",
-    "reaSimulatorGroup",
-    "창작 수익·인쇄·저작권 보호 안내",
-    "Creator monetization, print, and provenance guide",
-  ),
-  reaTrackCommission: defineBilingualText(
-    "communityPage",
-    "reaTrackCommission",
-    "무수정 리퀘스트·커미션 슬롯",
-    "Request & commission slots",
-  ),
-  reaTrackTier: defineBilingualText(
-    "communityPage",
-    "reaTrackTier",
-    "후원 달성률·멤버십 단계별 보상",
-    "Funding goals & membership tiers",
-  ),
-  reaTrackBooth: defineBilingualText(
-    "communityPage",
-    "reaTrackBooth",
-    "행사 부스컷·300DPI 인쇄 재단선",
-    "Event booth cut & 300DPI print bleed",
-  ),
-  reaTrackShield: defineBilingualText(
-    "communityPage",
-    "reaTrackShield",
-    "창작 출처 서명·무단 학습 방지",
-    "Provenance signature & training shield",
-  ),
-  configurationPreview: defineBilingualText("communityPage", "configurationPreview", "구성 미리보기:", "Configuration preview:"),
-  commissionPreview: defineBilingualText("communityPage", "commissionPreview", "무수정 리퀘스트와 캐릭터 시트 작업 슬롯 예약 구성 예시", "Request and character sheet slot booking configuration example"),
-  tierPreview: defineBilingualText("communityPage", "tierPreview", "후원 달성률 게이지와 원본 파일 단계별 배포 구성 예시", "Funding progress gauge and tiered source file distribution example"),
-  boothPreview: defineBilingualText("communityPage", "boothPreview", "행사 부스 소개 컷과 300DPI 인쇄용 3mm 재단선 검토 예시", "Event booth artwork and 300DPI 3mm print bleed review example"),
-  protectionPreview: defineBilingualText("communityPage", "protectionPreview", "작업 과정 타임랩스와 창작 출처 서명·무단 학습 방지 검토 예시", "Drawing timelapse and provenance signature protection review example"),
-  docTitle: defineBilingualText(
-    "communityPage",
-    "docTitle",
-    "커뮤니티 · 웹툰을 함께 읽고 그리는 곳",
-    "Community · Read and draw webtoons together",
-  ),
-  heroTitle: defineBilingualText(
-    "communityPage",
-    "heroTitle",
-    "커뮤니티",
-    "Community",
-  ),
-  heroSummary: defineBilingualText(
-    "communityPage",
-    "heroSummary",
-    "관심 있는 작품을 검색하거나, 대화방에 들어가 글을 남기세요.",
-    "Search for a series or open a board to post.",
-  ),
-  headerPrimaryCta: defineBilingualText(
-    "communityPage",
-    "headerPrimaryCta",
-    "대화방 · 글쓰기",
-    "Open boards & post",
-  ),
-  headerSecondaryCta: defineBilingualText(
-    "communityPage",
-    "headerSecondaryCta",
-    "신작 홍보 등록",
-    "Share a new work",
-  ),
-  heroArtCaption: defineBilingualText(
-    "communityPage",
-    "heroArtCaption",
-    "작품 감상·팬카페 커뮤니티 아틀리에 일러스트",
-    "Story discussions and fan cafe atelier illustration",
-  ),
-  tagline: defineBilingualText(
-    "communityPage",
-    "tagline",
-    "함께 읽고 함께 그리는 웹툰 공간",
-    "Together, We Create More",
-  ),
-  ctaGallery: defineBilingualText("communityPage", "ctaGallery", "창작자 갤러리", "Creator gallery"),
-  ctaCollab: defineBilingualText("communityPage", "ctaCollab", "웹툰 구인·의뢰", "Jobs & commissions"),
-  ctaEvents: defineBilingualText("communityPage", "ctaEvents", "이벤트 게시판", "Events board"),
-  promoteTitle: defineBilingualText(
-    "communityPage",
-    "promoteTitle",
-    "아마추어 작가의 첫 연재, 새로운 웹툰의 첫 독자",
-    "An amateur creator's first series, a new webtoon's first readers",
-  ),
-  promoteDescription: defineBilingualText(
-    "communityPage",
-    "promoteDescription",
-    "작품 소개·홍보 영상·제작 과정을 공개하고 응원과 피드백을 나눠요. 홍보 게시물은 전용 공간에서 모아볼 수 있어요.",
-    "Share your work intro, trailers, and production process — and trade cheers and feedback. Promotion posts are collected in a dedicated space.",
-  ),
-  promoteAmateur: defineBilingualText("communityPage", "promoteAmateur", "아마추어 작가 찾기", "Find amateur creators"),
-  promoteTrailer: defineBilingualText("communityPage", "promoteTrailer", "트레일러 상영관", "Trailer theater"),
-  promoteNew: defineBilingualText("communityPage", "promoteNew", "내 작품 소개하기", "Introduce my work"),
-  directoriesTitle: defineBilingualText("communityPage", "directoriesTitle", "어떤 이야기부터 나눌까요?", "Which story will you talk about first?"),
-  directoriesCta: defineBilingualText("communityPage", "directoriesCta", "영감을 내 웹툰으로", "Turn inspiration into my webtoon"),
-  promoteEyebrow: defineBilingualText("communityPage", "promoteEyebrow", "작품 쇼케이스", "Work showcase"),
-  promoteAmateurBody: defineBilingualText("communityPage", "promoteAmateurBody", "첫 연재를 시작한 작가의 소개 글을 모아 봐요.", "Browse introductions from creators starting their first series."),
-  promoteTrailerBody: defineBilingualText("communityPage", "promoteTrailerBody", "작품 소개 영상과 제작 과정 영상을 모아 봐요.", "Watch work trailers and making-of videos in one place."),
-  promoteNewBody: defineBilingualText("communityPage", "promoteNewBody", "내 작품 소개와 홍보 영상을 올리고 피드백을 받아요.", "Post your work intro or trailer and collect feedback."),
-  promoteStudio: defineBilingualText("communityPage", "promoteStudio", "홍보 영상 스튜디오", "Promo video studio"),
-  promoteStudioBody: defineBilingualText("communityPage", "promoteStudioBody", "웹툰 컷으로 10·15·30·60초 예고편과 세로 쇼츠를 바로 만들어요.", "Turn webtoon panels into 10, 15, 30, or 60-second trailers and vertical shorts."),
-  promoteStudioCta: defineBilingualText("communityPage", "promoteStudioCta", "예고편 만들기", "Create trailer"),
-  promoteOpen: defineBilingualText("communityPage", "promoteOpen", "둘러보기", "Browse"),
-  unifiedFeedRegion: defineBilingualText("communityPage", "unifiedFeedRegion", "통합 커뮤니티 피드", "Unified community feed"),
-  unifiedFeedLabel: defineBilingualText("communityPage", "unifiedFeedLabel", "통합 커뮤니티 피드", "Unified community feed"),
-  scopeEyebrow: defineBilingualText("communityPage", "scopeEyebrow", "커뮤니티", "Community"),
-  scopeTitleTemplate: defineBilingualText("communityPage", "scopeTitleTemplate", "{v0} 커뮤니티", "{v0} community"),
-  scopeDocTitleTemplate: defineBilingualText("communityPage", "scopeDocTitleTemplate", "{v0} 커뮤니티 · 툰스튜디오", "{v0} community · ToonStudio"),
-  scopeNotFoundTitle: defineBilingualText("communityPage", "scopeNotFoundTitle", "커뮤니티 범주를 찾을 수 없어요", "We couldn't find that community category"),
-  scopeNotFoundCta: defineBilingualText("communityPage", "scopeNotFoundCta", "통합 커뮤니티로 이동", "Go to the unified community"),
-  copyViewLink: defineBilingualText("communityPage", "copyViewLink", "보기 링크 복사", "Copy view link"),
-  copiedViewLink: defineBilingualText("communityPage", "copiedViewLink", "복사됨", "Copied"),
-  copyViewLinkFailed: defineBilingualText("communityPage", "copyViewLinkFailed", "복사하지 못했어요. 주소를 직접 복사해 주세요.", "Could not copy. Copy the URL manually."),
-} as const;
-
-const LEAGUE_TIER_COPY_KEYS = {
-  challenge: { badge: COPY.tierChallengeBadge, label: COPY.tierChallengeLabel, description: COPY.tierChallengeDesc, cta: COPY.tierChallengeCta, meter: COPY.tierChallengeMeter },
-  "best-challenge": { badge: COPY.tierBestBadge, label: COPY.tierBestLabel, description: COPY.tierBestDesc, cta: COPY.tierBestCta, meter: COPY.tierBestMeter },
-  originals: { badge: COPY.tierOriginalsBadge, label: COPY.tierOriginalsLabel, description: COPY.tierOriginalsDesc, cta: COPY.tierOriginalsCta, meter: COPY.tierOriginalsMeter },
-  "creator-101": { badge: COPY.tierIpBadge, label: COPY.tierIpLabel, description: COPY.tierIpDesc, cta: COPY.tierIpCta, meter: COPY.tierIpMeter },
-} as const;
+const PROMOTE_CARD_ICONS: Readonly<Record<CommunityPromoteCardSpec["id"], typeof UsersRound>> = {
+  amateur: UsersRound,
+  trailer: Clapperboard,
+  studio: Clapperboard,
+  new: Megaphone,
+};
 
 function parseScope(raw: string | undefined): Exclude<FanCafeScopeFilter, "all" | "cafe"> | null {
   return SCOPES.find((scope) => scope === raw) ?? null;
 }
-
-const LEAGUE_TIER_IMAGES: Readonly<Record<string, string>> = {
-  challenge: "/assets/site-experience/site-art-v1/cards/nb-create-canvas-640.webp",
-  "best-challenge": "/assets/site-experience/site-art-v1/cards/nb-showcase-premiere-640.webp",
-  originals: "/assets/site-experience/site-art-v1/cards/nb-ranking-constellation-640.webp",
-  "creator-101": "/assets/site-experience/site-art-v1/cards/nb-production-control-640.webp",
-};
 
 function CommunityDisclosure({ title, children, initiallyOpen = false }: {
   title: string;
@@ -347,8 +112,12 @@ export function CommunityPage() {
     if (query) next.set("q", query);
     else next.delete("q");
     if (next.toString() === searchParams.toString()) return;
-    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true, state: location.state });
+    navigate(
+      { pathname: location.pathname, search: next.toString(), hash: location.hash },
+      { replace: true, preventScrollReset: true, state: location.state },
+    );
   }, [location.hash, location.pathname, location.state, navigate, searchParams]);
+
   const requestedView = searchParams.get("view");
   const sectionView: SectionViewId =
     requestedView === "all" || requestedView === "league" || requestedView === "promote"
@@ -359,7 +128,10 @@ export function CommunityPage() {
     const next = new URLSearchParams(searchParams);
     if (view === "feed") next.delete("view");
     else next.set("view", view);
-    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { state: location.state, preventScrollReset: true });
+    navigate(
+      { pathname: location.pathname, search: next.toString(), hash: location.hash },
+      { state: location.state, preventScrollReset: true },
+    );
   };
 
   const rawProvenance = searchParams.get("provenance");
@@ -379,13 +151,19 @@ export function CommunityPage() {
   const clearQueryParam = useCallback(() => {
     const next = new URLSearchParams(searchParams);
     next.delete("q");
-    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true, state: location.state });
+    navigate(
+      { pathname: location.pathname, search: next.toString(), hash: location.hash },
+      { replace: true, preventScrollReset: true, state: location.state },
+    );
   }, [location.hash, location.pathname, location.state, navigate, searchParams]);
 
   const clearProvenanceParam = useCallback(() => {
     const next = new URLSearchParams(searchParams);
     next.delete("provenance");
-    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true, state: location.state });
+    navigate(
+      { pathname: location.pathname, search: next.toString(), hash: location.hash },
+      { replace: true, preventScrollReset: true, state: location.state },
+    );
   }, [location.hash, location.pathname, location.state, navigate, searchParams]);
 
   const copyViewLink = useCallback(async () => {
@@ -408,313 +186,344 @@ export function CommunityPage() {
   const showLeague = sectionView === "all" || sectionView === "league";
   const showFeed = sectionView === "all" || sectionView === "feed";
   const showPromote = sectionView === "all" || sectionView === "promote";
+  const heroSummaryKey =
+    sectionView === "league"
+      ? COPY.stageSummary
+      : sectionView === "promote"
+        ? COPY.promoteSummary
+        : COPY.heroSummary;
 
   return (
-    <Container size="wide" className="community-layout py-6 sm:py-8 lg:py-10">
-      <header className="community-layout-header">
-        <div>
-          <h1>{t(COPY.heroTitle)}</h1>
-          <p className="mt-1.5 text-sm text-fg-2">{t(sectionView === "league" ? COPY.stageSummary : sectionView === "promote" ? COPY.promoteSummary : COPY.heroSummary)}</p>
-        </div>
-        <div className="community-layout-header-actions">
-          <Link
-            href="/community/cafes"
-            className={buttonClass({ variant: "solid", size: "md", className: "min-h-11 gap-1.5 rounded-lg px-4 text-sm font-medium" })}
-          >
-            <UsersRound size={15} aria-hidden="true" />
-            {t(COPY.headerPrimaryCta)}
-          </Link>
-          <Link
-            href="/community/promote/new"
-            className="ink-arrow inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-sm font-medium text-fg-2 transition-colors duration-150 hover:text-fg motion-reduce:transition-none"
-          >
-            {t(COPY.headerSecondaryCta)}
-            <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        </div>
-      </header>
+    <PageEntrance variant="rise">
+      <div data-spectrum-domain="collab">
+        <Container size="wide" className="community-layout py-6 sm:py-8 lg:py-10">
+          <CommunityPlazaHeroStage summaryKey={heroSummaryKey} />
 
-      <div className="community-switch mt-2">
-        <p className="sr-only">{t(COPY.tagline)}</p>
-        <CommunityUnderlineTabs<SectionViewId>
-          mode="group"
-          ariaLabel={t(COPY.sectionView)}
-          layoutId="community-main-section-underline"
-          value={sectionView}
-          onChange={setSectionView}
-          items={[
-            { id: "feed", label: t(COPY.feedSection), icon: MessageCircle },
-            { id: "league", label: t(COPY.leagueSection), icon: Layers },
-            { id: "promote", label: t(COPY.promoteSection), icon: Megaphone },
-            { id: "all", label: t(COPY.allSections), icon: LayoutGrid },
-          ]}
-        />
-      </div>
+          <div className="community-switch mt-3">
+            <p className="sr-only">{t(COPY.tagline)}</p>
+            <CommunityUnderlineTabs<SectionViewId>
+              mode="group"
+              ariaLabel={t(COPY.sectionView)}
+              layoutId="community-main-section-underline"
+              value={sectionView}
+              onChange={setSectionView}
+              items={[
+                { id: "feed", label: t(COPY.feedSection), icon: MessageCircle },
+                { id: "league", label: t(COPY.leagueSection), icon: Layers },
+                { id: "promote", label: t(COPY.promoteSection), icon: Megaphone },
+                { id: "all", label: t(COPY.allSections), icon: LayoutGrid },
+              ]}
+            />
+          </div>
 
-      <CommunityDisclosure title={t(COPY.browseMenu)}>
-        <div className="community-layout-actions">
-          <Link href="/showcase" className={buttonClass({ size: "md", className: "min-h-11 rounded-lg" })}>
-            {t(COPY.ctaGallery)}
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-          <Link href="/collaborate" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 rounded-lg" })}>
-            <MessageCircle size={16} aria-hidden="true" />
-            {t(COPY.ctaCollab)}
-          </Link>
-          <Link href="/community/events" className={buttonClass({ variant: "ghost", size: "md", className: "min-h-11 rounded-lg" })}>
-            <CalendarDays size={16} aria-hidden="true" />
-            {t(COPY.ctaEvents)}
-          </Link>
-          <Link href="/studio/new" className={buttonClass({ variant: "ghost", size: "md", className: "min-h-11 rounded-lg" })}>
-            {t(COPY.directoriesCta)}
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        </div>
-        <nav className="community-layout-directory" aria-labelledby="community-directory-heading">
-          <h2 id="community-directory-heading" className="sr-only">{t(COPY.directoriesTitle)}</h2>
-          {COMMUNITY_SCOPE_DIRECTORIES.map((entry) => {
-            const Icon = COMMUNITY_SCOPE_ICONS[entry.value];
-            return (
-              <Link key={entry.value} href={entry.href} className="community-layout-directory-link">
-                <Icon size={18} aria-hidden="true" />
-                <span>{t(COMMUNITY_SCOPE_DIRECTORY_LABEL_KEYS[entry.value])}</span>
-                <span>{t(COMMUNITY_SCOPE_DIRECTORY_DESCRIPTION_KEYS[entry.value])}</span>
+          <CommunityDisclosure title={t(COPY.browseMenu)}>
+            <div className="community-layout-actions">
+              <Link href="/showcase" className={buttonClass({ size: "md", className: "min-h-11 rounded-lg [word-break:keep-all]" })}>
+                {t(COPY.ctaGallery)}
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
-            );
-          })}
-        </nav>
-      </CommunityDisclosure>
-
-      {feedQuery || activeProvenance ? (
-        <div
-          data-testid="community-active-query-bar"
-          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/60 px-3 py-2 text-xs"
-        >
-          <div className="flex flex-wrap items-center gap-1.5">
-            {feedQuery ? (
-              <button
-                type="button"
-                data-testid="community-clear-query-chip"
-                onClick={clearQueryParam}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/20"
-              >
-                <span>{feedQuery}</span>
-                <X size={13} aria-hidden="true" />
-              </button>
-            ) : null}
-            {activeProvenance ? (
-              <button
-                type="button"
-                data-testid="community-clear-provenance-chip"
-                onClick={clearProvenanceParam}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/20"
-              >
-                <span>
-                  {activeProvenance === "human-verified" ? t(COPY.reaLinkHuman) : t(COPY.reaLinkAiProvenance)}
-                </span>
-                <X size={13} aria-hidden="true" />
-              </button>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="community-copy-view-link"
-              onClick={() => void copyViewLink()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
-            >
-              {copiedViewLink ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
-              <span>{copiedViewLink ? t(COPY.copiedViewLink) : t(COPY.copyViewLink)}</span>
-            </button>
-            {copyViewLinkFailed ? (
-              <span role="status" className="text-xs text-fg-2">{t(COPY.copyViewLinkFailed)}</span>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-
-      <div key={sectionView} className="ink-cascade space-y-6 pt-5">
-        {showFeed ? (
-          <>
-            <section className="community-conversations" aria-label={t(COPY.unifiedFeedRegion)}>
-              <FanCafePanel scope="all" targetLabel={t(COPY.unifiedFeedLabel)} compact hideSpaceGuide routeSearch={{ query: effectiveFeedQuery, onChange: updateFeedQuery }} />
-            </section>
-            <CommunityFanPulseStrip />
-            <CommunityDisclosure title={t(COPY.guideSection)}>
-              <SiteContextualSubNav pathnameOverride="/community" className="mt-3" />
-              <section
-                aria-label={t(COPY.quickGuideRegion)}
-                data-testid="community-quick-guide"
-                className="mt-5 rounded-xl bg-raised/65 p-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-fg-2">
-                    {t(COPY.quickGuidePrompt)}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {([
-                      { href: "/reviews", label: COPY.quickReviews, accent: false },
-                      { href: "/community/timelapses", label: COPY.quickTimelapse, accent: false },
-                      { href: "/community/promote/new", label: COPY.quickPromoteNew, accent: true },
-                      { href: "/showcase/promo", label: COPY.quickPromoVideo, accent: false },
-                      { href: "/cuts", label: COPY.quickCuts, accent: false },
-                      { href: "/newsletter", label: COPY.quickNewsletter, accent: false },
-                      { href: "/community/participate", label: COPY.quickParticipate, accent: false },
-                    ] as const).map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={
-                          item.accent
-                            ? "ink-arrow inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent-soft px-3 text-xs font-medium text-accent transition-colors duration-150 hover:bg-accent/20 motion-reduce:transition-none"
-                            : "ink-arrow inline-flex min-h-11 items-center gap-1 rounded-lg bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg motion-reduce:transition-none"
-                        }
-                      >
-                        {t(item.label)}
-                        <ArrowRight size={12} aria-hidden="true" />
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            </CommunityDisclosure>
-          </>
-        ) : null}
-
-        {showLeague ? (
-          <CommunityDisclosure key={`league-${sectionView}`} title={t(COPY.leagueSection)} initiallyOpen={sectionView === "league"}>
-            <section
-              aria-label={t(COPY.leagueRegion)}
-              data-testid="community-promotion-league-strip"
-              className="community-stages"
-            >
-              <header>
-                <p>{t(COPY.leagueEyebrow)}</p>
-                <h2>{t(COPY.leagueHeading)}</h2>
-                <p>{t(COPY.stageHelp)}</p>
-              </header>
-              <div role="group" className="community-stage-steps" aria-label={t(COPY.leagueHeading)}>
-                {COMMUNITY_PROMOTION_LEAGUE_TIERS.map((tier, index) => (
-                  <button
-                    key={tier.id}
-                    type="button"
-                    aria-pressed={stageIndex === index}
-                    aria-controls={`community-stage-${tier.id}`}
-                    onClick={() => setStageIndex(index)}
+              <Link href="/collaborate" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 rounded-lg [word-break:keep-all]" })}>
+                <MessageCircle size={16} aria-hidden="true" />
+                {t(COPY.ctaCollab)}
+              </Link>
+              <Link href="/community/events" className={buttonClass({ variant: "ghost", size: "md", className: "min-h-11 rounded-lg [word-break:keep-all]" })}>
+                <CalendarDays size={16} aria-hidden="true" />
+                {t(COPY.ctaEvents)}
+              </Link>
+              <Link href="/studio/new" className={buttonClass({ variant: "ghost", size: "md", className: "min-h-11 rounded-lg [word-break:keep-all]" })}>
+                {t(COPY.directoriesCta)}
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+            <nav className="community-layout-directory" aria-labelledby="community-directory-heading">
+              <h2 id="community-directory-heading" className="sr-only">{t(COPY.directoriesTitle)}</h2>
+              {COMMUNITY_SCOPE_DIRECTORIES.map((entry) => {
+                const Icon = COMMUNITY_SCOPE_ICONS[entry.value];
+                const visual = COMMUNITY_DIRECTORY_VISUALS[entry.value];
+                const labelText = t(COMMUNITY_SCOPE_DIRECTORY_LABEL_KEYS[entry.value]);
+                return (
+                  <Link
+                    key={entry.value}
+                    href={entry.href}
+                    data-spectrum-domain={visual.domain}
+                    className="atelier-chromatic-card group flex min-h-11 flex-col overflow-hidden text-left no-underline [word-break:keep-all]"
                   >
-                    {t(LEAGUE_TIER_COPY_KEYS[tier.id].badge)}
-                  </button>
-                ))}
-              </div>
-              <div aria-live="polite" aria-atomic="true">
-                {COMMUNITY_PROMOTION_LEAGUE_TIERS.map((tier, index) => {
-                  const labels = LEAGUE_TIER_COPY_KEYS[tier.id];
-                  return (
-                    <article
-                      key={tier.id}
-                      id={`community-stage-${tier.id}`}
-                      hidden={index !== stageIndex}
-                      className="community-stage"
-                    >
-                      <div className="community-stage-art" aria-hidden="true">
-                        <span>{String(tier.stepNumber).padStart(2, "0")}</span>
-                        <img
-                          src={LEAGUE_TIER_IMAGES[tier.id]}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          onError={(event) => { event.currentTarget.hidden = true; }}
-                        />
-                      </div>
-                      <div>
-                        <p>{t(labels.meter)}</p>
-                        <h3>{t(labels.label)}</h3>
-                        <p>{t(labels.description)}</p>
-                        <Link className="ink-arrow" href={tier.route}>
-                          {t(labels.cta)}
-                          <ArrowRight size={16} aria-hidden="true" />
-                        </Link>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-
-            <CommunityActivityPreview />
+                    <div className="relative aspect-video w-full overflow-hidden border-b border-line/60 bg-panel">
+                      <img
+                        src={visual.src}
+                        alt=""
+                        aria-hidden="true"
+                        width={640}
+                        height={360}
+                        loading="lazy"
+                        decoding="async"
+                        onError={(event) => { event.currentTarget.hidden = true; }}
+                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                      />
+                    </div>
+                    <div className="flex flex-1 flex-col gap-1 p-3">
+                      <span className="flex items-center gap-1.5 text-sm font-bold text-fg">
+                        <Icon size={16} aria-hidden="true" className="shrink-0 text-[var(--spectrum-domain-pigment,var(--color-accent))]" />
+                        <span>{labelText}</span>
+                      </span>
+                      <span className="line-clamp-1 text-xs leading-5 text-fg-2">
+                        {t(COMMUNITY_SCOPE_DIRECTORY_DESCRIPTION_KEYS[entry.value])}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </nav>
           </CommunityDisclosure>
-        ) : null}
 
-        {showPromote ? (
-          <CommunityDisclosure key={`promote-${sectionView}`} title={t(COPY.promoteSection)} initiallyOpen={sectionView === "promote"}>
-            <Section
-              className="mt-4 sm:mt-6"
-              eyebrow={t(COPY.promoteEyebrow)}
-              title={t(COPY.promoteTitle)}
-              desc={t(COPY.promoteDescription)}
+          {feedQuery || activeProvenance ? (
+            <div
+              data-testid="community-active-query-bar"
+              className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/60 px-3 py-2 text-xs"
             >
-              <div className="community-showcase-paths grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-ink-stagger>
-                <SiteLinkCard
-                  href="/community/promote?stage=amateur"
-                  icon={UsersRound}
-                  title={t(COPY.promoteAmateur)}
-                  description={t(COPY.promoteAmateurBody)}
-                  cta={t(COPY.promoteOpen)}
-                />
-                <SiteLinkCard
-                  href="/community/promote?kind=trailer"
-                  icon={Clapperboard}
-                  title={t(COPY.promoteTrailer)}
-                  description={t(COPY.promoteTrailerBody)}
-                  cta={t(COPY.promoteOpen)}
-                />
-                <SiteLinkCard
-                  href="/showcase/promo"
-                  icon={Clapperboard}
-                  title={t(COPY.promoteStudio)}
-                  description={t(COPY.promoteStudioBody)}
-                  cta={t(COPY.promoteStudioCta)}
-                />
-                <SiteLinkCard
-                  href="/community/promote/new"
-                  icon={Megaphone}
-                  title={t(COPY.promoteNew)}
-                  description={t(COPY.promoteNewBody)}
-                  cta={t(COPY.promoteNew)}
-                />
+              <div className="flex flex-wrap items-center gap-1.5">
+                {feedQuery ? (
+                  <button
+                    type="button"
+                    data-testid="community-clear-query-chip"
+                    onClick={clearQueryParam}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/20"
+                  >
+                    <span>{feedQuery}</span>
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                ) : null}
+                {activeProvenance ? (
+                  <button
+                    type="button"
+                    data-testid="community-clear-provenance-chip"
+                    onClick={clearProvenanceParam}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/20"
+                  >
+                    <span>
+                      {activeProvenance === "human-verified" ? t(COPY.reaLinkHuman) : t(COPY.reaLinkAiProvenance)}
+                    </span>
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                ) : null}
               </div>
-              <details className="mt-4 rounded-xl border border-line bg-panel/45 px-4 py-1 open:pb-3">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-xs font-medium text-fg-2 [&::-webkit-details-marker]:hidden">
-                  <span>{t(COPY.reaSupportSummary)}</span>
-                </summary>
-                <div
-                  data-testid="community-rea-creator-showcase-bar"
-                  className="space-y-2.5 border-t border-line/70 pt-3 text-xs"
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="community-copy-view-link"
+                  onClick={() => void copyViewLink()}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
                 >
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {([
-                      { href: "/community/timelapses", label: COPY.reaLinkTimelapse },
-                      { href: "/community?provenance=human-verified", label: COPY.reaLinkHuman },
-                      { href: "/community?provenance=ai-assisted", label: COPY.reaLinkAiProvenance },
-                      { href: "/creator/membership", label: COPY.reaLinkMembership },
-                      { href: "/team/recruiting", label: COPY.reaLinkRecruiting },
-                    ] as const).map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-accent/45 hover:text-fg motion-reduce:transition-none"
+                  {copiedViewLink ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+                  <span>{copiedViewLink ? t(COPY.copiedViewLink) : t(COPY.copyViewLink)}</span>
+                </button>
+                {copyViewLinkFailed ? (
+                  <span role="status" className="text-xs text-fg-2">{t(COPY.copyViewLinkFailed)}</span>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          <div key={sectionView} className="ink-cascade space-y-6 pt-5">
+            {showFeed ? (
+              <>
+                <section className="community-conversations" aria-label={t(COPY.unifiedFeedRegion)}>
+                  <FanCafePanel scope="all" targetLabel={t(COPY.unifiedFeedLabel)} compact hideSpaceGuide routeSearch={{ query: effectiveFeedQuery, onChange: updateFeedQuery }} />
+                </section>
+                <CommunityFanPulseStrip />
+                <CommunityDisclosure title={t(COPY.guideSection)}>
+                  <section
+                    aria-label={t(COPY.quickGuideRegion)}
+                    data-testid="community-quick-guide"
+                    className="mt-5 rounded-xl bg-raised/65 p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-fg-2 [word-break:keep-all]">
+                        {t(COPY.quickGuidePrompt)}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {([
+                          { href: "/reviews", label: COPY.quickReviews, accent: false },
+                          { href: "/community/timelapses", label: COPY.quickTimelapse, accent: false },
+                          { href: "/community/promote/new", label: COPY.quickPromoteNew, accent: true },
+                          { href: "/showcase/promo", label: COPY.quickPromoVideo, accent: false },
+                          { href: "/cuts", label: COPY.quickCuts, accent: false },
+                          { href: "/newsletter", label: COPY.quickNewsletter, accent: false },
+                          { href: "/community/participate", label: COPY.quickParticipate, accent: false },
+                        ] as const).map((item) => (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            className={
+                              item.accent
+                                ? "atelier-kinetic-pill ink-arrow min-h-11 text-xs font-semibold [word-break:keep-all]"
+                                : "ink-arrow inline-flex min-h-11 items-center gap-1 rounded-lg bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg motion-reduce:transition-none [word-break:keep-all]"
+                            }
+                          >
+                            {t(item.label)}
+                            <ArrowRight size={12} aria-hidden="true" />
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  </section>
+                </CommunityDisclosure>
+              </>
+            ) : null}
+
+            {showLeague ? (
+              <CommunityDisclosure key={`league-${sectionView}`} title={t(COPY.leagueSection)} initiallyOpen={sectionView === "league"}>
+                <section
+                  aria-label={t(COPY.leagueRegion)}
+                  data-testid="community-promotion-league-strip"
+                  className="community-stages"
+                >
+                  <header>
+                    <p>{t(COPY.leagueEyebrow)}</p>
+                    <h2>{t(COPY.leagueHeading)}</h2>
+                    <p>{t(COPY.stageHelp)}</p>
+                  </header>
+                  <div role="group" className="community-stage-steps" aria-label={t(COPY.leagueHeading)}>
+                    {COMMUNITY_PROMOTION_LEAGUE_TIERS.map((tier, index) => (
+                      <button
+                        key={tier.id}
+                        type="button"
+                        aria-pressed={stageIndex === index}
+                        aria-controls={`community-stage-${tier.id}`}
+                        onClick={() => setStageIndex(index)}
                       >
-                        {t(item.label)}
-                      </Link>
+                        {t(LEAGUE_TIER_COPY_KEYS[tier.id].badge)}
+                      </button>
                     ))}
                   </div>
-                </div>
-              </details>
-            </Section>
-          </CommunityDisclosure>
-        ) : null}
+                  <div aria-live="polite" aria-atomic="true">
+                    {COMMUNITY_PROMOTION_LEAGUE_TIERS.map((tier, index) => {
+                      const labels = LEAGUE_TIER_COPY_KEYS[tier.id];
+                      return (
+                        <article
+                          key={tier.id}
+                          id={`community-stage-${tier.id}`}
+                          hidden={index !== stageIndex}
+                          className="community-stage atelier-chromatic-card p-4 sm:p-5"
+                        >
+                          <div className="community-stage-art rounded-lg" aria-hidden="true">
+                            <span>{String(tier.stepNumber).padStart(2, "0")}</span>
+                            <img
+                              src={LEAGUE_TIER_IMAGES[tier.id]}
+                              alt=""
+                              width={640}
+                              height={360}
+                              loading="lazy"
+                              decoding="async"
+                              onError={(event) => { event.currentTarget.hidden = true; }}
+                              className="object-cover"
+                            />
+                          </div>
+                          <div>
+                            <p>{t(labels.meter)}</p>
+                            <h3>{t(labels.label)}</h3>
+                            <p>{t(labels.description)}</p>
+                            <Link className="ink-arrow" href={tier.route}>
+                              {t(labels.cta)}
+                              <ArrowRight size={16} aria-hidden="true" />
+                            </Link>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <CommunityActivityPreview />
+              </CommunityDisclosure>
+            ) : null}
+
+            {showPromote ? (
+              <CommunityDisclosure key={`promote-${sectionView}`} title={t(COPY.promoteSection)} initiallyOpen={sectionView === "promote"}>
+                <Section
+                  className="mt-4 sm:mt-6"
+                  eyebrow={t(COPY.promoteEyebrow)}
+                  title={t(COPY.promoteTitle)}
+                  desc={t(COPY.promoteDescription)}
+                >
+                  <div
+                    data-testid="community-promote-visual-grid"
+                    className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
+                    data-ink-stagger
+                  >
+                    {COMMUNITY_PROMOTE_CARDS.map((card) => {
+                      const Icon = PROMOTE_CARD_ICONS[card.id];
+                      return (
+                        <Link
+                          key={card.id}
+                          href={card.href}
+                          data-spectrum-domain={card.domain}
+                          className="atelier-chromatic-card group flex min-h-11 flex-col overflow-hidden text-left no-underline [word-break:keep-all]"
+                        >
+                          <div className="relative aspect-video w-full overflow-hidden border-b border-line/60 bg-panel">
+                            <img
+                              src={card.src}
+                              alt=""
+                              aria-hidden="true"
+                              width={640}
+                              height={360}
+                              loading="lazy"
+                              decoding="async"
+                              onError={(event) => { event.currentTarget.hidden = true; }}
+                              className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                            />
+                          </div>
+                          <div className="flex flex-1 flex-col gap-1.5 p-3.5">
+                            <span className="flex items-center gap-1.5 text-sm font-bold text-fg">
+                              <Icon size={16} aria-hidden="true" className="shrink-0 text-[var(--spectrum-domain-pigment,var(--color-accent))]" />
+                              <span>{t(card.titleKey)}</span>
+                            </span>
+                            <span className="line-clamp-1 flex-1 text-xs leading-5 text-fg-2">
+                              {t(card.descriptionKey)}
+                            </span>
+                            <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-[var(--spectrum-domain-pigment,var(--color-accent))]">
+                              <span>{t(card.ctaKey)}</span>
+                              <ArrowRight size={13} aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                            </span>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                  <details className="mt-4 rounded-xl border border-line bg-panel/45 px-4 py-1 open:pb-3">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-xs font-medium text-fg-2 [&::-webkit-details-marker]:hidden">
+                      <span>{t(COPY.reaSupportSummary)}</span>
+                    </summary>
+                    <div
+                      data-testid="community-rea-creator-showcase-bar"
+                      className="space-y-2.5 border-t border-line/70 pt-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {([
+                          { href: "/community/timelapses", label: COPY.reaLinkTimelapse },
+                          { href: "/community?provenance=human-verified", label: COPY.reaLinkHuman },
+                          { href: "/community?provenance=ai-assisted", label: COPY.reaLinkAiProvenance },
+                          { href: "/creator/membership", label: COPY.reaLinkMembership },
+                          { href: "/team/recruiting", label: COPY.reaLinkRecruiting },
+                        ] as const).map((item) => (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-accent/45 hover:text-fg motion-reduce:transition-none"
+                          >
+                            {t(item.label)}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  </details>
+                </Section>
+              </CommunityDisclosure>
+            ) : null}
+          </div>
+        </Container>
       </div>
-    </Container>
+    </PageEntrance>
   );
 }
 

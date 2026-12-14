@@ -141,8 +141,11 @@ function createReader({ baseUrl, fetchImpl = fetch, timeoutMs = 20_000 }) {
     try {
       const bytes = await Promise.race([
         (async () => {
+          const acceptHeader = !missing && expectedType(path) === "html"
+            ? "text/html,application/xhtml+xml,*/*;q=0.8"
+            : "*/*";
           const response = await fetchImpl(url.href, { method: "GET", redirect: "manual", signal: controller.signal,
-            headers: { accept: "*/*", "user-agent": "ToonStudio-Release-Verification/1", ...(mode === "revalidated" ? { "cache-control": "no-cache", pragma: "no-cache" } : {}) } });
+            headers: { accept: acceptHeader, "user-agent": "ToonStudio-Release-Verification/1", ...(mode === "revalidated" ? { "cache-control": "no-cache", pragma: "no-cache" } : {}) } });
           Object.assign(observation, { status: response.status, contentType: response.headers.get("content-type"),
             cacheControl: response.headers.get("cache-control"), edgeCache: response.headers.get("cf-cache-status") });
           if (response.status !== (missing ? 404 : 200)) {
@@ -224,12 +227,33 @@ async function readLiveLayout(reader, expectedSha) {
   return { layout, data };
 }
 
+function writeArchivedAsset(archiveDirectory, assetPath, bytes) {
+  requireCondition(codePath(assetPath.slice(1)) === assetPath, "보관 자산 경로가 올바르지 않습니다.");
+  const parts = assetPath.slice(1).split("/");
+  let directory = archiveDirectory;
+  for (const part of parts.slice(0, -1)) {
+    directory = join(directory, part);
+    try { mkdirSync(directory); } catch (error) { if (error.code !== "EEXIST") throw error; }
+    const info = lstatSync(directory);
+    requireCondition(info.isDirectory() && !info.isSymbolicLink(), "보관 경로는 일반 디렉터리여야 합니다.");
+  }
+  writeFileSync(join(directory, parts.at(-1)), bytes, { flag: "wx" });
+}
+
 export async function captureLiveRelease(options) {
   const reader = createReader(options);
   try {
     const { layout, data } = await readLiveLayout(reader, options.expectedSha);
     requireCondition(layout.releaseSha !== options.targetSha, "대상 SHA가 이미 운영 중입니다. 배포 전후 전환 증거로 사용할 수 없습니다.");
-    const result = await pool(layout.assetPaths, async (path) => fingerprint(path, await reader.read(path)));
+    if (options.archiveDirectory !== undefined) {
+      const archiveInfo = lstatSync(options.archiveDirectory);
+      requireCondition(archiveInfo.isDirectory() && !archiveInfo.isSymbolicLink(), "이전 빌드 임시 보관본은 일반 디렉터리여야 합니다.");
+    }
+    const result = await pool(layout.assetPaths, async (path) => {
+      const bytes = await reader.read(path);
+      if (options.archiveDirectory !== undefined) writeArchivedAsset(options.archiveDirectory, path, bytes);
+      return fingerprint(path, bytes);
+    });
     for (const item of result) if (item.error) throw item.error;
     const end = await reader.read("/.vite/build-meta.json");
     requireCondition(hash(end) === hash(data.get("/.vite/build-meta.json")), "증거 수집 중 운영 배포가 변경됐습니다. 다시 수집하세요.");

@@ -40,8 +40,29 @@ interface LearnNavItemSpec {
   readonly label: LearnNavLabel;
 }
 
+type LearnNavDomain = "collab" | "draw" | "market";
+
+const LEARN_NAV_GROUP_PIGMENTS: Readonly<Record<LearnNavDomain, { readonly main: string; readonly soft: string; readonly border: string }>> = {
+  collab: {
+    main: "var(--spectrum-pigment-collab)",
+    soft: "var(--spectrum-pigment-collab-soft)",
+    border: "var(--spectrum-pigment-collab-border)",
+  },
+  draw: {
+    main: "var(--spectrum-pigment-draw)",
+    soft: "var(--spectrum-pigment-draw-soft)",
+    border: "var(--spectrum-pigment-draw-border)",
+  },
+  market: {
+    main: "var(--spectrum-pigment-market)",
+    soft: "var(--spectrum-pigment-market-soft)",
+    border: "var(--spectrum-pigment-market-border)",
+  },
+};
+
 interface LearnNavGroupSpec {
   readonly id: string;
+  readonly domain: LearnNavDomain;
   readonly label: LearnNavLabel;
   readonly items: readonly LearnNavItemSpec[];
 }
@@ -60,6 +81,7 @@ interface LearnNavGroupSpec {
 const NAV_GROUPS: readonly LearnNavGroupSpec[] = [
   {
     id: "learn",
+    domain: "collab",
     label: defineBilingualText("learnPageNavGroup", "learn", "배우기", "Learn"),
     items: [
       { id: "home", path: "/learn", icon: BookOpen, label: defineBilingualText("learnPageNav", "home", "학습 홈", "Learn home") },
@@ -71,6 +93,7 @@ const NAV_GROUPS: readonly LearnNavGroupSpec[] = [
   },
   {
     id: "practice",
+    domain: "draw",
     label: defineBilingualText("learnPageNavGroup", "practice", "실습·참고", "Practice & references"),
     items: [
       { id: "direction", path: "/learn/direction", icon: Presentation, label: defineBilingualText("learnPageNav", "direction", "연출 실습", "Direction practice") },
@@ -87,6 +110,7 @@ const NAV_GROUPS: readonly LearnNavGroupSpec[] = [
   },
   {
     id: "personal",
+    domain: "market",
     label: defineBilingualText("learnPageNavGroup", "personal", "내 학습", "My learning"),
     items: [
       { id: "records", path: "/learn/records", icon: History, label: defineBilingualText("learnPageNav", "records", "내 학습 기록", "My records") },
@@ -167,17 +191,28 @@ export function LearnSectionShell({ children }: { readonly children: ReactNode }
     : path === "/learn"
       ? (normalizedPath === "/learn" && hash !== "#learning-paths") || normalizedPath.startsWith("/learn/lessons/")
       : normalizedPath === path || normalizedPath.startsWith(`${path}/`);
-  const navGroups: readonly SectionNavGroup[] = NAV_GROUPS.map((group) => ({
-    id: group.id,
-    label: t(group.label),
-    items: group.items.map((item) => ({
-      id: item.id,
-      href: item.path,
-      icon: item.icon,
-      label: t(item.label),
-      current: isCurrent(item.path),
-    })),
-  }));
+  const navGroups: readonly SectionNavGroup[] = NAV_GROUPS.map((group) => {
+    const pigment = LEARN_NAV_GROUP_PIGMENTS[group.domain];
+    return {
+      id: group.id,
+      label: t(group.label),
+      items: group.items.map((item) => ({
+        id: item.id,
+        href: item.path,
+        icon: item.icon,
+        label: t(item.label),
+        badge: (
+          <span
+            aria-hidden="true"
+            data-learn-nav-domain={group.domain}
+            className="inline-block size-2 rounded-full"
+            style={{ backgroundColor: pigment.main }}
+          />
+        ),
+        current: isCurrent(item.path),
+      })),
+    };
+  });
 
   const currentLabel = navGroups.flatMap((group) => group.items).find((item) => item.current)?.label;
   const menuRef = useRef<HTMLDetailsElement>(null);
@@ -203,6 +238,23 @@ export function LearnSectionShell({ children }: { readonly children: ReactNode }
           <span aria-hidden="true">⌄</span>
         </summary>
         <div className="learn-section-menu__body">
+          <div aria-hidden="true" className="mb-2 flex flex-wrap items-center gap-1.5 px-1">
+            {NAV_GROUPS.map((group) => {
+              const pigment = LEARN_NAV_GROUP_PIGMENTS[group.domain];
+              return (
+                <span
+                  key={group.id}
+                  data-learn-group-pill={group.domain}
+                  className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold text-fg"
+                  style={{ borderColor: pigment.border, backgroundColor: pigment.soft }}
+                >
+                  <span className="size-1.5 rounded-full" style={{ backgroundColor: pigment.main }} />
+                  {t(group.label)}
+                  <span className="tabular-nums text-fg-2">{group.items.length}</span>
+                </span>
+              );
+            })}
+          </div>
           <SectionNav mode="links" label={t(NAV_ARIA_LABEL)} groups={navGroups} />
           {showProgressStrip ? <LearningProgressStrip /> : null}
         </div>

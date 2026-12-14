@@ -1,5 +1,5 @@
 import { CalendarDays, Compass, Search, SlidersHorizontal, TrendingUp } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { UNDERLINE_INK_CLASS, UNDERLINE_TAB_LIST_CLASS, underlineTabTriggerClass } from "@/shared/components/ui/segmented-underline-style";
@@ -26,7 +26,7 @@ const CATALOG_HUB_TABS: readonly CatalogHubTabSpec[] = [
     id: "discover",
     href: "/discover",
     icon: Compass,
-    label: ["추천", "Discover"],
+    label: ["발견 홈", "Discover"],
   },
   {
     id: "explore",
@@ -79,16 +79,6 @@ export function DiscoverHubNavTabs({
   };
   const trackRef = useRef<HTMLDivElement>(null);
   useUnderlineTrack(trackRef, '[aria-current="page"]', current);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    const active = track?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!track || !active || track.scrollWidth <= track.clientWidth) return;
-    const rail = track.getBoundingClientRect();
-    const tab = active.getBoundingClientRect();
-    if (tab.left < rail.left) track.scrollLeft += tab.left - rail.left;
-    else if (tab.right > rail.right) track.scrollLeft += tab.right - rail.right;
-  }, [current]);
 
   return (
     <nav

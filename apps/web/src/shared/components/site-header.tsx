@@ -3,7 +3,7 @@ import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { Menu, Music2, Palette, Search, X } from "lucide-react";
+import { Menu, Music2, Search, SquarePen, X } from "lucide-react";
 import {
   Suspense,
   useCallback,
@@ -16,9 +16,8 @@ import {
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import { HeaderPrimaryNavigationEntry } from "./site-header-primary-entry";
-import { HEADER_PRIMARY_NAVIGATION, VIRTUAL_STUDIO_PATTERN, headerSectionForPath } from "./site-header-navigation";
-import { useHeaderInkIndicator } from "./use-header-ink-indicator";
+import { DesktopHeaderNavigation } from "./site-header-desktop-nav";
+import { VIRTUAL_STUDIO_PATTERN, headerSectionForPath } from "./site-header-navigation";
 import {
   SITE_NAVIGATION_ITEMS,
   siteNavigationContextForPath,
@@ -58,19 +57,8 @@ const SiteBetaNoticeHost = lazyRetry(
   "SiteBetaNoticeHost",
 );
 
-/**
- * Canonical destinations for the header's key actions. 작품 시작의 정문은 /create
- * 시작 시트 하나이며, /studio/new는 시트에서 빈 작품을 골랐을 때 닿는
- * 2단계 생성 양식이라 헤더가 직접 가리키지 않는다.
- */
 const CANONICAL_CREATE_HREF = "/create";
-/** 내 작업과 연재 관리를 나란히 두고, 가상 스튜디오는 한 번에 연다. */
-const HEADER_LINK_IDS: readonly (typeof HEADER_PRIMARY_NAVIGATION)[number]["id"][] = ["studio", "production", "virtual-studio", "explore", "learn"];
-/** 시작·작업 목록에서는 작업에 바로 필요한 세 목적지만 펼친다. 전체 지도와 검색은 같은 메뉴를 쓴다. */
-const CREATOR_HUB_LINK_IDS: typeof HEADER_LINK_IDS = ["studio", "production", "virtual-studio"];
 
-/** Exact destination state for drawer/utility items. A child page must not make
- * both its purpose hub and the child destination announce aria-current="page". 프로젝트 가상 스튜디오(/studio/p/:id/space)도 가상 스튜디오 목적지다. */
 function useDestinationActive() {
   useBilingualI18nRevision();
   const path = canonicalSitePath(usePathname());
@@ -142,8 +130,6 @@ export function SiteHeader({
   const navigationContext = siteNavigationContextForPath(pathname);
   const isPublicPage = isPublicCreativeRoute(pathname);
   const isHomePage = canonicalSitePath(pathname) === "/";
-  const isCreatorHub = ["/create", "/studio"].includes(canonicalSitePath(pathname));
-  const visibleHeaderLinks = isCreatorHub ? CREATOR_HUB_LINK_IDS : HEADER_LINK_IDS;
   const hideBottomTabs = isImmersiveMobileRoute(pathname);
   const headerRef = useRef<HTMLElement>(null);
   useSiteHeaderHeight(headerRef);
@@ -152,8 +138,6 @@ export function SiteHeader({
   // navigation contract may change by audience, but the brand must not appear to switch apps.
   const brandTagline = bi("웹툰 제작과 연재 관리", "Create and manage webtoons");
   const currentSection = headerSectionForPath(pathname);
-  const primaryNavRef = useRef<HTMLElement>(null);
-  const inkStyle = useHeaderInkIndicator(primaryNavRef, currentSection);
 
   const cancelFocusReturn = useCallback(() => {
     if (focusFrame.current !== null) window.cancelAnimationFrame(focusFrame.current);
@@ -167,7 +151,6 @@ export function SiteHeader({
     const origin = menuReturnFocusRef.current;
     focusFrame.current = window.requestAnimationFrame(() => {
       focusFrame.current = null;
-      // 새 화면에서 이미 정한 초점(예: 설정의 직접 링크)이 있으면 그대로 둔다.
       const focused = document.activeElement;
       if (focused instanceof HTMLElement && focused !== document.body &&
         !focused.closest("[data-site-menu-overlay], [hidden], [inert]")) return;
@@ -214,7 +197,6 @@ export function SiteHeader({
         data-site-product={navigationContext}
         data-public-site={isPublicPage || undefined}
         data-site-home={isHomePage || undefined}
-        data-site-creator-hub={isCreatorHub || undefined}
         data-scrolled={scrolled || undefined}
         className="site-header"
       >
@@ -233,7 +215,6 @@ export function SiteHeader({
               </span>
               <span id={`${menuId}-brand-description`} className="sr-only">{brandTagline}</span>
             </Link>
-            {/* 베타 표시는 상태 칩이자 안내를 여는 단추다. 첫 방문에는 이 칩 아래에 말풍선이 한 번 뜨고, 누르면 언제든 다시 열린다. */}
             <button
               type="button"
               data-site-beta-trigger="true"
@@ -254,13 +235,15 @@ export function SiteHeader({
             </button>
           </div>
 
-          <nav ref={primaryNavRef} aria-label={bi("주요 메뉴", "Primary navigation")} className="site-header__primary">
-            {HEADER_PRIMARY_NAVIGATION.filter((item) => visibleHeaderLinks.includes(item.id)).map((item) => (
-              <HeaderPrimaryNavigationEntry key={item.id} item={item} locale={locale} currentSection={currentSection} isActive={isActive} />
-            ))}
-            {/* 현재 구역을 가리키는 잉크 밑줄 하나. 구역이 바뀌면 그 자리로 그어지듯 옮겨 간다. */}
-            <span className="site-header__ink" aria-hidden="true" style={inkStyle} data-visible={currentSection ? "true" : undefined} />
-          </nav>
+          {/* 휴대폰에서는 하단 탭과 전체 메뉴를 쓴다. 숨겨진 PC 메뉴의 하위 링크·측정을 만들지 않는다. */}
+          {!isMobileNavigationViewport ? (
+            <DesktopHeaderNavigation
+              label={bi("주요 메뉴", "Primary navigation")}
+              locale={locale}
+              currentSection={currentSection}
+              isActive={isActive}
+            />
+          ) : null}
 
           <div className="site-header__utilities">
             <button
@@ -277,15 +260,13 @@ export function SiteHeader({
               <kbd aria-hidden="true" className="site-header__search-shortcut items-center gap-0.5 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-3">⌘K</kbd>
             </button>
 
-            {/* 새 작품은 위치가 아니라 동작이다. 현재 위치 표시는 주 메뉴 한 곳에만 둔다.
-                본문이 채움 주 행동을 가지므로 머리줄 버튼은 테두리형이고, 시작 화면(/create) 자신에서는 그리지 않는다. */}
             {canonicalSitePath(pathname) === CANONICAL_CREATE_HREF ? null : <Link
               href={CANONICAL_CREATE_HREF}
               aria-label={siteNavigationText(create.label, locale)}
               title={siteNavigationText(create.description, locale)}
               className="site-header__create hidden h-11 min-w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--site-control-radius)] border border-line bg-card px-3.5 text-sm font-semibold text-fg [text-wrap:nowrap] [word-break:keep-all] outline-none transition-[background-color,border-color,color,transform] duration-150 hover:border-line-strong hover:bg-raised active:scale-[0.98] enabled:active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none sm:flex"
             >
-              <Palette size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+              <SquarePen size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
               <span className="hidden min-w-max whitespace-nowrap md:inline-block">{keepInlineText(siteNavigationText(create.label, locale))}</span>
             </Link>}
 

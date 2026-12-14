@@ -12,7 +12,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -146,12 +146,15 @@ export function GlobalAssetSearchPalette({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [enableGlobalShortcut, onClose, onOpenRequest, open]);
 
+  useLayoutEffect(() => {
+    // 첫 프레임부터 Escape가 바탕 안내 대신 열린 팔레트에 도착하게 한다.
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open) return;
     setPinnedIds(readPinnedGlobalAssetIds());
     setRecentIds(readRecentGlobalAssetIds());
-    const rafId = window.requestAnimationFrame(() => inputRef.current?.focus());
-    return () => window.cancelAnimationFrame(rafId);
   }, [open]);
 
   if (!open) return null;

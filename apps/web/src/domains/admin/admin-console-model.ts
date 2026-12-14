@@ -309,6 +309,7 @@ export function interpolateCount(template: string, count: number): string {
 }
 
 export type WebVitalRating = "good" | "needs-improvement" | "poor";
+export type WebVitalsDeviceType = "all" | "mobile" | "desktop" | "tablet";
 
 export interface WebVitalMetricSummary {
   metric: "LCP" | "CLS" | "INP";
@@ -339,6 +340,8 @@ export interface WebVitalsAlert {
 export interface WebVitalsReport {
   generatedAt: string;
   windowDays: number;
+  /** Older API responses describe all devices and omit this field. */
+  deviceType?: WebVitalsDeviceType;
   status: "ok" | "regressed" | "insufficient-data";
   paths: WebVitalsPathSummary[];
   alerts: WebVitalsAlert[];
@@ -708,16 +711,22 @@ export function parseWebVitalsStatusParam(raw: string | null): WebVitalsTriageSt
   return raw === "fail" || raw === "pass" || raw === "insufficient" ? raw : "all";
 }
 
+export function parseWebVitalsDeviceParam(raw: string | null): WebVitalsDeviceType {
+  return raw === "mobile" || raw === "desktop" || raw === "tablet" ? raw : "all";
+}
+
 export function readWebVitalsUrlState(search: string): {
   readonly days: WebVitalsRangeDays;
   readonly status: WebVitalsTriageStatus;
   readonly query: string;
+  readonly deviceType: WebVitalsDeviceType;
 } {
   const params = new URLSearchParams(search);
   return {
     days: parseWebVitalsDaysParam(params.get("wvDays")),
     status: parseWebVitalsStatusParam(params.get("wvStatus")),
     query: params.get("wvPath") ?? "",
+    deviceType: parseWebVitalsDeviceParam(params.get("wvDevice")),
   };
 }
 
@@ -725,12 +734,14 @@ export function syncWebVitalsUrlState(nextState: {
   readonly days: WebVitalsRangeDays;
   readonly status: WebVitalsTriageStatus;
   readonly query: string;
+  readonly deviceType?: WebVitalsDeviceType;
 }): void {
   if (typeof window === "undefined" || !window.history?.replaceState) return;
   const params = new URLSearchParams(window.location.search);
   if (nextState.days === 30) params.delete("wvDays"); else params.set("wvDays", String(nextState.days));
   if (nextState.status === "all") params.delete("wvStatus"); else params.set("wvStatus", nextState.status);
   if (nextState.query.trim()) params.set("wvPath", nextState.query); else params.delete("wvPath");
+  if (!nextState.deviceType || nextState.deviceType === "all") params.delete("wvDevice"); else params.set("wvDevice", nextState.deviceType);
   const qs = params.toString();
   window.history.replaceState(window.history.state, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
 }
@@ -739,8 +750,10 @@ export function buildWebVitalsReportCsv(
   paths: readonly WebVitalsPathSummary[],
   alerts: readonly WebVitalsAlert[],
   windowDays: number,
+  context?: { readonly deviceType: WebVitalsDeviceType; readonly generatedAt: string },
 ): string {
   const header = ["구분", "경로", "경로판정", "지표", "p75측정값", "등급", "표본수", "회귀메시지", "집계기간(일)"];
+  if (context) header.push("기기", "집계기준시각");
   const alertRows = alerts.map((alert) => [
     "회귀경보", alert.path, alert.severity === "critical" ? "심각" : "주의", alert.metric,
     formatWebVitalValue(alert.metric, alert.currentP75),
@@ -757,5 +770,6 @@ export function buildWebVitalsReportCsv(
       ]);
     }
   }
-  return `\uFEFF${[header, ...alertRows, ...metricRows].map((cols) => cols.map(escapeAdminCsvCell).join(",")).join("\r\n")}`;
+  const rows = [...alertRows, ...metricRows].map((row) => context ? [...row, context.deviceType, context.generatedAt] : row);
+  return `\uFEFF${[header, ...rows].map((cols) => cols.map(escapeAdminCsvCell).join(",")).join("\r\n")}`;
 }

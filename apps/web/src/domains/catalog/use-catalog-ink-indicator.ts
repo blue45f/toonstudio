@@ -26,6 +26,11 @@ export interface CatalogInkIndicatorResult {
   readonly onBlurCapture?: (event: FocusEvent<HTMLElement>) => void;
 }
 
+interface CatalogInkStyle extends CSSProperties {
+  "--ink-x"?: string;
+  "--ink-w"?: string;
+}
+
 /**
  * 카탈로그 탭·요일 스트립 전용 transform 기반 슬라이딩 인디케이터 훅.
  *
@@ -44,7 +49,8 @@ export function useCatalogInkIndicator(
     maxInsetPx = 8,
   } = options;
 
-  const [style, setStyle] = useState<CSSProperties>({ opacity: 0 });
+  const [style, setStyle] = useState<CatalogInkStyle>({ opacity: 0 });
+  const publishedStyleRef = useRef(style);
   const previewTargetRef = useRef<HTMLElement | null>(null);
   const bindingRef = useRef<{
     element: HTMLElement;
@@ -52,6 +58,14 @@ export function useCatalogInkIndicator(
     measureTarget: (target?: HTMLElement | null) => void;
     cleanup: (clearReady?: boolean) => void;
   } | null>(null);
+
+  const publishStyle = useCallback((next: CatalogInkStyle) => {
+    const previous = publishedStyleRef.current;
+    if (previous["--ink-x"] === next["--ink-x"] && previous["--ink-w"] === next["--ink-w"] && previous.opacity === next.opacity) return;
+    // commit 뒤의 측정·입력에서만 갱신한다. 같은 프레임의 알림은 대기 중인 상태도 다시 발행하지 않는다.
+    publishedStyleRef.current = next;
+    setStyle(next);
+  }, []);
 
   const measureTarget = useCallback(
     (explicitTarget?: HTMLElement | null) => {
@@ -62,7 +76,7 @@ export function useCatalogInkIndicator(
         previewTargetRef.current ??
         container.querySelector<HTMLElement>(activeSelector);
       if (!target || !container.contains(target)) {
-        setStyle((prev) => (prev.opacity === 0 ? prev : { ...prev, opacity: 0 }));
+        publishStyle({ ...publishedStyleRef.current, opacity: 0 });
         return;
       }
       const containerBox = container.getBoundingClientRect();
@@ -70,13 +84,12 @@ export function useCatalogInkIndicator(
       const inset = maxInsetPx > 0 ? Math.min(maxInsetPx, targetBox.width * 0.18) : 0;
       const width = Math.max(0, targetBox.width - inset * 2);
       const offsetX = targetBox.left - containerBox.left + container.scrollLeft + inset;
-      setStyle({
-        "--ink-x": `${Math.round(offsetX)}px`,
-        "--ink-w": String(Math.max(1, Math.round(width))),
-        opacity: width > 0 ? 1 : 0,
-      } as CSSProperties);
+      const x = `${Math.round(offsetX)}px`;
+      const w = String(Math.max(1, Math.round(width)));
+      const opacity = width > 0 ? 1 : 0;
+      publishStyle({ "--ink-x": x, "--ink-w": w, opacity });
     },
-    [activeSelector, containerRef, maxInsetPx],
+    [activeSelector, containerRef, maxInsetPx, publishStyle],
   );
 
   useLayoutEffect(() => {
@@ -89,15 +102,29 @@ export function useCatalogInkIndicator(
     if (!container) return;
     previewTargetRef.current = null;
     let disposed = false;
-    let frame = 0;
+    let frame: number | null = null;
+    let needsMeasure = false;
+    const scheduleFrame = () => {
+      if (disposed || frame !== null) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = null;
+        if (disposed) return;
+        if (needsMeasure) {
+          needsMeasure = false;
+          measureTarget(null);
+        }
+        if (!container.hasAttribute("data-ink-ready")) container.setAttribute("data-ink-ready", "true");
+      });
+    };
     measureTarget(null);
     if (!container.hasAttribute("data-ink-ready") && typeof window !== "undefined") {
-      frame = window.requestAnimationFrame(() => {
-        if (!disposed) container.setAttribute("data-ink-ready", "true");
-      });
+      scheduleFrame();
     }
     const handleResize = () => {
-      if (!disposed) measureTarget(null);
+      if (disposed) return;
+      // 관찰자·창 크기·폰트 완료가 이어져도 같은 프레임에는 한 번만 잰다.
+      needsMeasure = true;
+      scheduleFrame();
     };
     const observer =
       typeof ResizeObserver === "function"
@@ -105,10 +132,12 @@ export function useCatalogInkIndicator(
         : null;
     observer?.observe(container);
     window.addEventListener("resize", handleResize);
-    void document.fonts?.ready?.then(handleResize).catch(() => undefined);
+    if (document.fonts?.status !== "loaded") {
+      void document.fonts?.ready?.then(handleResize).catch(() => undefined);
+    }
     const cleanup = (clearReady = true) => {
       disposed = true;
-      if (frame) window.cancelAnimationFrame(frame);
+      if (frame !== null) window.cancelAnimationFrame(frame);
       observer?.disconnect();
       window.removeEventListener("resize", handleResize);
       if (clearReady) container.removeAttribute("data-ink-ready");

@@ -42,17 +42,17 @@ function DeferredRecoveryPanel(props: ComponentProps<RecoveryPanel>) {
     return () => { active = false; };
   }, []);
   if (Panel) return <Panel {...props} />;
-  const actionClass = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line-strong bg-panel px-4 py-3 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
+  const btn = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line-strong bg-panel px-4 py-3 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]";
   return (
-    <section className="mx-auto w-full max-w-3xl px-4 py-10" role={reloading ? "status" : "alert"} aria-busy={reloading || undefined}>
+    <section className="mx-auto w-full max-w-3xl px-4 py-10 [word-break:keep-all]" role={reloading ? "status" : "alert"} aria-busy={reloading || undefined}>
       <h2 className="text-xl font-semibold text-fg">{reloading ? bt("최신 버전으로 새로고침하는 중이에요…", "Refreshing to the latest version…") : bt("화면을 다시 열어 주세요", "Let's reopen this screen")}</h2>
       {!reloading ? <>
         <p className="mt-3 text-sm text-fg-2">{loading ? bt("복구 안내를 불러오고 있어요. 아래 동작은 지금 사용할 수 있어요.", "Loading recovery guidance. The actions below are available now.") : bt("복구 안내를 불러오지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.", "Recovery guidance could not load. Check your connection and try again.")}</p>
         {studio ? <p className="mt-3 text-sm text-fg-2">{bt("새로고침 전에 저장하지 않은 변경 사항이 있는지 확인해 주세요. 저장된 원고는 내 작업에서 다시 열 수 있어요.", "Check for unsaved changes before refreshing. Saved manuscripts can be reopened from My work.")}</p> : null}
         <div className="mt-6 flex flex-wrap gap-3">
-          {analysis.type === "compatibility" ? <button type="button" className={actionClass} onClick={onBrowserHelp}>{bt("브라우저 업데이트 안내 보기", "Browser update guide")}</button> : null}
-          <button type="button" className={actionClass} onClick={onRetry}>{analysis.type === "general" ? bt("다시 시도", "Try again") : analysis.type === "network" ? bt("연결 재시도", "Retry connection") : bt("새로고침", "Refresh")}</button>
-          <a className={actionClass} href={studio ? "/studio" : "/"}>{studio ? bt("내 작업으로", "My work") : bt("홈으로", "Home")}</a>
+          {analysis.type === "compatibility" ? <button type="button" className={btn} onClick={onBrowserHelp}>{bt("브라우저 업데이트 안내 보기", "Browser update guide")}</button> : null}
+          <button type="button" className={btn} onClick={onRetry}>{analysis.type === "general" ? bt("다시 시도", "Try again") : analysis.type === "network" ? bt("연결 재시도", "Retry connection") : bt("새로고침", "Refresh")}</button>
+          <a className={btn} href={studio ? "/studio" : "/"}>{studio ? bt("내 작업으로", "My work") : bt("홈으로", "Home")}</a>
         </div>
       </> : null}
     </section>

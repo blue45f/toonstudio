@@ -129,6 +129,20 @@ describe("non-studio experience controls", () => {
     act(() => window.dispatchEvent(new Event("online")));
     expect(screen.getByRole("status").textContent).toBe("");
   });
+  it("오프라인에서 PwaConnectionPulse가 활성화돼 있으면 중복 연결 배너를 숨긴다", () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const pulse = document.createElement("div");
+    pulse.className = "pwa-pulse";
+    pulse.dataset.state = "offline";
+    document.body.appendChild(pulse);
+    try {
+      const { container } = frame();
+      expect(container.querySelector(".site-connection-status")?.textContent).toBe("");
+    } finally {
+      pulse.remove();
+      online.mockRestore();
+    }
+  });
 });
 
 function NavigationHarness() {

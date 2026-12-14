@@ -21,9 +21,9 @@ const PROOF_ICONS: Readonly<Record<HomeProofId, typeof Globe2>> = {
  * width·height는 그림 파일의 픽셀 크기(CSS 크기의 2배)다.
  */
 const PRODUCT_STEPS = [
-  { id: "draw", image: "proof-draw.webp", width: 1484, height: 1274, icon: PenLine, ko: "원고 그리기", en: "Draw your pages" },
-  { id: "review", image: "proof-review.webp", width: 800, height: 600, icon: ClipboardCheck, ko: "팀과 검수하기", en: "Review with your team" },
-  { id: "export", image: "proof-export.webp", width: 680, height: 510, icon: FileOutput, ko: "완성본 내보내기", en: "Export the final pages" },
+  { id: "draw", image: "proof-draw.webp", width: 1440, height: 1080, icon: PenLine, ko: "원고 그리기", en: "Draw your pages" },
+  { id: "review", image: "proof-review.webp", width: 1440, height: 1080, icon: ClipboardCheck, ko: "팀과 검수하기", en: "Review with your team" },
+  { id: "export", image: "proof-export.webp", width: 1440, height: 1080, icon: FileOutput, ko: "완성본 내보내기", en: "Export the final pages" },
 ] as const;
 
 /** C 밴드 — 실제 작업 화면과 사용 전에 알아둘 세 가지. */
@@ -64,6 +64,8 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
         {PRODUCT_STEPS.map(({ id, image, width, height, icon: Icon, ko, en }, index) => {
           const clip = HOME_DEMOS[id];
           const seconds = clip.end - clip.start;
+          const duration = `${seconds}${bi("초", "s")}`;
+          const label = bi(ko, en);
           return (
             <li key={id} className="hb-product-step" data-home-product-step={id}>
               <button
@@ -72,18 +74,19 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
                 ref={(button) => { clips.current[index] = button; }}
                 onKeyDown={(event) => chooseClip(event, index)}
                 aria-haspopup="dialog"
-                aria-label={bi(`${ko} 시연 ${seconds}초`, `${en} demo, ${seconds} seconds`)}
+                aria-label={`${duration} ${label} ${bi("시연", "demo")}`}
                 onClick={(event) => showDemo.current?.(clip, event.currentTarget)}
               >
                 <span className="hb-product-shot">
                   <img src={`/brand/home/${image}`} alt="" width={width} height={height} loading="lazy" decoding="async" />
                   <span aria-hidden="true" className="hb-product-play">
-                    <Play size={14} fill="currentColor" />{seconds}{bi("초", "s")}
+                    <Play size={14} fill="currentColor" />{duration}
                   </span>
                 </span>
+                {" "}
                 <span className="hb-product-step-label">
                   <Icon size={18} aria-hidden="true" />
-                  <strong>{bi(ko, en)}</strong>
+                  <strong>{label}</strong>
                 </span>
               </button>
             </li>
@@ -94,10 +97,23 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
         {HOME_PROOFS.map((proof, index) => {
           const Icon = PROOF_ICONS[proof.id];
           return (
-            <li key={proof.id} className="hb-proof-item hb-rise" data-proof={proof.id} style={{ "--hb-i": String(index) } as CSSProperties}>
-              <Icon className="hb-proof-icon" size={28} strokeWidth={1.7} aria-hidden="true" />
+            <li
+              key={proof.id}
+              className="hb-proof-item hb-rise"
+              data-proof={proof.id}
+              data-spectrum-domain={proof.pigment}
+              style={{ "--hb-i": String(index) } as CSSProperties}
+            >
+              <div className="hb-proof-head">
+                <span className="hb-proof-emblem" aria-hidden="true">
+                  <span className="hb-proof-emblem-ring">
+                    <Icon className="hb-proof-icon" size={22} strokeWidth={1.85} />
+                  </span>
+                </span>
+                <span className="hb-proof-chip tabular-nums">{bi(proof.chip.ko, proof.chip.en)}</span>
+              </div>
               <strong>{bi(proof.title.ko, proof.title.en)}</strong>
-              <span>{bi(proof.line.ko, proof.line.en)}</span>
+              <span className="hb-proof-line">{bi(proof.line.ko, proof.line.en)}</span>
             </li>
           );
         })}

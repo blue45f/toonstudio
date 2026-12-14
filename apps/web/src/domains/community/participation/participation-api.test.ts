@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMMUNITY_PARTICIPATION_PRIVACY_VERSION, CommunityParticipationSchema } from "@toonstudio/contracts/community-participation";
 
-import { getParticipationStatus, submitParticipation, withdrawParticipation } from "./participation-api";
+import {
+  getParticipationStatus,
+  getTeamCollaborationDemandSummary,
+  submitParticipation,
+  withdrawParticipation,
+} from "./participation-api";
 
 const INPUT = CommunityParticipationSchema.parse({
   submissionId: "92d312a9-7b24-48d0-87e1-9b97c4b9a1f4", withdrawalToken: "a".repeat(64), role: "reader", ageGroup: "undisclosed",
@@ -13,6 +18,25 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("참여 API의 서버 확인 경계", () => {
+  it("제작팀 답변을 기존 접수 경로에 전송하고 정확한 접수 번호로만 확인한다", async () => {
+    const input = CommunityParticipationSchema.parse({ ...INPUT, role: "creator", answers: {
+      teamSize: "2-3", collaborationTools: ["chat", "shared-drive"], collaborationPain: "approval-delay",
+      handoffWait: "same-day", collaborationIntent: "maybe",
+    } });
+    let received: unknown;
+    const fetchMock = vi.fn(async (request: RequestInfo | URL) => {
+      if (!(request instanceof Request)) throw new Error("공유 API 요청이 필요해요.");
+      expect(request.url).toMatch(/\/api\/community\/participation$/u);
+      received = CommunityParticipationSchema.parse(await request.clone().json());
+      return json({ accepted: true, receiptId: input.submissionId });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await submitParticipation(input, signal())).toEqual({ accepted: true, receiptId: input.submissionId });
+    expect(received).toEqual(input);
+    expect(received).not.toHaveProperty("contact");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("실제 공유 API 클라이언트의 CSRF·AbortSignal을 사용하고 서버의 정확한 접수증만 성공으로 받는다", async () => {
     let body: unknown;
     const fetchMock = vi.fn(async (request: RequestInfo | URL) => {
@@ -46,6 +70,27 @@ describe("참여 API의 서버 확인 경계", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await expect(getParticipationStatus(signal())).rejects.toMatchObject({ status: 503 });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("팀 수요 익명 집계 응답은 계약 스키마를 통과한 값만 반환한다", async () => {
+    const valid = {
+      source: "self-reported-survey",
+      totalResponses: 2,
+      minCohortForBreakdown: 5,
+      breakdownAvailable: false,
+      teamSizeCounts: null,
+      collaborationToolCounts: null,
+      collaborationPainCounts: null,
+      handoffWaitCounts: null,
+      collaborationIntentCounts: null,
+      updatedAt: "2026-12-14T08:00:00.000Z",
+    };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(json(valid))
+      .mockResolvedValueOnce(json({ ...valid, source: "fake-source" }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await getTeamCollaborationDemandSummary(signal())).toEqual(valid);
+    await expect(getTeamCollaborationDemandSummary(signal())).rejects.toThrow();
   });
 
   it("철회도 서버의 withdrawn:true와 같은 요청 번호가 필요하다", async () => {

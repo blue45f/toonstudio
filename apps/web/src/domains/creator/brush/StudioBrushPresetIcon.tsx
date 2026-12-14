@@ -1,5 +1,5 @@
 /**
- * StudioBrushPresetIcon — Lucide glyph for a built-in brush preset id.
+ * StudioBrushPresetIcon — 6계열 OKLCH 안료 듀오톤 컬러를 적용한 브러시 프리셋 아이콘.
  * Keeps icon choice out of pure modules (studio-brush-icons.ts holds keys only).
  */
 import {
@@ -29,6 +29,7 @@ import {
   Heart,
   Layers3,
   Leaf,
+  Orbit,
   Paintbrush,
   PaintRoller,
   Pen,
@@ -40,7 +41,6 @@ import {
   Rows3,
   ScanLine,
   Spline,
-  Sparkles,
   SprayCan,
   Square,
   SquareDashed,
@@ -55,6 +55,7 @@ import {
 } from "lucide-react";
 
 import { studioBrushIconId, type StudioBrushIconId } from "./studio-brush-icons";
+import "../studio-tool-art/StudioToolArtwork.css";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -73,7 +74,7 @@ const ICON_MAP: Record<StudioBrushIconId, LucideIcon> = {
   blend: Blend,
   cloud: Cloud,
   "cloud-fog": CloudFog,
-  sparkles: Sparkles,
+  sparkles: Orbit,
   star: Star,
   sun: Sun,
   circle: Circle,
@@ -110,6 +111,17 @@ const ICON_MAP: Record<StudioBrushIconId, LucideIcon> = {
   default: Pen,
 };
 
+type BrushPigmentFamily = "ink" | "paint" | "wet" | "dry" | "pattern" | "fx";
+
+function brushPigmentFamily(key: StudioBrushIconId): BrushPigmentFamily {
+  if (key === "pen" || key === "pen-line" || key === "pen-tool" || key === "a-large-small" || key === "direction" || key === "spline" || key === "default") return "ink";
+  if (key === "droplets" || key === "blend" || key === "cloud" || key === "cloud-fog" || key === "wind" || key === "eraser") return "wet";
+  if (key === "brush" || key === "paintbrush" || key === "paint-roller" || key === "highlighter" || key === "spray-can") return "paint";
+  if (key === "pencil" || key === "feather" || key === "leaf" || key === "trees" || key === "wheat" || key === "flower" || key === "waves") return "dry";
+  if (key === "grid-3x3" || key === "grid-2x2" || key === "grip" || key === "rows" || key === "align-justify" || key === "fence" || key === "layers" || key === "square" || key === "square-dashed" || key === "rectangle-horizontal" || key === "rectangle-vertical" || key === "circle" || key === "circle-dashed" || key === "circle-ellipsis" || key === "circle-dot") return "pattern";
+  return "fx";
+}
+
 export interface StudioBrushPresetIconProps {
   brushId: string;
   size?: number;
@@ -132,9 +144,10 @@ export function StudioBrushPresetIcon({
     <Icon
       size={size}
       strokeWidth={strokeWidth}
-      className={cn("shrink-0", className)}
+      className={cn("shrink-0 studio-brush-preset-icon", className)}
       aria-hidden={title ? undefined : true}
       aria-label={title}
+      data-brush-family={brushPigmentFamily(key)}
       data-studio-brush-icon={key}
       data-studio-brush-icon-for={brushId}
     />

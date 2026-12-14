@@ -37,14 +37,14 @@ export function siteMobilePurposeHref(input: string): SiteMobilePurposeHref | nu
   ), null);
 
   // 서재는 계정 설정이 아니라 작품 감상으로 돌아가는 목적지다.
-  if (entry?.id === SITE_NAVIGATION_ITEMS.library.id) return READ;
+  if (matches(path, SITE_NAVIGATION_ITEMS.library.href)) return READ;
   if ([SITE_NAVIGATION_ITEMS.me, SITE_NAVIGATION_ITEMS.settings, SITE_NAVIGATION_ITEMS.notifications]
     .some((item) => matches(path, item.href)) || ACCOUNT_MODULES.some((prefix) => matches(path, prefix))) return ACCOUNT;
 
   if (entry?.id === SITE_NAVIGATION_ITEMS.market.id || entry?.id === SITE_NAVIGATION_ITEMS.research.id) return MATERIALS;
   if (path !== SITE_NAVIGATION_ITEMS.make.href && matches(path, SITE_NAVIGATION_ITEMS.make.href)
     && isPublicCreativeRoute(path)) return READ;
-  if (group?.id === "create" || group?.id === "publish"
+  if (group?.id === "create" || group?.id === "stage3d" || group?.id === "publish"
     || entry?.id === SITE_NAVIGATION_ITEMS.workspaceHome.id || entry?.id === SITE_NAVIGATION_ITEMS.workspaceTeam.id
     || path === "/publish" || (metadata.product === "studio" && metadata.purpose === "create")) return WORK;
 

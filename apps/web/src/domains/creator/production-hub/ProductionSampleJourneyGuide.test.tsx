@@ -39,6 +39,7 @@ describe("ProductionSampleJourneyGuide", () => {
       "/production/projects/sample-project/episodes/episode-12",
       "/production/projects/sample-project/manuscripts",
       "/production/projects/sample-project/review",
+      "/production/projects/sample-project/handoff?episode=episode-12",
       "/production/projects/sample-project/settings",
     ]);
     expect(steps[1]?.getAttribute("aria-current")).toBe("step");
@@ -57,12 +58,26 @@ describe("ProductionSampleJourneyGuide", () => {
     expect(current?.textContent).toContain(`${number}화`);
   });
 
-  it("starts from the first step outside the tour and ends at the production home", () => {
+  it("검수 다음에는 같은 샘플 회차의 인계·수락 흐름을 연다", () => {
+    const view = renderGuide("review");
+    expect(screen.getByRole("link", { name: /다음 · 인계·수락/u }).getAttribute("href"))
+      .toBe("/production/projects/sample-project/handoff?episode=episode-12");
+    view.unmount();
+    renderGuide("handoff");
+    fireEvent.click(screen.getByText("체험 순서 보기"));
+    const current = screen.getByRole("list", { name: "체험 순서" }).querySelector('[aria-current="step"]');
+    expect(current?.getAttribute("href")).toBe("/production/projects/sample-project/handoff?episode=episode-12");
+    expect(current?.textContent).toContain("인계·수락");
+    expect(screen.getByText("6/7")).toBeTruthy();
+  });
+
+  it("안내 마지막 단계는 협업 완료로 표시하지 않고 내 프로젝트로 이어간다", () => {
     const view = renderGuide("planning");
     expect(screen.getByRole("link", { name: /체험 시작 · 개요/u }).getAttribute("href"))
       .toBe("/production/projects/sample-project/overview");
     view.unmount();
     renderGuide("settings");
-    expect(screen.getByRole("link", { name: /체험 끝/u }).getAttribute("href")).toBe("/production");
+    expect(screen.getByRole("link", { name: "내 프로젝트로 이어가기" }).getAttribute("href")).toBe("/production");
+    expect(screen.queryByText(/체험 끝/u)).toBeNull();
   });
 });

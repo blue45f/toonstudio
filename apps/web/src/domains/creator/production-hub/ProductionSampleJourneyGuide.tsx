@@ -36,7 +36,7 @@ export function ProductionSampleJourneyGuide({ location, episodeId }: {
     <section
       data-production-sample-journey="true"
       aria-labelledby="production-sample-journey-title"
-      className="mb-4 max-w-full border-l-[3px] border-accent bg-panel px-3 py-2 sm:px-4 sm:py-3"
+      className="mb-4 max-w-full border-l-[3px] border-accent bg-panel px-3 py-2 [word-break:keep-all] sm:px-4 sm:py-3"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-3xl">
@@ -65,7 +65,7 @@ export function ProductionSampleJourneyGuide({ location, episodeId }: {
           </Link>
         ) : (
           <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} to="/production">
-            {bt("체험 끝 · 연재 관리", "Done · Manage series")}
+            {bt("내 프로젝트로 이어가기", "Continue with my projects")}
           </Link>
         )}
       </div>

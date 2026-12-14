@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useRef } from "react";
+import { Profiler, StrictMode, useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
@@ -29,7 +29,33 @@ function mockLayout() {
   return layout;
 }
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+function mockFrames() {
+  let id = 0;
+  const frames = new Map<number, FrameRequestCallback>();
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+    frames.set(++id, callback);
+    return id;
+  });
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation((frame) => { frames.delete(frame); });
+  return {
+    frames,
+    flush() {
+      const pending = Array.from(frames.values());
+      frames.clear();
+      for (const callback of pending) callback(0);
+    },
+  };
+}
+
+const initialFonts = Object.getOwnPropertyDescriptor(document, "fonts");
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  if (initialFonts) Object.defineProperty(document, "fonts", initialFonts);
+  else Reflect.deleteProperty(document, "fonts");
+});
 
 describe("카탈로그 선택 밑줄", () => {
   it("로딩 뒤 같은 선택으로 나타난 탭에도 연결하고 사라진 DOM의 바인딩을 해제한다", async () => {
@@ -84,11 +110,108 @@ describe("카탈로그 선택 밑줄", () => {
     const tabs = screen.getByRole("tablist");
     layout.secondWidth = 110;
     fireEvent.resize(window);
-    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("110");
+    await waitFor(() => expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("110"));
     await waitFor(() => expect(tabs.dataset.inkReady).toBe("true"));
     unmount();
     expect(disconnect).toHaveBeenCalled();
     expect(remove).toHaveBeenCalledWith("resize", expect.any(Function));
     expect(tabs.hasAttribute("data-ink-ready")).toBe(false);
+  });
+
+  it("같은 프레임의 크기 알림을 합치고 좌표가 같으면 다시 렌더링하지 않는다", () => {
+    const layout = mockLayout();
+    const frames = mockFrames();
+    let notifyResize: () => void = () => undefined;
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { notifyResize = callback; }
+      observe = vi.fn();
+      disconnect = vi.fn();
+    });
+    const rendered = vi.fn();
+    render(<Profiler id="ink" onRender={rendered}><Fixture selected="two" /></Profiler>);
+    act(() => { frames.flush(); });
+    const measure = vi.mocked(HTMLElement.prototype.getBoundingClientRect);
+    measure.mockClear();
+    rendered.mockClear();
+
+    fireEvent.resize(window);
+    notifyResize();
+    fireEvent.resize(window);
+    expect(frames.frames.size).toBe(1);
+    expect(measure).not.toHaveBeenCalled();
+    act(() => { frames.flush(); });
+    expect(measure).toHaveBeenCalledTimes(2);
+    expect(rendered).not.toHaveBeenCalled();
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("70");
+
+    layout.secondWidth = 110;
+    notifyResize();
+    act(() => { frames.flush(); });
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("110");
+    expect(rendered).toHaveBeenCalledTimes(1);
+  });
+
+  it("폰트 완료를 예약된 크기 갱신에 합치고 닫힌 화면의 예약은 취소한다", async () => {
+    const layout = mockLayout();
+    const frames = mockFrames();
+    let finishFonts: (() => void) | undefined;
+    const ready = new Promise<void>((resolve) => { finishFonts = resolve; });
+    Object.defineProperty(document, "fonts", { configurable: true, value: { status: "loading", ready } });
+    const { unmount } = render(<Fixture selected="two" />);
+    act(() => { frames.flush(); });
+    const measure = vi.mocked(HTMLElement.prototype.getBoundingClientRect);
+    measure.mockClear();
+    layout.secondWidth = 110;
+    fireEvent.resize(window);
+    await act(async () => { finishFonts?.(); await ready; });
+    expect(frames.frames.size).toBe(1);
+    act(() => { frames.flush(); });
+    expect(measure).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("110");
+
+    measure.mockClear();
+    fireEvent.resize(window);
+    expect(frames.frames.size).toBe(1);
+    unmount();
+    expect(frames.frames.size).toBe(0);
+    act(() => { frames.flush(); });
+    expect(measure).not.toHaveBeenCalled();
+  });
+
+  it("StrictMode 재연결 뒤에도 같은 좌표를 발행하지 않고 선택·표시 변경을 반영한다", () => {
+    mockLayout();
+    const frames = mockFrames();
+    const observers = new Set<() => void>();
+    vi.stubGlobal("ResizeObserver", class {
+      observe = vi.fn();
+      disconnect: () => void;
+      constructor(callback: () => void) {
+        observers.add(callback);
+        this.disconnect = () => { observers.delete(callback); };
+      }
+    });
+    const rendered = vi.fn();
+    const fixture = (selected: string, visible = true) => <StrictMode>
+      <Profiler id="ink" onRender={rendered}><Fixture selected={selected} visible={visible} /></Profiler>
+    </StrictMode>;
+    const { rerender } = render(fixture("one"));
+    act(() => { frames.flush(); });
+    expect(observers.size).toBe(1);
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("50");
+    rendered.mockClear();
+    for (const notify of observers) notify();
+    act(() => { frames.flush(); });
+    expect(rendered).not.toHaveBeenCalled();
+
+    rerender(fixture("two"));
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("70");
+    rerender(fixture("two", false));
+    expect(observers.size).toBe(0);
+    expect(frames.frames.size).toBe(0);
+    rerender(fixture("two"));
+    act(() => { frames.flush(); });
+    expect(observers.size).toBe(1);
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("70");
+    expect(screen.getByRole("tablist").dataset.inkReady).toBe("true");
   });
 });

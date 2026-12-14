@@ -35,7 +35,14 @@ describe("site-art-ui-pack", () => {
       const links = SITE_ART_LINKS[card.cardId];
       expect(links.map(({ id }) => id)).toEqual(["curation", "workflow", "recipe"]);
       expect(links).toEqual(card.lenses.map(({ id, ctaHref, ctaLabel }) => ({ id, ctaHref, ctaLabel })));
+      for (const link of links) {
+        expect(link.ctaHref).not.toBe("/asset-fit");
+        expect(link.ctaHref).not.toBe("/studio?uiMode=simple");
+      }
     }
+    expect(SITE_ART_LINKS["nb-market-atelier"][1].ctaHref).toBe("/market/fit");
+    expect(SITE_ART_LINKS["nb-create-canvas"][0].ctaHref).toBe("/studio/canvas?uiMode=simple");
+    expect(SITE_ART_LINKS["nb-learn-academy"][1].ctaHref).toBe("/studio/canvas?uiMode=simple");
   });
 
   it("작품을 찾는 곳과 연재하는 곳, 저장과 게시를 혼동하지 않게 목적지를 표시한다", () => {

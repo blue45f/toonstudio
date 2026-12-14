@@ -19,7 +19,7 @@ export class PostgresTrafficAnalyticsRepository implements TrafficAnalyticsRepos
   cleanup = cleanupExpiredTrafficData;
 
   async webVitalsSamples(query: TrafficWebVitalsQuery): Promise<readonly WebVitalsSample[]> {
-    return listTrafficWebVitalsSamples({ start: query.start, end: query.end });
+    return listTrafficWebVitalsSamples(query);
   }
 
   async overview(query: TrafficOverviewQuery): Promise<Record<string, unknown>> {

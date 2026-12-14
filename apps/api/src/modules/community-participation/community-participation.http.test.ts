@@ -17,8 +17,17 @@ vi.mock("../../platform/database", () => ({ dbPool: { query: vi.fn() } }));
 vi.mock("../../server/app-config", () => ({ isAdminUser: vi.fn().mockResolvedValue(false) }));
 vi.mock("../../server/user-lifecycle", () => ({ isSessionAllowed: vi.fn().mockResolvedValue(true) }));
 
+const emptyRawSummary = {
+  totalResponses: 0,
+  teamSizeCounts: { solo: 0, "2-3": 0, "4-6": 0, "7-10": 0, "11-plus": 0, forming: 0 },
+  collaborationToolCounts: { chat: 0, email: 0, "shared-drive": 0, spreadsheet: 0, "project-tool": 0, "in-person": 0, none: 0 },
+  collaborationPainCounts: { "version-confusion": 0, "unclear-feedback": 0, "approval-delay": 0, "handoff-context": 0, "role-ownership": 0, none: 0, unsure: 0 },
+  handoffWaitCounts: { "under-hour": 0, "same-day": 0, "one-two-days": 0, "three-plus-days": 0, unknown: 0, "not-applicable": 0 },
+  collaborationIntentCounts: { yes: 0, maybe: 0, no: 0 },
+};
+
 const store: CommunityParticipationStore = {
-  ready: vi.fn(), accept: vi.fn(), withdraw: vi.fn(), expire: vi.fn(), list: vi.fn(),
+  ready: vi.fn(), accept: vi.fn(), withdraw: vi.fn(), expire: vi.fn(), list: vi.fn(), summarizeCollaboration: vi.fn(),
 };
 const adminAccess = { isAdmin: vi.fn(async (id: string) => id === "verified-admin") };
 const origin = "https://app.toonstudio.example";
@@ -55,6 +64,7 @@ describe("공개 참여 실제 HTTP 경계", () => {
     vi.mocked(store.accept).mockResolvedValue(true);
     vi.mocked(store.withdraw).mockResolvedValue(true);
     vi.mocked(store.list).mockResolvedValue([]);
+    vi.mocked(store.summarizeCollaboration).mockResolvedValue(emptyRawSummary);
   });
   afterAll(async () => { await app.close(); });
 
@@ -66,6 +76,32 @@ describe("공개 참여 실제 HTTP 경계", () => {
     vi.mocked(store.ready).mockRejectedValue(new Error("missing schema"));
     const unavailable = await fetch(`${base}/api/community/participation/status`);
     expect(unavailable.status).toBe(503);
+  });
+
+  it("팀 수요 익명 집계는 로그인 없이 no-store로 응답하고 저장소 실패는 503이다", async () => {
+    vi.mocked(store.summarizeCollaboration).mockResolvedValueOnce({
+      ...emptyRawSummary,
+      totalResponses: 5,
+      teamSizeCounts: { ...emptyRawSummary.teamSizeCounts, "2-3": 2, "4-6": 3 },
+      collaborationIntentCounts: { yes: 4, maybe: 1, no: 0 },
+    });
+    const ok = await fetch(`${base}/api/community/participation/summary`);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("cache-control")).toContain("no-store");
+    const json = await ok.json();
+    expect(json).toMatchObject({
+      source: "self-reported-survey",
+      totalResponses: 5,
+      minCohortForBreakdown: 5,
+      breakdownAvailable: true,
+      teamSizeCounts: { solo: 0, "2-3": 2, "4-6": 3, "7-10": 0, "11-plus": 0, forming: 0 },
+      collaborationIntentCounts: { yes: 4, maybe: 1, no: 0 },
+    });
+
+    vi.mocked(store.summarizeCollaboration).mockRejectedValueOnce(new Error("db-down"));
+    const failed = await fetch(`${base}/api/community/participation/summary`);
+    expect(failed.status).toBe(503);
+    expect(await failed.text()).not.toContain("db-down");
   });
 
   it.each(["/api/community/participation", "/API/COMMUNITY/PARTICIPATION/", "/api/community/participation/withdraw"])(

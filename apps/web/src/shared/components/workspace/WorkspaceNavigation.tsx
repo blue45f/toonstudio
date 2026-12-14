@@ -1,10 +1,9 @@
 import { Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type Ref, type RefObject } from "react";
-import { ArrowRight, ChevronDown, Info, Palette } from "lucide-react";
+import { ChevronDown, Info, Palette } from "lucide-react";
 import { useLocation } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
-import { cx } from "@/shared/lib/cx";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useI18n } from "@/shared/lib/i18n";
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
@@ -15,14 +14,11 @@ import {
   siteNavigationText,
   type SiteNavigationItem,
 } from "../site-navigation";
+import { SpectrumNavIcon } from "../icons/SpectrumNavIcon";
+import { resolveSpectrumNavDomain } from "../icons/spectrum-nav-domain";
 import { SITE_MOBILE_BOTTOM_TABS, siteMobileBottomTabIdForPath, useSiteTabInputModality } from "../site-header-mobile-tabs";
 import { requestSiteBetaNotice, useSiteBetaNoticeRequest } from "../site-header-beta-notice-store";
-import {
-  CREATOR_JOURNEY_STAGES,
-  accentToneChipClasses,
-  inWorkspaceArea,
-  resolveShellJourneySummary,
-} from "./page-role-journey-shell-lite";
+import { resolveShellJourneySummary } from "./page-role-journey-shell-lite";
 import {
   workspaceNavigationActiveId,
   workspaceNavigationContext,
@@ -30,13 +26,6 @@ import {
   type WorkspaceNavigationContext,
 } from "./workspace-navigation-model";
 
-/**
- * 시안(s1/hub)의 좌측 메뉴가 한 목록에 두는 제작 하위 목적지.
- * 작업실의 주 메뉴 아래에,
- * 넓은 화면에서만 별도 "제작 바로가기" 묶음으로 이어 붙인다.
- * 이름은 단일 지도(SITE_NAVIGATION_ITEMS)의 정본 라벨을 그대로 쓴다.
- */
-// 말풍선 본체는 요청이 생긴 뒤에만 받는다(머리와 같은 지연 청크). 정적으로 끌면 모든 방문자의 첫 로드에 실린다.
 const SiteBetaNoticeHost = lazyRetry(
   () => import("../site-header-beta-notice").then((mod) => ({
     default: mod.SiteBetaNoticeHost,
@@ -45,36 +34,16 @@ const SiteBetaNoticeHost = lazyRetry(
 );
 
 const WORKSPACE_SHORTCUTS: readonly SiteNavigationItem[] = [
-  {
-    ...SITE_NAVIGATION_ITEMS.make,
-    id: "shortcut-canvas",
-  },
-  {
-    ...SITE_NAVIGATION_ITEMS.shaper,
-    id: "shortcut-character",
-  },
-  {
-    ...SITE_NAVIGATION_ITEMS.bg3d,
-    id: "shortcut-bg3d",
-  },
-  {
-    ...SITE_NAVIGATION_ITEMS.studioAssets,
-    id: "shortcut-assets",
-  },
-  {
-    ...SITE_NAVIGATION_ITEMS.virtualStudio,
-    id: "shortcut-virtual-studio",
-  },
-  {
-    ...SITE_NAVIGATION_ITEMS.workspaceTeam,
-    id: "shortcut-team",
-  },
+  { ...SITE_NAVIGATION_ITEMS.make, id: "shortcut-canvas" },
+  { ...SITE_NAVIGATION_ITEMS.bg3d, id: "shortcut-bg3d" },
+  { ...SITE_NAVIGATION_ITEMS.shaper, id: "shortcut-character" },
+  { ...SITE_NAVIGATION_ITEMS.production, id: "shortcut-production" },
+  { ...SITE_NAVIGATION_ITEMS.virtualStudio, id: "shortcut-virtual-studio" },
 ];
 
 /**
  * 폰 하단 탭은 공개 셸(site-header-mobile-nav)과 한 벌이다: 홈 · 만들기 · 내 작업 · 연재 관리 · 더보기(같은 목록·같은 현재 칸 판정).
  * 767px 이하에서는 데스크톱의 여섯 항목을 공용 탭으로 바꾼다.
- * 작품 찾기는 더보기 판·⌘K에서 닿는다.
  */
 const WORKSPACE_MOBILE_TABS: readonly SiteNavigationItem[] = SITE_MOBILE_BOTTOM_TABS;
 const MOBILE_TAB_LABELS: Readonly<Record<string, { readonly ko: string; readonly en: string }>> = {
@@ -84,21 +53,18 @@ const MOBILE_TAB_LABELS: Readonly<Record<string, { readonly ko: string; readonly
   "all-menu": { ko: "더보기", en: "More" },
 };
 
-/** 바로가기 목적지별 경로 접두사. 구체적인 것(캐릭터)이 넓은 것(에셋)보다 먼저 와야 한다. */
 const SHORTCUT_MATCHERS: readonly {
   readonly id: string;
   readonly primaryToSuppress: string;
   readonly test: (path: string) => boolean;
 }[] = [
-  { id: "shortcut-character", primaryToSuppress: "studio", test: (path) => path === "/studio/assets/characters/new" || path.startsWith("/studio/assets/characters/") },
+  { id: "shortcut-character", primaryToSuppress: "studio", test: (path) => path === "/studio/assets/characters/new" || path.startsWith("/studio/assets/characters/") || path === "/studio/character" || path.startsWith("/studio/character/") },
   { id: "shortcut-bg3d", primaryToSuppress: "studio", test: (path) => path === "/studio/bg3d" || path.startsWith("/studio/bg3d/") },
-  { id: "shortcut-assets", primaryToSuppress: "studio", test: (path) => path === "/studio/assets" || path.startsWith("/studio/assets/") },
+  { id: "shortcut-production", primaryToSuppress: "production", test: (path) => path === "/production" || path.startsWith("/production/") },
   { id: "shortcut-canvas", primaryToSuppress: "studio", test: (path) => path === "/create" || path === "/studio/new" || path.startsWith("/studio/new/") || path === "/studio/import" || path.startsWith("/studio/import/") },
   { id: "shortcut-virtual-studio", primaryToSuppress: "workspace-home", test: (path) => path === "/studio/space" || /^\/studio\/p\/[^/]+\/space$/u.test(path) },
-  { id: "shortcut-team", primaryToSuppress: "production", test: (path) => path === "/team" || path.startsWith("/team/") },
 ];
 
-/** 현재 경로에서 가장 구체적인 제작 바로가기 하나를 고른다. 없으면 null. */
 function workspaceShortcutActiveId(pathname: string): string | null {
   const path = canonicalSitePath(pathname);
   return SHORTCUT_MATCHERS.find((matcher) => matcher.test(path))?.id ?? null;
@@ -110,11 +76,6 @@ interface InkState {
   readonly visible: boolean;
 }
 
-/**
- * 좌측 레일의 현재 항목을 따라 미끄러지는 2px 수직 잉크 막대.
- * translateY + scaleY 만 갱신해 레이아웃 재계산을 일으키지 않으며,
- * 첫 측정 전에는 정적 표시를 유지하다가 준비된 뒤에만 전이한다.
- */
 function useWorkspaceRailInk(
   railRef: RefObject<HTMLDivElement | null>,
   shortcutId: string | null,
@@ -201,15 +162,12 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
   const railRef = useRef<HTMLDivElement>(null);
   const navigationContext = context ?? workspaceNavigationContext(pathname, search);
   const currentJourney = resolveShellJourneySummary(pathname);
-  // 바로가기가 실제 보이는 레일에서만 주 메뉴의 현재 위치를 대신한다.
   const showShortcuts = useMediaQuery("(min-width: 1280px)");
   const shortcutId = showShortcuts && activeId === undefined ? workspaceShortcutActiveId(pathname) : null;
   const [collapsedAt, setCollapsedAt] = useState<string | null>(null);
   const detailsOpen = collapsedAt === null || (shortcutId !== null && collapsedAt !== pathname);
   const shortcutActive = detailsOpen ? shortcutId : null;
   const autoSelected = activeId ?? workspaceNavigationActiveId(pathname);
-  // 바로가기가 현재 위치를 더 구체적으로 가리키면, 주 메뉴의 넓은 표시는 물려
-  // 사이드바 안에서 현재 위치가 두 곳에 켜지지 않게 한다(명시 activeId가 오면 그 판정을 우선).
   const suppressedPrimary = activeId === undefined && shortcutActive
     ? SHORTCUT_MATCHERS.find((matcher) => matcher.id === shortcutActive)?.primaryToSuppress
     : undefined;
@@ -241,7 +199,6 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
         aria-label={isKo ? "주 메뉴" : "Main navigation"}
         style={mobileTabs ? { "--tab-index": Math.max(0, mobileTabIndex), "--tab-count": WORKSPACE_MOBILE_TABS.length } as CSSProperties : undefined}
       >
-        {/* 현재 칸 위의 잉크 선 하나(공개 셸 하단 탭과 같은 자리·같은 움직임). */}
         {mobileTabs ? <span aria-hidden="true" className="workspace-nav-tab-ink" data-visible={mobileTabIndex >= 0 ? "true" : undefined} /> : null}
         {primaryItems.map((item) => {
           const Icon = item.icon;
@@ -251,15 +208,23 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
             ? studioHref ?? workspaceNavigationHref(item.href, navigationContext)
             : item.id === "workspace-team"
               ? teamHref ?? workspaceNavigationHref(item.href, navigationContext)
-              : mobileTabs ? item.href : workspaceNavigationHref(item.href, navigationContext);
+              : item.id === "production" || mobileTabs
+                ? item.href
+                : workspaceNavigationHref(item.href, navigationContext);
 
+          const itemDomain = resolveSpectrumNavDomain(item.id, item.href);
           const content = (
             <>
-              <span className="workspace-nav-visual" aria-hidden="true">
-                <Icon
-                  className="workspace-nav-line-icon workspace-nav-row-icon"
+              <span className="workspace-nav-visual spectrum-nav-visual" data-spectrum-domain={itemDomain} aria-hidden="true">
+                <SpectrumNavIcon
+                  id={item.id}
+                  href={item.href}
+                  domain={itemDomain}
+                  fallbackIcon={Icon}
                   size={17}
                   strokeWidth={1.6}
+                  bare
+                  className="workspace-nav-line-icon workspace-nav-row-icon"
                 />
               </span>
               <span>{mobileTabs && MOBILE_TAB_LABELS[item.id] ? (isKo ? MOBILE_TAB_LABELS[item.id]!.ko : MOBILE_TAB_LABELS[item.id]!.en) : siteNavigationText(item.label, locale)}</span>
@@ -309,7 +274,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
             setCollapsedAt(detailsOpen ? pathname : null);
           }}
         >
-          <Palette size={16} strokeWidth={1.6} aria-hidden="true" />
+          <SpectrumNavIcon id="studio" fallbackIcon={Palette} size={16} strokeWidth={1.6} bare />
           <span>{isKo ? "제작 바로가기" : "Creation shortcuts"}</span>
           <ChevronDown size={15} strokeWidth={1.6} aria-hidden="true" />
         </summary>
@@ -317,9 +282,9 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
           {WORKSPACE_SHORTCUTS.map((item) => {
             const Icon = item.icon;
             const shortcutRole = resolveShellJourneySummary(item.href);
-            const href = item.id === "shortcut-team"
-              ? teamHref ?? workspaceNavigationHref(item.href, navigationContext)
-              : item.href;
+            const shortcutDomain = resolveSpectrumNavDomain(item.id, item.href);
+            const href = workspaceNavigationHref(item.href, navigationContext);
+            const iconId = item.id === "shortcut-production" ? "production" : item.id;
             return (
               <Link
                 key={item.id}
@@ -330,11 +295,16 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
                 data-accent-tone={shortcutRole.accentTone}
                 title={siteNavigationText(item.description, locale)}
               >
-                <span className="workspace-nav-visual" aria-hidden="true">
-                  <Icon
-                    className="workspace-nav-line-icon workspace-nav-row-icon"
+                <span className="workspace-nav-visual spectrum-nav-visual" data-spectrum-domain={shortcutDomain} aria-hidden="true">
+                  <SpectrumNavIcon
+                    id={iconId}
+                    href={item.href}
+                    domain={shortcutDomain}
+                    fallbackIcon={Icon}
                     size={17}
                     strokeWidth={1.6}
+                    bare
+                    className="workspace-nav-line-icon workspace-nav-row-icon"
                   />
                 </span>
                 <span>{siteNavigationText(item.label, locale)}</span>
@@ -343,49 +313,6 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
           })}
         </nav>
       </details>
-      <section
-        data-workspace-journey-hub="true"
-        data-journey-stage={currentJourney.stageNumber}
-        data-accent-tone={currentJourney.accentTone}
-        aria-label={isKo ? "작업실 바로가기" : "Workspace shortcuts"}
-        className="mt-3 hidden border-t border-line pt-3 xl:block"
-      >
-        <ol className="flex flex-col gap-1" aria-label={isKo ? "주요 공간" : "Workspace destinations"}>
-          {CREATOR_JOURNEY_STAGES.map((stage) => {
-            const isCurrentStage = stage.stageNumber === currentJourney.stageNumber && inWorkspaceArea(pathname, stage.primaryHref);
-            const stageHref = workspaceNavigationHref(stage.primaryHref, navigationContext);
-            return (
-              <li key={stage.stageId}>
-                <Link
-                  href={stageHref}
-                  data-journey-stage={stage.stageNumber}
-                  data-accent-tone={stage.accentTone}
-                  data-current-stage={isCurrentStage ? "true" : undefined}
-                  title={isKo ? stage.subtitleKo : stage.subtitleEn}
-                  className={cx(
-                    "flex min-h-11 items-center gap-2 rounded-lg border px-2 py-1 text-xs font-medium outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]",
-                    accentToneChipClasses(stage.accentTone, isCurrentStage),
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate">
-                    {isKo ? stage.shortLabelKo : stage.shortLabelEn}
-                  </span>
-                  <ArrowRight size={12} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3" />
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-        <Link
-          href="/creator-support"
-          data-journey-stage={5}
-          data-accent-tone="support"
-          className="mt-1.5 flex min-h-11 items-center justify-between rounded-lg border border-line px-2 py-1 text-xs font-medium text-fg-2 transition-[border-color,background-color,color] duration-150 hover:border-line-strong hover:bg-raised hover:text-fg motion-reduce:transition-none [word-break:keep-all]"
-        >
-          <span>{isKo ? "창작자 지원 프로그램" : "Creator support"}</span>
-          <ArrowRight size={12} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3" />
-        </Link>
-      </section>
       {/* 작업공간 머리에는 BETA 칩이 없다. 넓은 화면은 레일에서, 폰은 더보기 판에서 베타 안내를 다시 연다. */}
       {mobileTabs ? null : (
         <button

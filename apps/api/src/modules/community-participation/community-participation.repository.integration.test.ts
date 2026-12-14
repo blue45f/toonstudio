@@ -61,6 +61,33 @@ describe.skipIf(!databaseUrl)("공개 참여 실제 Postgres 저장", () => {
     expect(acl.rows[0]?.grants).toBe(0);
   });
 
+  it("제작팀 선택 답변 다섯 항목은 Postgres와 관리자 조회에 보존하고 미선택 연락처는 저장하지 않는다", async () => {
+    const payload = {
+      role: "creator", ageGroup: "undisclosed",
+      consent: { storage: true, contact: false, version: "2026-12-09" },
+      answers: {
+        teamSize: "4-6", collaborationTools: ["chat", "shared-drive"],
+        collaborationPain: "approval-delay", handoffWait: "one-two-days", collaborationIntent: "yes",
+      },
+    };
+    const body = { ...payload, submissionId: randomUUID(), withdrawalToken: "c".repeat(64) };
+    await expect(service.create(body)).resolves.toEqual({ accepted: true, receiptId: body.submissionId });
+
+    const stored = await pool.query<{ payload: unknown }>(
+      `SELECT payload FROM "${schema}".community_participation WHERE id = $1`, [body.submissionId],
+    );
+    expect(stored.rows).toHaveLength(1);
+    expect(stored.rows[0]?.payload).toEqual(payload);
+    expect(stored.rows[0]?.payload).not.toHaveProperty("contact");
+
+    const listed = await service.listForAdmin("admin", {});
+    expect(listed.items).toHaveLength(1);
+    expect(listed.items[0]?.receiptId).toBe(body.submissionId);
+    expect(listed.items[0]?.payload).toEqual(payload);
+    expect(listed.items[0]?.payload).not.toHaveProperty("contact");
+    expect(listed.items[0]?.payload).not.toHaveProperty("withdrawalToken");
+  });
+
   it("동일한 동시 재시도 여섯 건은 한 행이고 다른 내용은 409다", async () => {
     const body = input();
     const replies = await Promise.all(Array.from({ length: 6 }, () => service.create(body)));
@@ -115,11 +142,60 @@ describe.skipIf(!databaseUrl)("공개 참여 실제 Postgres 저장", () => {
     expect(JSON.stringify(first)).not.toContain("withdrawal_hash");
   });
 
+  it("팀 협업 익명 집계는 독자·철회·만료 응답을 빼고 5건 이상에서만 분포를 공개한다", async () => {
+    expect(await service.collaborationSummary()).toMatchObject({
+      totalResponses: 0,
+      breakdownAvailable: false,
+      teamSizeCounts: null,
+    });
+    // 독자·협업 문항 없는 작가 응답은 팀 집계에 포함하지 않는다.
+    await service.create(input());
+    await service.create({
+      submissionId: randomUUID(), withdrawalToken: "d".repeat(64), role: "creator", ageGroup: "undisclosed",
+      consent: { storage: true, contact: false, version: "2026-12-09" }, answers: { need: "essential" },
+    });
+
+    const teamAnswers = [
+      { teamSize: "2-3", collaborationTools: ["chat", "shared-drive"], collaborationPain: "version-confusion", handoffWait: "same-day", collaborationIntent: "yes" },
+      { teamSize: "4-6", collaborationTools: ["chat", "email"], collaborationPain: "approval-delay", handoffWait: "one-two-days", collaborationIntent: "yes" },
+      { teamSize: "4-6", collaborationTools: ["shared-drive"], collaborationPain: "approval-delay", handoffWait: "one-two-days", collaborationIntent: "maybe" },
+      { teamSize: "7-10", collaborationTools: ["chat", "project-tool"], collaborationPain: "handoff-context", handoffWait: "three-plus-days", collaborationIntent: "yes" },
+      { teamSize: "solo", collaborationTools: ["none"], collaborationPain: "none", handoffWait: "not-applicable", collaborationIntent: "no" },
+    ];
+    const submitted: { submissionId: string; withdrawalToken: string }[] = [];
+    for (const answers of teamAnswers) {
+      const submissionId = randomUUID();
+      const withdrawalToken = "f".repeat(64);
+      submitted.push({ submissionId, withdrawalToken });
+      await service.create({
+        submissionId, withdrawalToken, role: "creator", ageGroup: "undisclosed",
+        consent: { storage: true, contact: false, version: "2026-12-09" }, answers,
+      });
+    }
+
+    const full = await service.collaborationSummary();
+    expect(full.totalResponses).toBe(5);
+    expect(full.breakdownAvailable).toBe(true);
+    expect(full.teamSizeCounts).toEqual({ solo: 1, "2-3": 1, "4-6": 2, "7-10": 1, "11-plus": 0, forming: 0 });
+    expect(full.collaborationToolCounts).toEqual({ chat: 3, email: 1, "shared-drive": 2, spreadsheet: 0, "project-tool": 1, "in-person": 0, none: 1 });
+    expect(full.collaborationPainCounts?.["approval-delay"]).toBe(2);
+    expect(full.handoffWaitCounts?.["one-two-days"]).toBe(2);
+    expect(full.collaborationIntentCounts).toEqual({ yes: 3, maybe: 1, no: 1 });
+
+    // 1건 철회되면 4건으로 떨어져 분포가 즉시 숨겨진다.
+    await service.withdraw(submitted[0]!);
+    const suppressed = await service.collaborationSummary();
+    expect(suppressed.totalResponses).toBe(4);
+    expect(suppressed.breakdownAvailable).toBe(false);
+    expect(suppressed.teamSizeCounts).toBeNull();
+  });
+
   it("저장 테이블 장애는 성공 응답을 만들지 않는다", async () => {
     await pool.query(`ALTER TABLE "${schema}".community_participation RENAME TO unavailable_participation`);
     try {
       await expect(service.create(input())).rejects.toMatchObject({ status: 503 });
       await expect(service.status()).rejects.toMatchObject({ status: 503 });
+      await expect(service.collaborationSummary()).rejects.toMatchObject({ status: 503 });
     } finally {
       await pool.query(`ALTER TABLE "${schema}".unavailable_participation RENAME TO community_participation`);
     }

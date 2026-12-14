@@ -1,7 +1,7 @@
 import "./catalog-page-controls.css";
 import "./ranking-page-density.css";
-import { Calculator, Compass, GitCompare, HelpCircle, PenLine, Trophy, type LucideIcon } from "lucide-react";
-import { useCallback, useState, type CSSProperties } from "react";
+import { Calculator, Compass, GitCompare, HelpCircle, Pause, PenLine, Play, Trophy, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { PlatformId } from "@/shared/lib/types";
@@ -17,9 +17,9 @@ import { RankingMethod } from "@/shared/components/ranking-method";
 import { ScoreBreakdown } from "@/shared/components/score-breakdown";
 import { Container } from "@/shared/components/section";
 import { SharePageButton } from "@/shared/components/share-page-button";
-import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
+import { SpectacleCountUp } from "@/shared/spectacle/SpectacleCountUp";
 import { useApiResource } from "@/platform/use-api-resource";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
@@ -37,12 +37,217 @@ import {
 } from "@/shared/navigation/title-cover-transition-name";
 import { useInstallLocalSearchBridge, useLocalCatalogFallback } from "./local-catalog-fallback";
 
-/** 랭킹을 보고 난 뒤 이어지는 다음 행동 — 막다른 화면이 되지 않게 탐색·비교·커뮤니티로 잇는다. */
-const NEXT_STEPS: readonly { readonly href: string; readonly icon: LucideIcon; readonly title: readonly [string, string]; readonly body: readonly [string, string] }[] = [
-  { href: "/explore", icon: Compass, title: ["조건으로 탐색", "Explore by filters"], body: ["장르·태그·상태로 후보를 좁혀요", "Narrow candidates by genre, tag and status"] },
-  { href: "/compare", icon: GitCompare, title: ["두 작품 비교", "Compare two"], body: ["고민되는 두 작품의 지표를 나란히", "Put two stories' signals side by side"] },
-  { href: "/community", icon: Trophy, title: ["작품 이야기 나누기", "Talk about stories"], body: ["순위 속 작품의 감상을 나눠요", "Share impressions of ranked stories"] },
+type RankingDomainPigment = "draw" | "3d" | "character" | "market" | "collab";
+
+const AXIS_DOMAIN_MAP: Readonly<Record<RankAxis, RankingDomainPigment>> = {
+  popular: "draw",
+  trending: "draw",
+  favorites: "character",
+  rating: "market",
+  hidden: "collab",
+  binge: "3d",
+  completed: "market",
+  rookie: "character",
+};
+
+const DOMAIN_PIGMENTS: Readonly<Record<RankingDomainPigment, { readonly main: string; readonly soft: string; readonly border: string }>> = {
+  draw: { main: "var(--spectrum-pigment-draw)", soft: "var(--spectrum-pigment-draw-soft)", border: "var(--spectrum-pigment-draw-border)" },
+  "3d": { main: "var(--spectrum-pigment-3d)", soft: "var(--spectrum-pigment-3d-soft)", border: "var(--spectrum-pigment-3d-border)" },
+  character: { main: "var(--spectrum-pigment-character)", soft: "var(--spectrum-pigment-character-soft)", border: "var(--spectrum-pigment-character-border)" },
+  market: { main: "var(--spectrum-pigment-market)", soft: "var(--spectrum-pigment-market-soft)", border: "var(--spectrum-pigment-market-border)" },
+  collab: { main: "var(--spectrum-pigment-collab)", soft: "var(--spectrum-pigment-collab-soft)", border: "var(--spectrum-pigment-collab-border)" },
+};
+
+const MEDAL_CRESTS: readonly {
+  readonly tierKo: string;
+  readonly tierEn: string;
+  readonly domain: RankingDomainPigment;
+}[] = [
+  { tierKo: "1위 골드", tierEn: "#1 Gold", domain: "character" },
+  { tierKo: "2위 실버", tierEn: "#2 Silver", domain: "3d" },
+  { tierKo: "3위 브론즈", tierEn: "#3 Bronze", domain: "draw" },
 ];
+
+const GUIDE_STEPS: readonly {
+  readonly id: string;
+  readonly timeSec: number;
+  readonly label: readonly [string, string];
+}[] = [
+  { id: "axes", timeSec: 0.45, label: ["8대 관점 전환", "Switch 8 axes"] },
+  { id: "podium", timeSec: 1.85, label: ["포디움 신호 비교", "Inspect podium"] },
+  { id: "compare", timeSec: 3.25, label: ["맞비교·산식 확인", "Compare & formula"] },
+];
+
+/** 랭킹을 보고 난 뒤 이어지는 다음 행동 — 막다른 화면이 되지 않게 탐색·비교·커뮤니티로 잇는다. */
+const NEXT_STEPS: readonly {
+  readonly href: string;
+  readonly icon: LucideIcon;
+  readonly domain: RankingDomainPigment;
+  readonly title: readonly [string, string];
+  readonly body: readonly [string, string];
+}[] = [
+  { href: "/explore", icon: Compass, domain: "3d", title: ["조건으로 탐색", "Explore by filters"], body: ["장르·태그·상태로 후보를 좁혀요", "Narrow candidates by genre, tag and status"] },
+  { href: "/compare", icon: GitCompare, domain: "character", title: ["두 작품 비교", "Compare two"], body: ["고민되는 두 작품의 지표를 나란히", "Put two stories' signals side by side"] },
+  { href: "/community", icon: Trophy, domain: "collab", title: ["작품 이야기 나누기", "Talk about stories"], body: ["순위 속 작품의 감상을 나눠요", "Share impressions of ranked stories"] },
+];
+
+function PodiumMedalCrest({ rank, idx }: { readonly rank: number; readonly idx: number }) {
+  const bt = useBilingual("RankingPage");
+  const crest = MEDAL_CRESTS[idx] ?? MEDAL_CRESTS[2]!;
+  const pigment = DOMAIN_PIGMENTS[crest.domain];
+  const rankText = String(rank).padStart(2, "0");
+  return (
+    <span
+      data-testid={`ranking-medal-crest-${idx + 1}`}
+      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold text-fg"
+      style={{ borderColor: pigment.border, backgroundColor: pigment.soft }}
+    >
+      <svg viewBox="0 0 18 18" width={16} height={16} aria-hidden="true" className="shrink-0">
+        <path d="M5 1.5h3l1 4.2-2.6 1.2L5 1.5Z" fill={pigment.main} opacity="0.72" />
+        <path d="M13 1.5h-3l-1 4.2 2.6 1.2L13 1.5Z" fill={pigment.main} opacity="0.92" />
+        <circle cx="9" cy="11.2" r="5.2" fill="var(--color-card)" stroke={pigment.main} strokeWidth="1.8" />
+        <circle cx="9" cy="11.2" r="2.2" fill={pigment.main} />
+      </svg>
+      <span className={`font-display tabular-nums leading-none ${idx === 0 ? "text-base font-bold" : "text-sm font-semibold"}`}>
+        {rankText}
+      </span>
+      <span className="sr-only">{bt(crest.tierKo, crest.tierEn)}</span>
+    </span>
+  );
+}
+
+function RankingVisualGuideCard({ domain }: { readonly domain: RankingDomainPigment }) {
+  const bt = useBilingual("RankingPage");
+  const pigment = DOMAIN_PIGMENTS[domain];
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [activeStep, setActiveStep] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      setReducedMotion(mq.matches);
+      if (mq.matches && videoRef.current) {
+        videoRef.current.pause();
+        setPlaying(false);
+      }
+    };
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
+
+  const jumpToStep = (index: number) => {
+    setActiveStep(index);
+    const node = videoRef.current;
+    const target = GUIDE_STEPS[index];
+    if (node && target && !reducedMotion) {
+      try {
+        node.currentTime = target.timeSec;
+      } catch {
+        // 메타데이터 로드 전에는 현재 위치만 갱신한다.
+      }
+    }
+  };
+
+  const togglePlayback = () => {
+    const node = videoRef.current;
+    if (!node || reducedMotion) return;
+    if (node.paused) {
+      void node.play?.().then(() => setPlaying(true)).catch(() => setPlaying(false));
+    } else {
+      node.pause();
+      setPlaying(false);
+    }
+  };
+
+  return (
+    <aside
+      data-testid="ranking-visual-guide"
+      data-spectrum-domain={domain}
+      aria-label={bt("랭킹 차트 시각 가이드", "Ranking chart visual guide")}
+      style={{
+        "--spectrum-domain-pigment": pigment.main,
+        "--spectrum-domain-pigment-soft": pigment.soft,
+        "--spectrum-domain-pigment-border": pigment.border,
+      } as CSSProperties}
+      className="atelier-chromatic-card my-4 grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-center"
+    >
+      <div className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold text-fg"
+            style={{ borderColor: pigment.border, backgroundColor: pigment.soft }}
+          >
+            <span aria-hidden="true" className="size-1.5 rounded-full" style={{ backgroundColor: pigment.main }} />
+            {bt("차트 활용 가이드", "Chart guide")}
+          </span>
+          <strong className="text-sm font-semibold text-fg [word-break:keep-all]">
+            {bt("관점을 바꾸며 순위 근거를 바로 비교해요", "Switch perspectives and inspect score signals directly")}
+          </strong>
+        </div>
+        <div role="group" aria-label={bt("차트 가이드 구간", "Chart guide steps")} className="flex flex-wrap gap-2">
+          {GUIDE_STEPS.map((step, index) => (
+            <button
+              key={step.id}
+              type="button"
+              aria-pressed={activeStep === index}
+              onClick={() => jumpToStep(index)}
+              className="atelier-kinetic-pill min-h-11 px-3 text-xs font-semibold text-fg [word-break:keep-all]"
+            >
+              <span className="font-display tabular-nums" style={{ color: pigment.main }}>0{index + 1}</span>
+              <span>{bt(...step.label)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="relative overflow-hidden rounded-xl border border-line bg-panel">
+        {reducedMotion ? (
+          <div className="aspect-video w-full overflow-hidden">
+            <img
+              src="/brand/page-guides/ranking-charts-steps.webp"
+              alt={bt("랭킹 차트 3단계 안내 프레임", "Three-step ranking chart guide frame")}
+              width={2880}
+              height={540}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+              style={{ objectPosition: `${activeStep * 50}% 50%` }}
+            />
+          </div>
+        ) : (
+          <div className="relative aspect-video w-full">
+            <video
+              ref={videoRef}
+              src="/brand/page-guides/ranking-charts.mp4"
+              preload="metadata"
+              muted
+              playsInline
+              loop
+              width={960}
+              height={540}
+              aria-label={bt("랭킹 차트 조작 안내 영상", "Ranking chart motion guide video")}
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              className="h-full w-full object-cover"
+            />
+            <button
+              type="button"
+              onClick={togglePlayback}
+              aria-label={playing ? bt("가이드 영상 일시정지", "Pause guide video") : bt("가이드 영상 재생", "Play guide video")}
+              className="absolute bottom-2 right-2 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-card/90 px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+              <span>{playing ? bt("정지", "Pause") : bt("미리보기", "Preview")}</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}
 
 export function RankingTopThreeSpotlight({
   items,
@@ -57,6 +262,7 @@ export function RankingTopThreeSpotlight({
 }) {
   const bt = useBilingual("RankingPage");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const axisDomain = AXIS_DOMAIN_MAP[axis];
   if (items.length === 0) {
     if (!loading) return null;
     return (
@@ -91,27 +297,33 @@ export function RankingTopThreeSpotlight({
       key={axisKey}
       data-testid="ranking-top3-spotlight"
       data-ink-stagger="panel"
+      data-spectrum-domain={axisDomain}
       aria-label={bt("상위 3편 스포트라이트", "Top 3 spotlight")}
       className="ranking-top3-grid ink-cascade mb-5 w-full"
     >
       {items.slice(0, 3).map((entry, idx) => {
         const ratio = Math.min(100, Math.max(24, Math.round(((entry.score || 1) / maxScore) * 100)));
         const completionPct = Math.max(0, Math.min(100, Math.round(entry.title.stats.completionRate)));
-        const rankText = String(entry.rank).padStart(2, "0");
         const isLead = idx === 0;
         const isExpanded = expandedId === entry.title.id;
         const primaryGenre = entry.title.genres[0];
         const podiumTint = primaryGenre ? genreColor(primaryGenre, 0.72) : undefined;
         const scoreSpectrum = spectrumGradient(entry.title.genres, 90);
+        const crestDomain = (MEDAL_CRESTS[idx] ?? MEDAL_CRESTS[2]!).domain;
+        const crestPigment = DOMAIN_PIGMENTS[crestDomain];
         return (
           <article
             key={entry.title.id}
+            data-spectrum-domain={crestDomain}
             style={{
               "--ink-i": idx,
               "--ink-radius": "14px",
+              "--spectrum-domain-pigment": podiumTint ?? crestPigment.main,
+              "--spectrum-domain-pigment-soft": crestPigment.soft,
+              "--spectrum-domain-pigment-border": crestPigment.border,
               ...(podiumTint ? { "--podium-tint": podiumTint } : {}),
             } as CSSProperties}
-            className={`ranking-top3-card ink-frame flex w-full flex-col ${isLead ? "ranking-top3-card--lead" : ""}`}
+            className={`ranking-top3-card atelier-chromatic-card ink-frame flex w-full flex-col ${isLead ? "ranking-top3-card--lead" : ""}`}
           >
             <div className="ranking-top3-main">
               <Link
@@ -135,10 +347,8 @@ export function RankingTopThreeSpotlight({
                 />
               </Link>
               <div className="ranking-top3-body min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className={`font-display tabular-nums leading-none ${isLead ? "text-2xl font-semibold text-accent" : "text-xl font-medium text-fg-2"}`}>
-                    {rankText}
-                  </span>
+                <div className="flex items-center justify-between gap-2">
+                  <PodiumMedalCrest rank={entry.rank} idx={idx} />
                   <span className="truncate text-xs text-fg-3">
                     {entry.title.genres.slice(0, 2).join(" · ")}
                   </span>
@@ -161,9 +371,12 @@ export function RankingTopThreeSpotlight({
                 <div className="mt-auto pt-3">
                   <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
                     <span className="text-fg-3">{bt("종합 신호", "Signal index")}</span>
-                    <span className="font-display tabular-nums font-medium text-fg">
-                      {entry.score.toFixed(1)}
-                    </span>
+                    <SpectacleCountUp
+                      value={entry.score}
+                      decimals={1}
+                      duration={700}
+                      className="font-display text-sm font-semibold tabular-nums text-fg"
+                    />
                   </div>
                   <div className="ranking-score-track" aria-hidden="true">
                     <span
@@ -251,6 +464,8 @@ export function RankingPage() {
   const platform: PlatformId | "all" = platformIds.has(platformParam as PlatformId)
     ? (platformParam as PlatformId)
     : "all";
+  const axisDomain = AXIS_DOMAIN_MAP[axis];
+  const axisPigment = DOMAIN_PIGMENTS[axisDomain];
 
   const handleRankingQuerySync = useCallback(
     (patch: { axis?: RankAxis; period?: RankPeriod; platform?: PlatformId | "all" }) => {
@@ -299,13 +514,24 @@ export function RankingPage() {
           <h1 data-ink="line" className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
             {bt("통합 랭킹", "Rankings")}
           </h1>
-          <p className="mt-4 text-sm text-fg-2">{bt("여덟 가지 관점으로 작품을 찾아보세요.", "Find stories from eight perspectives.")}</p>
+          <p className="mt-4 text-sm text-fg-2 [word-break:keep-all]">{bt("여덟 가지 관점으로 작품을 찾아보세요.", "Find stories from eight perspectives.")}</p>
         </header>
       </div>
 
       <DiscoverHubNavTabs current="ranking" className="mb-5" />
 
-      <section id="ranking-board" aria-labelledby="ranking-board-title">
+      <section
+        id="ranking-board"
+        data-spectrum-domain={axisDomain}
+        aria-labelledby="ranking-board-title"
+        style={{
+          "--spectrum-domain-pigment": axisPigment.main,
+          "--spectrum-domain-pigment-soft": axisPigment.soft,
+          "--spectrum-domain-pigment-border": axisPigment.border,
+          borderTopColor: axisPigment.main,
+        } as CSSProperties}
+        className="border-t-2 pt-4"
+      >
         <h2 id="ranking-board-title" className="sr-only">{bt("랭킹 보드", "Ranking board")}</h2>
         <RankingTopThreeSpotlight
           items={topItems}
@@ -321,6 +547,8 @@ export function RankingPage() {
         />
       </section>
 
+      <RankingVisualGuideCard domain={axisDomain} />
+
       <SiteDisclosure
         className="ranking-page-support"
         icon={Calculator}
@@ -335,12 +563,10 @@ export function RankingPage() {
         className="ranking-page-support"
         icon={Compass}
         title={bt("다른 화면 · 공유", "Related pages · Share")}
-        summary={bt("작품 찾기의 다른 화면으로 가거나 이 랭킹을 공유해요.", "Go to other discovery pages or share this ranking.")}
+        summary={bt("작품 시작이나 이 랭킹을 공유할 수 있어요.", "Start a story or share this ranking.")}
         bodyClassName="space-y-4 p-3 sm:p-4 [&_button]:min-h-11 [&_a]:min-h-11"
       >
-        <SiteContextualSubNav pathnameOverride="/ranking" />
-
-        <div className="flex flex-wrap items-center gap-2 border-t border-line/70 pt-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/create"
             data-testid="ranking-create-bridge"
@@ -353,13 +579,32 @@ export function RankingPage() {
         </div>
       </SiteDisclosure>
       <nav className="ranking-page-next-actions" aria-label={bt("랭킹 다음 행동", "After the ranking")}>
-        {NEXT_STEPS.map((step) => (
-          <Link key={step.href} href={step.href} className="ranking-page-next-link ink-arrow">
-            <step.icon size={16} strokeWidth={1.5} aria-hidden="true" />
-            <span>{bt(...step.title)}</span>
-            <span className="sr-only">{bt(...step.body)}</span>
-          </Link>
-        ))}
+        {NEXT_STEPS.map((step) => {
+          const stepPigment = DOMAIN_PIGMENTS[step.domain];
+          return (
+            <Link
+              key={step.href}
+              href={step.href}
+              data-spectrum-domain={step.domain}
+              style={{
+                "--spectrum-domain-pigment": stepPigment.main,
+                "--spectrum-domain-pigment-soft": stepPigment.soft,
+                "--spectrum-domain-pigment-border": stepPigment.border,
+              } as CSSProperties}
+              className="ranking-page-next-link atelier-kinetic-pill ink-arrow"
+            >
+              <span
+                aria-hidden="true"
+                className="grid size-6 shrink-0 place-items-center rounded-full"
+                style={{ backgroundColor: stepPigment.soft, color: stepPigment.main }}
+              >
+                <step.icon size={14} strokeWidth={1.7} aria-hidden="true" />
+              </span>
+              <span>{bt(...step.title)}</span>
+              <span className="sr-only">{bt(...step.body)}</span>
+            </Link>
+          );
+        })}
       </nav>
 
     </Container>

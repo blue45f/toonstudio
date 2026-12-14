@@ -1,15 +1,21 @@
 import {
   ArrowRight, CheckCircle2, Contrast, Cpu, Download, ExternalLink, Link2, RefreshCw, ShieldCheck,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import {
+  BenchmarkDeviceSpriteCard,
+  BenchmarkHeroVisualStage,
+  BenchmarkToolScoreMatrix,
+  type BenchmarkSpectrumDomain,
+} from "./BenchmarkHeroVisualStage";
 import { BenchmarkVisualMatrixSection } from "./BenchmarkVisualMatrixSection";
 import {
   BENCHMARK_AXES, BENCHMARK_DEVICE_CARDS, BENCHMARK_PERSONAS, BENCHMARK_STATUS_COVERAGE_SCORE,
   BENCHMARK_STATUS_META, BENCHMARK_TOOLS, computeToolAverageCoverageIndex,
   getBenchmarkPersona, getBenchmarkTool,
-  type BenchmarkAxisId, type BenchmarkPersonaId, type BenchmarkStatus, type BilingualText,
+  type BenchmarkAxisId, type BenchmarkPersonaId, type BenchmarkStatus, type BenchmarkToolId, type BilingualText,
 } from "./competitor-benchmark-data";
 import { DeepDomainCompareTabsSection } from "./DeepDomainCompareTabsSection";
 import { EcosystemBenchmarkVisualDeck } from "./EcosystemBenchmarkVisualDeck";
@@ -30,10 +36,21 @@ import { UiUxDesignComparisonSection } from "@/domains/marketing/public/ui-ux-de
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
 import "./showcase-nextgen-motion.css";
+
+const LazyAiCollabApprovalCompareStage = lazyRetry(
+  () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })),
+  "AiCollabApprovalCompareStage",
+);
+
+const BENCHMARK_TOOL_DOMAINS: Readonly<Record<BenchmarkToolId, BenchmarkSpectrumDomain>> = {
+  toonstudio: "draw", csp: "3d", procreate: "character", photoshop: "3d",
+  rebelle7: "market", blender: "collab", ibispaint: "character",
+};
 
 function pick(text: BilingualText, locale: "ko" | "en"): string {
   return locale === "ko" ? text.ko : text.en;
@@ -186,8 +203,8 @@ export function StudioCompetitorBenchmarkPage() {
       >
         {/* 1. 비주얼 엠블럼 히어로 */}
         <header className="ts-showcase-hero rounded-3xl p-6 sm:p-8 lg:p-10">
-          <div className="grid items-center gap-6">
-            <div>
+          <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.95fr)]">
+            <div className="min-w-0">
               <h1 className="text-2xl font-bold tracking-[-0.03em] text-fg sm:text-4xl">
                 {copy.title}
               </h1>
@@ -238,6 +255,7 @@ export function StudioCompetitorBenchmarkPage() {
                 </button>
               </div>
             </div>
+            <BenchmarkHeroVisualStage locale={locale} axes={BENCHMARK_AXES} activeAxisId={activeAxis.id} />
           </div>
 
           <div
@@ -342,6 +360,10 @@ export function StudioCompetitorBenchmarkPage() {
             </div>
           </div>
         </header>
+
+        <Suspense fallback={null}>
+          <LazyAiCollabApprovalCompareStage id="ai-collab-compare" />
+        </Suspense>
 
         {/* 2. 내 작업 스타일(페르소나) 필터 + 9대 핵심 축 비교 — 첫 화면 핵심 행동 */}
         <section
@@ -479,35 +501,44 @@ export function StudioCompetitorBenchmarkPage() {
               {BENCHMARK_TOOLS.map((tool) => {
                 const cell = activeAxis.cells[tool.id];
                 const meta = BENCHMARK_STATUS_META[cell.status];
+                const domain = BENCHMARK_TOOL_DOMAINS[tool.id];
                 return (
                   <article
                     key={tool.id}
                     data-testid={`benchmark-tool-cell-${tool.id}`}
+                    data-spectrum-domain={domain}
                     className={cn(
-                      "ts-showcase-sprite-card flex flex-col justify-between rounded-2xl p-4",
-                      tool.id === "toonstudio" ? "border-accent/70 bg-raised/65" : "bg-card",
+                      "atelier-chromatic-card flex flex-col justify-between rounded-2xl p-4",
+                      tool.id === "toonstudio" && "ring-1 ring-[var(--spectrum-domain-pigment,var(--color-accent))]",
                     )}
                   >
                     <div>
+                      <span
+                        aria-hidden="true"
+                        className="mb-3 block h-1 w-full rounded-full bg-[var(--spectrum-domain-pigment,var(--color-accent))]"
+                      />
                       <div className="flex items-start justify-between gap-2">
-                        <div>
+                        <div className="min-w-0">
                           <h4 className="text-sm font-bold text-fg">{tool.name}</h4>
-                          <p className="text-xs text-fg-3">{pick(tool.category, locale)}</p>
+                          <p className="truncate text-xs text-fg-3">{pick(tool.category, locale)}</p>
                         </div>
                         <span className={cn("ts-status-pill shrink-0 whitespace-nowrap", meta.toneClass)}>
                           <span aria-hidden="true">{renderStatusSymbol(cell.status)}</span>
                           {pick(meta.label, locale)}
                         </span>
                       </div>
-                      <p className="mt-3 text-sm font-semibold text-fg">{pick(cell.badge, locale)}</p>
-                      <p className="mt-1 text-xs leading-5 text-fg-2">{pick(cell.note, locale)}</p>
+                      <BenchmarkToolScoreMatrix status={cell.status} locale={locale} />
+                      <p className="mt-2.5 text-sm font-semibold text-fg [word-break:keep-all]">{pick(cell.badge, locale)}</p>
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-fg-2 [word-break:keep-all]" title={pick(cell.note, locale)}>
+                        {pick(cell.note, locale)}
+                      </p>
                     </div>
                     <dl className="mt-3 space-y-1 border-t border-line/60 pt-2.5 text-xs text-fg-3">
-                      <div>
+                      <div className="truncate">
                         <dt className="inline font-semibold text-fg-2">{copy.toolBilling}: </dt>
                         <dd className="inline">{pick(tool.officialBilling, locale)}</dd>
                       </div>
-                      <div>
+                      <div className="truncate">
                         <dt className="inline font-semibold text-fg-2">{copy.toolInterop}: </dt>
                         <dd className="inline">{pick(tool.interopPath, locale)}</dd>
                       </div>
@@ -650,27 +681,9 @@ export function StudioCompetitorBenchmarkPage() {
               <p className="max-w-3xl text-sm leading-6 text-fg-2">{copy.deviceSubtitle}</p>
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {BENCHMARK_DEVICE_CARDS.map((device) => {
-                  const meta = BENCHMARK_STATUS_META[device.maturity];
-                  return (
-                    <article
-                      key={device.id}
-                      data-testid={`benchmark-device-card-${device.id}`}
-                      className="ts-showcase-sprite-card flex items-start gap-4 rounded-xl p-4"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          <h3 className="text-sm font-bold text-fg">{pick(device.name, locale)}</h3>
-                          <span className={cn("ts-status-pill shrink-0 whitespace-nowrap", meta.toneClass)}>
-                            {pick(meta.label, locale)}
-                          </span>
-                        </div>
-                        <p className="mt-1 font-mono text-xs text-cool">{device.webApi}</p>
-                        <p className="mt-1.5 text-xs leading-5 text-fg-2">{pick(device.role, locale)}</p>
-                      </div>
-                    </article>
-                  );
-                })}
+                {BENCHMARK_DEVICE_CARDS.map((device) => (
+                  <BenchmarkDeviceSpriteCard key={device.id} device={device} locale={locale} />
+                ))}
               </div>
             </section>
 

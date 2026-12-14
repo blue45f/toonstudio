@@ -1,4 +1,7 @@
-import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+import {
+  getActiveI18nLocale,
+  translateBilingualValueForActiveLocale,
+} from "@/shared/lib/i18n-bilingual-copy";
 
 // account·settings·userProfile 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./account-i18n";
@@ -10,7 +13,6 @@ import {
   ExternalLink,
   FileSpreadsheet,
   Link2,
-  Loader2,
   RefreshCw,
   RotateCcw,
   UserRound,
@@ -48,6 +50,8 @@ import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import {
   EMPTY_CREATOR_ROLE_PROFILE,
+  creatorRoleDefinition,
+  creatorText,
   type CreatorRoleProfile,
 } from "@/shared/lib/creator-role-contract";
 import { useT } from "@/shared/lib/i18n";
@@ -432,9 +436,20 @@ function ProfileTab({ userId }: { userId: string }) {
           <button
             type="submit"
             disabled={editingDisabled || nameInvalid || !dirty}
+            aria-busy={saving || undefined}
             className={buttonClass({ variant: "solid", className: "min-h-11 gap-1.5" })}
           >
-            {saving ? <Loader2 size={16} className="animate-spin" /> : saved ? <Check size={16} /> : null}
+            {saving ? (
+              <span
+                aria-hidden="true"
+                data-testid="account-saving-indicator"
+                className="inline-flex h-2 w-5 items-center overflow-hidden rounded-full bg-on-accent/30 p-0.5"
+              >
+                <span className="h-full w-3 rounded-full bg-on-accent" />
+              </span>
+            ) : saved ? (
+              <Check size={16} aria-hidden="true" />
+            ) : null}
             {saving ? t("account.profile.saving") : saved ? t("account.profile.saved") : t("account.profile.saveButton")}
           </button>
           {dirty && !editingDisabled ? (
@@ -492,7 +507,15 @@ function ProfileTab({ userId }: { userId: string }) {
         </section>
       </div>
 
-      <aside className="account-preview min-w-0 xl:sticky xl:top-[var(--site-header-sticky-offset,5rem)]">
+      <aside className="account-preview min-w-0 space-y-4 xl:sticky xl:top-[var(--site-header-sticky-offset,5rem)]">
+        <Creator3dBusinessCardPreview
+          name={name}
+          bio={bio}
+          image={image}
+          fallbackInitial={fallbackInitial}
+          creatorRoleProfile={creatorRoleProfile}
+          userId={userId}
+        />
         <ProfilePreview
           name={name}
           bio={bio}
@@ -516,6 +539,76 @@ function ProfileTab({ userId }: { userId: string }) {
         </button>
       </aside>
     </form>
+  );
+}
+
+const CARD_FINISHES = [
+  { id: "draw" as const, ko: "버밀리온", en: "Vermilion" },
+  { id: "3d" as const, ko: "세룰리온", en: "Cerulean" },
+  { id: "character" as const, ko: "마리골드", en: "Marigold" },
+] as const;
+
+function Creator3dBusinessCardPreview({
+  name, bio, image, fallbackInitial, creatorRoleProfile, userId,
+}: {
+  readonly name: string; readonly bio: string; readonly image: string | null;
+  readonly fallbackInitial: string; readonly creatorRoleProfile: CreatorRoleProfile; readonly userId: string;
+}) {
+  const [finish, setFinish] = useState<"draw" | "3d" | "character">("draw");
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, sx: 30, sy: 24 });
+  const locale = getActiveI18nLocale().startsWith("ko") ? "ko" : "en";
+  const primaryRole = creatorRoleDefinition(creatorRoleProfile.primaryRole);
+  const displayName = name.trim() || bi("크리에이터 이름", "Creator Name");
+  const displayBio = bio.trim() || bi("작품 세계와 한 줄 소개가 이 명함에 표시돼요.", "Your one-line bio appears on this public card.");
+
+  return (
+    <section aria-label={bi("공개 크리에이터 3D 명함 프리뷰", "Public creator 3D business card preview")} data-testid="account-creator-3d-card" data-spectrum-domain={finish} className="space-y-2.5">
+      <div
+        className="atelier-emblem-stage block w-full p-4 text-left"
+        style={{ ["--tilt-x" as string]: `${tilt.rx}deg`, ["--tilt-y" as string]: `${tilt.ry}deg`, ["--sheen-x" as string]: `${tilt.sx}%`, ["--sheen-y" as string]: `${tilt.sy}%` }}
+        onPointerMove={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const px = (event.clientX - rect.left) / rect.width;
+          const py = (event.clientY - rect.top) / rect.height;
+          setTilt({ rx: (0.5 - py) * 9, ry: (px - 0.5) * 11, sx: Math.round(px * 100), sy: Math.round(py * 100) });
+        }}
+        onPointerLeave={() => setTilt({ rx: 0, ry: 0, sx: 30, sy: 24 })}
+      >
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <span className="font-mono text-xs font-bold uppercase tracking-wide" style={{ color: "var(--spectrum-domain-pigment)" }}>TOONSTUDIO · CREATOR PASS</span>
+          <img src="/brand/toonstudio-premium-icons/character.webp" alt="" aria-hidden="true" width={28} height={28} loading="lazy" decoding="async" className="size-7 shrink-0 object-contain" />
+        </div>
+        <div className="relative z-10 mt-3 flex items-center gap-3">
+          {image ? (
+            <img src={image} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full object-cover" />
+          ) : (
+            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full font-display text-base font-bold" style={{ backgroundColor: "var(--spectrum-domain-pigment-soft)", color: "var(--spectrum-domain-pigment)" }}>
+              {fallbackInitial}
+            </span>
+          )}
+          <div className="min-w-0 flex-1 [word-break:keep-all]">
+            <p className="truncate text-sm font-bold text-fg">{displayName}</p>
+            <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-fg-2">{displayBio}</p>
+          </div>
+        </div>
+        <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
+          <span className="truncate font-mono text-xs text-fg-3">/u/{userId}</span>
+          {creatorRoleProfile.roleVisibility && primaryRole ? (
+            <span className="rounded-full px-2.5 py-0.5 text-xs font-bold" style={{ backgroundColor: "var(--spectrum-domain-pigment-soft)", color: "var(--spectrum-domain-pigment)" }}>
+              {creatorText(primaryRole.label, locale)}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      <div role="group" aria-label={bi("명함 컬러 안료 선택", "Select card pigment")} className="flex flex-wrap gap-1.5">
+        {CARD_FINISHES.map((option) => (
+          <button key={option.id} type="button" data-spectrum-domain={option.id} aria-pressed={finish === option.id} onClick={() => setFinish(option.id)} className="atelier-kinetic-pill flex-1 px-2.5 py-1.5 text-xs">
+            {locale === "ko" ? option.ko : option.en}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 

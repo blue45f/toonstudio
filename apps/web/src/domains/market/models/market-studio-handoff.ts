@@ -95,13 +95,37 @@ const HANDOFF_BY_KIND: Readonly<
 
 export const MARKET_STUDIO_RETURN_QUERY = "marketReturn";
 
+const SAFE_PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9_.~-]{0,127}$/u;
+
+export interface MarketStudioHandoffOptions {
+  readonly activeProjectId?: string | null;
+  readonly returnTo?: string | null;
+}
+
 function marketResourceReturnHref(resourceId: string): string {
   return `/market/resource/${encodeURIComponent(resourceId)}`;
+}
+
+function normalizedProjectId(value?: string | null): string | null {
+  const trimmed = value?.trim();
+  return trimmed && SAFE_PROJECT_ID.test(trimmed) ? trimmed : null;
+}
+
+export function marketProjectAssetShelfHref(
+  resourceId: string,
+  activeProjectId?: string | null,
+): string {
+  const projectId = normalizedProjectId(activeProjectId);
+  if (projectId) {
+    return `/studio/assets?project=${encodeURIComponent(projectId)}&view=market&resource=${encodeURIComponent(resourceId)}`;
+  }
+  return `/market/library?resource=${encodeURIComponent(resourceId)}`;
 }
 
 export function marketStudioResourceHref(
   resourceId: string,
   studioTargetHref?: string | null,
+  options?: MarketStudioHandoffOptions,
 ): string {
   let safeDocumentTarget: string | null = null;
   if (studioTargetHref) {
@@ -114,18 +138,24 @@ export function marketStudioResourceHref(
       // Invalid or external targets fall back to the identity-free Studio entry.
     }
   }
+  const projectId = normalizedProjectId(options?.activeProjectId);
   const baseHref = safeDocumentTarget ?? "/studio";
   const url = new URL(baseHref, "https://campus.invalid");
+  if (!safeDocumentTarget && projectId) {
+    url.searchParams.set("project", projectId);
+  }
   url.searchParams.set("installMarketResource", resourceId);
   url.searchParams.set("assetMarket", "community");
-  url.searchParams.set(MARKET_STUDIO_RETURN_QUERY, marketResourceReturnHref(resourceId));
+  const returnTo = options?.returnTo?.trim() || marketResourceReturnHref(resourceId);
+  url.searchParams.set(MARKET_STUDIO_RETURN_QUERY, returnTo);
   const installHref = `${url.pathname}?${url.searchParams.toString()}`;
   // 복귀 맥락 계약 파일럿 (BLUEPRINT §2.4, S2-8): 레거시 marketReturn과 같은 대상을
   // 일반 계약(returnTo·intent)으로도 함께 싣는다. 도착 표면(에디터)은 계약이 있으면
   // 맥락 배너 + 복귀 행동을, 없으면 기존 복귀 알림을 제공한다.
   return buildReturnContextHref(installHref, {
-    returnTo: marketResourceReturnHref(resourceId),
+    returnTo,
     intent: "apply-market-resource",
+    ...(projectId ? { projectId } : {}),
   });
 }
 
@@ -136,6 +166,7 @@ export function marketStudioHandoff(
   >,
   installState: CreatorMarketplaceInstallReceiptState = "no-verified-receipt",
   studioTargetHref?: string | null,
+  options?: MarketStudioHandoffOptions,
 ): MarketStudioHandoff {
   const preparedScene = record.kind === "3d-preset"
     && CREATOR_MARKETPLACE_PROCEDURAL_RECIPES.some((recipe) => recipe.releaseId === record.id);
@@ -154,7 +185,7 @@ export function marketStudioHandoff(
         ? "Studio에서 설치 관리"
         : base.actionLabel;
   return {
-    href: marketStudioResourceHref(record.id, studioTargetHref),
+    href: marketStudioResourceHref(record.id, studioTargetHref, options),
     ...base,
     actionLabel,
   };

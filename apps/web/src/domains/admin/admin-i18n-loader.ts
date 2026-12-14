@@ -78,6 +78,33 @@ registerI18nLocaleEntries("ko", billingModeI18n.ko);
 registerI18nLocaleEntries("en", billingModeI18n.en);
 registerI18nEnglishSourceEntries(billingModeI18n.en);
 
+const webVitalsDeviceI18n = {
+  ko: {
+    "adminWebVitals.device.label": "기기",
+    "adminWebVitals.device.filter": "성능 실측 기기",
+    "adminWebVitals.device.all": "전체 기기",
+    "adminWebVitals.device.mobile": "모바일",
+    "adminWebVitals.device.desktop": "PC",
+    "adminWebVitals.device.tablet": "태블릿",
+    "adminWebVitals.device.unverified": "기기 조건을 확인할 수 없어요. 새로고침 후 다시 확인해 주세요.",
+    "adminWebVitals.device.samples": "지표별 유효 표본 30건부터 판정해요. 표본 수는 고유 방문자 수와 달라요.",
+  },
+  en: {
+    "adminWebVitals.device.label": "Device",
+    "adminWebVitals.device.filter": "Performance measurement device",
+    "adminWebVitals.device.all": "All devices",
+    "adminWebVitals.device.mobile": "Mobile",
+    "adminWebVitals.device.desktop": "Desktop",
+    "adminWebVitals.device.tablet": "Tablet",
+    "adminWebVitals.device.unverified": "The device filter could not be verified. Refresh and try again.",
+    "adminWebVitals.device.samples": "Each metric needs 30 valid samples. Sample counts are not unique visitor counts.",
+  },
+} as const;
+
+registerI18nLocaleEntries("ko", webVitalsDeviceI18n.ko);
+registerI18nLocaleEntries("en", webVitalsDeviceI18n.en);
+registerI18nEnglishSourceEntries(webVitalsDeviceI18n.en);
+
 registerI18nLocaleEntries("ko", {
   "admin.productionChanges.title": "제작 변경·충돌·검증",
   "admin.productionChanges.description": "제작 변경 요청의 승인, 로컬·원격 충돌 해결, 적용 기록과 사후 검증 증빙을 관리해요. 코드 수정, 외부 배포, 운영 데이터 변경은 하지 않아요.",

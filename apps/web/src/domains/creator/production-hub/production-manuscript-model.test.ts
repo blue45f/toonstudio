@@ -208,4 +208,41 @@ describe("production manuscript projection", () => {
     expect(activity).toHaveLength(1);
     expect(activity[0]).toMatchObject({ kind: "review", occurredAt: at(9) });
   });
+
+  it("이전 전달본 뒤 새 최종 승인본을 만들면 다시 전달 준비로 안내한다", () => {
+    const current = artifact({ headRevisionId: "new-final", approvedRevisionId: "new-final" });
+    const [process] = buildProductionManuscriptProcesses({
+      project: project([current]),
+      revisionsByArtifact: { "artifact-image": [
+        revision("old-release", "release", 4), revision("new-submission", "submission", 6), revision("new-final", "approved", 8),
+      ] },
+      reviewsByArtifact: {}, episodeId: null,
+    });
+    expect(process).toMatchObject({
+      lifecyclePhase: "ready-to-deliver", readyToDeliver: true, hasUnapprovedChanges: false,
+      releaseRevision: { id: "old-release" }, approvedRevision: { id: "new-final" },
+    });
+  });
+
+  it("현재 승인본의 전달 기록은 그대로 완료이며 새 제출을 요구하지 않는다", () => {
+    const current = artifact({ headRevisionId: "current-release", approvedRevisionId: "current-final" });
+    const [process] = buildProductionManuscriptProcesses({
+      project: project([current]),
+      revisionsByArtifact: { "artifact-image": [
+        revision("submitted", "submission", 4), revision("current-final", "approved", 6), revision("current-release", "release", 8),
+      ] },
+      reviewsByArtifact: {}, episodeId: null,
+    });
+    expect(process).toMatchObject({ lifecyclePhase: "released", readyToDeliver: false, hasUnapprovedChanges: false });
+  });
+
+  it("첫 승인 전 제출본보다 새 작업본이 있으면 작업 중으로 표시한다", () => {
+    const current = artifact({ headRevisionId: "new-work", approvedRevisionId: null });
+    const [process] = buildProductionManuscriptProcesses({
+      project: project([current]),
+      revisionsByArtifact: { "artifact-image": [revision("submitted", "submission", 4), revision("new-work", "checkpoint", 8)] },
+      reviewsByArtifact: {}, episodeId: null,
+    });
+    expect(process).toMatchObject({ lifecyclePhase: "editing", readyToDeliver: false });
+  });
 });

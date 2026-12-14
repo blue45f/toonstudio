@@ -49,7 +49,7 @@
 }
 [data-studio-cinematic-workspace="v4"] [data-studio-tool-rail]::-webkit-scrollbar{display:none}
 [data-studio-cinematic-workspace="v4"] [data-studio-tool-rail-button]{
-  --studio-premium-tool-art:url('/brand/toonstudio-premium-icons/canvas.webp');
+  --studio-rail-pigment:var(--spectrum-pigment-draw,var(--color-accent));
   width:52px!important;height:52px!important;border-radius:14px!important;
   border-color:var(--color-line)!important;
   background:var(--color-card)!important;
@@ -57,34 +57,40 @@
   box-shadow:none!important;
 }
 [data-studio-cinematic-workspace="v4"] [data-studio-tool-rail-button]:hover{
-  border-color:var(--color-line-strong)!important;
+  border-color:color-mix(in oklch,var(--studio-rail-pigment) 62%,var(--color-line-strong))!important;
   background:var(--color-raised)!important;
   color:var(--color-fg)!important;
   transform:translateY(-1px)!important;
 }
 [data-studio-cinematic-workspace="v4"] [data-studio-tool-rail-button][aria-pressed="true"]{
-  border-color:var(--color-accent)!important;
-  background:var(--color-accent-soft)!important;
+  border-color:var(--studio-rail-pigment)!important;
+  background:color-mix(in oklch,var(--studio-rail-pigment) 16%,var(--color-card))!important;
   color:var(--color-fg)!important;
-  box-shadow:inset 2px 0 0 var(--color-accent)!important;
+  box-shadow:inset 2px 0 0 var(--studio-rail-pigment)!important;
 }
 .studio-premium-tool-glyph{position:relative;display:grid;place-items:center;width:36px;height:36px;isolation:isolate}
 .studio-premium-tool-glyph__art{
-  position:absolute;inset:-5px;z-index:-1;border-radius:12px;
-  background-image:linear-gradient(150deg,color-mix(in oklch,var(--color-canvas) 10%,transparent),color-mix(in oklch,var(--color-canvas) 45%,transparent)),var(--studio-premium-tool-art);
-  background-position:center;background-repeat:no-repeat;background-size:contain;
-  opacity:.58;transform:scale(.84);
-  transition:opacity .18s ease,transform .2s ease;
+  position:absolute;inset:-3px;z-index:-1;border-radius:11px;
+  border:1px solid color-mix(in oklch,var(--studio-rail-pigment) 28%,transparent);
+  background:radial-gradient(circle at 75% 22%,color-mix(in oklch,var(--studio-rail-pigment) 18%,transparent),color-mix(in oklch,var(--studio-rail-pigment) 6%,transparent) 68%);
+  opacity:.85;
+  transition:opacity .18s ease,border-color .18s ease,background-color .18s ease;
 }
-[data-studio-tool-rail-button]:hover .studio-premium-tool-glyph__art{opacity:.86;transform:scale(1.0)}
-[data-studio-tool-rail-button][aria-pressed="true"] .studio-premium-tool-glyph__art{opacity:.95;transform:scale(1.04)}
-.studio-premium-tool-glyph>svg{position:relative;z-index:1;width:17px;height:17px;opacity:.92}
-[data-studio-rail-tool-id="text"],[data-studio-rail-tool-id="smart-shape"],[data-studio-rail-tool-id="frame"],[data-studio-rail-tool-id="frame-anim"]{--studio-premium-tool-art:url('/brand/toonstudio-premium-icons/story.webp')!important}
-[data-studio-rail-tool-id="image"],[data-studio-rail-tool-id="reference"],[data-studio-rail-tool-id="camera-raw"]{--studio-premium-tool-art:url('/brand/toonstudio-premium-icons/assets.webp')!important}
-[data-studio-rail-tool-id="select"],[data-studio-rail-tool-id="marquee-rect"],[data-studio-rail-tool-id="lasso"],[data-studio-rail-tool-id="transform"]{--studio-premium-tool-art:url('/brand/toonstudio-premium-icons/create.webp')!important}
-[data-studio-rail-tool-id="mannequin"],[data-studio-rail-tool-id="poser-vrm"],[data-studio-rail-tool-id="character-shaper"]{--studio-premium-tool-art:url('/brand/toonstudio-premium-icons/character.webp')!important}
-[data-studio-rail-tool-id="bg3d"],[data-studio-rail-tool-id="hybrid-dcc"],[data-studio-rail-tool-id="perspective-ruler"]{--studio-premium-tool-art:url('/brand/toonstudio-premium-icons/background.webp')!important}
-[data-studio-rail-tool-id="liquify"],[data-studio-rail-tool-id="dodge-burn"],[data-studio-rail-tool-id="smudge"],[data-studio-rail-tool-id="wet-mix"]{--studio-premium-tool-art:url('/brand/toonstudio-premium-icons/ai-director.webp')!important}
+[data-studio-tool-rail-button]:hover .studio-premium-tool-glyph__art{
+  opacity:1;
+  border-color:color-mix(in oklch,var(--studio-rail-pigment) 52%,transparent);
+}
+[data-studio-tool-rail-button][aria-pressed="true"] .studio-premium-tool-glyph__art{
+  opacity:1;
+  border-color:color-mix(in oklch,var(--studio-rail-pigment) 68%,transparent);
+}
+.studio-premium-tool-glyph>svg{position:relative;z-index:1;width:19px;height:19px;color:var(--studio-rail-pigment);opacity:1}
+[data-studio-rail-tool-id="text"],[data-studio-rail-tool-id="smart-shape"],[data-studio-rail-tool-id="frame"],[data-studio-rail-tool-id="frame-anim"]{--studio-rail-pigment:var(--spectrum-pigment-market,var(--color-good))!important}
+[data-studio-rail-tool-id="image"],[data-studio-rail-tool-id="reference"],[data-studio-rail-tool-id="camera-raw"]{--studio-rail-pigment:var(--spectrum-pigment-collab,var(--color-cool))!important}
+[data-studio-rail-tool-id="select"],[data-studio-rail-tool-id="marquee-rect"],[data-studio-rail-tool-id="lasso"],[data-studio-rail-tool-id="transform"]{--studio-rail-pigment:var(--spectrum-pigment-3d,var(--color-cool))!important}
+[data-studio-rail-tool-id="mannequin"],[data-studio-rail-tool-id="poser-vrm"],[data-studio-rail-tool-id="character-shaper"]{--studio-rail-pigment:var(--spectrum-pigment-character,var(--color-warn))!important}
+[data-studio-rail-tool-id="bg3d"],[data-studio-rail-tool-id="hybrid-dcc"],[data-studio-rail-tool-id="perspective-ruler"]{--studio-rail-pigment:var(--spectrum-pigment-3d,var(--color-cool))!important}
+[data-studio-rail-tool-id="liquify"],[data-studio-rail-tool-id="dodge-burn"],[data-studio-rail-tool-id="smudge"],[data-studio-rail-tool-id="wet-mix"]{--studio-rail-pigment:var(--spectrum-pigment-collab,var(--color-cool))!important}
 .studio-creation-mode-trigger{
   display:grid;grid-template-columns:1fr;place-items:center;gap:8px;
   width:100%;min-height:64px;padding:6px;border:1px solid var(--color-line-strong);border-radius:16px;
@@ -165,6 +171,7 @@
   .studio-creation-mode-trigger__copy{display:grid;justify-items:center}
   .studio-creation-mode-trigger__copy small{display:none}
   .studio-premium-tool-glyph__art,.studio-creation-mode-trigger__art,.studio-creation-mode-palette__art{display:none!important}
+  .studio-premium-tool-glyph>svg{color:CanvasText!important}
   .studio-creation-mode-trigger,.studio-creation-mode-palette,[data-studio-tool-rail-button]{border:1px solid CanvasText!important;background:Canvas!important;color:CanvasText!important;box-shadow:none!important}
 }
 /* 집중 조명 도구가 열린 동안에는 작업공간 장식만 숨겨, 도구의 단색 대비를 유지한다. */
@@ -172,6 +179,8 @@
 [data-studio-cinematic-workspace="v4"]:has([data-studio-shading-assist="true"]:not([hidden] *, [inert] *))::before,
 :root[data-design-theme="contrast"] [data-studio-cinematic-workspace="v4"]::before{display:none}
 :root[data-design-theme="contrast"] [data-studio-cinematic-workspace="v4"] [data-studio-canvas-viewport]{background-image:none!important}
+:root[data-design-theme="contrast"] .studio-premium-tool-glyph__art{background:none;border-color:var(--color-line-strong)}
+:root[data-design-theme="contrast"] .studio-premium-tool-glyph>svg{color:var(--color-fg)}
 @media(prefers-contrast:more){
   [data-studio-cinematic-workspace="v4"] [data-studio-tool-rail]{border-color:var(--color-line-strong)!important}
   [data-studio-cinematic-workspace="v4"] [data-studio-tool-rail-button]{border-color:var(--color-line-strong)!important}

@@ -97,11 +97,13 @@ function PosterFallback({
           <circle cx="16.5" cy="12" r="3" stroke="currentColor" strokeWidth="1.5" />
         </svg>
       </span>
+      {" "}
       <span className="relative mt-auto ml-auto flex max-w-[14rem] flex-col gap-1.5 rounded-xl border border-line/75 bg-panel/82 p-3.5 text-left shadow-sm">
         <span className="block h-1 w-10 rounded-full bg-accent" />
         <span className="line-clamp-3 break-keep font-display text-base font-bold leading-snug text-fg sm:text-lg">
           {title.title}
         </span>
+        {" "}
         {title.author ? (
           <span className="truncate text-xs font-medium text-fg-2">{title.author}</span>
         ) : null}
@@ -187,6 +189,8 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
   const safeIndex = selectedIndex < stageCandidates.length ? selectedIndex : 0;
   const active = stageCandidates[safeIndex] ?? lead;
   const activeGenres = Array.isArray(active.genres) ? active.genres : [];
+  const coverLabel = [activeGenres[0] || "STUDIO", active.title, active.author].filter(Boolean).join(" ");
+  const viewStoryLabel = bt("작품 보기", "View story");
   const spotlightSpectrum = spectrumGradient(activeGenres, 90);
   const spotlightTint = activeGenres[0]
     ? genreColor(activeGenres[0], 0.72)
@@ -265,7 +269,7 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
       <div className="discover-spotlight-stage">
         <span aria-hidden="true" className="discover-spotlight__prism-rim" />
         <Link href={`/title/${active.slug}`} className="discover-room-cover"
-          aria-label={bt(`${active.title} 표지로 작품 열기`, `Open ${active.title} from the cover`)}>
+          aria-label={`${coverLabel} ${bt("표지로 작품 열기", "Open story from the cover")}`}>
           <Poster
             key={active.slug}
             title={active}
@@ -314,10 +318,10 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
           <div className="discover-spotlight-cta-row">
             <Link
               href={`/title/${active.slug}`}
-              aria-label={bt(`${active.title} 작품 보기`, `View ${active.title}`)}
+              aria-label={`${active.title} ${viewStoryLabel}`}
               className="discover-spotlight-action fx-sheen ink-arrow"
             >
-              {bt("작품 보기", "View story")}
+              {viewStoryLabel}
               <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
             </Link>
             {stageCandidates.length > 1 ? (

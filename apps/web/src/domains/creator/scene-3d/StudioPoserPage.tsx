@@ -47,9 +47,11 @@ import { StudioAsset3dInspectorWorkbench } from "./StudioAsset3dInspectorWorkben
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { LEGACY_POSER_CUT_KEY, readLegacyPoserCut, stagePoserCut } from "../studio-cuttoon-editor/studio-poser-cut-handoff";
+import { readActiveProjectContext, writeActiveProjectContext } from "../studio-shell/active-project-context";
 import { useStudioPoserCutDestination } from "./useStudioPoserCutDestination";
 import { useI18n } from "@/shared/lib/i18n";
 import { toast } from "@/shared/lib/toast-store";
+import { parseReturnContext } from "@/shared/navigation/return-context";
 import {
   STAGE_CAMERA_LENS_SPECS,
   STAGE_CAMERA_SHOT_SPECS,
@@ -101,6 +103,35 @@ const JOINT_SOLVERS = [
   { id: "hand-grip-preset", shortKo: "손 파지", shortEn: "Hand grip", ko: "손가락 파지 프리셋", en: "Hand grip preset" },
 ] as const;
 
+const SHOT_FRAMING_CROPS: Readonly<Record<string, { readonly y: number; readonly h: number }>> = {
+  "extreme-closeup": { y: 3, h: 9 },
+  closeup: { y: 2, h: 13 },
+  bust: { y: 2, h: 19 },
+  waist: { y: 2, h: 25 },
+  knee: { y: 2, h: 32 },
+  full: { y: 2, h: 39 },
+  long: { y: 1, h: 42 },
+};
+
+function ShotFramingMiniSilhouette({ shotId }: { readonly shotId: string }) {
+  const crop = SHOT_FRAMING_CROPS[shotId] ?? SHOT_FRAMING_CROPS.bust!;
+  return (
+    <svg
+      viewBox="0 0 32 44"
+      width="24"
+      height="32"
+      aria-hidden="true"
+      data-testid="poser-shot-framing-silhouette"
+      data-shot-id={shotId}
+      className="h-8 w-6 shrink-0 rounded-md border border-line bg-canvas p-0.5"
+    >
+      <circle cx="16" cy="8.5" r="3.4" fill="var(--color-fg-3)" />
+      <path d="M11.5 14.5 C11.5 13, 20.5 13, 20.5 14.5 L21.5 26 L19.2 26 L18.6 39.5 L16.6 39.5 L16 29.5 L15.4 39.5 L13.4 39.5 L12.8 26 L10.5 26 Z" fill="var(--color-fg-3)" fillOpacity="0.65" />
+      <rect x="3" y={crop.y} width="26" height={crop.h} rx="2" fill="var(--spectrum-pigment-3d-soft)" stroke="var(--spectrum-pigment-3d)" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
 export function StudioPoserPage(): ReactElement {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -110,6 +141,7 @@ export function StudioPoserPage(): ReactElement {
   const isKo = lang.startsWith("ko");
   const pickLang = useCallback((ko: string, en: string) => (isKo ? ko : en), [isKo]);
   const [cameraLens, setCameraLens] = useState<(typeof CAMERA_LENSES)[number]["id"]>("manga-18mm-foreshorten");
+  const [selectedShotId, setSelectedShotId] = useState<string>("bust");
   const [jointSolver, setJointSolver] = useState<(typeof JOINT_SOLVERS)[number]["id"]>("com-gravity-balance");
   const [captureMode, setCaptureMode] = useState<"canvas" | "download">("canvas");
   const [cameraRequest, setCameraRequest] = useState<{ readonly fovDeg: number; readonly nonce: number }>({
@@ -153,6 +185,16 @@ export function StudioPoserPage(): ReactElement {
     setPanelNonce((prev) => prev + 1);
   }, []);
 
+  const urlProjectId = searchParams.get("project")?.trim() || searchParams.get("projectId")?.trim() || null;
+  const activeProjectId = urlProjectId
+    ?? (typeof window === "undefined" ? null : readActiveProjectContext(window.sessionStorage));
+  const returnContext = parseReturnContext(searchParams);
+  useEffect(() => {
+    if (urlProjectId && typeof window !== "undefined") {
+      writeActiveProjectContext(window.sessionStorage, urlProjectId);
+    }
+  }, [urlProjectId]);
+
   const destination = useStudioPoserCutDestination(searchParams, isKo);
   const preparedHref = useRef<string | null>(null);
   const [legacy, setLegacy] = useState(() => {
@@ -171,8 +213,8 @@ export function StudioPoserPage(): ReactElement {
     }
   }, [authReady, destination.href, isKo, owner]);
   const handleClose = useCallback(() => {
-    navigate(preparedHref.current ?? "/studio", { replace: true });
-  }, [navigate]);
+    navigate(preparedHref.current ?? returnContext?.returnTo ?? "/studio", { replace: true });
+  }, [navigate, returnContext?.returnTo]);
 
   const handleInsert = useCallback(
     (result: StudioMannequinCaptureResult): boolean => {
@@ -235,39 +277,47 @@ export function StudioPoserPage(): ReactElement {
     <div className="flex min-h-dvh w-full flex-col bg-canvas text-fg">
       {/* 독립 페이지라 문서 제목(h1)이 필요하다 — 패널 제목은 섹션용 h2라 별도로 둔다. */}
       <h1 className="sr-only">{pickLang("포즈 스튜디오", "Pose Studio")}</h1>
-      <Studio3dModeSwitcher activeMode="poser-studio" />
+      <Studio3dModeSwitcher activeMode="poser-studio" projectId={activeProjectId} />
       <div className="flex w-full flex-1 flex-col gap-1.5 px-2.5 py-2 sm:px-3">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               data-testid="studio-poser-page-return-studio"
+              aria-label={pickLang("2D 원고 스튜디오로 복귀", "Return to 2D Studio")}
+              title={pickLang("2D 원고 스튜디오로 복귀", "Return to 2D Studio")}
               onClick={handleClose}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent [word-break:keep-all]"
             >
               <ArrowLeft size={14} aria-hidden />
-              <span>{pickLang("2D 원고 스튜디오로 복귀", "Return to 2D Studio")}</span>
+              <span>{pickLang("원고로", "2D")}</span>
             </button>
             <button
               type="button"
               data-testid="studio-poser-open-unified-stage"
-              onClick={() => navigate("/studio/3d/stage?stage=pose")}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/50 bg-accent-soft px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent [word-break:keep-all]"
+              aria-label={pickLang("배경과 함께 통합 3D 스테이지 열기", "Open in Unified 3D Stage")}
+              title={pickLang("배경과 함께 통합 3D 스테이지 열기", "Open in Unified 3D Stage")}
+              onClick={() => navigate(
+                activeProjectId
+                  ? `/studio/3d/stage?stage=pose&project=${encodeURIComponent(activeProjectId)}`
+                  : "/studio/3d/stage?stage=pose",
+              )}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/50 bg-accent-soft px-2.5 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent [word-break:keep-all]"
             >
-              <span>{pickLang("배경과 함께 통합 3D 스테이지 열기", "Open in Unified 3D Stage")}</span>
+              <span>{pickLang("통합 3D", "3D Stage")}</span>
             </button>
             <StudioPageIntro motif="pose" />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {captureMode === "canvas" && destination.selector}
-            {captureMode === "canvas" && legacy && <button type="button" className="min-h-11 rounded-md border border-line px-2.5 text-xs" onClick={() => {
+            {captureMode === "canvas" && legacy && <button type="button" title={pickLang("이전 포즈 컷 복구", "Recover previous pose")} aria-label={pickLang("이전 포즈 컷 복구", "Recover previous pose")} className="min-h-11 rounded-md border border-line px-2.5 text-xs [word-break:keep-all]" onClick={() => {
               try {
                 const href = prepareCut(legacy);
                 window.sessionStorage.removeItem(LEGACY_POSER_CUT_KEY);
                 setLegacy(null);
                 void navigate(href, { replace: true });
               } catch (cause) { toast(cause instanceof Error ? cause.message : pickLang("포즈 복구 실패", "Pose recovery failed"), { tone: "error" }); }
-            }}>{pickLang("이전 포즈 컷 복구", "Recover previous pose")}</button>}
+            }}>{pickLang("포즈 복구", "Recover")}</button>}
             <div
               role="group"
               aria-label={pickLang("포즈 캡처 출력 방식", "Pose capture output mode")}
@@ -276,57 +326,67 @@ export function StudioPoserPage(): ReactElement {
               <button
                 type="button"
                 data-testid="studio-poser-capture-mode-canvas"
+                aria-label={pickLang("2D 컷 레이어 삽입", "Insert as 2D cut layer")}
+                title={pickLang("2D 컷 레이어 삽입", "Insert as 2D cut layer")}
                 aria-pressed={captureMode === "canvas"}
                 onClick={() => setCaptureMode("canvas")}
                 className={
                   captureMode === "canvas"
-                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-on-accent transition-colors [word-break:keep-all]"
-                    : "inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-medium text-fg-2 transition-colors hover:text-fg [word-break:keep-all]"
+                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-2.5 text-xs font-semibold text-on-accent transition-colors [word-break:keep-all]"
+                    : "inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-fg-2 transition-colors hover:text-fg [word-break:keep-all]"
                 }
               >
                 <Layers size={14} aria-hidden />
-                <span>{pickLang("2D 컷 레이어 삽입", "Insert as 2D cut layer")}</span>
+                <span>{pickLang("컷 삽입", "Cut")}</span>
               </button>
               <button
                 type="button"
                 data-testid="studio-poser-capture-mode-download"
+                aria-label={pickLang("PNG 저장", "Save PNG")}
+                title={pickLang("PNG 저장", "Save PNG")}
                 aria-pressed={captureMode === "download"}
                 onClick={() => setCaptureMode("download")}
                 className={
                   captureMode === "download"
-                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-on-accent transition-colors [word-break:keep-all]"
-                    : "inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-medium text-fg-2 transition-colors hover:text-fg [word-break:keep-all]"
+                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-2.5 text-xs font-semibold text-on-accent transition-colors [word-break:keep-all]"
+                    : "inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-fg-2 transition-colors hover:text-fg [word-break:keep-all]"
                 }
               >
                 <Download size={14} aria-hidden />
-                <span>{pickLang("PNG 저장", "Save PNG")}</span>
+                <span>PNG</span>
               </button>
             </div>
             <button
               type="button"
               data-testid="studio-poser-varco3d-workbench-toggle"
               aria-expanded={workbenchOpen}
+              title={workbenchOpen
+                ? pickLang("체형·의상 정밀 워크벤치 닫기 (소재 140종 · 리깅 66종)", "Close body & outfit workbench (140 assets · 66 rigged)")
+                : pickLang("체형·의상 정밀 워크벤치 열기 (소재 140종 · 리깅 66종)", "Open body & outfit workbench (140 assets · 66 rigged)")}
               onClick={() => setWorkbenchOpen((prev) => !prev)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent [word-break:keep-all]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent [word-break:keep-all]"
             >
-              <span>
+              <span aria-hidden="true">{pickLang("체형·의상", "Body")}</span>
+              <span className="sr-only">
                 {workbenchOpen
-                  ? pickLang("체형·의상 정밀 워크벤치 닫기", "Close body & outfit workbench")
-                  : pickLang("체형·의상 정밀 워크벤치", "Body & outfit workbench")}
+                  ? pickLang("체형·의상 정밀 워크벤치 닫기 · 소재 140종 · 리깅 66종", "Close body & outfit workbench · 140 assets · 66 rigged")
+                  : pickLang("체형·의상 정밀 워크벤치 · 소재 140종 · 리깅 66종", "Body & outfit workbench · 140 assets · 66 rigged")}
               </span>
-              <span className="hidden rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium leading-none tabular-nums text-accent lg:inline">
-                {pickLang("소재 140종 · 리깅 66종", "140 assets · 66 rigged")}
+              <span aria-hidden="true" className="hidden rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-medium leading-none tabular-nums text-accent lg:inline">
+                140·66
               </span>
             </button>
             <button
               type="button"
               aria-expanded={perspectiveBarOpen}
               aria-controls="studio-poser-perspective-controls"
+              aria-label={pickLang("투시·관절 설정", "Lens & balance")}
+              title={pickLang("투시·관절 설정", "Lens & balance")}
               onClick={() => setPerspectiveBarOpen((prev) => !prev)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg [word-break:keep-all] lg:hidden"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg [word-break:keep-all] lg:hidden"
             >
               <SlidersHorizontal size={14} aria-hidden />
-              <span>{pickLang("투시·관절 설정", "Lens & balance")}</span>
+              <span>{pickLang("투시", "Lens")}</span>
             </button>
           </div>
         </header>
@@ -417,26 +477,31 @@ export function StudioPoserPage(): ReactElement {
                   <span>{pickLang(item.shortKo, item.shortEn)}</span>
                 </button>
               ))}
-              <select
-                aria-label={pickLang("샷 프레이밍 빠른 선택", "Quick shot framing")}
-                data-testid="poser-shot-matrix-select"
-                defaultValue="bust"
-                onChange={(e) => {
-                  const shot = STAGE_CAMERA_SHOT_SPECS.find((s) => s.id === e.currentTarget.value);
-                  const lens = STAGE_CAMERA_LENS_SPECS.find((l) => l.fovDeg <= (shot?.distanceMultiplier ?? 1) * 45) ?? STAGE_CAMERA_LENS_SPECS[1];
-                  if (shot) {
-                    const nextFov = Math.round(Math.max(18, Math.min(72, 42 * Math.sqrt(shot.distanceMultiplier))));
-                    setCameraRequest((prev) => ({ fovDeg: lens ? Math.round((nextFov + lens.fovDeg) * 0.5) : nextFov, nonce: prev.nonce + 1 }));
-                  }
-                }}
-                className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2"
-              >
-                {STAGE_CAMERA_SHOT_SPECS.map((shot) => (
-                  <option key={shot.id} value={shot.id}>
-                    {pickLang(shot.labelKo, shot.labelEn)}
-                  </option>
-                ))}
-              </select>
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card pl-1.5 pr-0.5">
+                <ShotFramingMiniSilhouette shotId={selectedShotId} />
+                <select
+                  aria-label={pickLang("샷 프레이밍 빠른 선택", "Quick shot framing")}
+                  data-testid="poser-shot-matrix-select"
+                  value={selectedShotId}
+                  onChange={(e) => {
+                    const nextShotId = e.currentTarget.value;
+                    setSelectedShotId(nextShotId);
+                    const shot = STAGE_CAMERA_SHOT_SPECS.find((s) => s.id === nextShotId);
+                    const lens = STAGE_CAMERA_LENS_SPECS.find((l) => l.fovDeg <= (shot?.distanceMultiplier ?? 1) * 45) ?? STAGE_CAMERA_LENS_SPECS[1];
+                    if (shot) {
+                      const nextFov = Math.round(Math.max(18, Math.min(72, 42 * Math.sqrt(shot.distanceMultiplier))));
+                      setCameraRequest((prev) => ({ fovDeg: lens ? Math.round((nextFov + lens.fovDeg) * 0.5) : nextFov, nonce: prev.nonce + 1 }));
+                    }
+                  }}
+                  className="min-h-11 rounded-md bg-transparent px-1.5 text-xs font-medium text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {STAGE_CAMERA_SHOT_SPECS.map((shot) => (
+                    <option key={shot.id} value={shot.id}>
+                      {pickLang(shot.labelKo, shot.labelEn)}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <span className="hidden h-5 w-px bg-line sm:inline-block" aria-hidden />
             <div className="flex items-center gap-1" role="group" aria-label={pickLang("관절 보정", "Joint balance")}>

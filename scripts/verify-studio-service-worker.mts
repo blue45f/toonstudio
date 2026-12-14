@@ -20,7 +20,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
-import { extname, join, normalize, resolve } from "node:path";
+import { join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { chromium, type Browser, type Page } from "playwright";
 
@@ -30,13 +31,18 @@ import {
 } from "../apps/web/src/app/service-worker/studio-service-worker-precache-plan";
 
 import { isPathInsideDirectory } from "./lib/path-containment.mjs";
+import {
+  isCompleteStudioOfflinePreparation,
+  requestStudioServiceWorkerMessage,
+  studioServiceWorkerAssetContentType,
+  studioServiceWorkerReplyRecord,
+  waitForStudioServiceWorkerWarmUp,
+} from "./lib/studio-service-worker-verification.mjs";
 import { findFreePort } from "./lib/studio-verify-preview-harness.mjs";
 
-const DIST = resolve(process.cwd(), "dist");
-const RESPONSE_HEADER_POLICY = resolve(
-  process.cwd(),
-  "config/http-response-headers.json",
-);
+const REPOSITORY_ROOT = fileURLToPath(new URL("../", import.meta.url));
+const DIST = join(REPOSITORY_ROOT, "dist");
+const RESPONSE_HEADER_POLICY = join(REPOSITORY_ROOT, "config/http-response-headers.json");
 const RESET_QUERY = "__toonspectrumSwReset";
 const EVIDENCE_DIR = process.env.TOONSPECTRUM_VERIFY_DIR ?? join(tmpdir(), "toonstudio-service-worker");
 
@@ -44,26 +50,6 @@ interface StaticHeaderRule {
   readonly source: string;
   readonly headers: ReadonlyArray<{ readonly key: string; readonly value: string }>;
 }
-
-const MIME: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".webmanifest": "application/manifest+json",
-  ".wasm": "application/wasm",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".webp": "image/webp",
-  ".ico": "image/x-icon",
-  ".mp3": "audio/mpeg",
-  ".vrm": "application/octet-stream",
-  ".glb": "model/gltf-binary",
-  ".txt": "text/plain; charset=utf-8",
-  ".xml": "application/xml",
-};
 
 function loadHeaderRules(): Array<{ pattern: RegExp; rule: StaticHeaderRule }> {
   const policy = JSON.parse(readFileSync(RESPONSE_HEADER_POLICY, "utf8")) as {
@@ -112,7 +98,7 @@ function startStaticServer(
     if (pathname === "/sw.js") {
       const override = swOverride();
       if (override !== null) {
-        response.setHeader("Content-Type", MIME[".js"]);
+        response.setHeader("Content-Type", studioServiceWorkerAssetContentType("sw.js"));
         response.statusCode = 200;
         response.end(override);
         return;
@@ -126,7 +112,7 @@ function startStaticServer(
     // Mirrors the production Static Assets SPA fallback to /index.html.
     const file = isFile ? candidate : join(DIST, "index.html");
 
-    response.setHeader("Content-Type", MIME[extname(file)] ?? "application/octet-stream");
+    response.setHeader("Content-Type", studioServiceWorkerAssetContentType(file));
     response.statusCode = 200;
     response.end(readFileSync(file));
   });
@@ -191,19 +177,9 @@ async function readIsolationDiagnostic(page: Page): Promise<string | null> {
 }
 
 async function inspectWorker(page: Page): Promise<Record<string, unknown> | null> {
-  return page.evaluate(async () => {
-    const worker = navigator.serviceWorker.controller;
-    if (!worker) return null;
-    return new Promise<Record<string, unknown> | null>((done) => {
-      const channel = new MessageChannel();
-      const timer = setTimeout(() => done(null), 5_000);
-      channel.port1.onmessage = (event: MessageEvent) => {
-        clearTimeout(timer);
-        done(event.data as Record<string, unknown>);
-      };
-      worker.postMessage({ type: "toonstudio-sw:inspect" }, [channel.port2]);
-    });
-  });
+  return studioServiceWorkerReplyRecord(await page.evaluate(requestStudioServiceWorkerMessage, {
+    message: { type: "toonstudio-sw:inspect" }, timeoutMs: 5_000,
+  }));
 }
 
 async function main(): Promise<void> {
@@ -319,7 +295,11 @@ async function main(): Promise<void> {
       `${warm.serviceWorkerServed}/${warm.requests} requests via SW`,
     );
 
-    const warmState = await inspectWorker(page);
+    const warmUp = await waitForStudioServiceWorkerWarmUp((timeoutMs) => page.evaluate(requestStudioServiceWorkerMessage, {
+      message: { type: "toonstudio-sw:inspect" }, timeoutMs,
+    }));
+    report.warmUp = warmUp;
+    const warmState = warmUp.state;
     report.workerStateAfterWarm = warmState;
     const warmEntries = (warmState?.entries ?? {}) as Record<string, number>;
     // Runtime caches are intentionally demand-filled, so the cold controlled
@@ -332,26 +312,20 @@ async function main(): Promise<void> {
     );
     check(
       "studio navigation triggers the deferred i18n warm-up",
-      warmState?.warmUpStarted === true && (warmEntries.data ?? 0) > 0,
-      `warmUpStarted=${String(warmState?.warmUpStarted)} data entries=${warmEntries.data ?? 0}`,
+      warmUp.status === "ready",
+      `status=${warmUp.status} elapsedMs=${warmUp.elapsedMs} attempts=${warmUp.attempts} warmUpStarted=${String(warmState?.warmUpStarted)} data entries=${warmEntries.data ?? 0}`,
     );
 
     // Product runtime prepares the full editor automatically in idle time. The verifier sends the
     // same bounded request directly so readiness is deterministic before the network is disabled.
     // An unprepared client still uses the independent rescue path tested in local-first-browser.
-    const prepared = await page.evaluate(async () => {
-      const controller = navigator.serviceWorker.controller;
-      if (!controller) return false;
-      return new Promise<boolean>((resolve) => {
-        const channel = new MessageChannel();
-        const timer = setTimeout(() => { channel.port1.close(); resolve(false); }, 45_000);
-        channel.port1.onmessage = (event) => {
-          clearTimeout(timer); channel.port1.close(); resolve(event.data?.complete === true);
-        };
-        controller.postMessage({ type: "toonstudio-sw:prepare-offline", urls: [] }, [channel.port2]);
-      });
+    const prepared = await page.evaluate(requestStudioServiceWorkerMessage, {
+      message: { type: "toonstudio-sw:prepare-offline", urls: [] }, timeoutMs: 45_000,
     });
-    check("complete editor pack is prepared before checking full Studio offline boot", prepared);
+    report.offlinePreparation = prepared;
+    const preparation = studioServiceWorkerReplyRecord(prepared);
+    check("complete editor pack is prepared before checking full Studio offline boot", isCompleteStudioOfflinePreparation(prepared),
+      `status=${prepared.status} elapsedMs=${prepared.elapsedMs} checked=${String(preparation?.checked)} cached=${String(preparation?.cached)} missing=${JSON.stringify(preparation?.missing)} error=${String(prepared.error ?? preparation?.error ?? "")}`);
 
     // ---- 5. Offline -------------------------------------------------------
     enterPhase("5-offline");

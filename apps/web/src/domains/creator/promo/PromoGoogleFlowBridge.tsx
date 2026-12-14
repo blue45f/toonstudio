@@ -1,12 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, Clapperboard, Copy, Download, ExternalLink, Film, CircleHelp, Subtitles, Terminal, X } from "lucide-react";
+import { Check, Clapperboard, Copy, Download, ExternalLink, Film, CircleHelp, Subtitles, X } from "lucide-react";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   buildGoogleFlowCaptionPairing,
-  buildGoogleFlowCliCommandPlan,
   buildGoogleFlowKeyframePanel,
   buildGoogleFlowProductionPack,
   formatGoogleFlowBytes,
@@ -20,6 +19,7 @@ import {
   type GoogleFlowVideoMime,
 } from "./google-flow-bridge";
 import { PromoGoogleAiProPackSection } from "./PromoGoogleAiProPackSection";
+import { EMPTY_FLOW_ACCOUNT_BUDGET, FLOW_VIDEO_PRESETS, isFlowVideoPreset, type FlowAccountBudget } from "./video-credit-budget";
 import { downloadPromoBlob } from "./promo-media";
 import type { PromoPanel, PromoProject } from "./promo-model";
 import type { PromoHookArchetypeId } from "./studio-promo-csv";
@@ -76,7 +76,8 @@ export function PromoGoogleFlowBridge({
   const bt = useBilingual("PromoGoogleFlowBridge");
   const idPrefix = useId();
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [modelPreset, setModelPreset] = useState<GoogleFlowModelPreset>("veo-lite");
+  const [modelPreset, setModelPreset] = useState<GoogleFlowModelPreset>("omni-flash-720p");
+  const [accountBudget, setAccountBudget] = useState<FlowAccountBudget>(EMPTY_FLOW_ACCOUNT_BUDGET);
   const [applyAtelierArtDirectionLock, setApplyAtelierArtDirectionLock] = useState(true);
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [bridgeNotice, setBridgeNotice] = useState("");
@@ -89,15 +90,12 @@ export function PromoGoogleFlowBridge({
       buildGoogleFlowProductionPack(project, {
         hookArchetype,
         modelPreset,
+        subscriptionPlan: accountBudget.plan,
+        remainingVideoCredits: accountBudget.videoCredits,
         applyAtelierArtDirectionLock,
       }),
-    [project, hookArchetype, modelPreset, applyAtelierArtDirectionLock],
+    [project, hookArchetype, modelPreset, applyAtelierArtDirectionLock, accountBudget],
   );
-  const cliPlan = useMemo(
-    () => buildGoogleFlowCliCommandPlan(pack, modelPreset),
-    [pack, modelPreset],
-  );
-
   const captionPairing = useMemo(
     () =>
       importedClip
@@ -139,36 +137,32 @@ export function PromoGoogleFlowBridge({
 
   const atPanelCap = project.panels.length >= maxPanels;
   const copiedPrompt = copiedText !== null && copiedText === pack.clipboardPromptText;
-  const copiedCli = copiedText !== null && copiedText === cliPlan.combinedScript;
 
   const handleCopyPrompts = async () => {
     const ok = await copyText(pack.clipboardPromptText);
     setCopiedText(ok ? pack.clipboardPromptText : null);
-    const nextMessage = ok
-      ? bt(
-          "Google Flow용 영상 프롬프트와 Ingredients 안내를 복사했어요. Flow 장면 빌더에 붙여 넣어 바로 생성하세요.",
-          "Copied Google Flow video prompts and Ingredients guide.",
-        )
-      : bt(
-          "클립보드에 복사하지 못했어요. 아래 JSON 저장을 이용해 주세요.",
-          "Could not copy to clipboard. Use JSON download instead.",
+    let nextMessage = bt(
+      "클립보드에 복사하지 못했어요. 아래 JSON 저장을 이용해 주세요.",
+      "Could not copy to clipboard. Use JSON download instead.",
+    );
+    if (ok) {
+      if (pack.creditTierGuidance.withinBudget === false || pack.creditTierGuidance.availableVideoCredits === 0) {
+        nextMessage = bt(
+          "제작 계획을 복사했어요. 입력한 영상 잔액이 부족하니 생성을 보류하세요. 무료·구독 잔액과 Flow 설정을 확인해 계획을 조정하세요.",
+          "Copied the production plan. Hold generation because the entered video balance is insufficient. Check your free or included balance and Flow settings, then adjust the plan.",
         );
-    setBridgeNotice(nextMessage);
-    onStatusMessage?.(nextMessage);
-  };
-
-  const handleCopyCliCommands = async () => {
-    const ok = await copyText(cliPlan.combinedScript);
-    setCopiedText(ok ? cliPlan.combinedScript : null);
-    const nextMessage = ok
-      ? bt(
-          "명령 예시를 복사했어요. 한 번에 붙여 넣으면 영상 잔액만 조회해요.",
-          "Copied the examples. Pasting the whole block only checks video credits.",
-        )
-      : bt(
-          "CLI 명령을 클립보드에 복사하지 못했어요. 아래 명령을 직접 선택해 복사해 주세요.",
-          "Could not copy CLI commands. Copy them manually below.",
+      } else if (pack.estimatedCredits === null) {
+        nextMessage = bt(
+          "제작 계획을 복사했어요. 생성 조건과 비용이 확인될 때까지 생성을 보류하세요. Flow에서 무료·구독 잔액, 모델, 길이, 출력 수와 우선순위를 확인하세요.",
+          "Copied the production plan. Hold generation until the settings and cost are confirmed. Check your free or included balance, model, duration, output count and priority in Flow.",
         );
+      } else {
+        nextMessage = bt(
+          "제작 계획을 복사했어요. 생성 전에 Flow에서 무료·구독 잔액, 모델, 길이, 출력 수와 우선순위를 확인하세요.",
+          "Copied the production plan. Before generating, check your free or included balance, model, duration, output count and priority in Flow.",
+        );
+      }
+    }
     setBridgeNotice(nextMessage);
     onStatusMessage?.(nextMessage);
   };
@@ -375,14 +369,14 @@ export function PromoGoogleFlowBridge({
           )}
         </li>
         <li className="promo-chip" data-testid="flow-bridge-credits">
-          {bt(`예상 ${pack.estimatedCredits} 크레딧`, `Est. ${pack.estimatedCredits} credits`)}
+          {pack.estimatedCredits === null ? bt("비용 확인 필요", "Cost unconfirmed") : bt(`예상 ${pack.estimatedCredits} 크레딧`, `Est. ${pack.estimatedCredits} credits`)}
         </li>
         <li
           className="promo-chip [word-break:keep-all]"
-          data-tone={pack.creditTierGuidance.withinDailyFreeLimit ? undefined : "warn"}
+          data-tone={pack.creditTierGuidance.withinBudget === false ? "warn" : undefined}
           data-testid="flow-bridge-tier-badge"
         >
-          {pack.creditTierGuidance.summaryKo}
+          {bt(pack.creditTierGuidance.summaryKo, pack.creditTierGuidance.summaryEn)}
         </li>
         <li
           className="promo-chip gap-1 [word-break:keep-all]"
@@ -390,14 +384,14 @@ export function PromoGoogleFlowBridge({
           title={bt("예상치예요. Flow에서 잔액과 차감량을 확인하세요.", "This is an estimate. Check your balance and cost in Flow.")}
         >
           <CircleHelp size={12} className="shrink-0" aria-hidden="true" />
-          <span>{bt("잔액 미확인", "Balance unknown")}</span>
+          <span>{pack.creditTierGuidance.balanceSource === "user-entered" ? bt("잔액 직접 입력", "User-entered balance") : bt("잔액 미확인", "Balance unknown")}</span>
         </li>
       </ul>
 
       <p className="promo-muted [word-break:keep-all]">
         {bt(
           pack.creditTierGuidance.recommendationKo,
-          "Estimated video cost only. Verify the actual balance and cost in Flow. Image quotas are separate.",
+          pack.creditTierGuidance.recommendationEn,
         )}
         {" "}
         <a
@@ -412,21 +406,18 @@ export function PromoGoogleFlowBridge({
       </p>
 
       <label htmlFor={modelId} className="[word-break:keep-all]">
-        {bt("Flow 영상 크레딧 계산 기준", "Flow video credit estimation preset")}
+        {bt("Flow 영상 생성 모델", "Flow video model")}
         <select
           id={modelId}
           value={modelPreset}
           disabled={disabled}
           onChange={(event) => {
-            setModelPreset(event.target.value as GoogleFlowModelPreset);
+            if (isFlowVideoPreset(event.target.value)) setModelPreset(event.target.value);
           }}
         >
-          <option value="veo-lite">
-            {bt("Veo 3.1 Lite · 6초 장면당 약 5크레딧", "Veo 3.1 Lite · 5 credits/6s shot")}
-          </option>
-          <option value="omni-1-2-flash">
-            {bt("Omni 1.2 Flash 720p · 6초 장면당 약 18크레딧", "Omni 1.2 Flash 720p · 18 credits/6s shot")}
-          </option>
+          {FLOW_VIDEO_PRESETS.map((preset) => (
+            <option key={preset.id} value={preset.id}>{preset.label}</option>
+          ))}
         </select>
       </label>
 
@@ -487,7 +478,7 @@ export function PromoGoogleFlowBridge({
         <summary className="min-h-11 py-2.5 leading-6 font-semibold [word-break:keep-all]">
           {bt(
             `샷별 프롬프트 · Ingredients 앵커 미리보기 (${pack.shots.length}샷 · ${pack.ingredients.length}재료)`,
-            `Preview Flow shots & Ingredients (${pack.shots.length} shots · ${pack.ingredients.length} anchors)`,
+            `Preview video shots & references (${pack.shots.length} shots · ${pack.ingredients.length} anchors)`,
           )}
         </summary>
         <div className="mt-3 grid gap-3">
@@ -498,8 +489,8 @@ export function PromoGoogleFlowBridge({
             <p className="mt-1 mb-0 text-fg-2 [word-break:keep-all]" data-testid="flow-bridge-models">
               {pack.models.join(" · ")} —{" "}
               {bt(
-                "Nano Banana(일일 한도)로 인물·배경 기준 컷을 고정하고, Veo 3.1 Lite(5cr/6s) 또는 Omni 1.2 Flash(18cr/6s 720p)로 샷 모션을 만들어요.",
-                "Lock character & backdrop stills with Nano Banana (daily quota), and animate shots with Veo 3.1 Lite (5 cr/6s) or Omni 1.2 Flash (18 cr/6s 720p).",
+                "Nano Banana 3로 인물·배경 참고 이미지를 만들고 Omni Flash 1.2 또는 Veo 3.1 Lite에서 장면을 생성해요.",
+                "Prepare character and setting references with Nano Banana 3, then generate scenes with Omni Flash 1.2 or Veo 3.1 Lite.",
               )}
             </p>
           </div>
@@ -524,13 +515,13 @@ export function PromoGoogleFlowBridge({
 
           <div>
             <h3 className="m-0 text-xs font-bold text-accent [word-break:keep-all]">
-              {bt("샷별 Flow 영상 프롬프트", "Per-shot Flow video prompts")}
+              {bt("샷별 영상 프롬프트", "Per-shot video prompts")}
             </h3>
             {pack.shots.length === 0 ? (
               <p className="promo-muted [word-break:keep-all]">
                 {bt(
-                  "컷을 1개 이상 추가하면 각 장면의 카메라 방향·분위기·자막을 반영한 Flow 샷 목록이 채워져요.",
-                  "Add at least one cut to populate per-shot Flow prompts.",
+                  "컷을 1개 이상 추가하면 각 장면의 카메라 방향·분위기·자막을 반영한 영상 샷 목록이 채워져요.",
+                  "Add at least one cut to populate per-shot video prompts.",
                 )}
               </p>
             ) : (
@@ -544,75 +535,16 @@ export function PromoGoogleFlowBridge({
                       <strong className="font-semibold text-fg">
                         {bt(`샷 ${shot.shotNumber}`, `Shot ${shot.shotNumber}`)} · {shot.startSec.toFixed(1)}s–{(shot.startSec + shot.durationSec).toFixed(1)}s
                       </strong>
-                      <span className="text-fg-2">~{shot.estimatedCredits} cr</span>
+                      <span className="text-fg-2">{shot.estimatedCredits === null ? bt("생성 조건 확인 필요", "Check settings") : `${shot.generationSeconds}s · ~${shot.estimatedCredits} cr`}</span>
                     </div>
                     <p className="mt-1 mb-0 font-mono text-[11px] text-fg-2 [overflow-wrap:anywhere]">
-                      {shot.veoPrompt}
+                      {shot.videoPrompt}
                     </p>
                   </li>
                 ))}
               </ol>
             )}
           </div>
-        </div>
-      </details>
-
-      <details className="promo-shot-direction" data-testid="flow-cli-disclosure">
-        <summary className="flex min-h-11 items-center gap-2 py-2.5 leading-6 font-semibold [word-break:keep-all]">
-          <Terminal size={15} className="shrink-0 text-accent" aria-hidden="true" />
-          <span>{bt("gflow 연결과 명령 예시", "gflow setup and examples")}</span>
-        </summary>
-        <div className="atelier-surface-card ink-frame mt-3 grid gap-3 rounded-xl p-3.5 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p
-              className="m-0 font-semibold text-fg [word-break:keep-all]"
-              data-testid="flow-cli-budget-note"
-            >
-              {bt(cliPlan.budgetPolicyNoteKo, "The copied block only checks your balance. Verify the cost in Flow before generating.")}
-            </p>
-            <button
-              type="button"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              disabled={disabled}
-              onClick={() => void handleCopyCliCommands()}
-            >
-              {copiedCli ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-              <span>
-                {copiedCli
-                  ? bt("명령 예시 복사됨", "Examples copied")
-                  : bt("명령 예시 복사", "Copy examples")}
-              </span>
-            </button>
-          </div>
-
-          <div className="rounded-lg border border-warn/60 bg-panel px-3 py-2 text-xs leading-relaxed text-fg" data-testid="flow-cli-auth-notice">
-            <strong className="block font-semibold tabular-nums [word-break:keep-all]">
-              {bt(
-                `gflow ${cliPlan.cliVersion} 기준 · Google과 별개로 운영되는 도구`,
-                `For gflow ${cliPlan.cliVersion}, an independent tool`,
-              )}
-            </strong>
-            <p className="mt-1 mb-0 text-fg-2 [word-break:keep-all]">
-              {bt(cliPlan.authNoticeKo, "Login and balance are unverified. Sign in locally if needed.")}
-            </p>
-            <code className="mt-1.5 inline-block max-w-full rounded border border-line bg-canvas px-2 py-1 font-mono text-xs text-fg [overflow-wrap:anywhere]">
-              {cliPlan.authLoginCommand}
-            </code>
-          </div>
-
-          <ol className="m-0 grid list-none gap-2.5 p-0">
-            {cliPlan.recipes.map((recipe) => (
-              <li key={recipe.id} className="rounded-lg bg-panel/70 p-2.5 leading-relaxed">
-                <strong className="block font-semibold text-fg [word-break:keep-all]">
-                  {recipe.labelKo}
-                </strong>
-                <p className="mt-1 mb-1.5 text-fg-2 [word-break:keep-all]">{recipe.descriptionKo}</p>
-                <pre className="m-0 overflow-x-auto rounded-lg border border-line bg-canvas p-2 font-mono text-xs text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
-                  <code>{recipe.command}</code>
-                </pre>
-              </li>
-            ))}
-          </ol>
         </div>
       </details>
 
@@ -760,6 +692,8 @@ export function PromoGoogleFlowBridge({
         project={project}
         hookArchetype={hookArchetype}
         applyAtelierArtDirectionLock={applyAtelierArtDirectionLock}
+        account={accountBudget}
+        onAccountChange={setAccountBudget}
         disabled={disabled}
         onNotice={(message) => {
           setBridgeNotice(message);

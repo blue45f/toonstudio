@@ -17,13 +17,13 @@ import { GROUP_PLATE_DOMAIN, OUTSIDE_GROUP_PLATES, plateForPath, useRoutePlate }
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MENU_SOURCE = path.resolve(HERE, "../../SiteMenuDestinations.tsx");
 
-/** 시각 명세 1.2 "구역 별색 표"의 화면 → 판. 404 는 그룹에도 그룹 밖 표에도 없어 주홍. */
+/** 5축 × 5안료 단일 정본 기준 화면 → 판. 404 는 그룹에도 그룹 밖 표에도 없어 주홍. */
 const ZONE_TABLE: Readonly<Record<PlateId, readonly string[]>> = {
   vermilion: ["/create", "/studio", "/studio/new", "/studio/assets", "/login", "/home", "/features", "/about", "/about/studio", "/product-tour", "/about/workflow"],
-  blue: ["/discover", "/explore", "/ranking", "/title/some-slug", "/library", "/my", "/settings", "/pricing"],
-  green: ["/learn", "/learn/process", "/help", "/studio/manual", "/market", "/market/materials"],
-  amber: ["/studio/publish", "/studio/growth", "/play", "/fortune"],
-  teal: ["/community", "/collaborate", "/team", "/showcase", "/production"],
+  blue: ["/learn", "/learn/process", "/help", "/studio/manual", "/studio/bg3d", "/studio/space", "/pricing"],
+  green: ["/market", "/market/materials", "/research"],
+  amber: ["/discover", "/explore", "/ranking", "/title/some-slug", "/library"],
+  teal: ["/community", "/collaborate", "/team", "/showcase", "/production", "/studio/publish", "/studio/growth", "/play", "/fortune"],
 };
 
 const startsWithin = (pathname: string, href: string) => {
@@ -61,7 +61,8 @@ describe("경로 → 판", () => {
   it("useRoutePlate: 라우터 안이면 경로의 판, 밖이면 주홍", () => {
     const at = (entry: string) => ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[entry]}>{children}</MemoryRouter>;
     expect(renderHook(() => useRoutePlate(), { wrapper: at("/pricing") }).result.current).toBe("blue");
-    expect(renderHook(() => useRoutePlate(), { wrapper: at("/studio/publish") }).result.current).toBe("amber");
+    expect(renderHook(() => useRoutePlate(), { wrapper: at("/discover") }).result.current).toBe("amber");
+    expect(renderHook(() => useRoutePlate(), { wrapper: at("/studio/publish") }).result.current).toBe("teal");
     expect(renderHook(() => useRoutePlate()).result.current).toBe("vermilion");
   });
 });

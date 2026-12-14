@@ -1,8 +1,8 @@
 /**
  * 무할당 스튜디오 WebWorker SPSC 입력 오케스트레이터.
  * - 64바이트 캐시라인 정렬 SabSpscPointerRingView 슬롯을 사전 할당 풀로 드레인한다.
- * - 240Hz 1-Euro + C2/G2 Catmull-Rom 스태빌라이저 -> 64KB(128x128 RGBA8) CoW 타일 스탬프 래스터라이즈
- *   -> pointercancel 팜 리젝션 시 O(1) CoW 롤백 및 GPU 더티 재동기화 -> pointerup 시 HLC 커밋 및 OPFS 체크포인트를 수행한다.
+ * - 240Hz 1-Euro + C2/G2 Catmull-Rom 스태빌라이저 -> 필압·틸트 타원형 Kubelka-Munk 브러시 댑 래스터라이즈
+ *   -> 상한 고정(24단계) O(1) 64KB CoW Undo/Redo 스택 -> 원격 피어 HLC 평면형 ZigZag-LEB128 스트로크 인과 합류를 수행한다.
  */
 
 import {
@@ -10,13 +10,17 @@ import {
   SPSC_EVT_POINTER_DOWN, SPSC_EVT_POINTER_UP, SPSC_EVT_PREDICTED_MOVE, type DecodedSpscPointerSlot,
 } from "./studio-sab-spsc-pointer-ring";
 import { StudioStylusEuroCatmullStabilizer, type RawStylusSample } from "./studio-stylus-euro-catmull-stabilizer";
-import { COW_TILE_DIM_PX, StudioCowTileSnapshotStore } from "./studio-cow-tile-snapshot-store";
+import { StudioCowTileSnapshotStore } from "./studio-cow-tile-snapshot-store";
 import { StudioSqliteOpfsCowCheckpointer } from "./studio-sqlite-opfs-cow-checkpointer";
 import { StudioClientDualTransportAdapter } from "./studio-client-dual-transport-adapter";
-import { mixKubelkaMunkPigmentRgba8Into } from "./studio-webgpu-spectral-tile-dispatcher";
+import { BoundedCowUndoRedoHistory, stampCalligraphicKubelkaMunkDab } from "./studio-cow-history-and-dab-kernel";
 
 export interface OrchestratorHlcStamp { readonly wallMs: number; readonly logical: number; readonly nodeId: string; }
-export interface HlcTickerLike { readonly nodeId: string; tick(physicalWallMs: number): OrchestratorHlcStamp; }
+export interface HlcTickerLike {
+  readonly nodeId: string;
+  tick(physicalWallMs: number): OrchestratorHlcStamp;
+  receiveRemote?(remote: OrchestratorHlcStamp, physicalWallMs: number): OrchestratorHlcStamp;
+}
 export interface OrchestratorPointColumns {
   readonly count: number; readonly x: Float64Array; readonly y: Float64Array;
   readonly pressure: Float64Array; readonly tiltX: Float64Array; readonly tiltY: Float64Array; readonly dtMs: Float64Array;
@@ -25,27 +29,40 @@ export interface OrchestratorStrokeEnvelope {
   readonly strokeId: string; readonly layerId: string; readonly brushId: number;
   readonly rgba: number; readonly hlc: OrchestratorHlcStamp; readonly points: OrchestratorPointColumns;
 }
-export interface StrokeWireEncoderLike { encodeStroke(envelope: OrchestratorStrokeEnvelope): Uint8Array; }
+export interface DecodedWireStrokeLike {
+  readonly strokeId: string; readonly layerId: string; readonly brushId: number;
+  readonly rgba: number; readonly hlc: OrchestratorHlcStamp; readonly pointCount: number;
+  readonly x: Float64Array; readonly y: Float64Array; readonly pressure: Float64Array;
+  readonly tiltX: Float64Array; readonly tiltY: Float64Array;
+}
+export interface StrokeWireEncoderLike {
+  encodeStroke(envelope: OrchestratorStrokeEnvelope): Uint8Array;
+  decodeStroke?(wire: Uint8Array): DecodedWireStrokeLike;
+}
 export interface WorkerOrchestratorStats {
   readonly activeCanvasBranchId: number; readonly eventsDrained: number; readonly strokesCommitted: number;
   readonly strokesCancelledRolledBack: number; readonly cursorDatagramsEmitted: number;
   readonly opfsDirtyPagesCommitted: number; readonly hudSignalsPublished: number;
+  readonly undoDepth: number; readonly redoDepth: number; readonly remoteStrokesApplied: number;
+}
+export interface OrchestratorHistoryStepOutcome {
+  readonly applied: boolean; readonly activeCanvasBranchId: number;
+  readonly dirtyTilesMarked: number; readonly undoDepth: number; readonly redoDepth: number;
+}
+export interface RemoteWireStrokeMergeOutcome {
+  readonly strokeId: string; readonly pointsApplied: number; readonly remoteStrokesApplied: number;
+  readonly mergedHlc: OrchestratorHlcStamp; readonly undoDepthPreserved: number; readonly redoDepthPreserved: number;
 }
 
 const MAX_BATCH_SCRATCH = 256;
 const MAX_COMMIT_POINTS = 8192;
+const mapTransportPhase = (p: string): number => (p === "ACTIVE_WEBTRANSPORT" ? 2 : p === "CONNECTING_WEBTRANSPORT_OVERLAP" ? 1 : 0);
+const mapSaveStatus = (s: string): number => (s === "SAVED_OPFS_SQLITE" ? 0 : s === "READONLY_FOLLOWER" ? 1 : s === "DEGRADED_MEMORY_ONLY" ? 2 : 3);
 
-function mapTransportPhaseToHudCode(phase: string): number {
-  if (phase === "ACTIVE_WEBTRANSPORT") return 2;
-  if (phase === "CONNECTING_WEBTRANSPORT_OVERLAP") return 1;
-  return 0;
-}
-
-function mapSaveStatusToHudCode(status: string): number {
-  if (status === "SAVED_OPFS_SQLITE") return 0;
-  if (status === "READONLY_FOLLOWER") return 1;
-  if (status === "DEGRADED_MEMORY_ONLY") return 2;
-  return 3;
+function copySlotToSample(s: DecodedSpscPointerSlot, dst: RawStylusSample | undefined): boolean {
+  if (!dst) return false;
+  dst.x = s.x; dst.y = s.y; dst.pressure = s.pressure; dst.tiltX = s.tiltX; dst.tiltY = s.tiltY; dst.timestampMs = s.timestampMs;
+  return true;
 }
 
 export class StudioSpscWorkerInputOrchestrator {
@@ -58,6 +75,7 @@ export class StudioSpscWorkerInputOrchestrator {
   private readonly hlcClock: HlcTickerLike;
   private readonly strokeEncoder: StrokeWireEncoderLike;
   private readonly actorNumericId: number;
+  private readonly history = new BoundedCowUndoRedoHistory(24);
 
   private activeBranchId: number;
   private strokeUndoSnapshotBranchId = -1;
@@ -78,7 +96,6 @@ export class StudioSpscWorkerInputOrchestrator {
   private readonly cursorDatagramView: DataView;
   private readonly coalescedPool: RawStylusSample[] = new Array<RawStylusSample>(MAX_BATCH_SCRATCH);
   private readonly predictedPool: RawStylusSample[] = new Array<RawStylusSample>(MAX_BATCH_SCRATCH);
-  private readonly stampRowScratch = new Uint8Array(16);
   private readonly commitX = new Float64Array(MAX_COMMIT_POINTS);
   private readonly commitY = new Float64Array(MAX_COMMIT_POINTS);
   private readonly commitPressure = new Float64Array(MAX_COMMIT_POINTS);
@@ -92,6 +109,7 @@ export class StudioSpscWorkerInputOrchestrator {
   private cursorDatagramsEmitted = 0;
   private opfsDirtyPagesCommitted = 0;
   private hudSignalsPublished = 0;
+  private remoteStrokesApplied = 0;
 
   public constructor(
     ring: SabSpscPointerRingView, stabilizer: StudioStylusEuroCatmullStabilizer,
@@ -107,11 +125,9 @@ export class StudioSpscWorkerInputOrchestrator {
     this.activeBranchId = cowStore.forkSnapshot(cowStore.rootBranchId);
 
     this.cursorDatagramScratch[0] = 0x54; this.cursorDatagramScratch[1] = 0x53;
-    this.cursorDatagramScratch[2] = 0x01; this.cursorDatagramScratch[3] = 0x00;
-    this.cursorDatagramScratch[20] = 0;
+    this.cursorDatagramScratch[2] = 0x01; this.cursorDatagramScratch[3] = 0x00; this.cursorDatagramScratch[20] = 0;
     this.cursorDatagramView = new DataView(this.cursorDatagramScratch.buffer);
     this.cursorDatagramView.setUint32(4, this.actorNumericId, true);
-
     for (let i = 0; i < MAX_BATCH_SCRATCH; i += 1) {
       this.coalescedPool[i] = { x: 0, y: 0, pressure: 0, tiltX: 0, tiltY: 0, timestampMs: 0 };
       this.predictedPool[i] = { x: 0, y: 0, pressure: 0, tiltX: 0, tiltY: 0, timestampMs: 0 };
@@ -119,10 +135,9 @@ export class StudioSpscWorkerInputOrchestrator {
   }
 
   public get currentCanvasBranchId(): number { return this.activeBranchId; }
-
-  public setIncrementalOpfsPagesPerFrame(maxPages: number): void {
-    this.incrementalOpfsPagesPerFrame = Math.max(0, maxPages | 0);
-  }
+  public get undoDepth(): number { return this.history.undoDepth; }
+  public get redoDepth(): number { return this.history.redoDepth; }
+  public setIncrementalOpfsPagesPerFrame(maxPages: number): void { this.incrementalOpfsPagesPerFrame = Math.max(0, maxPages | 0); }
 
   public stepBackgroundOpfsFlush(): number {
     if (this.pointerUpTriggeredThisDrain || !this.opfsCheckpointer.hasPendingCheckpoint) return 0;
@@ -133,13 +148,71 @@ export class StudioSpscWorkerInputOrchestrator {
   }
 
   public switchActiveBranchForUndoRedo(targetBranchId: number): number {
-    if (!this.cowStore.hasBranch(targetBranchId)) {
-      throw new Error(`존재하지 않는 Undo/Redo CoW 브랜치입니다: ${targetBranchId}`);
-    }
+    if (!this.cowStore.hasBranch(targetBranchId)) throw new Error(`존재하지 않는 Undo/Redo CoW 브랜치입니다: ${targetBranchId}`);
     if (targetBranchId === this.activeBranchId) return 0;
     const prev = this.activeBranchId;
     this.activeBranchId = targetBranchId;
     return this.cowStore.markBranchDiffDirtyForGpuRender(prev, targetBranchId);
+  }
+
+  public undo(nowWallMs = Date.now()): OrchestratorHistoryStepOutcome { return this.stepHistory(true, nowWallMs); }
+  public redo(nowWallMs = Date.now()): OrchestratorHistoryStepOutcome { return this.stepHistory(false, nowWallMs); }
+
+  private stepHistory(isUndo: boolean, nowWallMs: number): OrchestratorHistoryStepOutcome {
+    if (this.strokeActive) this.rollbackCancelledStroke();
+    const target = isUndo ? this.history.stepUndo(this.cowStore, this.activeBranchId) : this.history.stepRedo(this.cowStore, this.activeBranchId);
+    if (target <= 0) return { applied: false, activeCanvasBranchId: this.activeBranchId, dirtyTilesMarked: 0, undoDepth: this.history.undoDepth, redoDepth: this.history.redoDepth };
+    const dirtyTilesMarked = this.switchActiveBranchForUndoRedo(target);
+    this.checkpointBranchMutation(nowWallMs);
+    return { applied: true, activeCanvasBranchId: this.activeBranchId, dirtyTilesMarked, undoDepth: this.history.undoDepth, redoDepth: this.history.redoDepth };
+  }
+
+  public clearCanvasWithUndo(nowWallMs = Date.now()): OrchestratorHistoryStepOutcome {
+    if (this.strokeActive) this.rollbackCancelledStroke();
+    const prevBranch = this.activeBranchId;
+    const cleanBranch = this.cowStore.forkSnapshot(this.cowStore.rootBranchId);
+    const dirtyTilesMarked = this.cowStore.markBranchDiffDirtyForGpuRender(prevBranch, cleanBranch);
+    this.activeBranchId = cleanBranch;
+    this.history.recordCommittedPreState(this.cowStore, prevBranch, cleanBranch);
+    this.checkpointBranchMutation(nowWallMs);
+    return { applied: true, activeCanvasBranchId: cleanBranch, dirtyTilesMarked, undoDepth: this.history.undoDepth, redoDepth: this.history.redoDepth };
+  }
+
+  /** 원격 피어의 64비트 HLC + 2차 차분 평면형 ZigZag-LEB128 스트로크를 로컬 Undo 오염 없이 CoW 분기 위에 합성한다. */
+  public ingestRemoteWireStroke(wire: Uint8Array, nowWallMs = Date.now()): RemoteWireStrokeMergeOutcome {
+    if (typeof this.strokeEncoder.decodeStroke !== "function") throw new Error("스트로크 디코더가 구성되지 않았습니다.");
+    if (this.strokeActive) this.rollbackCancelledStroke();
+    const decoded = this.strokeEncoder.decodeStroke(wire);
+    const mergedHlc = typeof this.hlcClock.receiveRemote === "function"
+      ? this.hlcClock.receiveRemote(decoded.hlc, nowWallMs)
+      : this.hlcClock.tick(Math.max(nowWallMs, decoded.hlc.wallMs));
+
+    const baseReadBranch = this.activeBranchId;
+    const mergedBranch = this.cowStore.forkSnapshot(baseReadBranch);
+    const r = (decoded.rgba >>> 24) & 0xff, g = (decoded.rgba >>> 16) & 0xff, b = (decoded.rgba >>> 8) & 0xff, a = decoded.rgba & 0xff;
+    for (let i = 0; i < decoded.pointCount; i += 1) {
+      stampCalligraphicKubelkaMunkDab(
+        this.cowStore, baseReadBranch, mergedBranch, this.canvasTilesX,
+        decoded.x[i] ?? 0, decoded.y[i] ?? 0, decoded.pressure[i] ?? 0.65,
+        decoded.tiltX[i] ?? 0, decoded.tiltY[i] ?? 0, r, g, b, a,
+      );
+    }
+    this.activeBranchId = mergedBranch;
+    if (baseReadBranch !== this.cowStore.rootBranchId && baseReadBranch !== this.strokeUndoSnapshotBranchId && !this.history.containsBranch(baseReadBranch)) {
+      this.cowStore.discardBranch(baseReadBranch);
+    }
+    const cp = this.opfsCheckpointer.commitCheckpointOnPointerUp(this.cowStore, this.activeBranchId, mergedHlc, this.incrementalOpfsPagesPerFrame);
+    this.opfsDirtyPagesCommitted += cp.dirtyPagesWritten;
+    this.remoteStrokesApplied += 1;
+    return {
+      strokeId: decoded.strokeId, pointsApplied: decoded.pointCount, remoteStrokesApplied: this.remoteStrokesApplied,
+      mergedHlc, undoDepthPreserved: this.history.undoDepth, redoDepthPreserved: this.history.redoDepth,
+    };
+  }
+
+  public disposeHistoryBranches(): void {
+    if (this.strokeActive) this.rollbackCancelledStroke();
+    this.history.clearAll(this.cowStore, this.activeBranchId);
   }
 
   public drainAndProcessRingBatch(nowWallMs: number, frameDeltaMs = 4.167): number {
@@ -147,10 +220,8 @@ export class StudioSpscWorkerInputOrchestrator {
     let coalescedCount = 0, predictedCount = 0, processed = 0;
 
     while (this.ring.tryDequeueInto(this.slotScratch)) {
-      processed += 1;
-      this.eventsDrained += 1;
+      processed += 1; this.eventsDrained += 1;
       const s = this.slotScratch;
-
       if (s.eventKind === SPSC_EVT_POINTER_DOWN) {
         if (coalescedCount > 0 || predictedCount > 0) {
           this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
@@ -162,32 +233,15 @@ export class StudioSpscWorkerInputOrchestrator {
           this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
           coalescedCount = 0; predictedCount = 0;
         }
-        const dst = this.coalescedPool[coalescedCount];
-        if (dst) {
-          dst.x = s.x; dst.y = s.y; dst.pressure = s.pressure;
-          dst.tiltX = s.tiltX; dst.tiltY = s.tiltY; dst.timestampMs = s.timestampMs;
-          coalescedCount += 1;
-        }
+        if (copySlotToSample(s, this.coalescedPool[coalescedCount])) coalescedCount += 1;
       } else if (s.eventKind === SPSC_EVT_PREDICTED_MOVE && this.strokeActive) {
-        if (predictedCount < MAX_BATCH_SCRATCH) {
-          const dst = this.predictedPool[predictedCount];
-          if (dst) {
-            dst.x = s.x; dst.y = s.y; dst.pressure = s.pressure;
-            dst.tiltX = s.tiltX; dst.tiltY = s.tiltY; dst.timestampMs = s.timestampMs;
-            predictedCount += 1;
-          }
-        }
+        if (predictedCount < MAX_BATCH_SCRATCH && copySlotToSample(s, this.predictedPool[predictedCount])) predictedCount += 1;
       } else if (s.eventKind === SPSC_EVT_POINTER_UP && this.strokeActive) {
-        if (coalescedCount < MAX_BATCH_SCRATCH) {
-          const dst = this.coalescedPool[coalescedCount];
-          if (dst) {
-            dst.x = s.x; dst.y = s.y; dst.pressure = s.pressure;
-            dst.tiltX = s.tiltX; dst.tiltY = s.tiltY; dst.timestampMs = s.timestampMs;
-            coalescedCount += 1;
-          }
-        }
+        if (coalescedCount < MAX_BATCH_SCRATCH && copySlotToSample(s, this.coalescedPool[coalescedCount])) coalescedCount += 1;
         predictedCount = 0;
         this.flushMoveBatch(coalescedCount, 0, frameDeltaMs);
+        const tail = this.stabilizer.finishStrokeTail(s.x, s.y);
+        if (tail.emitCount > 0) this.rasterizeStabilizedSliceIntoCowTiles(tail.emitStartSlot, tail.emitCount);
         coalescedCount = 0;
         this.commitActiveStrokeOnPointerUp(nowWallMs);
       } else if (s.eventKind === SPSC_EVT_POINTER_CANCEL) {
@@ -195,7 +249,6 @@ export class StudioSpscWorkerInputOrchestrator {
         this.rollbackCancelledStroke();
       }
     }
-
     if (coalescedCount > 0 || predictedCount > 0) this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
     return processed;
   }
@@ -206,7 +259,16 @@ export class StudioSpscWorkerInputOrchestrator {
       strokesCommitted: this.strokesCommitted, strokesCancelledRolledBack: this.strokesCancelledRolledBack,
       cursorDatagramsEmitted: this.cursorDatagramsEmitted, opfsDirtyPagesCommitted: this.opfsDirtyPagesCommitted,
       hudSignalsPublished: this.hudSignalsPublished,
+      undoDepth: this.history.undoDepth, redoDepth: this.history.redoDepth, remoteStrokesApplied: this.remoteStrokesApplied,
     };
+  }
+
+  private checkpointBranchMutation(nowWallMs: number): void {
+    for (let t = 0; t < this.cowStore.maxLogicalTiles; t += 1) {
+      this.cowStore.opfsDirtyTileWords[t >>> 5] = (this.cowStore.opfsDirtyTileWords[t >>> 5] ?? 0) | (1 << (t & 31));
+    }
+    const cp = this.opfsCheckpointer.commitCheckpointOnPointerUp(this.cowStore, this.activeBranchId, this.hlcClock.tick(nowWallMs), this.incrementalOpfsPagesPerFrame);
+    this.opfsDirtyPagesCommitted += cp.dirtyPagesWritten;
   }
 
   private flushMoveBatch(coalescedCount: number, predictedCount: number, frameDeltaMs: number): void {
@@ -217,24 +279,16 @@ export class StudioSpscWorkerInputOrchestrator {
   }
 
   private beginCowStrokeSession(s: DecodedSpscPointerSlot): void {
-    if (
-      this.strokeUndoSnapshotBranchId > 0 &&
-      this.strokeUndoSnapshotBranchId !== this.activeBranchId &&
-      this.strokeUndoSnapshotBranchId !== this.cowStore.rootBranchId
-    ) {
-      try { this.cowStore.discardBranch(this.strokeUndoSnapshotBranchId); } catch { /* already reclaimed */ }
+    if (this.strokeActive && this.strokeUndoSnapshotBranchId > 0) {
+      this.history.recordCommittedPreState(this.cowStore, this.strokeUndoSnapshotBranchId, this.activeBranchId);
+      this.strokeUndoSnapshotBranchId = -1;
     }
     this.strokeUndoSnapshotBranchId = this.activeBranchId;
     this.activeBranchId = this.cowStore.forkSnapshot(this.strokeUndoSnapshotBranchId);
     this.strokeActive = true;
     this.activeBrushId = s.brushId; this.activeLayerSlot = s.layerSlot; this.activeRgba = s.rgba;
     this.stabilizer.beginStroke();
-
-    const first = this.coalescedPool[0];
-    if (first) {
-      first.x = s.x; first.y = s.y; first.pressure = s.pressure;
-      first.tiltX = s.tiltX; first.tiltY = s.tiltY; first.timestampMs = s.timestampMs;
-    }
+    copySlotToSample(s, this.coalescedPool[0]);
     const cur = this.stabilizer.ingestBatch(this.coalescedPool, 1, null, 0, 4.167);
     this.rasterizeStabilizedSliceIntoCowTiles(cur.emitStartSlot, cur.emitCount);
     this.emitCursorAndHud(s.x, s.y, s.pressure, s.tiltX, s.tiltY, cur.activeLod);
@@ -242,39 +296,24 @@ export class StudioSpscWorkerInputOrchestrator {
 
   private rasterizeStabilizedSliceIntoCowTiles(startSlot: number, count: number): void {
     const arena = this.stabilizer.emitArena, mask = arena.mask;
-    const r = (this.activeRgba >>> 24) & 0xff, g = (this.activeRgba >>> 16) & 0xff;
-    const b = (this.activeRgba >>> 8) & 0xff, a = this.activeRgba & 0xff;
+    const r = (this.activeRgba >>> 24) & 0xff, g = (this.activeRgba >>> 16) & 0xff, b = (this.activeRgba >>> 8) & 0xff, a = this.activeRgba & 0xff;
     const baseBranch = this.strokeUndoSnapshotBranchId > 0 ? this.strokeUndoSnapshotBranchId : this.cowStore.rootBranchId;
-
     for (let i = 0; i < count; i += 1) {
       const slot = (startSlot + i) & mask;
-      const px = Math.max(0, Math.trunc(arena.x[slot] ?? 0)), py = Math.max(0, Math.trunc(arena.y[slot] ?? 0));
-      const tileX = (px >>> 7) % this.canvasTilesX, tileY = py >>> 7;
-      const logicalTile = (tileY * this.canvasTilesX + tileX) % this.cowStore.maxLogicalTiles;
-      const localX = px & 0x7c, localY = py & 0x7f;
-      const byteOffset = (localY * COW_TILE_DIM_PX + localX) * 4;
-      const pWeight = Math.max(1, Math.min(255, Math.round((arena.pressure[slot] ?? 0.5) * a)));
-      const dryTile = this.cowStore.readTileReadOnly(baseBranch, logicalTile);
-
-      for (let k = 0; k < 16; k += 4) {
-        const ba = dryTile[byteOffset + k + 3] ?? 0;
-        if (ba === 0) {
-          this.stampRowScratch[k] = r; this.stampRowScratch[k + 1] = g;
-          this.stampRowScratch[k + 2] = b; this.stampRowScratch[k + 3] = pWeight;
-        } else {
-          mixKubelkaMunkPigmentRgba8Into(
-            dryTile[byteOffset + k] ?? 0, dryTile[byteOffset + k + 1] ?? 0, dryTile[byteOffset + k + 2] ?? 0, ba,
-            r, g, b, pWeight, this.stampRowScratch, k,
-          );
-        }
-      }
-      this.cowStore.writeTileSubregion(this.activeBranchId, logicalTile, byteOffset, this.stampRowScratch, localX >>> 4, localY >>> 4);
+      stampCalligraphicKubelkaMunkDab(
+        this.cowStore, baseBranch, this.activeBranchId, this.canvasTilesX,
+        arena.x[slot] ?? 0, arena.y[slot] ?? 0, arena.pressure[slot] ?? 0.5,
+        arena.tiltX[slot] ?? 0, arena.tiltY[slot] ?? 0, r, g, b, a,
+      );
     }
   }
 
   private commitActiveStrokeOnPointerUp(nowWallMs: number): void {
-    this.strokeActive = false;
-    this.pointerUpTriggeredThisDrain = true;
+    this.strokeActive = false; this.pointerUpTriggeredThisDrain = true;
+    if (this.strokeUndoSnapshotBranchId > 0) {
+      this.history.recordCommittedPreState(this.cowStore, this.strokeUndoSnapshotBranchId, this.activeBranchId);
+      this.strokeUndoSnapshotBranchId = -1;
+    }
     const arena = this.stabilizer.emitArena, totalPts = Math.min(arena.count, MAX_COMMIT_POINTS);
     if (totalPts <= 0) return;
 
@@ -289,7 +328,6 @@ export class StudioSpscWorkerInputOrchestrator {
       this.commitDtMs[i] = i === 0 ? 0 : Math.max(0, ts - prevTs);
       prevTs = ts;
     }
-
     this.strokeSeq += 1;
     const hlc = this.hlcClock.tick(nowWallMs);
     const wireFrame = this.strokeEncoder.encodeStroke({
@@ -297,7 +335,6 @@ export class StudioSpscWorkerInputOrchestrator {
       layerId: `lyr-${this.activeLayerSlot}`, brushId: this.activeBrushId, rgba: this.activeRgba, hlc,
       points: { count: totalPts, x: this.commitX, y: this.commitY, pressure: this.commitPressure, tiltX: this.commitTiltX, tiltY: this.commitTiltY, dtMs: this.commitDtMs },
     });
-
     this.dualTransport.sendCommittedStroke(wireFrame);
     const cp = this.opfsCheckpointer.commitCheckpointOnPointerUp(this.cowStore, this.activeBranchId, hlc, this.incrementalOpfsPagesPerFrame);
     this.opfsDirtyPagesCommitted += cp.dirtyPagesWritten;
@@ -328,11 +365,9 @@ export class StudioSpscWorkerInputOrchestrator {
     this.cursorDatagramView.setInt32(16, Math.round(y * 16.0), true);
     this.dualTransport.sendEphemeralCursor(this.cursorDatagramScratch);
     this.cursorDatagramsEmitted += 1;
-
     this.ring.publishZeroVdomHud(
       x, y, pressure, Math.atan2(tiltY, tiltX), activeLod,
-      mapTransportPhaseToHudCode(this.dualTransport.currentPhase),
-      mapSaveStatusToHudCode(this.opfsCheckpointer.currentSaveStatus),
+      mapTransportPhase(this.dualTransport.currentPhase), mapSaveStatus(this.opfsCheckpointer.currentSaveStatus),
     );
     this.hudSignalsPublished += 1;
   }

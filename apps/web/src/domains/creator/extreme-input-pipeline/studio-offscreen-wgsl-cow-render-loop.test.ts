@@ -265,4 +265,106 @@ describe("StudioOffscreenWgslCowRenderLoop", () => {
 
     dispatcher.dispose();
   });
+
+  it("24단계 상한 O(1) CoW Undo/Redo 슬랩 회수, 128px 타일 경계 2D 필압·틸트 댑, 원격 HLC 피어 합류 및 이중 버퍼링 OPFS 슈퍼블록 토른 라이트 복원을 검증한다", async () => {
+    const { StudioHybridLogicalClock, StudioPlanarZigZagStrokeCodec } = await import("./studio-hlc-planar-stroke-codec");
+    const { linearFloatToSrgb8Lut } = await import("./studio-browser-webgpu-offscreen-backend");
+
+    expect(linearFloatToSrgb8Lut(0)).toBe(0);
+    expect(linearFloatToSrgb8Lut(1)).toBe(255);
+    expect(Math.abs(linearFloatToSrgb8Lut(0.5) - 188)).toBeLessThanOrEqual(1);
+
+    const sab = allocateSabSpscPointerRingBuffer(1024, true);
+    const producerRing = new SabSpscPointerRingView(sab);
+    const consumerRing = new SabSpscPointerRingView(sab);
+    const producer = new StudioMainThreadPointerProducer(producerRing, 2);
+
+    const cowStore = new StudioCowTileSnapshotStore(128, 96, false);
+    const disk = new Uint8Array(64 * 65_536);
+    const extent = {
+      writeAtOffset(off: number, src: Uint8Array) { disk.set(src, off); return src.byteLength; },
+      readAtOffset(off: number, dst: Uint8Array) { dst.set(disk.subarray(off, off + dst.byteLength)); return dst.byteLength; },
+      flush() {}, getSizeBytes: () => disk.byteLength,
+    };
+    const checkpointer = new StudioSqliteOpfsCowCheckpointer(
+      "ep-advancement-01", "tab-main", extent,
+      new InWorkerSqliteCheckpointCatalog(), new MultiTabWebLockRegistry(),
+    );
+    const transport = new StudioClientDualTransportAdapter(
+      { sendBinary() {}, bufferedAmountBytes: () => 0 },
+      (url) => ({ url, waitReady: () => Promise.resolve(), sendReliableStroke() {}, sendUnreliableDatagram() {}, reliableBacklogBytes: () => 0, closeSession() {} }),
+      () => {}, () => {},
+    );
+    const codec = new StudioPlanarZigZagStrokeCodec();
+    const orchestrator = new StudioSpscWorkerInputOrchestrator(
+      consumerRing, new StudioStylusEuroCatmullStabilizer(), cowStore, checkpointer, transport,
+      new StudioHybridLogicalClock("artist-seoul", 1_765_650_000_000), codec, 1, 3,
+    );
+    const gpu = createMockWebGpuBackend("gpu-adv");
+    const dispatcher = new StudioWebGpuSpectralTileDispatcher(gpu, 384, 128, 128);
+    const loop = new StudioOffscreenWgslCowRenderLoop(
+      orchestrator, dispatcher, 384, 128, { x: 0, y: 0, width: 384, height: 128 }, 240,
+    );
+    const blankCrc = atlasDigestCrc32(dispatcher.atlasRgbaF32);
+
+    producer.setActiveToolParams(1, 0, 0x1038d8ff);
+    producer.onPointerDown({ offsetX: 118, offsetY: 64, pressure: 0.9, tiltX: 22, tiltY: -8, timeStamp: 10, pointerId: 1 });
+    producer.onPointerMove({ offsetX: 126, offsetY: 64, pressure: 0.92, tiltX: 22, tiltY: -8, timeStamp: 14, pointerId: 1 });
+    producer.onPointerMove({ offsetX: 134, offsetY: 64, pressure: 0.92, tiltX: 22, tiltY: -8, timeStamp: 18, pointerId: 1 });
+    producer.onPointerUp({ offsetX: 142, offsetY: 64, pressure: 0.85, tiltX: 22, tiltY: -8, timeStamp: 22, pointerId: 1 });
+    loop.tickFrame(22.5, 1_765_650_000_100);
+    expect(cowStore.isTileMappedNonZero(orchestrator.currentCanvasBranchId, 0)).toBe(true);
+    expect(cowStore.isTileMappedNonZero(orchestrator.currentCanvasBranchId, 1)).toBe(true);
+    const stroke1Crc = atlasDigestCrc32(dispatcher.atlasRgbaF32);
+    expect(stroke1Crc).not.toBe(blankCrc);
+
+    expect(orchestrator.undo(1_765_650_000_200).applied).toBe(true);
+    loop.tickFrame(22.5, 1_765_650_000_200);
+    expect(atlasDigestCrc32(dispatcher.atlasRgbaF32)).toBe(blankCrc);
+    expect(orchestrator.redo(1_765_650_000_300).applied).toBe(true);
+    loop.tickFrame(26.5, 1_765_650_000_300);
+    expect(atlasDigestCrc32(dispatcher.atlasRgbaF32)).toBe(stroke1Crc);
+
+    const peerWire = codec.encodeStroke({
+      strokeId: "peer-1", layerId: "lyr-0", brushId: 1, rgba: 0xf0c408ff,
+      hlc: { wallMs: 1_765_650_000_800, logical: 2, nodeId: "peer-busan" },
+      points: {
+        count: 3, x: new Float64Array([125, 128, 131]), y: new Float64Array([64, 64, 64]),
+        pressure: new Float64Array([0.85, 0.85, 0.85]), tiltX: new Float64Array(3), tiltY: new Float64Array(3),
+        dtMs: new Float64Array([0, 4, 4]),
+      },
+    });
+    const merged = orchestrator.ingestRemoteWireStroke(peerWire, 1_765_650_000_500);
+    loop.tickFrame(30.5, 1_765_650_000_900);
+    expect(merged.undoDepthPreserved).toBe(1);
+
+    for (let s = 0; s < 28; s += 1) {
+      const px = 20 + (s * 7) % 220;
+      producer.onPointerDown({ offsetX: px, offsetY: 40, pressure: 0.7, tiltX: 0, tiltY: 0, timeStamp: 100 + s * 10, pointerId: 2 });
+      producer.onPointerUp({ offsetX: px + 4, offsetY: 42, pressure: 0.7, tiltX: 0, tiltY: 0, timeStamp: 104 + s * 10, pointerId: 2 });
+      loop.tickFrame(105 + s * 10, 1_765_650_001_000 + s * 100);
+    }
+    expect(orchestrator.undoDepth).toBe(24);
+
+    const viewA = new DataView(disk.buffer, 0, 32), viewB = new DataView(disk.buffer, 32_768, 32);
+    const genA = viewA.getUint32(8, true), genB = viewB.getUint32(8, true);
+    const newerOffset = genA >= genB ? 0 : 32_768;
+    const expectedFallbackGen = Math.min(genA, genB);
+    disk[newerOffset + 16] = (disk[newerOffset + 16] ?? 0) ^ 0xff;
+
+    const restartedCow = new StudioCowTileSnapshotStore(128, 64, false);
+    const restartedBranch = restartedCow.forkSnapshot(restartedCow.rootBranchId);
+    const restartedCp = new StudioSqliteOpfsCowCheckpointer(
+      "ep-advancement-01", "tab-restarted", extent,
+      new InWorkerSqliteCheckpointCatalog(), new MultiTabWebLockRegistry(),
+    );
+    const rehydrated = restartedCp.rehydrateFromPersistentExtent(restartedCow, restartedBranch);
+    expect(rehydrated.generation).toBe(expectedFallbackGen);
+    expect(rehydrated.restoredTiles).toBeGreaterThan(0);
+
+    orchestrator.disposeHistoryBranches();
+    dispatcher.dispose();
+    expect(cowStore.verifyZeroSlabLeakInvariant()).toBe(true);
+    expect(restartedCow.verifyZeroSlabLeakInvariant()).toBe(true);
+  });
 });

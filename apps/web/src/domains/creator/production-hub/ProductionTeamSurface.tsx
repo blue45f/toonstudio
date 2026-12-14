@@ -24,6 +24,11 @@ const LazyTeamInviteAndGuideSection = lazyRetry(
   "ProductionTeamInviteAndGuideSection",
 );
 
+const LazyTeamCollaborationFeedback = lazyRetry(
+  () => import("@/domains/community/public/team-collaboration-feedback").then((module) => ({ default: module.TeamCollaborationFeedback })),
+  "TeamCollaborationFeedback",
+);
+
 type AccessRole = NonNullable<ProductionProjectAccess["role"]>;
 
 const ACCESS_GUIDE: readonly { readonly role: AccessRole; readonly icon: typeof Eye; readonly can: BilingualLabel }[] = [
@@ -62,6 +67,7 @@ export function ProductionTeamSurface({
 }) {
   const bt = useBilingual("ProductionTeamSurface");
   const [inviteGuideOpen, setInviteGuideOpen] = useState(false);
+  const [feedbackOpened, setFeedbackOpened] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [Preview, setPreview] = useState<ComponentType | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -152,6 +158,21 @@ export function ProductionTeamSurface({
         </div>
       </div>
       <ProductionCrewCoverage aggregate={aggregate} />
+      {!isDemo && aggregate.projectId !== "sample-project" && access.view ? (
+        <details id="team-collaboration-feedback" className="rounded-2xl border border-line bg-card p-4 [word-break:keep-all]"
+          onToggle={(event) => { if (event.currentTarget.open) setFeedbackOpened(true); }}>
+          <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-lg px-2 text-sm font-bold text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent">
+            <span>{bt("우리 팀 협업 경험 나누기", "Share your team's collaboration experience")}</span>
+            <span className="text-xs font-medium text-fg-2">{bt("선택", "Optional")}</span>
+          </summary>
+          <p className="mt-3 text-sm leading-6 text-fg-2">{bt("팀 규모와 수정·승인·인계 과정에서 막히는 점을 알려주세요. 답변하지 않아도 모든 제작 기능을 계속 사용할 수 있어요.", "Tell us your team size and where revisions, reviews or handoffs get stuck. You can keep using every production feature without answering.")}</p>
+          {feedbackOpened ? <div className="mt-4 border-t border-line pt-4">
+            <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("협업 경험 입력을 여는 중…", "Opening collaboration feedback…")}</p>}>
+              <LazyTeamCollaborationFeedback key={aggregate.projectId} />
+            </Suspense>
+          </div> : null}
+        </details>
+      ) : null}
       <details
         data-testid="production-team-invite-guide-disclosure"
         className="rounded-2xl border border-line bg-card p-4"

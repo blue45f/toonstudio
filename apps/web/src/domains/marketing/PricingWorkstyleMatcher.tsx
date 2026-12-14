@@ -181,14 +181,26 @@ export function PricingWorkstyleMatcher({
             </p>
           </div>
 
-          <Link
-            href={match.ctaHref}
-            data-testid="pricing-matcher-cta"
-            className="pricing-matcher-cta inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-4 text-xs font-bold [word-break:keep-all]"
-          >
-            <span>{t(match.ctaLabelKo, match.ctaLabelEn)}</span>
-            <ArrowRight size={14} aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={match.ctaHref}
+              data-testid="pricing-matcher-cta"
+              className="pricing-matcher-cta inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-4 text-xs font-bold [word-break:keep-all]"
+            >
+              <span>{t(match.ctaLabelKo, match.ctaLabelEn)}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+            {input.collaborators >= 2 || input.workstyle === "studio-team" ? (
+              <a
+                href="#team-pilot-demand"
+                data-testid="pricing-matcher-pilot-cta"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-3.5 text-xs font-bold text-fg transition-colors hover:border-line-strong hover:bg-raised [word-break:keep-all]"
+              >
+                <Users size={14} aria-hidden="true" />
+                <span>{t("2주 팀 파일럿 수요 남기기", "Share 2-week team pilot demand")}</span>
+              </a>
+            ) : null}
+          </div>
         </div>
 
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">

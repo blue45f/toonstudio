@@ -10,6 +10,14 @@ import type { StudioProjectLibraryEntry } from "../studio-project-library-store"
 import { StudioProjectCardThumbnail } from "./StudioProjectCardThumbnail";
 import { studioProjectLibraryDateLabel, studioProjectLibraryTypeLabel } from "./studio-project-library-management-model";
 
+function resumeSpectrumDomain(format: string): "draw" | "character" | "3d" | "market" | "collab" {
+  if (format === "cuttoon" || format === "page-comic" || format === "storyboard") return "character";
+  if (format === "three-d") return "3d";
+  if (format === "motion-toon" || format === "animation" || format === "design") return "market";
+  if (format === "illustration" || format === "image" || format === "slides") return "collab";
+  return "draw";
+}
+
 function ResumeFormatIcon({ format }: { readonly format: string }) {
   if (format === "cuttoon") return <LayoutGrid size={13} strokeWidth={1.8} aria-hidden="true" />;
   if (format === "page-comic" || format === "storyboard") return <BookOpen size={13} strokeWidth={1.8} aria-hidden="true" />;
@@ -49,6 +57,7 @@ export function StudioProjectLibraryResumeCard({
     enableSpecularRim: true,
   });
   const projectFormat = project.definition?.format ?? project.kind;
+  const spectrumDomain = resumeSpectrumDomain(projectFormat);
   const typeLabel = studioProjectLibraryTypeLabel(project);
   const hasConflict = profile.bindings.some((binding) => binding.syncState === "conflict");
   const hasError = profile.bindings.some((binding) => binding.syncState === "error");
@@ -71,6 +80,7 @@ export function StudioProjectLibraryResumeCard({
       data-recent-primary="true"
       data-project-kind={project.kind}
       data-project-format={projectFormat}
+      data-spectrum-domain={spectrumDomain}
       data-selected={checked || undefined}
       onPointerEnter={coverTilt.handlers.onPointerEnter}
       onPointerDown={coverTilt.handlers.onPointerDown}
@@ -78,7 +88,7 @@ export function StudioProjectLibraryResumeCard({
       onPointerUp={coverTilt.handlers.onPointerUp}
       onPointerLeave={coverTilt.handlers.onPointerLeave}
       onPointerCancel={coverTilt.handlers.onPointerCancel}
-      className="studio-library-resume"
+      className="atelier-chromatic-card studio-library-resume"
     >
       <div
         ref={coverTilt.ref}

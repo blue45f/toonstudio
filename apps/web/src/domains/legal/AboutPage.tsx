@@ -4,26 +4,22 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ArrowRight,
-  BookOpen,
   Boxes,
   Check,
   CirclePlay,
   Cpu,
   Database,
   Download,
-  FileOutput,
   Landmark,
   Layers,
   LayoutGrid,
   LifeBuoy,
   Link2,
   Network,
-  PanelsTopLeft,
   Play,
   Presentation,
   Save,
   Search,
-  Sparkles,
   UsersRound,
 } from "lucide-react";
 
@@ -34,6 +30,13 @@ import {
   parseAboutRoleParam,
   type AboutCsvRow,
 } from "./about-page-csv";
+import {
+  AboutAudienceRoleGrid,
+  AboutCreationWorldBanner,
+  AboutWorkflowPipelineList,
+  type AboutAudienceItem,
+  type AboutWorkflowStepItem,
+} from "./AboutPipelineVisualStage";
 import { DocumentToneSurface } from "./document-tone-surface";
 import { AboutSectionNav } from "./AboutSectionNav";
 
@@ -65,9 +68,9 @@ const PAGE_JUMPS = [
 
 /** 첫 화면의 한 줄 가치 세 가지(예전 '왜 ToonStudio' 섹션). 자세한 기준은 제품 원칙 페이지가 소유한다. */
 const VALUE_CHIPS = [
-  { icon: Layers, ko: "설치 없이 바로 브라우저에서", en: "No installation" },
-  { icon: Save, ko: "원고 저장과 내보내기", en: "Save and export your work" },
-  { icon: UsersRound, ko: "팀과 함께 검수", en: "Team review" },
+  { icon: Layers, ko: "설치 없이 브라우저에서", en: "No installation" },
+  { icon: Save, ko: "2D·3D 작화와 소재·출고", en: "2D, 3D, assets and export" },
+  { icon: UsersRound, ko: "팀 검수와 독자 발견까지", en: "Team review to discovery" },
 ] as const;
 
 /** 발표·소개의 핵심 기능 다섯 가지. 모두 실제 작업공간으로 연결한다. */
@@ -77,18 +80,20 @@ const ABOUT_CORE_FEATURES = [
     image: "/brand/atelier-editorial/about-manuscript-start.webp",
     href: "/studio/canvas",
     secondary: "/studio/comic",
-    ko: { tab: "드로잉", title: "드로잉·컷 연출", body: "브러시, 레이어, 보정부터 컷, 말풍선, 식자까지 하나의 캔버스에서 다룹니다.", points: ["브러시 226종과 레이어, 선택, 보정", "컷 분할과 말풍선, 식자까지 같은 화면에서", "자동 저장과 버전 기록으로 되돌리기"], cta: "캔버스 열기", secondaryCta: "컷툰 편집기" },
+    ko: { tab: "드로잉", title: "드로잉·컷 연출", body: "브러시와 레이어, 보정, 컷과 말풍선, 식자를 하나의 캔버스에서 다뤄요.", points: ["브러시 226종과 레이어, 선택, 보정", "컷 분할과 말풍선, 식자까지 같은 화면에서", "자동 저장과 버전 기록으로 되돌리기"], cta: "캔버스 열기", secondaryCta: "컷툰 편집기" },
     en: { tab: "Drawing", title: "Drawing and panels", body: "Brushes, layers and corrections sit next to panels, balloons and lettering on one canvas.", points: ["226 brushes with layers, selection and adjustments", "Panels, balloons and lettering on the same screen", "Autosave and version history to roll back"], cta: "Open the canvas", secondaryCta: "Comic editor" },
   },
   {
     id: "three-d",
+    image: "/assets/site-experience/site-art-v1/cards/nb-spatial-stage-640.webp",
     href: "/studio/assets/characters/new",
     secondary: "/studio/bg3d",
-    ko: { tab: "3D", title: "3D 캐릭터·배경", body: "프리셋 캐릭터의 포즈와 3D 배경·카메라 구도를 잡아 현재 컷에 연결합니다.", points: ["얼굴, 헤어, 의상, 포즈 프리셋", "카메라 앵글로 어려운 구도 잡기", "3D 배경을 컷의 밑그림으로"], cta: "3D 캐릭터 만들기", secondaryCta: "3D 배경 스튜디오" },
+    ko: { tab: "3D", title: "3D 캐릭터·배경", body: "프리셋 캐릭터의 포즈와 3D 배경·카메라 구도를 잡아 현재 컷에 바로 연결해요.", points: ["얼굴, 헤어, 의상, 포즈 프리셋", "카메라 앵글로 어려운 구도 잡기", "3D 배경을 컷의 밑그림으로"], cta: "3D 캐릭터 만들기", secondaryCta: "3D 배경 스튜디오" },
     en: { tab: "3D", title: "3D characters and sets", body: "Pose preset characters, frame 3D sets and cameras, then bring them to the panel.", points: ["Face, hair, outfit and pose presets", "Camera angles for difficult compositions", "3D sets as a base for the panel"], cta: "Create a 3D character", secondaryCta: "3D background studio" },
   },
   {
     id: "collaboration",
+    image: "/assets/site-experience/site-art-v1/cards/nb-production-control-640.webp",
     href: "/production",
     secondary: "/production/projects/sample-project/overview",
     ko: { tab: "협업", title: "연재 관리", body: "이번 화는 누가 어디까지 그렸을까요? 회차별로 마감과 담당자를 보고, 수정할 곳은 원고에 바로 표시해요.", points: ["작업별 담당자와 마감", "컷에 남긴 수정 요청", "검수와 승인 기록"], cta: "연재 관리 열기", secondaryCta: "샘플 프로젝트 체험" },
@@ -99,7 +104,7 @@ const ABOUT_CORE_FEATURES = [
     image: "/brand/atelier-editorial/about-manuscript-together.webp",
     href: "/studio/space",
     secondary: "/collaborate",
-    ko: { tab: "가상 스튜디오", title: "가상 스튜디오", body: "내 캐릭터로 걷고 만나며, 같은 공간에서 팀과 이야기하고 함께 작업합니다.", points: ["내 캐릭터로 공간을 걸어 다니기", "가까이 다가가면 대화", "팀이 모이는 작업실·회의 공간"], cta: "가상 스튜디오 입장", secondaryCta: "함께할 사람 찾기" },
+    ko: { tab: "가상 스튜디오", title: "가상 스튜디오", body: "내 캐릭터로 걷고 만나며, 같은 공간에서 팀과 이야기하고 함께 작업해요.", points: ["내 캐릭터로 공간을 걸어 다니기", "가까이 다가가면 대화", "팀이 모이는 작업실·회의 공간"], cta: "가상 스튜디오 입장", secondaryCta: "함께할 사람 찾기" },
     en: { tab: "Virtual studio", title: "Virtual studio", body: "Walk and meet as your character, then talk and work with the team in the same space.", points: ["Walk the space as your character", "Talk when you come close", "Shared rooms for work and meetings"], cta: "Enter the virtual studio", secondaryCta: "Find collaborators" },
   },
   {
@@ -107,26 +112,37 @@ const ABOUT_CORE_FEATURES = [
     image: "/brand/atelier-editorial/about-manuscript-story.webp",
     href: "/studio/ai-lab",
     secondary: "/about/principles",
-    ko: { tab: "AI 보조", title: "AI 보조", body: "반복 작업과 아이디어 탐색을 돕고, 결과 적용과 최종 판단은 창작자가 결정합니다.", points: ["장면 구도·대사 아이디어 제안", "내 API 키로, 내가 고른 도구", "적용 여부는 항상 창작자가 선택"], cta: "AI 도구 보기", secondaryCta: "AI 원칙 보기" },
+    ko: { tab: "AI 보조", title: "AI 보조", body: "반복 작업과 아이디어 탐색을 돕고, 결과 적용과 최종 판단은 창작자가 결정해요.", points: ["장면 구도·대사 아이디어 제안", "내 API 키로, 내가 고른 도구", "적용 여부는 항상 창작자가 선택"], cta: "AI 도구 보기", secondaryCta: "AI 원칙 보기" },
     en: { tab: "AI assist", title: "AI assistance", body: "AI helps with repetition and exploration while the creator decides what is applied and final.", points: ["Ideas for framing and dialogue", "Your API key, your chosen tools", "The creator always chooses what to apply"], cta: "See AI tools", secondaryCta: "Read the AI principle" },
   },
 ] as const satisfies readonly AboutFeature[];
 
-/** 한 작품이 지나는 네 단계와 각 단계에서 남는 결과물. 자세한 일곱 단계는 /about/workflow가 소유한다. */
-const HOW_IT_WORKS = [
-  { id: "plan", icon: BookOpen, href: "/story-lab", ko: { title: "기획", output: "인물표·시놉시스" }, en: { title: "Plan", output: "Cast sheet · synopsis" } },
-  { id: "create", icon: PanelsTopLeft, href: "/create", ko: { title: "제작", output: "컷, 말풍선, 3D 구도" }, en: { title: "Create", output: "Panels · balloons · 3D framing" } },
-  { id: "review", icon: UsersRound, href: "/production", ko: { title: "연재 관리", output: "회차별 마감과 수정 요청" }, en: { title: "Manage series", output: "Deadlines and revisions" } },
-  { id: "publish", icon: FileOutput, href: "/studio/publish", ko: { title: "검수·내보내기", output: "연재처 규격에 맞춘 원고" }, en: { title: "Review and export", output: "Platform-ready pages" } },
+/** 툰스튜디오를 이루는 5대 기둥과 5대 도메인 안료. */
+const ABOUT_PILLARS = [
+  { href: "/studio", domain: "draw" as const, ko: { title: "창작·작화", body: "브러시·컷·말풍선으로 바로 그려요." }, en: { title: "Create & Draw", body: "Draw panels, ink and balloons directly." } },
+  { href: "/studio/bg3d", domain: "3d" as const, ko: { title: "3D 무대·캐릭터", body: "배경 구도와 캐릭터 포즈를 컷에 얹어요." }, en: { title: "3D Stage & Cast", body: "Frame 3D rooms and character poses." } },
+  { href: "/market", domain: "market" as const, ko: { title: "소재 마켓", body: "상업 검증 브러시·배경과 리서치를 붙여요." }, en: { title: "Asset Market", body: "Attach verified brushes, 3D sets and references." } },
+  { href: "/production", domain: "collab" as const, ko: { title: "연재 협업", body: "팀 마감·핀 검수와 커뮤니티를 연결해요." }, en: { title: "Series & Team", body: "Run schedules, pin reviews and community." } },
+  { href: "/discover", domain: "character" as const, ko: { title: "독자 발견", body: "작품 탐색·랭킹·서재로 이야기를 잇고 나눠요." }, en: { title: "Reader Discovery", body: "Discover stories through charts, genres and shelves." } },
 ] as const;
 
-/** 역할별 시작점. 처음 온 사람이 자기 역할에서 바로 출발한다. */
+/** 한 작품이 지나는 다섯 단계(단일 정본 제작 공정). */
+const HOW_IT_WORKS = [
+  { id: "plan", domain: "character", iconSrc: "/brand/toonstudio-premium-icons/story.webp", href: "/story-lab", ko: { title: "기획·콘티", output: "인물표·시놉시스·장면 구성" }, en: { title: "Plan & Storyboard", output: "Cast sheet · synopsis · beats" } },
+  { id: "stage3d", domain: "3d", iconSrc: "/brand/toonstudio-premium-icons/background.webp", href: "/studio/bg3d", ko: { title: "3D·소재·리서치", output: "3D 배경·캐릭터·검증 소재" }, en: { title: "3D, Assets & Research", output: "3D sets · poses · references" } },
+  { id: "create", domain: "draw", iconSrc: "/brand/toonstudio-premium-icons/canvas.webp", href: "/create", ko: { title: "작화·채색·식자", output: "컷·선화·채색·말풍선" }, en: { title: "Draw, Color & Letter", output: "Panels · line art · balloons" } },
+  { id: "review", domain: "collab", iconSrc: "/brand/toonstudio-premium-icons/team.webp", href: "/production", ko: { title: "검수·연재 협업", output: "회차별 마감과 수정 요청" }, en: { title: "Review & Collaborate", output: "Deadlines and pin revisions" } },
+  { id: "publish", domain: "market", iconSrc: "/brand/toonstudio-premium-icons/create.webp", href: "/studio/publish", ko: { title: "출고·독자 발견", output: "연재처 규격 원고와 작품 발견" }, en: { title: "Export & Discovery", output: "Platform pages & reader discovery" } },
+] as const satisfies readonly AboutWorkflowStepItem[];
+
+/** 역할별 시작점. 창작자·팀·입문자·독자 모두 자기 역할에서 바로 출발한다. */
 const AUDIENCES = [
-  { href: "/story-lab", icon: Sparkles, ko: { title: "스토리 작가", cta: "스토리 기획하기" }, en: { title: "Story writers", cta: "Plan the story" } },
-  { href: "/create", icon: Layers, ko: { title: "1인 작가", cta: "새 작품 시작하기" }, en: { title: "Solo creators", cta: "Start a new work" } },
-  { href: "/production", icon: UsersRound, ko: { title: "제작팀", cta: "연재 관리 둘러보기" }, en: { title: "Production teams", cta: "Explore production" } },
-  { href: "/learn", icon: BookOpen, ko: { title: "처음 배우는 입문자", cta: "제작 배우기" }, en: { title: "Beginners", cta: "Learn creation" } },
-] as const;
+  { href: "/story-lab", domain: "character", iconSrc: "/brand/toonstudio-premium-icons/story.webp", ko: { title: "스토리 작가", cta: "스토리 기획하기" }, en: { title: "Story writers", cta: "Plan the story" } },
+  { href: "/create", domain: "draw", iconSrc: "/brand/toonstudio-premium-icons/create.webp", ko: { title: "1인 작가", cta: "새 작품 시작하기" }, en: { title: "Solo creators", cta: "Start a new work" } },
+  { href: "/production", domain: "collab", iconSrc: "/brand/toonstudio-premium-icons/team.webp", ko: { title: "제작팀", cta: "연재 관리 둘러보기" }, en: { title: "Production teams", cta: "Explore production" } },
+  { href: "/learn", domain: "3d", iconSrc: "/brand/toonstudio-premium-icons/materials.webp", ko: { title: "처음 배우는 입문자", cta: "제작 배우기" }, en: { title: "Beginners", cta: "Learn creation" } },
+  { href: "/discover", domain: "market", iconSrc: "/brand/toonstudio-premium-icons/home.webp", ko: { title: "작품 찾는 독자", cta: "작품 발견하기" }, en: { title: "Readers", cta: "Discover stories" } },
+] as const satisfies readonly AboutAudienceItem[];
 
 const AUDIENCE_HREFS = AUDIENCES.map((item) => item.href);
 
@@ -235,7 +251,7 @@ export function AboutPage() {
       <Container size="wide" className={`about-overview ${INTRO_PAGE}`}>
         <HeroBlock
           title={bi("한 화를 그리고, 다음 화를 준비하는 곳.", "Draw this episode. Plan the next.")}
-          lede={bi("툰스튜디오에서 콘티를 짜고 웹툰을 그려 보세요. 원고에 바로 의견을 남기고 회차별 마감도 챙길 수 있어요.", "Plan your story and draw your webtoon in ToonStudio. Leave notes on the page and keep track of every episode deadline.")}
+          lede={bi("한 컷의 영감부터 3D 무대·소재 마켓·원고 작화·팀 검수·독자 발견까지 하나의 작업실에서 이어 가요.", "Connect every step from a single spark and 3D stage to assets, drawing, team review, and reader discovery in one studio.")}
           actions={(
             <IntroActions
               primary={{ href: "/create", label: bi("새 작품 시작하기", "Start a new work") }}
@@ -258,6 +274,8 @@ export function AboutPage() {
             </div>
           )}
         />
+
+        <AboutCreationWorldBanner locale={locale} />
 
         <AboutSectionNav variant="compact" className="mt-4" />
 
@@ -283,6 +301,29 @@ export function AboutPage() {
           <div className="mt-5">
             <AboutFeatureShowcase features={ABOUT_CORE_FEATURES} label={bi("핵심 기능", "Core features")} />
           </div>
+          <ul
+            aria-label={bi("툰스튜디오 5대 기둥", "ToonStudio five pillars")}
+            className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          >
+            {ABOUT_PILLARS.map((pillar) => {
+              const copy = bi(pillar.ko, pillar.en);
+              return (
+                <li key={pillar.href} className="min-w-0">
+                  <Link
+                    href={pillar.href}
+                    data-spectrum-domain={pillar.domain}
+                    className="atelier-chromatic-card flex h-full min-h-11 flex-col justify-between gap-2 rounded-xl border border-line bg-card p-3.5 transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <span className="flex items-center justify-between gap-2 text-sm font-bold text-fg [word-break:keep-all]">
+                      {copy.title}
+                      <ArrowRight size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
+                    </span>
+                    <span className="text-xs leading-5 text-fg-2 [word-break:keep-all]">{copy.body}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </section>
 
         <section className={INTRO_SECTION} aria-labelledby="about-how-title">
@@ -291,25 +332,60 @@ export function AboutPage() {
             title={bi("한 편이 완성되기까지", "How an episode takes shape")}
             action={(
               <Link href="/about/workflow" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-fg-2 hover:text-fg hover:underline">
-                {bi("일곱 단계 자세히 보기", "See all seven stages")}<ArrowRight size={15} aria-hidden="true" />
+                {bi("세부 공정 자세히 보기", "See detailed stages")}<ArrowRight size={15} aria-hidden="true" />
               </Link>
             )}
           />
-          <ol className="about-overview__steps mt-5" aria-label={bi("작품이 지나는 네 단계", "Four stages of a work")}>
-            {HOW_IT_WORKS.map((step) => {
-              const Icon = step.icon;
-              const copy = bi(step.ko, step.en);
-              return (
-                <li key={step.id}>
-                  <Link href={step.href} className="about-overview__step">
-                    <Icon size={21} className="text-fg-2" aria-hidden="true" />
-                    <span className="mt-4 flex items-center justify-between gap-2 font-bold text-fg">{copy.title}<ArrowRight size={15} className="shrink-0 text-fg-3" aria-hidden="true" /></span>
-                    <span className="mt-1 text-sm leading-6 text-fg-2">{copy.output}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
+          <AboutWorkflowPipelineList locale={locale} steps={HOW_IT_WORKS} />
+          <div
+            data-testid="about-collab-proof-bridge"
+            className="mt-5 grid gap-3 md:grid-cols-2 [word-break:keep-all]"
+          >
+            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-card p-4 sm:p-5">
+              <div>
+                <h3 className="text-base font-bold text-fg">
+                  {bi("기존 AI 제작 도구와 무엇이 다른가요?", "How is this different from standalone AI tools?")}
+                </h3>
+                <p className="mt-1.5 text-sm leading-6 text-fg-2">
+                  {bi(
+                    "단발 이미지 생성을 넘어 컷 좌표 핀 검수, 수정본별 버전 고정 승인, 다음 공정 인수 수락이 한 원고 흐름 안에서 이어져요.",
+                    "Beyond single-cut generation, pinned panel reviews, revision-locked approvals, and explicit handoffs stay bound to the same episode.",
+                  )}
+                </p>
+              </div>
+              <div>
+                <Link
+                  href="/compare/studio#ai-collab-compare"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/50 bg-accent-soft px-4 py-2 text-sm font-bold text-accent hover:border-accent"
+                >
+                  {bi("30초 협업·승인 비교 체험", "Try 30s collaboration compare")}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-card p-4 sm:p-5">
+              <div>
+                <h3 className="text-base font-bold text-fg">
+                  {bi("웹툰 제작팀으로 2주 파일럿을 검토 중인가요?", "Considering a 2-week pilot with your webtoon team?")}
+                </h3>
+                <p className="mt-1.5 text-sm leading-6 text-fg-2">
+                  {bi(
+                    "로그인 없이 우리 팀 인원·협업 병목·2주 적용 의향을 30초 안에 남기고, 직접 응답한 익명 설문 집계 현황도 함께 볼 수 있어요.",
+                    "Share your team size, bottlenecks, and 2-week pilot intent in 30 seconds without signing in, alongside the anonymized survey summary.",
+                  )}
+                </p>
+              </div>
+              <div>
+                <Link
+                  href="/production#team-pilot-demand"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-bold text-fg hover:border-line-strong"
+                >
+                  {bi("제작팀 수요·파일럿 남기기", "Share team pilot demand")}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section className={INTRO_SECTION} aria-labelledby="about-audience-title">
@@ -317,24 +393,7 @@ export function AboutPage() {
             id="about-audience-title"
             title={bi("어떤 일을 맡고 있나요?", "What’s your role?")}
           />
-          <ul className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label={bi("역할별 시작점", "Starting points by role")}>
-            {AUDIENCES.map((audience) => {
-              const Icon = audience.icon;
-              const copy = bi(audience.ko, audience.en);
-              const isHighlighted = activeRoleHref === audience.href;
-              return (
-                <li key={audience.href} className="min-w-0">
-                  <Link href={audience.href} className={`about-overview__audience group flex h-full min-h-16 flex-col items-start gap-3 rounded-xl border bg-card p-3 transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:p-4 ${isHighlighted ? "border-accent ring-2 ring-accent/40" : "border-line"}`}>
-                    <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-fg-2"><Icon size={19} aria-hidden="true" /></span>
-                    <span className="min-w-0">
-                      <span className="block break-keep text-sm font-bold text-fg sm:text-base">{copy.title}</span>
-                      <span className="mt-0.5 flex items-center gap-1 break-keep text-sm font-semibold text-fg-2">{copy.cta}<ArrowRight size={13} className="shrink-0" aria-hidden="true" /></span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <AboutAudienceRoleGrid locale={locale} activeRoleHref={activeRoleHref} audiences={AUDIENCES} />
         </section>
 
         <section className={INTRO_SECTION} aria-labelledby="about-explore-title">
@@ -403,8 +462,8 @@ export function AboutPage() {
           </div>
           <details className="about-overview__resources mt-5" open={trimmedQuery ? true : undefined}>
             <summary>{bi("더 알아보기 · 기능과 기술 자료", "Explore more · features and technical resources")}</summary>
-            {visibleMoreLinks.length === 0 ? <p className="my-3 text-sm text-fg-2" role="status">
-              {bi("찾는 자료가 없어요. 검색어를 줄여 보세요.", "No matching resources. Try a shorter search.")}
+            {visibleMoreLinks.length === 0 ? <p className="my-3 text-sm text-fg-2 [word-break:keep-all]" role="status">
+              {bi("찾는 자료가 없어요. 검색어를 줄여 봐요.", "No matching resources. Try a shorter search.")}
             </p> : null}
             <ul className="about-overview__resource-links" aria-label={bi("더 알아보기", "Learn more")}>
               {visibleMoreLinks.map((link) => {

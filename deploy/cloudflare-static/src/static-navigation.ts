@@ -2,24 +2,89 @@ import type { AssetsBinding } from "./large-static-assets";
 
 const FILE_NAMESPACE = /^\/(?:assets|brand|data|fonts|icons|vrm|wasm)(?:\/|$)/iu;
 const FILE_SUFFIX = /\.[^/]+\/?$/u;
+const EXPLICIT_HTML_ACCEPT = /(?:^|,)\s*(?:text\/html|application\/xhtml\+xml)(?=\s*(?:[;,]|$))/iu;
+const WILDCARD_OR_HTML_ACCEPT = /(?:^|,)\s*(?:text\/html|application\/xhtml\+xml|\*\/\*)(?=\s*(?:[;,]|$))/iu;
+const DOCUMENT_COMPATIBLE_DESTINATIONS = new Set(["document", "iframe", "empty"]);
 
-function isDocumentNavigation(request: Request, url: URL): boolean {
-  if (request.method !== "GET" && request.method !== "HEAD") return false;
-  let path: string;
+const COOP_COEP_PREFIXES = ["/studio", "/draw-app"] as const;
+const NOINDEX_NOFOLLOW_PREFIXES = [
+  "/studio",
+  "/admin",
+  "/production",
+  "/library",
+  "/messages",
+  "/me",
+  "/my",
+  "/settings",
+  "/auth",
+] as const;
+const NOINDEX_NOFOLLOW_EXACT = new Set([
+  "/market/library",
+  "/market/manage",
+  "/market/publish",
+  "/market/wishlist",
+]);
+const NOINDEX_FOLLOW_EXACT = new Set([
+  "/search",
+  "/compare",
+  "/random",
+  "/market/compare",
+]);
+
+function matchesRoutePrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+/**
+ * 루트(`/`) 셸을 폴백으로 재사용할 때도 `config/http-response-headers.json`의
+ * 경로별 격리 헤더(COOP/COEP)와 검색엔진 색인 제어(X-Robots-Tag)를 동일하게 보존한다.
+ */
+export function applyDocumentRouteHeaders(pathname: string, headers: Headers): void {
+  const normalizedPath = pathname.length > 1 && pathname.endsWith("/")
+    ? pathname.slice(0, -1)
+    : pathname;
+  if (COOP_COEP_PREFIXES.some((prefix) => matchesRoutePrefix(normalizedPath, prefix))) {
+    headers.set("cross-origin-opener-policy", "same-origin");
+    headers.set("cross-origin-embedder-policy", "credentialless");
+  }
+  if (
+    NOINDEX_NOFOLLOW_PREFIXES.some((prefix) => matchesRoutePrefix(normalizedPath, prefix))
+    || normalizedPath.startsWith("/market/checkout/")
+    || NOINDEX_NOFOLLOW_EXACT.has(normalizedPath)
+  ) {
+    headers.set("x-robots-tag", "noindex, nofollow, noarchive");
+  } else if (NOINDEX_FOLLOW_EXACT.has(normalizedPath)) {
+    headers.set("x-robots-tag", "noindex, follow");
+  }
+}
+
+function decodeNavigationPath(url: URL): string | null {
   try {
-    path = decodeURIComponent(url.pathname);
+    return decodeURIComponent(url.pathname);
   } catch {
-    return false;
+    return null;
   }
+}
+
+function isDocumentNavigation(request: Request, path: string): boolean {
+  if (request.method !== "GET" && request.method !== "HEAD") return false;
   if (FILE_NAMESPACE.test(path) || FILE_SUFFIX.test(path)) return false;
-  const mode = request.headers.get("sec-fetch-mode");
-  const destination = request.headers.get("sec-fetch-dest");
-  if (mode !== null || destination !== null) {
-    return mode === "navigate" || (mode === null && ["document", "iframe"].includes(destination ?? ""));
+  const mode = request.headers.get("sec-fetch-mode")?.trim().toLowerCase() ?? null;
+  const destination = request.headers.get("sec-fetch-dest")?.trim().toLowerCase() ?? null;
+  const accept = request.headers.get("accept");
+  if (mode === "navigate") return true;
+  if (mode === null && (destination === "document" || destination === "iframe")) return true;
+  // Node.js fetch(undici) 배포 스모크 및 SW 문서 프리워밍은 sec-fetch-mode: cors를 동반하되 HTML Accept를 명시한다.
+  if (
+    accept !== null
+    && EXPLICIT_HTML_ACCEPT.test(accept)
+    && (destination === null || DOCUMENT_COMPATIBLE_DESTINATIONS.has(destination))
+  ) {
+    return true;
   }
-  // Fetch Metadata를 보내지 않는 브라우저·크롤러·배포 점검도 문서를 열 수 있다.
-  return /(?:^|,)\s*(?:text\/html|application\/xhtml\+xml|\*\/\*)(?=\s*(?:[;,]|$))/iu
-    .test(request.headers.get("accept") ?? "*/*");
+  if (mode !== null || destination !== null) return false;
+  // Fetch Metadata를 보내지 않는 브라우저·크롤러·curl도 문서를 열 수 있다.
+  return WILDCARD_OR_HTML_ACCEPT.test(accept ?? "*/*");
 }
 
 export async function serveStaticNavigation(
@@ -29,10 +94,12 @@ export async function serveStaticNavigation(
 ): Promise<Response> {
   const response = await assets.fetch(request);
   if (response.status !== 404) return response;
-  if (url.pathname !== "/" && isDocumentNavigation(request, url)) {
+  const decodedPath = decodeNavigationPath(url);
+  if (url.pathname !== "/" && decodedPath !== null && isDocumentNavigation(request, decodedPath)) {
     const shell = await assets.fetch(new Request(new URL("/", url), { method: request.method }));
     if (shell.ok && /^text\/html(?:\s*;|$)/iu.test(shell.headers.get("content-type") ?? "")) {
       const headers = new Headers(shell.headers);
+      applyDocumentRouteHeaders(decodedPath, headers);
       headers.set("cache-control", "no-cache");
       headers.append("vary", "Accept, Sec-Fetch-Mode, Sec-Fetch-Dest");
       return new Response(shell.body, { status: shell.status, headers });

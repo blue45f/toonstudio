@@ -8,11 +8,9 @@ import {
 } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
-import { useTheme } from "@/shared/lib/theme";
 
 import {
   isLowPowerEnvironment,
-  prefersReducedMotion,
   resolveAmbientScene,
   type AmbientScene,
 } from "./ambient-engine";
@@ -21,8 +19,6 @@ import { buildAmbientLayers, type AmbientTone } from "./ambient-layers";
 import {
   AMBIENT_EFFECT_CHOICES,
   AMBIENT_INTENSITIES,
-  readAmbientPreferences,
-  subscribeAmbientPreferences,
   writeAmbientEffect,
   writeAmbientIntensity,
   writeAmbientLocation,
@@ -39,64 +35,14 @@ import {
   type AmbientTimePhase,
 } from "./ambient-time";
 import { ambientWeatherProvider, type AmbientWeatherSnapshot } from "./ambient-weather";
+import { useAmbientPreferences, useReducedMotionPreference } from "./useAmbientEnvironment";
 
-/* ------------------------------------------------------------------ */
-/* 설정 구독                                                           */
-/* ------------------------------------------------------------------ */
-
-let cachedPreferences: AmbientPreferences | null = null;
-
-/** useSyncExternalStore용: 값이 같으면 같은 객체를 돌려준다. */
-function preferencesSnapshot(): AmbientPreferences {
-  const next = readAmbientPreferences();
-  const previous = cachedPreferences;
-  if (
-    previous
-    && previous.intensity === next.intensity
-    && previous.effect === next.effect
-    && previous.location === next.location
-  ) {
-    return previous;
-  }
-  cachedPreferences = next;
-  return next;
-}
-
-/** 저장된 앰비언트 설정(강도·효과·위치)을 구독한다. */
-export function useAmbientPreferences(): AmbientPreferences {
-  return useSyncExternalStore(subscribeAmbientPreferences, preferencesSnapshot, preferencesSnapshot);
-}
-
-/* ------------------------------------------------------------------ */
-/* 환경                                                                */
-/* ------------------------------------------------------------------ */
-
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-
-function subscribeReducedMotion(listener: () => void): () => void {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
-  const media = window.matchMedia(REDUCED_MOTION_QUERY);
-  media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
-}
-
-/** prefers-reduced-motion을 구독한다(설정을 바꾸면 바로 반영). */
-export function useReducedMotionPreference(): boolean {
-  return useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
-}
-
-export interface AmbientAppearance {
-  /** 바탕 밝기(테마의 dark/light). */
-  readonly tone: AmbientTone;
-  /** 고대비 테마·시스템 고대비·강제 색상 모드. 배경 효과를 그리지 않는다. */
-  readonly highContrast: boolean;
-}
-
-export function useAmbientAppearance(): AmbientAppearance {
-  const tone = useTheme((state) => state.theme);
-  const highContrast = useTheme((state) => state.resolvedTheme === "contrast" || state.systemContrast);
-  return { tone, highContrast };
-}
+export {
+  useAmbientAppearance,
+  useAmbientPreferences,
+  useReducedMotionPreference,
+  type AmbientAppearance,
+} from "./useAmbientEnvironment";
 
 /* ------------------------------------------------------------------ */
 /* 날씨·시각·장면                                                       */

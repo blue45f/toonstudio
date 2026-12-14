@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 import type { Ref } from "react";
 import { resolveStudioMobileTouchPlan } from "../studio-mobile-touch-flow";
-import { StudioToolArtwork, type StudioArtworkTool } from "../studio-tool-art/StudioToolArtwork";
 
 import {
   formatHeroBg3dMegabytes,
@@ -51,15 +50,23 @@ export interface StudioBg3dAssistantAssetItem {
   readonly canUse: boolean;
 }
 
+const STEP_DOMAINS: Readonly<Record<StudioBg3dAssistantStep, "3d" | "character" | "draw" | "market">> = {
+  choose: "3d",
+  arrange: "character",
+  frame: "draw",
+  finish: "market",
+};
+
 const GOALS: readonly {
   readonly id: StudioBg3dAssistantGoal;
   readonly title: string;
   readonly description: string;
-  readonly art: StudioArtworkTool;
+  readonly iconSrc: string;
+  readonly domain: "3d" | "character" | "market";
 }[] = Object.freeze([
-  { id: "background", title: "배경·구도", description: "완성된 장소를 고르고 카메라만 맞춰요", art: "environment" },
-  { id: "character", title: "인물·포즈", description: "프로젝트 캐릭터와 포즈 참고를 배치해요", art: "performer" },
-  { id: "props", title: "소품", description: "가구와 물건을 현재 장면에 바로 놓아요", art: "stageProp" },
+  { id: "background", title: "배경·구도", description: "완성된 장소를 고르고 카메라만 맞춰요", iconSrc: "/brand/toonstudio-premium-icons/background.webp", domain: "3d" },
+  { id: "character", title: "인물·포즈", description: "프로젝트 캐릭터와 포즈 참고를 배치해요", iconSrc: "/brand/toonstudio-premium-icons/character.webp", domain: "character" },
+  { id: "props", title: "소품", description: "가구와 물건을 현재 장면에 바로 놓아요", iconSrc: "/brand/toonstudio-premium-icons/assets.webp", domain: "market" },
 ]);
 
 export function SheetHandle({
@@ -109,33 +116,50 @@ export function AssistantStepper({
 }) {
   const activeIndex = studioBg3dAssistantStepIndex(step);
   return (
-    <nav className="scene-assistant__steps" aria-label="장면 제작 단계">
-      {STUDIO_BG3D_ASSISTANT_STEPS.map((item, index) => {
-        const current = item.id === step;
-        const complete = index < activeIndex;
-        return (
-          <button
+    <div className="border-b border-line bg-panel">
+      <div aria-hidden="true" className="grid grid-cols-4 gap-1 px-3 pt-2">
+        {STUDIO_BG3D_ASSISTANT_STEPS.map((item, index) => (
+          <span
             key={item.id}
-            type="button"
-            aria-label={`${item.number}. ${item.label}`}
-            aria-current={current ? "step" : undefined}
-            disabled={finishDisabled && item.id === "finish"}
-            className="scene-assistant__step"
-            data-current={current || undefined}
-            data-complete={complete || undefined}
-            onClick={() => onStepChange(item.id)}
-          >
-            <span className="scene-assistant__step-number">
-              {complete ? <Check size={13} aria-hidden /> : item.number}
-            </span>
-            <span className="scene-assistant__step-copy">
-              <span>{item.shortLabel}</span>
-              <small>{item.label}</small>
-            </span>
-          </button>
-        );
-      })}
-    </nav>
+            data-spectrum-domain={STEP_DOMAINS[item.id]}
+            className="block h-1.5 rounded-full"
+            style={{ backgroundColor: index <= activeIndex ? "var(--spectrum-domain-pigment)" : "var(--color-line)" }}
+          />
+        ))}
+      </div>
+      <nav className="scene-assistant__steps !border-b-0" aria-label="장면 제작 단계">
+        {STUDIO_BG3D_ASSISTANT_STEPS.map((item, index) => {
+          const current = item.id === step;
+          const complete = index < activeIndex;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              data-spectrum-domain={STEP_DOMAINS[item.id]}
+              aria-label={`${item.number}. ${item.label}`}
+              aria-current={current ? "step" : undefined}
+              disabled={finishDisabled && item.id === "finish"}
+              className="scene-assistant__step"
+              data-current={current || undefined}
+              data-complete={complete || undefined}
+              style={current ? { borderColor: "var(--spectrum-domain-pigment)", backgroundColor: "var(--spectrum-domain-pigment-soft)" } : undefined}
+              onClick={() => onStepChange(item.id)}
+            >
+              <span
+                className="scene-assistant__step-number"
+                style={current || complete ? { borderColor: "var(--spectrum-domain-pigment)", backgroundColor: "var(--spectrum-domain-pigment)", color: "var(--spectrum-domain-pigment-on)" } : undefined}
+              >
+                {complete ? <Check size={13} aria-hidden /> : item.number}
+              </span>
+              <span className="scene-assistant__step-copy">
+                <span>{item.shortLabel}</span>
+                <small>{item.label}</small>
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+    </div>
   );
 }
 
@@ -149,16 +173,21 @@ export function GoalPicker({
   return (
     <div className="scene-assistant__goal-grid" role="group" aria-label="만들 장면 종류">
       {GOALS.map((item) => {
+        const selected = goal === item.id;
         return (
           <button
             key={item.id}
             type="button"
-            className="scene-assistant__goal"
+            data-spectrum-domain={item.domain}
+            className="scene-assistant__goal atelier-chromatic-card min-h-11 [word-break:keep-all]"
             data-scene-goal={item.id}
-            aria-pressed={goal === item.id}
+            aria-pressed={selected}
+            style={selected ? { borderColor: "var(--spectrum-domain-pigment)", backgroundColor: "var(--spectrum-domain-pigment-soft)" } : undefined}
             onClick={() => onChange(item.id)}
           >
-            <span className="scene-assistant__goal-icon"><StudioToolArtwork tool={item.art} /></span>
+            <span className="atelier-emblem-stage size-10 rounded-xl p-1" aria-hidden="true">
+              <img src={item.iconSrc} alt="" width={28} height={28} loading="lazy" decoding="async" className="size-7 object-contain" />
+            </span>
             <span><strong>{item.title}</strong><small>{item.description}</small></span>
           </button>
         );

@@ -79,6 +79,18 @@ describe("학습 홈 탭 구성", () => {
     expect(
       within(goalGroup).getByRole("button", { name: "툰스튜디오 빠른 적응" }).getAttribute("aria-pressed"),
     ).toBe("true");
+
+    const visualHeader = screen.getByTestId("learn-visual-progress-header");
+    expect(within(visualHeader).getByTestId("learn-progress-svg-ring").querySelector("svg")).toBeTruthy();
+    const skillStrip = within(visualHeader).getByTestId("learn-skilltree-visual-strip");
+    const thumbs = Array.from(skillStrip.querySelectorAll("img"));
+    expect(thumbs).toHaveLength(4);
+    expect(thumbs.map((img) => img.getAttribute("src"))).toEqual([
+      "/assets/site-experience/site-art-v1/cards/nb-learn-academy-640.webp",
+      "/assets/site-experience/site-art-v1/cards/nb-create-canvas-640.webp",
+      "/assets/site-experience/site-art-v1/cards/nb-spatial-stage-640.webp",
+      "/assets/site-experience/site-art-v1/cards/nb-production-control-640.webp",
+    ]);
   });
 
   it("공유된 섹션 앵커와 강좌 필터 주소는 해당 탭으로 바로 열린다", async () => {

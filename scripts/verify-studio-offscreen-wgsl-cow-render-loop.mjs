@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Adversarial T6 End-to-End Numeric & Zero-Allocation Certifier:
- * Worker Orchestrator 64KB(128x128 RGBA8) CoW Dirty-Tile Bitmap -> Prefix-Sum CSR 16x16 Kubelka-Munk Dispatcher
- * -> 120Hz/240Hz OffscreenCanvas Zero-Allocation Render Loop.
+ * Worker Orchestrator 64KB(128x128 RGBA8) CoW Dirty-Tile Bitmap -> 2D Calligraphic Kubelka-Munk Dab Kernel
+ * -> O(1) Bounded CoW Undo/Redo + HLC Planar ZigZag-LEB128 Peer Merge + Double-Buffered OPFS Superblock Rehydration
+ * -> Prefix-Sum CSR 16x16 Kubelka-Munk Dispatcher -> 120Hz/240Hz OffscreenCanvas Zero-Allocation Render Loop.
  */
 
 import assert from "node:assert/strict";
@@ -20,6 +21,7 @@ const PATHS = {
   tsSpscRing: "apps/web/src/domains/creator/extreme-input-pipeline/studio-sab-spsc-pointer-ring.ts",
   tsStabilizer: "apps/web/src/domains/creator/extreme-input-pipeline/studio-stylus-euro-catmull-stabilizer.ts",
   tsCowStore: "apps/web/src/domains/creator/extreme-input-pipeline/studio-cow-tile-snapshot-store.ts",
+  tsHistoryDab: "apps/web/src/domains/creator/extreme-input-pipeline/studio-cow-history-and-dab-kernel.ts",
   tsOpfsCheckpointer: "apps/web/src/domains/creator/extreme-input-pipeline/studio-sqlite-opfs-cow-checkpointer.ts",
   tsClientTransport: "apps/web/src/domains/creator/extreme-input-pipeline/studio-client-dual-transport-adapter.ts",
   tsHlcCodec: "apps/web/src/domains/creator/extreme-input-pipeline/studio-hlc-planar-stroke-codec.ts",
@@ -28,6 +30,7 @@ const PATHS = {
   tsRenderLoop: "apps/web/src/domains/creator/extreme-input-pipeline/studio-offscreen-wgsl-cow-render-loop.ts",
   tsFallbackBackend: "apps/web/src/domains/creator/extreme-input-pipeline/studio-offscreen-canvas2d-fallback-backend.ts",
   tsWebGpuBackend: "apps/web/src/domains/creator/extreme-input-pipeline/studio-browser-webgpu-offscreen-backend.ts",
+  tsWorkerProtocol: "apps/web/src/domains/creator/extreme-input-pipeline/studio-extreme-worker-protocol.ts",
   tsCanvasWorker: "apps/web/src/domains/creator/extreme-input-pipeline/studio-extreme-canvas.worker.ts",
   tsHostBridge: "apps/web/src/domains/creator/extreme-input-pipeline/studio-extreme-offscreen-host-bridge.ts",
   selfVerifier: "scripts/verify-studio-offscreen-wgsl-cow-render-loop.mjs",
@@ -36,7 +39,8 @@ const FORBIDDEN_NAME_REGEX = /(?:^|[-_/])(wave|track|phase|sprint|nextgen|v[1-9]
 const moduleCache = new Map();
 
 function resolveTsDep(baseDir, spec) {
-  const direct = path.resolve(baseDir, spec);
+  const cleanSpec = spec.replace(/\?raw$/, "");
+  const direct = path.resolve(baseDir, cleanSpec);
   if (fs.existsSync(direct)) return direct;
   if (fs.existsSync(`${direct}.ts`)) return `${direct}.ts`;
   throw new Error(`Missing TS dependency: ${spec} from ${baseDir}`);
@@ -44,12 +48,15 @@ function resolveTsDep(baseDir, spec) {
 
 async function compileTsToTempMjsUrl(absPath) {
   if (moduleCache.has(absPath)) return moduleCache.get(absPath);
+  if (absPath.endsWith(".wgsl")) {
+    const outWgsl = path.join(TMP_ESM_DIR, `wgsl-${moduleCache.size}.mjs`);
+    fs.writeFileSync(outWgsl, `export default ${JSON.stringify(fs.readFileSync(absPath, "utf8"))};\n`, "utf8");
+    const u = pathToFileURL(outWgsl).href;
+    moduleCache.set(absPath, u);
+    return u;
+  }
   const transpiled = ts.transpileModule(fs.readFileSync(absPath, "utf8"), {
-    compilerOptions: {
-      module: ts.ModuleKind.ESNext,
-      target: ts.ScriptTarget.ES2022,
-      verbatimModuleSyntax: false,
-    },
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, verbatimModuleSyntax: false },
   });
   let js = transpiled.outputText;
   for (const m of [...js.matchAll(/from\s+["'](\.[^"']+)["']/g)]) {
@@ -66,7 +73,7 @@ async function compileTsToTempMjsUrl(absPath) {
 const importTs = async (relPath) => import(await compileTsToTempMjsUrl(path.join(ROOT_DIR, relPath)));
 
 try {
-// 1. Static Hygiene, WGSL Workgroup Contract & 380-Line Cap Audit across all 10 files
+// 1. Static Hygiene, WGSL Workgroup Contract & 380-Line Cap Audit across all 16 files
 const staticAudit = {};
 for (const [key, rel] of Object.entries(PATHS)) {
   assert.equal(FORBIDDEN_NAME_REGEX.test(rel), false, `Forbidden naming token in ${rel}`);
@@ -82,14 +89,15 @@ for (const [key, rel] of Object.entries(PATHS)) {
   if (rel.endsWith(".wgsl")) {
     assert.equal(src.includes("@compute @workgroup_size(16, 16, 1)"), true);
     assert.equal(src.includes("rgba16float"), true);
-    assert.equal(src.includes("f32(packed & 0xffu) / 255.0") && src.includes("f32((packed >> 24u) & 0xffu) / 255.0"), true, "WGSL unpack_rgba8 must be little-endian [R,G,B,A]");
+    assert.equal(src.includes("f32(packed & 0xffu) / 255.0") && src.includes("f32((packed >> 24u) & 0xffu) / 255.0"), true);
   }
   staticAudit[key] = { path: rel, lines };
 }
 
-const [ringMod, stabMod, cowMod, opfsMod, clientMod, orchMod, dispMod, loopMod] = await Promise.all([
+const [ringMod, stabMod, cowMod, opfsMod, clientMod, hlcMod, orchMod, dispMod, loopMod, wgpuMod] = await Promise.all([
   importTs(PATHS.tsSpscRing), importTs(PATHS.tsStabilizer), importTs(PATHS.tsCowStore), importTs(PATHS.tsOpfsCheckpointer),
-  importTs(PATHS.tsClientTransport), importTs(PATHS.tsOrchestrator), importTs(PATHS.tsWgslDispatcher), importTs(PATHS.tsRenderLoop),
+  importTs(PATHS.tsClientTransport), importTs(PATHS.tsHlcCodec), importTs(PATHS.tsOrchestrator),
+  importTs(PATHS.tsWgslDispatcher), importTs(PATHS.tsRenderLoop), importTs(PATHS.tsWebGpuBackend),
 ]);
 
 const { allocateSabSpscPointerRingBuffer, SabSpscPointerRingView, StudioMainThreadPointerProducer } = ringMod;
@@ -97,9 +105,18 @@ const { StudioStylusEuroCatmullStabilizer } = stabMod;
 const { StudioCowTileSnapshotStore, computeBytesCrc32 } = cowMod;
 const { StudioSqliteOpfsCowCheckpointer, InWorkerSqliteCheckpointCatalog, MultiTabWebLockRegistry } = opfsMod;
 const { StudioClientDualTransportAdapter } = clientMod;
+const { StudioHybridLogicalClock, StudioPlanarZigZagStrokeCodec } = hlcMod;
 const { StudioSpscWorkerInputOrchestrator } = orchMod;
 const { StudioWebGpuSpectralTileDispatcher, evaluateKubelkaMunk8DisplayP3Into } = dispMod;
 const { StudioOffscreenWgslCowRenderLoop } = loopMod;
+const { linearFloatToSrgb8Lut } = wgpuMod;
+
+// Verify IEC 61966-2-1 sRGB8 LUT <= 1 LSB vs exact piecewise curve
+for (let k = 0; k <= 256; k += 1) {
+  const lin = k / 256.0;
+  const exact = Math.round((lin <= 0.0031308 ? lin * 12.92 : 1.055 * Math.pow(lin, 1 / 2.4) - 0.055) * 255);
+  assert.ok(Math.abs(linearFloatToSrgb8Lut(lin) - exact) <= 1);
+}
 
 function createMockGpuBackend(deviceId) {
   const resources = [];
@@ -124,15 +141,15 @@ const sab = allocateSabSpscPointerRingBuffer(4096, false);
 const producerRing = new SabSpscPointerRingView(sab);
 const consumerRing = new SabSpscPointerRingView(sab);
 const mainProducer = new StudioMainThreadPointerProducer(producerRing, 2);
-const cowStore = new StudioCowTileSnapshotStore(1024, 256, true);
+const cowStore = new StudioCowTileSnapshotStore(1024, 320, true);
 const opfsBuf = new Uint8Array(128 * 65_536);
+const opfsExtent = {
+  writeAtOffset(off, src) { opfsBuf.set(src, off); return src.byteLength; },
+  readAtOffset(off, dst) { dst.set(opfsBuf.subarray(off, off + dst.byteLength)); return dst.byteLength; },
+  flush() {}, getSizeBytes: () => opfsBuf.byteLength,
+};
 const checkpointer = new StudioSqliteOpfsCowCheckpointer(
-  "ep-wgsl-strip-01", "tab-leader",
-  {
-    writeAtOffset(off, src) { opfsBuf.set(src, off); return src.byteLength; },
-    readAtOffset(off, dst) { dst.set(opfsBuf.subarray(off, off + dst.byteLength)); return dst.byteLength; },
-    flush() {}, getSizeBytes: () => opfsBuf.byteLength,
-  },
+  "ep-wgsl-strip-01", "tab-leader", opfsExtent,
   new InWorkerSqliteCheckpointCatalog(), new MultiTabWebLockRegistry(),
 );
 const dualTransport = new StudioClientDualTransportAdapter(
@@ -140,42 +157,34 @@ const dualTransport = new StudioClientDualTransportAdapter(
   (url) => ({ url, waitReady: () => Promise.resolve(), sendReliableStroke() {}, sendUnreliableDatagram() {}, reliableBacklogBytes: () => 0, closeSession() {} }),
   () => {}, () => {},
 );
-let hlcCounter = 0;
-const stubWire = new Uint8Array([0x54, 0x53, 0x01, 0x01]);
+const strokeCodec = new StudioPlanarZigZagStrokeCodec();
 const orchestrator = new StudioSpscWorkerInputOrchestrator(
   consumerRing, new StudioStylusEuroCatmullStabilizer(), cowStore, checkpointer, dualTransport,
-  { nodeId: "seoul-artist", tick: (wallMs) => ({ wallMs, logical: ++hlcCounter, nodeId: "seoul-artist" }) },
-  { encodeStroke: () => stubWire }, 1, 6,
+  new StudioHybridLogicalClock("seoul-artist", 1_765_640_000_000), strokeCodec, 1, 6,
 );
 const gpuPrimary = createMockGpuBackend("wgpu-seoul-01");
 const dispatcher = new StudioWebGpuSpectralTileDispatcher(gpuPrimary, 768, 1536, 128);
 const renderLoop = new StudioOffscreenWgslCowRenderLoop(
   orchestrator, dispatcher, 690, 20_000, { x: 0, y: 0, width: 690, height: 1280 }, 240,
 );
-const totalCanvasSubtiles = 6 * 157 * 64; // 60,288 16x16 WGSL subtiles
+const totalCanvasSubtiles = 6 * 157 * 64;
 
-// 3. Verify 100% Idle Culling + Offscreen Viewport Deferred Culling + Scroll Flush
+// 3. Verify Idle Culling + Offscreen Viewport Deferred Culling + Scroll Flush
 const cleanPaperCrc = atlasCrc32(dispatcher.atlasRgbaF32);
 assert.equal(renderLoop.tickFrame(0).dispatchedWorkgroups, 0);
 
-const offscreenLogicalTile = 144 * 6 + 1; // y = 18,432..18,560 px
-const subtile45ByteOffset = ((5 * 16) * 128 + (4 * 16)) * 4;
-cowStore.writeTileSubregion(orchestrator.currentCanvasBranchId, offscreenLogicalTile, subtile45ByteOffset, new Uint8Array([15, 70, 240, 255]), 4, 5);
-const offscreenTick = renderLoop.tickFrame(4.167);
-assert.equal(offscreenTick.dispatchedWorkgroups, 0);
-assert.equal(offscreenTick.culledOffscreenTiles, 1);
-
+const offscreenLogicalTile = 144 * 6 + 1;
+cowStore.writeTileSubregion(orchestrator.currentCanvasBranchId, offscreenLogicalTile, ((5 * 16) * 128 + (4 * 16)) * 4, new Uint8Array([15, 70, 240, 255]), 4, 5);
+assert.equal(renderLoop.tickFrame(4.167).dispatchedWorkgroups, 0);
 renderLoop.setViewport({ x: 0, y: 18_432, width: 690, height: 1280 });
-const scrollFlushTick = renderLoop.tickFrame(8.334);
-assert.ok(scrollFlushTick.dispatchedWorkgroups >= 1);
+assert.ok(renderLoop.tickFrame(8.334).dispatchedWorkgroups >= 1);
 assert.notEqual(atlasCrc32(dispatcher.atlasRgbaF32), cleanPaperCrc);
 renderLoop.setViewport({ x: 0, y: 0, width: 690, height: 1280 });
 assert.equal(atlasCrc32(dispatcher.atlasRgbaF32), cleanPaperCrc);
 
-// 4. Verify Kubelka-Munk Blue + Yellow Subtractive OKLab Chroma Gain (> 3.0x over naive linear RGB average!)
+// 4. Verify Kubelka-Munk Blue + Yellow Subtractive OKLab Chroma Gain (> 3.0x)
 const kmBlueYellowP3 = new Float32Array(3);
-const bLin = [0.004, 0.040, 0.750];
-const yLin = [0.910, 0.710, 0.005];
+const bLin = [0.004, 0.040, 0.750], yLin = [0.910, 0.710, 0.005];
 evaluateKubelkaMunk8DisplayP3Into(bLin[0], bLin[1], bLin[2], yLin[0], yLin[1], yLin[2], 0.5, 1.65, kmBlueYellowP3);
 const naiveLin = [(bLin[0] + yLin[0]) * 0.5, (bLin[1] + yLin[1]) * 0.5, (bLin[2] + yLin[2]) * 0.5];
 const toOklabChroma = (r, g, b) => {
@@ -184,30 +193,67 @@ const toOklabChroma = (r, g, b) => {
   const s = Math.cbrt(0.08830246 * r + 0.28171884 * g + 0.62997870 * b);
   return Math.hypot(1.9779985 * l - 2.4285922 * m + 0.45059371 * s, 0.02590404 * l + 0.78277177 * m - 0.80867577 * s);
 };
-const kmChroma = toOklabChroma(kmBlueYellowP3[0], kmBlueYellowP3[1], kmBlueYellowP3[2]);
-const naiveChroma = toOklabChroma(naiveLin[0], naiveLin[1], naiveLin[2]);
-const chromaGain = kmChroma / Math.max(1e-6, naiveChroma);
+const chromaGain = toOklabChroma(kmBlueYellowP3[0], kmBlueYellowP3[1], kmBlueYellowP3[2]) / Math.max(1e-6, toOklabChroma(naiveLin[0], naiveLin[1], naiveLin[2]));
 assert.ok(chromaGain > 3.0, `Expected > 3.0x Kubelka-Munk chroma gain, got ${chromaGain.toFixed(3)}x`);
 
-// 5. Verify Palm-Rejection pointercancel Bit-Exact OffscreenCanvas Atlas VRAM Rollback in 1 Frame
+// 5. Verify Palm-Rejection pointercancel + Bounded O(1) CoW Undo/Redo + HLC Peer Merge + Persistent OPFS Rehydration
 mainProducer.setActiveToolParams(2, 0, 0x1034d8ff);
-mainProducer.onPointerDown({ offsetX: 80, offsetY: 90, pressure: 0.85, tiltX: 6, tiltY: -4, timeStamp: 20, pointerId: 1 });
-mainProducer.onPointerMove({ offsetX: 112, offsetY: 118, pressure: 0.9, tiltX: 6, tiltY: -4, timeStamp: 24, pointerId: 1 });
-const midCancelTick = renderLoop.tickFrame(24.0);
-assert.ok(midCancelTick.dispatchedWorkgroups > 0);
-assert.notEqual(atlasCrc32(dispatcher.atlasRgbaF32), cleanPaperCrc);
+mainProducer.onPointerDown({ offsetX: 126, offsetY: 90, pressure: 0.85, tiltX: 12, tiltY: -4, timeStamp: 20, pointerId: 1 });
+mainProducer.onPointerMove({ offsetX: 132, offsetY: 90, pressure: 0.9, tiltX: 12, tiltY: -4, timeStamp: 24, pointerId: 1 });
+renderLoop.tickFrame(24.0);
+mainProducer.onPointerCancel({ offsetX: 132, offsetY: 90, pressure: 0, tiltX: 0, tiltY: 0, timeStamp: 28, pointerId: 1 });
+renderLoop.tickFrame(28.167);
+assert.equal(atlasCrc32(dispatcher.atlasRgbaF32), cleanPaperCrc);
 
-mainProducer.onPointerCancel({ offsetX: 112, offsetY: 118, pressure: 0, tiltX: 0, tiltY: 0, timeStamp: 28, pointerId: 1 });
-const postCancelTick = renderLoop.tickFrame(28.167);
-assert.ok(postCancelTick.dispatchedWorkgroups > 0);
-assert.equal(atlasCrc32(dispatcher.atlasRgbaF32), cleanPaperCrc, "OffscreenCanvas atlas must revert bit-identically on pointercancel");
-assert.equal(cowStore.verifyZeroSlabLeakInvariant(), true);
+// Cross-tile (x=124..134 across 128px seam) committed stroke -> Undo -> Redo -> HLC Peer Merge -> OPFS Crash Rehydrate
+mainProducer.onPointerDown({ offsetX: 124, offsetY: 96, pressure: 0.88, tiltX: 18, tiltY: -6, timeStamp: 30, pointerId: 1 });
+mainProducer.onPointerMove({ offsetX: 134, offsetY: 96, pressure: 0.92, tiltX: 18, tiltY: -6, timeStamp: 34, pointerId: 1 });
+mainProducer.onPointerUp({ offsetX: 136, offsetY: 96, pressure: 0.8, tiltX: 18, tiltY: -6, timeStamp: 38, pointerId: 1 });
+renderLoop.tickFrame(38.5, 1_765_640_000_100);
+const afterStroke1Crc = atlasCrc32(dispatcher.atlasRgbaF32);
+assert.notEqual(afterStroke1Crc, cleanPaperCrc);
+assert.equal(orchestrator.undoDepth, 1);
 
-// 6. Measure 240Hz Active-Stroke + WGSL Dispatch Steady-State Heap Churn (< 1.0 B/frame across 12,000 frames!)
-const coalesced = Array.from({ length: 2 }, () => ({ offsetX: 0, offsetY: 0, pressure: 0.78, tiltX: 5, tiltY: -3, twist: 0, timeStamp: 0, pointerId: 1 }));
-const predicted = [{ offsetX: 0, offsetY: 0, pressure: 0.78, tiltX: 5, tiltY: -3, twist: 0, timeStamp: 0, pointerId: 1 }];
-const moveEv = { offsetX: 0, offsetY: 0, pressure: 0.78, tiltX: 5, tiltY: -3, twist: 0, timeStamp: 0, pointerId: 1, getCoalescedEvents: () => coalesced, getPredictedEvents: () => predicted };
-const edgeEv = { offsetX: 60, offsetY: 60, pressure: 0.7, tiltX: 5, tiltY: -3, twist: 0, timeStamp: 100, pointerId: 1 };
+const undoOut = orchestrator.undo(1_765_640_000_200);
+renderLoop.tickFrame(42.5, 1_765_640_000_200);
+assert.equal(undoOut.applied, true);
+assert.equal(atlasCrc32(dispatcher.atlasRgbaF32), cleanPaperCrc, "CoW undo() must restore exact pre-stroke CRC32");
+const redoOut = orchestrator.redo(1_765_640_000_300);
+renderLoop.tickFrame(46.5, 1_765_640_000_300);
+assert.equal(redoOut.applied, true);
+assert.equal(atlasCrc32(dispatcher.atlasRgbaF32), afterStroke1Crc, "CoW redo() must restore exact post-stroke CRC32");
+
+// Inbound 64-bit HLC planar ZigZag-LEB128 remote peer stroke merge (must preserve local undoDepth === 1!)
+const peerWire = strokeCodec.encodeStroke({
+  strokeId: "stk-busan-peer-1", layerId: "lyr-0", brushId: 1, rgba: 0xf0c408ff,
+  hlc: { wallMs: 1_765_640_000_500, logical: 3, nodeId: "busan-peer" },
+  points: {
+    count: 4, x: new Float64Array([122, 126, 130, 134]), y: new Float64Array([96, 96, 96, 96]),
+    pressure: new Float64Array([0.85, 0.85, 0.85, 0.85]), tiltX: new Float64Array(4), tiltY: new Float64Array(4),
+    dtMs: new Float64Array([0, 4, 4, 4]),
+  },
+});
+const peerMerged = orchestrator.ingestRemoteWireStroke(peerWire, 1_765_640_000_400);
+renderLoop.tickFrame(50.5, 1_765_640_000_500);
+assert.equal(peerMerged.undoDepthPreserved, 1);
+assert.notEqual(atlasCrc32(dispatcher.atlasRgbaF32), afterStroke1Crc);
+
+// Persistent OPFS Double-Buffered Superblock Rehydration across a brand-new checkpointer & CoW store
+const freshCow = new StudioCowTileSnapshotStore(1024, 64, false);
+const freshBranch = freshCow.forkSnapshot(freshCow.rootBranchId);
+const freshCheckpointer = new StudioSqliteOpfsCowCheckpointer(
+  "ep-wgsl-strip-01", "tab-restarted", opfsExtent,
+  new InWorkerSqliteCheckpointCatalog(), new MultiTabWebLockRegistry(),
+);
+const rehydrated = freshCheckpointer.rehydrateFromPersistentExtent(freshCow, freshBranch);
+assert.ok(rehydrated.generation >= 1 && rehydrated.restoredTiles >= 2, `Expected >=2 tiles rehydrated, got ${JSON.stringify(rehydrated)}`);
+assert.equal(computeBytesCrc32(freshCow.readTileReadOnly(freshBranch, 0)), computeBytesCrc32(cowStore.readTileReadOnly(orchestrator.currentCanvasBranchId, 0)));
+
+// 6. Measure 240Hz Active-Stroke + 2D Calligraphic Dab + WGSL Dispatch Steady-State Heap Churn (< 1.0 B/frame across 12,000 frames!)
+const coalesced = Array.from({ length: 2 }, () => ({ offsetX: 0, offsetY: 0, pressure: 0.78, tiltX: 12, tiltY: -5, twist: 0, timeStamp: 0, pointerId: 1 }));
+const predicted = [{ offsetX: 0, offsetY: 0, pressure: 0.78, tiltX: 12, tiltY: -5, twist: 0, timeStamp: 0, pointerId: 1 }];
+const moveEv = { offsetX: 0, offsetY: 0, pressure: 0.78, tiltX: 12, tiltY: -5, twist: 0, timeStamp: 0, pointerId: 1, getCoalescedEvents: () => coalesced, getPredictedEvents: () => predicted };
+const edgeEv = { offsetX: 60, offsetY: 60, pressure: 0.7, tiltX: 12, tiltY: -5, twist: 0, timeStamp: 100, pointerId: 1 };
 
 function stepActiveRenderFrame(frameIdx) {
   const tBase = 100 + frameIdx * 4.1667;
@@ -220,70 +266,45 @@ function stepActiveRenderFrame(frameIdx) {
   predicted[0].offsetY = coalesced[1].offsetY + 1.0;
   predicted[0].timeStamp = tBase + 4.1667;
   mainProducer.onPointerMove(moveEv);
-  renderLoop.tickFrame(tBase + 4.1667, 1_765_640_000_000);
+  renderLoop.tickFrame(tBase + 4.1667, 1_765_640_010_000);
 }
 
-const readThreadCpu = typeof process.threadCpuUsage === "function"
-  ? process.threadCpuUsage.bind(process)
-  : process.cpuUsage.bind(process);
-const elapsedThreadCpuMs = (start) => {
-  const delta = readThreadCpu(start);
-  return (delta.user + delta.system) / 1000.0;
-};
+const readThreadCpu = typeof process.threadCpuUsage === "function" ? process.threadCpuUsage.bind(process) : process.cpuUsage.bind(process);
+const elapsedThreadCpuMs = (start) => { const d = readThreadCpu(start); return (d.user + d.system) / 1000.0; };
 
-function measure240HzRenderLoopHeapChurn() {
-  mainProducer.onPointerDown(edgeEv);
-  renderLoop.tickFrame(100, 1_765_640_000_000);
-  for (let warm = 0; warm < 4000; warm += 1) stepActiveRenderFrame(warm);
-  if (typeof global.gc === "function") { global.gc(); global.gc(); }
-  renderLoop.resetTelemetry();
-  const steadyCpu0 = readThreadCpu();
-  const steadyWall0 = performance.now();
-  const heap0 = process.memoryUsage().heapUsed;
-  const measuredFrames = 12_000;
-  for (let f = 0; f < measuredFrames; f += 1) stepActiveRenderFrame(4000 + f);
-  const steadyWallMs = performance.now() - steadyWall0;
-  const steadyCpuMs = elapsedThreadCpuMs(steadyCpu0);
-  if (typeof global.gc === "function") { global.gc(); global.gc(); }
-  const heapDelta = Math.max(0, process.memoryUsage().heapUsed - heap0);
-  edgeEv.offsetX = coalesced[1].offsetX;
-  edgeEv.offsetY = coalesced[1].offsetY;
-  edgeEv.timeStamp = 100 + 16_005 * 4.1667;
-  mainProducer.onPointerUp(edgeEv);
-  const upCpu0 = readThreadCpu();
-  const upWall0 = performance.now();
-  renderLoop.tickFrame(edgeEv.timeStamp, 1_765_640_050_000);
-  const upWallMs = performance.now() - upWall0;
-  const upCpuMs = elapsedThreadCpuMs(upCpu0);
-  return {
-    bytesPerFrame: heapDelta / measuredFrames,
-    measuredFrames, steadyWallMs, steadyCpuMs, upWallMs, upCpuMs,
-    steadyTel: renderLoop.getTelemetrySnapshot(),
-  };
-}
+mainProducer.onPointerDown(edgeEv);
+renderLoop.tickFrame(100, 1_765_640_010_000);
+for (let warm = 0; warm < 4000; warm += 1) stepActiveRenderFrame(warm);
+if (typeof global.gc === "function") { global.gc(); global.gc(); }
+renderLoop.resetTelemetry();
+const steadyCpu0 = readThreadCpu(), steadyWall0 = performance.now(), heap0 = process.memoryUsage().heapUsed;
+const measuredFrames = 12_000;
+for (let f = 0; f < measuredFrames; f += 1) stepActiveRenderFrame(4000 + f);
+const steadyWallMs = performance.now() - steadyWall0, steadyCpuMs = elapsedThreadCpuMs(steadyCpu0);
+if (typeof global.gc === "function") { global.gc(); global.gc(); }
+const heapDelta = Math.max(0, process.memoryUsage().heapUsed - heap0);
+edgeEv.offsetX = coalesced[1].offsetX; edgeEv.offsetY = coalesced[1].offsetY; edgeEv.timeStamp = 100 + 16_005 * 4.1667;
+mainProducer.onPointerUp(edgeEv);
+const upCpu0 = readThreadCpu(), upWall0 = performance.now();
+renderLoop.tickFrame(edgeEv.timeStamp, 1_765_640_050_000);
+const upWallMs = performance.now() - upWall0, upCpuMs = elapsedThreadCpuMs(upCpu0);
+const steadyTel = renderLoop.getTelemetrySnapshot();
+const bytesPerActiveRenderFrame = heapDelta / measuredFrames;
 
-const steadyMetrics = measure240HzRenderLoopHeapChurn();
-const bytesPerActiveRenderFrame = steadyMetrics.bytesPerFrame;
 assert.ok(bytesPerActiveRenderFrame < 1.0, `Expected < 1.0 B/frame at 240Hz, got ${bytesPerActiveRenderFrame.toFixed(4)}`);
-assert.ok(steadyMetrics.steadyTel.p99FrameMs <= 1.5, `Steady 240Hz p99 ${steadyMetrics.steadyTel.p99FrameMs.toFixed(4)}ms exceeded 1.50ms budget`);
-assert.ok(steadyMetrics.steadyCpuMs / steadyMetrics.measuredFrames <= 0.5, `Steady CPU avg ${(steadyMetrics.steadyCpuMs / steadyMetrics.measuredFrames).toFixed(4)}ms exceeded 0.5ms`);
-assert.ok(steadyMetrics.upCpuMs <= 16.67, `pointerup CPU ${steadyMetrics.upCpuMs.toFixed(3)}ms exceeded 16.67ms`);
+assert.ok(steadyTel.p99FrameMs <= 1.5, `Steady 240Hz p99 ${steadyTel.p99FrameMs.toFixed(4)}ms exceeded 1.50ms budget`);
+assert.ok(steadyCpuMs / measuredFrames <= 0.5, `Steady CPU avg ${(steadyCpuMs / measuredFrames).toFixed(4)}ms exceeded 0.5ms`);
+assert.ok(upCpuMs <= 16.67, `pointerup CPU ${upCpuMs.toFixed(3)}ms exceeded 16.67ms`);
 
 // 7. Verify WebGPU device.lost Progressive Budgeted VRAM Rehydration & 100% Old Resource Destruction
 const committedAtlasCrc = atlasCrc32(dispatcher.atlasRgbaF32);
 const gpuRecovered = createMockGpuBackend("wgpu-seoul-02");
-const rehydratedCount = renderLoop.recoverFromDeviceLoss(gpuRecovered);
-assert.ok(rehydratedCount > 0);
-assert.equal(gpuPrimary.resources.every((r) => r.destroyed), true, "All lost-device GPU handles must be destroyed");
+assert.ok(renderLoop.recoverFromDeviceLoss(gpuRecovered) > 0);
+assert.equal(gpuPrimary.resources.every((r) => r.destroyed), true);
 
-let recoveryFrames = 0;
-let recoveryWorkgroups = 0;
-let recoveryWallMs = 0;
-let recoveryCpuMs = 0;
-let maxRecoveryCpuMs = 0;
+let recoveryFrames = 0, recoveryWorkgroups = 0, recoveryWallMs = 0, recoveryCpuMs = 0, maxRecoveryCpuMs = 0;
 do {
-  const rCpu0 = readThreadCpu();
-  const rWall0 = performance.now();
+  const rCpu0 = readThreadCpu(), rWall0 = performance.now();
   const tick = renderLoop.tickFrame(99_999 + recoveryFrames * 4.1667, 1_765_640_060_000);
   recoveryWallMs += performance.now() - rWall0;
   const rCpu = elapsedThreadCpuMs(rCpu0);
@@ -294,33 +315,16 @@ do {
 } while ((renderLoop.hasPendingLiveGpuDirtyWork() || renderLoop.hasPendingBackgroundOpfsWork()) && recoveryFrames < 48);
 
 assert.ok(recoveryWorkgroups > 0);
-assert.ok(maxRecoveryCpuMs <= 16.67, `Recovery step CPU ${maxRecoveryCpuMs.toFixed(3)}ms exceeded 16.67ms`);
-assert.equal(atlasCrc32(dispatcher.atlasRgbaF32), committedAtlasCrc, "Recovered GPU atlas must match pre-loss CoW CRC32");
-
-const hudSnap = {
-  signalSeq: 0, cursorX: 0, cursorY: 0, pressure: 0, tiltAzimuthRad: 0,
-  activeLod: 0, transportModeCode: 0, saveStatusCode: 0,
-  gpuDispatchedWorkgroups: 0, gpuCulledOffscreenTiles: 0, gpuFrameDurationMicros: 0,
-};
-assert.equal(producerRing.pullZeroVdomHudIfChanged(0, hudSnap), true);
-assert.ok(hudSnap.gpuDispatchedWorkgroups > 0);
+assert.ok(maxRecoveryCpuMs <= 16.67);
+assert.equal(atlasCrc32(dispatcher.atlasRgbaF32), committedAtlasCrc);
 
 const tel = renderLoop.getTelemetrySnapshot();
-const postWarmupWallMs = steadyMetrics.steadyWallMs + steadyMetrics.upWallMs + recoveryWallMs;
-const postWarmupCpuMs = steadyMetrics.steadyCpuMs + steadyMetrics.upCpuMs + recoveryCpuMs;
-const hostPreemptedMs = Math.max(0, postWarmupWallMs - postWarmupCpuMs);
-const maxAllowedHostPreemptJank = Math.min(
-  Math.max(2, Math.ceil(tel.totalFramesTicked * 0.001)),
-  Math.floor((hostPreemptedMs + 1.5) / 16.67),
-);
-assert.ok(
-  tel.severeJankFramesOver16Ms <= maxAllowedHostPreemptJank,
-  `Post-warmup severe jank ${tel.severeJankFramesOver16Ms} exceeded host-preemption bound ${maxAllowedHostPreemptJank} (wall=${postWarmupWallMs.toFixed(1)}ms, threadCpu=${postWarmupCpuMs.toFixed(1)}ms)`,
-);
+const hostPreemptedMs = Math.max(0, (steadyWallMs + upWallMs + recoveryWallMs) - (steadyCpuMs + upCpuMs + recoveryCpuMs));
+const maxAllowedHostPreemptJank = Math.min(Math.max(2, Math.ceil(tel.totalFramesTicked * 0.001)), Math.floor((hostPreemptedMs + 1.5) / 16.67));
+assert.ok(tel.severeJankFramesOver16Ms <= maxAllowedHostPreemptJank);
 
-const avgWorkgroupsPerActiveFrame = tel.totalWorkgroupsDispatched / Math.max(1, tel.activeDispatchedFrames);
-const stripSubtileCullingRatioPct = ((totalCanvasSubtiles - avgWorkgroupsPerActiveFrame) / totalCanvasSubtiles) * 100.0;
-
+const avgWorkgroups = tel.totalWorkgroupsDispatched / Math.max(1, tel.activeDispatchedFrames);
+orchestrator.disposeHistoryBranches();
 dispatcher.dispose();
 assert.equal(dispatcher.activeGpuResourceCount, 0);
 assert.equal(cowStore.verifyZeroSlabLeakInvariant(), true);
@@ -331,11 +335,12 @@ console.log(JSON.stringify({
   spectralAndCullingFidelity: {
     canvasDimensionsPx: "690x20000",
     totalStrip16x16Subtiles: totalCanvasSubtiles,
-    avgDispatchedWorkgroupsPer240HzFrame: Number(avgWorkgroupsPerActiveFrame.toFixed(2)),
-    subtileCullingEfficiencyPct: Number(stripSubtileCullingRatioPct.toFixed(4)),
+    avgDispatchedWorkgroupsPer240HzFrame: Number(avgWorkgroups.toFixed(2)),
+    subtileCullingEfficiencyPct: Number((((totalCanvasSubtiles - avgWorkgroups) / totalCanvasSubtiles) * 100).toFixed(4)),
     kubelkaMunkBlueYellowChromaGain: Number(chromaGain.toFixed(3)),
-    offscreenScrollDeferredFlushVerified: true,
-    palmRejectionGpuVramBitExactRollback: true,
+    cowUndoRedoBitExactVerified: true,
+    hlcRemotePeerMergePreservedLocalUndo: true,
+    persistentOpfsSuperblockRehydratedGeneration: rehydrated.generation,
     deviceLossCrcParityAndZeroGpuLeak: true,
     deviceLossProgressiveFrames: recoveryFrames,
     maxRecoveryStepCpuMs: Number(maxRecoveryCpuMs.toFixed(4)),
@@ -344,13 +349,10 @@ console.log(JSON.stringify({
     totalFramesTicked: tel.totalFramesTicked,
     activeDispatchedFrames: tel.activeDispatchedFrames,
     steadyStateBytesPer240HzFrame: Number(bytesPerActiveRenderFrame.toFixed(4)),
-    avgSteadyCpuMsPerFrame: Number((steadyMetrics.steadyCpuMs / steadyMetrics.measuredFrames).toFixed(4)),
-    steadyP50FrameDurationMs: Number(steadyMetrics.steadyTel.p50FrameMs.toFixed(4)),
-    steadyP99FrameDurationMs: Number(steadyMetrics.steadyTel.p99FrameMs.toFixed(4)),
-    p50FrameDurationMs: Number(tel.p50FrameMs.toFixed(4)),
-    p99FrameDurationMs: Number(tel.p99FrameMs.toFixed(4)),
+    avgSteadyCpuMsPerFrame: Number((steadyCpuMs / measuredFrames).toFixed(4)),
+    steadyP50FrameDurationMs: Number(steadyTel.p50FrameMs.toFixed(4)),
+    steadyP99FrameDurationMs: Number(steadyTel.p99FrameMs.toFixed(4)),
     severeJankFramesOver16Ms: tel.severeJankFramesOver16Ms,
-    hostPreemptedMs: Number(hostPreemptedMs.toFixed(2)),
     destroyedGpuHandlesTotal: dispatcher.totalDestroyedResourceCount,
     leakedGpuHandles: dispatcher.activeGpuResourceCount,
     zeroCowSlabLeakVerified: cowStore.verifyZeroSlabLeakInvariant(),

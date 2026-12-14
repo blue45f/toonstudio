@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronDown, Compass, Focus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { ChangeEvent, SyntheticEvent } from "react";
@@ -12,6 +12,7 @@ import { ResearchFocusPanel, ResearchNextActionCard } from "./ResearchFocusPanel
 import { ResearchSceneStudy } from "./ResearchSceneStudy";
 import { ResearchSearchPanel } from "./ResearchSearchPanel";
 import { ResearchSynthesisBoard } from "./ResearchSynthesisBoard";
+import { ResearchWorkflowVisualGrid } from "./ResearchWorkflowVisualGrid";
 import {
   buildResearchBriefMarkdown,
   researchNextAction,
@@ -64,95 +65,7 @@ const HASH_TABS: Readonly<Record<string, DeskTab>> = {
   "#research-export": "board",
 };
 
-interface StageResourceRecommendation {
-  readonly id: string;
-  readonly labelKo: string;
-  readonly labelEn: string;
-  readonly summaryKo: string;
-  readonly summaryEn: string;
-  readonly links: ReadonlyArray<{
-    readonly titleKo: string;
-    readonly titleEn: string;
-    readonly badgeKo: string;
-    readonly badgeEn: string;
-    readonly href: string;
-  }>;
-}
-
-const STAGE_RESOURCE_RECOMMENDATIONS: readonly StageResourceRecommendation[] = [
-  {
-    id: "planning",
-    labelKo: "기획·취재",
-    labelEn: "Planning & Research",
-    summaryKo: "세계관·시대 고증 자료와 판본·공공 데이터를 모으고 작품 기획서를 다듬는 단계예요.",
-    summaryEn: "Gather historical/worldbuilding sources, editions, and public datasets to refine your story plan.",
-    links: [
-      { titleKo: "시대·복식·건축 고증 자료실", titleEn: "Historical & Costume Archive", badgeKo: "고증 DB", badgeEn: "Reference DB", href: "/research/assets" },
-      { titleKo: "도서·글로벌 판본 아카이브", titleEn: "Books & Editions", badgeKo: "문헌 DB", badgeEn: "Books DB", href: "/research/books" },
-      { titleKo: "작품 기획·회차 구조", titleEn: "Story Planner", badgeKo: "기획 도구", badgeEn: "Planner", href: "/story-lab" },
-    ],
-  },
-  {
-    id: "storyboard",
-    labelKo: "콘티·구도",
-    labelEn: "Storyboard & Framing",
-    summaryKo: "세로 스크롤 시선 유도와 컷 분할, 캐릭터 앵글·포즈 구도를 빠르게 잡는 단계예요.",
-    summaryEn: "Establish vertical scroll pacing, panel splits, and camera/character framing.",
-    links: [
-      { titleKo: "새 에피소드·콘티 시작", titleEn: "New Episode & Storyboard", badgeKo: "Studio 도구", badgeEn: "Studio Tool", href: "/studio/new" },
-      { titleKo: "포즈·손·표정 마스터 랩", titleEn: "Pose & Hand Lab", badgeKo: "드로잉 보조", badgeEn: "Drawing Aid", href: "/studio/poser" },
-      { titleKo: "세로 스크롤 원고 템플릿", titleEn: "Vertical Scroll Templates", badgeKo: "마켓 소재", badgeEn: "Market Asset", href: "/market/browse?kind=template" },
-    ],
-  },
-  {
-    id: "lineart",
-    labelKo: "선화·브러시",
-    labelEn: "Line Art & Brushes",
-    summaryKo: "필압 G펜·먹선 브러시를 고르고 손떨림 보정과 벡터 선화로 펜선을 완성하는 단계예요.",
-    summaryEn: "Select G-pen/ink brushes and finish crisp line art with stabilization and vector strokes.",
-    links: [
-      { titleKo: "웹툰 원고 작화 캔버스", titleEn: "Manuscript Canvas", badgeKo: "Studio 캔버스", badgeEn: "Studio Canvas", href: "/studio" },
-      { titleKo: "선화·펜 브러시 카탈로그", titleEn: "Line-Art Brushes", badgeKo: "마켓 브러시", badgeEn: "Market Brushes", href: "/market/browse?kind=brush" },
-      { titleKo: "원고 위 브러시 시험 (Fit Lab)", titleEn: "Fit Lab Preview", badgeKo: "호환 시험", badgeEn: "Fit Lab", href: "/market/fit-lab" },
-    ],
-  },
-  {
-    id: "bg3d",
-    labelKo: "3D·배경",
-    labelEn: "3D & Backgrounds",
-    summaryKo: "CC0 3D 모델·HDRI 조명과 배경 세트를 배치하고 은선(Line Extraction)으로 컷 배경을 추출해요.",
-    summaryEn: "Place CC0 3D models, HDRI lighting, and stage sets, then extract line-art backgrounds.",
-    links: [
-      { titleKo: "CC0 3D 모델·HDRI 탐색", titleEn: "CC0 3D & HDRI", badgeKo: "무료 3D DB", badgeEn: "Free 3D DB", href: "/research/3d-assets" },
-      { titleKo: "3D 배경 스테이지 조립", titleEn: "3D Background Stage", badgeKo: "Studio 3D", badgeEn: "Studio 3D", href: "/studio/bg3d" },
-      { titleKo: "3D 배경·소품 마켓", titleEn: "3D Market Assets", badgeKo: "마켓 3D", badgeEn: "Market 3D", href: "/market/browse?kind=3d-asset" },
-    ],
-  },
-  {
-    id: "coloring",
-    labelKo: "채색·후보정",
-    labelEn: "Coloring & Retouch",
-    summaryKo: "밑색 채우기와 클리핑 음영, 시간대별 조명 팔레트·분위기 필터로 작화 밀도를 높여요.",
-    summaryEn: "Apply flat fills, clipping shadows, time-of-day palettes, and atmosphere LUT filters.",
-    links: [
-      { titleKo: "배색·조명 팔레트 소재", titleEn: "Color & Lighting Palettes", badgeKo: "마켓 팔레트", badgeEn: "Palettes", href: "/market/browse?kind=palette" },
-      { titleKo: "분위기 보정 필터·텍스처", titleEn: "Mood Filters & Textures", badgeKo: "마켓 보정", badgeEn: "Filters", href: "/market/browse?kind=filter" },
-      { titleKo: "캐릭터 지정색·설정 만들기", titleEn: "Character Sheet Builder", badgeKo: "Studio 도구", badgeEn: "Studio Tool", href: "/studio/assets/characters/new" },
-    ],
-  },
-  {
-    id: "lettering",
-    labelKo: "식자·편집",
-    labelEn: "Lettering & Editing",
-    summaryKo: "상업용 무료 한글 폰트와 대사 말풍선·효과음을 얹고 플랫폼 규격으로 검수·발행해요.",
-    summaryEn: "Add commercial-free Korean fonts, dialogue balloons, and SFX, then run preflight checks.",
-    links: [
-      { titleKo: "상업 이용 가능 폰트·레터링", titleEn: "Commercial-Free Fonts", badgeKo: "폰트 DB", badgeEn: "Font DB", href: "/research/fonts" },
-      { titleKo: "출하 전 권리·규격 체크리스트", titleEn: "Preflight Checklist", badgeKo: "검수 도구", badgeEn: "Preflight", href: "/research/checklist" },
-      { titleKo: "연재 원고 검수·발행", titleEn: "Manuscript Publish", badgeKo: "Studio 출고", badgeEn: "Studio Publish", href: "/studio/publish" },
-    ],
-  },
-] as const;
+const STARTER_ART_SRC = "/assets/site-experience/site-art-v1/cards/nb-planning-storylab-640.webp";
 
 export interface CreatorHubPageProps {
   /**
@@ -212,10 +125,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
   const [checksOpen, setChecksOpen] = useState(() => hash === "#research-coverage");
   // 첫 방문 안내는 작업 탭을 가리지 않도록 접고, 사용자가 펼친 선택은 유지한다.
   const [guideOpen, setGuideOpen] = useState(false);
-  const [selectedStageId, setSelectedStageId] = useState<string>("planning");
-  const activeStageRec =
-    STAGE_RESOURCE_RECOMMENDATIONS.find((item) => item.id === selectedStageId) ??
-    STAGE_RESOURCE_RECOMMENDATIONS[0]!;
+  const [starterArtFailed, setStarterArtFailed] = useState(false);
   const [restoreMode, setRestoreMode] = useState<"merge" | "replace">("merge");
   const [restoring, setRestoring] = useState(false);
   const [importNotice, setImportNotice] = useState("");
@@ -289,7 +199,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
   >
     <LocalSaveNotice error={error} writable={writable} saving={saving} />
 
-    <section id="research-workspace" className="scroll-mt-24 space-y-5" aria-labelledby="research-workspace-title">
+    <section id="research-workspace" data-spectrum-domain="3d" className="scroll-mt-24 space-y-5" aria-labelledby="research-workspace-title">
       <h2 id="research-workspace-title" className="sr-only">{bt("내 리서치 작업공간", "My research workspace")}</h2>
       <SiteSectionTabs tabs={deskTabs} value={activeTab} onChange={selectTab} label={bt("리서치 데스크 작업 영역", "Research desk workspace")} idPrefix={TAB_PREFIX} className="research-desk-tabs" />
       {briefIsEmpty && <details className="group border-b border-line pb-1" open={guideOpen} onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setGuideOpen(event.currentTarget.open)}>
@@ -327,9 +237,72 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
       <SiteTabPanel idPrefix={TAB_PREFIX} id="overview" active={activeTab === "overview"} mounted={isMounted("overview")} className="space-y-5">
         <div className={activeTab === "overview" ? "ink-cascade space-y-5" : "space-y-5"}>
         <ResearchNextActionCard action={nextAction} summary={summary} onAnchor={openAnchor} />
-        {briefIsEmpty ? <p id="workspace-overview" className="scroll-mt-24 rounded-xl border border-dashed border-line p-4 text-sm leading-6 text-fg-2 break-keep">
-          {bt("자료를 저장하거나 리서치 초점·기획을 적으면 저장 자료·기획·마감 현황이 여기에 쌓여요.", "Save a source or write a focus or plan and your progress will build up here.")}
-        </p> : <>
+        {briefIsEmpty ? (
+          <section
+            id="workspace-overview"
+            data-testid="research-visual-starter-card"
+            data-spectrum-domain="3d"
+            aria-label={bt("리서치 시작 카드", "Research starter card")}
+            className="atelier-chromatic-card scroll-mt-24 grid gap-4 p-4 sm:grid-cols-[minmax(0,13.5rem)_minmax(0,1fr)] sm:items-center sm:p-5"
+          >
+            <div className="atelier-emblem-stage relative aspect-video w-full overflow-hidden">
+              {starterArtFailed ? (
+                <div className="flex h-full w-full items-center justify-center bg-panel text-fg-2">
+                  <Compass size={22} aria-hidden="true" />
+                </div>
+              ) : (
+                <img
+                  src={STARTER_ART_SRC}
+                  alt={bt("창작 리서치 데스크 스타터 아트워크", "Creative research desk starter artwork")}
+                  width={640}
+                  height={360}
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => setStarterArtFailed(true)}
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </div>
+            <div className="min-w-0 space-y-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-panel px-2.5 py-0.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+                <span aria-hidden="true" className="size-2 rounded-full bg-[var(--spectrum-domain-pigment,var(--color-accent))]" />
+                {bt("첫 리서치 스타터", "First research starter")}
+              </span>
+              <p className="text-sm leading-6 text-fg-2 [word-break:keep-all]">
+                {bt("자료를 저장하거나 리서치 초점·기획을 적으면 저장 자료·기획·마감 현황이 여기에 쌓여요.", "Save a source or write a focus or plan and your progress will build up here.")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-spectrum-domain="draw"
+                  onClick={() => selectTab("materials")}
+                  className="atelier-kinetic-pill min-h-11 px-3.5 text-xs font-semibold [word-break:keep-all]"
+                >
+                  <Compass size={14} aria-hidden="true" />
+                  <span>{bt("장면 문장으로 찾기", "Find by scene sentence")}</span>
+                </button>
+                <button
+                  type="button"
+                  data-spectrum-domain="character"
+                  onClick={() => selectTab("focus")}
+                  className="atelier-kinetic-pill min-h-11 px-3.5 text-xs font-semibold [word-break:keep-all]"
+                >
+                  <Focus size={14} aria-hidden="true" />
+                  <span>{bt("리서치 초점 고정", "Pin research focus")}</span>
+                </button>
+                <Link
+                  to="/research/assets"
+                  data-spectrum-domain="3d"
+                  className="atelier-kinetic-pill ink-arrow min-h-11 px-3.5 text-xs font-semibold [word-break:keep-all]"
+                >
+                  <BookOpen size={14} aria-hidden="true" />
+                  <span>{bt("고증 자료실 열기", "Open reference archive")}</span>
+                  <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </section>
+        ) : <>
           <section id="workspace-overview" className="scroll-mt-24" aria-labelledby="workspace-overview-title">
             <h3 id="workspace-overview-title" className="sr-only">{tx("리서치 상태 요약")}</h3>
             <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -344,7 +317,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
             <div data-ink-stagger="panel" className="grid grid-cols-1 sm:grid-cols-3 gap-3">{recentItems.map((item) => {
               const freshness = sourceFreshness(item);
               return <article key={item.id} className="ink-frame min-w-0 overflow-hidden rounded-xl border border-line bg-panel">
-                {item.imageUrl && <div className="ink-cover ink-sheen aspect-[4/3] overflow-hidden border-b border-line bg-card"><img src={item.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover" /></div>}
+                {item.imageUrl && <div className="ink-cover ink-sheen aspect-[4/3] overflow-hidden border-b border-line bg-card"><img src={item.imageUrl} alt="" width={480} height={360} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover" /></div>}
                 <div className="p-3"><p className="truncate text-xs text-accent">{tx(resourceLicenseLabel(item.license))}</p><h4 className="mt-1 line-clamp-2 break-words text-sm font-semibold">{item.title}</h4><p className={`mt-1 text-xs ${freshness.needsReview ? "font-medium text-fg" : "text-fg-2"}`}>{tx(freshness.label)}</p><a className="mt-1 inline-flex min-h-11 items-center text-xs font-medium text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{tx("원문 다시 보기 ↗")}</a></div>
               </article>;
             })}</div>
@@ -457,73 +430,26 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
         <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none motion-safe:transition-transform group-open:rotate-180" />
       </summary>
       <div className="space-y-8 pt-4 pb-2">
-        <section className="border-b border-line pb-5" aria-label={bt("리서치 표면 안내", "Which research surface am I on?")}>
-          <p className="text-sm leading-6 text-fg-2 break-keep">
-            <strong className="font-semibold text-fg">{bt("여기는 리서치 데스크", "This is the Research Desk")}</strong>
-            {bt(" — 장면에 쓸 자료를 출처와 함께 찾고, 저장하고, 판단 노트로 이어 가는 작업공간이에요. 수록 작품의 장르·소재 분포와 비교는 여기가 아니라 작품 리서치 랩에서 봐요.", " — the workspace for finding sources for a scene, saving them with their provenance, and carrying them into your notes. Genre and motif distribution and title comparison live in the Catalog Research Lab, not here.")}
+        <section
+          data-testid="research-surface-distinction"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4"
+          aria-label={bt("리서치 표면 안내", "Which research surface am I on?")}
+        >
+          <p className="flex flex-wrap items-center gap-2 text-sm text-fg-2 [word-break:keep-all]">
+            <strong className="inline-flex items-center rounded-full bg-panel px-2.5 py-0.5 text-xs font-semibold text-fg">
+              {bt("여기는 리서치 데스크", "This is the Research Desk")}
+            </strong>
+            <span>{bt("장면 고증·출처 저장·판단 노트 공간", "Scene sourcing, provenance & notes")}</span>
           </p>
-          <Link to="/research/catalog" className="ink-arrow mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <Link
+            to="/research/catalog"
+            data-spectrum-domain="collab"
+            className="atelier-kinetic-pill ink-arrow inline-flex min-h-11 items-center gap-1 px-3.5 text-xs font-semibold [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          >
             {bt("작품 메타데이터를 비교하려면 작품 리서치 랩으로 →", "Compare title metadata in the Catalog Research Lab →")}
           </Link>
         </section>
-        <section
-          data-research-stage-recommender="true"
-          data-own-control-size=""
-          aria-labelledby="research-stage-recommender-heading"
-          className="border-b border-line pb-6"
-        >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs font-medium text-accent">{bt("작업 공정별 자료", "By production stage")}</p>
-              <h2 id="research-stage-recommender-heading" className="mt-1 text-base font-semibold text-fg sm:text-lg">
-                {bt("지금 어느 작업 단계이신가요? 공정별 맞춤 리소스 추천", "Which stage are you on? Stage-tailored resource recommendations")}
-              </h2>
-            </div>
-            <div
-              role="group"
-              data-own-control-size=""
-              aria-label={bt("작업 공정 선택", "Select production stage")}
-              className="flex flex-wrap gap-1.5"
-            >
-              {STAGE_RESOURCE_RECOMMENDATIONS.map((stage) => {
-                const active = stage.id === activeStageRec.id;
-                return (
-                  <button
-                    key={stage.id}
-                    type="button"
-                    aria-pressed={active}
-                    data-stage-selector={stage.id}
-                    onClick={() => setSelectedStageId(stage.id)}
-                    className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 text-xs font-medium motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                      active
-                        ? "border-accent bg-accent-soft font-semibold text-fg"
-                        : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg"
-                    }`}
-                  >
-                    {bt(stage.labelKo, stage.labelEn)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          <p className="mt-2.5 text-xs leading-5 text-fg-2">
-            {bt(activeStageRec.summaryKo, activeStageRec.summaryEn)}
-          </p>
-          <div className="ink-cascade mt-3 grid gap-2.5 sm:grid-cols-3" key={activeStageRec.id}>
-            {activeStageRec.links.map((linkItem) => (
-              <Link
-                key={linkItem.href}
-                to={linkItem.href}
-                className="ink-frame flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-panel p-3 text-sm font-medium text-fg transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <span>{bt(linkItem.titleKo, linkItem.titleEn)}</span>
-                <span className="shrink-0 rounded-md border border-line bg-canvas px-2 py-0.5 text-xs text-fg-2">
-                  {bt(linkItem.badgeKo, linkItem.badgeEn)}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
+        <ResearchWorkflowVisualGrid />
         <ResearchCategoryTiles summary={summary} />
         <ResearchRecipeRail />
       </div>

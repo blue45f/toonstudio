@@ -3,6 +3,7 @@ import { Suspense, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { AggregatePreSerializationBufferPanel } from "./PreSerializationBufferPanel";
+import { ProductionCollaborationEvidence } from "./ProductionCollaborationEvidence";
 import { ProductionProjectDashboard } from "./ProductionProjectDashboard";
 import { ProductionProjectLoading } from "./ProductionProjectLoading";
 import { AggregateBufferShield } from "./SerializationBufferShield";
@@ -17,11 +18,12 @@ const ProductionStudioRevisionBridgePanel = lazyRetry(() => import("./Production
  * 세운다 — 이 안에 두면 무대가 첫 화면 폴드 아래로 밀려 표지가 잘렸다.
  * 위험 미리 보기·복구 계획·담당자 추천 같은 운영 상세는 펼칠 때만 계산해 그린다.
  */
-export function ProductionOverviewSurface({ aggregate, access, roleLens, execute, executeStrict, isDemo, viewerAssignmentIds, viewerUserId }: SurfaceProps) {
+export function ProductionOverviewSurface({ aggregate, access, roleLens, execute, executeStrict, isDemo, viewerAssignmentIds, viewerUserId, hasUnconfirmedCommand }: SurfaceProps) {
   const bt = useBilingual("ProductionOverviewSurface");
   const [detailOpen, setDetailOpen] = useState(false);
   return (
     <div className="space-y-4">
+      <ProductionCollaborationEvidence aggregate={aggregate} isDemo={isDemo} hasUnconfirmedCommand={hasUnconfirmedCommand} />
       <ProductionProjectDashboard aggregate={aggregate} roleLens={roleLens} viewerAssignmentIds={viewerAssignmentIds} />
       <AggregatePreSerializationBufferPanel aggregate={aggregate} roleLens={roleLens} />
       <AggregateBufferShield aggregate={aggregate} />

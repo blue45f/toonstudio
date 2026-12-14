@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { D1TrafficAnalyticsRepository } from "./traffic-analytics-d1.repository";
 import type { TrafficD1Executor, TrafficD1Statement } from "./traffic-analytics-d1.client";
 import type { TrafficPageViewRecord, TrafficSessionRecord } from "./traffic-analytics-store";
+import { summarizeWebVitalsSamples } from "./web-vitals-report";
 
 const databases: DatabaseSync[] = [];
 const NOW = new Date("2026-09-26T12:34:56.789Z");
@@ -51,6 +52,48 @@ function input(overrides: Partial<TrafficPageViewRecord> = {}, sessionOverrides:
 afterEach(() => { for (const database of databases.splice(0)) database.close(); });
 
 describe("D1 트래픽 원자 저장 및 관리자 조회", () => {
+  it("CWV는 기기를 SQL에서 분리하고 전체 조회와 기간의 반열린 경계를 보존한다", async () => {
+    const { repository } = fixture();
+    const devices = ["mobile", "desktop", "tablet", "other"] as const;
+    for (const [index, deviceType] of devices.entries()) {
+      await repository.persistWebVitals({
+        ...input().event, id: `vital-device-${index}`, deviceType,
+        lcpMs: 1_000 + index, cls: 0.05, inpMs: 100,
+      });
+    }
+    for (const [id, offset] of [["before", -1], ["end", 1_000]] as const) {
+      await repository.persistWebVitals({
+        ...input().event, id: `vital-${id}`, deviceType: "mobile",
+        occurredAt: new Date(NOW.getTime() + offset), lcpMs: 9_000, cls: 0.05, inpMs: 100,
+      });
+    }
+    const range = { start: NOW, end: new Date(NOW.getTime() + 1_000) };
+    expect(await repository.webVitalsSamples(range)).toHaveLength(4);
+    for (const [index, deviceType] of (["mobile", "desktop", "tablet"] as const).entries()) {
+      expect(await repository.webVitalsSamples({ ...range, deviceType })).toEqual([
+        { path: "/studio", lcpMs: 1_000 + index, cls: 0.05, inpMs: 100 },
+      ]);
+    }
+  });
+
+  it("PC 표본으로 모바일 30건 기준을 잘못 통과하지 않는다", async () => {
+    const { repository } = fixture();
+    for (let index = 0; index < 30; index += 1) {
+      await repository.persistWebVitals({
+        ...input().event, id: `vital-threshold-${index}`, deviceType: index < 29 ? "mobile" : "desktop",
+        lcpMs: 1_000, cls: 0.05, inpMs: 100,
+      });
+    }
+    const range = { start: NOW, end: new Date(NOW.getTime() + 1_000) };
+    expect(summarizeWebVitalsSamples(await repository.webVitalsSamples(range))[0]?.status).toBe("pass");
+    const mobile = summarizeWebVitalsSamples(await repository.webVitalsSamples({ ...range, deviceType: "mobile" }));
+    expect(mobile[0]?.metrics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ metric: "LCP", samples: 29, p75: null, status: "insufficient-data" }),
+    ]));
+    await repository.persistWebVitals({ ...input().event, id: "vital-mobile-30", deviceType: "mobile", lcpMs: 1_000, cls: 0.05, inpMs: 100 });
+    expect(summarizeWebVitalsSamples(await repository.webVitalsSamples({ ...range, deviceType: "mobile" }))[0]?.status).toBe("pass");
+  });
+
   it("신규 이벤트만 세션 수에 더하고 다른 방문자의 세션 인수를 거부한다", async () => {
     const { database, repository } = fixture();
     const first = input();

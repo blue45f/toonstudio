@@ -5,6 +5,7 @@ import type {
   TrafficWebVitalsRecord,
 } from "./traffic-analytics-store";
 import type { WebVitalsSample } from "./web-vitals-report";
+import type { WebVitalsDeviceType } from "./web-vitals-model";
 
 export const TRAFFIC_ANALYTICS_REPOSITORY = Symbol("TRAFFIC_ANALYTICS_REPOSITORY");
 
@@ -25,6 +26,7 @@ export interface TrafficPulseQuery {
 export interface TrafficWebVitalsQuery {
   readonly start: Date;
   readonly end: Date;
+  readonly deviceType?: WebVitalsDeviceType;
 }
 
 /** 수집·조회·보존 정책은 하나의 저장소를 선택하며 장애 시 다른 저장소에 쓰지 않는다. */
