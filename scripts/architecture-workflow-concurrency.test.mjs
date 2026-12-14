@@ -86,6 +86,18 @@ test("아키텍처 검증의 기존 트리거·읽기 권한·검증 명령은 �
     "bash apps/brush-lab/wasm/sumi-kernel/build.sh --check",
     "pnpm --filter @toonstudio/brush-lab test",
   ]) assert.ok(workflow.includes(command), `기존 필수 검증 명령 보존: ${command}`);
+  const install = workflow.indexOf("      - run: pnpm install --frozen-lockfile\n");
+  const materialize = workflow.indexOf("        run: node scripts/materialize-studio-wasm.mjs\n");
+  assert.equal(workflow.match(/^ {8}run: node scripts\/materialize-studio-wasm\.mjs$/gmu)?.length, 1,
+    "Studio WASM 준비는 정확히 한 번 실행한다");
+  assert.ok(install >= 0 && materialize > install, "고정 의존성 설치 후 Studio WASM을 준비한다");
+  for (const command of [
+    "pnpm --filter @toonstudio/brush-lab build",
+    "pnpm --filter @toonstudio/brush-lab test",
+  ]) {
+    assert.ok(workflow.indexOf(`        run: ${command}\n`) > materialize,
+      `${command} 전에 Studio WASM을 준비한다`);
+  }
 });
 
 test("새 concurrency 회귀는 설치 전 core 계약 검사에 연결된다", () => {
