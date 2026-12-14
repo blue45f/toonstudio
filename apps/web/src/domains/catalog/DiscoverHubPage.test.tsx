@@ -154,7 +154,7 @@ describe("DiscoverHubPage", () => {
 
     const spotlight = screen.getByRole("article", { name: "스포트라이트 작품" });
     expect(within(spotlight).getByRole("link", { name: "스포트라이트 작품 작품 보기" }).getAttribute("href")).toBe("/title/lead");
-    expect(within(spotlight).getByRole("link", { name: "스포트라이트 작품 표지로 작품 열기" }).getAttribute("href")).toBe("/title/lead");
+    expect(within(spotlight).getByRole("link", { name: "판타지 스포트라이트 작품 작가 표지로 작품 열기" }).getAttribute("href")).toBe("/title/lead");
     fireEvent.click(within(spotlight).getByText("함께 추천하는 작품"));
     expect(within(spotlight).getByRole("link", { name: /작품-f1/ }).getAttribute("href")).toBe("/title/f1");
     // 대표 작품 카드는 히어로 제목 뒤, 첫 레일보다 앞에 온다.

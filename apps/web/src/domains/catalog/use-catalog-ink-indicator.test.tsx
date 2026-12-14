@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useRef } from "react";
+import { Profiler, useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
@@ -29,7 +29,12 @@ function mockLayout() {
   return layout;
 }
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+const originalFonts = Object.getOwnPropertyDescriptor(document, "fonts");
+afterEach(() => {
+  cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals();
+  if (originalFonts) Object.defineProperty(document, "fonts", originalFonts);
+  else Reflect.deleteProperty(document, "fonts");
+});
 
 describe("카탈로그 선택 밑줄", () => {
   it("로딩 뒤 같은 선택으로 나타난 탭에도 연결하고 사라진 DOM의 바인딩을 해제한다", async () => {
@@ -84,11 +89,61 @@ describe("카탈로그 선택 밑줄", () => {
     const tabs = screen.getByRole("tablist");
     layout.secondWidth = 110;
     fireEvent.resize(window);
-    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("110");
+    await waitFor(() => expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("110"));
     await waitFor(() => expect(tabs.dataset.inkReady).toBe("true"));
     unmount();
     expect(disconnect).toHaveBeenCalled();
     expect(remove).toHaveBeenCalledWith("resize", expect.any(Function));
     expect(tabs.hasAttribute("data-ink-ready")).toBe(false);
+  });
+
+  it("폰트·크기 알림을 합치고 같은 위치에는 추가 렌더를 일으키지 않는다", async () => {
+    const layout = mockLayout();
+    const readBox = vi.mocked(HTMLElement.prototype.getBoundingClientRect);
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextFrame = 0;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      frames.set(++nextFrame, callback);
+      return nextFrame;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((frame) => { frames.delete(frame); });
+    const flushFrame = () => act(() => {
+      const pending = Array.from(frames.values());
+      frames.clear();
+      for (const callback of pending) callback(16);
+    });
+    const resizeCallbacks: (() => void)[] = [];
+    vi.stubGlobal("ResizeObserver", class implements ResizeObserver {
+      constructor(callback: ResizeObserverCallback) { resizeCallbacks.push(() => callback([], this)); }
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    });
+    let finishFonts: (() => void) | undefined;
+    const ready = new Promise<void>((resolve) => { finishFonts = resolve; });
+    Object.defineProperty(document, "fonts", { configurable: true, value: { ready } });
+    const commits = vi.fn();
+    const { unmount } = render(<Profiler id="ink" onRender={commits}><Fixture selected="two" /></Profiler>);
+    readBox.mockClear();
+    commits.mockClear();
+    layout.secondWidth = 90;
+    await act(async () => {
+      finishFonts?.();
+      fireEvent.resize(window);
+      for (const resize of resizeCallbacks) resize();
+    });
+    expect(readBox).not.toHaveBeenCalled();
+    flushFrame();
+    expect(readBox).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("90");
+    expect(commits).toHaveBeenCalledTimes(1);
+    commits.mockClear();
+    fireEvent.resize(window);
+    fireEvent.resize(window);
+    flushFrame();
+    expect(commits).not.toHaveBeenCalled();
+    fireEvent.resize(window);
+    unmount();
+    expect(frames.size).toBe(0);
   });
 });

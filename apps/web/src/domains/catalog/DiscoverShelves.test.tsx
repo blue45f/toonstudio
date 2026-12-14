@@ -86,7 +86,7 @@ describe("탐색의 간결한 오류 안내", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getAllByRole("status")).toHaveLength(2);
   });
-  it("첫 줄과 전체 보기 링크는 바로 열고, 아래 카드는 스크롤이나 키보드 이동에 맞춰 한 번만 준비한다", () => {
+  it("선반 제목과 전체 보기 링크는 바로 열고, 첫 줄을 포함한 카드는 스크롤이나 키보드 이동에 맞춰 준비한다", () => {
     const rows: IntersectionObserverCallback[] = [];
     vi.stubGlobal("IntersectionObserver", class {
       constructor(private readonly callback: IntersectionObserverCallback) {}
@@ -101,12 +101,13 @@ describe("탐색의 간결한 오류 안내", () => {
         <DiscoverShelves snapshot={sampleSnapshot()} loading={false} error={null} onRetry={vi.fn()} />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: "작품-w1" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /연재|업데이트/ })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "작품-w1" })).toBeNull();
     expect(screen.getByRole("link", { name: /평점 랭킹 보기/ }).getAttribute("href")).toBe("/ranking?axis=rating");
     expect(screen.queryByText("작품-r1")).toBeNull();
     expect(screen.queryByText("작품-f1")).toBeNull();
     const revealSecond = (isIntersecting: boolean) => act(() => {
-      rows[0]([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
+      rows[1]([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
     });
     revealSecond(true);
     const rated = screen.getByRole("link", { name: "작품-r1" });
@@ -115,6 +116,7 @@ describe("탐색의 간결한 오류 안내", () => {
     expect(screen.queryByText("작품-f1")).toBeNull();
     rated.focus();
     fireEvent.keyDown(rated, { key: "Tab", shiftKey: true });
+    expect(screen.getByRole("link", { name: "작품-w1" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "작품-f1" })).toBeTruthy();
     expect(document.activeElement).toBe(rated);
   });
@@ -139,11 +141,16 @@ describe("탐색의 간결한 오류 안내", () => {
     );
 
     expect(screen.queryByRole("heading", { name: "최근 공개된 작품" })).toBeNull();
+    fireEvent.keyDown(window, { key: "Tab" });
+    const focusedCard = screen.getByRole("link", { name: "작품-w1" });
+    focusedCard.focus();
     act(() => {
       callbacks.at(-1)?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
     });
     expect(screen.getByRole("heading", { name: "최근 공개된 작품" })).toBeTruthy();
     expect(screen.getByText("모든 항목을 확인했어요")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "작품-w1" })).toBe(focusedCard);
+    expect(document.activeElement).toBe(focusedCard);
 
     fireEvent.click(screen.getByTestId("discover-shelves-more-toggle"));
     expect(screen.queryByRole("heading", { name: "최근 공개된 작품" })).toBeNull();
@@ -172,10 +179,12 @@ describe("탐색의 간결한 오류 안내", () => {
     fireEvent.keyDown(buttons[0]!, { key: "ArrowRight" });
     expect(document.activeElement).toBe(buttons[1]);
     expect(buttons[1]?.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("link", { name: "작품-w1" })).toBeTruthy();
 
     fireEvent.keyDown(buttons[1]!, { key: "End" });
     expect(document.activeElement).toBe(buttons[4]);
     expect(buttons[4]?.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("link", { name: "작품-n1" })).toBeTruthy();
 
     fireEvent.keyDown(buttons[4]!, { key: "Home" });
     expect(document.activeElement).toBe(buttons[0]);
