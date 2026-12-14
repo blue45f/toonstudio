@@ -158,6 +158,46 @@ function newerThan(
   return Boolean(candidate && (!baseline || candidate.createdAt > baseline.createdAt));
 }
 
+export type ProductionManuscriptCurrentRecordInput = Pick<ProductionManuscriptProcess,
+  "headRevision" | "submissionRevision" | "reviewSnapshotRevision" | "approvedRevision" | "releaseRevision"
+  | "latestReview" | "hasUnapprovedChanges" | "openReviewCount" | "openRequiredFeedbackCount"
+>;
+
+function atLeastAsRecent(
+  candidate: StudioRevisionRecord,
+  baseline: StudioRevisionRecord | null,
+): boolean {
+  if (!baseline || candidate.id === baseline.id) return true;
+  const candidateTime = Date.parse(candidate.createdAt);
+  const baselineTime = Date.parse(baseline.createdAt);
+  return Number.isFinite(candidateTime) && Number.isFinite(baselineTime) && candidateTime >= baselineTime;
+}
+
+/** 현재 작업본의 설명용 상태다. 서버의 승인·전달 권한 판정을 대신하지 않는다. */
+export function productionManuscriptCurrentRecords(input: ProductionManuscriptCurrentRecordInput): {
+  readonly submission: boolean;
+  readonly approval: boolean;
+  readonly release: boolean;
+} {
+  const submission = newerThan(input.reviewSnapshotRevision, input.submissionRevision)
+    ? input.reviewSnapshotRevision : input.submissionRevision;
+  const pendingReview = input.openReviewCount > 0 || input.openRequiredFeedbackCount > 0
+    || input.latestReview?.status === "open" || input.latestReview?.status === "changes-requested";
+  const release = Boolean(input.releaseRevision && !input.hasUnapprovedChanges && !pendingReview
+    && atLeastAsRecent(input.releaseRevision, input.headRevision)
+    && atLeastAsRecent(input.releaseRevision, input.approvedRevision)
+    && atLeastAsRecent(input.releaseRevision, submission));
+  const approval = Boolean(input.approvedRevision && !input.hasUnapprovedChanges && !pendingReview
+    && atLeastAsRecent(input.approvedRevision, submission)
+    && (atLeastAsRecent(input.approvedRevision, input.headRevision)
+      || (input.headRevision?.kind === "release" && release)));
+  return {
+    submission: Boolean(submission && (atLeastAsRecent(submission, input.headRevision) || approval || release)),
+    approval,
+    release,
+  };
+}
+
 function lifecyclePhase(input: {
   readonly headRevision: StudioRevisionRecord | null;
   readonly submissionRevision: StudioRevisionRecord | null;
@@ -167,6 +207,7 @@ function lifecyclePhase(input: {
   readonly latestReview: StudioReviewSummary | null;
   readonly hasUnapprovedChanges: boolean;
   readonly readyToDeliver: boolean;
+  readonly currentRecords: ReturnType<typeof productionManuscriptCurrentRecords>;
 }): ProductionManuscriptLifecyclePhase {
   if (!input.headRevision && !input.submissionRevision && !input.reviewSnapshotRevision
     && !input.approvedRevision && !input.releaseRevision) return "empty";
@@ -176,10 +217,7 @@ function lifecyclePhase(input: {
   if (input.latestReview?.status === "changes-requested") return "changes-requested";
   if (input.latestReview?.status === "open") return "in-review";
 
-  const releaseIsCurrent = Boolean(input.releaseRevision
-    && (!input.headRevision || input.headRevision.id === input.releaseRevision.id
-      || input.releaseRevision.createdAt >= input.headRevision.createdAt));
-  if (releaseIsCurrent && !input.hasUnapprovedChanges) return "released";
+  if (input.currentRecords.release) return "released";
   if (input.readyToDeliver) return "ready-to-deliver";
 
   const reviewApprovalIsCurrent = input.latestReview?.status === "approved"
@@ -189,7 +227,7 @@ function lifecyclePhase(input: {
   const latestSubmission = newerThan(input.reviewSnapshotRevision, input.submissionRevision)
     ? input.reviewSnapshotRevision
     : input.submissionRevision;
-  if (newerThan(latestSubmission, input.approvedRevision)) return "submitted";
+  if (input.currentRecords.submission && newerThan(latestSubmission, input.approvedRevision)) return "submitted";
   return "editing";
 }
 
@@ -221,11 +259,11 @@ export function buildProductionManuscriptProcesses(params: {
         && headRevision.kind !== "approved"
         && headRevision.kind !== "release"
         && headRevision.createdAt > approvedRevision.createdAt);
-      const readyToDeliver = Boolean(approvedRevision
-        && !hasUnapprovedChanges
-        && openReviewCount === 0
-        && openRequiredFeedbackCount === 0
-        && !releaseRevision);
+      const currentRecords = productionManuscriptCurrentRecords({
+        headRevision, submissionRevision, reviewSnapshotRevision, approvedRevision, releaseRevision,
+        latestReview, hasUnapprovedChanges, openReviewCount, openRequiredFeedbackCount,
+      });
+      const readyToDeliver = currentRecords.approval && !currentRecords.release;
       const phase = lifecyclePhase({
         headRevision,
         submissionRevision,
@@ -235,6 +273,7 @@ export function buildProductionManuscriptProcesses(params: {
         latestReview,
         hasUnapprovedChanges,
         readyToDeliver,
+        currentRecords,
       });
       return Object.freeze({
         artifact,

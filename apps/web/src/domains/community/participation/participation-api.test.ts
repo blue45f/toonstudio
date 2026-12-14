@@ -13,6 +13,25 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("참여 API의 서버 확인 경계", () => {
+  it("제작팀 답변을 기존 접수 경로에 전송하고 정확한 접수 번호로만 확인한다", async () => {
+    const input = CommunityParticipationSchema.parse({ ...INPUT, role: "creator", answers: {
+      teamSize: "2-3", collaborationTools: ["chat", "shared-drive"], collaborationPain: "approval-delay",
+      handoffWait: "same-day", collaborationIntent: "maybe",
+    } });
+    let received: unknown;
+    const fetchMock = vi.fn(async (request: RequestInfo | URL) => {
+      if (!(request instanceof Request)) throw new Error("공유 API 요청이 필요해요.");
+      expect(request.url).toMatch(/\/api\/community\/participation$/u);
+      received = CommunityParticipationSchema.parse(await request.clone().json());
+      return json({ accepted: true, receiptId: input.submissionId });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await submitParticipation(input, signal())).toEqual({ accepted: true, receiptId: input.submissionId });
+    expect(received).toEqual(input);
+    expect(received).not.toHaveProperty("contact");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("실제 공유 API 클라이언트의 CSRF·AbortSignal을 사용하고 서버의 정확한 접수증만 성공으로 받는다", async () => {
     let body: unknown;
     const fetchMock = vi.fn(async (request: RequestInfo | URL) => {
