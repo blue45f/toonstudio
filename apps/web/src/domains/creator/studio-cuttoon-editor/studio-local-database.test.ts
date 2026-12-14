@@ -766,10 +766,13 @@ describe("locked SAH-pool wipe", () => {
         },
       },
     });
-    (globalThis as { FileSystemFileHandle?: { prototype: { createSyncAccessHandle: () => object } } })
-      .FileSystemFileHandle = {
+    Object.defineProperty(globalThis, "FileSystemFileHandle", {
+      configurable: true,
+      writable: true,
+      value: {
         prototype: { createSyncAccessHandle: () => ({}) },
-      };
+      },
+    });
     return { removeEntry };
   }
 
@@ -785,15 +788,20 @@ describe("locked SAH-pool wipe", () => {
   it("resets a corrupt OPFS image through wipeFiles instead of failing open", async () => {
     const { removeEntry } = installLockedOpfs();
     const wipeFiles = vi.fn(async () => undefined);
+    const synchronousModes: { before: unknown; after: unknown }[] = [];
     let openCount = 0;
     const pool: StudioSqlitePoolUtilHandle = {
       OpfsSAHPoolDb: class {
         readonly #inner = memoryPoolDatabase();
+        readonly #initialSynchronous = selectValue(this.#inner, "PRAGMA synchronous");
         readonly #index = ++openCount;
         exec(sql: string): unknown {
           return this.#inner.exec(sql);
         }
         prepare(sql: string) {
+          if (sql.includes("quick_check")) {
+            synchronousModes.push({ before: this.#initialSynchronous, after: selectValue(this.#inner, "PRAGMA synchronous") });
+          }
           if (this.#index === 1 && sql.includes("quick_check")) {
             return {
               bind() {
@@ -832,11 +840,14 @@ describe("locked SAH-pool wipe", () => {
     await expect(database.kvGet("autosave", "doc")).resolves.toBe("{\"ok\":true}");
     expect(wipeFiles).toHaveBeenCalledOnce();
     expect(removeEntry).not.toHaveBeenCalled();
+    // 원고 DB의 최초 개방과 손상 복구 모두 실제 SQLite의 기존 FULL 설정을 보존한다.
+    expect(synchronousModes).toEqual([{ before: 2, after: 2 }, { before: 2, after: 2 }]);
   });
 
   it("opens the recovery directory when the primary SAH pool is still locked", async () => {
     installLockedOpfs();
     const directories: string[] = [];
+    const synchronousModes: { before: unknown; after: unknown }[] = [];
     const database = await openStudioLocalDatabase({
       vfs: "opfs",
       loadSqlite: async () => ({
@@ -852,10 +863,14 @@ describe("locked SAH-pool wipe", () => {
           return {
             OpfsSAHPoolDb: class {
               readonly #inner = memoryPoolDatabase();
+              readonly #initialSynchronous = selectValue(this.#inner, "PRAGMA synchronous");
               exec(sql: string): unknown {
                 return this.#inner.exec(sql);
               }
               prepare(sql: string) {
+                if (sql.includes("quick_check")) {
+                  synchronousModes.push({ before: this.#initialSynchronous, after: selectValue(this.#inner, "PRAGMA synchronous") });
+                }
                 return this.#inner.prepare(sql);
               }
               changes(): number {
@@ -876,6 +891,7 @@ describe("locked SAH-pool wipe", () => {
     ]);
     await database.kvSet("slots", "quick", "fineliner");
     await expect(database.kvGet("slots", "quick")).resolves.toBe("fineliner");
+    expect(synchronousModes).toEqual([{ before: 2, after: 2 }]);
   });
 
   it("preserves a 1-generation quarantine backup before wiping a corrupt OPFS image (DATA-001)", async () => {
