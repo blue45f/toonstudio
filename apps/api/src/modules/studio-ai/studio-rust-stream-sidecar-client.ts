@@ -88,7 +88,16 @@ function hasControlChars(value: string): boolean {
 
 /** 정규화 SSE 프레임을 표준 `text/event-stream` 와이어 문자열로 직렬화한다. */
 export function formatRustSseWireFrame(frame: RustSidecarSseFrame): string {
-  return `event: ${frame.event}\ndata: ${JSON.stringify(frame)}\n\n`;
+  const event = frame.event;
+  if (event !== "meta" && event !== "delta" && event !== "usage" && event !== "done") {
+    throw new TypeError("지원하지 않는 AI 스트리밍 이벤트입니다.");
+  }
+  // 원문은 JSON 파싱 후 그대로 복원하면서 모델명·생성 문장이 HTML로 해석될 여지를 없앤다.
+  const data = JSON.stringify(frame)
+    .replace(/</gu, "\\u003c")
+    .replace(/>/gu, "\\u003e")
+    .replace(/&/gu, "\\u0026");
+  return `event: ${event}\ndata: ${data}\n\n`;
 }
 
 /**

@@ -36,6 +36,16 @@ function workspaceManifests(): readonly Record<string, unknown>[] {
 
 const megabytes = (path: string): number => statSync(path).size / 1_000_000;
 
+function groqConnectionSources(connect: string): string[] {
+  return connect.split(/\s+/u).filter(Boolean).filter((address) => {
+    if (address === "connect-src" || address.startsWith("'") || /^[a-z][a-z0-9+.-]*:$/iu.test(address)) return false;
+    const url = URL.parse(address.includes("://") ? address : `https://${address}`);
+    if (!url) throw new Error("connect-src 호스트를 해석하지 못했어요.");
+    const hostname = url.hostname.replace(/\.$/u, "");
+    return hostname === "groq.com" || hostname.endsWith(".groq.com");
+  });
+}
+
 describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
   it("pnpm 패치·override 전체와 대표 패치와 포크가 원본 설정·기능과 같다", () => {
     const workspace = parse(read("pnpm-workspace.yaml")) as { patchedDependencies?: Record<string, string>; overrides?: Record<string, string> };
@@ -172,6 +182,19 @@ describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
     expect(storage).toContain(`contract version ${version}`);
   });
 
+  it.each(["api.groq.com", "*.groq.com", "https://api.groq.com."])("CSP의 추가 Groq 호스트 %s를 정확한 전사 경로와 함께 탐지한다", (source) => {
+    const endpoint = "https://api.groq.com/openai/v1/audio/transcriptions";
+    expect(groqConnectionSources(`connect-src 'self' https: wss: ${endpoint} ${source}`)).toEqual([endpoint, source]);
+  });
+
+  it("CSP 호스트 판정은 다른 호스트의 경로·쿼리·사용자 정보에 있는 Groq 문자열을 포함하지 않는다", () => {
+    expect(groqConnectionSources([
+      "connect-src", "'self'", "https:", "data:",
+      "https://groq.com.example.test/", "https://api.groq.com@example.test/",
+      "https://example.test/api.groq.com", "https://example.test/?host=api.groq.com",
+    ].join(" "))).toEqual([]);
+  });
+
   it("운영 CSP는 MediaPipe 저장소와 생성 AI 주소 6곳, Groq 음성 전사 경로를 허용한다", () => {
     const headers = read("config/http-response-headers.json");
     const connect = /connect-src[^;"]*/u.exec(headers)?.[0] ?? "";
@@ -191,7 +214,7 @@ describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
     ];
     for (const host of aiHosts) expect(connect).toContain(host);
     expect(connect).not.toContain("api.mistral.ai");
-    const groqSources = connect.split(/\s+/u).filter((address) => address.includes("groq.com"));
+    const groqSources = groqConnectionSources(connect);
     expect(groqSources).toEqual(["https://api.groq.com/openai/v1/audio/transcriptions"]);
     const storage = area("local-storage-pwa");
     expect(storage).toContain("게이트웨이 3곳");

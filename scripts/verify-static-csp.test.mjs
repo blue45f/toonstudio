@@ -144,6 +144,46 @@ describe("provider-neutral CSP build contract", () => {
     }
   });
 
+  it("Groq와 비슷한 호스트나 경로 안의 도메인 문자열은 전사 주소를 대체할 수 없다", () => {
+    const current = fixture();
+    const endpoint = "https://api.groq.com/openai/v1/audio/transcriptions";
+    for (const source of [
+      "https://api.groq.com.example.test/openai/v1/audio/transcriptions",
+      "https://notgroq.com/openai/v1/audio/transcriptions",
+      "https://example.test/groq.com/openai/v1/audio/transcriptions",
+      "https://example.test/?next=https://api.groq.com/openai/v1/audio/transcriptions",
+      "https://api.groq.com@example.test/openai/v1/audio/transcriptions",
+      "https://user@api.groq.com/openai/v1/audio/transcriptions",
+      "https://api.groq.com:8443/openai/v1/audio/transcriptions",
+      "http://api.groq.com/openai/v1/audio/transcriptions",
+      `${endpoint} https://console.groq.com`,
+      `${endpoint} https://api.groq.com.`,
+      `${endpoint} api.groq.com`,
+    ]) {
+      const changed = structuredClone(current.responsePolicy);
+      rootCspHeader(changed).value = rootCspHeader(changed).value.replace(endpoint, source);
+      expect(() => verifyStaticCspContract({ ...current, responsePolicy: changed }), source)
+        .toThrow("Groq 음성 전사");
+    }
+  });
+
+  it("해석할 수 없는 호스트나 와일드카드 포트로 Groq 범위를 넓힐 수 없다", () => {
+    const current = fixture();
+    const endpoint = "https://api.groq.com/openai/v1/audio/transcriptions";
+    const changed = structuredClone(current.responsePolicy);
+    const header = rootCspHeader(changed);
+    header.value = header.value.replace(endpoint, `${endpoint} https://api.groq.com:*`);
+    expect(() => verifyStaticCspContract({ ...current, responsePolicy: changed }))
+      .toThrow("해석할 수 없는 호스트 주소");
+  });
+
+  it("다른 호스트의 경로 문자열은 Groq 호스트 개수에 포함하지 않는다", () => {
+    const current = fixture();
+    const header = rootCspHeader(current.responsePolicy);
+    header.value = header.value.replace("connect-src ", "connect-src https://example.test/groq.com ");
+    expect(verifyStaticCspContract(current)).toMatchObject({ inlineScriptCount: 1 });
+  });
+
   it("requires each exact OpenRouter region origin without wildcards or extra endpoints", () => {
     const current = fixture();
     for (const mutate of [

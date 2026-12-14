@@ -130,6 +130,16 @@ function cardTogether(W, H) {
   return { name: `together-${tall ? "4x5" : "16x10"}`, svg: wrap(cls, W, H, place, c) };
 }
 
+export function stripSceneMotionStyles(markup) {
+  return markup.replace(/ style="([^"]*)"/g, (attribute, value) => {
+    const declarations = value.split(";");
+    if (declarations.at(-1) === "") declarations.pop();
+    return declarations.length > 0 && declarations.every((declaration) => /^--[a-z]+:/u.test(declaration))
+      ? ""
+      : attribute;
+  });
+}
+
 /**
  * 4. 마무리 밴드: 완성본 — 빈 원고 위에 놓인 휴대폰, 화면 속 세로 원고의 마지막 두 칸(비 오는 거리 · 먹칠 위 "…").
  * 시작 카드 셋의 "여기야!"·"좋아, 간다!"와 다른 컷이고 글자가 없어 영어 화면에서도 그대로 쓴다.
@@ -139,11 +149,10 @@ function cardTogether(W, H) {
 function cardFinale(W, H) {
   const tall = H > W;
   const cls = `card-finale-${tall ? "4x5" : "16x10"}`;
-  const inner = sceneFinish({ scrollY: -850, from: 2 }).svg
+  const inner = stripSceneMotionStyles(sceneFinish({ scrollY: -850, from: 2 }).svg
     .replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")
     .replace(/<path class="burst[^>]*\/>/g, "")
-    .replace(/style="[^"]*?--to:([^;"]+)[^"]*?transform:var\(--to\)"/g, 'style="transform:$1"')
-    .replace(/ style="(?:--[a-z]+:[^;"]*;?)+"/g, "")
+    .replace(/style="[^"]*?--to:([^;"]+)[^"]*?transform:var\(--to\)"/g, 'style="transform:$1"'))
     .replace(/ class="a-[a-z]+"/g, "")
     .replace(/ class="([a-z-]+) a-[a-z]+"/g, ' class="$1"')
     .replace(/s4-/g, `${cls}-`);

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -45,13 +45,33 @@ vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: () => ({ data: null, ready: true }),
 }));
 
+const originalResizeObserver = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");
+
 beforeEach(() => {
+  // jsdom에는 cmdk가 마운트할 때 사용하는 레이아웃 관찰 API가 없다.
+  Object.defineProperty(globalThis, "ResizeObserver", {
+    configurable: true,
+    writable: true,
+    value: class {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    },
+  });
   useI18n.getState().setLang("ko");
   useUi.setState({ commandPaletteOpen: false });
 });
 
 afterEach(() => {
-  cleanup();
+  try {
+    cleanup();
+  } finally {
+    if (originalResizeObserver) {
+      Object.defineProperty(globalThis, "ResizeObserver", originalResizeObserver);
+    } else {
+      Reflect.deleteProperty(globalThis, "ResizeObserver");
+    }
+  }
 });
 
 describe("페이지 역할 · 작업실 위치와 바로가기", () => {
@@ -413,9 +433,10 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     // Cmd+Shift+K는 전역 커맨드 팔레트를 닫고 소재 검색 팔레트만 단독 오픈한다.
     fireEvent.keyDown(window, { key: "k", metaKey: true, shiftKey: true });
     expect(useUi.getState().commandPaletteOpen).toBe(false);
-    await waitFor(() => {
-      expect(screen.getByTestId("global-asset-search-dialog")).not.toBeNull();
-    });
+    expect(launcher.getAttribute("aria-expanded")).toBe("true");
+    // 첫 키 입력이 시작한 실제 lazy import와 React commit을 기다린다.
+    await act(() => vi.dynamicImportSettled());
+    expect(screen.getByTestId("global-asset-search-dialog")).not.toBeNull();
 
     // Ctrl+Shift+K로 닫기 토글
     fireEvent.keyDown(window, { key: "k", ctrlKey: true, shiftKey: true });
@@ -453,10 +474,12 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(guide?.open).toBe(false);
 
     fireEvent.keyDown(window, { key: "k", ctrlKey: true, shiftKey: true });
-    const dialog = await screen.findByRole("dialog");
+    expect(screen.getByTestId("journey-asset-search-launcher").getAttribute("aria-expanded")).toBe("true");
+    await act(() => vi.dynamicImportSettled());
+    const dialog = screen.getByRole("dialog");
     expect(guide?.open).toBe(false);
     expect(dialog.closest("details")).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("combobox")));
+    expect(document.activeElement).toBe(within(dialog).getByRole("combobox"));
   });
 
   it("캐시된 소재 검색을 Enter로 다시 열면 첫 프레임 전 Escape가 팔레트만 닫는다", async () => {
@@ -474,9 +497,11 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
 
     // 첫 열기로 실제 lazy 모듈을 준비하고 정상 닫기 경로를 지난다.
     fireEvent.click(launcher);
-    const firstDialog = await screen.findByTestId("global-asset-search-dialog");
+    expect(launcher.getAttribute("aria-expanded")).toBe("true");
+    await act(() => vi.dynamicImportSettled());
+    const firstDialog = screen.getByTestId("global-asset-search-dialog");
     const firstInput = within(firstDialog).getByRole("combobox");
-    await waitFor(() => expect(document.activeElement).toBe(firstInput));
+    expect(document.activeElement).toBe(firstInput);
     fireEvent.keyDown(firstInput, { key: "Escape" });
     expect(screen.queryByTestId("global-asset-search-dialog")).toBeNull();
     expect(guide.open).toBe(true);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Profiler, useRef } from "react";
+import { Profiler, StrictMode, useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
@@ -29,10 +29,31 @@ function mockLayout() {
   return layout;
 }
 
-const originalFonts = Object.getOwnPropertyDescriptor(document, "fonts");
+function mockFrames() {
+  let id = 0;
+  const frames = new Map<number, FrameRequestCallback>();
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+    frames.set(++id, callback);
+    return id;
+  });
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation((frame) => { frames.delete(frame); });
+  return {
+    frames,
+    flush() {
+      const pending = Array.from(frames.values());
+      frames.clear();
+      for (const callback of pending) callback(0);
+    },
+  };
+}
+
+const initialFonts = Object.getOwnPropertyDescriptor(document, "fonts");
+
 afterEach(() => {
-  cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals();
-  if (originalFonts) Object.defineProperty(document, "fonts", originalFonts);
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  if (initialFonts) Object.defineProperty(document, "fonts", initialFonts);
   else Reflect.deleteProperty(document, "fonts");
 });
 
@@ -97,53 +118,100 @@ describe("카탈로그 선택 밑줄", () => {
     expect(tabs.hasAttribute("data-ink-ready")).toBe(false);
   });
 
-  it("폰트·크기 알림을 합치고 같은 위치에는 추가 렌더를 일으키지 않는다", async () => {
+  it("같은 프레임의 크기 알림을 합치고 좌표가 같으면 다시 렌더링하지 않는다", () => {
     const layout = mockLayout();
-    const readBox = vi.mocked(HTMLElement.prototype.getBoundingClientRect);
-    const frames = new Map<number, FrameRequestCallback>();
-    let nextFrame = 0;
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-      frames.set(++nextFrame, callback);
-      return nextFrame;
-    });
-    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((frame) => { frames.delete(frame); });
-    const flushFrame = () => act(() => {
-      const pending = Array.from(frames.values());
-      frames.clear();
-      for (const callback of pending) callback(16);
-    });
-    const resizeCallbacks: (() => void)[] = [];
-    vi.stubGlobal("ResizeObserver", class implements ResizeObserver {
-      constructor(callback: ResizeObserverCallback) { resizeCallbacks.push(() => callback([], this)); }
+    const frames = mockFrames();
+    let notifyResize: () => void = () => undefined;
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { notifyResize = callback; }
       observe = vi.fn();
-      unobserve = vi.fn();
       disconnect = vi.fn();
     });
+    const rendered = vi.fn();
+    render(<Profiler id="ink" onRender={rendered}><Fixture selected="two" /></Profiler>);
+    act(() => { frames.flush(); });
+    const measure = vi.mocked(HTMLElement.prototype.getBoundingClientRect);
+    measure.mockClear();
+    rendered.mockClear();
+
+    fireEvent.resize(window);
+    notifyResize();
+    fireEvent.resize(window);
+    expect(frames.frames.size).toBe(1);
+    expect(measure).not.toHaveBeenCalled();
+    act(() => { frames.flush(); });
+    expect(measure).toHaveBeenCalledTimes(2);
+    expect(rendered).not.toHaveBeenCalled();
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("70");
+
+    layout.secondWidth = 110;
+    notifyResize();
+    act(() => { frames.flush(); });
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("110");
+    expect(rendered).toHaveBeenCalledTimes(1);
+  });
+
+  it("폰트 완료를 예약된 크기 갱신에 합치고 닫힌 화면의 예약은 취소한다", async () => {
+    const layout = mockLayout();
+    const frames = mockFrames();
     let finishFonts: (() => void) | undefined;
     const ready = new Promise<void>((resolve) => { finishFonts = resolve; });
-    Object.defineProperty(document, "fonts", { configurable: true, value: { ready } });
-    const commits = vi.fn();
-    const { unmount } = render(<Profiler id="ink" onRender={commits}><Fixture selected="two" /></Profiler>);
-    readBox.mockClear();
-    commits.mockClear();
-    layout.secondWidth = 90;
-    await act(async () => {
-      finishFonts?.();
-      fireEvent.resize(window);
-      for (const resize of resizeCallbacks) resize();
-    });
-    expect(readBox).not.toHaveBeenCalled();
-    flushFrame();
-    expect(readBox).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("90");
-    expect(commits).toHaveBeenCalledTimes(1);
-    commits.mockClear();
+    Object.defineProperty(document, "fonts", { configurable: true, value: { status: "loading", ready } });
+    const { unmount } = render(<Fixture selected="two" />);
+    act(() => { frames.flush(); });
+    const measure = vi.mocked(HTMLElement.prototype.getBoundingClientRect);
+    measure.mockClear();
+    layout.secondWidth = 110;
     fireEvent.resize(window);
+    await act(async () => { finishFonts?.(); await ready; });
+    expect(frames.frames.size).toBe(1);
+    act(() => { frames.flush(); });
+    expect(measure).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("110");
+
+    measure.mockClear();
     fireEvent.resize(window);
-    flushFrame();
-    expect(commits).not.toHaveBeenCalled();
-    fireEvent.resize(window);
+    expect(frames.frames.size).toBe(1);
     unmount();
-    expect(frames.size).toBe(0);
+    expect(frames.frames.size).toBe(0);
+    act(() => { frames.flush(); });
+    expect(measure).not.toHaveBeenCalled();
+  });
+
+  it("StrictMode 재연결 뒤에도 같은 좌표를 발행하지 않고 선택·표시 변경을 반영한다", () => {
+    mockLayout();
+    const frames = mockFrames();
+    const observers = new Set<() => void>();
+    vi.stubGlobal("ResizeObserver", class {
+      observe = vi.fn();
+      disconnect: () => void;
+      constructor(callback: () => void) {
+        observers.add(callback);
+        this.disconnect = () => { observers.delete(callback); };
+      }
+    });
+    const rendered = vi.fn();
+    const fixture = (selected: string, visible = true) => <StrictMode>
+      <Profiler id="ink" onRender={rendered}><Fixture selected={selected} visible={visible} /></Profiler>
+    </StrictMode>;
+    const { rerender } = render(fixture("one"));
+    act(() => { frames.flush(); });
+    expect(observers.size).toBe(1);
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("50");
+    rendered.mockClear();
+    for (const notify of observers) notify();
+    act(() => { frames.flush(); });
+    expect(rendered).not.toHaveBeenCalled();
+
+    rerender(fixture("two"));
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("70");
+    rerender(fixture("two", false));
+    expect(observers.size).toBe(0);
+    expect(frames.frames.size).toBe(0);
+    rerender(fixture("two"));
+    act(() => { frames.flush(); });
+    expect(observers.size).toBe(1);
+    expect(screen.getByTestId("ink").style.getPropertyValue("--ink-w")).toBe("70");
+    expect(screen.getByRole("tablist").dataset.inkReady).toBe("true");
   });
 });
