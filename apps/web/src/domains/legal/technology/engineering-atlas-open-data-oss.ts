@@ -187,7 +187,7 @@ if (output.trim() !== "8") throw new Error("patch is broken: " + output); //~ �
     },
     technologies: ["pnpm", "CSP", "WebAssembly", "glTF Transform", "Manifold"],
     facts: [
-      { value: "13", label: t("pnpm 패치 수", "pnpm patches"), source: "pnpm-workspace.yaml" },
+      { value: "11", label: t("pnpm 패치 수", "pnpm patches"), source: "pnpm-workspace.yaml" },
       { value: "2 → 0", label: t("manifold-3d 패치 파일의 new Function 수", "new Function sites in the patched manifold-3d file"), source: "patches/manifold-3d@3.5.1.patch" },
       { value: "100", label: t("braces 패치의 중첩 깊이 상한(MAX_DEPTH)", "Nesting-depth cap in the braces patch (MAX_DEPTH)"), source: "patches/braces@3.0.3.patch" },
       { value: "9", label: t("실제 CSP로 돌린 검증 작업 수", "Jobs run under the real CSP"), source: "docs/reports/studio-scene3d-specialist-toolchain-2026-09-19.md" },
