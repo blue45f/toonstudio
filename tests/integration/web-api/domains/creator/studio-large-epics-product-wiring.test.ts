@@ -43,7 +43,7 @@ describe("large Studio epic product wiring", () => {
     expect(advancedTools).toContain("useUnifiedAiAuxSettings()");
     expect(advancedTools).toContain("userId && hasProviderKey");
     expect(advancedTools).toContain(
-      "providerApiKey: () => getUnifiedAiAuxSettings().hyper3dApiKey || undefined",
+      "providerApiKeyFor: (provider) => studio3dProviderKey(getUnifiedAiAuxSettings(), provider)",
     );
     expect(advancedTools).toContain("onInsertArtifact={");
     expect(advancedTools).toContain("onSaveArtifact={");

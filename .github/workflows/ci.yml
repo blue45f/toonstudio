@@ -203,6 +203,8 @@ jobs:
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
             /apps/web/public/assets/3d/environments/glasshouse-v1/manifest.json
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
             /apps/web/public/assets/studio/bundle-renders-v1/manifest.json
             /apps/web/public/assets/studio/bundle-scenes-v1/manifest.json
             /apps/web/public/assets/virtual-studio/bundle-decor-v1/manifest.json
@@ -303,6 +305,8 @@ jobs:
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
             /apps/web/public/assets/3d/environments/glasshouse-v1/manifest.json
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
             /apps/web/public/assets/studio/bundle-renders-v1/manifest.json
             /apps/web/public/assets/studio/bundle-scenes-v1/manifest.json
             /apps/web/public/assets/virtual-studio/bundle-decor-v1/manifest.json
@@ -565,6 +569,8 @@ jobs:
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
             /apps/web/public/assets/3d/environments/glasshouse-v1/manifest.json
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
             /apps/web/public/assets/3d/environments/bundle-v1/theme-packs.json
             /apps/web/public/assets/virtual-studio/bundle-v1/manifest.json
             /apps/web/public/assets/studio/bundle-renders-v1/manifest.json
