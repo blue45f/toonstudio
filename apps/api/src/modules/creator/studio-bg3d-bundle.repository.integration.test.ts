@@ -10,6 +10,7 @@ import type { DrizzleStudioBg3dBundleRepository } from "./studio-bg3d-bundle.rep
 import type { StudioBg3dBundleService } from "./studio-bg3d-bundle.service";
 import type * as DatabaseRuntime from "../../platform/database";
 import type { PrivateObjectStoragePort } from "../../platform/adapters/private-object-storage/private-object-storage.port";
+import { createCreatorWorkRevisionSnapshot } from "../../server/creator-work-revisions";
 
 const target = process.env.STUDIO_LIVE_POSTGRES_INTEGRATION_URL?.trim();
 if (process.env.CI && !target) throw new Error("CI must provide STUDIO_LIVE_POSTGRES_INTEGRATION_URL for BG3D bundle persistence");
@@ -59,7 +60,11 @@ localIntegration("6패스 PostgreSQL 봉인·권한·quota", () => {
   async function work() {
     const owner = randomUUID(), outsider = randomUUID(), id: string = randomUUID(); users.push(owner, outsider); works.push(id);
     await pool.query('INSERT INTO "user" (id,name) VALUES ($1,$2),($3,$4)', [owner, "봉인 검증 소유자", outsider, "별도 계정"]);
-    await pool.query('INSERT INTO creator_work (id,"userId",title) VALUES ($1,$2,$3)', [id, owner, "6패스 검증"]);
+    await pool.query(`WITH created AS (
+      INSERT INTO creator_work (id,"userId",title) VALUES ($1,$2,$3) RETURNING id,revision
+    ) INSERT INTO creator_work_revision ("workId",revision,snapshot)
+      SELECT id,revision,$4::jsonb FROM created`,
+      [id, owner, "6패스 검증", JSON.stringify(createCreatorWorkRevisionSnapshot({ title: "6패스 검증", status: "published" }))]);
     const f = bg3dBundleFixture(), key = { workId: id, bundleId: f.manifest.bundleId, renderRevisionId: f.manifest.renderRevisionId };
     return { ...f, owner, outsider, key, workId: id };
   }
@@ -205,10 +210,11 @@ localIntegration("6패스 PostgreSQL 봉인·권한·quota", () => {
       minimumReaderCapability: "bg3d-sixpass-bundle.v1", minimumProjectVersion: 5,
       bundles: [{ bundleId: f.manifest.bundleId, activeRevisionId: null, revisions: [f.manifest] }] };
     const document = { version: 5, pagesList: [{ id: f.manifest.pageId, elements: [], bg3dLtBundles: state }] };
-    const { eq } = await import("drizzle-orm"), { createCreatorWorkRevisionSnapshot } = await import("../../server/creator-work-revisions");
+    const { eq } = await import("drizzle-orm");
     const [baseline] = await runtime.db.select().from(runtime.creatorWorks).where(eq(runtime.creatorWorks.id, f.workId));
     if (!baseline) throw new Error("복원 검증 원고가 없습니다.");
-    await pool.query('INSERT INTO creator_work_revision ("workId",revision,snapshot) VALUES ($1,1,$2::jsonb)', [f.workId, JSON.stringify(createCreatorWorkRevisionSnapshot(baseline))]);
+    const saved = await pool.query('SELECT snapshot FROM creator_work_revision WHERE "workId"=$1 AND revision=1', [f.workId]);
+    expect(saved.rows).toEqual([{ snapshot: createCreatorWorkRevisionSnapshot(baseline) }]);
     await pool.query('UPDATE creator_work SET doc=$2::jsonb WHERE id=$1', [f.workId, JSON.stringify(document)]);
     const { updateWork } = await import("../../server/creator/works");
     const { restoreWorkRevision } = await import("./work-revision-service");

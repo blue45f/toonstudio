@@ -13,6 +13,7 @@ import type {
 } from "./studio-work-asset.repository";
 import type * as DatabaseRuntime from "../../platform/database";
 import type { deleteWork as DeleteCreatorWork } from "../../server/creator";
+import { createCreatorWorkRevisionSnapshot } from "../../server/creator-work-revisions";
 
 const INTEGRATION_URL =
   process.env.STUDIO_LIVE_POSTGRES_INTEGRATION_URL?.trim();
@@ -317,9 +318,13 @@ describeWithDirectPostgres(
       );
       userIds.push(userId);
       await observerPool.query(
-        `INSERT INTO "creator_work" ("id", "userId", "title")
-         VALUES ($1, $2, $3)`,
-        [workId, userId, "Object reference state machine"],
+        `WITH created AS (
+          INSERT INTO "creator_work" ("id", "userId", "title")
+          VALUES ($1, $2, $3) RETURNING id, revision
+        ) INSERT INTO creator_work_revision ("workId", revision, snapshot)
+          SELECT id, revision, $4::jsonb FROM created`,
+        [workId, userId, "Object reference state machine",
+          JSON.stringify(createCreatorWorkRevisionSnapshot({ title: "Object reference state machine", status: "published" }))],
       );
 
       const sourceWrite = imageWrite(workId, sourceAssetId, 17);

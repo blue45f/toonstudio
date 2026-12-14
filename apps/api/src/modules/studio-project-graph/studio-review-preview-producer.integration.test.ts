@@ -17,9 +17,9 @@ import type { StudioReviewPreviewProducerService } from "./studio-review-preview
 import type { StudioReviewPreviewService } from "./studio-review-preview.service";
 import { registerStudioReviewPreviewProducerCases } from "./studio-review-preview-producer-test-cases";
 import type { deleteWork as DeleteWork } from "../../server/creator/works";
+import { createCreatorWorkRevisionSnapshot } from "../../server/creator-work-revisions";
 import { studioReviewPreviewDigest, studioReviewPreviewIntentKey, studioReviewPreviewPageAsset,
   type StudioReviewPreviewCapture, type StudioReviewPreviewIntent } from "./studio-review-preview-producer.contract";
-
 const URL = process.env.STUDIO_LIVE_POSTGRES_INTEGRATION_URL?.trim();
 if (process.env.CI && !URL) throw new Error("CI must provide STUDIO_LIVE_POSTGRES_INTEGRATION_URL; review preview pin/delete transactions cannot be skipped");
 const withPostgres = URL ? describe : describe.skip;
@@ -102,25 +102,26 @@ withPostgres("review capture PostgreSQL ownership, immutable history and object 
     if (previousDatabase === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = previousDatabase;
     if (previousAdmission === undefined) delete process.env.STUDIO_WORK_ASSET_ADMISSION; else process.env.STUDIO_WORK_ASSET_ADMISSION = previousAdmission;
   });
-
   registerApprovedCutDeliveryCase({ pool: () => pool, service: () => service, graph: () => graph, storage: () => storage,
     readObject: (hash) => stored.get(`derived:sha256:${hash}`), addUser: (id) => users.push(id), capture: () => capture(8), completeCapture });
   registerStudioReviewPreviewProducerCases({ pool: () => pool, service: () => service, graph: () => graph,
     capture: () => capture(1), completeCapture });
-
   async function capture(pageCount = 2, extension: Record<string, unknown> = {},
     pageElements: (ordinal: number) => Record<string, unknown>[] = () => []) {
     const actor = randomUUID(), workId = randomUUID(); users.push(actor);
     await pool.query('INSERT INTO "user" (id,name) VALUES ($1,$2)', [actor, "Review capture integration"]);
     const doc = { ...extension, version: 3, width: 2, pagesList: Array.from({ length: pageCount }, (_, index) => ({ id: `page-${index}`, canvasH: 1,
       elements: [{ id: `cut-${index}`, type: "frame", x: 0, y: 0, width: 1, height: 1 }, ...pageElements(index)] })) };
-    await pool.query('INSERT INTO creator_work (id,"userId",title,doc,revision) VALUES ($1,$2,$3,$4::jsonb,4)', [workId, actor, "Review source", JSON.stringify(doc)]);
+    await pool.query(`WITH created AS (
+      INSERT INTO creator_work (id,"userId",title,doc,revision) VALUES ($1,$2,$3,$4::jsonb,4) RETURNING id,revision
+    ) INSERT INTO creator_work_revision ("workId",revision,snapshot)
+      SELECT id,revision,$5::jsonb FROM created`,
+      [workId, actor, "Review source", JSON.stringify(doc), JSON.stringify(createCreatorWorkRevisionSnapshot({ title: "Review source", doc, status: "published" }))]);
     const input: StudioReviewPreviewCapture = { intentId: randomUUID(), workId, sourceServerRevision: 4, sourceContentDigest: studioReviewPreviewDigest(doc), pageCount,
       title: "Pinned review", deviceId: "test-device", createdAt: new Date().toISOString() };
     const intent = await service.prepare(actor, input);
     return { actor, input, intent, doc };
   }
-
   async function completeCapture(actor: string, intent: StudioReviewPreviewIntent, pageFile: (ordinal: number) => ReturnType<typeof file> = file) {
     const pages = [];
     for (let ordinal = 0; ordinal < intent.pageCount; ordinal += 1) {
@@ -133,7 +134,6 @@ withPostgres("review capture PostgreSQL ownership, immutable history and object 
     if (!revision || revision.parentIds.length !== 1) throw new Error("missing actual capture submission");
     return { subject: result.subject, submissionId: revision.parentIds[0]! };
   }
-
   async function resolutionFixture(advanceSavedSource = true) {
     const f = await capture(1);
     const original = await completeCapture(f.actor, f.intent);
