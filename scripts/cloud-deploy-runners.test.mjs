@@ -96,6 +96,54 @@ describe("클라우드 배포 실행기 및 정본 워크플로 정책 검증", 
     assert.equal(state.activeVersionId, "f7c4540b-448e-4da4-86e2-ddc7a8642a42");
     assert.equal(state.activeReleaseSha, SAMPLE_SHA);
 
+    // 롤백 직후 /settings가 최신 업로드 실패 버전의 RELEASE_SHA를 반환하더라도
+    // 실제 활성 버전(/versions/{activeVersionId})의 RELEASE_SHA를 읽어야 한다.
+    const rolledBackSha = "9".repeat(40);
+    const failedLatestSha = "f".repeat(40);
+    const rolledBackState = await fetchActiveWorkerState(
+      "cdead3a32be7e086fef1e1dac7c590fd",
+      "tok",
+      "toonspectrum-web",
+      async (url) => {
+        if (url.endsWith("/deployments")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              result: {
+                deployments: [{ id: "dep-rb", versions: [{ version_id: "062a7404-695b-4771-aa76-fffbe8fe21c2", percentage: 100 }] }],
+              },
+            }),
+          };
+        }
+        if (url.endsWith("/versions/062a7404-695b-4771-aa76-fffbe8fe21c2")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              result: {
+                id: "062a7404-695b-4771-aa76-fffbe8fe21c2",
+                resources: {
+                  bindings: [{ name: "RELEASE_SHA", type: "plain_text", text: rolledBackSha }],
+                },
+              },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            result: {
+              bindings: [{ name: "RELEASE_SHA", type: "plain_text", text: failedLatestSha }],
+            },
+          }),
+        };
+      },
+    );
+    assert.equal(rolledBackState.activeVersionId, "062a7404-695b-4771-aa76-fffbe8fe21c2");
+    assert.equal(rolledBackState.activeReleaseSha, rolledBackSha);
+
     let inFlight = 0;
     let peakInFlight = 0;
     const smoke = await verifyLiveStaticWebSmoke("https://www.toonstudio.cloud", async (url) => {

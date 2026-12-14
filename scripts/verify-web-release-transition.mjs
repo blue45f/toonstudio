@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** 읽기 전용 운영 전환 검사. 실패 증거도 저장하고 종료 코드 1로 반환한다. */
-import { lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -55,20 +55,40 @@ export async function runWebReleaseCheck(argv) {
       result = { ...result, ...await auditLiveRelease(options) };
     } else {
       if (!snapshotPath) throw new Error("capture·stage·preview·verify에는 --snapshot이 필요합니다.");
-      const target = buildLocalRelease({ distDirectory: resolve(ROOT, values.dist), releaseSha: values.sha });
+      const distDirectory = resolve(ROOT, values.dist);
+      const target = buildLocalRelease({ distDirectory, releaseSha: values.sha });
       if (operation === "capture") {
-        const previous = await captureLiveRelease({ ...options, expectedSha: values["previous-sha"], targetSha: target.releaseSha });
-        // 입력 산출물과 이전 운영 증거를 결합하여 다음 단계의 파일 바꿔치기를 탐지한다.
-        writeJson(snapshotPath, { ...previous, target });
-        result = { ...result, ok: true, baseUrl, previousReleaseSha: previous.releaseSha,
-          previousBuildId: previous.buildId, targetReleaseSha: target.releaseSha, targetBuildId: target.buildId,
-          coverage: previous.coverage, checks: previous.observations };
+        const archiveDirectory = `${snapshotPath}.${process.pid}.prev-dist`;
+        rmSync(archiveDirectory, { recursive: true, force: true });
+        mkdirSync(archiveDirectory, { recursive: true, mode: 0o700 });
+        try {
+          const previous = await captureLiveRelease({
+            ...options,
+            expectedSha: values["previous-sha"],
+            targetSha: target.releaseSha,
+            archiveDirectory,
+          });
+          // 이전 운영 JS/CSS 청크를 후보 dist/assets/에 보존해 롤링 전환 중 열린 탭의 청크 404를 방지한다.
+          const staged = stageRetainedWebAssets({
+            previous,
+            target,
+            previousDist: archiveDirectory,
+            distDirectory,
+          });
+          // 입력 산출물과 이전 운영 증거를 결합하여 다음 단계의 파일 바꿔치기를 탐지한다.
+          writeJson(snapshotPath, { ...previous, target });
+          result = { ...result, ok: true, baseUrl, previousReleaseSha: previous.releaseSha,
+            previousBuildId: previous.buildId, targetReleaseSha: target.releaseSha, targetBuildId: target.buildId,
+            coverage: previous.coverage, ...staged, checks: previous.observations };
+        } finally {
+          rmSync(archiveDirectory, { recursive: true, force: true });
+        }
       } else {
         const previous = readSnapshot(snapshotPath);
         if (JSON.stringify(previous.target) !== JSON.stringify(target)) throw new Error("배포 전 검사 이후 로컬 산출물이 변경됐습니다. 다시 빌드·검사하세요.");
         if (operation === "stage") {
           if (!values["previous-dist"]) throw new Error("stage에는 --previous-dist가 필요합니다.");
-          const staged = stageRetainedWebAssets({ previous, target, previousDist: resolve(ROOT, values["previous-dist"]), distDirectory: resolve(ROOT, values.dist) });
+          const staged = stageRetainedWebAssets({ previous, target, previousDist: resolve(ROOT, values["previous-dist"]), distDirectory });
           result = { ...result, ok: true, previousReleaseSha: previous.releaseSha, targetReleaseSha: target.releaseSha, ...staged };
         } else {
           result = { ...result, ...await verifyWebReleaseTransition({ ...options, previous, target, preview: operation === "preview" }) };
