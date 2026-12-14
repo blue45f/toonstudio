@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   clearStudioBg3dView,
+  createStudioBg3dElementRectCache,
   drawStudioBg3dView,
   placeStudioBg3dViewOnRenderer,
 } from "./studio-bg3d-view-track-render";
@@ -163,5 +164,54 @@ describe("Studio BG3D View 그리기", () => {
       "scissorTest false",
     ]);
     expect(renderer.autoClear).toBe(true);
+  });
+
+  it("canvasRect 를 전달하면 domElement.getBoundingClientRect() 를 다시 호출하지 않는다", () => {
+    const getBoundingClientRect = vi.fn(() => domRect(0, 0, 800, 600));
+    const renderer: StudioBg3dViewRenderer = {
+      ...createRenderer(domRect(0, 0, 800, 600)).renderer,
+      domElement: { getBoundingClientRect },
+    };
+    const placement = placeStudioBg3dViewOnRenderer(
+      renderer,
+      domRect(100, 50, 400, 300),
+      domRect(10, 20, 800, 600),
+    );
+    expect(getBoundingClientRect).not.toHaveBeenCalled();
+    expect(placement).toEqual({ left: 90, bottom: 270, width: 400, height: 300, isOffscreen: false });
+  });
+
+  it("요소 사각형 캐시는 ResizeObserver 와 scroll/resize 무효화 사이에서 1회만 측정한다", () => {
+    const callbacks: Array<() => void> = [];
+    class StubResizeObserver {
+      constructor(cb: () => void) { callbacks.push(cb); }
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("ResizeObserver", StubResizeObserver);
+    try {
+      const element = document.createElement("div");
+      let current = domRect(0, 0, 400, 300);
+      const spy = vi.spyOn(element, "getBoundingClientRect").mockImplementation(() => current);
+      const cache = createStudioBg3dElementRectCache();
+      cache.observe(element);
+      expect(cache.read()).toBe(current);
+      expect(cache.read()).toBe(current);
+      expect(spy).toHaveBeenCalledTimes(1);
+
+      current = domRect(20, 40, 500, 350);
+      window.dispatchEvent(new Event("resize"));
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(cache.read()).toBe(current);
+      expect(spy).toHaveBeenCalledTimes(2);
+
+      current = domRect(20, 80, 600, 400);
+      for (const cb of callbacks) cb();
+      expect(cache.read()).toBe(current);
+      expect(spy).toHaveBeenCalledTimes(3);
+      cache.dispose();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

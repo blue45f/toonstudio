@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildHardwareAccelerationReport,
   probeWasmCpuCapabilities,
+  WASM_RELAXED_SIMD_PROBE_BYTES,
+  WASM_SIMD128_PROBE_BYTES,
   type StudioHardwareAccelerationReport,
 } from "./toon-silicon-runtime/studio-hardware-accelerator-probe";
 import {
@@ -11,7 +13,11 @@ import {
   studioOnnxLogitsToUint8Mask,
   type StudioOnnxRuntime,
 } from "./studio-onnx-inference-provider";
-import { STUDIO_ONNX_CASCADE_LOCAL_MODEL_IDS } from "./toon-silicon-runtime/studio-onnx-session-cascade";
+import {
+  configureStudioOnnxWasmEnv,
+  STUDIO_ONNX_CASCADE_LOCAL_MODEL_IDS,
+  type StudioOnnxRuntimeEnvWasmLike,
+} from "./toon-silicon-runtime/studio-onnx-session-cascade";
 import {
   createStudioOnnxModelRegistry,
   type StudioOnnxModelDescriptor,
@@ -816,7 +822,7 @@ describe("Studio ONNX WebNN(NPU) -> WebGPU -> WASM cascade, SIMD/thread env & ze
           { name: "webnn", deviceType: "npu", powerPreference: "default" },
         ],
       });
-      expect(envWasm).toEqual({ simd: true, numThreads: 7 });
+      expect(envWasm).toEqual({ simd: "relaxed", numThreads: 7 });
       expect(result.telemetry).toMatchObject({
         activeProvider: "webnn-npu",
         attemptedProviders: ["webnn-npu"],
@@ -892,7 +898,7 @@ describe("Studio ONNX WebNN(NPU) -> WebGPU -> WASM cascade, SIMD/thread env & ze
     await gpuFallbackProvider.dispose();
 
     // Case 2: Both NPU (Resize) and WebGPU fail -> falls back to WASM with non-isolated thread=1
-    const wasmEnv: { simd?: boolean; numThreads?: number } = {};
+    const wasmEnv: { simd?: boolean | "fixed" | "relaxed"; numThreads?: number } = {};
     const wasmFallbackRuntime = {
       InferenceSession: {
         create: vi.fn(async (_bytes: Uint8Array, opts: { executionProviders: unknown[] }) => {
@@ -927,7 +933,7 @@ describe("Studio ONNX WebNN(NPU) -> WebGPU -> WASM cascade, SIMD/thread env & ze
       epoch: EPOCH,
       inputs: inferenceInputs(),
     });
-    expect(wasmEnv).toEqual({ simd: true, numThreads: 1 });
+    expect(wasmEnv).toEqual({ simd: "relaxed", numThreads: 1 });
     expect(wasmResult.telemetry).toMatchObject({
       activeProvider: "wasm",
       attemptedProviders: ["webnn-npu", "webgpu", "wasm"],
@@ -1029,5 +1035,310 @@ describe("Studio ONNX WebNN(NPU) -> WebGPU -> WASM cascade, SIMD/thread env & ze
       }),
     ).rejects.toMatchObject({ code: "aborted" });
     expect(abortFixture.createSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("deduplicates concurrent session loads with singleflight and isolates per-caller aborts", async () => {
+    const sharedSession = new FakeSession();
+    const creationGate = deferred<FakeSession>();
+    const fixture = fakeRuntime(() => creationGate.promise);
+    const bytesGate = deferred<Uint8Array>();
+    const byteLoader = vi.fn(() => bytesGate.promise);
+    const provider = createStudioOnnxInferenceProvider({
+      registry: createStudioOnnxModelRegistry([descriptor()]),
+      executionProvider: "wasm",
+      urlPolicy: { baseUrl: "https://studio.example/app" },
+      loadModelBytes: byteLoader,
+      loadRuntime: async () => fixture.runtime,
+    });
+
+    const abortFirst = new AbortController();
+    const firstLoad = provider.loadModel({
+      modelId: "selection-mask",
+      version: "1.0.0",
+      source: { kind: "url", url: "/models/selection.onnx" },
+      signal: abortFirst.signal,
+    });
+    const secondLoad = provider.loadModel({
+      modelId: "selection-mask",
+      version: "1.0.0",
+      source: { kind: "url", url: "/models/selection.onnx" },
+    });
+
+    await vi.waitFor(() => expect(byteLoader).toHaveBeenCalledTimes(1));
+    abortFirst.abort();
+    await expect(firstLoad).rejects.toMatchObject({ code: "aborted" });
+
+    bytesGate.resolve(MODEL_BYTES);
+    await vi.waitFor(() => expect(fixture.createSpy).toHaveBeenCalledTimes(1));
+    creationGate.resolve(sharedSession);
+
+    const receipt = await secondLoad;
+    expect(receipt.model.id).toBe("selection-mask");
+    expect(byteLoader).toHaveBeenCalledTimes(1);
+    expect(fixture.createSpy).toHaveBeenCalledTimes(1);
+    await provider.dispose();
+
+    // A failed singleflight entry must clear itself so the next attempt can recover.
+    let attempt = 0;
+    const recoveredSession = new FakeSession();
+    const retryFixture = fakeRuntime(async () => {
+      attempt += 1;
+      if (attempt === 1) throw new Error("transient compile failure");
+      return recoveredSession;
+    });
+    const retryProvider = createStudioOnnxInferenceProvider({
+      registry: createStudioOnnxModelRegistry([descriptor()]),
+      executionProvider: "wasm",
+      loadRuntime: async () => retryFixture.runtime,
+    });
+    const [r1, r2] = await Promise.allSettled([
+      retryProvider.loadModel({
+        modelId: "selection-mask",
+        version: "1.0.0",
+        source: { kind: "bytes", bytes: MODEL_BYTES },
+      }),
+      retryProvider.loadModel({
+        modelId: "selection-mask",
+        version: "1.0.0",
+        source: { kind: "bytes", bytes: MODEL_BYTES },
+      }),
+    ]);
+    expect(r1.status).toBe("rejected");
+    expect(r2.status).toBe("rejected");
+    expect(retryFixture.createSpy).toHaveBeenCalledTimes(1);
+
+    const recoveredReceipt = await retryProvider.loadModel({
+      modelId: "selection-mask",
+      version: "1.0.0",
+      source: { kind: "bytes", bytes: MODEL_BYTES },
+    });
+    expect(recoveredReceipt.model.id).toBe("selection-mask");
+    expect(retryFixture.createSpy).toHaveBeenCalledTimes(2);
+    await retryProvider.dispose();
+  });
+
+  it("avoids double-copying downloaded device outputs while preserving defensive copies for shared/pinned views", async () => {
+    const gpuDownloaded = new Float32Array([0.15, 0.85]);
+    const gpuTensor = {
+      type: "float32",
+      dims: [1, 2],
+      location: "gpu-buffer",
+      dispose: vi.fn(),
+      getData: vi.fn(async () => gpuDownloaded),
+    };
+    const mlDownloaded = new Float32Array([0.35, 0.65]);
+    const mlTensor = {
+      type: "float32",
+      dims: [1, 2],
+      location: "ml-tensor",
+      dispose: vi.fn(),
+      getData: vi.fn(async () => mlDownloaded),
+    };
+    const pinnedBacking = new Float32Array([0.2, 0.8]);
+    const pinnedTensor = {
+      type: "float32",
+      dims: [1, 2],
+      location: "cpu-pinned",
+      data: pinnedBacking,
+      dispose: vi.fn(),
+      getData: vi.fn(async () => pinnedBacking),
+    };
+    const sharedArena = new Float32Array([9, 0.4, 0.6, 9]);
+    const subarrayView = sharedArena.subarray(1, 3);
+    const subarrayTensor = {
+      type: "float32",
+      dims: [1, 2],
+      location: "cpu",
+      data: subarrayView,
+      dispose: vi.fn(),
+      getData: vi.fn(async () => subarrayView),
+    };
+
+    const session = new FakeSession();
+    session.run
+      .mockResolvedValueOnce({ mask: gpuTensor })
+      .mockResolvedValueOnce({ mask: mlTensor })
+      .mockResolvedValueOnce({ mask: pinnedTensor })
+      .mockResolvedValueOnce({ mask: subarrayTensor });
+    const fixture = fakeRuntime(async () => session);
+    const provider = createStudioOnnxInferenceProvider({
+      registry: createStudioOnnxModelRegistry([descriptor()]),
+      executionProvider: "wasm",
+      loadRuntime: async () => fixture.runtime,
+      initialEpoch: EPOCH,
+    });
+
+    const gpuResult = await provider.infer({
+      modelId: "selection-mask",
+      version: "1.0.0",
+      source: { kind: "bytes", bytes: MODEL_BYTES },
+      epoch: EPOCH,
+      inputs: inferenceInputs(),
+    });
+    expect(gpuResult.outputs.mask.data).toBe(gpuDownloaded);
+    expect(gpuTensor.getData).toHaveBeenCalledWith(true);
+
+    const mlResult = await provider.infer({
+      modelId: "selection-mask",
+      version: "1.0.0",
+      epoch: EPOCH,
+      inputs: inferenceInputs(),
+    });
+    expect(mlResult.outputs.mask.data).toBe(mlDownloaded);
+
+    const pinnedResult = await provider.infer({
+      modelId: "selection-mask",
+      version: "1.0.0",
+      epoch: EPOCH,
+      inputs: inferenceInputs(),
+      zeroCopyTransfer: true,
+    });
+    expect(pinnedResult.outputs.mask.data).not.toBe(pinnedBacking);
+    expect(pinnedResult.outputs.mask.data).toEqual(pinnedBacking);
+
+    const subarrayResult = await provider.infer({
+      modelId: "selection-mask",
+      version: "1.0.0",
+      epoch: EPOCH,
+      inputs: inferenceInputs(),
+      zeroCopyTransfer: true,
+    });
+    expect(subarrayResult.outputs.mask.data).not.toBe(subarrayView);
+    expect(subarrayResult.outputs.mask.data.buffer).not.toBe(sharedArena.buffer);
+    expect(subarrayResult.outputs.mask.data).toEqual(new Float32Array([0.4, 0.6]));
+    await provider.dispose();
+  });
+
+  it("requests only explicitly listed fetches and falls back to portable SHA-256 when subtle crypto is unavailable", async () => {
+    const multiOutputDescriptor: StudioOnnxModelDescriptor = {
+      ...descriptor("multi-output"),
+      outputs: [
+        { name: "primary", elementType: "float32", shape: [1, 2] },
+        { name: "side", elementType: "float32", shape: [1, 2] },
+      ],
+    };
+    const session = new FakeSession();
+    Object.defineProperty(session, "outputNames", { value: ["primary", "side"] });
+    const primaryTensor = new FakeTensor("float32", new Float32Array([0.1, 0.9]), [1, 2]);
+    const sideTensor = new FakeTensor("float32", new Float32Array([0.5, 0.5]), [1, 2]);
+    session.run.mockResolvedValue({ primary: primaryTensor, side: sideTensor });
+
+    const subtle = globalThis.crypto?.subtle;
+    const digestSpy = subtle ? vi.spyOn(subtle, "digest") : null;
+    try {
+      const fixture = fakeRuntime(async () => session);
+      const provider = createStudioOnnxInferenceProvider({
+        registry: createStudioOnnxModelRegistry([multiOutputDescriptor]),
+        executionProvider: "wasm",
+        loadRuntime: async () => fixture.runtime,
+        initialEpoch: EPOCH,
+      });
+
+      const result = await provider.infer({
+        modelId: "multi-output",
+        version: "1.0.0",
+        source: { kind: "bytes", bytes: MODEL_BYTES },
+        epoch: EPOCH,
+        inputs: inferenceInputs(),
+        fetches: ["primary"],
+      });
+
+      if (digestSpy) {
+        expect(digestSpy).toHaveBeenCalledWith("SHA-256", expect.anything());
+      }
+      expect(session.run).toHaveBeenCalledWith(expect.anything(), ["primary"]);
+      expect(Object.keys(result.outputs)).toEqual(["primary"]);
+      expect(primaryTensor.getData).toHaveBeenCalledTimes(1);
+      expect(sideTensor.getData).not.toHaveBeenCalled();
+      expect(primaryTensor.dispose).toHaveBeenCalledTimes(1);
+      expect(sideTensor.dispose).toHaveBeenCalledTimes(1);
+
+      await expect(
+        provider.infer({
+          modelId: "multi-output",
+          version: "1.0.0",
+          epoch: EPOCH,
+          inputs: inferenceInputs(),
+          fetches: ["nonexistent"],
+        }),
+      ).rejects.toMatchObject({ code: "invalid-input" });
+      await provider.dispose();
+    } finally {
+      digestSpy?.mockRestore();
+    }
+
+    // Fallback when subtle.digest throws (e.g., restricted WebCrypto context).
+    const rejectingSpy = subtle
+      ? vi.spyOn(subtle, "digest").mockRejectedValueOnce(new Error("subtle disabled"))
+      : null;
+    try {
+      const fallbackFixture = fakeRuntime(async () => new FakeSession());
+      const fallbackProvider = createStudioOnnxInferenceProvider({
+        registry: createStudioOnnxModelRegistry([descriptor()]),
+        executionProvider: "wasm",
+        loadRuntime: async () => fallbackFixture.runtime,
+      });
+      const receipt = await fallbackProvider.loadModel({
+        modelId: "selection-mask",
+        version: "1.0.0",
+        source: { kind: "bytes", bytes: MODEL_BYTES },
+      });
+      expect(receipt.model.sha256).toBe(`sha256:${sha256HexPortable(MODEL_BYTES)}`);
+      await fallbackProvider.dispose();
+    } finally {
+      rejectingSpy?.mockRestore();
+    }
+  });
+
+  it("configures relaxed, fixed simd128, and scalar WASM SIMD tiers cleanly", () => {
+    const buildWasmOnlyReport = (
+      simd128: boolean,
+      relaxedSimd: boolean,
+      crossOriginIsolated = true,
+    ): StudioHardwareAccelerationReport => {
+      const wasm = probeWasmCpuCapabilities({
+        validateWasm: (bytes) => {
+          if (bytes === WASM_RELAXED_SIMD_PROBE_BYTES) return relaxedSimd;
+          if (bytes === WASM_SIMD128_PROBE_BYTES) return simd128;
+          return true;
+        },
+        crossOriginIsolated,
+        sharedArrayBufferAvailable: true,
+        hardwareConcurrency: 8,
+      });
+      return buildHardwareAccelerationReport({
+        wasm,
+        webgpu: hardwareReport({ webgpu: false }).webgpu,
+        webnn: hardwareReport({ npu: false }).webnn,
+        webCodecs: hardwareReport().webCodecs,
+      });
+    };
+
+    const relaxedEnv: StudioOnnxRuntimeEnvWasmLike = {};
+    expect(
+      configureStudioOnnxWasmEnv(
+        { wasm: relaxedEnv },
+        buildWasmOnlyReport(true, true, true),
+      ),
+    ).toEqual({ simd: "relaxed", numThreads: 7 });
+    expect(relaxedEnv).toEqual({ simd: "relaxed", numThreads: 7 });
+
+    const fixedEnv: StudioOnnxRuntimeEnvWasmLike = {};
+    expect(
+      configureStudioOnnxWasmEnv(
+        { wasm: fixedEnv },
+        buildWasmOnlyReport(true, false, false),
+      ),
+    ).toEqual({ simd: true, numThreads: 1 });
+    expect(fixedEnv).toEqual({ simd: true, numThreads: 1 });
+
+    const scalarEnv: StudioOnnxRuntimeEnvWasmLike = {};
+    expect(
+      configureStudioOnnxWasmEnv(
+        { wasm: scalarEnv },
+        buildWasmOnlyReport(false, false, true),
+      ),
+    ).toEqual({ simd: false, numThreads: 7 });
+    expect(scalarEnv).toEqual({ simd: false, numThreads: 7 });
   });
 });

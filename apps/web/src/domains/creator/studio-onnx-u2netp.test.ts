@@ -216,12 +216,16 @@ describe("createStudioU2netpForegroundSegmenter", () => {
       readonly modelId: string;
       readonly inputs: readonly { readonly name: string; readonly dims: readonly number[]; readonly data: Float32Array }[];
       readonly source: { readonly kind: string };
+      readonly fetches?: readonly string[];
+      readonly zeroCopyTransfer?: boolean;
     };
     expect(request.modelId).toBe(STUDIO_U2NETP_MODEL_ID);
     expect(request.source.kind).toBe("bytes");
     expect(request.inputs[0]?.name).toBe(STUDIO_U2NETP_INPUT_NAME);
     expect(request.inputs[0]?.dims).toEqual([1, 3, 320, 320]);
     expect(request.inputs[0]?.data).toHaveLength(3 * PIXELS);
+    expect(request.fetches).toEqual([STUDIO_U2NETP_PRIMARY_OUTPUT_NAME]);
+    expect(request.zeroCopyTransfer).toBe(true);
   });
 
   it("retires a failed route and falls back to WASM without retrying it", async () => {
@@ -284,21 +288,26 @@ describe("real provider wiring (fake ORT runtime, real model bytes)", () => {
   it("creates a schema-valid session and segments through the provider", async () => {
     const modelBytes = new Uint8Array(readFileSync(MODEL_PATH));
     const feedsSeen: Record<string, FakeTensor>[] = [];
+    const fetchesSeen: Array<readonly string[] | undefined> = [];
+    const createdOutputs: Record<string, FakeTensor> = {};
     const session = {
       inputNames: [STUDIO_U2NETP_INPUT_NAME],
       outputNames: [...STUDIO_U2NETP_OUTPUT_NAMES],
       release: vi.fn(async () => undefined),
-      run: vi.fn(async (feeds: Record<string, FakeTensor>) => {
+      run: vi.fn(async (feeds: Record<string, FakeTensor>, fetches?: readonly string[]) => {
         feedsSeen.push(feeds);
+        fetchesSeen.push(fetches);
         const outputs: Record<string, FakeTensor> = {};
         for (const name of STUDIO_U2NETP_OUTPUT_NAMES) {
-          outputs[name] = new FakeTensor(
+          const tensor = new FakeTensor(
             "float32",
             name === STUDIO_U2NETP_PRIMARY_OUTPUT_NAME
               ? rampData()
               : new Float32Array(PIXELS),
             [1, 1, 320, 320],
           );
+          outputs[name] = tensor;
+          createdOutputs[name] = tensor;
         }
         return outputs;
       }),
@@ -329,6 +338,12 @@ describe("real provider wiring (fake ORT runtime, real model bytes)", () => {
     expect(result.confidence[PIXELS - 1]).toBe(1);
     const feeds = feedsSeen[0];
     expect(feeds?.[STUDIO_U2NETP_INPUT_NAME]?.dims).toEqual([1, 3, 320, 320]);
+    expect(fetchesSeen[0]).toEqual([STUDIO_U2NETP_PRIMARY_OUTPUT_NAME]);
+    expect(createdOutputs[STUDIO_U2NETP_PRIMARY_OUTPUT_NAME]?.getData).toHaveBeenCalledTimes(1);
+    for (const sideName of STUDIO_U2NETP_OUTPUT_NAMES.slice(1)) {
+      expect(createdOutputs[sideName]?.getData).not.toHaveBeenCalled();
+      expect(createdOutputs[sideName]?.dispose).toHaveBeenCalledTimes(1);
+    }
     await segmenter.dispose();
   });
 });

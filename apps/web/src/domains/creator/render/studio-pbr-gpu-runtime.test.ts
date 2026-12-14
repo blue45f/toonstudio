@@ -233,6 +233,37 @@ describe("studio-pbr-gpu-runtime: 버퍼", () => {
     expect(Array.from(result)).toEqual([1.5, 2.5, 3.5, 4.5]);
     runtime.dispose();
   });
+
+  it("readback 이 ArrayBuffer.slice 이중 복사 없이 단일 복사로 unmap 이전 데이터를 보존한다", async () => {
+    const payload = Float32Array.from([10.25, -3.5, 7.75, 0.125]);
+    const mappedBacking = new ArrayBuffer(payload.byteLength);
+    new Float32Array(mappedBacking).set(payload);
+    const sliceSpy = vi.spyOn(mappedBacking, "slice");
+    const harness = createFakeDevice(payload);
+    harness.createBuffer.mockImplementationOnce((descriptor: { size: number; usage: number; label?: string }) => ({
+      size: descriptor.size,
+      usage: descriptor.usage,
+      label: descriptor.label,
+      destroy: vi.fn(),
+    })).mockImplementationOnce((descriptor: { size: number; usage: number; label?: string }) => ({
+      size: descriptor.size,
+      usage: descriptor.usage,
+      label: descriptor.label,
+      destroy: vi.fn(),
+      mapAsync: vi.fn(async () => undefined),
+      getMappedRange: vi.fn(() => mappedBacking),
+      unmap: vi.fn(() => {
+        // unmap 시 매핑 버퍼가 0으로 초기화돼도 반환 복사본은 영향받지 않아야 한다.
+        new Float32Array(mappedBacking).fill(0);
+      }),
+    }));
+    const runtime = await acquireInjectedWebGpu(fakeGpuFor(harness.device));
+    const source = runtime.createFloatBuffer(4);
+    const result = await runtime.readbackFloats(source, 4);
+    expect(sliceSpy).not.toHaveBeenCalled();
+    expect(Array.from(result)).toEqual([10.25, -3.5, 7.75, 0.125]);
+    runtime.dispose();
+  });
 });
 
 describe("studio-pbr-gpu-runtime: 수명·경합", () => {

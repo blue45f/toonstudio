@@ -6,7 +6,7 @@ import { resizeStudioBg3dAuthoredOrthographicFrustum } from "./studio-bg3d-ortho
 
 import type { Camera, Object3D } from "three";
 
-import type { StudioBg3dViewPlacement } from "./studio-bg3d-view-track-geometry";
+import type { StudioBg3dViewPlacement, StudioBg3dViewRect } from "./studio-bg3d-view-track-geometry";
 
 /** View 가 쓰는 렌더러 면. WebGL·WebGPU 렌더러가 함께 갖는 메서드만 요구한다. */
 export interface StudioBg3dViewRenderer {
@@ -22,18 +22,133 @@ export interface StudioBg3dViewRenderer {
   render(scene: Object3D, camera: Camera): void;
 }
 
+/** `getBoundingClientRect()` 강제 동기 레이아웃을 프레임/포인터 이동마다 반복하지 않기 위한 캐시. */
+export interface StudioBg3dElementRectCache {
+  /** 관찰 대상 요소(트랙 또는 캔버스)를 연결하거나 교체한다. */
+  observe(
+    element: Pick<Element, "getBoundingClientRect"> | null | undefined,
+    onResizeObserved?: () => void,
+  ): void;
+  /** 캐시된 사각형을 반환하며, 더럽거나 미측정이면 지연 측정한다. */
+  read(): StudioBg3dViewRect | null;
+  /** 이미 측정한 사각형을 외부에서 직접 반영한다. */
+  update(rect: StudioBg3dViewRect | null): void;
+  /** 다음 read() 에서 다시 재도록 무효화 표시만 남긴다(강제 레이아웃 없음). */
+  invalidate(): void;
+  /** 등록한 ResizeObserver 와 창 이벤트 리스너를 모두 정리한다. */
+  dispose(): void;
+}
+
+const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
+const CAPTURE_PASSIVE_LISTENER: AddEventListenerOptions = { capture: true, passive: true };
+
+/**
+ * ResizeObserver 와 passive scroll/resize/pointerdown 무효화로 요소의 사각형을 캐시한다.
+ * 테스트 환경처럼 ResizeObserver 가 없으면 안전하게 즉시 측정으로 폴백한다.
+ */
+export function createStudioBg3dElementRectCache(): StudioBg3dElementRectCache {
+  let target: Pick<Element, "getBoundingClientRect"> | null = null;
+  let resizeCallback: (() => void) | undefined;
+  let cached: StudioBg3dViewRect | null = null;
+  let dirty = true;
+  let resizeObserver: ResizeObserver | null = null;
+  let listenersAttached = false;
+
+  const markDirty = () => {
+    dirty = true;
+  };
+
+  const attachWindowListeners = () => {
+    if (listenersAttached || typeof window === "undefined") return;
+    window.addEventListener("scroll", markDirty, CAPTURE_PASSIVE_LISTENER);
+    window.addEventListener("resize", markDirty, PASSIVE_LISTENER);
+    window.addEventListener("pointerdown", markDirty, CAPTURE_PASSIVE_LISTENER);
+    listenersAttached = true;
+  };
+
+  const detachWindowListeners = () => {
+    if (!listenersAttached || typeof window === "undefined") return;
+    window.removeEventListener("scroll", markDirty, CAPTURE_PASSIVE_LISTENER);
+    window.removeEventListener("resize", markDirty, PASSIVE_LISTENER);
+    window.removeEventListener("pointerdown", markDirty, CAPTURE_PASSIVE_LISTENER);
+    listenersAttached = false;
+  };
+
+  const disconnectObserver = () => {
+    resizeObserver?.disconnect();
+    resizeObserver = null;
+  };
+
+  return {
+    observe(element, onResizeObserved) {
+      const next = element ?? null;
+      if (next === target && onResizeObserved === resizeCallback) return;
+      disconnectObserver();
+      target = next;
+      resizeCallback = onResizeObserved;
+      cached = null;
+      dirty = true;
+      if (!next) {
+        detachWindowListeners();
+        return;
+      }
+      attachWindowListeners();
+      if (typeof ResizeObserver === "function" && typeof Element === "function" && next instanceof Element) {
+        resizeObserver = new ResizeObserver(() => {
+          dirty = true;
+          resizeCallback?.();
+        });
+        resizeObserver.observe(next);
+        if (next.parentElement && next.parentElement !== next) {
+          resizeObserver.observe(next.parentElement);
+        }
+      }
+    },
+    read() {
+      if (!target) return null;
+      // ResizeObserver 가 없는 환경에서는 크기 변화를 감지할 수 없으므로 직접 측정으로 안전 폴백한다.
+      if (typeof ResizeObserver !== "function") {
+        cached = target.getBoundingClientRect();
+        dirty = false;
+        return cached;
+      }
+      if (dirty || !cached) {
+        cached = target.getBoundingClientRect();
+        dirty = false;
+      }
+      return cached;
+    },
+    update(rect) {
+      cached = rect;
+      dirty = rect === null;
+    },
+    invalidate() {
+      dirty = true;
+    },
+    dispose() {
+      disconnectObserver();
+      detachWindowListeners();
+      target = null;
+      resizeCallback = undefined;
+      cached = null;
+      dirty = true;
+    },
+  };
+}
+
 const scratchColor = new Color();
 
 function isOrthographic(camera: Camera): camera is OrthographicCamera & { manual?: boolean } {
   return (camera as OrthographicCamera).isOrthographicCamera === true;
 }
 
-/** 트랙을 캔버스 안 어디에 그려야 하는지(캔버스 요소의 지금 사각형 기준). */
+/** 트랙을 캔버스 안 어디에 그려야 하는지(캔버스 요소의 사각형 기준). 미리 잰 canvasRect 가 있으면 강제 레이아웃 없이 재사용한다. */
 export function placeStudioBg3dViewOnRenderer(
   renderer: StudioBg3dViewRenderer,
-  trackRect: DOMRect,
+  trackRect: StudioBg3dViewRect,
+  canvasRect?: StudioBg3dViewRect,
 ): StudioBg3dViewPlacement {
-  return placeStudioBg3dViewTrack(renderer.domElement.getBoundingClientRect(), trackRect);
+  return placeStudioBg3dViewTrack(canvasRect ?? renderer.domElement.getBoundingClientRect(), trackRect);
 }
 
 const displayCameras = new WeakMap<object, Camera>();

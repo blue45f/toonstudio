@@ -34,8 +34,10 @@ const CASCADE_MODEL_ID_SET: ReadonlySet<string> = new Set(
   STUDIO_ONNX_CASCADE_LOCAL_MODEL_IDS,
 );
 
+export type StudioOnnxWasmSimdSetting = boolean | "fixed" | "relaxed";
+
 export interface StudioOnnxRuntimeEnvWasmLike {
-  simd?: boolean | "fixed" | "relaxed";
+  simd?: StudioOnnxWasmSimdSetting;
   numThreads?: number;
   proxy?: boolean;
 }
@@ -71,15 +73,17 @@ export function isStudioOnnxLocalAcceleratedModelId(modelId: string): boolean {
 
 /**
  * ONNX Runtime Web `ort.env.wasm`의 SIMD 및 멀티스레드 설정을 하드웨어 프로브에 맞게 안전하게 적용한다.
- * - `simd`: WASM `simd128` 지원 시 `true`, 미지원 시 `false`
+ * - `simd`: WASM Relaxed SIMD 지원 시 `"relaxed"`, 일반 `simd128` 지원 시 `true`, 미지원 시 `false`
  * - `numThreads`: `crossOriginIsolated && SharedArrayBuffer` 환경에서만 최적 스레드 수(최대 8),
  *   그 외에는 단일 스레드(`1`)로 고정해 COOP/COEP 미적용 탭 오류를 방지한다.
  */
 export function configureStudioOnnxWasmEnv(
   env: StudioOnnxRuntimeEnvLike | undefined,
   hardware: StudioHardwareAccelerationReport,
-): Readonly<{ readonly simd: boolean; readonly numThreads: number }> {
-  const simd = hardware.wasm.simd128;
+): Readonly<{ readonly simd: StudioOnnxWasmSimdSetting; readonly numThreads: number }> {
+  const simd: StudioOnnxWasmSimdSetting = hardware.wasm.relaxedSimd
+    ? "relaxed"
+    : hardware.wasm.simd128;
   const numThreads = hardware.wasm.sharedArrayBuffer
     ? hardware.wasm.optimalWorkerThreads
     : 1;

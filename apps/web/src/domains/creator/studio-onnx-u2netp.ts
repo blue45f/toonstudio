@@ -47,6 +47,9 @@ export const STUDIO_U2NETP_OUTPUT_NAMES = Object.freeze([
 ] as const);
 export const STUDIO_U2NETP_PRIMARY_OUTPUT_NAME =
   STUDIO_U2NETP_OUTPUT_NAMES[0];
+export const STUDIO_U2NETP_PRIMARY_FETCHES = Object.freeze([
+  STUDIO_U2NETP_PRIMARY_OUTPUT_NAME,
+] as const);
 export const STUDIO_U2NETP_MODEL_BYTE_LENGTH = 4_574_861 as const;
 export const STUDIO_U2NETP_MODEL_SHA256 =
   "sha256:309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8" as const;
@@ -313,6 +316,8 @@ export function createStudioU2netpForegroundSegmenter(
               data,
             }),
           ]),
+          fetches: STUDIO_U2NETP_PRIMARY_FETCHES,
+          zeroCopyTransfer: true,
           signal,
         });
       } catch (cause) {

@@ -136,4 +136,55 @@ describe("Studio BG3D Three static instancing", () => {
     geometry.dispose();
     for (const material of materials) material.dispose();
   });
+
+  it("precomputes each placement matrix once across multi-mesh sources with identical world transforms", () => {
+    const source = new THREE.Group();
+    const material = new THREE.MeshStandardMaterial();
+    const meshA = new THREE.Mesh(new THREE.BoxGeometry(), material);
+    meshA.position.set(1, 2, 3);
+    const meshB = new THREE.Mesh(new THREE.BoxGeometry(), material);
+    meshB.position.set(-4, 0.5, 2);
+    const meshC = new THREE.Mesh(new THREE.BoxGeometry(), material);
+    meshC.position.set(0, -1, 5);
+    source.add(meshA, meshB, meshC);
+
+    const setFromEulerSpy = vi.spyOn(THREE.Quaternion.prototype, "setFromEuler");
+    try {
+      const result = createStudioBg3dThreeStaticInstanceBatch(source, PLACEMENTS);
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error(result.code);
+      // Precomputed once per placement (3) rather than once per sourceMesh × placement (9).
+      expect(setFromEulerSpy).toHaveBeenCalledTimes(PLACEMENTS.length);
+
+      const expected = new THREE.Matrix4();
+      const actual = new THREE.Matrix4();
+      const euler = new THREE.Euler(0, 0, 0, "XYZ");
+      const pos = new THREE.Vector3();
+      const quat = new THREE.Quaternion();
+      const scl = new THREE.Vector3();
+      const sourceMeshes = [meshA, meshB, meshC];
+      for (let m = 0; m < sourceMeshes.length; m += 1) {
+        for (let p = 0; p < PLACEMENTS.length; p += 1) {
+          const placement = PLACEMENTS[p]!;
+          euler.set(placement.rotation[0], placement.rotation[1], placement.rotation[2], "XYZ");
+          expected
+            .compose(
+              pos.set(placement.position[0], placement.position[1], placement.position[2]),
+              quat.setFromEuler(euler),
+              scl.set(placement.scale[0], placement.scale[1], placement.scale[2]),
+            )
+            .multiply(sourceMeshes[m]!.matrixWorld);
+          result.meshes[m]!.getMatrixAt(p, actual);
+          expect(actual.elements).toEqual(Array.from(Float32Array.from(expected.elements)));
+        }
+      }
+      result.dispose();
+    } finally {
+      setFromEulerSpy.mockRestore();
+      meshA.geometry.dispose();
+      meshB.geometry.dispose();
+      meshC.geometry.dispose();
+      material.dispose();
+    }
+  });
 });

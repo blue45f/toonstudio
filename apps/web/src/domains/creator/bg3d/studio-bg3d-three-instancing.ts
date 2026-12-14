@@ -184,10 +184,25 @@ export function createStudioBg3dThreeStaticInstanceBatch(
   const root = new THREE.Group();
   root.name = "ToonStudioStaticInstanceBatch";
   const meshes: THREE.InstancedMesh[] = [];
-  const placementMatrix = new THREE.Matrix4();
   const position = new THREE.Vector3();
   const rotation = new THREE.Quaternion();
   const scale = new THREE.Vector3();
+  const placementMatrices = new Array<THREE.Matrix4>(placements.length);
+  for (let index = 0; index < placements.length; index += 1) {
+    const placement = placements[index]!;
+    _placementEuler.set(
+      placement.rotation[0],
+      placement.rotation[1],
+      placement.rotation[2],
+      "XYZ",
+    );
+    placementMatrices[index] = new THREE.Matrix4().compose(
+      position.set(placement.position[0], placement.position[1], placement.position[2]),
+      rotation.setFromEuler(_placementEuler),
+      scale.set(placement.scale[0], placement.scale[1], placement.scale[2]),
+    );
+  }
+  const instanceMatrix = new THREE.Matrix4();
   try {
     for (const sourceMesh of sourceMeshes) {
       const mesh = new THREE.InstancedMesh(
@@ -201,22 +216,10 @@ export function createStudioBg3dThreeStaticInstanceBatch(
       mesh.renderOrder = sourceMesh.renderOrder;
       mesh.layers.mask = sourceMesh.layers.mask;
       mesh.frustumCulled = sourceMesh.frustumCulled;
+      const sourceMatrixWorld = sourceMesh.matrixWorld;
       for (let index = 0; index < placements.length; index += 1) {
-        const placement = placements[index]!;
-        _placementEuler.set(
-          placement.rotation[0],
-          placement.rotation[1],
-          placement.rotation[2],
-          "XYZ",
-        );
-        placementMatrix
-          .compose(
-            position.set(placement.position[0], placement.position[1], placement.position[2]),
-            rotation.setFromEuler(_placementEuler),
-            scale.set(placement.scale[0], placement.scale[1], placement.scale[2]),
-          )
-          .multiply(sourceMesh.matrixWorld);
-        mesh.setMatrixAt(index, placementMatrix);
+        instanceMatrix.multiplyMatrices(placementMatrices[index]!, sourceMatrixWorld);
+        mesh.setMatrixAt(index, instanceMatrix);
       }
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingBox();
