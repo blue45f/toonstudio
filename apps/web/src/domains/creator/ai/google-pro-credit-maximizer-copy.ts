@@ -1,7 +1,9 @@
 /**
- * Google AI Pro 통합 소진 플래너 · AI Studio 95% 안전 배분기 · NotebookLM Plus 원고 바이블 영문 번역 사본.
- * 한국어 정본과 1:1로 대응하며 추가 과금 0(KRW 0) 표기 규율을 지킨다.
+ * 제품별 한도 확인·수동 비율 계획·NotebookLM 원고 바이블의 영문 문구.
+ * 계정 조회나 자동 과금 차단을 실행한 것처럼 표현하지 않는다.
  */
+import { FLOW_VIDEO_PRESETS } from "../promo/video-credit-budget";
+
 import type {
   AiStudioAllocationLaneId,
   AiStudioAllocationPresetId,
@@ -11,7 +13,7 @@ import type {
 } from "./google-pro-credit-maximizer";
 
 export const AI_STUDIO_BILLING_BASIS_LABEL_EN =
-  "Monthly developer credits (official AI Studio billing · 95% safety cutoff)";
+  "Separately claimed Cloud developer credits · allocation plan · account unverified";
 
 export interface ExpiryTierEnCopy {
   readonly labelEn: string;
@@ -32,43 +34,43 @@ export interface ExpiryPoolEnCopy {
 
 export const EXPIRY_TIER_COPY_EN: Readonly<Record<ExpiryPriorityTierId, ExpiryTierEnCopy>> = Object.freeze({
   "daily-reset": Object.freeze({
-    labelEn: "Daily 00:00 UTC Reset Pools",
+    labelEn: "Check Each Product's Daily Allowance",
     shortLabelEn: "1. Daily Reset",
-    resetCadenceEn: "Resets daily at 00:00 UTC",
-    urgencyTagEn: "Spend First",
-    summaryEn: "Use daily free allowances first before they expire overnight to save monthly credits.",
-    guardRuleEn: "Moves to the next tier at the daily limit with zero paid overage (KRW 0).",
-    svgSubEn: "Daily 00:00 UTC",
-    svgHintEn: "CF · Gemini · Flow 50",
+    resetCadenceEn: "Check product and model reset times",
+    urgencyTagEn: "Check Remaining Quota",
+    summaryEn: "Check each service's remaining daily allowance and reset time before scheduling work.",
+    guardRuleEn: "This list does not query quotas. Hold execution until free eligibility and cost are confirmed.",
+    svgSubEn: "Product-specific reset",
+    svgHintEn: "CF · Gemini · Flow images",
   }),
   "monthly-expiring": Object.freeze({
-    labelEn: "Monthly Non-Rollover Plan Perks",
-    shortLabelEn: "2. Monthly Expiry",
-    resetCadenceEn: "Resets monthly (no rollover)",
-    urgencyTagEn: "Use Within Cycle",
-    summaryEn: "Plan non-rollover Google AI Pro benefits and monthly developer credits before cycle reset.",
-    guardRuleEn: "AI Studio stops at the 95% safety cutoff (5% buffer) to keep extra billing at KRW 0.",
-    svgSubEn: "No rollover · monthly",
-    svgHintEn: "Flow · AI Studio · NLM",
+    labelEn: "Included Limits by Subscription Product",
+    shortLabelEn: "2. Plan Allowances",
+    resetCadenceEn: "Check each product's allowance and renewal",
+    urgencyTagEn: "Separate Balances",
+    summaryEn: "Keep video, music, notebook, and storage benefits separate. Published allowances are not current balances.",
+    guardRuleEn: "Flow video, music, and app quotas are separate. Do not switch to Cloud APIs or purchased funds automatically.",
+    svgSubEn: "Product-specific renewal",
+    svgHintEn: "Flow · Music · NotebookLM",
   }),
   "retained-balance": Object.freeze({
-    labelEn: "Retained Balances & MCP Free Slots",
-    shortLabelEn: "3. Retained Balance",
-    resetCadenceEn: "Stops when balance hits 0",
-    urgencyTagEn: "Skips Zero-Balance",
-    summaryEn: "Use pre-loaded balances and connected MCP free slots only; empty slots are skipped automatically.",
-    guardRuleEn: "Auto-skips zero-balance slots and blocks auto-reload or extra paid charges.",
-    svgSubEn: "Skips 0-balance slots",
-    svgHintEn: "Claude · Meshy · MCP",
+    labelEn: "Free Grants Requiring Separate Verification",
+    shortLabelEn: "3. Free Grants",
+    resetCadenceEn: "Check grant expiry and eligible services",
+    urgencyTagEn: "Hold If Unverified",
+    summaryEn: "Check the origin and expiry of promotional grants. Total balance or a connected tool does not prove free eligibility.",
+    guardRuleEn: "This plan excludes purchased funds, top-ups, and paid fallback. No account billing controls are connected.",
+    svgSubEn: "Verify source and expiry",
+    svgHintEn: "Cloud · Claude · MCP",
   }),
   "local-zero-cost": Object.freeze({
-    labelEn: "KRW 0 Permanent Offline Local Engine",
+    labelEn: "Local Tools on Your Device",
     shortLabelEn: "4. KRW 0 Local",
-    resetCadenceEn: "Always unlimited (offline)",
-    urgencyTagEn: "Final Safety Net",
-    summaryEn: "Keep drawing and assisting on-device even when every cloud free or credit pool reaches its cap.",
-    guardRuleEn: "Runs offline at permanent KRW 0 cost with no external billing.",
-    svgSubEn: "Permanent offline net",
+    resetCadenceEn: "Check installation, capacity, and supported features",
+    urgencyTagEn: "Prepare Separately",
+    summaryEn: "Check available local editing and inference tools when cloud free allowances are unavailable.",
+    guardRuleEn: "This list does not launch tools or switch routes. Confirm installation and device readiness first.",
+    svgSubEn: "Check device readiness",
     svgHintEn: "WASM64 · P2P · Ollama",
   }),
 });
@@ -80,34 +82,39 @@ export const EXPIRY_POOL_COPY_EN: Readonly<Record<string, ExpiryPoolEnCopy>> = O
     webtoonRoleEn: "50+ episode dialogue indexing (bge-m3) and voice memo transcription (whisper)",
   }),
   "gemini-free-daily": Object.freeze({
-    nameEn: "Gemini Free Daily Quota",
-    quotaLabelEn: "Free daily request pool",
-    webtoonRoleEn: "Finished-panel speech-bubble vision QA and fast multilingual TTS rehearsal",
+    nameEn: "Gemini Daily Limits",
+    quotaLabelEn: "Check web/API and model eligibility separately",
+    webtoonRoleEn: "Public-panel vision QA; verify TTS support and cost separately",
   }),
   "google-flow-daily-free": Object.freeze({
-    nameEn: "Google Flow Daily Free",
-    quotaLabelEn: "50 free credits/day",
-    webtoonRoleEn: "First-pass teaser clip tests and 16:9 cover keyframe drafts",
+    nameEn: "Google Flow Daily Video Allowance",
+    quotaLabelEn: "Published allowance: 50 credits/day; check actual balance",
+    webtoonRoleEn: "Plan short clips after checking the current model, settings, and displayed cost",
   }),
   "google-ai-pro-flow-monthly": Object.freeze({
-    nameEn: "Google AI Pro Flow",
-    quotaLabelEn: "1,000 credits/month",
-    webtoonRoleEn: "Veo 3.1 Fast teaser shorts (10 credits/shot) and 16:9 series covers",
+    nameEn: "Google Flow Subscription Video",
+    quotaLabelEn: "Plan-specific monthly allowance; check balance and renewal",
+    webtoonRoleEn: `${FLOW_VIDEO_PRESETS.map((preset) => preset.label).join(" / ")} · confirm cost for selected settings`,
+  }),
+  "google-flow-music-monthly": Object.freeze({
+    nameEn: "Flow Music",
+    quotaLabelEn: "Music credits are separate from video",
+    webtoonRoleEn: "Plan background music after checking benefit activation, region, and free allowance",
   }),
   "google-ai-studio-monthly-dev": Object.freeze({
-    nameEn: "Google AI Studio",
+    nameEn: "Google Cloud Developer Credits",
     quotaLabelEn: AI_STUDIO_BILLING_BASIS_LABEL_EN,
-    webtoonRoleEn: "Finished-panel vision QA, multilingual TTS rehearsal, and 1M-token long-arc checks",
+    webtoonRoleEn: "Check claimed benefits, billing account, eligible APIs, and grant expiry; separate from AI Studio web quotas",
   }),
   "notebooklm-plus-5x": Object.freeze({
-    nameEn: "NotebookLM Plus",
-    quotaLabelEn: "5x source & audio limits",
-    webtoonRoleEn: "World-bible consolidation, reader teaser podcasts, and continuity briefings",
+    nameEn: "NotebookLM",
+    quotaLabelEn: "Check this account's current source and audio limits",
+    webtoonRoleEn: "Prepare world bibles and audio briefings manually; separate from video balances",
   }),
-  "google-whisk-moodboard": Object.freeze({
-    nameEn: "Whisk",
-    quotaLabelEn: "Included reference remix",
-    webtoonRoleEn: "Fast costume and environment palette moodboard exploration",
+  "google-flow-image-daily": Object.freeze({
+    nameEn: "Google Flow Images",
+    quotaLabelEn: "Nano Banana 3 · 0 credits · separate daily quota",
+    webtoonRoleEn: "Covers, keyframes, and references use an image allowance separate from video credits",
   }),
   "google-drive-pro-storage": Object.freeze({
     nameEn: "Google Drive Plan Storage",
@@ -115,19 +122,19 @@ export const EXPIRY_POOL_COPY_EN: Readonly<Record<string, ExpiryPoolEnCopy>> = O
     webtoonRoleEn: "Backups for large .toon manuscripts, .glb 3D props, and Flow .mp4 teasers",
   }),
   "claude-cache-batch-retained": Object.freeze({
-    nameEn: "Claude 1h Prompt Cache + Batch",
-    quotaLabelEn: "Up to 13,000 RPM · retained balance",
-    webtoonRoleEn: "Batch continuity and character voice checks across 10 to 30 episodes",
+    nameEn: "Claude Cache and Batch APIs",
+    quotaLabelEn: "Check Console grants and request limits",
+    webtoonRoleEn: "Plan public-script reviews after verifying free grant eligibility for the API",
   }),
   "meshy-retained-credits": Object.freeze({
-    nameEn: "Meshy Retained Credits",
-    quotaLabelEn: "Checked before use",
-    webtoonRoleEn: "Korean webtoon 3D prop generation passing 100/100 glbforge checks",
+    nameEn: "Meshy Free or Included Allowance",
+    quotaLabelEn: "Exclude purchased funds; verify eligibility and expiry",
+    webtoonRoleEn: "Plan public 3D prop generation and quality checks",
   }),
   "connected-mcp-free-slots": Object.freeze({
-    nameEn: "Connected MCP Free Slots",
-    quotaLabelEn: "Canva · Figma · ElevenLabs 15s · GitHub Models",
-    webtoonRoleEn: "Social cards, UI tokens, and 15s teaser voice checks (auto-skips 0 balance)",
+    nameEn: "Verify Each Connected MCP Allowance",
+    quotaLabelEn: "A connection does not verify free eligibility",
+    webtoonRoleEn: "Check supported features in Canva, Figma, ElevenLabs, and GitHub Models",
   }),
   "rust-wasm64-engine": Object.freeze({
     nameEn: "Rust WASM64",
@@ -164,7 +171,7 @@ export const AI_STUDIO_PRESET_COPY_EN: Readonly<
   }),
   "long-arc-bible": Object.freeze({
     labelEn: "Long-Arc Script & Lore",
-    descriptionEn: "Focuses monthly quota on 1M-token long-arc scripts and multi-episode foreshadowing checks.",
+    descriptionEn: "Focuses monthly quota on long-arc scripts within the selected model context and multi-episode foreshadowing checks.",
   }),
   "motion-tts": Object.freeze({
     labelEn: "Multilingual TTS Rehearsal",
@@ -177,21 +184,21 @@ export const AI_STUDIO_LANE_COPY_EN: Readonly<
 > = Object.freeze({
   "vision-qa": Object.freeze({ labelEn: "Finished-Panel Vision QA", modelHintEn: "Gemini Vision QA" }),
   "tts-rehearsal": Object.freeze({ labelEn: "Multilingual TTS Rehearsal", modelHintEn: "Gemini TTS Audio" }),
-  "long-script": Object.freeze({ labelEn: "1M-Token Long-Arc Script Check", modelHintEn: "Gemini Long Context" }),
+  "long-script": Object.freeze({ labelEn: "Long-Arc Script Check", modelHintEn: "Gemini Long Context" }),
 });
 
-export function describeWorkloadShareEn(lane: AiStudioAllocationLaneId, effectiveSafePct: number): string {
-  if (effectiveSafePct <= 0) return "0% this cycle · fall back to daily free quota or KRW 0 local mode when needed";
-  if (lane === "vision-qa") return `${effectiveSafePct}% of the 95% safe cap · prioritizes bubble overlap & eye-flow QA`;
-  if (lane === "tts-rehearsal") return `${effectiveSafePct}% of the 95% safe cap · Korean & global dialogue pacing TTS rehearsal`;
-  return `${effectiveSafePct}% of the 95% safe cap · 1M-token long-arc script & continuity analysis`;
+export function describeWorkloadShareEn(lane: AiStudioAllocationLaneId, plannedPct: number): string {
+  if (plannedPct <= 0) return "0% planned · check free eligibility and request cost before reallocating";
+  if (lane === "vision-qa") return `${plannedPct}% of the total planned for public-panel vision QA`;
+  if (lane === "tts-rehearsal") return `${plannedPct}% of the total planned for TTS after eligibility checks`;
+  return `${plannedPct}% of the total planned for long-script review after checking model context limits`;
 }
 
 export const AI_STUDIO_SETUP_CHECKLIST_EN: readonly string[] = Object.freeze([
-  "Set official Google Cloud Billing alerts at 50%, 80%, and 95% to track monthly developer credit burn.",
-  "Stop API calls at the 95% safety cutoff, keeping a 5% buffer so extra billing stays KRW 0.",
-  "Spend daily 00:00 UTC Gemini free quota first and reserve monthly credits for long-arc and deadline checks.",
-  "Keep auto-reload and unlimited pay-as-you-go off, continuing on local Rust WASM64 and Ollama once capped.",
+  "Verify claimed developer benefits, billing account, free grant origin, eligible APIs, and grant expiry. AI Studio web quotas are separate.",
+  "The 95% allocation and 5% reserve are planning examples. Cloud budget alerts and this calculation do not stop API calls or enforce billing limits.",
+  "Reserve in-flight cost and maximum input, output, and tool costs before execution. Hold any request whose upper bound exceeds the remaining free grant.",
+  "Do not use routes that can consume purchased funds, auto-reload, or postpaid billing. Prepare a plan only until actual spending controls are verified.",
 ]);
 
 export const DEFAULT_NOTEBOOK_LM_BIBLE_INPUT_EN: NotebookLmWorldBibleInput = Object.freeze({
@@ -245,12 +252,12 @@ export function buildNotebookLmEnglishMarkdown(params: {
   readonly editorBriefingPromptEn: string;
 }): string {
   return [
-    `# ${params.title} — World Bible (NotebookLM Plus Source)`,
+    `# ${params.title} — World Bible (NotebookLM Source)`,
     "",
     `- **Series Title**: ${params.title}`,
     `- **Genre**: ${params.genre}`,
     `- **Selected Audio Overview Mode**: ${params.activeLabelEn}`,
-    "- **Usage Policy**: Prepared for Google AI Pro NotebookLM Plus 5x source limit (extra billing KRW 0)",
+    "- **Usage Policy**: Manual NotebookLM upload after checking account limits and publication rights; account not queried",
     "",
     "## 1. Character Profiles & Speech Rules",
     params.characterNotes,
@@ -258,7 +265,7 @@ export function buildNotebookLmEnglishMarkdown(params: {
     "## 2. Episode Synopsis & Script",
     params.episodeSynopsisOrScript,
     "",
-    "## 3. NotebookLM Plus Audit Questions",
+    "## 3. NotebookLM Audit Questions",
     "- List any lines where character honorifics or speech rules conflict with the profile table.",
     "- Check recurring props, injuries or scars, and day/weather timeline continuity.",
     "- Extract 3 unresolved foreshadowing clues and suggest next-episode callbacks.",

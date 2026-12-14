@@ -14,7 +14,7 @@ import {
   AI_STUDIO_ALLOCATION_PRESETS,
   AI_STUDIO_BILLING_BASIS_LABEL_KO,
   AI_STUDIO_RESERVE_BUFFER_PCT,
-  AI_STUDIO_SAFE_CUTOFF_PCT,
+  AI_STUDIO_PLANNED_ALLOCATION_PCT,
   EXPIRY_PRIORITY_WATERFALL,
   buildNotebookLmWorldBibleBundle,
   planAiStudioMonthlyAllocation,
@@ -88,7 +88,7 @@ afterEach(() => {
 });
 
 describe("google-pro-credit-maximizer domain", () => {
-  it("소멸 주기 우선순위 4계층 워터폴이 일일 리셋→매월 소멸→보유 잔액→₩0 로컬 순서와 무과금 원칙을 지킨다", () => {
+  it("4가지 수동 계획이 제품별 한도와 무료 발급분을 분리하고 계정 검증을 주장하지 않는다", () => {
     const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
 
     expect(EXPIRY_PRIORITY_WATERFALL.map((tier) => tier.id)).toEqual([
@@ -99,22 +99,23 @@ describe("google-pro-credit-maximizer domain", () => {
     ]);
     expect(EXPIRY_PRIORITY_WATERFALL.map((tier) => tier.rank)).toEqual([1, 2, 3, 4]);
     for (const tier of EXPIRY_PRIORITY_WATERFALL) {
-      expect(tier.zeroAdditionalBillingKrw).toBe(0);
+      expect(tier).toMatchObject({ requestedAdditionalPaidBillingKrw: 0, accountVerified: false, billingGuardEnforced: false, executionMode: "plan-only" });
       expect(tier.pools.length).toBeGreaterThanOrEqual(3);
     }
 
     const serialized = JSON.stringify(EXPIRY_PRIORITY_WATERFALL);
     expect(serialized).toContain("10,000 Neurons/일");
-    expect(serialized).toContain("Gemini 무료 일일 할당");
-    expect(serialized).toContain("일일 무료 50크레딧");
-    expect(serialized).toContain("월 1,000크레딧");
+    expect(serialized).toContain("Gemini 일일 한도");
+    expect(serialized).toContain("공개 제공량 50크레딧/일");
+    expect(serialized).toContain("Nano Banana 3 · 0크레딧·별도 일일 한도");
+    expect(serialized).toContain("Flow Music");
+    expect(serialized).toContain("Omni Flash 1.2");
+    expect(serialized).toContain("Veo 3.1 Lite");
     expect(serialized).toContain(AI_STUDIO_BILLING_BASIS_LABEL_KO);
-    expect(serialized).toContain("NotebookLM Plus");
-    expect(serialized).toContain("Whisk");
+    expect(serialized).toContain("NotebookLM");
     expect(serialized).toContain("Google Drive 구독 스토리지");
-    expect(serialized).toContain("13,000 RPM");
-    expect(serialized).toContain("Meshy 보유 크레딧");
-    expect(serialized).toContain("연결 MCP 무료 슬롯");
+    expect(serialized).toContain("Meshy 무료·구독 포함분");
+    expect(serialized).toContain("연결 MCP별 한도 확인");
     expect(serialized).toContain("Rust WASM64");
     expect(serialized).toContain("WebGPU / WebNN");
     expect(serialized).toContain("내 집 PC P2P");
@@ -122,6 +123,11 @@ describe("google-pro-credit-maximizer domain", () => {
 
     expect(serialized).not.toMatch(/\$\s?\d+/u);
     expect(serialized).not.toMatch(BANNED_HYPE_PATTERN);
+    expect(serialized).not.toMatch(/Whisk|Veo 3\.1 Fast|13,000 RPM|00:00 UTC|이미 충전된 잔액|95% 안전 차단/u);
+    const monthly = EXPIRY_PRIORITY_WATERFALL.find((tier) => tier.id === "monthly-expiring");
+    const grants = EXPIRY_PRIORITY_WATERFALL.find((tier) => tier.id === "retained-balance");
+    expect(monthly?.pools.some((pool) => pool.id === "google-ai-studio-monthly-dev")).toBe(false);
+    expect(grants?.pools.some((pool) => pool.id === "google-ai-studio-monthly-dev")).toBe(true);
 
     const filtered = resolveActiveWaterfallPools(new Set(["meshy-retained-credits", "cloudflare-workers-ai-daily"]));
     const dailyTier = filtered.find((tier) => tier.id === "daily-reset");
@@ -131,12 +137,13 @@ describe("google-pro-credit-maximizer domain", () => {
     expect(setItemSpy).not.toHaveBeenCalled();
   });
 
-  it("planAiStudioMonthlyAllocation이 95% 안전 차단선과 5% 여유 버퍼, 초과 결제 ₩0을 정확히 정규화한다", () => {
+  it("95% 배분·5% 여유분의 계산을 유지하되 실제 잔액이나 과금 차단으로 보고하지 않는다", () => {
     for (const preset of AI_STUDIO_ALLOCATION_PRESETS) {
       const plan = planAiStudioMonthlyAllocation(preset.weights);
-      expect(plan.safeCutoffPct).toBe(AI_STUDIO_SAFE_CUTOFF_PCT);
+      expect(plan.plannedAllocationPct).toBe(AI_STUDIO_PLANNED_ALLOCATION_PCT);
       expect(plan.reserveBufferPct).toBe(AI_STUDIO_RESERVE_BUFFER_PCT);
-      expect(plan.overageBillingKrw).toBe(0);
+      expect(plan.requestedOverageBillingKrw).toBe(0);
+      expect(plan).toMatchObject({ accountVerified: false, billingGuardEnforced: false, verifiedFreeBalance: null, executionMode: "plan-only", spendScope: "free-or-included" });
       expect(plan.billingBasisLabelKo).toBe(AI_STUDIO_BILLING_BASIS_LABEL_KO);
 
       const normSum =
@@ -209,7 +216,7 @@ describe("google-pro-credit-maximizer domain", () => {
     });
 
     expect(bundle.fileName).toBe("notebooklm-world-bible-별빛-옥상-공방.md");
-    expect(bundle.markdownContent).toContain("# 별빛 옥상 공방 — 원고 바이블 (NotebookLM Plus 소스용)");
+    expect(bundle.markdownContent).toContain("# 별빛 옥상 공방 — 원고 바이블 (NotebookLM 소스용)");
     expect(bundle.markdownContent).toContain("일상 · 치유");
     expect(bundle.markdownContent).toContain("민서: 말수가 적고 메모로 답함");
     expect(bundle.markdownContent).toContain("낡은 만년필");
@@ -219,6 +226,8 @@ describe("google-pro-credit-maximizer domain", () => {
     expect(bundle.sourceCharCount).toBe(bundle.markdownContent.length);
     expect(bundle.markdownContent).not.toMatch(/\$\s?\d+/u);
     expect(bundle.markdownContent).not.toMatch(BANNED_HYPE_PATTERN);
+    expect(bundle.markdownContent).toContain("계정 미조회");
+    expect(bundle.markdownContent).not.toMatch(/5배|추가 결제 ₩0/u);
 
     const fallbackBundle = buildNotebookLmWorldBibleBundle({
       title: "   ",
@@ -243,6 +252,10 @@ describe("StudioCreditMaximizerPanel", () => {
     expect(panel.textContent).not.toMatch(/\$\s?\d+/u);
     expect(panel.textContent).not.toMatch(BANNED_HYPE_PATTERN);
     expect(panel.textContent).toContain(AI_STUDIO_BILLING_BASIS_LABEL_KO);
+    expect(panel.getAttribute("data-execution-mode")).toBe("plan-only");
+    expect(panel.getAttribute("data-account-verified")).toBe("false");
+    expect(screen.getByTestId("maximizer-zero-overage-pill").textContent).toBe("수동 계획 · 계정 미확인");
+    expect(panel.textContent).not.toMatch(/95% 안전 차단|초과 결제 ₩0|Whisk|Veo 3\.1 Fast/u);
 
     const svg = screen.getByTestId("expiry-waterfall-svg");
     expect(svg.getAttribute("aria-hidden")).toBe("true");
@@ -256,10 +269,11 @@ describe("StudioCreditMaximizerPanel", () => {
     fireEvent.click(longArcBtn);
     expect(longArcBtn.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("ai-studio-lane-long-script").textContent).toContain("비중 60%");
-    expect(screen.getByTestId("ai-studio-allocation-gauge").getAttribute("aria-label")).toContain("안전 버퍼 5%");
+    expect(screen.getByTestId("ai-studio-allocation-gauge").getAttribute("aria-label")).toContain("계획 여유분 5%");
+    expect(panel.getAttribute("data-account-verified")).toBe("false");
   });
 
-  it("NotebookLM Plus 원고 바이블 입력 편집, 클립보드 복사 및 .md 다운로드를 지원한다", async () => {
+  it("NotebookLM 원고 바이블 입력 편집, 클립보드 복사 및 .md 다운로드를 지원한다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -314,16 +328,17 @@ describe("StudioCreditMaximizerPanel", () => {
     render(<StudioCreditMaximizerPanel />);
 
     const panel = screen.getByTestId("studio-credit-maximizer-panel");
-    expect(panel.textContent).toContain("Google AI Pro Credit Planner");
-    expect(panel.textContent).toContain("4-Tier Waterfall Spending Shortest-Expiry Free & Plan Pools First");
-    expect(panel.textContent).toContain("AI Studio 95% Safety-Cutoff Monthly Presets");
+    expect(panel.textContent).toContain("Google Included-Benefit Planner");
+    expect(panel.textContent).toContain("Four Planning Groups for Free and Included Allowances");
+    expect(panel.textContent).toContain("Developer-Credit Manual Allocation Presets");
+    expect(panel.textContent).toContain("Manual Plan · Account Unverified");
     expect(panel.textContent).not.toMatch(/\$\s?\d+/u);
     expect(panel.textContent).not.toMatch(/[가-힣]/u);
 
     const longArcBtn = screen.getByTestId("ai-studio-preset-long-arc-bible");
     fireEvent.click(longArcBtn);
     expect(screen.getByTestId("ai-studio-lane-long-script").textContent).toContain("60% share");
-    expect(screen.getByTestId("ai-studio-allocation-gauge").getAttribute("aria-label")).toContain("Safety Buffer 5%");
+    expect(screen.getByTestId("ai-studio-allocation-gauge").getAttribute("aria-label")).toContain("Planned Reserve 5%");
 
     expect(screen.getByTestId("notebooklm-markdown-preview").textContent).toContain("# Seoul Midnight Pawnshop — World Bible");
     fireEvent.click(screen.getByTestId("notebooklm-copy-prompt-btn"));

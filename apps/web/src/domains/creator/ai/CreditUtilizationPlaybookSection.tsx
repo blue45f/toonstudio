@@ -15,6 +15,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
@@ -23,7 +24,7 @@ import {
   CREDIT_PLAYBOOK_ANCHOR,
   CREDIT_PLAYBOOK_CATEGORIES,
   CREDIT_PLAYBOOK_RECIPES,
-  PLAYBOOK_ZERO_OVERAGE_POLICY,
+  PLAYBOOK_FREE_ONLY_POLICY,
   SUBSCRIPTION_BENEFIT_LANES,
   countPlaybookRecipesByCategory,
   filterCreditPlaybookRecipes,
@@ -39,7 +40,7 @@ import {
 export interface CreditUtilizationPlaybookSectionProps {
   /** 현재 세션에 연결된 개인 BYOK 제공자 식별자(표시 전용) */
   readonly activeUserByokProvider?: string | null;
-  /** 서버 공용 무료 풀 연결 여부(표시 전용) */
+  /** 서버 연결 여부(표시 전용). 무료 잔액이나 과금 설정을 검증한 값이 아니다. */
   readonly serverPoolConnected?: boolean;
   readonly className?: string;
 }
@@ -67,14 +68,14 @@ function poolTierBadgeClass(tier: CreditPlaybookPoolTier): string {
 }
 
 /**
- * 추가 결제(₩0) 없이 이미 보유한 무료 등급·일일 할당·잔여 크레딧·연결 MCP 슬롯을
- * 웹툰 제작 공정에 바로 적용하는 작업별 활용 레시피 섹션.
+ * 계정의 무료·구독 포함 한도를 확인한 뒤 수동으로 실행할 작업별 계획.
  */
 export function CreditUtilizationPlaybookSection({
   activeUserByokProvider = null,
   serverPoolConnected = false,
   className,
 }: CreditUtilizationPlaybookSectionProps) {
+  const bi = useBilingual("credit-utilization-playbook");
   const [selectedCategory, setSelectedCategory] = useState<CreditPlaybookFilterId>("all");
   const [checkedSteps, setCheckedSteps] = useState<Readonly<Record<string, boolean>>>({});
 
@@ -94,10 +95,10 @@ export function CreditUtilizationPlaybookSection({
   );
 
   const connectionHintKo = activeUserByokProvider
-    ? `내 키(${activeUserByokProvider}) · 무료 풀 우선 병행`
+    ? `내 키(${activeUserByokProvider}) 연결 · 무료 잔액 미확인`
     : serverPoolConnected
-      ? "서버 공용 무료 풀 연결됨"
-      : "오프라인 · 무료 할당 우선 안내";
+      ? "서버 연결됨 · 무료 잔액 미확인"
+      : "오프라인 · 계정 한도 미확인";
 
   function handleToggleStep(recipeId: string, stepId: string): void {
     const key = makePlaybookStepKey(recipeId, stepId);
@@ -108,6 +109,8 @@ export function CreditUtilizationPlaybookSection({
     <section
       id={CREDIT_PLAYBOOK_ANCHOR}
       data-testid="credit-utilization-playbook-section"
+      data-execution-mode={PLAYBOOK_FREE_ONLY_POLICY.executionMode}
+      data-account-verified={PLAYBOOK_FREE_ONLY_POLICY.accountVerified}
       data-ink="panel"
       aria-labelledby="ai-credit-playbook-title"
       className={cn(
@@ -119,16 +122,16 @@ export function CreditUtilizationPlaybookSection({
         <div className="min-w-0 max-w-2xl space-y-1.5">
           <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-accent">
             <WalletCards className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>보유 크레딧 · 무료 풀 작업별 실전 레시피</span>
+            <span>무료·구독 포함 한도 · 작업별 수동 제작 계획</span>
           </p>
           <h2
             id="ai-credit-playbook-title"
             className="text-balance text-xl font-bold tracking-[-0.025em] text-fg sm:text-2xl"
           >
-            추가 결제(₩0) 없이 이미 가진 크레딧·무료 풀 꺼내 쓰기
+            무료·구독 포함분을 확인하고 제작 계획 세우기
           </h2>
           <p className="text-sm leading-6 text-fg-2">
-            새 충전이나 자동 결제 없이, 이미 연결된 프롬프트 캐시·무료 등급·일일 초기화 풀·잔여 크레딧·MCP 슬롯을 공정별로 묶어 바로 써요.
+            {PLAYBOOK_FREE_ONLY_POLICY.detailKo}
           </p>
         </div>
 
@@ -138,7 +141,7 @@ export function CreditUtilizationPlaybookSection({
             className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1.5 text-xs font-bold text-fg tabular-nums"
           >
             <ShieldCheck className="size-3.5 shrink-0 text-good" aria-hidden="true" />
-            <span>{PLAYBOOK_ZERO_OVERAGE_POLICY.labelKo}</span>
+            <span>{PLAYBOOK_FREE_ONLY_POLICY.labelKo}</span>
           </span>
           <span
             data-testid="playbook-connection-hint"
@@ -242,7 +245,7 @@ export function CreditUtilizationPlaybookSection({
                       {recipe.titleKo}
                     </h3>
                     <p className="break-words text-[11px] font-semibold text-fg-3 tabular-nums">
-                      {recipe.verifiedPoolSpecKo}
+                      {recipe.poolSpecKo}
                     </p>
                   </div>
 
@@ -258,6 +261,16 @@ export function CreditUtilizationPlaybookSection({
                       </span>
                     ))}
                   </div>
+
+                  {recipe.referenceLinks ? (
+                    <div className="flex flex-wrap gap-2">
+                      {recipe.referenceLinks.map((reference) => (
+                        <a key={reference.href} href={reference.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-xs font-semibold text-accent underline underline-offset-2">
+                          {reference.labelKo}
+                        </a>
+                      ))}
+                    </div>
+                  ) : null}
 
                   <div className="rounded-xl border border-line bg-panel/75 p-2.5 text-xs">
                     <p
@@ -383,10 +396,16 @@ export function CreditUtilizationPlaybookSection({
       >
         <div className="min-w-0 space-y-1">
           <p className="font-bold text-fg">
-            툰스튜디오 멤버십 월 크레딧 통합 안내 (Free 500 C · Creator 2,000 C · Pro 5,000 C · Team 20,000 C)
+            {bi(
+              "툰스튜디오 멤버십 월 크레딧 통합 안내 (Free 500 C · Creator 2,000 C · Pro 5,000 C · Team 20,000 C)",
+              "ToonStudio membership monthly credits (Free 500 C · Creator 2,000 C · Pro 5,000 C · Team 20,000 C)",
+            )}
           </p>
           <p className="text-fg-2">
-            차감 순서는 <strong className="font-semibold text-fg">0원 로컬·BYOK → 구독 월 포함분(월 리셋) → 90일 활동 보너스 → 만료 없는 단건 충전</strong>이며, 크레딧 사용은 공개 작품 랭킹에 영향을 주지 않아요.
+            {bi(
+              "로컬 실행과 외부 API 키(BYOK)의 공급자 비용은 별개예요. 이 계획은 공급사에서 확인한 무료·구독 포함분만 사용하며, 구매 잔액·단건 충전·자동 충전은 제외해요. 크레딧 사용은 공개 작품 랭킹에 영향을 주지 않아요.",
+              "Local execution is separate from external provider costs when using your own API key (BYOK). This plan uses only free or included allowances verified with the provider and excludes purchased balances, one-time top-ups, and auto-recharge. Credit use does not affect public artwork rankings.",
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -394,14 +413,14 @@ export function CreditUtilizationPlaybookSection({
             href="/pricing#credit-synergy"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 font-bold text-fg transition-colors hover:bg-raised"
           >
-            <span>월간 소모량 예측기</span>
+            <span>{bi("월간 소모량 예측기", "Monthly usage estimator")}</span>
             <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
           </Link>
           <Link
             href="/membership"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 font-bold text-fg transition-colors hover:bg-raised"
           >
-            <span>내 크레딧·활동 적립</span>
+            <span>{bi("내 크레딧·활동 적립", "My credits and activity rewards")}</span>
             <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
           </Link>
         </div>
