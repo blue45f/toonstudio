@@ -11,7 +11,6 @@ const harness = vi.hoisted(() => ({ props: null as Record<string, unknown> | nul
 vi.mock("react-konva/lib/ReactKonvaCore", async () => {
   const { forwardRef, useImperativeHandle } = await import("react");
   const Transformer = forwardRef<unknown, Record<string, unknown>>((props, ref) => {
-    // eslint-disable-next-line react-compiler/react-compiler -- Test-only render probe.
     harness.props = props;
     useImperativeHandle(ref, () => ({}));
     return null;

@@ -18,6 +18,7 @@ function getTypeScript() {
 }
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");
+const digestUtf8 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
 
 /** 진단 체인과 관련 위치를 보존하고 SourceFile AST 자체는 프로세스 밖으로 보내지 않는다. */
 export function serializeDiagnostic(diagnostic) {
@@ -60,10 +61,10 @@ export function loadFullProgram(project, cwd) {
     const text = ts.sys.readFile(path);
     if (text !== undefined) {
       const resolvedPath = resolve(path);
-      const buffer = Buffer.from(text, "utf8");
-      const sha256 = digest(buffer);
+      const sha256 = digestUtf8(text);
+      const bytes = Buffer.byteLength(text, "utf8");
       reads.set(resolvedPath, sha256);
-      readMeta.set(resolvedPath, { sha256, bytes: buffer.byteLength, length: text.length });
+      readMeta.set(resolvedPath, { sha256, bytes, length: text.length });
     }
     return text;
   };
@@ -98,11 +99,10 @@ export function loadFullProgram(project, cwd) {
         defaultLibrary: program.isSourceFileDefaultLibrary(file),
       };
     }
-    const buffer = Buffer.from(file.text, "utf8");
     return {
       path: resolvedPath,
-      bytes: buffer.byteLength,
-      sha256: digest(buffer),
+      bytes: Buffer.byteLength(file.text, "utf8"),
+      sha256: digestUtf8(file.text),
       declaration: file.isDeclarationFile,
       defaultLibrary: program.isSourceFileDefaultLibrary(file),
     };
@@ -502,7 +502,7 @@ export function spawnPersistentWorkerClient(options, { spawnProcess = spawn } = 
     stdio: ["pipe", "pipe", "pipe"],
   });
   let nextId = 1;
-  let stdoutBuffer = "";
+  let stdoutChunks = [];
   let stderrTail = "";
   let closed = false;
   let pending = null;
@@ -516,10 +516,13 @@ export function spawnPersistentWorkerClient(options, { spawnProcess = spawn } = 
     stderrTail = `${stderrTail}${String(chunk)}`.slice(-4000);
   });
   child.stdout.on("data", (chunk) => {
-    stdoutBuffer += String(chunk);
-    for (let nl = stdoutBuffer.indexOf("\n"); nl !== -1; nl = stdoutBuffer.indexOf("\n")) {
-      const line = stdoutBuffer.slice(0, nl).trim();
-      stdoutBuffer = stdoutBuffer.slice(nl + 1);
+    const text = String(chunk);
+    let offset = 0;
+    for (let nl = text.indexOf("\n", offset); nl !== -1; nl = text.indexOf("\n", offset)) {
+      const fragment = text.slice(offset, nl);
+      offset = nl + 1;
+      const line = (stdoutChunks.length > 0 ? `${stdoutChunks.join("")}${fragment}` : fragment).trim();
+      stdoutChunks = [];
       if (!line) continue;
       let parsed;
       try {
@@ -539,6 +542,7 @@ export function spawnPersistentWorkerClient(options, { spawnProcess = spawn } = 
         ? parsed.result
         : { failed: true, memoryFailure: isOomMessage(parsed.error), exit: 2, signal: null, message: parsed.error ?? "" });
     }
+    if (offset < text.length) stdoutChunks.push(offset === 0 ? text : text.slice(offset));
   });
   child.stdin.on("error", () => {});
   child.on("error", (error) => {

@@ -731,9 +731,29 @@ export function getSharedStudioNpuAccelerator(
   env?: StudioRuntimeHardwareProbeEnv,
 ): Promise<StudioBrowserNpuAccelerator> {
   if (!sharedNpuAcceleratorPromise) {
-    sharedNpuAcceleratorPromise = StudioBrowserNpuAccelerator.create(env);
+    const pending: Promise<StudioBrowserNpuAccelerator> = StudioBrowserNpuAccelerator.create(env).catch(
+      (error: unknown) => {
+        if (sharedNpuAcceleratorPromise === pending) {
+          sharedNpuAcceleratorPromise = null;
+        }
+        throw error;
+      },
+    );
+    sharedNpuAcceleratorPromise = pending;
   }
   return sharedNpuAcceleratorPromise;
+}
+
+export async function disposeSharedStudioNpuAccelerator(): Promise<void> {
+  const current = sharedNpuAcceleratorPromise;
+  sharedNpuAcceleratorPromise = null;
+  if (!current) return;
+  try {
+    const accelerator = await current;
+    accelerator.dispose();
+  } catch {
+    // 초기화 실패로 이미 종료된 프로미스는 추가 정리가 필요하지 않다.
+  }
 }
 
 export function createStudioOffscreenWgslCowRenderLoop(

@@ -1596,10 +1596,8 @@ export class StudioWebGpuEngine {
         { width: layout.width, height: layout.height, depthOrArrayLayers: 1 }
       );
       device.queue.submit([encoder.finish()]);
-      await this.submittedWork(device);
-      if (!this.isAuthorityFrameCurrent(frame)) {
-        return { status: "rejected", reason: this.readbackRaceReason(frame, snapshot) };
-      }
+      // `GPUBuffer.mapAsync(READ)` synchronizes with prior queue submissions referencing this
+      // buffer, avoiding an extra `onSubmittedWorkDone()` GPU-CPU round-trip stall.
       await buffer.mapAsync(0x01, 0, layout.byteLength);
       mapped = true;
       if (!this.isAuthorityFrameCurrent(frame)) {

@@ -204,9 +204,13 @@ class StudioPbrGpuRuntimeImpl implements StudioPbrGpuRuntime {
       encoder.copyBufferToBuffer(source, 0, staging, 0, byteLength);
       this.device.queue.submit([encoder.finish()]);
       await staging.mapAsync(MAP_MODE_READ);
-      const copy = new Float32Array(elementCount);
-      copy.set(new Float32Array(staging.getMappedRange().slice(0)));
-      staging.unmap();
+      let copy: Float32Array;
+      try {
+        copy = new Float32Array(elementCount);
+        copy.set(new Float32Array(staging.getMappedRange(0, byteLength), 0, elementCount));
+      } finally {
+        staging.unmap();
+      }
       return copy;
     } finally {
       staging.destroy();

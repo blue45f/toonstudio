@@ -165,6 +165,9 @@ export default defineConfig(
       'react-hooks/refs': 'off',
       'react-hooks/immutability': 'off',
       'react-hooks/incompatible-library': 'off',
+      // eslint-plugin-react-hooks@7.1.1이 React Compiler 규칙을 내장 실행하므로
+      // 구 standalone RC 규칙(react-compiler/react-compiler)의 이중 컴파일을 끈다.
+      'react-compiler/react-compiler': 'off',
     },
   },
 
@@ -360,12 +363,6 @@ export default defineConfig(
       'apps/web/src/domains/creator/studio-shell/StudioRolePersonalizationCenter.tsx',
     ],
     rules: { 'jsx-a11y/label-has-associated-control': 'off' },
-  },
-  // This HUD effect intentionally mutates the DOM node referenced by a caller-owned viewport ref;
-  // no React state/props object is mutated.
-  {
-    files: ['apps/web/src/domains/creator/canvas/StudioViewInspectorHud.tsx'],
-    rules: { 'react-compiler/react-compiler': 'off' },
   },
 
 )

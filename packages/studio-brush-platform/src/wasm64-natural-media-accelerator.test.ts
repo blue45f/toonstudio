@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   projectWorldPointToScreen,
@@ -189,5 +189,86 @@ describe("@toonstudio/studio-brush-platform Native wasm64 (memory64) vs wasm32 v
     expect(w64Proj.screenX).toBeCloseTo(tsProj.screenX, 6);
     expect(w64Proj.screenY).toBeCloseTo(tsProj.screenY, 6);
     accel64.dispose();
+  });
+
+  it("연속 댑에서 영속 grow-only WASM 스크래치 슬랩을 재사용하고 dispose() 시 1회 해제한다", async () => {
+    const rawInstantiate = WebAssembly.instantiate.bind(WebAssembly);
+    const allocSpy = vi.fn();
+    const freeSpy = vi.fn();
+    const instantiateSpy = vi.spyOn(WebAssembly, "instantiate").mockImplementation((async (
+      source: BufferSource | WebAssembly.Module,
+      imports?: WebAssembly.Imports,
+    ) => {
+      const instantiated = await rawInstantiate(source as BufferSource, imports);
+      const rawExports = instantiated.instance.exports as Record<string, unknown>;
+      const rawAlloc = rawExports.wasm_alloc as (len: number | bigint) => number | bigint;
+      const rawFree = rawExports.wasm_free as (ptr: number | bigint, len: number | bigint) => void;
+      const wrappedExports = {
+        ...rawExports,
+        wasm_alloc: (len: number | bigint) => {
+          allocSpy(len);
+          return rawAlloc(len);
+        },
+        wasm_free: (ptr: number | bigint, len: number | bigint) => {
+          freeSpy(ptr, len);
+          rawFree(ptr, len);
+        },
+      };
+      return {
+        module: instantiated.module,
+        instance: { exports: wrappedExports } as unknown as WebAssembly.Instance,
+      };
+    }) as typeof WebAssembly.instantiate);
+
+    try {
+      const accel64 = await createStudioBrushNaturalMediaWasm64FromBytes(
+        readFileSync(MEM64_PATH),
+        { autoRegister: true },
+      );
+
+      // 1. 연속 딥펜 댑 8회 -> 최초 슬랩 1회 할당 후 0회 재할당·0회 해제
+      const gPen = MANGA_NIB_PERSONALITY_PROFILES["g-pen"].spec;
+      const nibState = createDipPenNibFlexState(gPen, 0);
+      for (let i = 0; i < 8; i += 1) {
+        stepDipPenNibFlex(nibState, 0.2 + i * 0.08, 7.5, gPen);
+      }
+      expect(allocSpy).toHaveBeenCalledTimes(1);
+      expect(freeSpy).toHaveBeenCalledTimes(0);
+
+      // 2. 유화 20x20 윈도우 댑(deposit + push) 연속 6회 -> 필요 용량 1회 확장 후 재사용
+      const win = createImpastoOilWindow(20, 20);
+      const dep = new Float32Array(400).fill(0.4);
+      const amt = new Float32Array(400).fill(0.25);
+      const dx = new Int8Array(400).fill(1);
+      const dy = new Int8Array(400).fill(-1);
+      depositImpastoOilWindow(win, dep, [0.7, 0.3, 0.2], 0.5);
+      pushImpastoOilWindow(win, amt, dx, dy, 0.5);
+      const allocsAfterWarmup = allocSpy.mock.calls.length;
+      const freesAfterWarmup = freeSpy.mock.calls.length;
+
+      for (let i = 0; i < 6; i += 1) {
+        depositImpastoOilWindow(win, dep, [0.7, 0.3, 0.2], 0.5);
+        pushImpastoOilWindow(win, amt, dx, dy, 0.5);
+      }
+      expect(allocSpy).toHaveBeenCalledTimes(allocsAfterWarmup);
+      expect(freeSpy).toHaveBeenCalledTimes(freesAfterWarmup);
+
+      // 3. 더 큰 윈도우(36x36) 요청 시 기존 슬랩을 1회 해제하고 더 큰 슬랩 1회만 확장 후 재사용
+      const bigWin = createImpastoOilWindow(36, 36);
+      const bigDep = new Float32Array(36 * 36).fill(0.2);
+      depositImpastoOilWindow(bigWin, bigDep, [0.2, 0.4, 0.8], 0.5);
+      expect(allocSpy).toHaveBeenCalledTimes(allocsAfterWarmup + 1);
+      expect(freeSpy).toHaveBeenCalledTimes(freesAfterWarmup + 1);
+      depositImpastoOilWindow(bigWin, bigDep, [0.2, 0.4, 0.8], 0.5);
+      expect(allocSpy).toHaveBeenCalledTimes(allocsAfterWarmup + 1);
+      expect(freeSpy).toHaveBeenCalledTimes(freesAfterWarmup + 1);
+
+      // 4. dispose() 시 영속 슬랩 1회 해제(중복 dispose 안전, 누수 0건)
+      accel64.dispose();
+      accel64.dispose();
+      expect(freeSpy).toHaveBeenCalledTimes(allocSpy.mock.calls.length);
+    } finally {
+      instantiateSpy.mockRestore();
+    }
   });
 });

@@ -266,7 +266,8 @@ class DualAbiLinearMemory {
   readonly pointerBits: WasmPointerBits;
   private readonly ptrScratch2: WasmRawPointer[] = [0, 0];
   private readonly ptrScratch3: WasmRawPointer[] = [0, 0, 0];
-  private readonly byteScratch3 = new Int32Array(3);
+  private readonly byteScratch64: BigUint64Array | null;
+  private readonly byteScratch32: Uint32Array | null;
   private scratchBusy = false;
 
   constructor(
@@ -276,6 +277,8 @@ class DualAbiLinearMemory {
     private readonly freeFn: (ptr: WasmRawPointer, byteLen: WasmRawPointer) => void,
   ) {
     this.pointerBits = pointerBits;
+    this.byteScratch64 = pointerBits === 64 ? new BigUint64Array(3) : null;
+    this.byteScratch32 = pointerBits === 32 ? new Uint32Array(3) : null;
   }
 
   nullPointer(): WasmRawPointer {
@@ -294,11 +297,17 @@ class DualAbiLinearMemory {
       try {
         for (let i = 0; i < count; i += 1) {
           const requested = byteLengths[i]!;
-          if (!Number.isInteger(requested) || requested < 0) {
+          if (
+            !Number.isSafeInteger(requested)
+            || requested < 0
+            || (this.pointerBits === 32 && requested > 0xffff_ffff)
+          ) {
             throw new RangeError(`유효하지 않은 WASM 버퍼 길이: ${requested}`);
           }
           const allocBytes = Math.max(16, requested);
-          const sizeArg: WasmRawPointer = this.pointerBits === 64 ? BigInt(allocBytes) : allocBytes;
+          const sizeArg: WasmRawPointer = this.byteScratch64
+            ? BigInt(allocBytes)
+            : allocBytes >>> 0;
           const ptr = this.allocFn(sizeArg);
           const isNull =
             this.pointerBits === 64
@@ -306,14 +315,19 @@ class DualAbiLinearMemory {
               : typeof ptr !== "number" || (ptr >>> 0) === 0;
           if (isNull) throw new Error(`WASM 선형 메모리 할당 실패 (${allocBytes} bytes)`);
           ptrs[i] = ptr;
-          this.byteScratch3[i] = allocBytes;
+          if (this.byteScratch64) {
+            this.byteScratch64[i] = sizeArg as bigint;
+          } else {
+            this.byteScratch32![i] = sizeArg as number;
+          }
           allocatedCount += 1;
         }
         return run(ptrs);
       } finally {
         for (let idx = allocatedCount - 1; idx >= 0; idx -= 1) {
-          const allocBytes = this.byteScratch3[idx]!;
-          const sizeArg: WasmRawPointer = this.pointerBits === 64 ? BigInt(allocBytes) : allocBytes;
+          const sizeArg: WasmRawPointer = this.byteScratch64
+            ? this.byteScratch64[idx]!
+            : this.byteScratch32![idx]!;
           this.freeFn(ptrs[idx]!, sizeArg);
         }
         this.scratchBusy = false;
@@ -321,16 +335,22 @@ class DualAbiLinearMemory {
     }
 
     const allocatedPtrs = new Array<WasmRawPointer>(count);
-    const allocatedBytes = new Array<number>(count);
+    const allocatedSizes = new Array<WasmRawPointer>(count);
     let allocatedCount = 0;
     try {
       for (let i = 0; i < count; i += 1) {
         const requested = byteLengths[i]!;
-        if (!Number.isInteger(requested) || requested < 0) {
+        if (
+          !Number.isSafeInteger(requested)
+          || requested < 0
+          || (this.pointerBits === 32 && requested > 0xffff_ffff)
+        ) {
           throw new RangeError(`유효하지 않은 WASM 버퍼 길이: ${requested}`);
         }
         const allocBytes = Math.max(16, requested);
-        const sizeArg: WasmRawPointer = this.pointerBits === 64 ? BigInt(allocBytes) : allocBytes;
+        const sizeArg: WasmRawPointer = this.pointerBits === 64
+          ? BigInt(allocBytes)
+          : allocBytes >>> 0;
         const ptr = this.allocFn(sizeArg);
         const isNull =
           this.pointerBits === 64
@@ -338,15 +358,13 @@ class DualAbiLinearMemory {
             : typeof ptr !== "number" || (ptr >>> 0) === 0;
         if (isNull) throw new Error(`WASM 선형 메모리 할당 실패 (${allocBytes} bytes)`);
         allocatedPtrs[i] = ptr;
-        allocatedBytes[i] = allocBytes;
+        allocatedSizes[i] = sizeArg;
         allocatedCount += 1;
       }
       return run(allocatedPtrs);
     } finally {
       for (let idx = allocatedCount - 1; idx >= 0; idx -= 1) {
-        const allocBytes = allocatedBytes[idx]!;
-        const sizeArg: WasmRawPointer = this.pointerBits === 64 ? BigInt(allocBytes) : allocBytes;
-        this.freeFn(allocatedPtrs[idx]!, sizeArg);
+        this.freeFn(allocatedPtrs[idx]!, allocatedSizes[idx]!);
       }
     }
   }

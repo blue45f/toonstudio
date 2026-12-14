@@ -117,3 +117,31 @@ test("실제 Babel 옵션도 캐시를 건너뛰고 앱 React 컴파일을 유�
   );
   assert.match(compiled.code, /react\/compiler-runtime/u);
 });
+
+test("비-React 순수 TS 모듈은 Babel을 건너뛰고 React 훅 TS와 병렬 프로덕션 옵션은 정상 컴파일한다", async () => {
+  const plugin = await createWebReactCompilerPlugin({ sourceMap: false, parallel: true });
+  await plugin.configResolved.call({}, { cacheDir: "/outside/cache" });
+  const context = {
+    environment: { name: "client" },
+    error(error) { throw error; },
+  };
+  assert.equal(plugin.applyToEnvironment({ name: "client", config: { consumer: "client" } }), true);
+  try {
+    assert.equal(await plugin.transform.handler.call(
+      context,
+      "export function clamp(v: number): number { return Math.max(0, Math.min(1, v)); }",
+      "/workspace/apps/web/src/math.ts",
+      { moduleType: "ts" },
+    ), undefined);
+    const compiledHook = await plugin.transform.handler.call(
+      context,
+      "import { useState } from 'react'; export function useCounter() { const [n, setN] = useState(0); return { n, inc: () => setN((v) => v + 1) }; }",
+      "/workspace/apps/web/src/useCounter.ts",
+      { moduleType: "ts" },
+    );
+    assert.match(compiledHook.code, /react\/compiler-runtime/u);
+    assert.equal(compiledHook.map, null);
+  } finally {
+    plugin.closeBundle?.call({ meta: { watchMode: false } });
+  }
+});

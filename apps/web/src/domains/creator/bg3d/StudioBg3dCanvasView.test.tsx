@@ -31,8 +31,8 @@ class FakeResizeObserver {
 function createElementWithRect(initial: DOMRect) {
   const element = document.createElement("div");
   let rect = initial;
-  vi.spyOn(element, "getBoundingClientRect").mockImplementation(() => rect);
-  return { element, setRect: (next: DOMRect) => { rect = next; } };
+  const getBoundingClientRect = vi.spyOn(element, "getBoundingClientRect").mockImplementation(() => rect);
+  return { element, getBoundingClientRect, setRect: (next: DOMRect) => { rect = next; } };
 }
 
 interface Mounted {
@@ -42,6 +42,7 @@ interface Mounted {
   readonly camera: PerspectiveCamera;
   readonly portalScene: Scene;
   readonly track: { current: HTMLElement | null };
+  readonly trackRectSpy: ReturnType<typeof vi.spyOn>;
   readonly setTrackRect: (rect: DOMRect) => void;
   readonly setEvents: ReturnType<typeof vi.fn>;
   readonly frame: () => void;
@@ -52,7 +53,7 @@ interface Mounted {
 function createRenderer(canvasRect: DOMRect) {
   return {
     autoClear: true,
-    domElement: { getBoundingClientRect: () => canvasRect },
+    domElement: { getBoundingClientRect: vi.fn(() => canvasRect) },
     setViewport: vi.fn(), setScissor: vi.fn(), setScissorTest: vi.fn(),
     getClearColor: vi.fn(), getClearAlpha: vi.fn(() => 1), setClearColor: vi.fn(), clear: vi.fn(),
     render: vi.fn(),
@@ -70,14 +71,14 @@ function mount(canvasRect: DOMRect, trackRect: DOMRect, props: { visible?: boole
     scene: rootScene, gl: renderer, camera, events: { connected: "previous-target" },
     get: () => harness.rootState, setEvents, invalidate, pointer: new Vector2(), raycaster: new Raycaster(),
   };
-  const { element, setRect } = createElementWithRect(trackRect);
+  const { element, getBoundingClientRect, setRect } = createElementWithRect(trackRect);
   const track = { current: element as HTMLElement | null };
   const view = (next: { visible?: boolean; index?: number }) => (
     <StudioBg3dCanvasView track={track} {...next}><mesh /></StudioBg3dCanvasView>
   );
   const result = render(view(props));
   return {
-    renderer, camera, portalScene, track, setTrackRect: setRect, setEvents, invalidate,
+    renderer, camera, portalScene, track, trackRectSpy: getBoundingClientRect, setTrackRect: setRect, setEvents, invalidate,
     setVisible: (visible) => result.rerender(view({ ...props, visible })),
     frame: () => act(() => harness.frame?.callback({ gl: renderer, camera, scene: portalScene })),
     rerender: (node) => result.rerender(node),
@@ -125,6 +126,7 @@ describe("Studio BG3D CanvasView", () => {
     expect(copy).toHaveBeenCalledExactlyOnceWith(v.renderer.domElement, v.camera);
     expect(v.renderer.render).toHaveBeenCalledBefore(copy);
     v.setTrackRect(new DOMRect(0, 800, 800, 600));
+    window.dispatchEvent(new Event("scroll"));
     v.frame();
     expect(copy).toHaveBeenCalledOnce();
   });
@@ -134,9 +136,11 @@ describe("Studio BG3D CanvasView", () => {
     frame();
     expect(renderer.render).toHaveBeenCalledTimes(1);
     setTrackRect(new DOMRect(0, 2000, 800, 600));
+    window.dispatchEvent(new Event("scroll"));
     frame();
     expect(renderer.render).toHaveBeenCalledTimes(1);
     setTrackRect(new DOMRect(0, 0, 800, 600));
+    window.dispatchEvent(new Event("scroll"));
     frame();
     expect(renderer.render).toHaveBeenCalledTimes(2);
     // 다시 그릴 수 있게 된 프레임에서 자기 칸을 지워 그림을 날리지 않는다.
@@ -190,5 +194,50 @@ describe("Studio BG3D CanvasView", () => {
     expect(state.pointer.x).toBeCloseTo(0, 10);
     expect(state.pointer.y).toBeCloseTo(0, 10);
     expect(state.raycaster.setFromCamera).toHaveBeenCalledOnce();
+  });
+
+  it("연속 프레임과 포인터 이동에서 getBoundingClientRect 를 캐시하고 무효화 이벤트 때만 지연 재측정한다", () => {
+    const { renderer, frame, track, trackRectSpy, setTrackRect } = mount(
+      new DOMRect(0, 0, 800, 600),
+      new DOMRect(100, 50, 400, 300),
+    );
+    const state = { pointer: new Vector2(), raycaster: { setFromCamera: vi.fn() }, camera: new PerspectiveCamera() };
+    const compute = harness.portal!.options.events.compute;
+
+    // 마운트 시 1회 측정 후 연속 프레임·포인터 이동은 추가 getBoundingClientRect 를 호출하지 않는다.
+    expect(trackRectSpy).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 6; i += 1) {
+      frame();
+      compute({ target: track.current, clientX: 300 + i, clientY: 200 + i }, state);
+    }
+    expect(trackRectSpy).toHaveBeenCalledTimes(1);
+    expect(renderer.domElement.getBoundingClientRect).toHaveBeenCalledTimes(1);
+
+    // resize / pointerdown 무효화 뒤 다음 사용 시점에 딱 1회 지연 재측정한다.
+    setTrackRect(new DOMRect(200, 100, 400, 300));
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(trackRectSpy).toHaveBeenCalledTimes(1);
+    compute({ target: track.current, clientX: 400, clientY: 250 }, state);
+    expect(trackRectSpy).toHaveBeenCalledTimes(2);
+    expect(state.pointer.x).toBeCloseTo(0, 10);
+    expect(state.pointer.y).toBeCloseTo(0, 10);
+  });
+
+  it("ResizeObserver 가 없는 환경에서도 안전하게 폴백해 렌더와 포인터 좌표를 계산한다", () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    const { renderer, frame, track, setTrackRect } = mount(
+      new DOMRect(0, 0, 800, 600),
+      new DOMRect(0, 0, 400, 300),
+    );
+    frame();
+    expect(renderer.render).toHaveBeenCalledTimes(1);
+    setTrackRect(new DOMRect(0, 1000, 400, 300));
+    frame();
+    expect(renderer.render).toHaveBeenCalledTimes(1);
+    setTrackRect(new DOMRect(100, 50, 400, 300));
+    const state = { pointer: new Vector2(), raycaster: { setFromCamera: vi.fn() }, camera: new PerspectiveCamera() };
+    harness.portal!.options.events.compute({ target: track.current, clientX: 300, clientY: 200 }, state);
+    expect(state.pointer.x).toBeCloseTo(0, 10);
+    expect(state.pointer.y).toBeCloseTo(0, 10);
   });
 });

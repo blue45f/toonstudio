@@ -188,6 +188,8 @@ export interface StudioOnnxInferenceRequest {
   readonly signal?: AbortSignal;
   /** true이면 입력 방어 복사를 생략하고 출력 Transferable 버퍼 핸드오프를 활성화한다. */
   readonly zeroCopyTransfer?: boolean;
+  /** 요청할 출력 텐서 이름 부분집합. 생략 시 모델 디스크립터의 모든 출력을 요청한다. */
+  readonly fetches?: readonly string[];
 }
 
 export interface StudioOnnxInferenceProvider {
@@ -234,6 +236,12 @@ interface CachedStudioOnnxSession {
   readonly telemetry: StudioOnnxHardwareTelemetry;
   activeLeases: number;
   readonly idleResolvers: Array<() => void>;
+}
+
+interface InFlightStudioOnnxSession {
+  readonly controller: AbortController;
+  readonly promise: Promise<CachedStudioOnnxSession>;
+  waiters: number;
 }
 
 function inferenceError(
@@ -565,6 +573,40 @@ function tensorLike(value: unknown): value is Tensor {
   );
 }
 
+function isStandaloneTensorBuffer(data: StudioOnnxTensorData): boolean {
+  return (
+    typeof ArrayBuffer !== "undefined"
+    && data.buffer instanceof ArrayBuffer
+    && data.byteOffset === 0
+    && data.buffer.byteLength === data.byteLength
+  );
+}
+
+async function computeSha256Hex(bytes: Uint8Array): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (subtle && typeof subtle.digest === "function") {
+    try {
+      const digestSource: ArrayBuffer =
+        typeof ArrayBuffer !== "undefined"
+        && bytes.buffer instanceof ArrayBuffer
+        && bytes.byteOffset === 0
+        && bytes.byteLength === bytes.buffer.byteLength
+          ? bytes.buffer
+          : bytes.slice().buffer;
+      const hashBuffer = await subtle.digest("SHA-256", digestSource);
+      const hashBytes = new Uint8Array(hashBuffer);
+      let hex = "";
+      for (let index = 0; index < hashBytes.length; index += 1) {
+        hex += hashBytes[index]!.toString(16).padStart(2, "0");
+      }
+      return hex;
+    } catch {
+      // 비보안 컨텍스트 또는 부분 WebCrypto 구현에서는 순수 JS SHA-256으로 폴백한다.
+    }
+  }
+  return sha256HexPortable(bytes);
+}
+
 function copyRuntimeTensorData(
   elementType: StudioOnnxTensorElementType,
   data: Tensor["data"],
@@ -637,6 +679,7 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
   private readonly webGpuApiAvailable: () => boolean;
   private readonly webGpuAdapterProbe: () => Promise<boolean>;
   private readonly sessions = new Map<string, CachedStudioOnnxSession>();
+  private readonly inFlightSessions = new Map<string, InFlightStudioOnnxSession>();
   private latestTelemetry: StudioOnnxHardwareTelemetry | null = null;
   private currentEpoch: StudioOnnxEpoch;
   private isDestroyed = false;
@@ -765,29 +808,16 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
     }
     const kind = ownDataValue(source, "kind", "model-load-failed", true);
     if (kind === "bytes") {
-      const sourceBytes = ownDataValue(
-        source,
-        "bytes",
-        "model-load-failed",
-        true,
-      );
+      const sourceBytes = ownDataValue(source, "bytes", "model-load-failed", true);
       if (!(sourceBytes instanceof Uint8Array)) {
         throw inferenceError("model-load-failed", "ONNX model bytes are invalid.");
       }
       if (sourceBytes.byteLength === 0 || sourceBytes.byteLength > maximum) {
-        throw inferenceError(
-          "model-byte-budget-exceeded",
-          "ONNX model bytes exceed the descriptor or provider byte budget.",
-        );
+        throw inferenceError("model-byte-budget-exceeded", "ONNX model bytes exceed the descriptor or provider byte budget.");
       }
       bytes = new Uint8Array(sourceBytes);
     } else if (kind === "url") {
-      const sourceUrl = ownDataValue(
-        source,
-        "url",
-        "model-load-failed",
-        true,
-      );
+      const sourceUrl = ownDataValue(source, "url", "model-load-failed", true);
       if (typeof sourceUrl !== "string") {
         throw inferenceError("model-load-failed", "ONNX model URL is invalid.");
       }
@@ -797,25 +827,16 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
           this.loadModelBytes({ url, maxBytes: maximum, signal }),
           signal,
         );
-        if (
-          !(loadedBytes instanceof Uint8Array)
-          || loadedBytes.byteLength === 0
-          || loadedBytes.byteLength > maximum
-        ) {
-          throw inferenceError(
-            "model-byte-budget-exceeded",
-            "ONNX model loader output exceeds its byte budget.",
-          );
+        if (!(loadedBytes instanceof Uint8Array) || loadedBytes.byteLength === 0 || loadedBytes.byteLength > maximum) {
+          throw inferenceError("model-byte-budget-exceeded", "ONNX model loader output exceeds its byte budget.");
         }
-        bytes = new Uint8Array(loadedBytes);
+        bytes = this.loadModelBytes === fetchStudioOnnxModelBytes
+          ? loadedBytes
+          : new Uint8Array(loadedBytes);
       } catch (cause) {
         if (signal?.aborted || isAbortError(cause)) throw abortedError();
         if (cause instanceof StudioOnnxInferenceError) throw cause;
-        throw inferenceError(
-          "model-load-failed",
-          "ONNX model byte loading failed.",
-          cause,
-        );
+        throw inferenceError("model-load-failed", "ONNX model byte loading failed.", cause);
       }
     } else {
       throw inferenceError("model-load-failed", "ONNX model source kind is invalid.");
@@ -823,18 +844,12 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
     throwIfAborted(signal);
 
     if (bytes.byteLength === 0 || bytes.byteLength > maximum) {
-      throw inferenceError(
-        "model-byte-budget-exceeded",
-        "ONNX model bytes exceed the descriptor or provider byte budget.",
-      );
+      throw inferenceError("model-byte-budget-exceeded", "ONNX model bytes exceed the descriptor or provider byte budget.");
     }
-    const digest = `sha256:${sha256HexPortable(bytes)}`;
+    const digest = `sha256:${await awaitWithAbort(computeSha256Hex(bytes), signal)}`;
     throwIfAborted(signal);
     if (digest !== descriptor.sha256) {
-      throw inferenceError(
-        "model-digest-mismatch",
-        "ONNX model bytes do not match the registered SHA-256 digest.",
-      );
+      throw inferenceError("model-digest-mismatch", "ONNX model bytes do not match the registered SHA-256 digest.");
     }
     return bytes;
   }
@@ -977,7 +992,7 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
     };
   }
 
-  private async ensureSession(
+  private async getOrCreateSession(
     descriptor: StudioOnnxModelDescriptor,
     source: StudioOnnxModelSource | undefined,
     signal?: AbortSignal,
@@ -987,28 +1002,64 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
     const key = studioOnnxModelKey(descriptor.id, descriptor.version);
     const cached = this.sessions.get(key);
     if (cached) return cached;
-    if (!source) {
-      throw inferenceError(
-        "model-source-required",
-        "The ONNX model must be loaded before inference or supplied with the request.",
-      );
+
+    let entry = this.inFlightSessions.get(key);
+    if (!entry) {
+      if (!source) {
+        throw inferenceError("model-source-required", "The ONNX model must be loaded before inference or supplied with the request.");
+      }
+      const controller = new AbortController();
+      const internalSignal = controller.signal;
+      const promise = (async (): Promise<CachedStudioOnnxSession> => {
+        try {
+          const bytes = await this.modelBytes(descriptor, source, internalSignal);
+          const runtime = await awaitWithAbort(this.loadRuntime(), internalSignal);
+          throwIfAborted(internalSignal);
+          const created = await this.createSession(runtime, descriptor, bytes, internalSignal);
+          const winner = this.sessions.get(key);
+          if (winner) {
+            await created.session.release();
+            return winner;
+          }
+          if (this.isDestroyed) {
+            await created.session.release();
+            throw inferenceError("disposed", "The ONNX provider was disposed while loading.");
+          }
+          this.sessions.set(key, created);
+          return created;
+        } finally {
+          if (this.inFlightSessions.get(key)?.controller === controller) {
+            this.inFlightSessions.delete(key);
+          }
+        }
+      })();
+      void promise.catch(() => undefined);
+      entry = { controller, promise, waiters: 0 };
+      this.inFlightSessions.set(key, entry);
     }
 
-    const bytes = await this.modelBytes(descriptor, source, signal);
-    const runtime = await awaitWithAbort(this.loadRuntime(), signal);
-    throwIfAborted(signal);
-    const created = await this.createSession(runtime, descriptor, bytes, signal);
-    const winner = this.sessions.get(key);
-    if (winner) {
-      await created.session.release();
-      return winner;
+    const activeEntry = entry;
+    activeEntry.waiters += 1;
+    let waiterReleased = false;
+    const releaseWaiter = (aborted: boolean) => {
+      if (waiterReleased) return;
+      waiterReleased = true;
+      activeEntry.waiters -= 1;
+      if (aborted && activeEntry.waiters === 0) {
+        if (this.inFlightSessions.get(key) === activeEntry) {
+          this.inFlightSessions.delete(key);
+        }
+        activeEntry.controller.abort();
+      }
+    };
+    const onCallerAbort = () => releaseWaiter(true);
+    signal?.addEventListener("abort", onCallerAbort, { once: true });
+    try {
+      return await awaitWithAbort(activeEntry.promise, signal);
+    } finally {
+      signal?.removeEventListener("abort", onCallerAbort);
+      releaseWaiter(false);
     }
-    if (this.isDestroyed) {
-      await created.session.release();
-      throw inferenceError("disposed", "The ONNX provider was disposed while loading.");
-    }
-    this.sessions.set(key, created);
-    return created;
   }
 
   private async acquireSession(
@@ -1025,27 +1076,10 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
       this.activeInferenceCount += 1;
       return cached;
     }
-    if (!source) {
-      throw inferenceError(
-        "model-source-required",
-        "The ONNX model must be loaded before inference or supplied with the request.",
-      );
-    }
-
-    const bytes = await this.modelBytes(descriptor, source, signal);
-    const runtime = await awaitWithAbort(this.loadRuntime(), signal);
-    throwIfAborted(signal);
-    const created = await this.createSession(runtime, descriptor, bytes, signal);
-    const winner = this.sessions.get(key);
-    const leased = winner ?? created;
-    if (winner) {
-      await created.session.release();
-    } else {
-      if (this.isDestroyed) {
-        await created.session.release();
-        throw inferenceError("disposed", "The ONNX provider was disposed while loading.");
-      }
-      this.sessions.set(key, created);
+    const leased = await this.getOrCreateSession(descriptor, source, signal);
+    this.assertAlive();
+    if (this.sessions.get(key) !== leased) {
+      throw inferenceError("disposed", "The ONNX session was disposed while acquiring a lease.");
     }
     leased.activeLeases += 1;
     this.activeInferenceCount += 1;
@@ -1063,38 +1097,48 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
     }
   }
 
-  private preflightOutputs(descriptor: StudioOnnxModelDescriptor): void {
+  private resolveOutputSchemas(
+    descriptor: StudioOnnxModelDescriptor,
+    fetchesValue: unknown,
+  ): readonly StudioOnnxTensorSchema[] {
+    if (fetchesValue === undefined) return descriptor.outputs;
+    if (!Array.isArray(fetchesValue) || fetchesValue.length === 0) {
+      throw inferenceError("invalid-input", "ONNX inference fetches must be a non-empty array of output names.");
+    }
+    const names = ownArrayValues(fetchesValue, "fetches");
+    const byName = new Map(descriptor.outputs.map((schema) => [schema.name, schema]));
+    const seen = new Set<string>();
+    const selected: StudioOnnxTensorSchema[] = [];
+    for (const name of names) {
+      if (typeof name !== "string" || seen.has(name)) {
+        throw inferenceError("invalid-input", "ONNX inference fetches must contain unique output names.");
+      }
+      const schema = byName.get(name);
+      if (!schema) {
+        throw inferenceError("invalid-input", `Unknown ONNX output fetch "${name}".`);
+      }
+      seen.add(name);
+      selected.push(schema);
+    }
+    return selected;
+  }
+
+  private preflightOutputs(outputSchemas: readonly StudioOnnxTensorSchema[]): void {
     let totalBytes = 0;
-    for (const schema of descriptor.outputs) {
+    for (const schema of outputSchemas) {
       let elements: number;
       try {
         elements = studioOnnxTensorElementCount(schema.shape);
       } catch (cause) {
-        throw inferenceError(
-          "tensor-budget-exceeded",
-          `ONNX output "${schema.name}" has an unsafe shape.`,
-          cause,
-        );
+        throw inferenceError("tensor-budget-exceeded", `ONNX output "${schema.name}" has an unsafe shape.`, cause);
       }
       const bytes = elements * studioOnnxElementByteLength(schema.elementType);
-      if (
-        elements > this.budgets.maxTensorElements
-        || bytes > this.budgets.maxTensorBytes
-      ) {
-        throw inferenceError(
-          "tensor-budget-exceeded",
-          `ONNX output "${schema.name}" exceeds its pre-materialization budget.`,
-        );
+      if (elements > this.budgets.maxTensorElements || bytes > this.budgets.maxTensorBytes) {
+        throw inferenceError("tensor-budget-exceeded", `ONNX output "${schema.name}" exceeds its pre-materialization budget.`);
       }
       totalBytes += bytes;
-      if (
-        !Number.isSafeInteger(totalBytes)
-        || totalBytes > this.budgets.maxResultBytes
-      ) {
-        throw inferenceError(
-          "tensor-budget-exceeded",
-          "ONNX outputs exceed the aggregate pre-materialization result budget.",
-        );
+      if (!Number.isSafeInteger(totalBytes) || totalBytes > this.budgets.maxResultBytes) {
+        throw inferenceError("tensor-budget-exceeded", "ONNX outputs exceed the aggregate pre-materialization result budget.");
       }
     }
   }
@@ -1114,18 +1158,12 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
       || typeof version !== "string"
       || !source
       || typeof source !== "object"
-      || (
-        signalValue !== undefined
-        && (
-          typeof AbortSignal === "undefined"
-          || !(signalValue instanceof AbortSignal)
-        )
-      )
+      || (signalValue !== undefined && (typeof AbortSignal === "undefined" || !(signalValue instanceof AbortSignal)))
     ) {
       throw inferenceError("invalid-input", "ONNX model load request is invalid.");
     }
     const descriptor = this.descriptor(modelId, version);
-    const cached = await this.ensureSession(
+    const cached = await this.getOrCreateSession(
       descriptor,
       source as StudioOnnxModelSource,
       signalValue as AbortSignal | undefined,
@@ -1139,31 +1177,20 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
     zeroCopyTransfer = false,
   ): readonly StudioOnnxTensorValue[] {
     if (!Array.isArray(inputs) || inputs.length !== descriptor.inputs.length) {
-      throw inferenceError(
-        "invalid-input",
-        "ONNX inference input count does not match the model descriptor.",
-      );
+      throw inferenceError("invalid-input", "ONNX inference input count does not match the model descriptor.");
     }
-    const snapshots = ownArrayValues(inputs, "inputs").map(
-      (input, index): StudioOnnxTensorValue => {
+    const schemaByName = new Map(descriptor.inputs.map((candidate) => [candidate.name, candidate]));
+    const seen = new Set<string>();
+    let totalBytes = 0;
+    const snapshots = ownArrayValues(inputs, "inputs").map((input, index): StudioOnnxTensorValue => {
       if (!input || typeof input !== "object") {
         throw inferenceError("invalid-input", `ONNX input ${index} is invalid.`);
       }
       const name = ownDataValue(input, "name", "invalid-input", true);
-      const elementType = ownDataValue(
-        input,
-        "elementType",
-        "invalid-input",
-        true,
-      );
+      const elementType = ownDataValue(input, "elementType", "invalid-input", true);
       const dims = ownDataValue(input, "dims", "invalid-input", true);
       const data = ownDataValue(input, "data", "invalid-input", true);
-      if (
-        typeof name !== "string"
-        || typeof elementType !== "string"
-        || !Array.isArray(dims)
-        || !ArrayBuffer.isView(data)
-      ) {
+      if (typeof name !== "string" || typeof elementType !== "string" || !Array.isArray(dims) || !ArrayBuffer.isView(data)) {
         throw inferenceError("invalid-input", `ONNX input ${index} is invalid.`);
       }
       const dimensionValues = ownArrayValues(dims, `inputs[${index}].dims`);
@@ -1173,39 +1200,23 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
         dims: Object.freeze(dimensionValues as number[]),
         data: data as StudioOnnxTensorData,
       };
-      const schema = descriptor.inputs.find((candidate) => candidate.name === name);
+      const schema = schemaByName.get(name);
       if (!schema) {
         throw inferenceError("invalid-input", `Unknown ONNX input "${name}".`);
       }
-      validateTensorValue(snapshot, schema, this.budgets, "invalid-input");
-      return snapshot;
-      },
-    );
-    const byName = new Map(snapshots.map((input) => [input.name, input]));
-    if (byName.size !== inputs.length) {
-      throw inferenceError("invalid-input", "ONNX inference input names must be unique.");
-    }
-
-    let totalBytes = 0;
-    for (const schema of descriptor.inputs) {
-      const input = byName.get(schema.name);
-      if (!input) {
-        throw inferenceError(
-          "invalid-input",
-          `Missing ONNX inference input "${schema.name}".`,
-        );
+      if (seen.has(name)) {
+        throw inferenceError("invalid-input", "ONNX inference input names must be unique.");
       }
-      totalBytes += validateTensorValue(
-        input,
-        schema,
-        this.budgets,
-        "invalid-input",
-      );
+      seen.add(name);
+      totalBytes += validateTensorValue(snapshot, schema, this.budgets, "invalid-input");
       if (totalBytes > this.budgets.maxRequestInputBytes) {
-        throw inferenceError(
-          "tensor-budget-exceeded",
-          "ONNX inference inputs exceed the aggregate request byte budget.",
-        );
+        throw inferenceError("tensor-budget-exceeded", "ONNX inference inputs exceed the aggregate request byte budget.");
+      }
+      return snapshot;
+    });
+    for (const schema of descriptor.inputs) {
+      if (!seen.has(schema.name)) {
+        throw inferenceError("invalid-input", `Missing ONNX inference input "${schema.name}".`);
       }
     }
     return Object.freeze(snapshots.map((snapshot) => Object.freeze({
@@ -1217,66 +1228,52 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
   }
 
   private async copyOutputs(
-    descriptor: StudioOnnxModelDescriptor,
+    outputSchemas: readonly StudioOnnxTensorSchema[],
     rawOutputs: InferenceSession.ReturnType,
+    zeroCopyTransfer: boolean,
   ): Promise<Readonly<Record<string, StudioOnnxTensorValue>>> {
     const copied: Record<string, StudioOnnxTensorValue> = Object.create(null);
     let totalBytes = 0;
-    for (const schema of descriptor.outputs) {
+    for (const schema of outputSchemas) {
       const raw = rawOutputs[schema.name];
       if (!tensorLike(raw)) {
-        throw inferenceError(
-          "malformed-output",
-          `Missing or non-tensor ONNX output "${schema.name}".`,
-        );
+        throw inferenceError("malformed-output", `Missing or non-tensor ONNX output "${schema.name}".`);
       }
       const elementType = runtimeTensorElementType(raw.type);
-      if (
-        elementType === null ||
-        elementType !== schema.elementType ||
-        !sameShape(raw.dims, schema.shape)
-      ) {
-        throw inferenceError(
-          "malformed-output",
-          `ONNX output "${schema.name}" does not match its declared type or dimensions.`,
-        );
+      if (elementType === null || elementType !== schema.elementType || !sameShape(raw.dims, schema.shape)) {
+        throw inferenceError("malformed-output", `ONNX output "${schema.name}" does not match its declared type or dimensions.`);
       }
+      const rawLocation = "location" in raw ? raw.location : undefined;
+      const downloadedFromDevice =
+        rawLocation === "gpu-buffer"
+        || rawLocation === "texture"
+        || rawLocation === "ml-tensor";
       const runtimeData = await raw.getData(true);
       const expectedElements = studioOnnxTensorElementCount(schema.shape);
-      const expectedBytes =
-        expectedElements * studioOnnxElementByteLength(elementType);
+      const expectedBytes = expectedElements * studioOnnxElementByteLength(elementType);
       const typedRuntimeData = runtimeData as StudioOnnxTensorData;
       if (
-        !tensorDataMatchesElementType(
-          elementType,
-          typedRuntimeData,
-        )
+        !tensorDataMatchesElementType(elementType, typedRuntimeData)
         || runtimeData.length !== expectedElements
         || typedRuntimeData.byteLength !== expectedBytes
       ) {
-        throw inferenceError(
-          "malformed-output",
-          `ONNX output "${schema.name}" returned an invalid data buffer.`,
-        );
+        throw inferenceError("malformed-output", `ONNX output "${schema.name}" returned an invalid data buffer.`);
       }
-      const data = copyRuntimeTensorData(elementType, runtimeData);
+      const canAdoptRuntimeData =
+        isStandaloneTensorBuffer(typedRuntimeData)
+        && (downloadedFromDevice || (zeroCopyTransfer && rawLocation === "cpu"));
+      const data = canAdoptRuntimeData
+        ? typedRuntimeData
+        : copyRuntimeTensorData(elementType, runtimeData);
       const value: StudioOnnxTensorValue = {
         name: schema.name,
         elementType,
         dims: Object.freeze([...raw.dims]),
         data,
       };
-      totalBytes += validateTensorValue(
-        value,
-        schema,
-        this.budgets,
-        "malformed-output",
-      );
+      totalBytes += validateTensorValue(value, schema, this.budgets, "malformed-output");
       if (totalBytes > this.budgets.maxResultBytes) {
-        throw inferenceError(
-          "tensor-budget-exceeded",
-          "ONNX outputs exceed the aggregate result byte budget.",
-        );
+        throw inferenceError("tensor-budget-exceeded", "ONNX outputs exceed the aggregate result byte budget.");
       }
       copied[schema.name] = Object.freeze(value);
     }
@@ -1292,12 +1289,12 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
     }
     const modelId = ownDataValue(request, "modelId", "invalid-input", true);
     const version = ownDataValue(request, "version", "invalid-input", true);
-    const source = ownDataValue(request, "source") as
-      StudioOnnxModelSource | undefined;
+    const source = ownDataValue(request, "source") as StudioOnnxModelSource | undefined;
     const epochValue = ownDataValue(request, "epoch", "invalid-input", true);
     const inputsValue = ownDataValue(request, "inputs", "invalid-input", true);
     const signalValue = ownDataValue(request, "signal");
     const zeroCopyValue = ownDataValue(request, "zeroCopyTransfer");
+    const fetchesValue = ownDataValue(request, "fetches");
     if (
       typeof modelId !== "string"
       || typeof version !== "string"
@@ -1305,13 +1302,7 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
       || typeof epochValue !== "object"
       || !Array.isArray(inputsValue)
       || (zeroCopyValue !== undefined && typeof zeroCopyValue !== "boolean")
-      || (
-        signalValue !== undefined
-        && (
-          typeof AbortSignal === "undefined"
-          || !(signalValue instanceof AbortSignal)
-        )
-      )
+      || (signalValue !== undefined && (typeof AbortSignal === "undefined" || !(signalValue instanceof AbortSignal)))
     ) {
       throw inferenceError("invalid-input", "ONNX inference request is invalid.");
     }
@@ -1325,17 +1316,14 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
     this.assertCurrentEpoch(epoch);
     throwIfAborted(signal);
     const descriptor = this.descriptor(modelId, version);
+    const outputSchemas = this.resolveOutputSchemas(descriptor, fetchesValue);
     const inputs = this.snapshotInputs(descriptor, inputsValue, effectiveZeroCopy);
-    const cached = await this.acquireSession(
-      descriptor,
-      source,
-      signal,
-    );
+    const cached = await this.acquireSession(descriptor, source, signal);
     try {
       this.assertCurrentEpoch(epoch);
       throwIfAborted(signal);
       this.assertAlive();
-      this.preflightOutputs(descriptor);
+      this.preflightOutputs(outputSchemas);
       const feeds: InferenceSession.FeedsType = Object.create(null);
       const inputTensors: Tensor[] = [];
       let rawOutputs: InferenceSession.ReturnType;
@@ -1345,10 +1333,13 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
           inputTensors.push(tensor);
           (feeds as Record<string, Tensor>)[input.name] = tensor;
         }
-        rawOutputs = await cached.session.run(
-          feeds,
-          descriptor.outputs.map(({ name }) => name),
-        );
+        const requestedFetchNames = outputSchemas.map(({ name }) => name);
+        const fetchNames = requestedFetchNames.every((name) =>
+          cached.session.outputNames.includes(name),
+        )
+          ? requestedFetchNames
+          : [...cached.session.outputNames];
+        rawOutputs = await cached.session.run(feeds, fetchNames);
       } finally {
         for (const tensor of inputTensors) tensor.dispose();
       }
@@ -1356,7 +1347,7 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
       try {
         this.assertCurrentEpoch(epoch);
         throwIfAborted(signal);
-        outputs = await this.copyOutputs(descriptor, rawOutputs);
+        outputs = await this.copyOutputs(outputSchemas, rawOutputs, effectiveZeroCopy);
         this.assertCurrentEpoch(epoch);
       } finally {
         disposeOnnxValues(rawOutputs);
@@ -1399,11 +1390,19 @@ class OnnxStudioInferenceProvider implements StudioOnnxInferenceProvider {
   async dispose(): Promise<void> {
     if (this.disposePromise) return this.disposePromise;
     this.isDestroyed = true;
+    const inFlight = [...this.inFlightSessions.values()];
+    this.inFlightSessions.clear();
+    for (const entry of inFlight) {
+      entry.controller.abort();
+    }
     this.disposePromise = (async () => {
       if (this.activeInferenceCount > 0) {
         await new Promise<void>((resolve) => {
           this.idleResolvers.push(resolve);
         });
+      }
+      if (inFlight.length > 0) {
+        await Promise.allSettled(inFlight.map((entry) => entry.promise));
       }
       const sessions = [...this.sessions.values()];
       this.sessions.clear();

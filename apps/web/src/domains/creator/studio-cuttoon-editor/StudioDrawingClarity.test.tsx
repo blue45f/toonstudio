@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
+import { memo, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -653,5 +654,30 @@ describe("원고명 아래 실제 저장 결과와 중요한 안내의 가시성
     mountHeading();
     await Promise.resolve();
     expect(document.activeElement).toBe(skipTarget);
+  });
+
+  it("무관한 편집기 세션 재렌더에서는 clarity 컨텍스트 참조를 유지해 메모 소비자를 다시 그리지 않는다", () => {
+    const onCommit = vi.fn();
+    const MemoConsumer = memo(function MemoConsumer() {
+      const value = useStudioDrawingClarity();
+      useEffect(() => {
+        onCommit(value);
+      });
+      return <output aria-label="컨텍스트 상태">{value?.active ? "on" : "off"}</output>;
+    });
+    const base = session();
+    const view = render(
+      <StudioDrawingClarityProvider session={base}>
+        <MemoConsumer />
+      </StudioDrawingClarityProvider>,
+    );
+    expect(onCommit).toHaveBeenCalledTimes(1);
+
+    view.rerender(
+      <StudioDrawingClarityProvider session={{ ...base, workMode: "draw" }}>
+        <MemoConsumer />
+      </StudioDrawingClarityProvider>,
+    );
+    expect(onCommit).toHaveBeenCalledTimes(1);
   });
 });
