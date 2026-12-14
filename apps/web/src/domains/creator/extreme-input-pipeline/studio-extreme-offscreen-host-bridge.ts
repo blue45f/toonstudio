@@ -1,47 +1,29 @@
 /**
  * 메인 스레드 OffscreenCanvas <-> 전용 WebWorker(GPUDevice + 64KB CoW + WGSL 16x16 Kubelka-Munk) 호스트 브리지.
  * - 일반 브라우저에서는 transferControlToOffscreen()으로 스왑체인을 워커에 이관하고,
- *   헤드리스 Chromium(SharedImage IOSurface 제한) 환경에서는 메인 스레드에서 비파괴 감지하여
- *   워커의 Dawn WebGPU 채널을 100% 보호하며 SharedArrayBuffer 제로카피 프레임 버퍼로 표시한다.
- * - Cache Line 2 Zero-VDOM HUD 슬롯을 requestAnimationFrame으로 직접 DOM textContent에 반영해 React 리렌더 0Hz를 보장한다.
+ *   헤드리스 Chromium(SharedImage 제한) 환경에서는 SAB 제로카피 프레임 버퍼로 비파괴 표시한다.
+ * - ZeroAllocCanvasPointerCoalescer로 240Hz pointermove 코얼레싱·예측 경로를 무할당(0 B/event) 직결한다.
  */
 
 import {
-  SabSpscPointerRingView,
-  StudioMainThreadPointerProducer,
-  allocateSabSpscPointerRingBuffer,
-  type NativeCanvasPointerEventLike,
-  type NativePointerSampleLike,
+  SabSpscPointerRingView, StudioMainThreadPointerProducer, allocateSabSpscPointerRingBuffer,
   type ZeroVdomHudSnapshot,
 } from "./studio-sab-spsc-pointer-ring";
-
 import type { BrowserOffscreenBackendDiagnostics } from "./studio-browser-webgpu-offscreen-backend";
-import type {
-  ExtremeDeviceLossDrillResult,
-  ExtremeWorkerCommand,
-  ExtremeWorkerDiagnosticsPayload,
-} from "./studio-extreme-canvas.worker";
+import {
+  ZeroAllocCanvasPointerCoalescer,
+  type ExtremeBridgeReadySummary,
+  type ExtremeDeviceLossDrillResult,
+  type ExtremeOffscreenHostBridgeOptions,
+  type ExtremePeerStrokeDrillResult,
+  type ExtremeWorkerCommand,
+  type ExtremeWorkerDiagnosticsPayload,
+} from "./studio-extreme-worker-protocol";
+import type { OrchestratorHistoryStepOutcome } from "./studio-spsc-worker-input-orchestrator";
 import type { RenderViewportRectPx, TargetRefreshHz } from "./studio-offscreen-wgsl-cow-render-loop";
 
+export type { ExtremeBridgeReadySummary, ExtremeOffscreenHostBridgeOptions };
 export const EXTREME_WORKER_DISPOSE_TIMEOUT_MS = 1_000;
-
-export interface ExtremeOffscreenHostBridgeOptions {
-  readonly canvas: HTMLCanvasElement;
-  readonly hudElement?: HTMLElement | null;
-  readonly manuscriptId?: string;
-  readonly tabId?: string;
-  readonly canvasWidthPx?: number;
-  readonly canvasHeightPx?: number;
-  readonly initialViewport?: RenderViewportRectPx;
-  readonly targetHz?: TargetRefreshHz;
-  readonly initialRgba?: number;
-}
-
-export interface ExtremeBridgeReadySummary {
-  readonly gpu: BrowserOffscreenBackendDiagnostics;
-  readonly opfsBackendKind: "opfs-sync-access" | "memory-extent";
-  readonly sharedZeroCopy: boolean;
-}
 
 interface PendingRpcResolver {
   readonly resolve: (value: unknown) => void;
@@ -53,26 +35,6 @@ function isHeadlessSharedImageRestrictedBrowser(): boolean {
   return navigator.webdriver === true || /Headless/i.test(navigator.userAgent ?? "");
 }
 
-function toCanvasRelativeSample(ev: PointerEvent, canvas: HTMLCanvasElement): NativePointerSampleLike {
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = rect.width > 0 ? canvas.width / rect.width : 1;
-  const scaleY = rect.height > 0 ? canvas.height / rect.height : 1;
-  const x = (ev.clientX - rect.left) * scaleX, y = (ev.clientY - rect.top) * scaleY;
-  const rawP = Number.isFinite(ev.pressure) && ev.pressure > 0
-    ? ev.pressure
-    : (ev.pointerType === "mouse" || ev.pointerType === "touch" ? 0.65 : 0.5);
-  return {
-    offsetX: Math.max(0, Math.min(canvas.width - 1, x)),
-    offsetY: Math.max(0, Math.min(canvas.height - 1, y)),
-    pressure: Math.max(0.05, Math.min(1, rawP)),
-    tiltX: Number.isFinite(ev.tiltX) ? ev.tiltX : 0,
-    tiltY: Number.isFinite(ev.tiltY) ? ev.tiltY : 0,
-    twist: Number.isFinite(ev.twist) ? ev.twist : 0,
-    timeStamp: Number.isFinite(ev.timeStamp) ? ev.timeStamp : performance.now(),
-    pointerId: ev.pointerId,
-  };
-}
-
 export class StudioExtremeOffscreenHostBridge {
   public readonly sharedZeroCopy: boolean;
   private readonly canvas: HTMLCanvasElement;
@@ -80,6 +42,7 @@ export class StudioExtremeOffscreenHostBridge {
   private readonly ringBuffer: SharedArrayBuffer | ArrayBuffer;
   private readonly ringView: SabSpscPointerRingView;
   private readonly producer: StudioMainThreadPointerProducer;
+  private readonly coalescer = new ZeroAllocCanvasPointerCoalescer();
   private readonly worker: Worker;
   private readonly pendingRpc = new Map<number, PendingRpcResolver>();
   private readonly readyPromise: Promise<ExtremeBridgeReadySummary>;
@@ -89,6 +52,8 @@ export class StudioExtremeOffscreenHostBridge {
   private sharedPresentSeq: Int32Array | null = null;
   private sharedPresentBytes: Uint8Array | null = null;
   private lastPresentSeq = 0;
+  private viewportX = 0;
+  private viewportY = 0;
 
   private nextReqId = 1;
   private activePointerId: number | null = null;
@@ -124,6 +89,9 @@ export class StudioExtremeOffscreenHostBridge {
     const viewport: RenderViewportRectPx = options.initialViewport ?? {
       x: 0, y: 0, width: Math.max(128, sw), height: Math.max(128, sh),
     };
+    this.viewportX = viewport.x;
+    this.viewportY = viewport.y;
+
     this.worker = new Worker(new URL("./studio-extreme-canvas.worker.ts", import.meta.url), {
       type: "module", name: "studio-extreme-offscreen-wgsl",
     });
@@ -132,38 +100,36 @@ export class StudioExtremeOffscreenHostBridge {
       readonly type: string; readonly requestId?: number; readonly payload?: unknown;
       readonly gpu?: BrowserOffscreenBackendDiagnostics;
       readonly opfsBackendKind?: "opfs-sync-access" | "memory-extent";
-      readonly sharedZeroCopy?: boolean; readonly activeGpuResourceCount?: number; readonly error?: string;
+      readonly sharedZeroCopy?: boolean; readonly rehydratedBootGeneration?: number;
+      readonly activeGpuResourceCount?: number; readonly error?: string;
     }>) => {
       const msg = event.data;
-      if (typeof msg.requestId === "number") {
-        const entry = this.pendingRpc.get(msg.requestId);
-        if (entry) {
-          this.pendingRpc.delete(msg.requestId);
-          if (msg.type === "rpc-error") entry.reject(new Error(msg.error ?? "worker-rpc-error"));
-          else if (msg.type === "ready" && msg.gpu && msg.opfsBackendKind) {
-            this.flushSharedPresentIfUpdated();
-            entry.resolve({ gpu: msg.gpu, opfsBackendKind: msg.opfsBackendKind, sharedZeroCopy: Boolean(msg.sharedZeroCopy) } satisfies ExtremeBridgeReadySummary);
-          } else if (msg.type === "disposed") {
-            const count = msg.activeGpuResourceCount;
-            entry.resolve(typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? count : null);
-          }
-          else {
-            this.flushSharedPresentIfUpdated();
-            entry.resolve(msg.payload ?? true);
-          }
-        }
+      if (typeof msg.requestId !== "number") return;
+      const entry = this.pendingRpc.get(msg.requestId);
+      if (!entry) return;
+      this.pendingRpc.delete(msg.requestId);
+      if (msg.type === "rpc-error") entry.reject(new Error(msg.error ?? "worker-rpc-error"));
+      else if (msg.type === "ready" && msg.gpu && msg.opfsBackendKind) {
+        this.flushSharedPresentIfUpdated();
+        entry.resolve({
+          gpu: msg.gpu, opfsBackendKind: msg.opfsBackendKind,
+          sharedZeroCopy: Boolean(msg.sharedZeroCopy), rehydratedBootGeneration: msg.rehydratedBootGeneration ?? 0,
+        } satisfies ExtremeBridgeReadySummary);
+      } else if (msg.type === "disposed") {
+        const count = msg.activeGpuResourceCount;
+        entry.resolve(typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? count : null);
+      } else {
+        this.flushSharedPresentIfUpdated();
+        entry.resolve(msg.payload ?? true);
       }
     };
-    this.worker.onerror = (ev: ErrorEvent) =>
-      this.handleWorkerFailure(new Error(ev.message || "offscreen-worker-uncaught-error"));
-    this.worker.onmessageerror = () =>
-      this.handleWorkerFailure(new Error("offscreen-worker-message-error"));
+    this.worker.onerror = (ev: ErrorEvent) => this.handleWorkerFailure(new Error(ev.message || "offscreen-worker-uncaught-error"));
+    this.worker.onmessageerror = () => this.handleWorkerFailure(new Error("offscreen-worker-message-error"));
 
     const initReqId = this.allocReqId();
     this.readyPromise = new Promise<ExtremeBridgeReadySummary>((resolve, reject) => {
       this.pendingRpc.set(initReqId, { resolve: (v) => resolve(v as ExtremeBridgeReadySummary), reject });
     });
-    // waitReady() 호출 전 종료도 처리하되, 호출자에게는 원래 Promise의 거부 결과를 유지한다.
     void this.readyPromise.catch(() => undefined);
 
     let offscreen: OffscreenCanvas | null = null;
@@ -194,24 +160,19 @@ export class StudioExtremeOffscreenHostBridge {
       ev.preventDefault();
       this.activePointerId = ev.pointerId;
       try { this.canvas.setPointerCapture(ev.pointerId); } catch { /* ignore */ }
-      const sample = toCanvasRelativeSample(ev, this.canvas);
-      if (this.sharedZeroCopy) this.producer.onPointerDown(sample);
-      else this.worker.postMessage({ type: "fallback-pointer", phase: "down", sample } satisfies ExtremeWorkerCommand);
+      const s = this.coalescer.sampleSingle(ev, this.canvas, this.viewportX, this.viewportY);
+      if (this.sharedZeroCopy) this.producer.onPointerDown(s);
+      else this.worker.postMessage({ type: "fallback-pointer", phase: "down", sample: { ...s } } satisfies ExtremeWorkerCommand);
     };
 
     this.onPointerMoveBound = (ev: PointerEvent) => {
       if (this.disposed || this.activePointerId !== ev.pointerId) return;
       ev.preventDefault();
       if (this.sharedZeroCopy) {
-        const coalescedRaw = typeof ev.getCoalescedEvents === "function" ? ev.getCoalescedEvents() : [];
-        const predictedRaw = typeof ev.getPredictedEvents === "function" ? ev.getPredictedEvents() : [];
-        const baseSample = toCanvasRelativeSample(ev, this.canvas);
-        const coalesced = coalescedRaw.length > 0 ? coalescedRaw.map((c) => toCanvasRelativeSample(c, this.canvas)) : [baseSample];
-        const predicted = predictedRaw.map((p) => toCanvasRelativeSample(p, this.canvas));
-        const wrapped: NativeCanvasPointerEventLike = { ...baseSample, getCoalescedEvents: () => coalesced, getPredictedEvents: () => predicted };
-        this.producer.onPointerMove(wrapped);
+        this.producer.onPointerMove(this.coalescer.sampleCoalescedMove(ev, this.canvas, this.viewportX, this.viewportY));
       } else {
-        this.worker.postMessage({ type: "fallback-pointer", phase: "move", sample: toCanvasRelativeSample(ev, this.canvas) } satisfies ExtremeWorkerCommand);
+        const s = this.coalescer.sampleSingle(ev, this.canvas, this.viewportX, this.viewportY);
+        this.worker.postMessage({ type: "fallback-pointer", phase: "move", sample: { ...s } } satisfies ExtremeWorkerCommand);
       }
     };
 
@@ -219,18 +180,18 @@ export class StudioExtremeOffscreenHostBridge {
       if (this.disposed || this.activePointerId !== ev.pointerId) return;
       this.activePointerId = null;
       try { this.canvas.releasePointerCapture(ev.pointerId); } catch { /* ignore */ }
-      const sample = toCanvasRelativeSample(ev, this.canvas);
-      if (this.sharedZeroCopy) this.producer.onPointerUp(sample);
-      else this.worker.postMessage({ type: "fallback-pointer", phase: "up", sample } satisfies ExtremeWorkerCommand);
+      const s = this.coalescer.sampleSingle(ev, this.canvas, this.viewportX, this.viewportY);
+      if (this.sharedZeroCopy) this.producer.onPointerUp(s);
+      else this.worker.postMessage({ type: "fallback-pointer", phase: "up", sample: { ...s } } satisfies ExtremeWorkerCommand);
     };
 
     this.onPointerCancelBound = (ev: PointerEvent) => {
       if (this.disposed || this.activePointerId !== ev.pointerId) return;
       this.activePointerId = null;
       try { this.canvas.releasePointerCapture(ev.pointerId); } catch { /* ignore */ }
-      const sample = toCanvasRelativeSample(ev, this.canvas);
-      if (this.sharedZeroCopy) this.producer.onPointerCancel(sample);
-      else this.worker.postMessage({ type: "fallback-pointer", phase: "cancel", sample } satisfies ExtremeWorkerCommand);
+      const s = this.coalescer.sampleSingle(ev, this.canvas, this.viewportX, this.viewportY);
+      if (this.sharedZeroCopy) this.producer.onPointerCancel(s);
+      else this.worker.postMessage({ type: "fallback-pointer", phase: "cancel", sample: { ...s } } satisfies ExtremeWorkerCommand);
     };
 
     this.canvas.addEventListener("pointerdown", this.onPointerDownBound);
@@ -249,6 +210,7 @@ export class StudioExtremeOffscreenHostBridge {
   }
 
   public setViewport(viewport: RenderViewportRectPx): Promise<void> {
+    if (!this.disposed) { this.viewportX = viewport.x; this.viewportY = viewport.y; }
     return this.sendRpc<void>({ type: "set-viewport", requestId: this.allocReqId(), viewport });
   }
 
@@ -256,8 +218,16 @@ export class StudioExtremeOffscreenHostBridge {
     return this.sendRpc<void>({ type: "set-refresh-hz", requestId: this.allocReqId(), targetHz });
   }
 
-  public clearCanvas(): Promise<void> {
-    return this.sendRpc<void>({ type: "clear-canvas", requestId: this.allocReqId() });
+  public clearCanvas(): Promise<void> { return this.sendRpc<void>({ type: "clear-canvas", requestId: this.allocReqId() }); }
+  public undo(): Promise<OrchestratorHistoryStepOutcome> { return this.sendRpc<OrchestratorHistoryStepOutcome>({ type: "undo", requestId: this.allocReqId() }); }
+  public redo(): Promise<OrchestratorHistoryStepOutcome> { return this.sendRpc<OrchestratorHistoryStepOutcome>({ type: "redo", requestId: this.allocReqId() }); }
+
+  public replayRemoteWireStroke(wire: Uint8Array): Promise<ExtremePeerStrokeDrillResult> {
+    return this.sendRpc<ExtremePeerStrokeDrillResult>({ type: "replay-remote-stroke", requestId: this.allocReqId(), wire });
+  }
+
+  public runPeerStrokeMergeDrill(rgba?: number, y?: number): Promise<ExtremePeerStrokeDrillResult> {
+    return this.sendRpc<ExtremePeerStrokeDrillResult>({ type: "simulate-peer-stroke", requestId: this.allocReqId(), rgba, y });
   }
 
   public queryDiagnostics(sampleX = 0, sampleY = 0): Promise<ExtremeWorkerDiagnosticsPayload> {
@@ -286,10 +256,7 @@ export class StudioExtremeOffscreenHostBridge {
     this.disposePromise = this.disposeWorker();
     try {
       if (pointerId !== null && this.canvas.hasPointerCapture(pointerId)) this.canvas.releasePointerCapture(pointerId);
-    } catch {
-      // 캔버스 제거로 포인터 해제가 실패해도 이미 시작한 워커 종료는 끝까지 기다린다.
-      return this.disposePromise;
-    }
+    } catch { return this.disposePromise; }
     return this.disposePromise;
   }
 
@@ -305,7 +272,6 @@ export class StudioExtremeOffscreenHostBridge {
         deadline,
       ]);
     } catch {
-      // 워커 오류·송신 실패도 finally에서 강제 종료하며, 검증하지 못한 누수 수치는 보고하지 않는다.
       return null;
     } finally {
       if (timeoutId !== undefined) clearTimeout(timeoutId);
@@ -333,8 +299,7 @@ export class StudioExtremeOffscreenHostBridge {
   }
 
   private flushSharedPresentIfUpdated(): void {
-    if (this.disposed) return;
-    if (!this.sharedPresentSeq || !this.sharedPresentBytes || !this.host2dCtx || !this.host2dImageData) return;
+    if (this.disposed || !this.sharedPresentSeq || !this.sharedPresentBytes || !this.host2dCtx || !this.host2dImageData) return;
     const seq = Atomics.load(this.sharedPresentSeq, 0);
     if (seq === this.lastPresentSeq) return;
     this.lastPresentSeq = seq;
@@ -368,12 +333,8 @@ export class StudioExtremeOffscreenHostBridge {
     if (this.disposed && cmd.type !== "dispose") return Promise.reject(new Error("offscreen-worker-disposed"));
     return new Promise<T>((resolve, reject) => {
       this.pendingRpc.set(cmd.requestId, { resolve: (v) => resolve(v as T), reject });
-      try {
-        this.worker.postMessage(cmd);
-      } catch (error) {
-        this.pendingRpc.delete(cmd.requestId);
-        reject(error);
-      }
+      try { this.worker.postMessage(cmd); }
+      catch (error) { this.pendingRpc.delete(cmd.requestId); reject(error); }
     });
   }
 }

@@ -253,7 +253,48 @@ try {
     "GPU VRAM rgba16float pixel must revert bit-identically after pointercancel",
   );
 
-  // Live UI buttons: 120Hz/240Hz toggle + GPU device.lost live recovery verification
+  // Live UI buttons: CoW Undo -> Redo, 20,000px vertical strip scroll culling & restore, HLC Peer Merge, 120Hz/240Hz, and GPU device.lost!
+  await page.getByRole("button", { name: "되돌리기" }).click();
+  await page.waitForFunction(
+    () => (document.querySelector("[data-studio-extreme-drill-status='true']")?.textContent ?? "").includes("CoW 되돌리기 완료"),
+    undefined,
+    { timeout: 10_000 },
+  );
+  const afterUndoYellow = await page.evaluate(() => window.__studioExtremeBrowserE2e.queryDiagnostics(80, 64));
+  assert.equal(afterUndoYellow.atlasCrc32, afterBlue.atlasCrc32, "CoW Undo must revert emerald-green mix back to exact Cobalt Blue CRC32");
+
+  await page.getByRole("button", { name: "다시 실행" }).click();
+  await page.waitForFunction(
+    () => (document.querySelector("[data-studio-extreme-drill-status='true']")?.textContent ?? "").includes("CoW 다시 실행 완료"),
+    undefined,
+    { timeout: 10_000 },
+  );
+  const afterRedoGreen = await page.evaluate(() => window.__studioExtremeBrowserE2e.queryDiagnostics(80, 64));
+  assert.equal(afterRedoGreen.atlasCrc32, afterGreenMix.atlasCrc32, "CoW Redo must restore exact Emerald Green CRC32");
+
+  await page.getByRole("button", { name: "하단 16,384px" }).click();
+  await page.waitForFunction(
+    () => document.querySelector("[data-studio-extreme-viewport-y='16384']") !== null,
+    undefined,
+    { timeout: 10_000 },
+  );
+  const atBottomDiag = await page.evaluate(() => window.__studioExtremeBrowserE2e.queryDiagnostics(80, 64));
+  assert.ok(atBottomDiag.gpuSamplePixel[0] > 0.88 && atBottomDiag.gpuSamplePixel[1] > 0.88, "Bottom y=16,384px must show clean paper");
+
+  await page.getByRole("button", { name: "상단 0px" }).click();
+  const backAtTopDiag = await page.evaluate(() => window.__studioExtremeBrowserE2e.queryDiagnostics(80, 64));
+  assert.equal(backAtTopDiag.atlasCrc32, afterGreenMix.atlasCrc32, "Scrolling back to y=0px must restore top artwork CRC32");
+
+  await page.getByRole("button", { name: "HLC 피어 합류" }).click();
+  await page.waitForFunction(
+    () => (document.querySelector("[data-studio-extreme-drill-status='true']")?.textContent ?? "").includes("HLC 피어 합류 완료"),
+    undefined,
+    { timeout: 10_000 },
+  );
+  const afterPeerMerge = await page.evaluate(() => window.__studioExtremeBrowserE2e.queryDiagnostics(80, 64));
+  assert.equal(afterPeerMerge.orchestrator.remoteStrokesApplied, 1);
+  assert.equal(afterPeerMerge.orchestrator.undoDepth, 2, "Remote HLC peer merge must preserve local user Undo stack depth");
+
   await page.getByRole("button", { name: "120Hz" }).click();
   await page.getByRole("button", { name: "240Hz" }).click();
   await page.getByRole("button", { name: "GPU 복구 자가 검증" }).click();
@@ -264,7 +305,7 @@ try {
   );
 
   const postRecovery = await page.evaluate(() => window.__studioExtremeBrowserE2e.queryDiagnostics(80, 64));
-  assert.equal(postRecovery.atlasCrc32, afterGreenMix.atlasCrc32, "Post-device.lost atlas CRC32 must match pre-loss CRC32");
+  assert.equal(postRecovery.atlasCrc32, afterPeerMerge.atlasCrc32, "Post-device.lost atlas CRC32 must match pre-loss CRC32");
   assert.equal(postRecovery.zeroCowSlabLeakVerified, true);
   assert.equal(postRecovery.gpu.uncapturedErrors.length, 0);
 
