@@ -95,14 +95,50 @@ test("Core는 12GiB에 조금 못 미치는 실행기에서 검증된 힙을 유
   assert.equal(actualRunner.workerConcurrency, 1);
 });
 
+test("Core는 실측 12GiB 경계의 마지막 64MiB 구간에서만 중간 샤드를 사용하며 메모리 여유를 유지한다", () => {
+  for (const [memory, heapMb, maxBytes] of [
+    [{ totalMemoryBytes: 15701 * MiB, freeMemoryBytes: 14383 * MiB, processAvailableBytes: 14383 * MiB }, 12288, 12 * MiB],
+    [{ totalMemoryBytes: 15701 * MiB, freeMemoryBytes: 14323 * MiB, processAvailableBytes: 14323 * MiB }, 12224, 6 * MiB],
+    [{ freeMemoryBytes: 14 * GiB - 1 }, 12224, 6 * MiB],
+    [{ processAvailableBytes: 14 * GiB - 1 }, 12224, 6 * MiB],
+    [{ processLimitBytes: 15 * GiB - 1, processAvailableBytes: 14 * GiB }, 12224, 6 * MiB],
+    [{ freeMemoryBytes: 14272 * MiB }, 12224, 6 * MiB],
+    [{ freeMemoryBytes: 14272 * MiB - 1 }, 12160, 3 * MiB],
+    [{ freeMemoryBytes: 14 * GiB }, 12288, 12 * MiB],
+  ]) {
+    const result = coreBudget(memory);
+    const capacity = Math.min(memory.totalMemoryBytes ?? 16 * GiB, memory.processLimitBytes ?? 16 * GiB);
+    const available = Math.min(memory.freeMemoryBytes ?? 15 * GiB, memory.processAvailableBytes ?? 15 * GiB);
+    assert.equal(result.heapMb, heapMb);
+    assert.equal(result.maxBytes, maxBytes);
+    assert.equal(result.tuningTier, heapMb === 12288 ? "core-high-memory" : "core-standard");
+    assert.equal(result.workerConcurrency, 1);
+    assert(result.heapMb * MiB <= capacity * 0.8);
+    assert(result.heapMb * MiB + 2 * GiB <= available);
+  }
+});
+
+test("Core 경계의 새 샤드 승격은 설정 상한과 6MiB를 지키고 더 큰 기존 명시 예산은 바꾸지 않는다", () => {
+  const memory = { totalMemoryBytes: 15701 * MiB, freeMemoryBytes: 14323 * MiB, processAvailableBytes: 14323 * MiB };
+  for (const [configuredMiB, expectedMiB] of [[2, 3], [4, 4], [24, 6]]) {
+    const result = coreBudget(memory, { ...coreEnv, TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: String(configuredMiB * MiB) });
+    assert.equal(result.maxBytes, expectedMiB * MiB);
+    assert.equal(result.heapMb, 12224);
+  }
+  const wider = resolveRuntimeExecutionBudget({ ...smallShards, maxBytes: 8 * MiB }, {
+    env: { ...coreEnv, TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: String(4 * MiB) },
+    isCi: true, processLimitBytes: Number((1n << 64n) - 1n), ...memory,
+  });
+  assert.equal(wider.maxBytes, 8 * MiB);
+  assert.equal(wider.heapMb, 12224);
+});
+
 test("Core는 작은 cgroup과 메모리 경합·불완전한 계측에서 기존 샤드 크기와 가용 힙 한도를 지킨다", () => {
   const restricted = coreBudget({ totalMemoryBytes: 64 * GiB, freeMemoryBytes: 60 * GiB,
     processLimitBytes: 8 * GiB, processAvailableBytes: 6 * GiB });
   assert.equal(restricted.maxBytes, 3 * MiB);
   assert(restricted.heapMb <= 6 * 1024 * 0.8);
   for (const memory of [
-    { processAvailableBytes: 14 * GiB - 1 }, { freeMemoryBytes: 14 * GiB - 1 },
-    { processLimitBytes: 15 * GiB - 1, processAvailableBytes: 14 * GiB },
     { processLimitBytes: 0 }, { processLimitBytes: undefined }, { processLimitBytes: Number.MAX_SAFE_INTEGER + 1 },
     { processAvailableBytes: Number.NaN }, { processAvailableBytes: 17 * GiB },
   ]) {

@@ -323,7 +323,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_DELIVERY: readonly EngineeringAtlasE
       ],
       messages: [
         { from: "user", to: "settings", label: t("실험 기능 열기", "Open experimental features") },
-        { from: "settings", to: "registry", label: t("detectWebPlatformCapabilities()", "detectWebPlatformCapabilities()") },
+        { from: "settings", to: "registry", label: t("기능 지원 확인", "Check feature support") },
         {
           from: "registry",
           to: "registry",
@@ -430,8 +430,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_DELIVERY: readonly EngineeringAtlasE
           ["  Object.fromEntries((Object.keys(DETECTORS) as Capability[]).map((id) => [id, detect(id)])) as Record<Capability, boolean>;"],
         ]),
         explain: t(
-          "실제 레지스트리는 27개 탐지기를 같은 모양으로 갖고 있습니다. 감지 결과는 켜도 되는지를 알려 줄 뿐 폴백 구현을 강제하지 않습니다.",
-          "The real registry holds 27 detectors of the same shape. A result says only whether it is fine to turn the feature on and forces no fallback implementation.",
+          "실제 레지스트리는 detectWebPlatformCapabilities()로 같은 모양의 탐지기 27개를 호출합니다. 감지 결과는 켜도 되는지를 알려 줄 뿐 폴백 구현을 강제하지 않습니다.",
+          "The real registry calls 27 detectors of the same shape through detectWebPlatformCapabilities(). A result says only whether it is fine to turn the feature on and forces no fallback implementation.",
         ),
         verify: "types",
       },

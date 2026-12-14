@@ -1,5 +1,13 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { build } from "vite";
 import { describe, expect, it } from "vitest";
 
+import { createWebCodeSplittingGroups } from "./vite-code-splitting";
 import { createStudioManualChunks } from "./vite-manual-chunks";
 
 const manualChunk = createStudioManualChunks({
@@ -11,6 +19,136 @@ const manualChunk = createStudioManualChunks({
 function creatorModule(path: string): string {
   return `/repo/apps/web/src/domains/creator/${path}`;
 }
+
+function webCodeSplittingGroups() {
+  return createWebCodeSplittingGroups({
+    isInitialIconModule: () => false,
+    isStudioCoreIconModule: () => false,
+    isStudioWorkspaceIconModule: () => false,
+  });
+}
+
+function staticChunkClosure(
+  entry: string,
+  chunks: readonly { fileName: string; imports: readonly string[] }[],
+): ReadonlySet<string> {
+  const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+  const visited = new Set<string>();
+  const visiting = new Set<string>();
+  const visit = (fileName: string) => {
+    if (visiting.has(fileName)) throw new Error(`순환 청크: ${fileName}`);
+    if (visited.has(fileName)) return;
+    const chunk = byName.get(fileName);
+    if (!chunk) throw new Error(`정적 의존 청크 누락: ${fileName}`);
+    visiting.add(fileName);
+    for (const dependency of chunk.imports) visit(dependency);
+    visiting.delete(fileName);
+    visited.add(fileName);
+  };
+  visit(entry);
+  return visited;
+}
+
+describe("공개 화면과 Studio의 검증 런타임 경계", () => {
+  it("Zod v4만 독립 소유하며 pnpm 경로와 경로 구분자를 구별한다", () => {
+    const groups = webCodeSplittingGroups();
+    const validationGroup = groups.find((group) => group.name === "zod-runtime");
+    expect(validationGroup).toMatchObject({ priority: 75, minSize: 0 });
+    const match = validationGroup?.test;
+    if (!(match instanceof RegExp)) throw new Error("Zod 런타임 분류 규칙이 없습니다.");
+    for (const moduleId of [
+      "/repo/node_modules/zod/v4/classic/external.js",
+      "/repo/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/schemas.js",
+      String.raw`C:\repo\node_modules\.pnpm\zod@4.6.7\node_modules\zod\v4\core\schemas.js`,
+    ]) expect(match.test(moduleId)).toBe(true);
+    for (const moduleId of [
+      "/repo/node_modules/zod/v3/types.js",
+      "/repo/node_modules/zod/index.js",
+      "/repo/node_modules/zod-validation-error/v4/index.js",
+      creatorModule("studio-page-orchestration-runtime.ts"),
+    ]) expect(match.test(moduleId)).toBe(false);
+    expect(groups.find((group) => group.name === "react-runtime")?.priority).toBe(100);
+    expect(groups.find((group) => typeof group.name === "function")?.priority).toBe(50);
+  });
+
+  it("실제 번들에서 공개 Zod 소비자가 Studio 코드를 끌어오지 않고 두 진입점이 실행된다", async () => {
+    const fixtureDirectory = mkdtempSync(path.join(tmpdir(), "toonstudio-zod-runtime-"));
+    const outputDirectory = path.join(fixtureDirectory, "dist");
+    const studioDirectory = path.join(fixtureDirectory, "src/domains/creator");
+    try {
+      mkdirSync(studioDirectory, { recursive: true });
+      writeFileSync(path.join(fixtureDirectory, "public.ts"), `
+        import { z } from "zod";
+        const schema = z.object({ status: z.enum(["available", "degraded"]) });
+        export function parsePublic(value: unknown) { return schema.parse(value); }
+      `);
+      writeFileSync(path.join(fixtureDirectory, "studio.ts"), `
+        export { readStudio } from "./src/domains/creator/studio-page-orchestration-runtime";
+      `);
+      writeFileSync(path.join(studioDirectory, "studio-page-orchestration-runtime.ts"), `
+        import { z } from "zod";
+        export function readStudio(value: unknown) {
+          return { marker: "studio-only-export", status: z.string().parse(value) };
+        }
+      `);
+      const result = await build({
+        root: fixtureDirectory,
+        configFile: false,
+        logLevel: "silent",
+        resolve: { alias: { zod: fileURLToPath(import.meta.resolve("zod")) } },
+        build: {
+          outDir: outputDirectory,
+          emptyOutDir: true,
+          minify: false,
+          target: "esnext",
+          rolldownOptions: {
+            input: {
+              public: path.join(fixtureDirectory, "public.ts"),
+              studio: path.join(fixtureDirectory, "studio.ts"),
+            },
+            preserveEntrySignatures: "strict",
+            output: {
+              entryFileNames: "[name].mjs",
+              chunkFileNames: "[name]-[hash].mjs",
+              codeSplitting: { groups: webCodeSplittingGroups() },
+            },
+          },
+        },
+      });
+      if (Array.isArray(result) || !("output" in result)) throw new Error("단일 빌드 결과가 아닙니다.");
+      const chunks = result.output.filter((output) => output.type === "chunk");
+      const publicEntry = chunks.find((chunk) => chunk.isEntry && chunk.name === "public");
+      const studioEntry = chunks.find((chunk) => chunk.isEntry && chunk.name === "studio");
+      if (!publicEntry || !studioEntry) throw new Error("검증할 진입 청크가 없습니다.");
+      const publicClosure = staticChunkClosure(publicEntry.fileName, chunks);
+      staticChunkClosure(studioEntry.fileName, chunks);
+      const publicModules = chunks.filter((chunk) => publicClosure.has(chunk.fileName))
+        .flatMap((chunk) => Object.keys(chunk.modules));
+      expect(publicModules.some((id) => id.includes("/node_modules/zod/v4/"))).toBe(true);
+      expect(publicModules.filter((id) => id.includes("/src/domains/creator/"))).toEqual([]);
+      const runtime = execFileSync(process.execPath, ["--input-type=module", "-e", `
+        import assert from "node:assert/strict";
+        const publicEntry = await import(process.argv[1]);
+        const studioEntry = await import(process.argv[2]);
+        assert.throws(() => publicEntry.parsePublic({ status: "invalid" }));
+        process.stdout.write(JSON.stringify({
+          public: publicEntry.parsePublic({ status: "available" }),
+          studio: studioEntry.readStudio("available"),
+        }));
+      `, pathToFileURL(path.join(outputDirectory, publicEntry.fileName)).href,
+      pathToFileURL(path.join(outputDirectory, studioEntry.fileName)).href], {
+        encoding: "utf8",
+        timeout: 10_000,
+      });
+      expect(JSON.parse(runtime)).toEqual({
+        public: { status: "available" },
+        studio: { marker: "studio-only-export", status: "available" },
+      });
+    } finally {
+      rmSync(fixtureDirectory, { recursive: true, force: true });
+    }
+  }, 30_000);
+});
 
 describe("createStudioManualChunks", () => {
   it("keeps dependency-free Studio contracts in the shared micro-contract chunk", () => {

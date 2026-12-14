@@ -305,7 +305,12 @@ function resolveCoreMemoryBudget(options, env, memory) {
     : options.heapMb;
   // Keep the narrow shards below 12 GiB without discarding measured, reserved heap headroom.
   const heapMb = Math.max(Math.min(standardHeapMb, safeHeapMb), measuredHeapMb);
-  return { ...options, heapMb, coreMemory, tuningTier: "core-standard" };
+  // 12GiB 바로 아래 한 64MiB 구간만 기본 12MiB 샤드의 절반인 6MiB까지 승격한다.
+  // 힙·OS 여유와 더 낮은 메모리 구간은 유지하고, 기존 명시 예산은 줄이지 않는다.
+  const boundaryMaxBytes = measuredHeapMb === 12288 - 64
+    ? Math.min(maxBytes, 6 * MIB)
+    : options.maxBytes;
+  return { ...options, heapMb, maxBytes: Math.max(options.maxBytes, boundaryMaxBytes), coreMemory, tuningTier: "core-standard" };
 }
 
 /**
