@@ -13,6 +13,9 @@ returns `vello_svg::vello::Scene`), so the two must be the same
 `crates/studio-engine-vello/Cargo.toml`.
 
 EDITS (everything else is upstream bytes, unmodified):
+- `Cargo.lock`: RUSTSEC-2026-0649·0650·0659를 해결하기 위해 `serde_json`을
+  1.0.157로 갱신했다. Cargo가 현재 `Cargo.toml`의 Vello 0.12 요구와
+  어긋난 독립 개발용 잠금도 함께 정합화했다. 제품 빌드는 상위 Vello 잠금을 사용한다.
 - `Cargo.toml`: `[dependencies.vello] version = "0.10.0"` -> `"0.12.0"`.
 - No source edits: the `RenderSink for vello::Scene` surface is
   signature-identical between vello 0.10 and 0.12, verified by

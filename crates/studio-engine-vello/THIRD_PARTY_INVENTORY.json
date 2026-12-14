@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "engine": "studio-engine-vello",
   "target": "wasm32-unknown-unknown",
-  "cargoManifestSha256": "fd2d574e9c180ff9e66a3f5a212bf60ce88c8b987518eaeedce6177e2fc637d1",
-  "cargoLockSha256": "b20ca214dbcf0e978a5e12b2ec02c94fa2b4a8ad70012e6762f66e0fe2a11b75",
-  "buildProvenanceSha256": "5c949dc554b5e836aaae58f03a121457e97690b8002d24a64e0040bf244ef1f3",
+  "cargoManifestSha256": "6e1a59d86b40099b11c2d50fc2b1d99401c01dc0b04e23cfd70618a3b91d5311",
+  "cargoLockSha256": "a0f9ce6e010a32e447a6cbf69efb2756424264abaa8c8512f7212917925015c2",
+  "buildProvenanceSha256": "3b62950de4429ac5479aee5c2ad9842c57028117e629a5165447eb79ceeaf5f4",
   "artifacts": [
     {
       "id": "pkg",
@@ -70,7 +70,7 @@
         "serde@1.0.229",
         "serde_core@1.0.229",
         "serde_derive@1.0.229",
-        "serde_json@1.0.154",
+        "serde_json@1.0.157",
         "simd-adler32@0.3.10",
         "skrifa@0.49.0",
         "smallvec@1.16.5",
@@ -107,7 +107,7 @@
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm",
-          "sha256": "66dfb198a0043f6b80249e2265d97d57c77e96afa42b43f8d64f3b61fd387e35"
+          "sha256": "b0b5ace5e38ff1010dade07c54835473ad4b62277a6d9921ecd7c8d62ea5eb87"
         }
       ]
     },
@@ -207,7 +207,7 @@
         "serde@1.0.229",
         "serde_core@1.0.229",
         "serde_derive@1.0.229",
-        "serde_json@1.0.154",
+        "serde_json@1.0.157",
         "serde_repr@0.1.21",
         "simd-adler32@0.3.10",
         "simplecss@0.2.2",
@@ -270,11 +270,11 @@
       "files": [
         {
           "path": "pkg-gpu/studio_engine_vello.js",
-          "sha256": "401ea86e7fb1d9996556ef8977c67ab210714af624a7f13714ebbb577f88b874"
+          "sha256": "e9866df80528b9f57a3cac2df3789b4a18f3960e7980e7fd8683aa884232460f"
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm",
-          "sha256": "64ae9d2eb84cd479091754556bdd398fc994c10376e0aa949e0a58224fdfcb0a"
+          "sha256": "d48f132cc25622b64e6ebae2944b2f0b66e374d10b693b18d114444af80dced1"
         }
       ]
     }
@@ -1411,9 +1411,9 @@
     },
     {
       "name": "serde_json",
-      "version": "1.0.154",
+      "version": "1.0.157",
       "license": "MIT OR Apache-2.0",
-      "checksum": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
+      "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/serde-rs/json",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -2399,7 +2399,7 @@
         "https://crates.io/crates/serde/1.0.229/source/LICENSE-MIT",
         "https://crates.io/crates/serde_core/1.0.229/source/LICENSE-MIT",
         "https://crates.io/crates/serde_derive/1.0.229/source/LICENSE-MIT",
-        "https://crates.io/crates/serde_json/1.0.154/source/LICENSE-MIT",
+        "https://crates.io/crates/serde_json/1.0.157/source/LICENSE-MIT",
         "https://crates.io/crates/serde_repr/0.1.21/source/LICENSE-MIT",
         "https://crates.io/crates/syn/2.0.119/source/LICENSE-MIT",
         "https://crates.io/crates/syn/3.0.10/source/LICENSE-MIT",
@@ -2420,7 +2420,7 @@
         "serde@1.0.229",
         "serde_core@1.0.229",
         "serde_derive@1.0.229",
-        "serde_json@1.0.154",
+        "serde_json@1.0.157",
         "serde_repr@0.1.21",
         "syn@2.0.119",
         "syn@3.0.10",
@@ -2780,7 +2780,7 @@
         "https://crates.io/crates/serde/1.0.229/source/LICENSE-APACHE",
         "https://crates.io/crates/serde_core/1.0.229/source/LICENSE-APACHE",
         "https://crates.io/crates/serde_derive/1.0.229/source/LICENSE-APACHE",
-        "https://crates.io/crates/serde_json/1.0.154/source/LICENSE-APACHE",
+        "https://crates.io/crates/serde_json/1.0.157/source/LICENSE-APACHE",
         "https://crates.io/crates/serde_repr/0.1.21/source/LICENSE-APACHE",
         "https://crates.io/crates/syn/2.0.119/source/LICENSE-APACHE",
         "https://crates.io/crates/syn/3.0.10/source/LICENSE-APACHE",
@@ -2798,7 +2798,7 @@
         "serde@1.0.229",
         "serde_core@1.0.229",
         "serde_derive@1.0.229",
-        "serde_json@1.0.154",
+        "serde_json@1.0.157",
         "serde_repr@0.1.21",
         "syn@2.0.119",
         "syn@3.0.10",

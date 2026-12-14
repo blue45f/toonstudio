@@ -131,11 +131,12 @@ describe("실물 wasm64-unknown-unknown (memory64, flags=0x04) 바이너리 계�
 
     // 1) 원시 WebAssembly.instantiate + BigInt(i64) 포인터 직접 검증
     const { instance } = await WebAssembly.instantiate(coreMem64Bytes.slice().buffer, {});
-    expect(Object.keys(instance.exports).length).toBe(16);
+    expect(Object.keys(instance.exports).length).toBe(17);
     const dual = createDualAddressWidthWasmAdapter<Record<string, unknown>>(instance.exports, {
       binaryBytes: coreMem64Bytes,
     });
     expect(dual.addressBits).toBe(64);
+    expect(dual.callKernel("wasm_drawing_pointer_width_bits")).toBe(64);
     expect(dual.memory64Active).toBe(true);
 
     const rawPtr = dual.allocBigInt(256);
@@ -222,15 +223,16 @@ describe("실물 wasm64-unknown-unknown (memory64, flags=0x04) 바이너리 계�
     }
   });
 
-  it("extended-suite-memory64 (121 exports)의 Pro Raster · Drawing Pro · Wave-5 · 3D/물리 · Wave-2 · Wave-3 · Virtual Studio 커널이 wasm32와 0-diff로 일치하고 누수가 0건이다", async () => {
+  it("extended-suite-memory64의 전체 커널이 wasm32와 0-diff로 일치하고 누수가 0건이다", async () => {
     const extMem64Bytes = readWasmFile("studio-wasm64-extended-suite-memory64.wasm");
     const extWasm32Bytes = readWasmFile("studio-wasm64-extended-suite.wasm");
 
     const { instance: rawInst64 } = await WebAssembly.instantiate(extMem64Bytes.slice().buffer, {});
-    expect(Object.keys(rawInst64.exports).length).toBe(121);
+    expect(Object.keys(rawInst64.exports).length).toBe(122);
     const rawDual64 = createDualAddressWidthWasmAdapter<Record<string, unknown>>(rawInst64.exports, {
       binaryBytes: extMem64Bytes,
     });
+    expect(rawDual64.callKernel("wasm_drawing_pointer_width_bits")).toBe(64);
 
     // Wave-2 PackBits RLE 왕복 검증 (i64 포인터 경계 직접 실행)
     const rleSrc = Uint8Array.from({ length: 256 }, (_, i) => (i < 128 ? 77 : i & 0xff));

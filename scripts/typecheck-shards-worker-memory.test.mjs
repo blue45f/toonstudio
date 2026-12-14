@@ -14,6 +14,7 @@ import {
 import { createPersistentWorkerSession, loadFullProgram, runWorker, serializeDiagnostic, spawnPersistentWorkerClient } from "./typecheck-shards-worker.mjs";
 import { evaluateWorkerMemoryHeadroom } from "./lib/typecheck-memory-budget.mjs";
 import "./typecheck-shards-jsdoc.test.mjs";
+import "./typecheck-worker-host-memory.test.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const MIB = 1024 ** 2;

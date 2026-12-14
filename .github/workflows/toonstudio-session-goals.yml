@@ -396,6 +396,9 @@ jobs:
             --cache-location node_modules/.cache/eslint/quick/ \
             -- "${files[@]}"
 
+      - name: 회귀 검증용 고정 엔진 WASM 준비
+        run: node scripts/materialize-studio-wasm.mjs
+
       - name: Run tests related to changed ToonStudio sources
         if: github.event_name == 'pull_request'
         shell: bash

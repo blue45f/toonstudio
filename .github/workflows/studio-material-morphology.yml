@@ -88,6 +88,8 @@ jobs:
         run: |
           pnpm exec tsx scripts/generate-studio-material-tip-atlas.mts
           git diff --exit-code -- apps/web/src/domains/creator/brush/studio-material-tip-atlas.generated.json
+      - name: 회귀 검증용 고정 엔진 WASM 준비
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Complete brush-folder and catalogue regressions
         run: |
           mkdir -p "$RUNNER_TEMP/studio-material-morphology"

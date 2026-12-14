@@ -73,6 +73,26 @@ jobs:
             /crates/vendor/vello-hybrid/
             /crates/vendor/velato/
             /crates/vendor/vello-svg/
+            /crates/Cargo.toml
+            /crates/Cargo.lock
+            /crates/.cargo/
+            /crates/rust-toolchain
+            /crates/rust-toolchain.toml
+            /crates/studio-wasm64-drawing-core/
+            /crates/studio-wasm64-fast-kernels/
+            /packages/studio-hokusai-wasm/
+            /config/studio-wasm-artifacts.json
+            /scripts/materialize-studio-wasm.mjs
+            /scripts/materialize-studio-wasm.test.mjs
+            /scripts/build-wasm64-fast-kernels.mjs
+            /scripts/build-wasm64-drawing-core.mjs
+            /scripts/build-wasm64-extended-suite.mjs
+            /scripts/build-wasm64-memory64.mjs
+            /scripts/lib/wasm64-extended-suite-smoke.mjs
+            /scripts/lib/wasm64-memory64-abi-adapter.mjs
+            /scripts/lib/wasm64-wave3-smoke.mjs
+            /scripts/studio-hokusai-wasm-release-contract.mjs
+            /scripts/verify-studio-hokusai-wasm.mjs
             /tests/corpus/text/
             /scripts/build-vello-artifacts.mjs
             /scripts/build-vello-artifacts.test.mjs
@@ -116,6 +136,8 @@ jobs:
             scripts/build-vello-artifacts.mjs scripts/build-vello-artifacts.test.mjs \
             scripts/vello-artifact-contract.mjs scripts/prepare-vello-text-font.mjs \
             scripts/compare-vello-text-output.mjs scripts/vello-text-compatibility.test.mjs \
+            scripts/materialize-studio-wasm.mjs scripts/materialize-studio-wasm.test.mjs \
+            config/studio-wasm-artifacts.json \
             scripts/ci-vello-gate.test.mjs .github/workflows/ci.yml > "$changed_file_path"
           if test -s "$changed_file_path"; then
             printf 'required=true\n' >> "$GITHUB_OUTPUT"
@@ -129,6 +151,8 @@ jobs:
       - name: Vello 빌드 출처와 검증기 회귀 확인
         run: |
           set -euo pipefail
+          node --test scripts/materialize-studio-wasm.test.mjs
+          node scripts/materialize-studio-wasm.mjs
           node scripts/prepare-vello-text-font.mjs --check
           node --test scripts/build-vello-artifacts.test.mjs scripts/vello-text-compatibility.test.mjs
           node scripts/build-vello-artifacts.mjs --check
@@ -757,6 +781,8 @@ jobs:
           set -euo pipefail
           python -m unittest discover -s scripts/tests -p 'test_creator_bundle*.py' -v
           python -m unittest discover -s scripts/tests -p 'test_studio_asset_glb.py' -v
+      - name: 회귀 검증용 고정 엔진 WASM 준비
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Run semantic regression shard
         run: node scripts/ci-core-regression-shards.mjs "${{ matrix.shard }}"
       - name: Compute typecheck-shards cache key for manual harness
@@ -1122,6 +1148,8 @@ jobs:
       - name: Cloudflare 정적 CSP의 브라우저 연결 허용 범위 검증
         if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
         run: pnpm exec tsx scripts/verify-cloudflare-connect-src.mjs
+      - name: 브라우저 검증용 고정 엔진 WASM 준비
+        run: node scripts/materialize-studio-wasm.mjs
       - name: ThorVG 고정 WASM과 WebGPU 32회 수명주기 검증
         if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
         run: pnpm run verify:studio-thorvg-browser --reporter=verbose --silent=false

@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import {
   appendFileSync,
   readFileSync,
@@ -7,7 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -16,11 +17,13 @@ import {
   HOKUSAI_INTEGRITY_MANIFEST_PATH,
   HOKUSAI_PACKAGE_DIRECTORY,
   HOKUSAI_PKG_DIRECTORY,
+  HOKUSAI_RELEASE_TOOLCHAIN,
 } from "../studio-hokusai-wasm-release-contract.mjs";
 import {
   assertSafeHokusaiWasmBinary,
   createHokusaiReleaseBuildEnvironment,
   renderIntegrityManifest,
+  resolvePinnedToolchain,
   verifyCheckedInHokusaiArtifacts,
 } from "../verify-studio-hokusai-wasm.mjs";
 
@@ -56,6 +59,35 @@ function encodeSingleByteCustomSection(text) {
     Buffer.from([0x00, payloadLength, 0x01, 0x78]),
     encoded,
   ]);
+}
+
+function createToolchainProxyRunner({
+  selectedToolchain,
+  mismatchedTool,
+  mismatchedVersion = "0.0.0",
+} = {}) {
+  const calls = [];
+  const runCommand = (executable, args, options) => {
+    calls.push({ executable, args, options });
+    if (executable === "which" || executable === "where.exe") {
+      return { status: 0, stdout: `${join("/toolchain/bin", args[0])}\n` };
+    }
+    // proxy의 기본 버전은 계약과 다르며, 명시한 선택값을 전달한 자식 프로세스만 통과한다.
+    return spawnSync(process.execPath, [
+      "-e",
+      `const [tool, selectedToolchain, mismatchedTool, mismatchedVersion] = process.argv.slice(1);
+       const versions = ${JSON.stringify(HOKUSAI_RELEASE_TOOLCHAIN)};
+       const key = tool === "wasm-pack" ? "wasmPack" : tool;
+       const version = process.env.RUSTUP_TOOLCHAIN === selectedToolchain
+         && tool !== mismatchedTool ? versions[key] : mismatchedVersion;
+       process.stdout.write(tool + " " + version + "\\n");`,
+      basename(executable).replace(/\.exe$/u, ""),
+      selectedToolchain ?? HOKUSAI_RELEASE_TOOLCHAIN.rustc,
+      mismatchedTool ?? "",
+      mismatchedVersion,
+    ], options);
+  };
+  return { calls, runCommand };
 }
 
 afterEach(() => {
@@ -183,6 +215,9 @@ describe("Studio Hokusai WASM checked-in artifact gate", () => {
         HOME: "/home/release-user",
         CARGO_HOME: "/home/release-user/.cargo",
         RUSTUP_HOME: "/home/release-user/.rustup",
+        RUSTUP_TOOLCHAIN: "stable",
+        RUSTFLAGS: "--cfg unreviewed",
+        CARGO_ENCODED_RUSTFLAGS: "--cfg\u001funreviewed",
         SECRET_THAT_MUST_NOT_LEAK: "sensitive",
       },
     });
@@ -191,6 +226,9 @@ describe("Studio Hokusai WASM checked-in artifact gate", () => {
     expect(environment.CARGO_NET_OFFLINE).toBe("true");
     expect(environment.CARGO_INCREMENTAL).toBe("0");
     expect(environment.RUSTC).toBe("/toolchain/bin/rustc");
+    expect(environment.RUSTUP_TOOLCHAIN).toBe("stable");
+    expect(environment.RUSTFLAGS).toBeUndefined();
+    expect(environment.CARGO_ENCODED_RUSTFLAGS).not.toContain("unreviewed");
     expect(environment.CARGO_TARGET_DIR).toBe(join(buildDirectory, "target"));
     expect(environment.TMPDIR).toBe(join(buildDirectory, "tmp"));
     expect(environment.CARGO_ENCODED_RUSTFLAGS).toContain(
@@ -203,4 +241,87 @@ describe("Studio Hokusai WASM checked-in artifact gate", () => {
       "/toonstudio-build/source-",
     );
   });
+});
+
+describe("Studio Hokusai WASM release toolchain selection", () => {
+  it("keeps the probed toolchain when the build environment and working directory change", () => {
+    const buildDirectory = mkdtempSync(
+      join(tmpdir(), "toonstudio-hokusai-toolchain-test-"),
+    );
+    temporaryDirectories.push(buildDirectory);
+    const sourceEnvironment = {
+      HOME: join(buildDirectory, "release-user"),
+      CARGO_HOME: join(buildDirectory, "original-cargo-home"),
+      RUSTUP_HOME: join(buildDirectory, "rustup-home"),
+      RUSTUP_TOOLCHAIN: "stable",
+    };
+    const { calls, runCommand } = createToolchainProxyRunner({ selectedToolchain: "stable" });
+    const toolchain = resolvePinnedToolchain({ sourceEnvironment, runCommand });
+    expect(toolchain.rustupToolchain).toBe("stable");
+    for (const { options } of calls) {
+      expect(options.env.RUSTUP_TOOLCHAIN).toBe("stable");
+      expect(options.env.RUSTUP_HOME).toBe(sourceEnvironment.RUSTUP_HOME);
+      expect(options.env.HOME).toBe(sourceEnvironment.HOME);
+    }
+
+    const environment = createHokusaiReleaseBuildEnvironment({
+      buildDirectory,
+      ...toolchain,
+      sourceEnvironment: { ...sourceEnvironment, RUSTUP_TOOLCHAIN: "nightly" },
+    });
+    expect(environment.CARGO_HOME).not.toBe(sourceEnvironment.CARGO_HOME);
+    expect(environment.RUSTUP_HOME).toBe(sourceEnvironment.RUSTUP_HOME);
+    expect(environment.RUSTUP_TOOLCHAIN).toBe("stable");
+    const result = runCommand(toolchain.rustc, ["--version"], {
+      cwd: buildDirectory,
+      env: environment,
+      encoding: "utf8",
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe(`rustc ${HOKUSAI_RELEASE_TOOLCHAIN.rustc}`);
+  });
+
+  it.each([undefined, "", " \t"])(
+    "uses the contract toolchain when RUSTUP_TOOLCHAIN is %j",
+    (selection) => {
+      const sourceEnvironment = { RUSTUP_TOOLCHAIN: selection };
+      const { calls, runCommand } = createToolchainProxyRunner();
+      const toolchain = resolvePinnedToolchain({ sourceEnvironment, runCommand });
+      expect(toolchain.rustupToolchain).toBe(HOKUSAI_RELEASE_TOOLCHAIN.rustc);
+      for (const { options } of calls) {
+        expect(options.env.RUSTUP_TOOLCHAIN).toBe(HOKUSAI_RELEASE_TOOLCHAIN.rustc);
+        expect(options.env.HOME).toBe(homedir());
+        expect(options.env.RUSTUP_HOME).toBe(join(homedir(), ".rustup"));
+      }
+    },
+  );
+
+  it.each(["cargo", "rustc", "wasm-pack"])(
+    "rejects a selected toolchain whose %s version differs from the contract",
+    (mismatchedTool) => {
+      const { runCommand } = createToolchainProxyRunner({
+        selectedToolchain: "stable",
+        mismatchedTool,
+      });
+      expect(() => resolvePinnedToolchain({
+        sourceEnvironment: { RUSTUP_TOOLCHAIN: "stable" },
+        runCommand,
+      })).toThrow(`${mismatchedTool} must be`);
+    },
+  );
+
+  it.each(["1.98.0-nightly", "1.98.0-beta.1"])(
+    "rejects a prerelease compiler reporting %s with the same numeric version",
+    (mismatchedVersion) => {
+      const { runCommand } = createToolchainProxyRunner({
+        selectedToolchain: "stable",
+        mismatchedTool: "rustc",
+        mismatchedVersion,
+      });
+      expect(() => resolvePinnedToolchain({
+        sourceEnvironment: { RUSTUP_TOOLCHAIN: "stable" },
+        runCommand,
+      })).toThrow(`found ${mismatchedVersion}`);
+    },
+  );
 });
