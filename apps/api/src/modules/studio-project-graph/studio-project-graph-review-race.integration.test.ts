@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { seedCreatorWorkRevisionFixture } from "../creator/creator-work-revision.test-fixture";
 import type * as DatabaseRuntime from "../../platform/database";
 import type { CreateStudioReviewComment } from "./studio-project-graph.dto";
 import { CreateStudioReviewCommentSchema } from "./studio-project-graph.dto";
@@ -605,7 +604,6 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
 
   it("preserves whole-work owner deletion without allowing direct policy history deletion", async () => {
     const f = await policyFixture();
-    await seedCreatorWorkRevisionFixture(pool, f.workId);
     const { deleteWork } = await import("../../server/creator/works");
     await expect(deleteWork(f.reviewer, f.workId, false)).rejects.toThrow("작성자만 삭제할 수 있어요.");
     expect((await f.repository.current(f.actor, f.reviewId)).policy).not.toBeNull();
