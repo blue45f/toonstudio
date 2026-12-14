@@ -14,6 +14,7 @@ import type { ComponentProps } from "react";
 // 번들 환경 카탈로그는 정적 자산 매니페스트에 기대므로, 빈 카탈로그로 대체해 어느 체크아웃에서도 돌게 한다.
 vi.mock("./studio-bg3d-environment-catalog", () => ({
   getStudioBg3dEnvironmentAsset: () => undefined,
+  getStudioBg3dBundledAssetKind: () => null,
   isStudioBg3dEnvironmentAssetId: () => false,
 }));
 

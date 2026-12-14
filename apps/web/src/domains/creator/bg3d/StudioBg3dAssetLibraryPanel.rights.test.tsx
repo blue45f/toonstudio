@@ -40,6 +40,7 @@ vi.mock("./studio-bg3d-environment-catalog", () => {
   };
   return {
     getStudioBg3dEnvironmentAsset: (id: string) => assets[id],
+    getStudioBg3dBundledAssetKind: (id: string) => (assets[id] ? "environment" : null),
     isStudioBg3dEnvironmentAssetId: (id: string) => id in assets,
   };
 });

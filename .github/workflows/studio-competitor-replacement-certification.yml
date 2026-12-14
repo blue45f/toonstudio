@@ -106,6 +106,8 @@ jobs:
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Verify replacement program evidence and claim policy
         run: pnpm run verify:studio-competitor-replacement:program
+      - name: Prepare verified Studio WASM artifacts
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Verify desktop sync tests and types
         run: pnpm run verify:studio-competitor-replacement:desktop-sync
       - name: Verify professional validation kit and claim safety

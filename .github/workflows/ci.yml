@@ -173,7 +173,6 @@ jobs:
           cargo +1.97.0 fmt --manifest-path crates/studio-engine-vello/Cargo.toml --check
           cargo +1.97.0 clippy --locked --manifest-path crates/studio-engine-vello/Cargo.toml --lib --tests --examples -- -D warnings
           cargo +1.97.0 test --locked --manifest-path crates/studio-engine-vello/Cargo.toml --lib --test text
-
   lint:
     name: Core strict lint
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
@@ -199,6 +198,8 @@ jobs:
             /apps/web/public/assets/3d/environments/webtoon-v7/manifest.json
             /apps/web/public/assets/3d/environments/mcp-free-v1/manifest.json
             /apps/web/public/assets/3d/environments/authored-v1/manifest.json
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
             /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
@@ -275,7 +276,6 @@ jobs:
         with:
           path: node_modules/.cache/eslint
           key: core-eslint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs') }}-${{ github.sha }}
-
   typecheck:
     name: Core preflight and application typecheck
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
@@ -299,6 +299,8 @@ jobs:
             /apps/web/public/assets/3d/environments/webtoon-v7/manifest.json
             /apps/web/public/assets/3d/environments/mcp-free-v1/manifest.json
             /apps/web/public/assets/3d/environments/authored-v1/manifest.json
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
             /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
@@ -444,7 +446,6 @@ jobs:
         with:
           path: node_modules/.cache/typecheck-shards/report.json
           key: ${{ steps.typecheck-shards-key.outputs.key }}-partial-${{ github.run_id }}-${{ github.run_attempt }}
-
   static:
     name: Core regression shard / ${{ matrix.shard }}
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
@@ -561,6 +562,8 @@ jobs:
             /apps/web/public/assets/3d/environments/webtoon-v7/manifest.json
             /apps/web/public/assets/3d/environments/mcp-free-v1/manifest.json
             /apps/web/public/assets/3d/environments/authored-v1/manifest.json
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
             /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
@@ -810,7 +813,6 @@ jobs:
           git merge-base --is-ancestor "$HARNESS_BASE" HEAD
           printf '하네스 비교 기준: %s\n' "$HARNESS_BASE"
           pnpm harness:verify --base="$HARNESS_BASE"
-
   serial:
     name: Core serial performance regressions
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
@@ -1209,7 +1211,6 @@ jobs:
           path: .qa/mixbox-internalization/browser-probe
           retention-days: 7
           if-no-files-found: warn
-
   build:
     name: Core production build
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
@@ -1389,7 +1390,6 @@ jobs:
           path: artifacts/core
           retention-days: 7
           if-no-files-found: error
-
   database:
     name: Core review database invariants
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'

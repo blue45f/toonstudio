@@ -36,6 +36,12 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=8192
       # 파일별 조건식을 반복하지 않고 3D 회귀가 읽는 경로만 최초 체크아웃에 전달한다.
       STUDIO_STAGE_PATHS: |-
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_modern_apartment_living.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_atelier_cafe_interior.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_highschool_classroom_corridor.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_school_rooftop_hero.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_seoul_alley_street_hero.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/rofan_imperial_palace_hall_balcony.glb
         /apps/web/public/assets/3d/tripo-prop-manifest.json
         /apps/web/public/assets/3d/hair-accessory-manifest.json
         /apps/web/public/assets/3d/petal_hair_clip.glb
@@ -177,6 +183,8 @@ jobs:
             /apps/web/public/assets/3d/environments/riverside-v2/manifest.json
             /apps/web/public/assets/3d/environments/webtoon-v7/manifest.json
             /apps/web/public/assets/3d/environments/authored-v1/manifest.json
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
             /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
