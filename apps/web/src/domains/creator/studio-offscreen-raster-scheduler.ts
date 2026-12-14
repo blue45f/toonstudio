@@ -99,6 +99,7 @@ export class StudioOffscreenRasterScheduler<TPayload> {
   private readonly policy: StudioOffscreenQueuePolicy;
   private readonly maxQueued: number;
   private queue: StudioOffscreenSchedulerJob<TPayload>[] = [];
+  private queueHead = 0;
   private inFlight: StudioOffscreenSchedulerJob<TPayload> | null = null;
   private cancelled = new Set<number>();
   private nextRunId: number;
@@ -112,7 +113,7 @@ export class StudioOffscreenRasterScheduler<TPayload> {
   }
 
   get queuedCount(): number {
-    return this.queue.length;
+    return this.queue.length - this.queueHead;
   }
 
   get inFlightRunId(): number | null {
@@ -123,9 +124,24 @@ export class StudioOffscreenRasterScheduler<TPayload> {
     return this.disposed;
   }
 
+  private dequeueHead(): StudioOffscreenSchedulerJob<TPayload> | undefined {
+    if (this.queueHead >= this.queue.length) return undefined;
+    const item = this.queue[this.queueHead];
+    this.queue[this.queueHead] = undefined as never;
+    this.queueHead += 1;
+    if (this.queueHead >= this.queue.length) {
+      this.queue.length = 0;
+      this.queueHead = 0;
+    } else if (this.queueHead >= 64 && this.queueHead * 2 >= this.queue.length) {
+      this.queue.splice(0, this.queueHead);
+      this.queueHead = 0;
+    }
+    return item;
+  }
+
   /** 대기열 스냅샷(제출 순서). 테스트·계측용 읽기 전용 뷰. */
   peekQueue(): readonly StudioOffscreenSchedulerJob<TPayload>[] {
-    return this.queue.slice();
+    return this.queue.slice(this.queueHead);
   }
 
   arbitrationState(): StudioOffscreenArbitrationState {
@@ -150,11 +166,17 @@ export class StudioOffscreenRasterScheduler<TPayload> {
 
     if (this.policy === "coalesce-latest") {
       const kept: StudioOffscreenSchedulerJob<TPayload>[] = [];
-      for (const queued of this.queue) {
-        if (queued.jobKey === jobKey) dropped.push({ job: queued, reason: "coalesced" });
-        else kept.push(queued);
+      for (let index = this.queueHead; index < this.queue.length; index += 1) {
+        const queued = this.queue[index]!;
+        if (queued.jobKey === jobKey) {
+          this.cancelled.delete(queued.runId);
+          dropped.push({ job: queued, reason: "coalesced" });
+        } else {
+          kept.push(queued);
+        }
       }
       this.queue = kept;
+      this.queueHead = 0;
       if (this.inFlight && this.inFlight.jobKey === jobKey) {
         supersededInFlightRunId = this.inFlight.runId;
         this.cancelled.add(this.inFlight.runId);
@@ -162,9 +184,10 @@ export class StudioOffscreenRasterScheduler<TPayload> {
     }
 
     this.queue.push(job);
-    while (this.queue.length > this.maxQueued) {
-      const evicted = this.queue.shift();
+    while (this.queuedCount > this.maxQueued) {
+      const evicted = this.dequeueHead();
       if (!evicted) break;
+      this.cancelled.delete(evicted.runId);
       dropped.push({ job: evicted, reason: "backpressure" });
     }
 
@@ -174,10 +197,10 @@ export class StudioOffscreenRasterScheduler<TPayload> {
   /** 실행 슬롯이 비어 있으면 다음 잡을 꺼내 비행 상태로 만든다. 비어 있지 않으면 null. */
   takeNext(): StudioOffscreenSchedulerJob<TPayload> | null {
     if (this.disposed || this.inFlight) return null;
-    while (this.queue.length > 0) {
-      const next = this.queue.shift();
+    while (this.queuedCount > 0) {
+      const next = this.dequeueHead();
       if (!next) break;
-      if (this.cancelled.has(next.runId)) continue;
+      if (this.cancelled.delete(next.runId)) continue;
       this.inFlight = next;
       return next;
     }
@@ -192,7 +215,14 @@ export class StudioOffscreenRasterScheduler<TPayload> {
    *    비행 중이 아닌 옛 런의 늦은 결과는 슬롯을 전혀 건드리지 않는다.
    */
   settle(runId: number): StudioOffscreenSettleVerdict<TPayload> {
-    const verdict = arbitrateStudioOffscreenRunId(this.arbitrationState(), runId);
+    const verdict = arbitrateStudioOffscreenRunId(
+      {
+        inFlightRunId: this.inFlight?.runId ?? null,
+        cancelledRunIds: this.cancelled,
+        highestIssuedRunId: this.highestIssued,
+      },
+      runId,
+    );
     if (verdict !== "accept") {
       if (this.inFlight?.runId === runId) this.inFlight = null;
       // 취소·대체된 런의 결과가 도착했으니 취소 장부에서 지워도 안전하다(무한 성장 방지).
@@ -210,11 +240,13 @@ export class StudioOffscreenRasterScheduler<TPayload> {
    * stale 로 떨어지게 한다(실행 슬롯은 결과/타임아웃이 정리한다).
    */
   cancel(runId: number): StudioOffscreenDroppedJob<TPayload> | null {
-    const index = this.queue.findIndex((job) => job.runId === runId);
-    if (index >= 0) {
-      const [job] = this.queue.splice(index, 1);
-      this.cancelled.add(runId);
-      return { job, reason: "cancelled" };
+    for (let index = this.queueHead; index < this.queue.length; index += 1) {
+      if (this.queue[index]?.runId === runId) {
+        const [job] = this.queue.splice(index, 1);
+        if (!job) break;
+        this.cancelled.add(runId);
+        return { job, reason: "cancelled" };
+      }
     }
     if (this.inFlight?.runId === runId) {
       this.cancelled.add(runId);
@@ -235,11 +267,13 @@ export class StudioOffscreenRasterScheduler<TPayload> {
   dispose(): readonly StudioOffscreenDroppedJob<TPayload>[] {
     if (this.disposed) return [];
     this.disposed = true;
-    const dropped: StudioOffscreenDroppedJob<TPayload>[] = this.queue.map((job) => ({
-      job,
-      reason: "disposed" as const,
-    }));
+    const dropped: StudioOffscreenDroppedJob<TPayload>[] = [];
+    for (let index = this.queueHead; index < this.queue.length; index += 1) {
+      const job = this.queue[index];
+      if (job) dropped.push({ job, reason: "disposed" });
+    }
     this.queue = [];
+    this.queueHead = 0;
     if (this.inFlight) {
       dropped.push({ job: this.inFlight, reason: "disposed" });
       this.cancelled.add(this.inFlight.runId);

@@ -144,6 +144,7 @@ export function verifyMillenniumDagAcyclic(
   const adjacency = new Map<number, number[]>();
 
   for (const spec of specs) {
+    if (inDegree.has(spec.centuryIndex)) return false;
     inDegree.set(spec.centuryIndex, 0);
     adjacency.set(spec.centuryIndex, []);
   }
@@ -160,13 +161,16 @@ export function verifyMillenniumDagAcyclic(
     if (deg === 0) queue.push(id);
   }
 
+  let head = 0;
   let visited = 0;
-  while (queue.length > 0) {
-    const curr = queue.shift();
-    if (curr === undefined) break;
+  while (head < queue.length) {
+    const curr = queue[head]!;
+    head += 1;
     visited += 1;
     for (const next of adjacency.get(curr) ?? []) {
-      const nextDeg = (inDegree.get(next) ?? 1) - 1;
+      const prevDeg = inDegree.get(next);
+      if (prevDeg === undefined || prevDeg <= 0) return false;
+      const nextDeg = prevDeg - 1;
       inDegree.set(next, nextDeg);
       if (nextDeg === 0) queue.push(next);
     }

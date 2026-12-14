@@ -201,10 +201,6 @@ function nowMs(): number {
   return globalThis.performance?.now() ?? Date.now();
 }
 
-/**
- * TypedArray 뷰를 무복사 Transferable 전송용 독립 `ArrayBuffer`로 분리합니다.
- * 전체 버퍼와 정확히 일치하고 아직 전송 목록에 없으면 `0 bytes` 복사로 즉시 소유권을 이전합니다.
- */
 export function detachToTightArrayBuffer(
   view: Uint8Array | Uint8ClampedArray | Float32Array,
   claimedBuffers?: Set<ArrayBuffer>,
@@ -268,6 +264,10 @@ const ZERO_BIGINT = BigInt(0);
 
 class DualAbiLinearMemory {
   readonly pointerBits: WasmPointerBits;
+  private readonly ptrScratch2: WasmRawPointer[] = [0, 0];
+  private readonly ptrScratch3: WasmRawPointer[] = [0, 0, 0];
+  private readonly byteScratch3 = new Int32Array(3);
+  private scratchBusy = false;
 
   constructor(
     private readonly memory: WebAssembly.Memory,
@@ -286,32 +286,67 @@ class DualAbiLinearMemory {
     byteLengths: readonly number[],
     run: (ptrs: readonly WasmRawPointer[]) => TResult,
   ): TResult {
-    const allocated: Array<{ readonly ptr: WasmRawPointer; readonly allocBytes: number }> = [];
+    const count = byteLengths.length;
+    if (!this.scratchBusy && (count === 2 || count === 3)) {
+      this.scratchBusy = true;
+      const ptrs = count === 2 ? this.ptrScratch2 : this.ptrScratch3;
+      let allocatedCount = 0;
+      try {
+        for (let i = 0; i < count; i += 1) {
+          const requested = byteLengths[i]!;
+          if (!Number.isInteger(requested) || requested < 0) {
+            throw new RangeError(`유효하지 않은 WASM 버퍼 길이: ${requested}`);
+          }
+          const allocBytes = Math.max(16, requested);
+          const sizeArg: WasmRawPointer = this.pointerBits === 64 ? BigInt(allocBytes) : allocBytes;
+          const ptr = this.allocFn(sizeArg);
+          const isNull =
+            this.pointerBits === 64
+              ? typeof ptr !== "bigint" || ptr <= ZERO_BIGINT
+              : typeof ptr !== "number" || (ptr >>> 0) === 0;
+          if (isNull) throw new Error(`WASM 선형 메모리 할당 실패 (${allocBytes} bytes)`);
+          ptrs[i] = ptr;
+          this.byteScratch3[i] = allocBytes;
+          allocatedCount += 1;
+        }
+        return run(ptrs);
+      } finally {
+        for (let idx = allocatedCount - 1; idx >= 0; idx -= 1) {
+          const allocBytes = this.byteScratch3[idx]!;
+          const sizeArg: WasmRawPointer = this.pointerBits === 64 ? BigInt(allocBytes) : allocBytes;
+          this.freeFn(ptrs[idx]!, sizeArg);
+        }
+        this.scratchBusy = false;
+      }
+    }
+
+    const allocatedPtrs = new Array<WasmRawPointer>(count);
+    const allocatedBytes = new Array<number>(count);
+    let allocatedCount = 0;
     try {
-      for (const requested of byteLengths) {
+      for (let i = 0; i < count; i += 1) {
+        const requested = byteLengths[i]!;
         if (!Number.isInteger(requested) || requested < 0) {
           throw new RangeError(`유효하지 않은 WASM 버퍼 길이: ${requested}`);
         }
         const allocBytes = Math.max(16, requested);
-        const sizeArg: WasmRawPointer =
-          this.pointerBits === 64 ? BigInt(allocBytes) : allocBytes;
+        const sizeArg: WasmRawPointer = this.pointerBits === 64 ? BigInt(allocBytes) : allocBytes;
         const ptr = this.allocFn(sizeArg);
         const isNull =
           this.pointerBits === 64
             ? typeof ptr !== "bigint" || ptr <= ZERO_BIGINT
             : typeof ptr !== "number" || (ptr >>> 0) === 0;
-        if (isNull) {
-          throw new Error(`WASM 선형 메모리 할당 실패 (${allocBytes} bytes)`);
-        }
-        allocated.push({ ptr, allocBytes });
+        if (isNull) throw new Error(`WASM 선형 메모리 할당 실패 (${allocBytes} bytes)`);
+        allocatedPtrs[i] = ptr;
+        allocatedBytes[i] = allocBytes;
+        allocatedCount += 1;
       }
-      return run(allocated.map((entry) => entry.ptr));
+      return run(allocatedPtrs);
     } finally {
-      for (let idx = allocated.length - 1; idx >= 0; idx -= 1) {
-        const entry = allocated[idx]!;
-        const sizeArg: WasmRawPointer =
-          this.pointerBits === 64 ? BigInt(entry.allocBytes) : entry.allocBytes;
-        this.freeFn(entry.ptr, sizeArg);
+      for (let idx = allocatedCount - 1; idx >= 0; idx -= 1) {
+        const allocBytes = allocatedBytes[idx]!;
+        const sizeArg: WasmRawPointer = this.pointerBits === 64 ? BigInt(allocBytes) : allocBytes;
+        this.freeFn(allocatedPtrs[idx]!, sizeArg);
       }
     }
   }
@@ -361,6 +396,9 @@ class DualAbiLinearMemory {
 export class StudioWasm64DrawingWorkerEngine {
   private readonly drawingMem: DualAbiLinearMemory;
   private readonly fastMem: DualAbiLinearMemory;
+  private readonly bristleParamsScratch = new Float32Array([
+    0, 0, 1, 0.5, 0.35, 0, 0, 0, 0.25, 0.65, 1.0, 0.4, 0.55,
+  ]);
   private disposed = false;
 
   private constructor(
@@ -600,21 +638,15 @@ export class StudioWasm64DrawingWorkerEngine {
     const [r, g, b, a] = input.colorRgba;
     const packedColor =
       ((r & 0xff) | ((g & 0xff) << 8) | ((b & 0xff) << 16) | ((a & 0xff) << 24)) >>> 0;
-    const paramsF32 = new Float32Array([
-      input.centerX,
-      input.centerY,
-      Math.max(0.5, input.radiusPx),
-      Math.max(0, Math.min(1, input.pressure)),
-      input.speed ?? 0.35,
-      input.tiltX,
-      input.tiltY,
-      input.directionRad,
-      0.25,
-      0.65,
-      1.0,
-      0.4,
-      0.55,
-    ]);
+    const paramsF32 = this.bristleParamsScratch;
+    paramsF32[0] = input.centerX;
+    paramsF32[1] = input.centerY;
+    paramsF32[2] = Math.max(0.5, input.radiusPx);
+    paramsF32[3] = Math.max(0, Math.min(1, input.pressure));
+    paramsF32[4] = input.speed ?? 0.35;
+    paramsF32[5] = input.tiltX;
+    paramsF32[6] = input.tiltY;
+    paramsF32[7] = input.directionRad;
 
     return this.drawingMem.withBuffers([rgbaLen, heightBytes, paramsF32.byteLength], (ptrs) => {
       const rgbaPtr = ptrs[0]!;

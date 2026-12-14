@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "releaseTag": "studio-wasm-84fa697bc4f378e638b7fcd72493246c340833505d3ba3496276673ba2f72fb8",
+  "source": {
+    "sha256": "84fa697bc4f378e638b7fcd72493246c340833505d3ba3496276673ba2f72fb8",
+    "roots": [
+      {
+        "path": "crates/Cargo.lock",
+        "files": 1,
+        "sha256": "48b7239368357a4fed16ad8fab4ca3894cb8937a14670c2f4e043d1ce05b9431"
+      },
+      {
+        "path": "crates/Cargo.toml",
+        "files": 1,
+        "sha256": "73f6b489b41602f49b903e77de6a10cb020e43c9a83c209d6fd863179949a1e2"
+      },
+      {
+        "path": "crates/studio-engine-vello/Cargo.lock",
+        "files": 1,
+        "sha256": "20de0025a9790523786cae44049f7f9b5336bad21da0d3af485c4cf76d032513"
+      },
+      {
+        "path": "crates/studio-engine-vello/Cargo.toml",
+        "files": 1,
+        "sha256": "dfa049de8c467af38b5d1f408c44d12736311073e703bbeedcd516c0dfdf2525"
+      },
+      {
+        "path": "crates/studio-engine-vello/src",
+        "files": 13,
+        "sha256": "21a8d84ff31b27be7a5dc321299c8bafb418ea30d9f8b49a1ad39cec0b802997"
+      },
+      {
+        "path": "crates/studio-wasm64-drawing-core/Cargo.toml",
+        "files": 1,
+        "sha256": "508bcb4627227e83fd08ebb3b0f23edc4e95319cdf922eb5c02c69fc959e74c7"
+      },
+      {
+        "path": "crates/studio-wasm64-drawing-core/src",
+        "files": 66,
+        "sha256": "82e0392da775ae9f5ad4dffc8b237dee0512171a6a37d9af3a40505bd11b17eb"
+      },
+      {
+        "path": "crates/studio-wasm64-fast-kernels/Cargo.toml",
+        "files": 1,
+        "sha256": "71e2ee13f1bfd09d52b4eecf11450945fceecb8f9b815c58c938333ff856ff31"
+      },
+      {
+        "path": "crates/studio-wasm64-fast-kernels/src",
+        "files": 12,
+        "sha256": "31ba36a90f6f734b675869e6e723d01738148988471f012ce373bfed532aa49f"
+      },
+      {
+        "path": "crates/vendor/velato",
+        "files": 118,
+        "sha256": "8f9eec23a80c56ddb5d73d724f4949de4fa2a4689aa497e2022ec158a23799ef"
+      },
+      {
+        "path": "crates/vendor/vello-hybrid",
+        "files": 37,
+        "sha256": "dd9447173f225ec0f124f435d1151af0b56ec57efb0aa286e10d8eae585deb57"
+      },
+      {
+        "path": "crates/vendor/vello-svg",
+        "files": 16,
+        "sha256": "c63e3c8927d161a1ba0ada746266127ea996283c6f6c3160099bf943667df794"
+      },
+      {
+        "path": "crates/vendor/wgpu-toon",
+        "files": 194,
+        "sha256": "958b3eb9e0e9cdba84352c3914f34099b9928c95df25232efd68b00b4863db9a"
+      },
+      {
+        "path": "packages/studio-hokusai-wasm/Cargo.lock",
+        "files": 1,
+        "sha256": "9ec21ef441e566860b2782b0622bdcbc55961e4ac360a3d70a34241fc9c7daf0"
+      },
+      {
+        "path": "packages/studio-hokusai-wasm/Cargo.toml",
+        "files": 1,
+        "sha256": "73244f052b1792670e20c31890bc05071d1918414c682df7f7f731854c2627f1"
+      },
+      {
+        "path": "packages/studio-hokusai-wasm/src",
+        "files": 1,
+        "sha256": "6ba56011d12327a904b8d9d3fb4a6ecedb766577589a7fe9e045af92e25fec90"
+      },
+      {
+        "path": "scripts/build-vello-artifacts.mjs",
+        "files": 1,
+        "sha256": "c83c5bb8535a3649436aac04159c12c1e2fe53f4fcfdd9c9b0ec0977096ec93b"
+      },
+      {
+        "path": "scripts/build-wasm64-drawing-core.mjs",
+        "files": 1,
+        "sha256": "c647794e18cc30ce79611b28826d65457746fed11f95b94dc7650a14a9e1d108"
+      },
+      {
+        "path": "scripts/build-wasm64-extended-suite.mjs",
+        "files": 1,
+        "sha256": "d4565b379c1babb8bee8f34e2276301cc32f84a9b6cffef360a3b178583632a1"
+      },
+      {
+        "path": "scripts/build-wasm64-fast-kernels.mjs",
+        "files": 1,
+        "sha256": "bac581999ba761e6bb93b40621764d880d1e850135c46a2d3ac3908e3f7e3946"
+      },
+      {
+        "path": "scripts/build-wasm64-memory64.mjs",
+        "files": 1,
+        "sha256": "83b27d1397046cf8cd3c602ff333ccdb8dc4a694d2362671f21ef65825176493"
+      },
+      {
+        "path": "scripts/lib/wasm64-extended-suite-smoke.mjs",
+        "files": 1,
+        "sha256": "ca09637c9333db068095d6b6fb623dbb834d30e7d23b5905a1f2ce5570a913dd"
+      },
+      {
+        "path": "scripts/lib/wasm64-memory64-abi-adapter.mjs",
+        "files": 1,
+        "sha256": "c386af030a3761b54dd9060362248d11e8acd889cbcad792a495424821d42009"
+      },
+      {
+        "path": "scripts/lib/wasm64-wave3-smoke.mjs",
+        "files": 1,
+        "sha256": "c158d0edd269cdc886a1412172eb045f066531c43277ba7cdb1263e5f6928764"
+      },
+      {
+        "path": "scripts/studio-hokusai-wasm-release-contract.mjs",
+        "files": 1,
+        "sha256": "6cb2b332ec8980e0d997b140191f20ed5c55d4f021baf567f48802729a845232"
+      },
+      {
+        "path": "scripts/vello-artifact-contract.mjs",
+        "files": 1,
+        "sha256": "e9c01a3c110c8285a7ad5f7a8198bf636e714d5fa65a7207a8eaad159d091c15"
+      },
+      {
+        "path": "scripts/verify-studio-hokusai-wasm.mjs",
+        "files": 1,
+        "sha256": "cd060da914095be40e8d330a9429f1b6e23f2d55fe3e18381a1826279bf8550c"
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "apps/web/public/wasm/studio-wasm64-extended-suite.wasm",
+      "assetName": "studio-wasm64-extended-suite.wasm",
+      "sha256": "ed558ddaa6ca4f5c7e51bb9ef3f2961bacb291a296dce85b834d29de96e51ee7",
+      "byteLength": 479867
+    },
+    {
+      "path": "apps/web/public/wasm/studio-wasm64-extended-suite-memory64.wasm",
+      "assetName": "studio-wasm64-extended-suite-memory64.wasm",
+      "sha256": "d8880c76e97e9c2e66a573b15b304bdc8e866832ecd37044838179969d4c7048",
+      "byteLength": 388615
+    },
+    {
+      "path": "apps/web/public/wasm/studio-wasm64-fast-kernels.wasm",
+      "assetName": "studio-wasm64-fast-kernels.wasm",
+      "sha256": "cda742600b4058fc08dfc42e52c401c8e8f14dad17a1463849fc0fe8ce2aa2cf",
+      "byteLength": 112247
+    },
+    {
+      "path": "apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm",
+      "assetName": "studio-wasm64-fast-kernels-memory64.wasm",
+      "sha256": "be72ed8ec32e2970f34aee98cc8569bb0ce0ec515899d41a1282cee0840e0002",
+      "byteLength": 117084
+    },
+    {
+      "path": "apps/web/public/wasm/studio-wasm64-drawing-core.wasm",
+      "assetName": "studio-wasm64-drawing-core.wasm",
+      "sha256": "77c52926d083dca7d7ec49b2fc2dcddef02f080c9aae9b11ec93e641538add47",
+      "byteLength": 49079
+    },
+    {
+      "path": "apps/web/public/wasm/studio-wasm64-drawing-core-simd.wasm",
+      "assetName": "studio-wasm64-drawing-core-simd.wasm",
+      "sha256": "88799a94f58acdbf56245fff2f228dbf3c5c0f68bf66b2ac32c71c23e91a9f8a",
+      "byteLength": 55863
+    },
+    {
+      "path": "apps/web/public/wasm/studio-wasm64-drawing-core-relaxed-simd.wasm",
+      "assetName": "studio-wasm64-drawing-core-relaxed-simd.wasm",
+      "sha256": "706c22e3cad98cbf82621c0e092adc0ee023209bec8c764293af7de68169c89c",
+      "byteLength": 55863
+    },
+    {
+      "path": "apps/web/public/wasm/studio-wasm64-drawing-core-memory64.wasm",
+      "assetName": "studio-wasm64-drawing-core-memory64.wasm",
+      "sha256": "8af6df1598f78f905ebcc54f7b2fb2b0eb2b8db3af1b0e45d2e6403a717990b8",
+      "byteLength": 48455
+    },
+    {
+      "path": "crates/studio-engine-vello/pkg/studio_engine_vello_bg.wasm",
+      "assetName": "studio-engine-vello-cpu.wasm",
+      "sha256": "15529d69574dfa397b270e433f77f5be52da0af82dca98cd6828bd2c5f743cc4",
+      "byteLength": 3446900
+    },
+    {
+      "path": "crates/studio-engine-vello/pkg-gpu/studio_engine_vello_bg.wasm",
+      "assetName": "studio-engine-vello-gpu.wasm",
+      "sha256": "7baf73d1c82f3062cdbf487b77a802192feff414de87b833d3d4b6b40974b76d",
+      "byteLength": 8418064
+    },
+    {
+      "path": "packages/studio-hokusai-wasm/pkg/studio_hokusai_wasm_bg.wasm",
+      "assetName": "studio-hokusai.wasm",
+      "sha256": "653f55774a6142af0b0a7ceeef0e31d4dab4a754f5eebae4ad96b00947ced172",
+      "byteLength": 190954
+    }
+  ]
+}

@@ -29,6 +29,7 @@ import {
   VELLO_ARTIFACT_POLICIES,
   VELLO_REQUIRED_NOTICE_FILES,
   VELLO_VENDORED_PACKAGE_SOURCES,
+  getCanonicalVelloLicenseMetadata,
   vendoredVelloSource,
 } from "./generate-third-party-notices-vello.mjs";
 import {
@@ -212,7 +213,7 @@ const OCCT_NPM_INTEGRITY =
 const OCCT_WASM_SHA256 =
   "6cc2f3fa1611d32ad7563f7092aa1bf58741124302630cef7d21561ecd7b7284";
 
-const REVIEWED_REMOTION_PACKAGE_VERSIONS = Object.freeze(["4.0.536", "4.0.541", "4.0.543", "4.0.545", "4.0.548"]);
+const REVIEWED_REMOTION_PACKAGE_VERSIONS = Object.freeze(["4.0.536", "4.0.541", "4.0.543", "4.0.545", "4.0.548", "4.0.549"]);
 const REMOTION_LICENSE_EXPRESSION = "Remotion License";
 const REMOTION_LICENSE_SHA256 = "709033ef7160fe12db38f1d457d20094ce425aaab6ee28caaaa8014372ff869e";
 const REVIEWED_REMOTION_LICENSE_SHA256S = new Set(["9830440ed5c55fbbbc0afcf58f292dc1c1522e9e691264a78733f1e11b2841b9", REMOTION_LICENSE_SHA256]);
@@ -329,7 +330,7 @@ const HYBRID_PROVIDER_DEPENDENCIES = Object.freeze({
   "perfect-freehand": "1.2.3",
   rbush: "4.0.1",
   rhino3dm: "8.35.0",
-  "three-mesh-bvh": "0.10.0",
+  "three-mesh-bvh": "0.10.1",
   "web-ifc": "0.0.81",
   xatlasjs: "0.2.0",
 });
@@ -1074,12 +1075,11 @@ export function refreshVelloThirdPartyNotices() { // NOSONAR javascript:S3776
     parseCargoLockPackages(lockText).map((entry) => [packageKey(entry), entry]),
   );
   const packageKeys = [...new Set(artifacts.flatMap(({ packages }) => packages))].sort();
-  const velloMetadata = metadataByKey.get("vello@0.12.0");
+  const velloMetadata = getCanonicalVelloLicenseMetadata(metadataByKey);
   const canonicalDualLicenseFiles = findRootLicenseFiles(dirname(velloMetadata.manifest_path));
   if (canonicalDualLicenseFiles.length < 2) {
     throw new Error("Vello canonical MIT/Apache license files are unavailable.");
   }
-
   const documentRecords = new Map();
   const packages = [];
   for (const key of packageKeys) {

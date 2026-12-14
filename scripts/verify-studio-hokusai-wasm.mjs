@@ -277,12 +277,13 @@ export function verifyCheckedInHokusaiArtifacts({ // NOSONAR javascript:S3776
   };
 }
 
-function findExecutable(name, fallbackPaths = []) {
-  const probe = spawnSync(
+function findExecutable(name, fallbackPaths, { environment, runCommand }) {
+  const probe = runCommand(
     process.platform === "win32" ? "where.exe" : "which",
     [name],
     {
       encoding: "utf8",
+      env: environment,
       stdio: ["ignore", "pipe", "ignore"],
     },
   );
@@ -298,9 +299,10 @@ function findExecutable(name, fallbackPaths = []) {
   );
 }
 
-function verifyToolVersion(executable, expected, label) {
-  const result = spawnSync(executable, ["--version"], {
+function verifyToolVersion(executable, expected, label, { environment, runCommand }) {
+  const result = runCommand(executable, ["--version"], {
     encoding: "utf8",
+    env: environment,
     stdio: ["ignore", "pipe", "pipe"],
   });
   if (result.status !== 0) {
@@ -308,7 +310,7 @@ function verifyToolVersion(executable, expected, label) {
       `${label} version probe failed: ${result.stderr || result.stdout}`,
     );
   }
-  const match = result.stdout.match(/(\d+\.\d+\.\d+)/u)?.[1] ?? "";
+  const match = result.stdout.trim().match(/^\S+\s+(\S+)/u)?.[1] ?? "";
   if (match !== expected) {
     throw new Error(
       `${label} must be ${expected} for byte-reproducible Hokusai WASM output; found ${match || result.stdout.trim()}.`,
@@ -316,24 +318,43 @@ function verifyToolVersion(executable, expected, label) {
   }
 }
 
-function resolvePinnedToolchain() {
+export function resolvePinnedToolchain({
+  sourceEnvironment = process.env,
+  runCommand = spawnSync,
+} = {}) {
+  // rustup proxy가 격리된 Cargo 홈이나 작업 경로에서 다른 기본 버전을 고르지 않게 한다.
+  const rustupToolchain =
+    sourceEnvironment.RUSTUP_TOOLCHAIN?.trim() || HOKUSAI_RELEASE_TOOLCHAIN.rustc;
+  const home = sourceEnvironment.HOME ?? homedir();
+  const probeOptions = {
+    environment: {
+      ...sourceEnvironment,
+      HOME: home,
+      RUSTUP_HOME: sourceEnvironment.RUSTUP_HOME ?? join(home, ".rustup"),
+      RUSTUP_TOOLCHAIN: rustupToolchain,
+    },
+    runCommand,
+  };
   const cargo = findExecutable("cargo", [
     "/opt/homebrew/opt/rustup/bin/cargo",
-  ]);
+  ], probeOptions);
   const rustc = findExecutable("rustc", [
     "/opt/homebrew/opt/rustup/bin/rustc",
-  ]);
+  ], probeOptions);
   const wasmPack = findExecutable(
     process.platform === "win32" ? "wasm-pack.exe" : "wasm-pack",
+    [],
+    probeOptions,
   );
-  verifyToolVersion(cargo, HOKUSAI_RELEASE_TOOLCHAIN.cargo, "cargo");
-  verifyToolVersion(rustc, HOKUSAI_RELEASE_TOOLCHAIN.rustc, "rustc");
+  verifyToolVersion(cargo, HOKUSAI_RELEASE_TOOLCHAIN.cargo, "cargo", probeOptions);
+  verifyToolVersion(rustc, HOKUSAI_RELEASE_TOOLCHAIN.rustc, "rustc", probeOptions);
   verifyToolVersion(
     wasmPack,
     HOKUSAI_RELEASE_TOOLCHAIN.wasmPack,
     "wasm-pack",
+    probeOptions,
   );
-  return { cargo, rustc, wasmPack };
+  return { cargo, rustc, wasmPack, rustupToolchain };
 }
 
 function normalizeGeneratedPackage(directory) {
@@ -383,6 +404,8 @@ export function createHokusaiReleaseBuildEnvironment({
   rustc,
   wasmPack,
   sourceEnvironment = process.env,
+  rustupToolchain =
+    sourceEnvironment.RUSTUP_TOOLCHAIN?.trim() || HOKUSAI_RELEASE_TOOLCHAIN.rustc,
 }) {
   const home = sourceEnvironment.HOME ?? homedir();
   const cargoHome = createIsolatedCargoHome(
@@ -459,6 +482,7 @@ export function createHokusaiReleaseBuildEnvironment({
     HOME: home,
     CARGO_HOME: cargoHome,
     RUSTUP_HOME: rustupHome,
+    RUSTUP_TOOLCHAIN: rustupToolchain,
     CARGO_TARGET_DIR: targetDirectory,
     CARGO_NET_OFFLINE: "true",
     CARGO_INCREMENTAL: "0",
@@ -484,7 +508,7 @@ function copyHokusaiSourceToBuildDirectory(buildDirectory) {
 }
 
 function buildIntoTemporaryDirectory() {
-  const { cargo, rustc, wasmPack } = resolvePinnedToolchain();
+  const { cargo, rustc, wasmPack, rustupToolchain } = resolvePinnedToolchain();
   const buildDirectory = mkdtempSync(
     join(tmpdir(), "toonstudio-hokusai-wasm-"),
   );
@@ -495,6 +519,7 @@ function buildIntoTemporaryDirectory() {
     cargo,
     rustc,
     wasmPack,
+    rustupToolchain,
   });
   const result = spawnSync(
     wasmPack,
@@ -555,7 +580,7 @@ function compareGeneratedPackage(generatedPackageDirectory, expectedDirectory) {
 }
 
 function runCargoTests() {
-  const { cargo, rustc } = resolvePinnedToolchain();
+  const { cargo, rustc, wasmPack, rustupToolchain } = resolvePinnedToolchain();
   const buildDirectory = mkdtempSync(
     join(tmpdir(), "toonstudio-hokusai-test-"),
   );
@@ -563,9 +588,8 @@ function runCargoTests() {
     buildDirectory,
     cargo,
     rustc,
-    wasmPack: findExecutable(
-      process.platform === "win32" ? "wasm-pack.exe" : "wasm-pack",
-    ),
+    wasmPack,
+    rustupToolchain,
   });
   let result;
   try {

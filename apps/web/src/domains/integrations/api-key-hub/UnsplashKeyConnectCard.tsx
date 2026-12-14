@@ -76,6 +76,7 @@ export function UnsplashKeyConnectCard() {
   }
 
   async function connect() {
+    if (phase === "testing") return;
     const issue = validateApiKeyFormat(draft);
     if (issue) {
       setPhase("error");
@@ -177,7 +178,7 @@ export function UnsplashKeyConnectCard() {
                   }
                 }}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter") void connect();
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) void connect();
                 }}
                 placeholder="Unsplash Access Key"
                 className={INPUT}

@@ -215,6 +215,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: 엔진 검증용 고정 WASM 준비
+        run: node scripts/materialize-studio-wasm.mjs
       - run: node --test scripts/ci-enospc-followup-policy.test.mjs
       - name: Restore Playwright browser cache
         id: playwright-cache

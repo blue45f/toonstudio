@@ -121,7 +121,13 @@ export async function fetchApiResource<T>(
   });
   if (response.status === 404) throw new NotFoundError();
   if (!response.ok) throw new Error(errorMessage);
-  return (await response.json()) as T;
+  const text = await response.text();
+  if (!text) return undefined as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(errorMessage);
+  }
 }
 
 function emptyPayload(value: unknown): boolean {

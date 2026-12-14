@@ -22,6 +22,7 @@ type PendingDelivery = {
   readonly reject: (error: Error) => void;
   readonly abort: () => void;
   timeout: ReturnType<typeof setTimeout> | null;
+  active: boolean;
 };
 
 export class StudioRemoteReferenceImageDeliveryAbortedError extends Error {
@@ -57,6 +58,8 @@ export class StudioRemoteReferenceImageDeliveryWaitTimeoutError extends Error {
 export class StudioRemoteReferenceImageDeliveryLimiter {
   private active = 0;
   private readonly pending: PendingDelivery[] = [];
+  private pendingHead = 0;
+  private activePending = 0;
 
   constructor(
     private readonly maximumActive = STUDIO_REMOTE_REFERENCE_MAX_ACTIVE_DELIVERIES,
@@ -79,13 +82,13 @@ export class StudioRemoteReferenceImageDeliveryLimiter {
   }
 
   get pendingCount(): number {
-    return this.pending.length;
+    return this.activePending;
   }
 
   async acquire(signal: AbortSignal): Promise<StudioRemoteReferenceImageDeliveryLease> {
     if (signal.aborted) throw new StudioRemoteReferenceImageDeliveryAbortedError();
     if (this.active < this.maximumActive) return this.createLease();
-    if (this.pending.length >= this.maximumPending) {
+    if (this.activePending >= this.maximumPending) {
       throw new StudioRemoteReferenceImageDeliveryBusyError();
     }
 
@@ -95,20 +98,22 @@ export class StudioRemoteReferenceImageDeliveryLimiter {
         resolve,
         reject,
         abort: () => {
-          const index = this.pending.indexOf(entry);
-          if (index < 0) return;
-          this.pending.splice(index, 1);
+          if (!entry.active) return;
+          entry.active = false;
+          this.activePending = Math.max(0, this.activePending - 1);
           this.clearPendingEntry(entry);
           reject(new StudioRemoteReferenceImageDeliveryAbortedError());
         },
         timeout: null,
+        active: true,
       };
+      this.activePending += 1;
       this.pending.push(entry);
       signal.addEventListener("abort", entry.abort, { once: true });
       entry.timeout = setTimeout(() => {
-        const index = this.pending.indexOf(entry);
-        if (index < 0) return;
-        this.pending.splice(index, 1);
+        if (!entry.active) return;
+        entry.active = false;
+        this.activePending = Math.max(0, this.activePending - 1);
         this.clearPendingEntry(entry);
         reject(new StudioRemoteReferenceImageDeliveryWaitTimeoutError());
       }, this.waitTimeoutMs);
@@ -116,6 +121,21 @@ export class StudioRemoteReferenceImageDeliveryLimiter {
       // Close the small race between the first check and listener registration.
       if (signal.aborted) entry.abort();
     });
+  }
+
+  private dequeuePending(): PendingDelivery | undefined {
+    if (this.pendingHead >= this.pending.length) return undefined;
+    const entry = this.pending[this.pendingHead];
+    this.pending[this.pendingHead] = undefined as never;
+    this.pendingHead += 1;
+    if (this.pendingHead >= this.pending.length) {
+      this.pending.length = 0;
+      this.pendingHead = 0;
+    } else if (this.pendingHead >= 32 && this.pendingHead * 2 >= this.pending.length) {
+      this.pending.splice(0, this.pendingHead);
+      this.pendingHead = 0;
+    }
+    return entry;
   }
 
   private createLease(): StudioRemoteReferenceImageDeliveryLease {
@@ -132,9 +152,11 @@ export class StudioRemoteReferenceImageDeliveryLimiter {
   }
 
   private drain(): void {
-    while (this.active < this.maximumActive && this.pending.length > 0) {
-      const entry = this.pending.shift();
-      if (!entry) return;
+    while (this.active < this.maximumActive && this.pendingHead < this.pending.length) {
+      const entry = this.dequeuePending();
+      if (!entry || !entry.active) continue;
+      entry.active = false;
+      this.activePending = Math.max(0, this.activePending - 1);
       this.clearPendingEntry(entry);
       if (entry.signal.aborted) {
         entry.reject(new StudioRemoteReferenceImageDeliveryAbortedError());

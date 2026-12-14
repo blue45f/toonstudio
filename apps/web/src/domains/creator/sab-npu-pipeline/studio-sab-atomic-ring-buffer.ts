@@ -364,7 +364,8 @@ export class StudioZeroCopyTransportChannel {
   readonly mode: StudioTransportMode;
   private readonly sabRing: StudioSabAtomicRingBuffer | null;
   private readonly fallbackPort: StudioMessagePortLike | null;
-  private readonly localFallbackQueue: StudioTransferableFrameEnvelope[] = [];
+  private readonly localFallbackQueue: Array<StudioTransferableFrameEnvelope | undefined> = [];
+  private fallbackReadHead = 0;
 
   constructor(options: StudioZeroCopyTransportOptions = {}) {
     if (isSharedArrayBufferOperational(options.crossOriginIsolated)) {
@@ -431,7 +432,19 @@ export class StudioZeroCopyTransportChannel {
     if (this.sabRing) {
       return this.sabRing.tryConsumeNextFrame(visitor);
     }
-    const next = this.localFallbackQueue.shift();
+    if (this.fallbackReadHead >= this.localFallbackQueue.length) {
+      return null;
+    }
+    const next = this.localFallbackQueue[this.fallbackReadHead];
+    this.localFallbackQueue[this.fallbackReadHead] = undefined;
+    this.fallbackReadHead += 1;
+    if (this.fallbackReadHead >= this.localFallbackQueue.length) {
+      this.localFallbackQueue.length = 0;
+      this.fallbackReadHead = 0;
+    } else if (this.fallbackReadHead >= 64 && this.fallbackReadHead * 2 >= this.localFallbackQueue.length) {
+      this.localFallbackQueue.splice(0, this.fallbackReadHead);
+      this.fallbackReadHead = 0;
+    }
     if (!next) {
       return null;
     }

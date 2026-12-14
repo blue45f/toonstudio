@@ -12,6 +12,9 @@ type. Wired in via `[patch.crates-io]` in
 `crates/studio-engine-vello/Cargo.toml`.
 
 EDITS (everything else is upstream bytes, unmodified):
+- `Cargo.lock`: RUSTSEC-2026-0649·0650·0659를 해결하기 위해 `serde_json`을
+  1.0.157로 갱신했다. Cargo가 현재 `Cargo.toml`의 Vello 0.12 요구와
+  어긋난 독립 개발용 잠금도 함께 정합화했다. 제품 빌드는 상위 Vello 잠금을 사용한다.
 - `Cargo.toml`: `[dependencies.vello] version = "0.10.0"` -> `"0.12.0"`,
   and the same bump in `[dev-dependencies.vello]` for in-tree work.
 - No source edits: velato's `vello::Scene` surface (push_layer /

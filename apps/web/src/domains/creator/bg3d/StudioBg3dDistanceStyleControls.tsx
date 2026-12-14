@@ -31,7 +31,7 @@ export function StudioBg3dStyleNumber({ id, label, value, min, max, step, unit =
         <input id={id} type="number" min={min} max={max} step={step} value={draft} disabled={disabled}
           className="min-h-11 w-24 rounded-lg border border-line bg-card px-2 text-fg"
           onChange={(event) => change(event.target.value)} onBlur={commit}
-          onKeyDown={(event) => { if (event.key === "Enter") { commit(); event.currentTarget.blur(); }
+          onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { commit(); event.currentTarget.blur(); }
             if (event.key === "Escape") { cancel(); event.preventDefault(); } }} />{unit}</span>
     </label>
     <input type="range" aria-label={label} min={min} max={max} step={step} disabled={disabled}

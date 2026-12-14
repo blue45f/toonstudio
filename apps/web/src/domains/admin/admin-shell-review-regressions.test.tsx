@@ -18,6 +18,7 @@ import { AdminDashboard } from "./components/AdminDashboard";
 import { AdminHeaderStats } from "./components/AdminHeaderStats";
 import { AdminTraffic } from "./components/AdminTraffic";
 import type { TrafficOverview, TrafficPulse } from "./components/admin-client";
+import type { AdminGateState } from "./components/admin-gate-state";
 
 import { persistSession } from "@/domains/auth/public/session/auth-session-state";
 import { api } from "@/platform/api";
@@ -32,7 +33,13 @@ vi.mock("./admin-i18n-loader", () => ({
   loadAdminI18nLocale: vi.fn(async () => undefined),
 }));
 vi.mock("./components/admin-gate-state", () => ({
-  useAdminGate: () => ({ gate: { kind: "admin" as const }, uid: "admin-1" }),
+  useAdminGate: () => ({
+    gate: {
+      kind: "admin",
+      me: { id: "admin-1", name: null, email: null, role: "admin" },
+    },
+    uid: "admin-1",
+  } satisfies AdminGateState),
 }));
 vi.mock("./components/CreatorMarketplaceModerationBoard", () => ({
   CreatorMarketplaceModerationBoard: () => <div data-testid="mock-market-mod-board" />,

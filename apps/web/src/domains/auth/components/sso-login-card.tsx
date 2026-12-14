@@ -72,7 +72,7 @@ export function SsoLoginCard() {
           placeholder="name@example.com"
           onChange={(event) => setEmail(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing && !busy) {
               event.preventDefault();
               void discover();
             }

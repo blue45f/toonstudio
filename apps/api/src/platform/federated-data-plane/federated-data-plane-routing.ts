@@ -56,6 +56,8 @@ function validIdentifier(value: string): boolean {
   return /^[a-z0-9][a-z0-9-]*$/u.test(value);
 }
 
+const VALID_PROVIDER_HEALTH_SET = new Set<string>(INFRASTRUCTURE_PROVIDER_HEALTH);
+
 function validSnapshot(
   snapshot: FederatedDataPlaneQuotaSnapshot,
   policy: FederatedDataPlanePolicyDefinition,
@@ -63,7 +65,7 @@ function validSnapshot(
 ): boolean {
   const shard = policy.shards[snapshot.shardId];
   if (!shard || shard.provider !== snapshot.providerId) return false;
-  if (!INFRASTRUCTURE_PROVIDER_HEALTH.includes(snapshot.health)) return false;
+  if (!VALID_PROVIDER_HEALTH_SET.has(snapshot.health)) return false;
   if (!ratio(snapshot.usageRatio)) return false;
   if (snapshot.forecastRatio !== undefined && !ratio(snapshot.forecastRatio)) {
     return false;
@@ -92,19 +94,31 @@ function validSnapshot(
   return true;
 }
 
-function providerRoles(
-  shardId: string,
+function buildShardRolesIndex(
   policy: FederatedDataPlanePolicyDefinition,
-): readonly string[] {
-  return Object.entries(policy.routes)
-    .filter(([, route]) => route.candidates.includes(shardId))
-    .map(([routeId]) => routeId);
+): ReadonlyMap<string, readonly string[]> {
+  const rolesByShard = new Map<string, string[]>();
+  for (const [routeId, route] of Object.entries(policy.routes)) {
+    const seenInRoute = new Set<string>();
+    for (const shardId of route.candidates) {
+      if (seenInRoute.has(shardId)) continue;
+      seenInRoute.add(shardId);
+      let roles = rolesByShard.get(shardId);
+      if (!roles) {
+        roles = [];
+        rolesByShard.set(shardId, roles);
+      }
+      roles.push(routeId);
+    }
+  }
+  return rolesByShard;
 }
 
 function infrastructureProviders(
   policy: FederatedDataPlanePolicyDefinition,
   enabledShardIds: ReadonlySet<string>,
 ): ReadonlyMap<string, InfrastructureProviderPolicy> {
+  const rolesByShard = buildShardRolesIndex(policy);
   return new Map(Object.entries(policy.shards).map(([shardId, shard]) => {
     const provider = policy.providers[shard.provider];
     if (!provider) {
@@ -114,7 +128,7 @@ function infrastructureProviders(
     }
     return [shardId, {
       providerId: shardId,
-      roles: providerRoles(shardId, policy),
+      roles: rolesByShard.get(shardId) ?? [],
       billingBoundary: provider.billingBoundary,
       applicationHardCapRatio: provider.applicationHardCapRatio,
       trafficWeight: provider.trafficWeight,

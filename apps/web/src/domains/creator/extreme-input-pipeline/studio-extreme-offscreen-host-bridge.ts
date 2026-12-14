@@ -2,7 +2,7 @@
  * 메인 스레드 OffscreenCanvas <-> 전용 WebWorker(GPUDevice + 64KB CoW + WGSL 16x16 Kubelka-Munk) 호스트 브리지.
  * - 일반 브라우저에서는 transferControlToOffscreen()으로 스왑체인을 워커에 이관하고,
  *   헤드리스 Chromium(SharedImage 제한) 환경에서는 SAB 제로카피 프레임 버퍼로 비파괴 표시한다.
- * - ZeroAllocCanvasPointerCoalescer로 240Hz pointermove 코얼레싱·예측 경로를 무할당(0 B/event) 직결한다.
+ * - ResizeObserver·스크롤 레이아웃 무효화, 중복 set-tool IPC 억제, 양자화 변경 기반 HUD 문자열 포맷팅을 완비한다.
  */
 
 import {
@@ -46,6 +46,7 @@ export class StudioExtremeOffscreenHostBridge {
   private readonly worker: Worker;
   private readonly pendingRpc = new Map<number, PendingRpcResolver>();
   private readonly readyPromise: Promise<ExtremeBridgeReadySummary>;
+  private readonly resizeObserver: ResizeObserver | null = null;
 
   private host2dCtx: CanvasRenderingContext2D | null = null;
   private host2dImageData: ImageData | null = null;
@@ -54,10 +55,18 @@ export class StudioExtremeOffscreenHostBridge {
   private lastPresentSeq = 0;
   private viewportX = 0;
   private viewportY = 0;
+  private lastToolBrushId = 1;
+  private lastToolLayerSlot = 0;
+  private lastToolRgba: number;
 
   private nextReqId = 1;
   private activePointerId: number | null = null;
   private lastHudSeq = 0;
+  private lastHudQx = -999_999;
+  private lastHudQy = -999_999;
+  private lastHudQp = -1;
+  private lastHudWg = -1;
+  private lastHudDurCentiMs = -1;
   private hudRafId = 0;
   private disposed = false;
   private workerFailed = false;
@@ -73,6 +82,7 @@ export class StudioExtremeOffscreenHostBridge {
   private readonly onPointerMoveBound: (ev: PointerEvent) => void;
   private readonly onPointerUpBound: (ev: PointerEvent) => void;
   private readonly onPointerCancelBound: (ev: PointerEvent) => void;
+  private readonly onInvalidateLayoutBound: () => void;
 
   public constructor(options: ExtremeOffscreenHostBridgeOptions) {
     this.canvas = options.canvas;
@@ -82,7 +92,8 @@ export class StudioExtremeOffscreenHostBridge {
     this.ringView = new SabSpscPointerRingView(this.ringBuffer);
     this.producer = new StudioMainThreadPointerProducer(this.ringView, 2);
 
-    const initialRgba = options.initialRgba ?? 0x1038d8ff;
+    const initialRgba = (options.initialRgba ?? 0x1038d8ff) >>> 0;
+    this.lastToolRgba = initialRgba;
     this.producer.setActiveToolParams(1, 0, initialRgba);
 
     const sw = Math.max(1, this.canvas.width), sh = Math.max(1, this.canvas.height);
@@ -155,6 +166,16 @@ export class StudioExtremeOffscreenHostBridge {
     else this.worker.postMessage(initCmd);
     this.worker.postMessage({ type: "set-tool", brushId: 1, layerSlot: 0, rgba: initialRgba } satisfies ExtremeWorkerCommand);
 
+    this.onInvalidateLayoutBound = () => { this.coalescer.invalidateLayout(); };
+    if (typeof ResizeObserver === "function") {
+      this.resizeObserver = new ResizeObserver(this.onInvalidateLayoutBound);
+      this.resizeObserver.observe(this.canvas);
+    }
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("resize", this.onInvalidateLayoutBound, { passive: true });
+      window.addEventListener("scroll", this.onInvalidateLayoutBound, { capture: true, passive: true });
+    }
+
     this.onPointerDownBound = (ev: PointerEvent) => {
       if (this.disposed || (ev.button !== 0 && ev.button !== -1)) return;
       ev.preventDefault();
@@ -205,8 +226,11 @@ export class StudioExtremeOffscreenHostBridge {
 
   public setActiveToolParams(brushId: number, layerSlot: number, rgba: number): void {
     if (this.disposed) return;
-    this.producer.setActiveToolParams(brushId, layerSlot, rgba);
-    this.worker.postMessage({ type: "set-tool", brushId, layerSlot, rgba } satisfies ExtremeWorkerCommand);
+    const nb = brushId & 0xffff, nl = layerSlot & 0xffff, nr = rgba >>> 0;
+    if (nb === this.lastToolBrushId && nl === this.lastToolLayerSlot && nr === this.lastToolRgba) return;
+    this.lastToolBrushId = nb; this.lastToolLayerSlot = nl; this.lastToolRgba = nr;
+    this.producer.setActiveToolParams(nb, nl, nr);
+    this.worker.postMessage({ type: "set-tool", brushId: nb, layerSlot: nl, rgba: nr } satisfies ExtremeWorkerCommand);
   }
 
   public setViewport(viewport: RenderViewportRectPx): Promise<void> {
@@ -238,7 +262,6 @@ export class StudioExtremeOffscreenHostBridge {
     return this.sendRpc<ExtremeDeviceLossDrillResult>({ type: "simulate-device-loss", requestId: this.allocReqId(), sampleX, sampleY });
   }
 
-  /** 정상 응답은 남은 GPU 자원 수, 강제 종료·응답 오류는 확인 불가를 뜻하는 null을 반환한다. */
   public dispose(): Promise<number | null> {
     if (this.disposePromise) return this.disposePromise;
     this.disposed = true;
@@ -246,6 +269,11 @@ export class StudioExtremeOffscreenHostBridge {
     if (this.hudRafId !== 0 && typeof cancelAnimationFrame === "function") {
       cancelAnimationFrame(this.hudRafId);
       this.hudRafId = 0;
+    }
+    this.resizeObserver?.disconnect();
+    if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+      window.removeEventListener("resize", this.onInvalidateLayoutBound);
+      window.removeEventListener("scroll", this.onInvalidateLayoutBound, true);
     }
     this.canvas.removeEventListener("pointerdown", this.onPointerDownBound);
     this.canvas.removeEventListener("pointermove", this.onPointerMoveBound);
@@ -315,12 +343,15 @@ export class StudioExtremeOffscreenHostBridge {
       if (this.hudElement && this.sharedZeroCopy && this.ringView.pullZeroVdomHudIfChanged(this.lastHudSeq, this.hudScratch)) {
         this.lastHudSeq = this.hudScratch.signalSeq;
         this.hudElement.dataset.hudSeq = String(this.hudScratch.signalSeq);
-        this.hudElement.dataset.hudWorkgroups = String(this.hudScratch.gpuDispatchedWorkgroups);
-        this.hudElement.textContent =
-          `좌표 (${Math.round(this.hudScratch.cursorX)}, ${Math.round(this.hudScratch.cursorY)}) · ` +
-          `필압 ${Math.round(this.hudScratch.pressure * 100)}% · ` +
-          `16×16 디스패치 ${this.hudScratch.gpuDispatchedWorkgroups}개 · ` +
-          `프레임 ${(this.hudScratch.gpuFrameDurationMicros / 1000).toFixed(2)}ms`;
+        const qx = Math.round(this.hudScratch.cursorX), qy = Math.round(this.hudScratch.cursorY);
+        const qp = Math.round(this.hudScratch.pressure * 100), wg = this.hudScratch.gpuDispatchedWorkgroups;
+        const durCentiMs = Math.round(this.hudScratch.gpuFrameDurationMicros * 0.1);
+        if (wg !== this.lastHudWg) this.hudElement.dataset.hudWorkgroups = String(wg);
+        if (qx !== this.lastHudQx || qy !== this.lastHudQy || qp !== this.lastHudQp || wg !== this.lastHudWg || durCentiMs !== this.lastHudDurCentiMs) {
+          this.lastHudQx = qx; this.lastHudQy = qy; this.lastHudQp = qp; this.lastHudWg = wg; this.lastHudDurCentiMs = durCentiMs;
+          this.hudElement.textContent =
+            `좌표 (${qx}, ${qy}) · 필압 ${qp}% · 16×16 디스패치 ${wg}개 · 프레임 ${(durCentiMs * 0.01).toFixed(2)}ms`;
+        }
       }
       this.hudRafId = requestAnimationFrame(step);
     };

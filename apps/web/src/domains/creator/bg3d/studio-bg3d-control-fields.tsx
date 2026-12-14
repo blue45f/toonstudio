@@ -130,7 +130,7 @@ export function PanoramaRotationNumberField({
           setEditState({ draft: String(value), sourceValue: value });
         }}
         onKeyDown={(event) => {
-          if (event.key === "Enter") event.currentTarget.blur();
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
           if (event.key === "Escape") {
             cancelCommitRef.current = true;
             event.currentTarget.blur();

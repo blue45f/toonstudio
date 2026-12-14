@@ -86,14 +86,36 @@ const EULER_ORDER = "XYZ" as const;
  * MediaPipe(Y-down, Z-전방) → three/VRM(Y-up, Z-후방) 좌표 변환.
  * 미러 시 x 부호를 뒤집고, z(깊이)는 노이즈 억제를 위해 감쇠한다.
  */
-function toVrmVec(lm: PoseLandmark, mirrorSign: number, zDamp: number): THREE.Vector3 {
-  return new THREE.Vector3(lm.x * mirrorSign, -lm.y, -lm.z * zDamp);
+const _frameA = new THREE.Vector3();
+const _frameB = new THREE.Vector3();
+const _frameZ = new THREE.Vector3();
+const _frameBasisMat = new THREE.Matrix4();
+const _scratchEuler = new THREE.Euler();
+const MAX_CACHED_POSE_LANDMARKS = 33;
+const _lmCache: THREE.Vector3[] = Array.from({ length: MAX_CACHED_POSE_LANDMARKS }, () => new THREE.Vector3());
+const _lmValid = new Uint8Array(MAX_CACHED_POSE_LANDMARKS);
+const _vecArena: THREE.Vector3[] = [];
+let _vecArenaCursor = 0;
+
+function acquireArenaVec(): THREE.Vector3 {
+  let slot = _vecArena[_vecArenaCursor];
+  if (!slot) {
+    slot = new THREE.Vector3();
+    _vecArena[_vecArenaCursor] = slot;
+  }
+  _vecArenaCursor += 1;
+  return slot;
+}
+
+function writeVrmVec(lm: PoseLandmark, mirrorSign: number, zDamp: number, target: THREE.Vector3): THREE.Vector3 {
+  return target.set(lm.x * mirrorSign, -lm.y, -lm.z * zDamp);
 }
 
 function dir(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3 | null {
-  const d = to.clone().sub(from);
-  if (d.lengthSq() < 1e-8) return null;
-  return d.normalize();
+  const d = acquireArenaVec().copy(to).sub(from);
+  const lenSq = d.lengthSq();
+  if (!Number.isFinite(lenSq) || lenSq < 1e-8) return null;
+  return d.multiplyScalar(1 / Math.sqrt(lenSq));
 }
 
 /**
@@ -105,36 +127,43 @@ function frameFromAxes(
   primaryAxis: "x" | "y",
   hint: THREE.Vector3,
 ): THREE.Quaternion | null {
-  const a = primary.clone().normalize();
-  const b = hint.clone().sub(a.clone().multiplyScalar(hint.dot(a)));
-  if (b.lengthSq() < 1e-8) return null;
-  b.normalize();
+  const aLenSq = _frameA.copy(primary).lengthSq();
+  if (!Number.isFinite(aLenSq) || aLenSq < 1e-8) return null;
+  _frameA.multiplyScalar(1 / Math.sqrt(aLenSq));
+  _frameB.copy(hint).addScaledVector(_frameA, -hint.dot(_frameA));
+  const bLenSq = _frameB.lengthSq();
+  if (!Number.isFinite(bLenSq) || bLenSq < 1e-8) return null;
+  _frameB.multiplyScalar(1 / Math.sqrt(bLenSq));
   // primaryAxis "x": a = X, b = Y → Z = X × Y.  "y": a = Y, b = X → Z = X × Y.
-  const x = primaryAxis === "x" ? a : b;
-  const y = primaryAxis === "x" ? b : a;
-  const z = new THREE.Vector3().crossVectors(x, y);
-  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  const x = primaryAxis === "x" ? _frameA : _frameB;
+  const y = primaryAxis === "x" ? _frameB : _frameA;
+  _frameZ.crossVectors(x, y);
+  return new THREE.Quaternion().setFromRotationMatrix(_frameBasisMat.makeBasis(x, y, _frameZ));
 }
 
 /** `q` 에서 `axis` 둘레의 비틀림 성분(swing-twist 분해의 twist). 반 바퀴 swing 처럼 정의되지 않으면 항등. */
 function twistAbout(q: THREE.Quaternion, axis: THREE.Vector3): THREE.Quaternion {
-  const projected = axis.clone().multiplyScalar(q.x * axis.x + q.y * axis.y + q.z * axis.z);
-  const twist = new THREE.Quaternion(projected.x, projected.y, projected.z, q.w);
-  if (twist.lengthSq() < 1e-12) return new THREE.Quaternion();
+  const dotVal = q.x * axis.x + q.y * axis.y + q.z * axis.z;
+  const twist = new THREE.Quaternion(axis.x * dotVal, axis.y * dotVal, axis.z * dotVal, q.w);
+  if (!Number.isFinite(twist.lengthSq()) || twist.lengthSq() < 1e-12) return new THREE.Quaternion();
   return twist.normalize();
 }
 
 /** 각도가 `max` 를 넘으면 같은 축으로 `max` 까지만 돌린다. */
 function clampAngle(q: THREE.Quaternion, max: number): THREE.Quaternion {
-  const w = Math.min(1, Math.abs(q.w));
-  const angle = 2 * Math.acos(w);
+  const sinHalf = Math.hypot(q.x, q.y, q.z);
+  const cosHalf = Math.abs(q.w);
+  if (!Number.isFinite(sinHalf) || !Number.isFinite(cosHalf) || !Number.isFinite(max) || max <= 0) {
+    return new THREE.Quaternion();
+  }
+  const angle = 2 * Math.atan2(sinHalf, cosHalf);
   if (angle <= max) return q;
   return new THREE.Quaternion().slerp(q, max / angle);
 }
 
 function quatToEuler(q: THREE.Quaternion): readonly [number, number, number] {
-  const e = new THREE.Euler().setFromQuaternion(q, EULER_ORDER);
-  return [e.x, e.y, e.z] as const;
+  _scratchEuler.setFromQuaternion(q, EULER_ORDER, false);
+  return [_scratchEuler.x, _scratchEuler.y, _scratchEuler.z] as const;
 }
 
 /**
@@ -191,13 +220,37 @@ export function solvePoseToVrmBones(
   // 항상 비미러(해부학적) 프레임으로 계산한다. 미러는 마지막에 "회전 거울 반사"로 적용한다 —
   // 입력 위치 x 를 뒤집어 재계산하면 회전의 손잡이성이 깨져 상하(y)가 뒤집히는 버그가 생긴다.
   const sideName = (side: "left" | "right") => side;
+  const arenaMark = _vecArenaCursor;
+  try {
+    _lmValid.fill(0);
+    for (let i = 0; i < MAX_CACHED_POSE_LANDMARKS; i += 1) {
+      const lm = worldLandmarks[i];
+      if (lm && Number.isFinite(lm.x) && Number.isFinite(lm.y) && Number.isFinite(lm.z)) {
+        writeVrmVec(lm, 1, zDamp, _lmCache[i]!);
+        _lmValid[i] = 1;
+      } else {
+        _lmCache[i]!.set(0, 0, 0);
+      }
+    }
 
-  const vec = (i: number) => toVrmVec(worldLandmarks[i], 1, zDamp);
-  const visOk = (...idx: number[]) =>
-    idx.every((i) => (worldLandmarks[i]?.visibility ?? 1) >= minVisibility);
-  // 손가락 뿌리가 손목과 겹치면(검출 실패로 원점에 몰린 값 등) 손바닥 방향을 정할 수 없다.
-  const visibleBeyond = (from: number, ...to: number[]) =>
-    to.every((i) => vec(i).distanceToSquared(vec(from)) > 1e-6);
+    const vec = (i: number) => acquireArenaVec().copy(_lmCache[i]!);
+    const visOk = (...idx: number[]) => {
+      for (let k = 0; k < idx.length; k += 1) {
+        const i = idx[k]!;
+        if (_lmValid[i] !== 1 || (worldLandmarks[i]?.visibility ?? 1) < minVisibility) return false;
+      }
+      return true;
+    };
+    // 손가락 뿌리가 손목과 겹치면(검출 실패로 원점에 몰린 값 등) 손바닥 방향을 정할 수 없다.
+    const visibleBeyond = (from: number, ...to: number[]) => {
+      if (_lmValid[from] !== 1) return false;
+      const origin = _lmCache[from]!;
+      for (let k = 0; k < to.length; k += 1) {
+        const i = to[k]!;
+        if (_lmValid[i] !== 1 || _lmCache[i]!.distanceToSquared(origin) <= 1e-6) return false;
+      }
+      return true;
+    };
 
   // ── 골반(hips) ───────────────────────────────────────────────
   // 좌우 골반을 잇는 선이 골반의 좌우 축이다. 몸을 돌리면(yaw) 그 선이 돌고, 한쪽 골반이 올라가면(roll) 기운다.
@@ -319,4 +372,7 @@ export function solvePoseToVrmBones(
     mirrored[swapped] = [e[0], -e[1], -e[2]];
   }
   return mirrored;
+  } finally {
+    _vecArenaCursor = arenaMark;
+  }
 }

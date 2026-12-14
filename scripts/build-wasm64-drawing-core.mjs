@@ -5,7 +5,7 @@
  *
  * 사용법:
  *   node scripts/build-wasm64-drawing-core.mjs           # 빌드 + 검증 + 복사
- *   node scripts/build-wasm64-drawing-core.mjs --check   # 체크인된 .wasm 바이너리 검증
+ *   node scripts/build-wasm64-drawing-core.mjs --check   # 고정 릴리스의 .wasm 바이너리 검증
  * Cargo 산출물이 48 KiB 이상일 때 Cargo와 Binaryen을 이어서 사용한다. 필요하면 WASM_OPT로 경로를 지정한다.
  */
 
@@ -43,6 +43,7 @@ export const EXPECTED_CAPABILITIES_MASK = 0x7f;
 export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "memory",
   "wasm_drawing_core_abi_version",
+  "wasm_drawing_pointer_width_bits",
   "wasm_hotpath_capabilities",
   "wasm_alloc",
   "wasm_free",
@@ -96,11 +97,17 @@ function runCargoReleaseWasmBuild() {
     "cargo",
     [
       "build",
+      "--locked",
       "--manifest-path",
       CRATE_MANIFEST,
+      "--target-dir",
+      join(CRATE_DIR, "target"),
       "--target",
       "wasm32-unknown-unknown",
       "--release",
+      // workspace의 속도 우선 O3 대신 이 scalar 산출물에만 크기 최적화를 적용한다.
+      "--config",
+      'profile.release.opt-level="z"',
     ],
     {
       cwd: REPO_ROOT,
@@ -157,6 +164,9 @@ export async function verifyWasmBinary(wasmPath = PUBLIC_WASM_PATH) {
     throw new Error("ABI 버전 또는 기능 비트마스크 함수 export 형식이 올바르지 않습니다");
   }
   const abiVersion = Number(abiVersionFn());
+  if (Number(exportsObj.wasm_drawing_pointer_width_bits()) !== 32) {
+    throw new Error("드로잉 코어의 wasm32 주소 폭이 32비트가 아닙니다");
+  }
   const capabilities = Number(capFn());
   if (abiVersion !== EXPECTED_ABI_VERSION) {
     throw new Error(`예상 ABI 버전 불일치: expected=${EXPECTED_ABI_VERSION}, actual=${abiVersion}`);

@@ -208,7 +208,8 @@ export function attachStudioWasm64OffloadWorkerHost(
   let drawingEngine: StudioWasm64DrawingWorkerEngine | null = null;
   let ragBridge: StudioWasm64HybridRagBridge | null = null;
   const cancelledIds = new Set<number>();
-  const queue: StudioWasm64WorkerRequestMessage[] = [];
+  const queue: Array<StudioWasm64WorkerRequestMessage | undefined> = [];
+  let queueHead = 0;
   let draining = false;
 
   const postOk = (
@@ -434,7 +435,9 @@ export function attachStudioWasm64OffloadWorkerHost(
         }
         case "studio-wasm64/rag-query": {
           if (!ragBridge) throw new Error("스토리 RAG WASM64 워커가 초기화되지 않았습니다.");
-          const queryEmbedding = Array.from(new Float32Array(msg.queryEmbeddingBuffer));
+          const f32 = new Float32Array(msg.queryEmbeddingBuffer);
+          const queryEmbedding = new Array<number>(f32.length);
+          for (let i = 0; i < f32.length; i += 1) queryEmbedding[i] = f32[i]!;
           const result = ragBridge.queryHybridRag({
             ...msg.query,
             query_embedding: queryEmbedding,
@@ -471,10 +474,14 @@ export function attachStudioWasm64OffloadWorkerHost(
     if (draining) return;
     draining = true;
     try {
-      while (queue.length > 0) {
-        const next = queue.shift()!;
-        await handleSingle(next);
+      while (queueHead < queue.length) {
+        const next = queue[queueHead];
+        queue[queueHead] = undefined;
+        queueHead += 1;
+        if (next) await handleSingle(next);
       }
+      queue.length = 0;
+      queueHead = 0;
     } finally {
       draining = false;
     }
@@ -503,6 +510,7 @@ export function attachStudioWasm64OffloadWorkerHost(
     dispose: () => {
       scope.onmessage = null;
       queue.length = 0;
+      queueHead = 0;
       drawingEngine?.dispose();
       ragBridge?.dispose();
       drawingEngine = null;

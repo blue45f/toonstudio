@@ -64,8 +64,8 @@ export const HOKUSAI_RUST_LOCK_CHECKSUMS = Object.freeze({
     "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
   "serde_derive@1.0.229":
     "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
-  "serde_json@1.0.151":
-    "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14",
+  "serde_json@1.0.157":
+    "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
   "syn@2.0.119":
     "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297",
   "syn@3.0.3":
@@ -185,7 +185,7 @@ export const HOKUSAI_RUST_DEPENDENCY_POLICY = Object.freeze([
   },
   {
     name: "serde_json",
-    version: "1.0.151",
+    version: "1.0.157",
     license: "MIT OR Apache-2.0",
     homepage: "https://github.com/serde-rs/json",
   },

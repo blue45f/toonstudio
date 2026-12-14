@@ -33,6 +33,8 @@ const PATTERN_LABELS: Readonly<Record<GarmentPatternKind | "none", string>> = {
 };
 const TWO_COLOR_PATTERNS: ReadonlySet<GarmentPatternKind> = new Set(["check", "tartan"]);
 const FIELD = "min-h-11 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg disabled:opacity-45";
+const EMPTY_WARDROBE_STATE: WardrobeState = {};
+const EMPTY_COSTUME_STATE: CostumeState = { hidden: [], recolor: {} };
 
 function defaultPattern(kind: GarmentPatternKind, base: string): GarmentPattern {
   return { kind, colors: kind === "image" ? [] : [garmentSwatchRingColor(base), "#b91c1c"].slice(0, TWO_COLOR_PATTERNS.has(kind) ? 2 : 1),
@@ -48,18 +50,31 @@ export function CharacterGarmentRegionEditor({
 }) {
   const groupName = useId();
   const statusId = useId();
-  const wardrobe = (h.wardrobeState ?? {}) as WardrobeState;
-  const costume: CostumeState = h.costumeState ?? { hidden: [], recolor: {} };
+  const wardrobe: WardrobeState = (h.wardrobeState ?? EMPTY_WARDROBE_STATE) as WardrobeState;
+  const costume: CostumeState = h.costumeState ?? EMPTY_COSTUME_STATE;
   const hostMeshes: unknown = h.costumeMeshes;
   const costumeRegions = useMemo(() => {
     const meshes: readonly StudioVrmCostumeMeshEntry[] = Array.isArray(hostMeshes) ? hostMeshes : [];
-    return listStudioVrmCostumeRegions(meshes.filter((entry) => costumeSlots.includes(entry.slot)));
+    const allowedSlots = new Set(costumeSlots);
+    return listStudioVrmCostumeRegions(meshes.filter((entry) => allowedSlots.has(entry.slot)));
   }, [hostMeshes, costumeSlots]);
+  const autoHideWardrobe = h.wardrobeAutoHide !== false;
   // 입힌 옷이 자동으로 가린 원본 의상은 목록에 내지 않는다(보이지 않는 부위를 고르지 않게).
-  const costumeHidden = mergeWardrobeCostumeVisibility(costume, wardrobe,
-    costumeRegions.map((region) => ({ key: region.meshKey, slot: region.slot })), h.wardrobeAutoHide !== false).hidden;
-  const groups = buildGarmentRegionGroups({ wardrobeSlots, wardrobe, costumeRegions, costume: { ...costume, hidden: costumeHidden } });
-  const rows = groups.flatMap((group) => group.rows);
+  const { groups, rows } = useMemo(() => {
+    const costumeHidden = mergeWardrobeCostumeVisibility(
+      costume,
+      wardrobe,
+      costumeRegions.map((region) => ({ key: region.meshKey, slot: region.slot })),
+      autoHideWardrobe,
+    ).hidden;
+    const builtGroups = buildGarmentRegionGroups({
+      wardrobeSlots,
+      wardrobe,
+      costumeRegions,
+      costume: { ...costume, hidden: costumeHidden },
+    });
+    return { groups: builtGroups, rows: builtGroups.flatMap((group) => group.rows) };
+  }, [autoHideWardrobe, costume, costumeRegions, wardrobe, wardrobeSlots]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [matchSameColor, setMatchSameColor] = useState(false);
   const [status, setStatus] = useState("");
@@ -178,7 +193,7 @@ export function CharacterGarmentRegionEditor({
               <input key={selected.id} type="text" defaultValue={selected.label} disabled={locked} maxLength={GARMENT_PATTERN_LIMITS.costumeRegionLabelMaxLength}
                 className={cn(FIELD, STUDIO_FOCUS_RING)}
                 onBlur={(event) => { if (event.target.value.trim() !== selected.label) commitCostume(selected, { label: event.target.value }, "부위 이름"); }}
-                onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+                onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); }} />
             </label>
           ) : (
             <>

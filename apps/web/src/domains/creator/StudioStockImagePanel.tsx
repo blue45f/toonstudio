@@ -135,7 +135,7 @@ export function StudioStockImagePanel({ onInsert, onOpenSettings }: StudioStockI
             value={query}
             onChange={(e) => setQuery(e.target.value.slice(0, 200))}
             onKeyDown={(e) => {
-              if (e.key === "Enter") void runSearch(1);
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) void runSearch(1);
             }}
             placeholder="예: 도시 야경, 카페, 바다"
             disabled={!configured || loading}

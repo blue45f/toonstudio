@@ -122,8 +122,9 @@ export class FederatedDataPlaneCircuitBreaker {
     const entry = this.entries.get(shardId);
     if (!entry) return true;
     if (entry.state === "closed") return true;
+    if (!Number.isFinite(nowMs)) return false;
     if (entry.state === "open") {
-      return entry.nextProbeAtMs !== null && nowMs >= entry.nextProbeAtMs;
+      return entry.nextProbeAtMs !== null && Number.isFinite(entry.nextProbeAtMs) && nowMs >= entry.nextProbeAtMs;
     }
     return !entry.probeInFlight;
   }
@@ -133,8 +134,13 @@ export class FederatedDataPlaneCircuitBreaker {
     if (entry.state === "closed") {
       return { allowed: true, state: "closed", isHalfOpenProbe: false, retryAfterMs: 0 };
     }
+    if (!Number.isFinite(nowMs)) {
+      return { allowed: false, state: entry.state, isHalfOpenProbe: false, retryAfterMs: this.baseCooldownMs };
+    }
     if (entry.state === "open") {
-      const nextProbeAtMs = entry.nextProbeAtMs ?? nowMs;
+      const nextProbeAtMs = entry.nextProbeAtMs !== null && Number.isFinite(entry.nextProbeAtMs)
+        ? entry.nextProbeAtMs
+        : nowMs + this.baseCooldownMs;
       if (nowMs < nextProbeAtMs) {
         return {
           allowed: false,
@@ -393,8 +399,8 @@ export class FederatedDataPlaneFailoverCoordinator {
         continue;
       }
 
-      attemptedShardIds.push(target.shardId);
       try {
+        attemptedShardIds.push(target.shardId);
         const value = await executeOnTarget(target, {
           isHalfOpenProbe: permit.isHalfOpenProbe,
           isFallback: index > 0 || target.fallback,

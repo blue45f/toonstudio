@@ -486,7 +486,7 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     const required = /const required = \[([^\]]*)\];/u.exec(read(".github/workflows/ci.yml"))?.[1]?.split(",").length;
     expect(required).toBe(Number(factOf(slideOf("talk-ai-dev"), 1, "필수 검사")));
     // 접근성: 스펙이 모션 감소를 명시하고 터치·초점 복귀를 함께 검사한다. 강제 색상·키보드 탐색 전수 검증은 별개다.
-    expect(read("package.json")).toMatch(/"test:a11y": "[^"]*playwright test e2e\/a11y-smoke\.spec\.ts(?:\s+e2e\/[^"]+\.spec\.ts)*"/u);
+    expect(read("package.json")).toMatch(/"test:a11y": "[^"]*playwright test e2e\/a11y-smoke\.spec\.ts(?:\s+e2e\/[^\s"]+\.spec\.ts)*"/u);
     expect(read("package.json")).not.toMatch(/"test:a11y": "[^"]*--config/u);
     expect(read("playwright.config.ts")).not.toContain("reducedMotion");
     const accessibilitySpec = read("e2e/a11y-smoke.spec.ts");

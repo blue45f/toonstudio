@@ -194,16 +194,17 @@ function edgePolicyResponse(request: Request, requestUrl: URL): Response | null 
   }));
 }
 
+const UTF8_ENCODER = new TextEncoder();
+const VALIDATED_SECRET_CACHE = new Map<string, string | null>();
+
 function validatedCoreOriginSecret(raw: string | undefined): string | null {
   if (raw === undefined) return null;
+  if (VALIDATED_SECRET_CACHE.has(raw)) return VALIDATED_SECRET_CACHE.get(raw) ?? null;
   const normalized = raw.trim();
-  if (
-    raw !== normalized
-    || new TextEncoder().encode(normalized).byteLength < MINIMUM_CORE_ORIGIN_SECRET_BYTES
-  ) {
-    return null;
-  }
-  return normalized;
+  const valid = raw === normalized && UTF8_ENCODER.encode(normalized).byteLength >= MINIMUM_CORE_ORIGIN_SECRET_BYTES ? normalized : null;
+  if (VALIDATED_SECRET_CACHE.size >= 4) VALIDATED_SECRET_CACHE.delete(VALIDATED_SECRET_CACHE.keys().next().value!);
+  VALIDATED_SECRET_CACHE.set(raw, valid);
+  return valid;
 }
 
 function validatedOrigin(raw: string | undefined): URL | null {
@@ -328,8 +329,8 @@ function publicReadOrigins(
 function resolveOrigins(
   route: DynamicRoute,
   env: CloudflareStaticEnv,
+  core: URL | null,
 ): OriginResolution {
-  const core = validatedOrigin(env.CORE_API_ORIGIN?.trim());
   switch (route) {
     case "public-read":
       return publicReadOrigins(env.PUBLIC_READ_API_ORIGINS, core);
@@ -348,7 +349,10 @@ function resolveOrigins(
     case "core":
       return {
         origins: core ? [core] : [],
-        invalidConfiguration: env.CORE_API_ORIGIN !== undefined && core === null,
+        invalidConfiguration:
+          env.CORE_API_ORIGIN !== undefined &&
+          env.CORE_API_ORIGIN.trim() !== "" &&
+          core === null,
       };
   }
 }
@@ -534,10 +538,10 @@ export function createCloudflareStaticGateway(
   });
   async function fetchRequest(
     request: Request,
+    requestUrl: URL,
     env: CloudflareStaticEnv,
     ctx?: EdgeExecutionContext,
   ): Promise<Response> {
-    const requestUrl = new URL(request.url);
     if (isEdgeLivenessRequest(request, requestUrl)) {
       return edgeLivenessResponse(request);
     }
@@ -603,8 +607,8 @@ export function createCloudflareStaticGateway(
     if (configuredCoreSecret !== undefined && coreOriginSecret === null) {
       return jsonError(503, "CORE_API_UNAVAILABLE");
     }
-    const coreOrigin = validatedOrigin(env.CORE_API_ORIGIN);
-    const resolution = resolveOrigins(route, env);
+    const coreOrigin = validatedOrigin(env.CORE_API_ORIGIN?.trim());
+    const resolution = resolveOrigins(route, env, coreOrigin);
     const selfReferential = resolution.origins.some(
       (origin) => origin.origin === requestUrl.origin,
     );
@@ -766,8 +770,9 @@ export function createCloudflareStaticGateway(
     }
   }
   return async (request: Request, env: CloudflareStaticEnv, ctx?: EdgeExecutionContext): Promise<Response> => {
-    const response = await fetchRequest(request, env, ctx);
-    return isOgPagePath(new URL(request.url).pathname) ? withCrawlerVary(response) : response;
+    const requestUrl = new URL(request.url);
+    const response = await fetchRequest(request, requestUrl, env, ctx);
+    return isOgPagePath(requestUrl.pathname) ? withCrawlerVary(response) : response;
   };
 }
 

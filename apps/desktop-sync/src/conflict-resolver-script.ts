@@ -13,6 +13,14 @@ const applyButton = document.querySelector("#apply");
 const confirmNode = document.querySelector("#confirm");
 let report = null;
 let applyPending = false;
+const previewObjectUrls = [];
+
+function revokePreviewUrls() {
+  while (previewObjectUrls.length > 0) {
+    const url = previewObjectUrls.pop();
+    if (url) URL.revokeObjectURL(url);
+  }
+}
 
 function targetName() {
   if (report?.folderScope?.targetKind === "filesystem") return "연결 폴더";
@@ -131,7 +139,9 @@ function sideCard(conflict, side) {
         if (!response.ok) throw new Error("preview-failed");
         const image = createElement("img", "preview");
         image.alt = (side === "local" ? "이 기기" : targetName()) + " 충돌 파일 미리보기";
-        image.src = URL.createObjectURL(await response.blob());
+        const previewUrl = URL.createObjectURL(await response.blob());
+        previewObjectUrls.push(previewUrl);
+        image.src = previewUrl;
         section.append(image);
         button.remove();
       } catch {
@@ -222,6 +232,7 @@ function setApplyPending(pending) {
 }
 
 function displayResult(result, heading) {
+  revokePreviewUrls();
   heading.tabIndex = -1;
   root.replaceChildren(result);
   document.querySelector("#footer").classList.add("hidden");
@@ -357,6 +368,7 @@ async function load() {
   }
 }
 
+window.addEventListener("pagehide", revokePreviewUrls);
 window.addEventListener("hashchange", () => {
   const supplied = readCapabilityFragment();
   if (token || !supplied) return;

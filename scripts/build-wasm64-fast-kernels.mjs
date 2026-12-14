@@ -5,8 +5,8 @@
  * `wasm32-unknown-unknown` 폴백 (`flags === 0x00`)으로 재현 가능하게 컴파일·최적화·검증한다.
  *
  * 사용법:
- *   node scripts/build-wasm64-fast-kernels.mjs          # 빌드 + 최적화 + 검증 + 체크인 복사
- *   node scripts/build-wasm64-fast-kernels.mjs --check  # 체크인된 두 .wasm 바이너리 검증
+ *   node scripts/build-wasm64-fast-kernels.mjs          # 빌드 + 최적화 + 검증 + 배포 경로 복사
+ *   node scripts/build-wasm64-fast-kernels.mjs --check  # 준비된 두 .wasm 바이너리 검증
  */
 
 import { spawnSync } from "node:child_process";
@@ -216,7 +216,8 @@ function runCargoBuild({ toolchain, target, buildStd, extraRustFlags }) {
   if (toolchain) {
     args.push(`+${toolchain}`);
   }
-  args.push("build", "--manifest-path", CRATE_MANIFEST, "--release", "--target", target);
+  args.push("build", "--locked", "--manifest-path", CRATE_MANIFEST,
+    "--target-dir", join(CRATE_DIR, "target"), "--release", "--target", target);
   if (buildStd) {
     args.push("-Z", "build-std=core,alloc");
   }

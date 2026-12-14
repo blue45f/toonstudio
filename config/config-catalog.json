@@ -1,7 +1,7 @@
 {
   "schemaVersion": "toonstudio.config-catalog.v1",
   "status": "current",
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-14",
   "policy": {
     "rootJsonPinning": "기존 루트 config/*.json 20종은 앱 소스·계약 테스트·SHA-256 감사 증거·CI 워크플로가 고정 경로로 직접 읽으므로 호환성을 위해 루트 경로를 유지하고 본 카탈로그로 전수 색인한다.",
     "newConfigPlacement": "신규 도메인 설정은 가능한 한 하위 디렉터리(config/deployment/, config/blender/, config/env/, config/playwright/ 등)에 둔다. 루트 JSON과 requireExplicitEntries=true 그룹(deployment)의 모든 JSON은 entries에 목적·consumers를 명시 등록해야 한다.",
@@ -76,6 +76,15 @@
     }
   ],
   "entries": [
+    {
+      "path": "config/studio-wasm-artifacts.json",
+      "group": "studio-media",
+      "purpose": "소스 빌드 입력과 고정 릴리스 WASM 11개의 크기·SHA-256을 묶은 배포 원장",
+      "consumers": [
+        "scripts/materialize-studio-wasm.mjs",
+        "scripts/materialize-studio-wasm.test.mjs"
+      ]
+    },
     {
       "path": "config/anti-ai-slop-ratchet.json",
       "group": "ratchets",

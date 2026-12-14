@@ -94,7 +94,10 @@ export function StudioPaletteSuggestPanel({
         value={moodText}
         onChange={(e) => onMoodTextChange(e.target.value.slice(0, 200))}
         onKeyDown={(e) => {
-          if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && canGenerate) onGenerate();
+          if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !e.nativeEvent.isComposing && canGenerate) {
+            e.preventDefault();
+            onGenerate();
+          }
         }}
         placeholder={translateCurrentStaticSourceText("domains.creator.StudioPaletteSuggestPanel", "ko", "예: 스릴러, 어둡고 차가운 느낌 / 청춘로맨스, 파스텔톤")}
         rows={2}

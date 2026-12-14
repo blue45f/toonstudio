@@ -104,6 +104,8 @@ jobs:
           apps/web/src/domains/creator/studio-main-menu-items-filter.ts
           apps/web/src/domains/creator/studio-main-menu-items-filter.test.ts
           scripts/verify-studio-discovery-ux.mts
+      - name: 회귀 검증용 고정 엔진 WASM 준비
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Brush, filter and discovery unit contracts
         run: >-
           pnpm exec vitest run

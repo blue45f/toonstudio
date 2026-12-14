@@ -92,11 +92,27 @@ export function ResearchSynthesisBoard({
   const [notice, setNotice] = useState("");
   const summary = useMemo(() => summarizeResearchNotebook(notebook), [notebook]);
   const resourceMap = useMemo(() => new Map(resources.map((resource) => [resource.id, resource])), [resources]);
+  const indexedResources = useMemo(
+    () => resources.map((resource) => ({ resource, searchText: sourceSearchText(resource) })),
+    [resources],
+  );
   const normalizedSourceQuery = sourceQuery.normalize("NFKC").trim().toLocaleLowerCase("ko-KR");
-  const sourceCandidates = useMemo(() => [...resources]
-    .reverse()
-    .filter((resource) => !normalizedSourceQuery || sourceSearchText(resource).includes(normalizedSourceQuery))
-    .slice(0, 8), [normalizedSourceQuery, resources]);
+  const sourceCandidates = useMemo(() => {
+    const matched: CreatorResource[] = [];
+    for (let index = indexedResources.length - 1; index >= 0 && matched.length < 8; index -= 1) {
+      const entry = indexedResources[index]!;
+      if (!normalizedSourceQuery || entry.searchText.includes(normalizedSourceQuery)) {
+        matched.push(entry.resource);
+      }
+    }
+    return matched;
+  }, [indexedResources, normalizedSourceQuery]);
+  const entriesByKind = useMemo(() => {
+    const grouped = new Map<ResearchNoteKind, ResearchNotebook["entries"][number][]>();
+    for (const lane of RESEARCH_NOTE_KINDS) grouped.set(lane.id, []);
+    for (const entry of notebook.entries) grouped.get(entry.kind)?.push(entry);
+    return grouped;
+  }, [notebook.entries]);
   const selectedKind = RESEARCH_NOTE_KINDS.find((entry) => entry.id === kind) ?? RESEARCH_NOTE_KINDS[0];
   const canAdd = isResearchNoteTextValid(text) && summary.total < RESEARCH_NOTE_LIMIT;
 
@@ -246,6 +262,7 @@ export function ResearchSynthesisBoard({
               if (notice) setNotice("");
             }}
             onKeyDown={(event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+              if (event.nativeEvent.isComposing) return;
               if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
                 event.preventDefault();
                 addEntry();
@@ -296,7 +313,7 @@ export function ResearchSynthesisBoard({
 
     <div className="grid gap-4 xl:grid-cols-3" aria-label="판단 노트 보드">
       {RESEARCH_NOTE_KINDS.map((lane) => {
-        const entries = notebook.entries.filter((entry) => entry.kind === lane.id);
+        const entries = entriesByKind.get(lane.id) ?? [];
         return <section key={lane.id} className="min-w-0 rounded-xl border border-line bg-panel p-4" aria-labelledby={`research-note-lane-${lane.id}`}>
           <header className="flex items-start justify-between gap-3 border-b border-line pb-3.5">
             <div><p className="text-xs font-medium text-accent">{lane.eyebrow}</p><h3 id={`research-note-lane-${lane.id}`} className="mt-1 text-lg font-semibold">{lane.label}</h3></div>

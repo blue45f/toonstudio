@@ -54,12 +54,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
       - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           category: "/language:${{ matrix.language }}"
 
@@ -104,7 +104,7 @@ jobs:
         # 안 되면 빌드 17분을 돌리기 전에 여기서 빨리 실패한다.
         run: xcodebuild -resolvePackageDependencies -project apps/mobile/ios/App/App.xcodeproj
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           languages: swift
           build-mode: manual
@@ -133,6 +133,6 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/codeql-swift/DerivedData" \
             CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
       - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           category: "/language:swift"
