@@ -262,8 +262,10 @@ describe("buildCliCreditCascadeReport — 3-Tier Credit-Exhaustion Waterfall pur
     });
     expect(report.tiers.tier2.workflows.googleFlow).toMatchObject({
       geminiCliInstalled: true,
-      status: "<SET>",
-      ready: true,
+      status: "unverified",
+      ready: false,
+      accountVerified: false,
+      creditBalanceVerified: false,
     });
     expect(report.activeRecommendedTier).toBe(2);
   });
@@ -532,7 +534,66 @@ describe("toonstudio ai-credits CLI, local probes, doctor, and MCP integration",
   });
 });
 
-describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructure.local masked audit", () => {
+describe("Google 구독·API별 로컬 설정과 혜택 검증 분리", () => {
+  it.each([
+    { name: "gflow만 설치", env: {}, cliAvailability: { gflow: { installed: true } } },
+    { name: "Gemini CLI만 설치", env: {}, cliAvailability: { gemini: { installed: true } } },
+    { name: "Antigravity만 설치", env: {}, cliAvailability: { agy: { installed: true } } },
+    { name: "Gemini API 키만 설정", env: { GEMINI_API_KEY: "sentinel-api-key" }, cliAvailability: {} },
+    { name: "기존 Flow 환경변수만 설정", env: { GOOGLE_FLOW_API_KEY: "sentinel-flow-key" }, cliAvailability: {} },
+    { name: "무료 풀 이름의 키만 설정", env: { STUDIO_AI_FREE_GEMINI_API_KEY: "sentinel-free-name-key" }, cliAvailability: {} },
+    { name: "Google 키 별칭만 설정", env: { GOOGLE_AI_API_KEY: "sentinel-google-key" }, cliAvailability: {} },
+  ])("$name 상태에서 Flow 로그인·무료 잔액을 추정하지 않는다", ({ env, cliAvailability }) => {
+    const report = buildCliCreditCascadeReport({ env, cliAvailability, offline: true });
+    for (const flow of [report.googleAiProPerks.googleFlow, report.tiers.tier2.workflows.googleFlow]) {
+      expect(flow).toMatchObject({
+        ready: false,
+        status: "unverified",
+        localCredentialsConfigured: null,
+        localCredentialsChecked: false,
+        accountVerified: false,
+        creditBalanceVerified: false,
+        includedBenefitVerified: false,
+        availableCredits: null,
+        imageQuotaVerified: false,
+        remainingImages: null,
+        generationAllowed: false,
+        apiKeysApplyToFlow: false,
+        authCommand: null,
+      });
+    }
+    const text = JSON.stringify(report);
+    for (const value of Object.values(env)) expect(text).not.toContain(value);
+  });
+
+  it("모든 CLI와 키가 있어도 네 가지 Google 사용 경로의 실제 혜택은 미확인으로 남긴다", () => {
+    const perks = buildGoogleAiProPerksReport({
+      localEnvPresence: { GEMINI_API_KEY: true, GOOGLE_APPLICATION_CREDENTIALS: true },
+      cliAvailability: Object.fromEntries(["agy", "gemini", "gemini-api", "gflow", "gcloud"].map(
+        (command) => [command, { installed: true }],
+      )),
+    });
+    const paths = [perks.googleFlow, perks.antigravity, perks.aiStudioAndCloud.developerApi, perks.aiStudioAndCloud.cloud];
+    expect(new Set(paths.map((entry) => entry.walletId)).size).toBe(4);
+    for (const entry of paths) {
+      expect(entry.ready).toBe(false);
+      expect(entry.accountVerified).toBe(false);
+      expect(entry.creditBalanceVerified).toBe(false);
+      expect(entry.includedBenefitVerified).toBe(false);
+      expect(entry.availableCredits).toBeNull();
+      expect(entry.generationAllowed).toBe(false);
+    }
+    expect(perks.antigravity).toMatchObject({
+      installed: true, localCredentialsConfigured: null, baselineQuotaVerified: false, paidOverageEnabled: null,
+    });
+    expect(perks.aiStudioAndCloud.developerApi).toMatchObject({
+      localCredentialsConfigured: true, localCredentialsChecked: true, credentialValidityVerified: false, freeTierVerified: false,
+    });
+    expect(perks.aiStudioAndCloud.cloud.localCredentialsConfigured).toBeNull();
+    expect(perks.aiStudioAndCloud.billingGuardEnforced).toBe(false);
+    expect(perks.aiStudioAndCloud).not.toHaveProperty("safetyCutoffPercent");
+  });
+
   it("parses .env key presence into boolean-only map without ever retaining raw secret values", () => {
     const rawSecrets = {
       GEMINI_API_KEY: "sentinel-dotenv-gemini-4401",
@@ -702,19 +763,22 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
       },
     });
 
-    expect(humanRes.stdout).toContain("[Google AI Pro · 소멸 방지 혜택 점검]");
+    expect(humanRes.stdout).toContain("[Google AI 구독 · 계정별 혜택 점검]");
     expect(humanRes.stdout).toContain("Tripo Studio (TRIPO_API_KEY <SET>");
     expect(humanRes.stdout).toContain("https://msapi.tripo3d.ai/mcp");
-    expect(humanRes.stdout).toContain("gflow auth login");
-    expect(humanRes.stdout).toContain("95% 안전 차단선");
+    expect(humanRes.stdout).not.toContain("gflow auth login");
+    expect(humanRes.stdout).not.toContain("95% 안전 차단선");
+    expect(humanRes.stdout).toContain("Antigravity 구독 기본 할당");
+    expect(humanRes.stdout).toContain("계정·무료 잔액 미확인");
+    expect(humanRes.stdout).toContain("생성 요청이나 과금 차단을 수행하지 않습니다");
     expect(humanRes.stdout).toContain("NotebookLM Plus");
     expect(humanRes.stdout).toContain("Google Whisk");
     expect(humanRes.stdout).toContain("소멸 방지 소진 순서");
   });
 
-  it("detects gflow and gcloud CLIs while preserving 3-entry AGENT_CLI_SPECS and reports expiry priority checklist", async () => {
+  it("공식 agy·gemini-api와 기존 CLI 설치를 탐지해 계정 확인과 분리한다", async () => {
     const binDir = createTempDir("toonstudio-google-pro-bin-");
-    for (const tool of ["gemini", "ollama", "gflow", "gcloud"]) {
+    for (const tool of ["agy", "gemini", "gemini-api", "ollama", "gflow", "gcloud"]) {
       const target = join(binDir, tool);
       writeFileSync(target, "#!/bin/sh\necho ok\n", "utf8");
       chmodSync(target, 0o755);
@@ -723,7 +787,9 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
     expect(DEFAULT_PROBED_CLI_COMMANDS).toEqual([
       "claude",
       "codex",
+      "agy",
       "gemini",
+      "gemini-api",
       "ollama",
       "gflow",
       "gcloud",
@@ -733,7 +799,9 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
     expect(probed).toEqual({
       claude: { installed: false },
       codex: { installed: false },
+      agy: { installed: true },
       gemini: { installed: true },
+      "gemini-api": { installed: true },
       ollama: { installed: true },
       gflow: { installed: true },
       gcloud: { installed: true },
@@ -755,24 +823,27 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
     expect(cliRes.exitCode).toBe(0);
 
     const payload = JSON.parse(cliRes.stdout);
-    // Preserve exact 3-entry AGENT_CLI_SPECS compatibility
-    expect(Object.keys(payload.tiers.tier2.agentClis)).toEqual(["claude", "codex", "gemini"]);
+    expect(Object.keys(payload.tiers.tier2.agentClis)).toEqual(["claude", "codex", "agy", "gemini"]);
     expect(payload.tiers.tier2.workflows.googleFlow.gflowCliInstalled).toBe(true);
 
     const perks = payload.googleAiProPerks;
     expect(perks.googleFlow).toMatchObject({
       gflowCliInstalled: true,
       gflowCliStatus: "<SET>",
-      authCommand: "gflow auth login",
-      ready: true,
-      status: "<SET>",
+      authCommand: null,
+      ready: false,
+      status: "unverified",
     });
     expect(perks.aiStudioAndCloud).toMatchObject({
       gcloudCliInstalled: true,
       gcloudCliStatus: "<SET>",
-      safetyCutoffPercent: 95,
+      geminiApiCliInstalled: true,
+      localCredentialsConfigured: false,
+      billingGuardEnforced: false,
+      ready: false,
     });
-    expect(perks.aiStudioAndCloud.noteKo).toContain("95% 안전 차단선");
+    expect(perks.antigravity).toMatchObject({ installed: true, baselineQuotaVerified: false, ready: false });
+    expect(perks.aiStudioAndCloud.noteKo).toContain("각 결제 화면에서 따로 확인");
     expect(perks.creativePerks.notebookLmPlus.labelKo).toBe("NotebookLM Plus");
     expect(perks.creativePerks.whisk.url).toBe("https://labs.google/fx/tools/whisk");
     expect(perks.expiryPriorityOrder.map((entry) => entry.id)).toEqual([
@@ -783,12 +854,12 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
     ]);
     expect(perks.expiryPriorityOrder.map((entry) => entry.ready)).toEqual([
       false,
-      true,
+      false,
       false,
       true,
     ]);
 
-    // Pure builder direct call check with all priority pools ready
+    // 로컬 구성이 모두 있어도 클라우드의 무료 혜택·잔액을 검증한 것은 아니다.
     const fullPerks = buildGoogleAiProPerksReport({
       env: {
         STUDIO_AI_FREE_CLOUDFLARE_API_TOKEN: "sentinel-cf-token",
@@ -812,7 +883,8 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
       },
     });
     expect(fullPerks.googleDriveBackup.configured).toBe(true);
-    expect(fullPerks.expiryPriorityOrder.every((entry) => entry.ready)).toBe(true);
+    expect(fullPerks.expiryPriorityOrder.every((entry) => entry.configured)).toBe(true);
+    expect(fullPerks.expiryPriorityOrder.filter((entry) => entry.id !== "local-zero-cost").every((entry) => !entry.ready)).toBe(true);
     expect(JSON.stringify(fullPerks)).not.toContain("sentinel-cf-token");
     expect(JSON.stringify(fullPerks)).not.toContain("sentinel-anthropic-token");
   });

@@ -167,7 +167,8 @@ export const TIER2_CASCADE_SPECS = Object.freeze([
 export const AGENT_CLI_SPECS = Object.freeze([
   Object.freeze({ command: "claude", labelKo: "Claude Code CLI" }),
   Object.freeze({ command: "codex", labelKo: "Codex CLI" }),
-  Object.freeze({ command: "gemini", labelKo: "Gemini CLI" }),
+  Object.freeze({ command: "agy", labelKo: "Antigravity CLI (개인 Google AI 구독)" }),
+  Object.freeze({ command: "gemini", labelKo: "Gemini CLI (Code Assist)" }),
 ]);
 
 function hasEnvValue(env, key, localEnvPresence) {
@@ -365,16 +366,14 @@ export function buildCliCreditCascadeReport(input = {}) {
 
   const meshyConfigured = hasEnvValue(env, "MESHY_API_KEY", localEnvPresence);
   const tripoStudioWorkflow = buildTripoStudioWorkflowReport(env, localEnvPresence, localEnvKeyKinds);
-  const googleFlowEnvKeys = [
-    "GOOGLE_FLOW_API_KEY",
-    "GEMINI_API_KEY",
-    "GOOGLE_AI_API_KEY",
-    "STUDIO_AI_FREE_GEMINI_API_KEY",
-  ];
-  const googleFlowKeyConfigured = hasAnyEnvValue(env, googleFlowEnvKeys, localEnvPresence);
+  const googleAiProPerks = buildGoogleAiProPerksReport({
+    env,
+    localEnvPresence,
+    localEnvKeyKinds,
+    cliAvailability,
+    localEnvIncluded,
+  });
   const geminiCliInstalled = Boolean(agentClis.gemini?.installed);
-  const gflowCliInstalled = Boolean(cliAvailability.gflow?.installed);
-  const googleFlowReady = googleFlowKeyConfigured || geminiCliInstalled || gflowCliInstalled;
 
   const workflows = {
     meshy: {
@@ -389,17 +388,9 @@ export function buildCliCreditCascadeReport(input = {}) {
     },
     tripoStudio: tripoStudioWorkflow,
     googleFlow: {
-      id: "google-flow",
+      ...googleAiProPerks.googleFlow,
       labelKo: "Google Flow 워크플로",
-      envStatus: Object.fromEntries(googleFlowEnvKeys.map((key) => [key, maskKey(key)])),
       geminiCliInstalled,
-      gflowCliInstalled,
-      readinessScope: "local-configuration",
-      status: googleFlowReady ? MASK_SET : MASK_MISSING,
-      ready: googleFlowReady,
-      accountVerified: false,
-      availableCredits: null,
-      noteKo: "설치와 환경 설정만 점검했습니다. 로그인과 잔액 확인 위치는 `toonstudio design-tools --check flow`에서 확인하세요.",
     },
   };
 
@@ -515,20 +506,14 @@ export function buildCliCreditCascadeReport(input = {}) {
     agentCliSpecCount: AGENT_CLI_SPECS.length,
   });
 
-  const googleAiProPerks = buildGoogleAiProPerksReport({
-    env,
-    localEnvPresence,
-    localEnvKeyKinds,
-    cliAvailability,
-    localEnvIncluded,
-  });
-
   return {
     ok: true,
     exitCode: 0,
     schema: AI_CREDITS_SCHEMA,
     policyId: CREDIT_WATERFALL_POLICY,
     secretsMasked: true,
+    verificationScope: "local-configuration-only",
+    generationAllowed: false,
     maskLegend: { set: MASK_SET, missing: MASK_MISSING },
     offline,
     localEnvIncluded,
@@ -536,7 +521,7 @@ export function buildCliCreditCascadeReport(input = {}) {
     activeRecommendedTierId,
     waterfallSequence: [tier1.id, tier2.id, tier3.id],
     waterfallPolicyNoteKo:
-      "호출 순서: 1단계 사용자 API 키 → 2단계 고품질 무료·크레딧 캐스케이드(Google Gemini → Anthropic Claude → OpenAI GPT → Cloudflare Workers AI Free → Groq/Mistral/SambaNova/OpenRouter Free) → 1·2단계 무료 크레딧 모두 소진 후 3단계 로컬 AI·로컬 GPU 폴백",
+      "로컬 구성 진단이며 생성·잔액 검증·과금 차단을 실행하지 않습니다. 호출 순서: 1단계 사용자 API 키 → 2단계 고품질 무료·크레딧 캐스케이드(Google Gemini → Anthropic Claude → OpenAI GPT → Cloudflare Workers AI Free → Groq/Mistral/SambaNova/OpenRouter Free) → 1·2단계 무료 크레딧 모두 소진 후 3단계 로컬 AI·로컬 GPU 폴백",
     summaryKo,
     tiers: { tier1, tier2, tier3 },
     tierList: [tier1, tier2, tier3],

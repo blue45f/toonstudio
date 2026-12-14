@@ -3,7 +3,7 @@ import type { InferenceKind } from "./media-inference-client";
 
 /** 수동 전달 대상만 정의한다. 한 공급자에 대한 확인을 다른 서비스와 공유하지 않는다. */
 export interface CreditDestination {
-  readonly id: "google-flow-veo" | "google-ai-studio" | "cloudflare-flux" | "canva" | "meshy-credit-3d";
+  readonly id: "google-flow-veo" | "google-flow-image" | "google-ai-studio" | "cloudflare-flux" | "canva" | "meshy-credit-3d";
   readonly name: string;
   readonly url: string;
   readonly label: BilingualCopy;
@@ -28,6 +28,16 @@ const destinations: Record<InferenceKind, readonly [CreditDestination, ...Credit
     },
   }],
   "render-to-2d": [
+    {
+      id: "google-flow-image",
+      name: "Google Flow · Nano Banana 3",
+      url: "https://flow.google.com",
+      label: { ko: "Flow 이미지 열기", en: "Open Flow images" },
+      notice: {
+        ko: "Flow 이미지의 별도 일일 한도와 데이터 설정을 확인하세요. 생성 화면에 0크레딧이 표시되는지 확인하며, 영상 크레딧·Gemini API 잔액과 구분해요.",
+        en: "Check Flow's separate daily image quota and data settings. Confirm a 0-credit cost in Flow; video credits and Gemini API balances are separate.",
+      },
+    },
     {
       id: "google-ai-studio",
       name: "Google AI Studio",

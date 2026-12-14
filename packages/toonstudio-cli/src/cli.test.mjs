@@ -442,7 +442,7 @@ describe("toonstudio design-tools", () => {
       env: { MESHY_API_KEY: "placeholder" }, cliAvailability: { gemini: { installed: true } },
     }).tiers.tier2;
     expect(workflows.googleFlow).toMatchObject({
-      ready: true, readinessScope: "local-configuration", accountVerified: false, availableCredits: null,
+      ready: false, readinessScope: "local-configuration", accountVerified: false, creditBalanceVerified: false, availableCredits: null,
     });
     expect(workflows.meshy).toMatchObject({ accountVerified: false, availableCredits: null });
     const brief = await execCli(["design-tools", "--brief"]);
