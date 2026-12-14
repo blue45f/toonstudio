@@ -5,7 +5,7 @@ import { Command } from "cmdk";
 import { Search, X } from "lucide-react";
 import { useEffect, useState, useRef, useMemo } from "react";
 
-import { CommandPaletteAiIntentSection, CommandPaletteAiQuickWorkflows } from "./ai-assist/CommandPaletteAiIntentSection";
+import { CommandPaletteAiIntentSection } from "./ai-assist/CommandPaletteAiIntentSection";
 import { dispatchPaletteAiIntent, dispatchPalettePipelineHandoff, resolveAiIntentPreviewItem } from "./ai-assist/command-palette-ai-intent";
 import { PALETTE_COMMANDS, PALETTE_MODE_TABS, palettePagesForLocale, PALETTE_STUDIO_TOOLS } from "./command-palette-data";
 import { CommandPaletteCommandsGroup, CommandPaletteStudioToolsGroup } from "./command-palette-competitor-ui";
@@ -14,6 +14,7 @@ import "./command-palette-motion.css";
 import { CommandPalettePreview } from "./command-palette-preview";
 import { matchesCommandSearch, rankPaletteCommands, rankPalettePages, rankPaletteStudioTools, scoreCommandSearch } from "./command-palette-search";
 import { CommandPaletteUnavailableStudioSection } from "./command-palette-unavailable-section";
+import { CommandPaletteWorkflowLauncher } from "./command-palette-workflow-launcher";
 import { routeNaturalLanguageIntent, type StudioIntentRouteMatch } from "@/shared/architecture/studio-feature-graph";
 import type { StudioPipelineHandoffAction } from "@/shared/architecture/studio-production-pipeline-orchestrator";
 import { inspectStudioCommandExecutionFromPalette, requestStudioCommandExecutionFromPalette, requestStudioCommandSearchFromAppShell, studioCommandSearchBridgeListenerCount } from "@/shared/lib/studio-command-search-bridge";
@@ -85,41 +86,22 @@ export function CommandPalette({
   const debouncedEffectiveQuery = debouncedTrimmedQ.replace(/^[>@/#?]/, "").trim();
   const searchSettling = Boolean(effectiveQuery) && effectiveQuery !== debouncedEffectiveQuery;
 
-  // Sound effects and body overflow management on open/close
   useEffect(() => {
-    if (open) {
-      playSfx("open");
-    } else {
-      playSfx("close");
-    }
+    playSfx(open ? "open" : "close");
     const previousOverflow = document.body.style.overflow;
-    if (open) {
-      document.body.style.overflow = "hidden";
-    }
-    const id = open
-      ? undefined
-      : setTimeout(() => {
-          setQ("");
-          setMode("all");
-          setActiveValue("");
-        }, 0);
+    if (open) document.body.style.overflow = "hidden";
+    const id = open ? undefined : setTimeout(() => { setQ(""); setMode("all"); setActiveValue(""); }, 0);
     return () => {
       if (open) document.body.style.overflow = previousOverflow;
       if (id) clearTimeout(id);
     };
   }, [open]);
 
-  // Derive active mode synchronously from prefix if present, else fallback to state
-  const activeMode: PaletteMode =
-    trimmedQ.startsWith(">")
-      ? "commands"
-      : trimmedQ.startsWith("@") || trimmedQ.startsWith("#")
-      ? "titles"
-      : trimmedQ.startsWith("/")
-      ? "studio"
-      : trimmedQ.startsWith("?")
-      ? "shortcuts"
-      : mode;
+  const activeMode: PaletteMode = trimmedQ.startsWith(">") ? "commands"
+    : trimmedQ.startsWith("@") || trimmedQ.startsWith("#") ? "titles"
+    : trimmedQ.startsWith("/") ? "studio"
+    : trimmedQ.startsWith("?") ? "shortcuts"
+    : mode;
 
   const { results, isLoading: searchLoading, failed: searchError, retry: retrySearch } = useCommandPaletteTitleSearch({
     open,
@@ -130,22 +112,10 @@ export function CommandPalette({
   });
   const isSearching = Boolean(effectiveQuery) && (searchSettling || searchLoading);
 
-  // 통합 검색 집계층: 전체 모드에서는 강좌·도움말(매뉴얼)·소재(로컬 색인) 섹션도 함께 찾는다.
-  // 프로바이더는 강좌·매뉴얼·사이트맵 데이터를 끌어오므로 셸 청크에 넣지 않고
-  // 검색어가 있을 때만 동적 import로 읽는다. 작품은 위 서버 검색, 페이지는 아래
-  // filteredPages가 이미 맡고 있어 여기서는 세 유형만 채운다.
+  // 강좌·도움말·소재 통합 검색은 검색어가 있을 때만 동적 import로 읽는다.
   useEffect(() => {
-    if (
-      !open
-      || !debouncedTrimmedQ
-      || (activeMode !== "all" && activeMode !== "commands" && activeMode !== "studio")
-    ) {
-      setLocalSections([]);
-      setUnavailableStudioItems([]);
-      return;
-    }
     const queryToSearch = debouncedTrimmedQ.replace(/^[>@/#?]/, "").trim();
-    if (!queryToSearch) {
+    if (!open || !queryToSearch || (activeMode !== "all" && activeMode !== "commands" && activeMode !== "studio")) {
       setLocalSections([]);
       setUnavailableStudioItems([]);
       return;
@@ -156,18 +126,14 @@ export function CommandPalette({
       .then((providers) => {
         if (!alive) return;
         setLocalSections(activeMode === "all" ? providers.searchUnifiedLocal(queryToSearch).sections : []);
-        setUnavailableStudioItems(
-          providers.searchUnavailableStudioFeaturesForDocument(queryToSearch, pathname),
-        );
+        setUnavailableStudioItems(providers.searchUnavailableStudioFeaturesForDocument(queryToSearch, pathname));
       })
       .catch(() => {
         if (!alive) return;
         setLocalSections([]);
         setUnavailableStudioItems([]);
       });
-    return () => {
-      alive = false;
-    };
+    return () => { alive = false; };
   }, [debouncedTrimmedQ, open, activeMode]);
 
   const unifiedCourseItems = localSections.find((section) => section.kind === "courses")?.items ?? [];
@@ -175,95 +141,39 @@ export function CommandPalette({
   const unifiedAssetItems = localSections.find((section) => section.kind === "assets")?.items ?? [];
   const unifiedAssetsMoreHref = localSections.find((section) => section.kind === "assets")?.moreHref;
 
-  // 퍼지 보강(fuse.js): 동기 정확 필터(matchesCommandSearch)는 그대로 두고,
-  // 거기 못 든 명령·도구·페이지를 오타 허용으로 랭킹해 뒤에 붙인다.
-  // fuse.js는 진입(셸) 청크에 넣지 않으므로, 프로바이더와 같은 패턴으로
-  // 검색어가 있을 때만 동적 import 한다 — 모듈은 검색 표면 전용 청크로
-  // 분리되고, 첫 검색 키 입력에서만 로드된다.
+  // 퍼지 보강(fuse.js)은 첫 검색 키 입력에서만 지연 로드한다.
   useEffect(() => {
-    if (!open || !debouncedTrimmedQ) {
-      setFuzzyExtras(EMPTY_FUZZY_EXTRAS);
-      return;
-    }
     const queryToSearch = debouncedTrimmedQ.replace(/^[>@/#?]/, "").trim();
-    if (!queryToSearch) {
-      setFuzzyExtras(EMPTY_FUZZY_EXTRAS);
-      return;
-    }
+    if (!open || !queryToSearch) { setFuzzyExtras(EMPTY_FUZZY_EXTRAS); return; }
     let alive = true;
     void import("@/shared/lib/fuzzy-search")
       .then((fuzzy) => {
         if (!alive) return;
-        const rankExtras = <T,>(
-          pool: readonly T[],
-          enabled: boolean,
-          matches: (item: T) => boolean,
-          textsOf: (item: T) => readonly string[],
-        ): readonly T[] =>
-          enabled
-            ? fuzzy
-                .fuzzyRankByTexts(pool.filter((item) => !matches(item)), queryToSearch, textsOf, { limit: 6 })
-                .map((ranked) => ranked.item)
-            : [];
+        const rankExtras = <T,>(pool: readonly T[], enabled: boolean, matches: (item: T) => boolean, textsOf: (item: T) => readonly string[]): readonly T[] =>
+          enabled ? fuzzy.fuzzyRankByTexts(pool.filter((item) => !matches(item)), queryToSearch, textsOf, { limit: 6 }).map((ranked) => ranked.item) : [];
         setFuzzyExtras({
-          commands: rankExtras(
-            PALETTE_COMMANDS,
-            activeMode === "all" || activeMode === "commands",
-            (cmd) => matchesCommandSearch(cmd.title, queryToSearch, cmd.keywords, cmd.subtitle),
-            (cmd) => [cmd.title, cmd.subtitle ?? "", ...(cmd.keywords ?? [])],
-          ),
-          tools: rankExtras(
-            PALETTE_STUDIO_TOOLS,
-            activeMode === "all" || activeMode === "studio",
-            (tool) => matchesCommandSearch(tool.name, queryToSearch, tool.keywords, tool.tip, tool.competitorAliases),
-            (tool) => [tool.name, tool.tip ?? "", ...(tool.keywords ?? []), ...(tool.competitorAliases?.map((a) => a.term) ?? [])],
-          ),
-          pages: rankExtras(
-            pages,
-            activeMode === "all" || activeMode === "pages",
-            (page) => matchesCommandSearch(page.title, queryToSearch, page.keywords, page.subtitle),
-            (page) => [page.title, page.subtitle ?? "", ...(page.keywords ?? [])],
-          ),
+          commands: rankExtras(PALETTE_COMMANDS, activeMode === "all" || activeMode === "commands", (c) => matchesCommandSearch(c.title, queryToSearch, c.keywords, c.subtitle), (c) => [c.title, c.subtitle ?? "", ...(c.keywords ?? [])]),
+          tools: rankExtras(PALETTE_STUDIO_TOOLS, activeMode === "all" || activeMode === "studio", (tool) => matchesCommandSearch(tool.name, queryToSearch, tool.keywords, tool.tip, tool.competitorAliases), (tool) => [tool.name, tool.tip ?? "", ...(tool.keywords ?? []), ...(tool.competitorAliases?.map((a) => a.term) ?? [])]),
+          pages: rankExtras(pages, activeMode === "all" || activeMode === "pages", (p) => matchesCommandSearch(p.title, queryToSearch, p.keywords, p.subtitle), (p) => [p.title, p.subtitle ?? "", ...(p.keywords ?? [])]),
         });
       })
-      .catch(() => {
-        if (alive) setFuzzyExtras(EMPTY_FUZZY_EXTRAS);
-      });
-    return () => {
-      alive = false;
-    };
+      .catch(() => { if (alive) setFuzzyExtras(EMPTY_FUZZY_EXTRAS); });
+    return () => { alive = false; };
   }, [debouncedTrimmedQ, open, activeMode, pages]);
 
-  // Load recently viewed titles when palette is open and query is empty
   useEffect(() => {
-    if (!open || effectiveQuery || !recentKey) {
-      return;
-    }
+    if (!open || effectiveQuery || !recentKey) return;
     let alive = true;
     const controller = new AbortController();
-    apiFetch(`/api/titles?ids=${encodeURIComponent(recentKey)}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
+    apiFetch(`/api/titles?ids=${encodeURIComponent(recentKey)}`, { cache: "no-store", signal: controller.signal })
       .then((res) => (res.ok ? res.json() : { items: [] }))
       .then((data: { items?: Title[] }) => {
         if (!alive) return;
         const byId = new Map((data.items ?? []).map((item) => [item.id, item]));
-        setRecentTitles(
-          recentKey
-            .split(",")
-            .map((id) => byId.get(id))
-            .filter((item): item is Title => Boolean(item))
-        );
+        setRecentTitles(recentKey.split(",").map((id) => byId.get(id)).filter((item): item is Title => Boolean(item)));
       })
-      .catch(() => {
-        if (alive) setRecentTitles([]);
-      });
-
-    return () => {
-      alive = false;
-      controller.abort();
-    };
+      .catch(() => { if (alive) setRecentTitles([]); });
+    return () => { alive = false; controller.abort(); };
   }, [open, recentKey, effectiveQuery]);
 
   // Command Context builder
@@ -706,8 +616,14 @@ export function CommandPalette({
         <div id="command-palette-results" role="tabpanel" aria-labelledby={`command-palette-mode-${activeMode}`} className="command-palette-results flex h-[56dvh] max-h-[520px] min-h-0 min-w-0 flex-1 divide-x divide-line">
           <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-2 scrollbar-thin">
             <div role="group" aria-label={bi("검색 도구", "Search tools")} data-command-palette-controls>
-              {effectiveQuery && isSearching && (
-                <LoadingState label={t("common.loading.search")} className="px-4 py-12" />
+              {effectiveQuery && isSearching && <LoadingState label={t("common.loading.search")} className="px-4 py-12" />}
+              {!effectiveQuery && activeMode === "all" && !isTagPrefix && (
+                <CommandPaletteWorkflowLauncher
+                  open={open}
+                  onNavigate={go}
+                  onSelectWorkflow={executeAiIntent}
+                  onSelectPipelineHandoff={executePipelineHandoff}
+                />
               )}
               <CommandPaletteSearchContext
                 effectiveQuery={effectiveQuery}
@@ -722,12 +638,6 @@ export function CommandPalette({
                 onSelectQuery={(selected) => { setQ(selected); setMode("titles"); }}
                 onClearRecentSearches={clearRecentSearches} onNavigate={go}
               />
-              {!effectiveQuery && activeMode === "all" && !isTagPrefix && (
-                <CommandPaletteAiQuickWorkflows
-                  onSelectWorkflow={executeAiIntent}
-                  onSelectPipelineHandoff={executePipelineHandoff}
-                />
-              )}
             </div>
             <Command.List label={bi("검색 결과", "Search results")} aria-busy={isSearching || undefined}>
               <CommandPaletteLeadSections

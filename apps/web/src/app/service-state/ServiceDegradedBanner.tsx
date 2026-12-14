@@ -51,6 +51,7 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
   const [recoveryVisible, setRecoveryVisible] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [offline, setOffline] = useState(() => typeof navigator !== "undefined" && !navigator.onLine);
   // 몰입형은 모든 폭에서 한 줄로 접고, 학습 본문 흐름 안내는 휴대폰 폭(<640px)에서만 설명을 접는다.
   // 일반 화면 왼쪽 아래에 떠 있는 알림은 본문 카드를 가리지 않게 모든 폭에서 접힌 한 줄(제목·펼치기·닫기)로
   // 시작하고, 펼치면 설명과 재확인·상태 자세히가 나온다(알림 내용·노출 조건은 그대로다).
@@ -59,18 +60,30 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
   const floating = !immersive && !pageInline;
   const floatingCollapsed = floating && collapsed;
   const bannerRef = useRef<HTMLDivElement>(null);
-  const visible = !dismissed && (state.status === "degraded" || recoveryVisible);
   // 거의 전체 화면을 쓰는 모달이 상태 자리를 내주면 떠 있는 배너 대신 그 자리에 한 줄 칩으로 들어간다.
   // 떠 있는 배너(z-90)가 모달의 뷰포트 아래쪽·검색창을 가리던 문제를 막는다(알림은 숨기지 않는다).
   const statusSlot = useServiceStatusSlot();
+  // 브라우저 오프라인에서는 좌하단 PwaConnectionPulse가 단일 오프라인 알림을 맡아 중복 노출을 막는다.
+  const yieldedToOfflinePulse = offline && !recoveryVisible && !pageInline && statusSlot === null;
+  const visible = !dismissed && !yieldedToOfflinePulse && (state.status === "degraded" || recoveryVisible);
 
-  // 실제 알림 높이를 공유해 OST·베타 안내가 경고·재시도 버튼을 가리거나 그 아래 숨지 않게 한다.
-  // 웜업 동안에는 이 컴포넌트가 연결 칩을 따로 렌더링해 bannerRef가 비어 있으므로,
-  // 렌더링 형태가 바뀌는 전이(웜업→저하·복구)에서도 다시 재도록 상태 조합을 다시 잼 키에 넣는다.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sync = () => setOffline(!navigator.onLine);
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
+
+  // 실제 알림 높이를 공유해 OST·베타 안내·연결 펄스가 경고·재시도 버튼을 가리거나 겹치지 않게 한다.
+  // 웜업(일반 인라인 제외)·저하·복구와 펼침/접힘 전이에서도 높이를 다시 잰다.
   useOverlayClearance(
     bannerRef,
-    visible && immersive && statusSlot === null,
-    `${state.status}:${state.warmingUp === true}:${compact}`,
+    visible && !pageInline && !(state.warmingUp === true && state.status === "degraded") && statusSlot === null,
+    `${state.status}:${state.warmingUp === true}:${compact}:${floatingCollapsed}`,
   );
 
   useEffect(() => {

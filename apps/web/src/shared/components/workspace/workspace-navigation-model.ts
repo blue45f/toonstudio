@@ -44,11 +44,26 @@ export function workspaceNavigationContext(pathname: string, search: string): Wo
     : { projectId: params.get("project") };
 }
 
+const PERSONAL_SCOPE_PATHS = new Set(["/", "/home", "/team", "/hub"]);
+const PROJECT_CONTEXT_PATHS = new Set([
+  "/", "/home", "/team", "/hub",
+  "/studio/comic", "/studio/easy-comic", "/studio/motion-webtoon",
+  "/studio/bg3d", "/studio/poser", "/studio/character", "/studio/assets",
+  "/studio/publish", "/studio/storyworld", "/studio/mcp", "/production",
+  "/market", "/research", "/learn",
+  "/studio/assets/characters/new", "/studio/assets/brushes/new",
+]);
+
 /** Carry only workspace identity; panels, tabs and arbitrary URL values stay local. */
 export function workspaceNavigationHref(href: string, context: WorkspaceNavigationContext): string {
-  if (!["/", "/home", "/team", "/hub"].includes(href)) return href;
-  const params = new URLSearchParams();
-  if (context.personal) params.set("scope", "personal");
-  else if (context.projectId) params.set("project", context.projectId);
-  return params.size ? `${href}?${params.toString()}` : href;
+  const [rawPath, existingQuery] = href.split("?");
+  if (!rawPath || rawPath.includes("://") || !PROJECT_CONTEXT_PATHS.has(rawPath)) return href;
+  const params = new URLSearchParams(existingQuery);
+  if (context.personal) {
+    if (!PERSONAL_SCOPE_PATHS.has(rawPath)) return href;
+    params.set("scope", "personal");
+  } else if (context.projectId) {
+    params.set("project", context.projectId);
+  }
+  return params.size ? `${rawPath}?${params.toString()}` : href;
 }

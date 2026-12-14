@@ -3,6 +3,7 @@ import "./guided-genre-starter-cards.css";
 import { ArrowRight } from "lucide-react";
 import { useRef, type KeyboardEvent } from "react";
 
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -67,6 +68,76 @@ const STARTER_PIGMENT_DOMAIN: Readonly<Record<string, "draw" | "character" | "ma
   mystery: "3d",
 };
 
+const STARTER_EMBLEM: Readonly<Record<string, string>> = {
+  romance: "/brand/toonstudio-premium-icons/story.webp",
+  action: "/brand/toonstudio-premium-icons/create.webp",
+  daily: "/brand/toonstudio-premium-icons/canvas.webp",
+  mystery: "/brand/toonstudio-premium-icons/ai-director.webp",
+};
+
+function GuidedGenreStarterCardItem({
+  starter,
+  locale,
+  onKeyDown,
+}: {
+  readonly starter: (typeof STUDIO_GUIDED_GENRE_STARTERS)[number];
+  readonly locale: "ko" | "en";
+  readonly onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => void;
+}) {
+  const bt = useBilingual("CreateStartGenreStarterSection");
+  const tilt = usePointerTilt<HTMLAnchorElement>({ maxTilt: 4.2, perspectivePx: 880, enableSpecularRim: true });
+  const pigment = STARTER_PIGMENT_DOMAIN[starter.id] ?? "draw";
+  const desc = bt(starter.descKo, starter.descEn);
+
+  return (
+    <Link
+      ref={tilt.ref}
+      href={buildGuidedGenreStarterHref(starter, locale)}
+      data-testid={`genre-starter-${starter.id}`}
+      data-starter-id={starter.id}
+      data-starter-pigment={pigment}
+      data-spectrum-domain={pigment}
+      onKeyDown={onKeyDown}
+      {...tilt.handlers}
+      className="atelier-chromatic-card guided-genre-card group flex min-h-11 scroll-my-24 flex-col overflow-hidden rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <GuidedGenreStarterDiagram formatId={starter.formatId} className="border-b border-line" />
+      <span className="flex flex-1 flex-col justify-between p-4">
+        <span>
+          <span className="flex items-center gap-1.5">
+            <img
+              src={STARTER_EMBLEM[starter.id] ?? "/brand/toonstudio-premium-icons/create.webp"}
+              alt=""
+              width={20}
+              height={20}
+              loading="lazy"
+              decoding="async"
+              aria-hidden="true"
+              className="size-5 shrink-0 object-contain"
+            />
+            <span className="guided-genre-card__badge block text-xs font-semibold [word-break:keep-all]">
+              {bt(starter.badgeKo, starter.badgeEn)}
+            </span>
+          </span>
+          <strong className="mt-1.5 block text-sm font-semibold text-fg [word-break:keep-all] sm:text-base">
+            {bt(starter.titleKo, starter.titleEn)}
+          </strong>
+          <span
+            title={desc}
+            className="mt-1.5 line-clamp-1 block text-xs leading-5 text-fg-2 [word-break:keep-all]"
+          >
+            {desc}
+          </span>
+        </span>
+        <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-fg-2 underline-offset-4 group-hover:text-fg group-hover:underline">
+          {bt(starter.ctaKo, starter.ctaEn)}
+          <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" className="guided-genre-card__arrow" />
+        </span>
+      </span>
+    </Link>
+  );
+}
+
 /**
  * 시작 화면(/create)의 장르 프리셋 카드 묶음. 카드를 누르면 캔버스 크기·첫 단계가 정해진 새 작품 화면으로 간다.
  * 카드 머리는 그림 대신 도메인 안료 입체 판형 도식이며, 이동 글자는 채움 버튼 없이 단일 주 행동 위계를 지킨다.
@@ -75,7 +146,7 @@ export function GuidedGenreStarterCards({ className }: { readonly className?: st
   const bt = useBilingual("CreateStartGenreStarterSection");
   const lang = useI18n((state) => state.lang);
   const locale = lang.toLowerCase().startsWith("ko") ? "ko" : "en";
-  const cardRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   const handleCardKeyDown = (event: KeyboardEvent<HTMLAnchorElement>, index: number) => {
     const count = STUDIO_GUIDED_GENRE_STARTERS.length;
@@ -92,7 +163,7 @@ export function GuidedGenreStarterCards({ className }: { readonly className?: st
     }
     if (nextIdx === null) return;
     event.preventDefault();
-    cardRefs.current[nextIdx]?.focus();
+    gridRef.current?.querySelectorAll<HTMLAnchorElement>("[data-starter-id]")[nextIdx]?.focus();
   };
 
   return (
@@ -113,46 +184,15 @@ export function GuidedGenreStarterCards({ className }: { readonly className?: st
         </p>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {STUDIO_GUIDED_GENRE_STARTERS.map((starter, index) => {
-          const desc = bt(starter.descKo, starter.descEn);
-          return (
-            <Link
-              key={starter.id}
-              ref={(element) => {
-                cardRefs.current[index] = element;
-              }}
-              href={buildGuidedGenreStarterHref(starter, locale)}
-              data-testid={`genre-starter-${starter.id}`}
-              data-starter-id={starter.id}
-              data-starter-pigment={STARTER_PIGMENT_DOMAIN[starter.id] ?? "draw"}
-              onKeyDown={(event) => handleCardKeyDown(event, index)}
-              className="guided-genre-card group flex min-h-11 scroll-my-24 flex-col overflow-hidden rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <GuidedGenreStarterDiagram formatId={starter.formatId} className="border-b border-line" />
-              <span className="flex flex-1 flex-col justify-between p-4">
-                <span>
-                  <span className="guided-genre-card__badge block text-xs font-semibold">
-                    {bt(starter.badgeKo, starter.badgeEn)}
-                  </span>
-                  <strong className="mt-1 block text-sm font-semibold text-fg [word-break:keep-all] sm:text-base">
-                    {bt(starter.titleKo, starter.titleEn)}
-                  </strong>
-                  <span
-                    title={desc}
-                    className="mt-1.5 line-clamp-1 block text-xs leading-5 text-fg-2 [word-break:keep-all]"
-                  >
-                    {desc}
-                  </span>
-                </span>
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-fg-2 underline-offset-4 group-hover:text-fg group-hover:underline">
-                  {bt(starter.ctaKo, starter.ctaEn)}
-                  <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" className="guided-genre-card__arrow" />
-                </span>
-              </span>
-            </Link>
-          );
-        })}
+      <div ref={gridRef} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {STUDIO_GUIDED_GENRE_STARTERS.map((starter, index) => (
+          <GuidedGenreStarterCardItem
+            key={starter.id}
+            starter={starter}
+            locale={locale}
+            onKeyDown={(event) => handleCardKeyDown(event, index)}
+          />
+        ))}
       </div>
     </section>
   );

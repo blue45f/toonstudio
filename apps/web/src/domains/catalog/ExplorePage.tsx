@@ -1,17 +1,15 @@
-import { ArrowRight, ChevronDown, Compass, LayoutGrid, RefreshCw, RotateCcw, Rows3, Search, Shuffle, SlidersHorizontal, X } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { ArrowRight, ChevronDown, LayoutGrid, RefreshCw, RotateCcw, Rows3, Search, Shuffle, SlidersHorizontal, X } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { SortKey } from "@/shared/lib/search";
 import type { PlatformId, Title, WorkType } from "@/shared/lib/types";
 
 import { AdSlot } from "@/shared/components/ad-slot";
-import { DiscoveryWorkspaceNav } from "@/shared/components/discovery-workspace-nav";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { CountUp } from "@/shared/components/count-up";
 import { Container } from "@/shared/components/section";
-import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { TitleCard } from "@/shared/components/title-card";
 import { TitleFilterPanel } from "@/shared/components/title-filter-panel";
@@ -19,6 +17,7 @@ import { TitleFilterPanel } from "@/shared/components/title-filter-panel";
 import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { ExploreActiveFilters } from "./ExploreActiveFilters";
 import { ExploreReaDirectoryBar } from "./ExploreReaDirectoryBar";
+import { ExploreSpectrumVisualStrip } from "./ExploreSpectrumVisualStrip";
 import {
   filterTitlesByTagTriggerFinder,
   parseTagTriggerSearchParams,
@@ -27,6 +26,7 @@ import { snapshotDateLabel } from "./discover-home";
 import { filterTitlesByLocalQuery, normalizePlatformId, useLocalCatalogFallback } from "./local-catalog-fallback";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { catalogDiscoveryHref, parseCatalogDiscoveryState, writeCatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state";
+import { genreBorder, genreColor, genreTint } from "@/shared/lib/genre-color";
 import { formatI18nTemplate, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useSavedTitleIds } from "@/shared/lib/store";
 import { GENRES, TYPE_LABEL } from "@/shared/lib/taxonomy";
@@ -34,6 +34,7 @@ import { applyClientOnlyFilters, countActiveTitleFilters, type TitleFilterState 
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { ErrorState } from "@/shared/components/feedback/error-state";
+import { VibrantVisualEmptyState } from "@/shared/ui/vibrant-identity/VibrantVisualEmptyState";
 import { useApiResource } from "@/platform/use-api-resource";
 
 import "./catalog-page-controls.css";
@@ -102,7 +103,6 @@ export function ExplorePage() {
     else next.delete("density");
     setSearchParams(next, { replace: true, preventScrollReset: true });
   };
-  const [emptyArtFailed, setEmptyArtFailed] = useState(false);
 
   useEffect(() => {
     setLocalQuery(urlLocalQuery);
@@ -371,6 +371,11 @@ export function ExplorePage() {
             <div className="explore-page-genres">
               {visibleGenres.map((entry) => {
                 const active = filters.genres.includes(entry);
+                const chipStyle = {
+                  "--spectrum-domain-pigment": genreColor(entry, 0.66),
+                  "--spectrum-domain-pigment-border": genreBorder(entry, active ? 0.85 : 0.45),
+                  "--spectrum-domain-pigment-soft": genreTint(entry, 0.24),
+                } as CSSProperties;
                 return (
                   <button
                     key={entry}
@@ -383,23 +388,45 @@ export function ExplorePage() {
                       });
                     }}
                     aria-pressed={active}
+                    style={chipStyle}
                     className={cn(
-                      "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-medium",
-                      "transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
-                      active
-                        ? "border-accent bg-accent text-on-accent"
-                        : "border-line bg-panel text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg",
+                      "atelier-kinetic-pill inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3.5 py-1.5 text-xs [word-break:keep-all]",
+                      active ? "font-semibold" : "font-medium",
                     )}
                   >
+                    <span
+                      aria-hidden="true"
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: genreColor(entry, 0.68) }}
+                    />
                     {entry}
                   </button>
                 );
               })}
-              <button type="button" aria-haspopup="dialog" aria-expanded={panelOpen && panelView === "genres"} aria-controls="explore-page-filter-panel" onClick={(event) => openPanel("genres", event.currentTarget)} className="explore-page-all-genres">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={panelOpen && panelView === "genres"}
+                aria-controls="explore-page-filter-panel"
+                onClick={(event) => openPanel("genres", event.currentTarget)}
+                className="atelier-kinetic-pill explore-page-all-genres inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3.5 text-xs font-medium [word-break:keep-all]"
+              >
+                <span aria-hidden="true" className="inline-flex items-center gap-0.5">
+                  <span className="size-1.5 rounded-full bg-[var(--spectrum-pigment-draw)]" />
+                  <span className="size-1.5 rounded-full bg-[var(--spectrum-pigment-3d)]" />
+                  <span className="size-1.5 rounded-full bg-[var(--spectrum-pigment-market)]" />
+                </span>
                 {bt("모든 장르", "All genres")}
               </button>
             </div>
         </section>
+        <ExploreSpectrumVisualStrip
+          selectedGenres={filters.genres}
+          fallbackGenres={visibleGenres}
+          resultCount={results.length}
+          loading={loading}
+          createHref={exploreCreateHref}
+        />
         <ExploreActiveFilters filters={filters} finder={tagTriggerParams} onChange={applyFilters}
           onRemoveFinder={removeFinder} onEmpty={() => localQueryRef.current?.focus({ preventScroll: true })} />
         {urlLocalQuery.trim() && !hasTagTriggerFilter && (
@@ -605,79 +632,36 @@ export function ExplorePage() {
             />
           </>
         ) : (
-          <div className="relative flex flex-col items-center overflow-hidden rounded-2xl border border-dashed border-line bg-card p-8 text-center sm:p-12">
-            {!emptyArtFailed ? (
-              <img
-                ref={(node) => {
-                  if (node && node.complete && node.naturalWidth === 0) {
-                    setEmptyArtFailed(true);
-                  }
-                }}
-                src="/images/empty-generic.webp"
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                decoding="async"
-                onError={() => setEmptyArtFailed(true)}
-                className="relative mb-3 h-36 w-full max-w-sm rounded-xl border border-line/60 object-cover"
-              />
-            ) : (
-              <div
-                aria-hidden="true"
-                data-testid="explore-empty-art-fallback"
-                className="relative mb-3 flex h-24 w-full max-w-sm items-center justify-center rounded-xl border border-line/60 bg-panel px-4 text-xs font-medium text-fg-3"
-              >
-                {bt("조건에 맞는 작품 없음", "No titles match these filters")}
-              </div>
-            )}
-            <span
-              aria-hidden
-              className="relative mb-3 grid size-12 place-items-center rounded-xl border border-line bg-panel text-fg-2"
-            >
-              <Compass size={22} strokeWidth={1.5} />
-            </span>
-            <p className="relative text-sm font-medium text-fg [word-break:keep-all]">
-              {bt("조건에 맞는 작품이 없어요.", "No titles match these conditions.")}
-            </p>
-            <p className="relative mt-1 text-xs text-fg-3 [word-break:keep-all]">
-              {hasFilter
+          <VibrantVisualEmptyState
+            pageId="discover"
+            role="region"
+            headingLevel="h3"
+            compact
+            showStepHints
+            dataTestId="explore-visual-empty-state"
+            title={bt("조건에 맞는 작품이 없어요.", "No titles match these conditions.")}
+            description={
+              hasFilter
                 ? bt("필터를 조금 넓히거나 초기화해 보세요.", "Try widening or resetting the filters.")
-                : bt("다른 장르나 태그로 탐색해 보세요.", "Try exploring other genres or tags.")}
-            </p>
-            {hasFilter ? (
-              <Link
-                href="/explore"
-                onClick={() => setLocalQuery("")}
-                className="relative mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 text-sm font-medium text-fg-2 transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none"
-              >
-                <RotateCcw size={14} />
-                {bt("필터 초기화", "Reset filters")}
-              </Link>
-            ) : (
-              <div className="relative mt-4 flex flex-wrap items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={reload}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 text-sm font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-accent motion-reduce:transition-none"
-                >
-                  <RefreshCw size={14} />
-                  {bt("다시 시도", "Try again")}
-                </button>
-                <Link
-                  href="/discover"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft/60 px-4 py-2 text-sm font-medium text-accent transition-colors hover:border-accent motion-reduce:transition-none"
-                >
-                  {bt("작품 탐색 허브로 이동", "Go to Discover hub")}
-                </Link>
-              </div>
-            )}
-          </div>
+                : bt("다른 장르나 태그로 탐색해 보세요.", "Try exploring other genres or tags.")
+            }
+            primaryAction={
+              hasFilter
+                ? { label: bt("필터 초기화", "Reset filters"), href: "/explore" }
+                : { label: bt("다시 시도", "Try again"), onClick: reload }
+            }
+            secondaryAction={{
+              label: bt("작품 탐색 허브로 이동", "Go to Discover hub"),
+              href: "/discover",
+            }}
+          />
         )}
         </section>
 
         <div
           data-testid="explore-creation-bridge"
-          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/75 px-4 py-3"
+          data-spectrum-domain="draw"
+          className="atelier-chromatic-card mt-5 flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
         >
           <p className="text-sm text-fg-2 [word-break:keep-all]">
             {filters.genres[0]
@@ -690,7 +674,7 @@ export function ExplorePage() {
           <Link
             href={exploreCreateHref}
             data-testid="explore-create-bridge-link"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft/75 px-3.5 py-2 text-sm font-medium text-accent transition-[background-color,border-color,transform] duration-[180ms] hover:-translate-y-0.5 hover:border-accent hover:bg-accent-soft motion-reduce:transition-none motion-reduce:transform-none"
+            className="atelier-kinetic-pill ink-arrow min-h-11 px-3.5 text-sm font-semibold [word-break:keep-all]"
           >
             {bt("이 결로 작품 만들기", "Create with this mood")}
           </Link>
@@ -699,22 +683,34 @@ export function ExplorePage() {
         <details className="explore-page-disclosure explore-page-guide" data-testid="explore-page-guide">
           <summary>{bt("탐색 가이드 · 빠른 조건", "Explore guide · quick presets")}</summary>
           <div className="explore-page-disclosure-body">
-            <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-              {bt(
-                "조건으로 좁혀 보는 화면이에요. 장르·태그·유형별로 웹툰과 웹소설을 좁혀봐요. 작품 카드에는 줄거리와 연재 상태가 함께 표시되어 무슨 작품인지 바로 판단할 수 있어요. 어디서부터 볼지 모르겠다면",
-                "Narrow things down by condition here. Filter webtoons and web novels by genre, tag, and type. Each card shows the synopsis and release status, so you can tell what a title is at a glance. Not sure where to start? Try",
-              )}{" "}
-              <Link href="/discover" className="font-semibold text-accent hover:underline">{bt("작품 탐색", "Discover titles")}</Link>
-              {bt("에서 추천·랭킹부터 보세요.", " for recommendations and rankings first.")}
-
-            </p>
+            <div className="space-y-2.5" data-testid="explore-guide-summary">
+              <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+                {bt("장르·태그·연재 상태로 바로 좁혀 보고, 입문은", "Narrow down by genre, tag, and status, or start with")}{" "}
+                <Link href="/discover" className="font-semibold text-accent hover:underline">{bt("작품 탐색", "Discover titles")}</Link>
+                {bt(" 추천·랭킹에서 시작하세요.", " picks and rankings.")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {([
+                  ["장르·태그 다중 조합", "Multi-genre & tags"],
+                  ["줄거리·연재 상태 요약", "Synopsis & status"],
+                  ["무료·완결·플랫폼 정밀 필터", "Pricing & platform filters"],
+                ] as const).map((chip) => (
+                  <span
+                    key={chip[1]}
+                    className="inline-flex items-center rounded-full bg-panel px-3 py-1 text-xs font-medium text-fg-2 [word-break:keep-all]"
+                  >
+                    {bt(chip[0], chip[1])}
+                  </span>
+                ))}
+              </div>
+            </div>
             <Link
               href={
                 heroGenre
                   ? `/random?genre=${encodeURIComponent(heroGenre)}`
                   : "/random"
               }
-              className="group mt-4 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-fg-3 transition-colors hover:text-accent motion-reduce:transition-none sm:mt-5"
+              className="group mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-fg-3 transition-colors hover:text-accent motion-reduce:transition-none"
             >
               <Shuffle
                 size={13}
@@ -725,8 +721,6 @@ export function ExplorePage() {
                 ? formatI18nTemplate(bt("{v0}에서 즉흥으로 한 편", "One spontaneous pick from {v0}"), { v0: heroGenre })
                 : bt("조건은 됐고, 그냥 놀래켜줘", "Skip the filters — surprise me")}
             </Link>
-            <SiteContextualSubNav pathnameOverride="/explore" />
-            <DiscoveryWorkspaceNav current="explore" />
             <ExploreReaDirectoryBar filters={filters} sort={sort} onApplyFilters={applyFilters} onChangeSort={changeSort} />
             <SiteArtSurfaceSpotlight cardId="nb-explore-spectrum" compact />
           </div>

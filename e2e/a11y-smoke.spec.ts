@@ -184,8 +184,8 @@ test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포
     await page.setViewportSize(viewport);
     const steps = bar.getByRole("list", { name: "주요 공간" });
     await expect(steps.getByRole("link")).toHaveCount(5);
-    await expect(steps.locator('[aria-current="location"]')).toHaveAccessibleName("연재 관리");
-    await expect(steps.locator('[data-stage-state="completed"], [aria-current="step"]')).toHaveCount(0);
+    await expect(steps.locator('[aria-current="step"]')).toHaveAccessibleName("검수·연재 협업");
+    await expect(steps.locator('[data-stage-state="completed"]')).toHaveCount(3);
     await expect(steps.locator("[data-area-icon] svg")).toHaveCount(5);
     if (viewport.width === 390) {
       expect(await steps.evaluate((list) => list.scrollWidth <= list.clientWidth + 1)).toBe(true);

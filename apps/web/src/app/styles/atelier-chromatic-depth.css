@@ -1,0 +1,279 @@
+/* ==========================================================================
+ * ToonStudio Chromatic Depth & Isometric Emblem Motion Layer
+ * - OKLCH 의미 토큰과 5대 도메인 안료(--spectrum-domain-pigment*)만 사용한다.
+ * - 원시 색상·보라 계열(270~320deg)·전역 속성 전이·유리 블러·텍스트 클립·
+ *   첫 프레임 숨김을 배제하고 3중 접근성 해제를 보장한다.
+ * ========================================================================== */
+
+/* ── 1. 도메인 안료 입체 카드 (.atelier-chromatic-card) ────────────────── */
+.atelier-chromatic-card {
+  position: relative;
+  overflow: clip;
+  min-inline-size: 0;
+  border-radius: 0.875rem;
+  border: 1px solid var(--color-line);
+  background:
+    radial-gradient(
+      110% 80% at 0% 0%,
+      color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 7%, transparent),
+      transparent 58%
+    ),
+    var(--color-card);
+  color: var(--color-fg);
+  box-shadow:
+    var(--atelier-specular-top, inset 0 1px 0 oklch(0.98 0.006 82 / 0.1)),
+    var(--elevation-2, 0 0.75rem 2rem color-mix(in oklch, var(--color-fg) 8%, transparent));
+  word-break: keep-all;
+  transition:
+    transform var(--motion-base, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color var(--motion-fast, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color var(--motion-fast, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow var(--motion-base, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.atelier-chromatic-card:focus-within {
+  outline: 2px solid var(--spectrum-domain-pigment, var(--color-accent));
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .atelier-chromatic-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--spectrum-domain-pigment-border, var(--color-accent));
+    box-shadow:
+      var(--atelier-specular-top, inset 0 1px 0 oklch(0.98 0.006 82 / 0.14)),
+      0 0 0 1px var(--spectrum-domain-pigment-soft, color-mix(in oklch, var(--color-accent) 14%, transparent)),
+      var(--elevation-3, 0 1.5rem 3.5rem color-mix(in oklch, var(--color-fg) 13%, transparent));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button).atelier-chromatic-card:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(-1px) scale(0.985);
+    transition-duration: var(--motion-press, 110ms);
+  }
+}
+
+/* ── 2. 아이소메트릭 3D 엠블럼 무대 (.atelier-emblem-stage) ────────────── */
+.atelier-emblem-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  border: 1px solid var(--spectrum-domain-pigment-border, var(--color-line));
+  background: radial-gradient(
+    circle at var(--sheen-x, 30%) var(--sheen-y, 24%),
+    color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 22%, transparent),
+    color-mix(in oklch, var(--spectrum-icon-secondary, var(--color-cool)) 11%, var(--color-panel)) 62%,
+    var(--color-card)
+  );
+  box-shadow:
+    var(--atelier-specular-top, inset 0 1px 0 oklch(0.98 0.006 82 / 0.12)),
+    var(--elevation-2, 0 0.75rem 2rem color-mix(in oklch, var(--color-fg) 9%, transparent));
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--tilt-x, var(--tilt-rx, 0deg))) rotateY(var(--tilt-y, var(--tilt-ry, 0deg)));
+  transition:
+    transform var(--motion-base, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color var(--motion-fast, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow var(--motion-base, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  will-change: transform;
+}
+
+.atelier-emblem-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.72;
+  background: radial-gradient(
+    circle at var(--sheen-x, 28%) var(--sheen-y, 20%),
+    oklch(0.99 0.006 84 / 0.24),
+    color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 14%, transparent) 44%,
+    transparent 74%
+  );
+  transition: opacity var(--motion-fast, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+/* 하단 1.5px 멀티 안료 스펙트럼 리본 */
+.atelier-emblem-stage::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2;
+  block-size: 1.5px;
+  pointer-events: none;
+  background: var(--spectrum-hairline-gradient, var(--spectrum-domain-pigment, var(--color-accent)));
+}
+
+.atelier-emblem-stage > img {
+  position: relative;
+  z-index: 1;
+  transition: transform var(--motion-base, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .atelier-emblem-stage:hover {
+    border-color: var(--spectrum-domain-pigment, var(--color-accent));
+    box-shadow:
+      var(--atelier-specular-top, inset 0 1px 0 oklch(0.98 0.006 82 / 0.16)),
+      var(--elevation-3, 0 1.5rem 3.5rem color-mix(in oklch, var(--color-fg) 14%, transparent));
+  }
+  .atelier-emblem-stage:hover::before { opacity: 1; }
+  .atelier-emblem-stage:hover > img { transform: translateY(-2px) scale(1.05); }
+}
+
+/* ── 3. 비주얼 요약 리본 & 도식 스텝 카드 (.atelier-visual-strip) ──────── */
+.atelier-visual-strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--spectrum-domain-pigment-border, var(--color-line));
+  background:
+    linear-gradient(90deg, var(--spectrum-domain-pigment-wash, color-mix(in oklch, var(--color-accent) 7%, transparent)), transparent 70%),
+    var(--color-panel);
+  color: var(--color-fg);
+  box-sizing: border-box;
+}
+
+.atelier-visual-strip__step {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.6875rem;
+  background-color: var(--color-card);
+  color: var(--color-fg);
+  text-decoration: none;
+  word-break: keep-all;
+  box-shadow: var(--atelier-specular-top, inset 0 1px 0 oklch(0.98 0.006 82 / 0.08));
+  transition:
+    transform var(--motion-fast, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color var(--motion-fast, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow var(--motion-fast, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.atelier-visual-strip__index {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--spectrum-domain-pigment-border, var(--color-line));
+  background-color: var(--spectrum-domain-pigment-soft, var(--color-accent-soft));
+  color: var(--color-fg);
+  font-family: var(--font-display, ui-monospace, monospace);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.atelier-visual-strip__step:focus-visible,
+.atelier-kinetic-pill:focus-visible {
+  outline: 2px solid var(--spectrum-domain-pigment, var(--color-accent));
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .atelier-visual-strip { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .atelier-visual-strip__step:hover {
+    transform: translateY(-2px);
+    background-color: var(--color-raised);
+    box-shadow: var(--atelier-specular-top, inset 0 1px 0 oklch(0.98 0.006 82 / 0.12)), var(--elevation-1);
+  }
+}
+
+/* ── 4. 44px 터치 친화 도메인 칩 (.atelier-kinetic-pill) ───────────────── */
+.atelier-kinetic-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0.5rem 0.875rem;
+  border-radius: 999px;
+  border: 1px solid var(--spectrum-domain-pigment-border, var(--color-line));
+  background-color: color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 11%, var(--color-panel));
+  color: var(--color-fg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  word-break: keep-all;
+  cursor: pointer;
+  box-shadow: var(--atelier-specular-top, inset 0 1px 0 oklch(0.98 0.006 82 / 0.08));
+  transition:
+    transform var(--motion-fast, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    scale var(--motion-base, 200ms) var(--ease-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    border-color var(--motion-fast, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color var(--motion-fast, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow var(--motion-fast, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.atelier-kinetic-pill:is([aria-current="page"], [aria-current="step"], [aria-pressed="true"], [data-active="true"]) {
+  border-color: var(--spectrum-domain-pigment, var(--color-accent));
+  background-color: var(--spectrum-domain-pigment-soft, var(--color-accent-soft));
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .atelier-kinetic-pill:hover:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(-2px);
+    border-color: var(--spectrum-domain-pigment, var(--color-accent));
+    background-color: color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 16%, var(--color-raised));
+    box-shadow: var(--atelier-specular-top, inset 0 1px 0 oklch(0.98 0.006 82 / 0.14)), var(--elevation-1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .atelier-kinetic-pill:active:not(:disabled):not([aria-disabled="true"]) {
+    scale: 0.975;
+    transition-duration: var(--motion-press, 110ms);
+  }
+}
+
+/* ── 5. 3중 접근성 해제 (reduced-motion / contrast / forced-colors) ────── */
+@media (prefers-reduced-motion: reduce) {
+  .atelier-chromatic-card, .atelier-emblem-stage, .atelier-emblem-stage > img,
+  .atelier-visual-strip__step, .atelier-kinetic-pill {
+    animation: none !important; transition: none !important; transform: none !important;
+    scale: none !important; translate: none !important; rotate: none !important; will-change: auto;
+  }
+  .atelier-emblem-stage::before { display: none !important; }
+}
+
+:root[data-design-theme="contrast"] :is(.atelier-chromatic-card, .atelier-emblem-stage, .atelier-visual-strip, .atelier-visual-strip__step, .atelier-kinetic-pill) {
+  background: var(--color-card); border: 2px solid var(--color-line-strong); box-shadow: none !important;
+  animation: none !important; transition: none !important; transform: none !important; scale: none !important; will-change: auto;
+}
+:root[data-design-theme="contrast"] :is(.atelier-emblem-stage::before, .atelier-emblem-stage::after) { display: none !important; }
+:root[data-design-theme="contrast"] .atelier-emblem-stage > img { transition: none !important; transform: none !important; }
+
+@media (forced-colors: active) {
+  .atelier-chromatic-card, .atelier-emblem-stage, .atelier-visual-strip,
+  .atelier-visual-strip__step, .atelier-visual-strip__index, .atelier-kinetic-pill {
+    background: Canvas; color: CanvasText; border: 1px solid CanvasText; box-shadow: none !important;
+    animation: none !important; transition: none !important; transform: none !important; scale: none !important;
+    forced-color-adjust: auto;
+  }
+  .atelier-emblem-stage::before, .atelier-emblem-stage::after { display: none !important; }
+  .atelier-emblem-stage > img { transition: none !important; transform: none !important; }
+  .atelier-kinetic-pill:is([aria-current="page"], [aria-current="step"], [aria-pressed="true"], [data-active="true"]) {
+    border: 2px solid Highlight;
+  }
+}

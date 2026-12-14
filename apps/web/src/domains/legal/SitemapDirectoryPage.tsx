@@ -18,6 +18,7 @@ import {
   Palette,
   Search,
   ShoppingBag,
+  SquarePen,
   Target,
   UserRound,
   Users,
@@ -43,7 +44,7 @@ import {
   siteNavigationText,
 } from "@/shared/components/site-navigation";
 import { Container } from "@/shared/components/section";
-import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { SpectrumNavIcon } from "@/shared/components/icons/SpectrumNavIcon";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { resolveSiteRouteMetadata } from "@/shared/lib/site-route-metadata";
@@ -176,7 +177,6 @@ export function SitemapDirectoryPage() {
       <Link href="/sitemap" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-fg-2 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         {bi("전체 메뉴로 돌아가기", "Back to all menus")}
       </Link>
-      <SiteContextualSubNav pathnameOverride="/sitemap" className="mb-5" />
       <SitePageHeader
         surface="plain"
         icon={MapIcon}
@@ -187,7 +187,7 @@ export function SitemapDirectoryPage() {
         actions={
           <>
             <Link href="/create" className={buttonClass({ size: "md", className: "min-h-11" })}>
-              <Palette size={16} aria-hidden="true" />
+              <SquarePen size={16} aria-hidden="true" />
               {copy.newProject}
             </Link>
             <Link href="/studio" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>
@@ -300,9 +300,7 @@ export function SitemapDirectoryPage() {
                 className="group rounded-xl border border-line bg-card/70 open:bg-card"
               >
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2.5 rounded-xl px-3.5 py-3 outline-none transition-colors hover:bg-raised/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-panel text-accent">
-                    <HubIcon size={15} strokeWidth={1.75} aria-hidden="true" />
-                  </span>
+                  <SpectrumNavIcon id={hub.id} fallbackIcon={HubIcon} size={17} strokeWidth={1.75} badge />
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-1.5 break-words font-display text-xs font-medium tabular-nums text-fg-3">
                       <span>0{hubIndex + 1}</span>
@@ -429,9 +427,7 @@ export function SitemapDirectoryPage() {
               data-tier-active={activeTier === tier ? "true" : undefined}
               className={`ink-frame ink-arrow group flex min-h-11 flex-col rounded-2xl border bg-card p-5 transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70 sm:min-h-40 max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:gap-3 ${activeTier === tier ? "border-accent ring-2 ring-accent/35" : "border-line"}`}
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-panel text-fg-2 group-hover:text-accent">
-                <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
-              </span>
+              <SpectrumNavIcon id={tier} fallbackIcon={Icon} size={18} strokeWidth={1.65} badge scale="lg" />
               <strong className="min-w-0 flex-1 break-words text-base font-semibold text-fg sm:mt-4">{title}</strong>
               <span className="mt-2 break-words text-sm leading-6 text-fg-2 max-sm:hidden">{body}</span>
               <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-xs font-medium text-fg-2 group-hover:text-fg max-sm:ml-auto max-sm:pt-0">
@@ -471,9 +467,7 @@ export function SitemapDirectoryPage() {
                 className="group rounded-2xl border border-line bg-panel open:bg-panel"
               >
                 <summary className="flex min-h-20 cursor-pointer list-none items-start gap-3 rounded-2xl px-4 py-4 outline-none transition-colors hover:bg-card/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 sm:px-5 [&::-webkit-details-marker]:hidden">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-card text-accent">
-                    <GroupIcon size={17} strokeWidth={1.65} aria-hidden="true" />
-                  </span>
+                  <SpectrumNavIcon id={group.id} fallbackIcon={GroupIcon} size={18} strokeWidth={1.65} badge />
                   <span className="min-w-0 flex-1">
                     <span className="mb-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-fg-3">
                       <span aria-hidden="true" className="font-display tabular-nums group-open:text-accent">
@@ -505,9 +499,7 @@ export function SitemapDirectoryPage() {
                             href={item.href}
                             className="ink-frame group/link flex h-full min-h-[5rem] items-start gap-3 rounded-xl border border-line bg-card p-3.5 transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70"
                           >
-                            <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-3 transition-colors group-hover/link:text-accent">
-                              <Icon size={17} strokeWidth={1.5} aria-hidden="true" />
-                            </span>
+                            <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={17} strokeWidth={1.65} badge />
                             <span className="min-w-0 flex-1 pt-0.5">
                               <strong className="block break-words text-sm font-medium text-fg">
                                 {siteNavigationText(item.label, locale)}
@@ -534,9 +526,7 @@ export function SitemapDirectoryPage() {
         aria-labelledby="sitemap-personal-title"
       >
         <div className="mb-4 flex items-center gap-3 px-1 sm:px-2">
-          <span className="grid size-9 place-items-center rounded-lg border border-line bg-card text-fg-2">
-            <UserRound size={17} strokeWidth={1.5} aria-hidden="true" />
-          </span>
+          <SpectrumNavIcon id="personal" fallbackIcon={UserRound} size={18} strokeWidth={1.65} badge />
           <h2 id="sitemap-personal-title" className="text-base font-semibold text-fg">{copy.personal}</h2>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
@@ -549,7 +539,7 @@ export function SitemapDirectoryPage() {
                 title={siteNavigationText(item.description, locale)}
                 className="ink-frame ink-arrow group flex min-h-16 items-center gap-3 rounded-xl border border-line bg-card px-4 py-3 text-sm font-medium text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70"
               >
-                <Icon size={17} strokeWidth={1.5} className="shrink-0 text-fg-3 transition-colors group-hover:text-accent" aria-hidden="true" />
+                <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={17} strokeWidth={1.65} badge scale="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block break-words text-fg">{siteNavigationText(item.label, locale)}</span>
                   <span className="block truncate text-xs font-normal text-fg-3">{siteNavigationText(item.description, locale)}</span>
@@ -564,9 +554,7 @@ export function SitemapDirectoryPage() {
 
       <details className="group mt-12 border-t border-line pt-8 sm:mt-16 sm:pt-10">
         <summary className="flex min-h-20 cursor-pointer list-none items-center gap-4 rounded-2xl border border-line bg-panel px-5 py-4 outline-none transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-2">
-            <Blocks size={18} strokeWidth={1.5} aria-hidden="true" />
-          </span>
+          <SpectrumNavIcon id="all-menu" fallbackIcon={Blocks} size={18} strokeWidth={1.65} badge scale="lg" />
           <span className="min-w-0 flex-1">
             <span className="font-display text-xs font-medium tabular-nums text-fg-3">{bi("03 · 전체 디렉터리", "03 · Complete directory")}</span>
             <strong id="sitemap-extended-title" className="mt-1 block break-words text-xl font-semibold tracking-[-0.025em] text-fg sm:text-2xl">
@@ -592,9 +580,7 @@ export function SitemapDirectoryPage() {
                 className="group rounded-3xl border border-line/70 bg-panel/35 open:bg-panel/55"
               >
                 <summary className="flex min-h-20 cursor-pointer list-none items-center gap-3 rounded-3xl px-4 py-4 outline-none marker:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 sm:px-5 [&::-webkit-details-marker]:hidden">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-3 transition-colors group-open:border-accent/35 group-open:text-accent">
-                    <GroupIcon size={18} aria-hidden="true" />
-                  </span>
+                  <SpectrumNavIcon id={group.id} href={group.items[0]?.href} fallbackIcon={GroupIcon} size={18} strokeWidth={1.65} badge scale="lg" />
                   <span className="min-w-0 flex-1">
                     <strong id={titleId} className="block break-words font-display text-base font-bold text-fg">
                       {siteNavigationText(group.label, locale)}

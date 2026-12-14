@@ -208,6 +208,37 @@ describe("ErrorBoundary chunk recovery with durable reload guards", () => {
     const updateButton = screen.getByRole("button", { name: "브라우저 업데이트 안내 보기" });
     expect(updateButton.className).toContain("min-h-11");
   });
+
+  it("localizes non-studio brand text and exposes 44px /offline-draw/ escape and error summary copy on network/chunk errors", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    const analysis = classifyRuntimeError(new TypeError("Failed to fetch"));
+    const { container } = render(
+      <RuntimeRecoveryPanel analysis={analysis} reloading={false} studio={false} onRetry={reload} onBrowserHelp={vi.fn()} />,
+    );
+
+    expect(screen.getByText("툰스튜디오")).toBeTruthy();
+    const offlineLink = screen.getByRole("link", { name: "오프라인 그림판 열기" });
+    expect(offlineLink.getAttribute("href")).toBe("/offline-draw/");
+    expect(offlineLink.className).toContain("min-h-11");
+
+    const copyButton = screen.getByRole("button", { name: "오류 요약 복사" });
+    expect(copyButton.className).toContain("min-h-11");
+    await act(async () => {
+      fireEvent.click(copyButton);
+    });
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(writeText.mock.calls[0]?.[0]).toContain("type: network");
+    expect(screen.getByRole("button", { name: "오류 요약 복사됨" })).toBeTruthy();
+
+    act(() => useI18n.setState({ lang: "en" }));
+    expect(screen.getByText("ToonStudio")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open offline sketchpad" }).getAttribute("href")).toBe("/offline-draw/");
+    expect(container.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
+  });
 });
 
 describe("ErrorBoundary recovery guidance loading", () => {
@@ -243,7 +274,9 @@ describe("ErrorBoundary recovery guidance loading", () => {
     function NetworkFail(): never { throw new TypeError("Failed to fetch"); }
     view.rerender(<Boundary><NetworkFail /></Boundary>);
     await waitFor(() => expect(loadPanel).toHaveBeenCalledOnce());
-    expect(screen.getByRole("alert").textContent).toContain("아래 동작은 지금 사용할 수 있어요");
+    const deferredAlert = screen.getByRole("alert");
+    expect(deferredAlert.textContent).toContain("아래 동작은 지금 사용할 수 있어요");
+    expect(deferredAlert.className).toContain("[word-break:keep-all]");
     expect(screen.getByRole("link", { name: "홈으로" }).getAttribute("href")).toBe("/");
     const retry = screen.getByRole("button", { name: "연결 재시도" });
     expect(retry.className).toContain("min-h-11");

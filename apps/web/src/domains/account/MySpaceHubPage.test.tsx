@@ -22,8 +22,10 @@ const fixtures = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
+  getActiveI18nLocale: () => "ko",
   translateBilingualValueForActiveLocale: (_scope: string, ko: unknown) => ko,
   translateCurrentStaticSourceText: (_scope: string, _locale: string, value: string) => value,
+  useBilingual: () => (ko: string) => ko,
   useBilingualI18nRevision: () => undefined,
 }));
 
@@ -264,7 +266,7 @@ describe("MySpaceHubPage next-action center", () => {
     expect(screen.getByRole("link", { name: /이어서 작업/ }).getAttribute("href")).toBe("/studio/p/recovered-project");
   });
 
-  it("shows no decorative artwork and preserves long Korean/English titles without truncation", () => {
+  it("renders decorative 3D emblem tiles cleanly and preserves long Korean/English titles without truncation", () => {
     const longBilingualTitle =
       "초장편 판타지 스튜디오 프로젝트 · UltraLongWebtoonEpisodeProductionWorkflowWithBilingualDirectorCutEdition2026_Chapter99_FinalRevision";
     const longBilingualDescription =
@@ -285,9 +287,15 @@ describe("MySpaceHubPage next-action center", () => {
     expect(descEl.textContent).toBe(longBilingualDescription);
     expect(descEl.className).toContain("break-words");
 
-    // 복도 그림·스포트라이트 카드 같은 장식 그림을 걷었다: 내 공간 본문에는 그림이 없다.
+    // 14개 바로가기가 장식용 3D 엠블럼(alt="") 타일 그리드로 렌더링되며 명시적 크기를 갖춘다.
     const root = screen.getByTestId("my-space-hub-root");
-    expect(root.querySelectorAll("img")).toHaveLength(0);
+    const emblems = [...root.querySelectorAll<HTMLImageElement>("[data-my-space-emblem-grid] img")];
+    expect(emblems).toHaveLength(14);
+    for (const img of emblems) {
+      expect(img.getAttribute("alt")).toBe("");
+      expect(img.getAttribute("width")).toBeTruthy();
+      expect(img.getAttribute("height")).toBeTruthy();
+    }
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("내 공간");
   });
 

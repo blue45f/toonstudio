@@ -158,4 +158,27 @@ describe("MarketFitScenePreview", () => {
     fireEvent.change(screen.getByLabelText(/소재 투명도/), { target: { value: "90" } });
     expect(filterLayer.style.opacity).toBe("0.9");
   });
+
+  it("renders 1-click apply-to-manuscript and save-to-materials CTAs bound to the active project", () => {
+    const record = paletteRecord();
+    const evaluation = evaluateMarketProductionFit(record, completeProfile);
+    render(
+      <MarketFitScenePreview
+        record={record}
+        evaluation={evaluation}
+        activeProjectId="proj-fit-1"
+        activeProjectTitle="야경 연재작"
+        studioTargetHref="/studio/p/proj-fit-1/d/doc-3"
+      />,
+    );
+
+    expect(screen.getByTestId("market-fit-scene-handoff-bar").textContent).toContain("야경 연재작");
+    const applyHref = screen.getByTestId("fit-scene-apply-studio-cta").getAttribute("href") ?? "";
+    expect(applyHref).toContain("/studio/p/proj-fit-1/d/doc-3");
+    expect(applyHref).toContain(`installMarketResource=${record.id}`);
+    expect(applyHref).toContain("intent=apply-market-resource");
+
+    const shelfHref = screen.getByTestId("fit-scene-save-library-cta").getAttribute("href") ?? "";
+    expect(shelfHref).toBe(`/studio/assets?project=proj-fit-1&view=market&resource=${record.id}`);
+  });
 });

@@ -41,10 +41,8 @@ describe("public shell integration", () => {
     expect(usesFloatingServiceNotice("/offline", offline)).toBe(false);
   });
 
-  it("창작 활용 안내는 현재 페이지의 본문 작업 뒤에서 선택해 연다", () => {
-    expect(shell.match(/<SiteCreationCompass\s*\/>/gu)).toHaveLength(1);
-    expect(shell.indexOf("<AppRouter />")).toBeLessThan(shell.indexOf("<SiteCreationCompass />"));
-    expect(shell.indexOf("<SiteCreationCompass />")).toBeLessThan(shell.indexOf("</main>"));
+  it("죽은 SiteCreationCompass를 마운트하지 않고 연결 안내는 공개 셸에 유지한다", () => {
+    expect(shell).not.toContain("SiteCreationCompass");
     expect(shell).toContain("{enhancedSite ? <SiteConnectionNotice /> : null}");
   });
 

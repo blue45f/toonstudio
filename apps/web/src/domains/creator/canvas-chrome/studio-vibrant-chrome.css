@@ -20,18 +20,21 @@
   --studio-z-modal-dialog: 100;
   --studio-z-toast-alert: 110;
 
-  /* 도구 분류마다 다르던 고리 색은 선택 표시 색 하나(강조색)로 모은다. 분류는 글리프와 이름으로 가른다. */
+  /* 도구 분류별 5대 OKLCH 도메인 안료 고리 매핑 (ink는 정본 강조색 계약 유지) */
   --studio-vibrant-ring-ink: var(--color-accent);
-  --studio-vibrant-ring-brush: var(--color-accent);
-  --studio-vibrant-ring-color: var(--color-accent);
-  --studio-vibrant-ring-select: var(--color-accent);
-  --studio-vibrant-ring-lettering: var(--color-accent);
-  --studio-vibrant-ring-bg3d: var(--color-accent);
-  --studio-vibrant-ring-vrm: var(--color-accent);
-  --studio-vibrant-ring-ai: var(--color-accent);
-  --studio-vibrant-ring-layers: var(--color-accent);
+  --studio-vibrant-ring-brush: var(--spectrum-pigment-draw, var(--color-accent));
+  --studio-vibrant-ring-color: var(--spectrum-pigment-character, var(--color-warn));
+  --studio-vibrant-ring-select: var(--spectrum-pigment-3d, var(--color-cool));
+  --studio-vibrant-ring-lettering: var(--spectrum-pigment-market, var(--color-good));
+  --studio-vibrant-ring-bg3d: var(--spectrum-pigment-3d, var(--color-cool));
+  --studio-vibrant-ring-vrm: var(--spectrum-pigment-character, var(--color-warn));
+  --studio-vibrant-ring-ai: var(--spectrum-pigment-collab, var(--color-cool));
+  --studio-vibrant-ring-layers: var(--spectrum-pigment-collab, var(--color-cool));
   --studio-vibrant-ring-neutral: var(--color-accent);
   --studio-vibrant-ring: var(--studio-vibrant-ring-neutral);
+  --studio-vibrant-icon-primary: var(--color-accent);
+  --studio-vibrant-icon-secondary: var(--spectrum-pigment-character, var(--color-warn));
+  --studio-vibrant-icon-wash: var(--spectrum-pigment-draw-soft, var(--color-accent-soft));
   --studio-vibrant-stage-shadow: oklch(0.18 0.02 250 / 0.24);
   --studio-vibrant-stage-ring: oklch(0.45 0.02 250 / 0.14);
 
@@ -78,45 +81,75 @@
   --ts-spectral-band-tone: var(--ts-spectral-band-670);
 }
 
-/* 도구 카테고리별 OKLCH 액센트 링 토큰 매핑 */
+/* 도구 카테고리별 OKLCH 액센트 링 & 3계층 듀오톤 안료 매핑 */
 [data-vibrant-accent="ink"] {
   --studio-vibrant-ring: var(--studio-vibrant-ring-ink);
+  --studio-vibrant-icon-primary: var(--spectrum-pigment-draw, var(--color-accent));
+  --studio-vibrant-icon-secondary: var(--spectrum-pigment-character, var(--color-warn));
+  --studio-vibrant-icon-wash: var(--spectrum-pigment-draw-soft, var(--color-accent-soft));
 }
 
 [data-vibrant-accent="brush"] {
   --studio-vibrant-ring: var(--studio-vibrant-ring-brush);
+  --studio-vibrant-icon-primary: var(--spectrum-pigment-draw, var(--color-accent));
+  --studio-vibrant-icon-secondary: var(--spectrum-pigment-collab, var(--color-cool));
+  --studio-vibrant-icon-wash: var(--spectrum-pigment-draw-soft, var(--color-accent-soft));
 }
 
 [data-vibrant-accent="color"] {
   --studio-vibrant-ring: var(--studio-vibrant-ring-color);
+  --studio-vibrant-icon-primary: var(--spectrum-pigment-character, var(--color-warn));
+  --studio-vibrant-icon-secondary: var(--spectrum-pigment-draw, var(--color-accent));
+  --studio-vibrant-icon-wash: var(--spectrum-pigment-character-soft, var(--color-warning-soft));
 }
 
 [data-vibrant-accent="select"] {
   --studio-vibrant-ring: var(--studio-vibrant-ring-select);
+  --studio-vibrant-icon-primary: var(--spectrum-pigment-3d, var(--color-cool));
+  --studio-vibrant-icon-secondary: var(--spectrum-pigment-collab, var(--color-cool));
+  --studio-vibrant-icon-wash: var(--spectrum-pigment-3d-soft, var(--color-accent-soft));
 }
 
 [data-vibrant-accent="lettering"] {
   --studio-vibrant-ring: var(--studio-vibrant-ring-lettering);
+  --studio-vibrant-icon-primary: var(--spectrum-pigment-market, var(--color-good));
+  --studio-vibrant-icon-secondary: var(--spectrum-pigment-character, var(--color-warn));
+  --studio-vibrant-icon-wash: var(--spectrum-pigment-market-soft, var(--color-accent-soft));
 }
 
 [data-vibrant-accent="bg3d"] {
   --studio-vibrant-ring: var(--studio-vibrant-ring-bg3d);
+  --studio-vibrant-icon-primary: var(--spectrum-pigment-3d, var(--color-cool));
+  --studio-vibrant-icon-secondary: var(--spectrum-pigment-market, var(--color-good));
+  --studio-vibrant-icon-wash: var(--spectrum-pigment-3d-soft, var(--color-accent-soft));
 }
 
 [data-vibrant-accent="vrm"] {
   --studio-vibrant-ring: var(--studio-vibrant-ring-vrm);
+  --studio-vibrant-icon-primary: var(--spectrum-pigment-character, var(--color-warn));
+  --studio-vibrant-icon-secondary: var(--spectrum-pigment-3d, var(--color-cool));
+  --studio-vibrant-icon-wash: var(--spectrum-pigment-character-soft, var(--color-warning-soft));
 }
 
 [data-vibrant-accent="ai"] {
   --studio-vibrant-ring: var(--studio-vibrant-ring-ai);
+  --studio-vibrant-icon-primary: var(--spectrum-pigment-collab, var(--color-cool));
+  --studio-vibrant-icon-secondary: var(--spectrum-pigment-market, var(--color-good));
+  --studio-vibrant-icon-wash: var(--spectrum-pigment-collab-soft, var(--color-accent-soft));
 }
 
 [data-vibrant-accent="layers"] {
   --studio-vibrant-ring: var(--studio-vibrant-ring-layers);
+  --studio-vibrant-icon-primary: var(--spectrum-pigment-collab, var(--color-cool));
+  --studio-vibrant-icon-secondary: var(--spectrum-pigment-3d, var(--color-cool));
+  --studio-vibrant-icon-wash: var(--spectrum-pigment-collab-soft, var(--color-accent-soft));
 }
 
 [data-vibrant-accent="neutral"] {
   --studio-vibrant-ring: var(--studio-vibrant-ring-neutral);
+  --studio-vibrant-icon-primary: var(--spectrum-pigment-collab, var(--color-fg-2));
+  --studio-vibrant-icon-secondary: var(--spectrum-pigment-3d, var(--color-accent));
+  --studio-vibrant-icon-wash: var(--spectrum-pigment-collab-soft, var(--color-accent-soft));
 }
 
 /* 한글 텍스트 깨짐 방지 · 수치 정렬 · 최소 44px 터치 타깃 */
@@ -134,7 +167,7 @@
   min-height: 44px;
 }
 
-/* 누름은 면·선 색으로만 알린다(에디터 크롬은 누름 축소 없음). 선택은 강조색 선 하나. */
+/* 누름은 면·선 색으로만 알린다(에디터 크롬은 누름 축소 없음). 선택은 도메인 안료 고리 하나. */
 .studio-vibrant-press {
   transition:
     border-color 150ms ease,
@@ -155,21 +188,49 @@
   box-shadow: inset 0 0 0 1px var(--studio-vibrant-ring);
 }
 
-/* 도구 아이콘 컴포넌트: 선 글리프 하나, 글자색을 따른다(빛 번짐·채도 필터 없음) */
+/* 다층 컬러 듀오톤 SVG 도구 아이콘 래퍼 */
 .studio-vibrant-artwork {
   position: relative;
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
+  border-radius: 0.375rem;
   user-select: none;
   pointer-events: none;
+}
+
+.studio-vibrant-artwork[data-vibrant-layer="chip"] {
+  background: var(--studio-vibrant-icon-wash, transparent);
 }
 
 .studio-vibrant-artwork > svg {
   display: block;
   width: 100%;
   height: 100%;
-  color: currentColor;
+  color: var(--studio-vibrant-icon-primary, currentColor);
+}
+
+.studio-vibrant-artwork [data-vibrant-part="wash"] {
+  fill: var(--studio-vibrant-icon-wash);
+  stroke: none;
+}
+
+.studio-vibrant-artwork [data-vibrant-part="secondary"] {
+  fill: var(--studio-vibrant-icon-secondary);
+  fill-opacity: 0.72;
+  stroke: none;
+}
+
+.studio-vibrant-artwork [data-vibrant-part="primary"] {
+  fill: none;
+  stroke: var(--studio-vibrant-icon-primary);
+}
+
+.studio-vibrant-artwork[data-vibrant-active="true"],
+:is([aria-pressed="true"], [aria-selected="true"]) > .studio-vibrant-artwork {
+  --studio-vibrant-icon-primary: currentColor;
+  --studio-vibrant-icon-secondary: color-mix(in oklch, currentColor 74%, transparent);
+  --studio-vibrant-icon-wash: color-mix(in oklch, currentColor 20%, transparent);
 }
 
 /* 좌측 도구 레일 버튼: 35종 고유 StudioToolArtwork 글리프를 선명하게 유지하고 OKLCH 액센트 링만 입힌다 */
@@ -213,6 +274,14 @@
   --ts-spectral-band-585: var(--color-warn, var(--color-fg));
   --ts-spectral-band-625: var(--color-accent);
   --ts-spectral-band-670: var(--color-bad, var(--color-fg));
+  --studio-vibrant-icon-primary: currentColor;
+  --studio-vibrant-icon-secondary: currentColor;
+  --studio-vibrant-icon-wash: transparent;
+}
+
+:root[data-design-theme="contrast"] .studio-vibrant-artwork,
+[data-studio-high-contrast="true"] .studio-vibrant-artwork {
+  background: transparent;
 }
 
 :root[data-design-theme="contrast"] .studio-spectral-band-bar,
@@ -243,6 +312,13 @@
 }
 
 @media (forced-colors: active) {
+  .studio-vibrant-artwork {
+    --studio-vibrant-icon-primary: CanvasText;
+    --studio-vibrant-icon-secondary: Highlight;
+    --studio-vibrant-icon-wash: Canvas;
+    background: transparent !important;
+  }
+
   .studio-vibrant-surface,
   .studio-vibrant-rail-btn,
   .studio-vibrant-ink-bloom,
@@ -277,6 +353,7 @@
 @media (prefers-reduced-motion: reduce) {
   .studio-vibrant-press,
   .studio-vibrant-rail-btn,
+  .studio-vibrant-artwork,
   .studio-vibrant-rail-btn[data-vibrant-tool-sprite] .studio-premium-tool-glyph::after,
   .studio-vibrant-ink-bloom::after {
     transition: none !important;

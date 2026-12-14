@@ -61,33 +61,48 @@ export function writeActiveProjectContext(
   }
 }
 
+const matchPrefix = (pathname: string, prefix: string) =>
+  pathname === prefix || pathname.startsWith(`${prefix}/`);
+
+function safeInternalReturnPath(raw: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 512 || !trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\") || trimmed.includes("#")) return null;
+  return trimmed;
+}
+
+export function activeProjectReturnHref(projectId: string, search = ""): string {
+  const fromQuery = safeInternalReturnPath(new URLSearchParams(search).get("returnTo"));
+  return fromQuery ?? `/studio/p/${encodeURIComponent(projectId)}/overview`;
+}
+
 export function contextualProjectHref(
   pathname: string,
   projectId: string,
 ): { readonly href: string; readonly labelKo: string; readonly labelEn: string } {
   const encoded = encodeURIComponent(projectId);
-  if (pathname === "/market" || pathname.startsWith("/market/")) {
-    return { href: `/studio/assets?project=${encoded}&view=market`, labelKo: "이 작품에 소재 추가", labelEn: "Add assets to this work" };
-  }
-  if (pathname === "/research" || pathname.startsWith("/research/")) {
-    return { href: `/research?project=${encoded}`, labelKo: "이 작품의 리서치로 저장", labelEn: "Save research to this work" };
-  }
-  if (pathname === "/learn" || pathname.startsWith("/learn/")) {
-    return { href: `/learn?project=${encoded}`, labelKo: "이 작품에서 실습", labelEn: "Practice in this work" };
-  }
-  if (pathname === "/collaborate" || pathname.startsWith("/collaborate/")) {
-    return { href: `/collaborate/new?project=${encoded}`, labelKo: "이 작품에 팀원 연결", labelEn: "Connect a collaborator" };
-  }
-  if (pathname === "/community" || pathname.startsWith("/community/")) {
-    return { href: `/community/promote/new?project=${encoded}`, labelKo: "이 작품으로 이야기 시작", labelEn: "Start a conversation" };
-  }
-  if (pathname === "/showcase" || pathname.startsWith("/showcase/")) {
-    return { href: `/showcase?project=${encoded}`, labelKo: "이 작품의 참고로 보기", labelEn: "View for this work" };
-  }
+  if (matchPrefix(pathname, "/market")) return { href: `/studio/assets?project=${encoded}&view=market`, labelKo: "이 작품에 소재 추가", labelEn: "Add assets to this work" };
+  if (matchPrefix(pathname, "/research")) return { href: `/research?project=${encoded}`, labelKo: "이 작품의 리서치로 저장", labelEn: "Save research to this work" };
+  if (matchPrefix(pathname, "/learn")) return { href: `/learn?project=${encoded}`, labelKo: "이 작품에서 실습", labelEn: "Practice in this work" };
+  if (matchPrefix(pathname, "/collaborate")) return { href: `/collaborate/new?project=${encoded}`, labelKo: "이 작품에 팀원 연결", labelEn: "Connect a collaborator" };
+  if (matchPrefix(pathname, "/community")) return { href: `/community/promote/new?project=${encoded}`, labelKo: "이 작품으로 이야기 시작", labelEn: "Start a conversation" };
+  if (matchPrefix(pathname, "/showcase")) return { href: `/showcase?project=${encoded}`, labelKo: "이 작품의 참고로 보기", labelEn: "View for this work" };
   return { href: `/studio/p/${encoded}/overview`, labelKo: "프로젝트 열기", labelEn: "Open project" };
 }
 
+export function activeProjectContextBadge(pathname: string, projectId: string, search = "") {
+  const returnHref = activeProjectReturnHref(projectId, search);
+  const contextual = contextualProjectHref(pathname, projectId);
+  const badgeKo = matchPrefix(pathname, "/research") ? "작품 리서치 연결"
+    : matchPrefix(pathname, "/learn") ? "작품 실습 연결"
+      : matchPrefix(pathname, "/market") ? "작품 소재 연결" : "현재 작품 연결";
+  const badgeEn = matchPrefix(pathname, "/research") ? "Research linked"
+    : matchPrefix(pathname, "/learn") ? "Lesson practice linked"
+      : matchPrefix(pathname, "/market") ? "Assets linked" : "Active work";
+  return { badgeKo, badgeEn, returnHref, contextualHref: contextual.href };
+}
+
 export function supportsActiveProjectBridge(pathname: string): boolean {
-  return ["/market", "/research", "/learn", "/collaborate", "/community", "/showcase"]
-    .some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  return ["/market", "/research", "/learn", "/collaborate", "/community", "/showcase", "/story-lab"]
+    .some((route) => matchPrefix(pathname, route));
 }

@@ -72,17 +72,34 @@ export function StudioProjectLibraryManagementHeader({
       className="studio-library-mobile-home scroll-mt-4 focus:outline-none"
     >
       <header className="studio-library-heading">
-        <div className="studio-library-heading-title">
-          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-fg [word-break:keep-all] sm:text-3xl">
-            {bi((STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS[view]).ko, (STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS[view]).en)}
-          </h1>
-          {!recentProject && !recentOwnerWork && !firstVisit ? <p className="mt-1.5 text-sm leading-5 text-fg-2 [word-break:keep-all]">
-            {view === "active"
-              ? listedProjects.length > 0
-                ? bi("작업을 이어 하거나 목록에서 원고를 찾으세요.", "Continue your work or find a manuscript below.")
-                : bi("새 작업을 시작하거나 원고 파일을 가져오세요.", "Start new work or import a manuscript file.")
-              : bi((STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).ko, (STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).en)}
-          </p> : null}
+        <div className="studio-library-heading-title flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            data-spectrum-domain={view === "active" ? "draw" : view === "archived" ? "collab" : "market"}
+            className="atelier-emblem-stage mt-0.5 size-11 p-1.5 sm:size-12"
+          >
+            <img
+              src={view === "active" ? "/assets/studio/vibrant-sprites/emblem-studio.webp" : "/brand/toonstudio-premium-icons/projects.webp"}
+              alt=""
+              width={40}
+              height={40}
+              loading="eager"
+              decoding="async"
+              className="size-full object-contain"
+            />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-fg [word-break:keep-all] sm:text-3xl">
+              {bi((STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS[view]).ko, (STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS[view]).en)}
+            </h1>
+            {!recentProject && !recentOwnerWork && !firstVisit ? <p className="mt-1.5 text-sm leading-5 text-fg-2 [word-break:keep-all]">
+              {view === "active"
+                ? listedProjects.length > 0
+                  ? bi("작업을 이어 하거나 목록에서 원고를 찾으세요.", "Continue your work or find a manuscript below.")
+                  : bi("새 작업을 시작하거나 원고 파일을 가져오세요.", "Start new work or import a manuscript file.")
+                : bi((STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).ko, (STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).en)}
+            </p> : null}
+          </div>
         </div>
         <div className="studio-library-header-tools">
           <OpenSearchButton

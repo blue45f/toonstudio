@@ -49,33 +49,43 @@ describe("site navigation information architecture", () => {
     expect(SITE_NAVIGATION_ITEMS.studioAssets.href).toBe("/studio/assets");
     expect(SITE_NAVIGATION_ITEMS.learn.href).toBe("/learn");
     expect(SITE_NAVIGATION_ITEMS.studioAssets.label.ko).toBe("작품 재료");
+    expect(SITE_NAVIGATION_ITEMS.studioAssets.label.en).toBe("Project Assets");
     expect(SITE_NAVIGATION_ITEMS.production.href).toBe("/production");
     expect(SITE_NAVIGATION_ITEMS.publish.href).toBe("/studio/publish");
     expect(SITE_NAVIGATION_ITEMS.technology.href).toBe("/about/technology");
     expect(SITE_NAVIGATION_ITEMS.technology.label.ko).toBe("제작 기술");
     expect(SITE_NAVIGATION_ITEMS.research.label.ko).toBe("리서치 데스크");
-    expect(SITE_NAVIGATION_ITEMS.market.label.ko).toBe("소재 찾기");
+    expect(SITE_NAVIGATION_ITEMS.market.label.ko).toBe("소재 마켓");
+    expect(SITE_NAVIGATION_ITEMS.market.label.en).toBe("Asset Market");
+    expect(SITE_NAVIGATION_ITEMS.me.label.ko).toBe("내 공간");
+    expect(SITE_NAVIGATION_ITEMS.me.label.en).toBe("My Space");
   });
 
-  it("학습과 작업 자료를 먼저 제공하고, 운세는 쉬어가기 메뉴에서 제공한다", () => {
+  it("소재·리서치·배움과 커뮤니티·쉬어가기 구간에 관련 목적지를 균형 있게 제공한다", () => {
     const growItems = SITE_NAVIGATION_GROUPS.find(
       (group) => group.id === "grow",
     )?.items;
 
     expect(growItems?.map((item) => item.id)).toEqual([
-      "research",
       "market",
+      "research",
       "learn",
-      "opportunities",
       "insights",
+      "opportunities",
       "technology",
     ]);
-    const restItems = SITE_NAVIGATION_GROUPS.find(
-      (group) => group.id === "rest",
+    const connectItems = SITE_NAVIGATION_GROUPS.find(
+      (group) => group.id === "connect",
     )?.items;
-    expect(restItems?.map((item) => item.id)).toEqual(["now", "fortune", "play"]);
+    expect(connectItems?.map((item) => item.id)).toEqual([
+      "community",
+      "collaborate",
+      "reviews",
+      "now",
+      "play",
+      "fortune",
+    ]);
     expect(SITE_NAVIGATION_ITEMS.fortune.href).toBe("/fortune");
-    // 목적지 이름은 하나다: 내비 정본 라벨은 "운세"이고 상세는 설명이 맡는다.
     expect(SITE_NAVIGATION_ITEMS.fortune.label.ko).toBe("운세");
     expect(SITE_NAVIGATION_ITEMS.fortune.description.ko).toContain("타로");
     expect(siteNavigationContextForPath("/fortune")).toBe("spectrum");
@@ -95,36 +105,37 @@ describe("site navigation information architecture", () => {
     expect(SITE_NAVIGATION_GROUPS).toBe(TOONSTUDIO_NAVIGATION_GROUPS);
   });
 
-  it("지도는 하나뿐이며 여정 순서(시작 → 제작 → 연재 → 협업)로 구간이 이어진다", () => {
+  it("지도는 하나뿐이며 6대 균형 그룹(원고 제작 → 3D 무대 → 연재·출고 → 소재·배움 → 작품 찾기 → 커뮤니티)으로 이어진다", () => {
     expect(SITE_NAVIGATION_GROUPS.map((group) => group.id)).toEqual([
-      "discover",
       "create",
-      "grow",
+      "stage3d",
       "publish",
+      "grow",
+      "discover",
       "connect",
-      "rest",
-      "personal",
     ]);
     expect(SITE_NAVIGATION_GROUPS.map((group) => group.journey)).toEqual([
-      "start",
       "create",
       "create",
       "publish",
-      "collaborate",
-      "rest",
+      "create",
       "start",
+      "collaborate",
     ]);
     const create = SITE_NAVIGATION_GROUPS.find((group) => group.id === "create");
     expect(create?.items.map((item) => item.href)).toEqual([
       "/studio",
       "/create",
-      "/studio/easy-comic",
       "/studio/comic",
+      "/studio/easy-comic",
+      "/studio/storyworld",
+      "/studio/motion-webtoon",
+    ]);
+    const stage3d = SITE_NAVIGATION_GROUPS.find((group) => group.id === "stage3d");
+    expect(stage3d?.items.map((item) => item.href)).toEqual([
+      "/studio/bg3d",
       "/studio/assets/characters/new",
       "/studio/poser",
-      "/studio/bg3d",
-      "/studio/motion-webtoon",
-      "/studio/storyworld",
       "/studio/space",
       "/studio/assets",
     ]);
@@ -134,6 +145,7 @@ describe("site navigation information architecture", () => {
       ["검수·내보내기", "/studio/publish"],
       ["게시 정보 파일", "/publish"],
       ["성장 실험", "/studio/growth"],
+      ["팀", "/team"],
     ]);
     expect(siteNavigationGroupForPath("/production/projects/series/schedule")?.id).toBe("publish");
     expect(siteNavigationGroupForPath("/publish")?.id).toBe("publish");
@@ -141,54 +153,59 @@ describe("site navigation information architecture", () => {
     expect(SITE_NAVIGATION_ITEMS.virtualStudio.href).toBe("/studio/space");
   });
 
-  it("구 이중 지도의 목적지를 하나도 잃지 않고 중복 없이 담는다", () => {
-    const hrefs = SITE_NAVIGATION_GROUPS.flatMap((group) =>
+  it("6대 그룹과 내 공간 유틸리티·셸 진입이 모든 목적지를 중복 없이 담는다", () => {
+    const groupHrefs = SITE_NAVIGATION_GROUPS.flatMap((group) =>
       group.items.map((item) => item.href),
     );
-    expect(new Set(hrefs).size).toBe(hrefs.length);
-    // 구 ToonStudio 지도(15)에만 있던 목적지
+    expect(new Set(groupHrefs).size).toBe(groupHrefs.length);
+    const allHrefs = [
+      ...groupHrefs,
+      ...SITE_UTILITY_NAVIGATION.map((item) => item.href),
+      SITE_NAVIGATION_ITEMS.home.href,
+      SITE_NAVIGATION_ITEMS.workspaceHub.href,
+    ];
+    expect(new Set(allHrefs).size).toBe(allHrefs.length);
     for (const href of ["/studio/growth", "/studio/assets", "/studio/publish", "/team", "/hub"]) {
-      expect(hrefs, href).toContain(href);
+      expect(allHrefs, href).toContain(href);
     }
-    // 구 ToonSpectrum 지도(25)에만 있던 목적지
     for (const href of [
       "/create", "/studio/comic", "/studio/assets/characters/new", "/discover",
       "/ranking", "/calendar", "/recommend", "/opportunities", "/insights", "/now",
       "/fortune", "/reviews", "/play", "/library", "/",
     ]) {
-      expect(hrefs, href).toContain(href);
+      expect(allHrefs, href).toContain(href);
     }
-    // 두 지도 공통 목적지
     for (const href of [
       "/home", "/studio/space", "/production", "/research", "/market", "/learn",
       "/about/technology", "/showcase", "/community", "/collaborate",
     ]) {
-      expect(hrefs, href).toContain(href);
+      expect(allHrefs, href).toContain(href);
     }
   });
 
   it("현재 경로가 속한 여정 구간을 지도 자체에서 판정한다", () => {
-    expect(siteNavigationGroupForPath("/")?.id).toBe("personal");
-    expect(siteNavigationJourneyForPath("/")).toBe("start");
-    expect(siteNavigationGroupForPath("/home")?.id).toBe("personal");
+    expect(siteNavigationGroupForPath("/")).toBeNull();
+    expect(siteNavigationJourneyForPath("/")).toBeNull();
+    expect(siteNavigationGroupForPath("/home")).toBeNull();
     expect(siteNavigationGroupForPath("/ranking")?.id).toBe("discover");
-    expect(siteNavigationGroupForPath("/studio/assets/characters/new")?.id).toBe("create");
+    expect(siteNavigationGroupForPath("/studio/assets/characters/new")?.id).toBe("stage3d");
+    expect(siteNavigationGroupForPath("/studio/bg3d")?.id).toBe("stage3d");
+    expect(siteNavigationGroupForPath("/studio/space")?.id).toBe("stage3d");
     expect(siteNavigationGroupForPath("/studio/canvas")?.id).toBe("create");
     expect(siteNavigationJourneyForPath("/market")).toBe("create");
     expect(siteNavigationGroupForPath("/studio/publish")?.id).toBe("publish");
     expect(siteNavigationJourneyForPath("/studio/growth")).toBe("publish");
-    // 학습 하위 경로는 전부 자료·성장(grow) 구간 — 전역 내비의 현재 여정 강조가 학습을 가리킨다.
     expect(siteNavigationGroupForPath("/learn")?.id).toBe("grow");
     expect(siteNavigationGroupForPath("/learn/classroom")?.id).toBe("grow");
     expect(siteNavigationGroupForPath("/learn/paths/first-three-panels")?.id).toBe("grow");
     expect(siteNavigationGroupForPath("/learn/recipes")?.id).toBe("grow");
     expect(siteNavigationJourneyForPath("/learn")).toBe("create");
-    expect(siteNavigationGroupForPath("/team/people")?.id).toBe("connect");
+    expect(siteNavigationGroupForPath("/team/people")?.id).toBe("publish");
     expect(siteNavigationJourneyForPath("/collaborate")).toBe("collaborate");
-    expect(siteNavigationGroupForPath("/fortune")?.id).toBe("rest");
-    expect(siteNavigationJourneyForPath("/fortune")).toBe("rest");
-    expect(siteNavigationGroupForPath("/play")?.id).toBe("rest");
-    expect(siteNavigationGroupForPath("/now")?.id).toBe("rest");
+    expect(siteNavigationGroupForPath("/fortune")?.id).toBe("connect");
+    expect(siteNavigationJourneyForPath("/fortune")).toBe("collaborate");
+    expect(siteNavigationGroupForPath("/play")?.id).toBe("connect");
+    expect(siteNavigationGroupForPath("/now")?.id).toBe("connect");
     expect(siteNavigationGroupForPath("/settings")).toBeNull();
     expect(siteNavigationJourneyForPath("/settings")).toBeNull();
   });
@@ -204,8 +221,6 @@ describe("site navigation information architecture", () => {
     for (const pathname of [
       "/home", "/studio", "/production", "/production/projects/sample-project/overview",
       "/studio/canvas", "/studio/assets/brushes/new", "/learn/webtoon", "/help/getting-started",
-      // /make는 시작 시트(/create)의 별칭이라 목적지의 공개 컨텍스트를 따른다
-      // (site-route-metadata.test.ts에서 별칭 컨텍스트를 고정한다).
       "/publishing", "/shaper", "/music", "/brush-lab",
     ]) {
       expect(siteNavigationContextForPath(pathname), pathname).toBe("studio");
@@ -216,7 +231,6 @@ describe("site navigation information architecture", () => {
     expect(primarySiteNavigationForPath("/help")).toBe(TOONSPECTRUM_PRIMARY_NAVIGATION);
     expect(primarySiteNavigationForPath("/home")).toBe(TOONSTUDIO_PRIMARY_NAVIGATION);
     expect(primarySiteNavigationForPath("/studio")).toBe(TOONSTUDIO_PRIMARY_NAVIGATION);
-    // 그룹 지도는 컨텍스트가 달라도 같은 단일 지도다. 바뀌는 것은 강조뿐이다.
     for (const pathname of ["/", "/about/technology", "/home", "/studio", "/fortune", "/team"]) {
       expect(siteNavigationGroupsForPath(pathname), pathname).toBe(SITE_NAVIGATION_GROUPS);
     }
@@ -257,12 +271,14 @@ describe("site navigation information architecture", () => {
     }
   });
 
-  it("keeps notifications, Help, Settings and account destinations available from the utility area", () => {
+  it("keeps work home, library, account, notifications, settings and help in the fixed personal utility bar", () => {
     expect(SITE_UTILITY_NAVIGATION).toEqual([
-      SITE_NAVIGATION_ITEMS.notifications,
-      SITE_NAVIGATION_ITEMS.help,
-      SITE_NAVIGATION_ITEMS.settings,
+      SITE_NAVIGATION_ITEMS.workspaceHome,
+      SITE_NAVIGATION_ITEMS.library,
       SITE_NAVIGATION_ITEMS.me,
+      SITE_NAVIGATION_ITEMS.notifications,
+      SITE_NAVIGATION_ITEMS.settings,
+      SITE_NAVIGATION_ITEMS.help,
     ]);
   });
 

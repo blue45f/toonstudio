@@ -153,6 +153,13 @@ describe("작품 상세 중첩 접기 평탄화 및 단일 탭 전환", () => {
 
     expect(container.querySelectorAll("details details")).toHaveLength(0);
     expect(screen.queryByTestId("title-creator-direct-bridge")).toBeNull();
+    const coverStage = screen.getByTestId("title-detail-cover-stage");
+    expect(coverStage.className).toContain("atelier-emblem-stage");
+    const visualStrip = screen.getByTestId("title-visual-summary-strip");
+    expect(visualStrip.closest("details")).toBeNull();
+    expect(within(visualStrip).getByTestId("title-summary-rating-bars")).toBeTruthy();
+    expect(within(visualStrip).getByTestId("title-summary-completion-ring").textContent).toContain("76%");
+    expect(within(visualStrip).getByTestId("title-summary-three-cut-diagram").querySelector("svg")).toBeTruthy();
     const promoted = screen.getByTestId("title-where-to-read-highlight");
     expect(promoted.closest("details")).toBeNull();
     expect(within(promoted).getByTestId("title-promoted-three-cut-cta").getAttribute("href")).toContain("/studio/");
@@ -170,6 +177,31 @@ describe("작품 상세 중첩 접기 평탄화 및 단일 탭 전환", () => {
     const creationBridge = within(secondary).getByTestId("title-detail-creation-bridge");
     expect(creationBridge.tagName).toBe("SECTION");
     expect(within(creationBridge).getByRole("link", { name: "3컷 이야기 만들기" }).getAttribute("href")).toBe("/create");
+  });
+
+  it("연재처(availability) 데이터가 없는 작품에서도 3컷 연출 시작 브리지를 접이식 밖에 상시 노출한다", () => {
+    useI18n.setState({ lang: "ko" });
+    Object.assign(resource, {
+      loading: false,
+      error: null,
+      notFound: false,
+      data: { ...sampleDetail, title: { ...sampleTitle, availability: [] } },
+    });
+    render(
+      <MemoryRouter initialEntries={["/title/starlight-flat"]}>
+        <Routes>
+          <Route path="/title/:slug" element={<TitleDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const promoted = screen.getByTestId("title-where-to-read-highlight");
+    expect(promoted.closest("details")).toBeNull();
+    expect(within(promoted).queryByText("어디서 봐")).toBeNull();
+    const cta = within(promoted).getByTestId("title-promoted-three-cut-cta");
+    expect(cta.getAttribute("href")).toContain("/studio/new?");
+    expect(cta.getAttribute("href")).toContain("template=three-cut-remix");
+    expect(cta.getAttribute("href")).toContain("lane=storyboard");
   });
 
   it.each([

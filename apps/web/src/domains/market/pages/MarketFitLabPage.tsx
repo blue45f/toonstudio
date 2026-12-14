@@ -28,7 +28,13 @@ import {
 } from "../models/market-production-fit";
 import { buildMarketFitReportCsv } from "../models/market-fit-report-csv";
 
+import {
+  activeProjectIdFromLocation,
+  readActiveProjectContext,
+  resolveActiveProjectStudioTarget,
+} from "@/domains/creator/public/active-project-context";
 import { Container } from "@/shared/components/section";
+import { useCampus } from "@/shared/components/spatial-campus/campus-context";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import {
   CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS,
@@ -85,7 +91,11 @@ export function MarketFitLabPage() {
     { id: "review", label: t("확인 필요", "Needs review"), icon: CircleAlert },
     { id: "blocked", label: t("차단", "Blocked"), icon: ShieldX },
   ];
+  const campus = useCampus();
   const [searchParams, setSearchParams] = useSearchParams();
+  const activeProjectId = activeProjectIdFromLocation("/market/fit", searchParams.toString())
+    ?? (typeof window === "undefined" ? null : readActiveProjectContext(window.sessionStorage));
+  const activeTarget = useMemo(() => resolveActiveProjectStudioTarget(activeProjectId), [activeProjectId]);
   const initialSlug = searchParams.get("slug");
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [fitFilter, setFitFilter] = useState<FitFilter>(() => parseFitFilter(searchParams.get("status")));
@@ -336,6 +346,9 @@ export function MarketFitLabPage() {
             <MarketFitScenePreview
               record={selectedFit.record}
               evaluation={selectedFit.evaluation}
+              activeProjectId={activeTarget?.projectId ?? activeProjectId}
+              activeProjectTitle={activeTarget?.projectTitle ?? null}
+              studioTargetHref={campus?.returnHref ?? activeTarget?.documentHref ?? null}
             />
           </div>
         ) : null}

@@ -13,6 +13,7 @@ const LEGACY_STUDIO_EDITOR_QUERY_KEYS = new Set([
   "demo",
   "installMarketResource",
   "communityView",
+  "uiMode",
 ]);
 
 export function readInitialDocumentPathname(): string | null {

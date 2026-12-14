@@ -18,16 +18,16 @@ const MOBILE_TABS = [
   { id: "all-menu", tag: "BUTTON", href: null, label: "더보기" },
 ];
 const MENU_GROUPS = [
+  { id: "create", label: "원고 제작", links: ["/studio/comic"] },
+  { id: "stage3d", label: "3D 무대 · 캐릭터", links: ["/studio/bg3d"] },
+  { id: "publish", label: "연재 · 출고 · 팀", links: ["/production", "/studio/publish"] },
+  { id: "grow", label: "소재 · 리서치 · 배움", links: ["/learn", "/market"] },
   { id: "discover", label: "작품 찾기", links: ["/discover"] },
-  { id: "create", label: "만들기", links: ["/studio/comic", "/studio/bg3d"] },
-  { id: "grow", label: "자료·성장", links: ["/learn", "/market"] },
-  { id: "publish", label: "연재·내보내기", links: ["/production", "/studio/publish"] },
-  { id: "connect", label: "함께 보기", links: ["/community", "/showcase"] },
-  { id: "rest", label: "쉬어가기", links: ["/play"] },
-  { id: "personal", label: "내 기록", links: ["/home"] },
+  { id: "connect", label: "커뮤니티 · 쉬어가기", links: ["/community", "/play"] },
 ];
 const ROUTE_MENU_GROUPS = new Map([
   ["/create", "create"], ["/studio", "create"], ["/discover", "discover"],
+  ["/studio/bg3d", "stage3d"], ["/studio/space", "stage3d"],
   ["/production", "publish"], ["/studio/publish", "publish"],
   ["/research", "grow"], ["/research/assets", "grow"], ["/learn", "grow"],
   ["/market", "grow"], ["/market/browse", "grow"], ["/showcase", "connect"], ["/community", "connect"],
@@ -144,7 +144,7 @@ export async function assertPublicMobileNavigation(page, route) {
   await page.keyboard.press("Tab");
   await expect(close).toBeFocused(LAYOUT_WAIT);
 
-  // 새 작품은 시작 시트로 들어가며 일곱 그룹의 정본은 실제로 펼쳐야 사용할 수 있다.
+  // 새 작품은 시작 시트로 들어가며 여섯 그룹의 정본은 실제로 펼쳐야 사용할 수 있다.
   const menuLink = (href) => dialog.locator('a[href="' + href + '"]');
   for (const href of ["/create", "/studio", "/sitemap/all", "/my"]) await assertMobileMenuLink(menuLink(href));
   const groups = dialog.locator("details[data-menu-group]");
@@ -177,13 +177,13 @@ export async function assertPublicMobileNavigation(page, route) {
   await dialog.getByRole("button", { name: "메뉴 검색 지우기", exact: true }).click();
   await expect(search).toHaveValue("");
   await expect(search).toBeFocused(LAYOUT_WAIT);
-  await expect(groups).toHaveCount(7, LAYOUT_WAIT);
+  await expect(groups).toHaveCount(MENU_GROUPS.length, LAYOUT_WAIT);
   // 실제 그룹 페이지와 안쪽 기능으로 이동한 뒤 원래 쿼리와 해시까지 돌아온다.
   await expandMenuGroup(menuGroup("grow"), menuId, "grow");
   await menuLink("/sitemap/grow").click();
   await expect(page).toHaveURL(/\/sitemap\/grow$/u);
   await expect(dialog).toHaveCount(0, LAYOUT_WAIT);
-  const growth = page.getByRole("navigation", { name: "자료·성장", exact: true });
+  const growth = page.getByRole("navigation", { name: "소재 · 리서치 · 배움", exact: true });
   await growth.getByRole("link", { name: "배우기", exact: true }).click();
   await expect(page).toHaveURL(/\/learn$/u);
   await page.goBack();

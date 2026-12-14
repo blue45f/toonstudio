@@ -1432,7 +1432,7 @@
 }
 
 @media (max-width: 359px) {
-  [data-studio-bg3d-workspace] [data-bg3d-workspace-header] [data-testid="studio-bg3d-header-return-2d"] span { display: none; }
+  [data-studio-bg3d-workspace] [data-bg3d-workspace-header] [data-testid="studio-bg3d-header-return-2d"] { gap: 0.25rem; padding-inline: 0.5rem; font-size: 0.72rem; }
   .scene-assistant__step-number { width: 1.25rem; height: 1.25rem; }
 }
 

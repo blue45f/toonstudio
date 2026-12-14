@@ -21,10 +21,13 @@ describe("공용 헤더 아트 배정 맵", () => {
     }
   });
 
-  it("배너 배치도 켜지 않아 모든 경로가 기본(측면) 배치로 남는다", () => {
-    expect(SITE_PAGE_HEADER_BANNER_PATHS.size).toBe(0);
-    for (const path of ["/discover", "/library", "/news/", "/status", "/help"]) {
-      expect(sitePageHeaderArtPlacementFor(path)).toBe("aside");
+  it("에디토리얼 경로 5곳만 배너 opt-in을 지원하고 나머지는 측면 배치로 남는다", () => {
+    expect(SITE_PAGE_HEADER_BANNER_PATHS.size).toBe(5);
+    for (const path of ["/features", "/compare", "/pricing", "/news/", "/about"]) {
+      expect(sitePageHeaderArtPlacementFor(path), path).toBe("banner");
+    }
+    for (const path of ["/discover", "/library", "/status", "/help", "/search"]) {
+      expect(sitePageHeaderArtPlacementFor(path), path).toBe("aside");
     }
   });
 

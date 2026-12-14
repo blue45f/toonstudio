@@ -43,7 +43,14 @@ export function HomeStartBand({ motionAllowed }: { readonly motionAllowed: boole
           const art = manuscriptCardArt(path.art);
           const lead = path.id === "draw";
           return (
-            <li key={path.id} className="hb-start-item hb-rise" data-start-path={path.id} data-lead={lead ? "true" : undefined} style={staggerStyle(index)}>
+            <li
+              key={path.id}
+              className="hb-start-item hb-rise"
+              data-start-path={path.id}
+              data-spectrum-domain={path.pigment}
+              data-lead={lead ? "true" : undefined}
+              style={staggerStyle(index)}
+            >
               <Link
                 href={path.href}
                 prefetch={false}
@@ -62,7 +69,10 @@ export function HomeStartBand({ motionAllowed }: { readonly motionAllowed: boole
                   </picture>
                 </span>
                 <span className="hb-start-copy">
-                  <span className="hb-start-destination">{bi(path.destination.ko, path.destination.en)}</span>
+                  <span className="hb-start-meta">
+                    <span className="hb-start-destination">{bi(path.destination.ko, path.destination.en)}</span>
+                    <span className="hb-start-badge">{bi(path.badge.ko, path.badge.en)}</span>
+                  </span>
                   <strong>{bi(path.title.ko, path.title.en)}</strong>
                   <span>{bi(path.line.ko, path.line.en)}</span>
                 </span>

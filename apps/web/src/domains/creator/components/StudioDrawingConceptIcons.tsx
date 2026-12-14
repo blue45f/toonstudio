@@ -28,12 +28,12 @@ function SvgIcon({ viewBox = "0 0 20 16", className = "size-4 shrink-0", childre
 }
 
 const BLEND_COLORS: Readonly<Record<BlendConceptCategory, readonly [string, string, string]>> = {
-  normal: ["#94a3b8", "#3b82f6", "#3b82f6"],
-  darken: ["#cbd5e1", "#64748b", "#1e293b"],
-  lighten: ["#475569", "#fbbf24", "#fef08a"],
-  contrast: ["#64748b", "#f97316", "#ea580c"],
-  component: ["#06b6d4", "#ec4899", "#a855f7"],
-  extended: ["#334155", "#38bdf8", "#f43f5e"],
+  normal: ["var(--color-fg-3)", "var(--spectrum-pigment-3d, var(--color-cool))", "var(--spectrum-pigment-3d, var(--color-cool))"],
+  darken: ["var(--color-fg-2)", "var(--color-fg-3)", "var(--color-fg)"],
+  lighten: ["var(--color-fg-3)", "var(--spectrum-pigment-character, var(--color-warn))", "var(--spectrum-pigment-character, var(--color-warn))"],
+  contrast: ["var(--color-fg-3)", "var(--spectrum-pigment-draw, var(--color-accent))", "var(--spectrum-pigment-character, var(--color-warn))"],
+  component: ["var(--spectrum-pigment-collab, var(--color-cool))", "var(--spectrum-pigment-draw, var(--color-accent))", "var(--spectrum-pigment-market, var(--color-good))"],
+  extended: ["var(--spectrum-pigment-3d, var(--color-cool))", "var(--spectrum-pigment-collab, var(--color-cool))", "var(--spectrum-pigment-draw, var(--color-accent))"],
 };
 
 /** 2개의 겹치는 원으로 합성 모드 성격을 직관적으로 보여주는 초소형 스와치. */
@@ -47,8 +47,8 @@ export function BlendModeOverlapIcon({
   const [base, top, overlap] = BLEND_COLORS[category];
   return (
     <SvgIcon viewBox="0 0 22 14" className={className}>
-      <circle cx="8" cy="7" r="5" fill={base} fillOpacity="0.85" />
-      <circle cx="14" cy="7" r="5" fill={top} fillOpacity="0.8" />
+      <circle cx="8" cy="7" r="5" fill={base} fillOpacity="0.72" />
+      <circle cx="14" cy="7" r="5" fill={top} fillOpacity="0.78" />
       <path d="M11 3.1a5 5 0 0 1 0 7.8a5 5 0 0 1 0-7.8Z" fill={overlap} />
       <circle cx="8" cy="7" r="5" stroke="currentColor" strokeOpacity="0.28" strokeWidth="0.8" />
       <circle cx="14" cy="7" r="5" stroke="currentColor" strokeOpacity="0.28" strokeWidth="0.8" />
@@ -62,7 +62,7 @@ export function LayerClipMaskIcon({ className = "size-3.5 shrink-0" }: { readonl
     <SvgIcon viewBox="0 0 20 16" className={className}>
       <rect x="2" y="9.5" width="14" height="4.5" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
       <path d="M5 9.5V5.5c0-.8.7-1.5 1.5-1.5H16" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      <rect x="7" y="2" width="7" height="4" rx="1" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeWidth="1.2" />
+      <rect x="7" y="2" width="7" height="4" rx="1" fill="var(--spectrum-pigment-collab, currentColor)" fillOpacity="0.45" stroke="currentColor" strokeWidth="1.2" />
     </SvgIcon>
   );
 }
@@ -72,7 +72,7 @@ export function LayerAlphaLockIcon({ className = "size-3.5 shrink-0" }: { readon
   return (
     <SvgIcon viewBox="0 0 20 16" className={className}>
       <rect x="2.5" y="2.5" width="15" height="11" rx="2" stroke="currentColor" strokeOpacity="0.4" strokeDasharray="2 1.5" strokeWidth="1.2" />
-      <circle cx="10" cy="8" r="4" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="10" cy="8" r="4" fill="var(--spectrum-pigment-character, currentColor)" fillOpacity="0.34" stroke="currentColor" strokeWidth="1.5" />
       <path d="M8 8l1.4 1.4L12.3 6.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     </SvgIcon>
   );
@@ -83,7 +83,7 @@ export function LayerReferenceIcon({ className = "size-3.5 shrink-0" }: { readon
   return (
     <SvgIcon viewBox="0 0 20 16" className={className}>
       <rect x="3" y="2.5" width="14" height="11" rx="2" stroke="currentColor" strokeWidth="1.4" />
-      <circle cx="10" cy="8" r="2.2" fill="currentColor" />
+      <circle cx="10" cy="8" r="2.2" fill="var(--spectrum-pigment-draw, currentColor)" />
       <path d="M10 3.5v1.6M10 10.9v1.6M4.5 8h1.8M13.7 8h1.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
     </SvgIcon>
   );
@@ -102,8 +102,8 @@ export function PathBooleanOpIcon({
       {op === "union" && (
         <path
           d="M3 4h7v2h4v7H7v-2H3V4Z"
-          fill="currentColor"
-          fillOpacity="0.32"
+          fill="var(--spectrum-pigment-3d, currentColor)"
+          fillOpacity="0.36"
           stroke="currentColor"
           strokeWidth="1.4"
           strokeLinejoin="round"
@@ -111,7 +111,7 @@ export function PathBooleanOpIcon({
       )}
       {op === "subtract" && (
         <>
-          <rect x="3" y="3" width="8.5" height="8" rx="1" fill="currentColor" fillOpacity="0.32" stroke="currentColor" strokeWidth="1.3" />
+          <rect x="3" y="3" width="8.5" height="8" rx="1" fill="var(--spectrum-pigment-draw, currentColor)" fillOpacity="0.34" stroke="currentColor" strokeWidth="1.3" />
           <rect x="8.5" y="5" width="8.5" height="8" rx="1" fill="var(--color-card)" stroke="currentColor" strokeDasharray="2 1.4" strokeWidth="1.2" />
         </>
       )}
@@ -119,13 +119,13 @@ export function PathBooleanOpIcon({
         <>
           <rect x="3" y="3" width="8.5" height="8" rx="1" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.2" />
           <rect x="8.5" y="5" width="8.5" height="8" rx="1" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.2" />
-          <rect x="8.5" y="5" width="3" height="6" fill="currentColor" fillOpacity="0.48" stroke="currentColor" strokeWidth="1.2" />
+          <rect x="8.5" y="5" width="3" height="6" fill="var(--spectrum-pigment-market, currentColor)" fillOpacity="0.52" stroke="currentColor" strokeWidth="1.2" />
         </>
       )}
       {op === "exclude" && (
         <>
-          <rect x="3" y="3" width="8.5" height="8" rx="1" fill="currentColor" fillOpacity="0.32" stroke="currentColor" strokeWidth="1.2" />
-          <rect x="8.5" y="5" width="8.5" height="8" rx="1" fill="currentColor" fillOpacity="0.32" stroke="currentColor" strokeWidth="1.2" />
+          <rect x="3" y="3" width="8.5" height="8" rx="1" fill="var(--spectrum-pigment-character, currentColor)" fillOpacity="0.34" stroke="currentColor" strokeWidth="1.2" />
+          <rect x="8.5" y="5" width="8.5" height="8" rx="1" fill="var(--spectrum-pigment-character, currentColor)" fillOpacity="0.34" stroke="currentColor" strokeWidth="1.2" />
           <rect x="8.5" y="5" width="3" height="6" fill="var(--color-card)" stroke="currentColor" strokeWidth="1" />
         </>
       )}

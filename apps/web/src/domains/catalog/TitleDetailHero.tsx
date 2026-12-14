@@ -21,6 +21,8 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { useNextgenLabSettings } from "@/shared/hooks/use-nextgen-lab-settings";
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
+import { genreBorder, genreColor, genreTint } from "@/shared/lib/genre-color";
 import { PLATFORMS } from "@/shared/lib/platforms";
 import { useApp, useHydrated } from "@/shared/lib/store";
 import { AGE_LABEL, STATUS_LABEL, TYPE_LABEL } from "@/shared/lib/taxonomy";
@@ -92,6 +94,11 @@ export function TitleDetailHero({
   useBilingualI18nRevision();
   const location = useLocation();
   const sectionNavRef = useRef<HTMLElement>(null);
+  const coverTilt = usePointerTilt<HTMLDivElement>({ maxTilt: 5.5, perspectivePx: 900 });
+  const primaryGenre = title.genres[0];
+  const coverPigment = primaryGenre ? genreColor(primaryGenre, 0.7) : undefined;
+  const coverSoft = primaryGenre ? genreTint(primaryGenre, 0.16) : undefined;
+  const coverBorder = primaryGenre ? genreBorder(primaryGenre, 0.45) : undefined;
   const selectedAnchor = ["#title-introduction", "#title-reviews"].includes(location.hash)
     ? location.hash
     : ["#title-detail-secondary-tools", "#title-availability", "#metrics", "#title-character-talk"].includes(location.hash)
@@ -153,16 +160,28 @@ export function TitleDetailHero({
         ) : null}
 
         <div
+          ref={coverTilt.ref}
+          {...coverTilt.handlers}
           data-ink-enter="panel"
+          data-testid="title-detail-cover-stage"
           style={{
             "--ink-radius": "12px",
+            ...(coverPigment
+              ? {
+                  "--spectrum-domain-pigment": coverPigment,
+                  "--spectrum-domain-pigment-soft": coverSoft,
+                  "--spectrum-domain-pigment-border": coverBorder,
+                }
+              : {}),
             viewTransitionName: canUseSafeCoverViewTransition()
               ? titleCoverTransitionName(title.slug)
               : undefined,
           } as CSSProperties}
-          className="title-detail-cover ink-cover ink-sheen"
+          className="title-detail-cover atelier-emblem-stage ink-cover ink-sheen"
         >
-          <TitlePoster title={title} size="hero" priority titleAs="div" hideOverlayText />
+          <div className="w-full">
+            <TitlePoster title={title} size="hero" priority titleAs="div" hideOverlayText />
+          </div>
         </div>
 
         <div className="title-detail-hero-content">

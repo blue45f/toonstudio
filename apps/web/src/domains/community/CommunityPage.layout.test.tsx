@@ -28,7 +28,6 @@ vi.mock("./components/fan-cafe-panel", () => ({FanCafePanel: ({scope,targetLabel
   </div>}));
 vi.mock("./components/community-activity-preview", () => ({CommunityActivityPreview: () => <div data-testid="activity-boundary">활동</div>}));
 vi.mock("@/shared/components/site-contextual-subnav", () => ({SiteContextualSubNav: () => <nav aria-label="문맥 안내" />}));
-vi.mock("@/shared/components/site-experience/SiteArtSurfaceSpotlight", () => ({SiteArtSurfaceSpotlight: () => <div data-testid="brand-art-boundary" />}));
 vi.mock("@/shared/seo/use-document-title", () => ({useDocumentTitle: () => undefined}));
 function ViewProbe() {
   const location = useLocation();
@@ -58,18 +57,37 @@ describe("CommunityPage 대화 우선 배치", () => {
     expect(screen.getByRole("alert").textContent).toBe("테스트 전용 API 오류");
     expect(screen.getByRole("button",{name:"다시 시도"})).toBeTruthy();
   });
-  it("범주 탐색과 피드가 안내·리그·홍보·브랜드보다 앞에 있다", () => {
-    page();
+  it("시각 히어로 무대와 범주 탐색·피드가 안내·리그·홍보보다 앞에 있고 입체 카드·아트워크 계약을 지킨다", () => {
+    const { container } = page();
     const feed = screen.getByTestId("fan-cafe-boundary");
+    const heroStage = screen.getByTestId("community-plaza-hero-stage");
+    expect(container.querySelector('[data-spectrum-domain="collab"]')).not.toBeNull();
+    expect(precedes(heroStage, feed)).toBe(true);
     expect(precedes(screen.getByRole("heading",{name:"어떤 이야기부터 나눌까요?"}), feed)).toBe(true);
     for (const label of ["커뮤니티 빠른 길잡이","승격 리그 · 활동","작품 홍보 · 예고편"]) {
       const details = disclosure(label); expect(details.open).toBe(false); expect(precedes(feed,details)).toBe(true);
     }
-    // 장식 그림만 담던 접힘 영역과 그림 카드는 걷어 냈다.
-    expect(screen.queryByText("작품 감상·팬카페 커뮤니티 아틀리에 일러스트")).toBeNull();
-    expect(screen.queryByTestId("brand-art-boundary")).toBeNull();
+    const stageMedia = screen.getByTestId("community-plaza-stage-media");
+    expect(stageMedia.className).toContain("atelier-emblem-stage");
+    const heroImg = stageMedia.querySelector('img[src="/brand/community-hero-plaza.webp"]');
+    expect(heroImg?.getAttribute("width")).toBe("1600");
+    expect(heroImg?.getAttribute("height")).toBe("900");
+    expect(heroImg?.getAttribute("alt")?.trim().length).toBeGreaterThan(0);
+    expect(heroImg?.className).toContain("object-cover");
+    const emblemImg = screen.getByTestId("community-plaza-emblem").querySelector('img[src="/assets/studio/vibrant-sprites/emblem-community.webp"]');
+    expect(emblemImg?.getAttribute("width")).toBe("256");
+    expect(emblemImg?.getAttribute("height")).toBe("256");
+    expect(emblemImg?.className).toContain("object-cover");
+    const flowLinks = screen.getByTestId("community-plaza-flow-strip").querySelectorAll("a");
+    expect(flowLinks).toHaveLength(3);
+    const directory = screen.getByRole("navigation", { name: "어떤 이야기부터 나눌까요?" });
+    expect(directory.querySelectorAll("a.atelier-chromatic-card")).toHaveLength(4);
+    expect(directory.querySelectorAll("img")).toHaveLength(4);
+    const promoteGrid = screen.getByTestId("community-promote-visual-grid");
+    expect(promoteGrid.querySelectorAll("a.atelier-chromatic-card")).toHaveLength(4);
+    expect(promoteGrid.querySelectorAll("img")).toHaveLength(4);
   });
-  it("네 범주와 참여 행동은 명시 보조 메뉴에 보존하고 문맥 안내는 길잡이에 보존한다", () => {
+  it("네 범주와 참여 행동은 명시 보조 메뉴에 보존하고 중복 문맥 서브내비는 겹치지 않는다", () => {
     page();
     const directory = screen.getByRole("navigation", { name: "어떤 이야기부터 나눌까요?" });
     expect(directory.className).toBe("community-layout-directory");
@@ -77,7 +95,8 @@ describe("CommunityPage 대화 우선 배치", () => {
     expect(disclosure("커뮤니티 종류 · 참여하기").open).toBe(false);
     expect(directory.querySelectorAll("a")).toHaveLength(4);
     expect(precedes(directory, screen.getByTestId("fan-cafe-boundary"))).toBe(true);
-    expect(screen.getByRole("navigation", { name: "문맥 안내", hidden: true }).closest("details"))
+    expect(screen.queryByRole("navigation", { name: "문맥 안내", hidden: true })).toBeNull();
+    expect(screen.getByTestId("community-quick-guide").closest("details"))
       .toBe(disclosure("커뮤니티 빠른 길잡이"));
     expect(screen.getByRole("link", { name: "영감을 내 웹툰으로" }).getAttribute("href")).toBe("/studio/new");
   });
@@ -173,6 +192,8 @@ describe("CommunityPage 대화 우선 배치", () => {
     expect(screen.getByRole("button",{name:"All sections"}).getAttribute("aria-pressed")).toBe("true");
     expect(disclosure("Community quick guide").open).toBe(false);
     expect(screen.getByRole("heading",{name:"Community"})).toBeTruthy();
+    expect(screen.getByTestId("community-plaza-hero-stage").textContent).not.toMatch(/[가-힣]/u);
+    expect(screen.getByTestId("community-promote-visual-grid").textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("community-quick-guide").textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("community-promotion-league-strip").textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("community-rea-creator-showcase-bar").textContent).not.toMatch(/[가-힣]/u);

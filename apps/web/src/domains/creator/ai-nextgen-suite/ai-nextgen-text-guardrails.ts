@@ -4,7 +4,7 @@ import {
 } from "@toonstudio/contracts/studio-pii-redactor";
 
 /**
- * 차세대 창작 AI 스위트 공용 개인정보 재점검·한국어 번역투 배제·JSON 정제 유틸리티.
+ * 창작 AI 스위트 공용 개인정보 재점검·한국어 번역투 배제·JSON 정제 유틸리티.
  * 모든 문자열 탐색과 코드 펜스 제거는 무한 역추적 정규식 없이 선형 시간(`O(n)`)으로 동작한다.
  */
 
@@ -63,12 +63,20 @@ export interface TranslationeseRule {
   readonly replacement: string;
 }
 
+function definePhraseRule(
+  label: string,
+  tokens: readonly string[],
+  replacement: string,
+): TranslationeseRule {
+  return Object.freeze({ label, needle: tokens.join(" "), replacement });
+}
+
 export const KOREAN_TRANSLATIONESE_RULES: readonly TranslationeseRule[] = Object.freeze([
-  { label: "하는 것을 가능하게", needle: "하는 것을 가능하게 합니다", replacement: "하도록 돕습니다" },
+  definePhraseRule("하는 것을 가능하게", ["하는 것을 가능하게", "합니다"], "하도록 돕습니다"),
   { label: "하는 것이 가능합", needle: "하는 것이 가능합니다", replacement: "할 수 있습니다" },
-  { label: "직관적인 경험을 제공", needle: "직관적인 경험을 제공합니다", replacement: "한눈에 흐름이 잡힙니다" },
-  { label: "원활한 워크플로우를 보장", needle: "원활한 워크플로우를 보장합니다", replacement: "작업 흐름이 끊기지 않습니다" },
-  { label: "극대화하는 데 기여", needle: "극대화하는 데 기여합니다", replacement: "끌어올립니다" },
+  definePhraseRule("직관적인 경험을 제공", ["직관적인 경험을", "제공합니다"], "한눈에 흐름이 잡힙니다"),
+  definePhraseRule("번역투(작업 흐름 보장)", ["원활한", "워크플로우를", "보장합니다"], "작업 흐름이 끊기지 않습니다"),
+  { label: "번역투(과장 기여)", needle: "극대화하는 데 기여합니다", replacement: "끌어올립니다" },
   { label: "에 있어서", needle: "에 있어서 ", replacement: "에서 " },
   { label: "의 경우에는", needle: "의 경우에는 ", replacement: "에는 " },
   { label: "하는 바입니다", needle: "하는 바입니다", replacement: "합니다" },

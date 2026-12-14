@@ -156,69 +156,165 @@ describe("CoverImage (F-B13-1)", () => {
     expect(screen.getByText("에디토리얼 폴백")).toBeTruthy();
   });
 
-  it("프록시 표지(/api/cover)가 일시 503으로 실패하면 1회 백오프 재시도 후 성공 시 표시한다", () => {
+  it("프록시 표지(/api/cover)가 일시 503으로 실패하면 off-DOM Image 프로브로 1회 백오프 재시도 후 onload 성공 시에만 live <img>를 마운트한다", () => {
     vi.useFakeTimers();
     mockImageState({ complete: false, naturalWidth: 0 });
-    const proxyOriginSrc = "https://image-comic.pstatic.net/webtoon/1/cover.jpg";
-    render(
-      <CoverImage
-        src={proxyOriginSrc}
-        srcSet={`${proxyOriginSrc} 320w`}
-        alt="프록시 표지"
-        fallback={<span>폴백 표지</span>}
-      />,
-    );
+    const probes: {
+      src: string;
+      srcset: string;
+      sizes: string;
+      decoding: string;
+      complete: boolean;
+      naturalWidth: number;
+      onload: (() => void) | null;
+      onerror: (() => void) | null;
+    }[] = [];
+    class MockProbeImage {
+      src = "";
+      srcset = "";
+      sizes = "";
+      decoding = "";
+      complete = false;
+      naturalWidth = 0;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor() {
+        probes.push(this);
+      }
+    }
+    vi.stubGlobal("Image", MockProbeImage);
+    try {
+      const proxyOriginSrc = "https://image-comic.pstatic.net/webtoon/1/cover.jpg";
+      render(
+        <CoverImage
+          src={proxyOriginSrc}
+          srcSet={`${proxyOriginSrc} 320w`}
+          alt="프록시 표지"
+          fallback={<span>폴백 표지</span>}
+        />,
+      );
 
-    const firstImg = screen.getByAltText("프록시 표지");
-    expect(firstImg.getAttribute("src")).toBe(
-      "/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fwebtoon%2F1%2Fcover.jpg",
-    );
+      const firstImg = screen.getByAltText("프록시 표지");
+      expect(firstImg.getAttribute("src")).toBe(
+        "/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fwebtoon%2F1%2Fcover.jpg",
+      );
 
-    // 1차 실패: 백오프 대기 중 깨진 <img>를 숨기고 폴백만 표시한다.
-    fireEvent.error(firstImg);
-    expect(screen.queryByAltText("프록시 표지")).toBeNull();
-    expect(screen.getByText("폴백 표지")).toBeTruthy();
+      // 1차 실패: 백오프 대기 중 깨진 <img>를 DOM에서 제거하고 폴백만 표시한다.
+      fireEvent.error(firstImg);
+      expect(screen.queryByAltText("프록시 표지")).toBeNull();
+      expect(screen.getByText("폴백 표지")).toBeTruthy();
 
-    act(() => {
-      vi.advanceTimersByTime(COVER_TRANSIENT_RETRY_DELAY_MS);
-    });
+      act(() => {
+        vi.advanceTimersByTime(COVER_TRANSIENT_RETRY_DELAY_MS);
+      });
 
-    const retriedImg = screen.getByAltText("프록시 표지");
-    expect(retriedImg.getAttribute("src")).toBe(
-      "/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fwebtoon%2F1%2Fcover.jpg&retry=1",
-    );
-    expect(retriedImg.getAttribute("srcset")).toContain("&retry=1 320w");
+      // 재시도 중에도 DOM에는 <img>가 없어야 하고, off-DOM 프로브만 &retry=1을 요청한다.
+      expect(screen.queryByAltText("프록시 표지")).toBeNull();
+      expect(probes).toHaveLength(1);
+      expect(probes[0]?.src).toBe(
+        "/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fwebtoon%2F1%2Fcover.jpg&retry=1",
+      );
+      expect(probes[0]?.srcset).toContain("&retry=1 320w");
 
-    fireEvent.load(retriedImg);
-    expect(retriedImg.className).not.toContain("opacity-0");
-    expect(screen.queryByText("폴백 표지")).toBeNull();
+      // 프로브 onload(naturalWidth > 0) 성공 시에만 live <img>로 전환한다.
+      act(() => {
+        if (probes[0]) {
+          probes[0].complete = true;
+          probes[0].naturalWidth = 320;
+          probes[0].onload?.();
+        }
+      });
+
+      const retriedImg = screen.getByAltText("프록시 표지");
+      expect(retriedImg.getAttribute("src")).toBe(
+        "/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fwebtoon%2F1%2Fcover.jpg&retry=1",
+      );
+      expect(retriedImg.getAttribute("srcset")).toContain("&retry=1 320w");
+      expect(retriedImg.className).not.toContain("opacity-0");
+      expect(screen.queryByText("폴백 표지")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
-  it("프록시 표지 1회 재시도도 실패하면 영구 폴백으로 전환한다", () => {
+  it("프록시 표지 1회 off-DOM 재시도도 실패하거나 0폭 응답이면 깨진 <img>를 DOM에 마운트하지 않고 영구 폴백을 유지한다", () => {
     vi.useFakeTimers();
     mockImageState({ complete: false, naturalWidth: 0 });
-    render(
-      <CoverImage
-        src="https://image-comic.pstatic.net/webtoon/2/cover.jpg"
-        alt="프록시 재실패"
-        fallback={<span>폴백 표지</span>}
-      />,
-    );
+    const probes: {
+      src: string;
+      complete: boolean;
+      naturalWidth: number;
+      onload: (() => void) | null;
+      onerror: (() => void) | null;
+    }[] = [];
+    class MockProbeImage {
+      src = "";
+      srcset = "";
+      sizes = "";
+      decoding = "";
+      complete = false;
+      naturalWidth = 0;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor() {
+        probes.push(this);
+      }
+    }
+    vi.stubGlobal("Image", MockProbeImage);
+    try {
+      render(
+        <CoverImage
+          src="https://image-comic.pstatic.net/webtoon/2/cover.jpg"
+          alt="프록시 재실패"
+          fallback={<span>폴백 표지</span>}
+        />,
+      );
 
-    fireEvent.error(screen.getByAltText("프록시 재실패"));
-    act(() => {
-      vi.advanceTimersByTime(COVER_TRANSIENT_RETRY_DELAY_MS);
-    });
+      fireEvent.error(screen.getByAltText("프록시 재실패"));
+      act(() => {
+        vi.advanceTimersByTime(COVER_TRANSIENT_RETRY_DELAY_MS);
+      });
 
-    const retriedImg = screen.getByAltText("프록시 재실패");
-    fireEvent.error(retriedImg);
-    expect(screen.queryByAltText("프록시 재실패")).toBeNull();
+      expect(screen.queryByAltText("프록시 재실패")).toBeNull();
+      expect(probes).toHaveLength(1);
+      act(() => {
+        probes[0]?.onerror?.();
+      });
+      expect(screen.queryByAltText("프록시 재실패")).toBeNull();
 
-    act(() => {
-      vi.advanceTimersByTime(COVER_TRANSIENT_RETRY_DELAY_MS * 3);
-    });
-    expect(screen.queryByAltText("프록시 재실패")).toBeNull();
-    expect(screen.getByText("폴백 표지")).toBeTruthy();
+      act(() => {
+        vi.advanceTimersByTime(COVER_TRANSIENT_RETRY_DELAY_MS * 3);
+      });
+      expect(probes).toHaveLength(1);
+      expect(screen.queryByAltText("프록시 재실패")).toBeNull();
+      expect(screen.getByText("폴백 표지")).toBeTruthy();
+
+      // 0폭(complete=true, naturalWidth=0) onload도 깨진 <img>로 승격하지 않는다.
+      cleanup();
+      probes.length = 0;
+      render(
+        <CoverImage
+          src="https://image-comic.pstatic.net/webtoon/3/cover.jpg"
+          alt="프록시 0폭"
+          fallback={<span>0폭 폴백</span>}
+        />,
+      );
+      fireEvent.error(screen.getByAltText("프록시 0폭"));
+      act(() => {
+        vi.advanceTimersByTime(COVER_TRANSIENT_RETRY_DELAY_MS);
+      });
+      act(() => {
+        if (probes[0]) {
+          probes[0].complete = true;
+          probes[0].naturalWidth = 0;
+          probes[0].onload?.();
+        }
+      });
+      expect(screen.queryByAltText("프록시 0폭")).toBeNull();
+      expect(screen.getByText("0폭 폴백")).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("lazy 표지는 뷰포트 진입(IntersectionObserver) 전에는 12초 상한으로 영구 실패하지 않는다", () => {

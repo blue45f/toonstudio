@@ -104,7 +104,8 @@ describe("route loading fallback", () => {
     expect(screen.getByText("조금만 더 기다려 주세요 — 화면이 곧 열려요.")).toBeTruthy();
   });
 
-  it("suggests popular routes with working links when loading stalls", async () => {    vi.useFakeTimers();
+  it("suggests popular routes with 44px touch targets when online loading stalls", async () => {
+    vi.useFakeTimers();
     render(
       <MemoryRouter initialEntries={["/studio/bg3d"]}>
         <RouteFallback accessibleTitle="정밀 CAD" />
@@ -117,6 +118,39 @@ describe("route loading fallback", () => {
     for (const href of hrefs) {
       const link = document.querySelector(`a[href="${href}"]`);
       expect(link, href).not.toBeNull();
+      expect(link?.className).toContain("min-h-11");
+    }
+  });
+
+  it("hides reload quick links while offline and offers 44px recheck and /offline-draw/ actions", async () => {
+    vi.useFakeTimers();
+    let online = false;
+    const onLineSpy = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
+    try {
+      render(
+        <MemoryRouter initialEntries={["/studio/bg3d"]}>
+          <RouteFallback accessibleTitle="정밀 CAD" />
+        </MemoryRouter>,
+      );
+      await act(async () => { await vi.advanceTimersByTimeAsync(4_600); });
+      expect(screen.queryByText("기다리는 동안 다른 경로를 둘러보세요.")).toBeNull();
+      for (const href of ["/", "/discover", "/studio", "/search", "/help"]) {
+        expect(document.querySelector(`a[href="${href}"]`), href).toBeNull();
+      }
+      const recheckButton = screen.getByRole("button", { name: "연결 다시 확인" });
+      const offlineDrawLink = screen.getByRole("link", { name: "오프라인 그림판 열기" });
+      expect(recheckButton.className).toContain("min-h-11");
+      expect(offlineDrawLink.getAttribute("href")).toBe("/offline-draw/");
+      expect(offlineDrawLink.className).toContain("min-h-11");
+
+      await act(async () => { recheckButton.click(); });
+      expect(screen.getByText("아직 연결되지 않았어요. 연결이 돌아오면 자동으로 이어가요.")).toBeTruthy();
+
+      online = true;
+      await act(async () => { recheckButton.click(); });
+      expect(screen.getByText("기다리는 동안 다른 경로를 둘러보세요.")).toBeTruthy();
+    } finally {
+      onLineSpy.mockRestore();
     }
   });
 });

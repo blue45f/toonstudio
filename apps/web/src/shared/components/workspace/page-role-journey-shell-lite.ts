@@ -15,6 +15,7 @@ export interface CreatorJourneyStage {
   readonly stageId:
     | "start"
     | "create"
+    | "draw"
     | "collaborate"
     | "discover-market"
     | "support-account";
@@ -38,42 +39,45 @@ export interface ShellPageJourneySummary {
   readonly accentTone: PageJourneyAccentTone;
 }
 
-/** 공간 바로가기. 화면 분류 번호는 작품의 진행 상태와 무관하다. */
+/**
+ * ToonStudio 단일 5단계 제작 여정 정본(초기 셸 경량 공유 모듈).
+ * 01 기획·콘티 → 02 3D·소재·리서치 → 03 작화·채색·식자 → 04 검수·연재 협업 → 05 출고·독자 발견.
+ */
 export const CREATOR_JOURNEY_STAGES: readonly CreatorJourneyStage[] = Object.freeze([
   {
     stageNumber: 1, stepCode: "01", stageId: "start", circleBadge: "①",
-    badgeKo: "시작·홈", badgeEn: "Start & Home",
-    shortLabelKo: "작업 홈", shortLabelEn: "Work home",
-    subtitleKo: "최근 원고 이어가기", subtitleEn: "Resume recent pages",
-    primaryHref: "/home", accentTone: "creation",
+    badgeKo: "기획·콘티", badgeEn: "Plan & Story",
+    shortLabelKo: "기획·콘티", shortLabelEn: "Plan & Story",
+    subtitleKo: "새 작품·스토리·콘티", subtitleEn: "New work, story & storyboard",
+    primaryHref: "/create", accentTone: "support",
   },
   {
     stageNumber: 2, stepCode: "02", stageId: "create", circleBadge: "②",
-    badgeKo: "작품 제작", badgeEn: "Studio & Create",
-    shortLabelKo: "내 작업", shortLabelEn: "My work",
-    subtitleKo: "내 작품과 보관함", subtitleEn: "Works and archive",
-    primaryHref: "/studio", accentTone: "three-d",
+    badgeKo: "3D·소재·리서치", badgeEn: "3D, Assets & Research",
+    shortLabelKo: "3D·소재·리서치", shortLabelEn: "3D & Assets",
+    subtitleKo: "3D 무대·소재 마켓·리서치", subtitleEn: "3D stage, assets & research",
+    primaryHref: "/studio/bg3d", accentTone: "three-d",
   },
   {
-    stageNumber: 3, stepCode: "03", stageId: "collaborate", circleBadge: "③",
-    badgeKo: "분업·협업", badgeEn: "Collaborate",
-    shortLabelKo: "연재 관리", shortLabelEn: "Manage series",
-    subtitleKo: "회차별 마감과 검수", subtitleEn: "Deadlines and reviews",
+    stageNumber: 3, stepCode: "03", stageId: "draw", circleBadge: "③",
+    badgeKo: "작화·채색·식자", badgeEn: "Draw, Color & Letter",
+    shortLabelKo: "작화·채색·식자", shortLabelEn: "Draw & Color",
+    subtitleKo: "스튜디오 원고·채색·식자", subtitleEn: "Studio canvas, color & lettering",
+    primaryHref: "/studio", accentTone: "creation",
+  },
+  {
+    stageNumber: 4, stepCode: "04", stageId: "collaborate", circleBadge: "④",
+    badgeKo: "검수·연재 협업", badgeEn: "Review & Collab",
+    shortLabelKo: "검수·연재 협업", shortLabelEn: "Review & Collab",
+    subtitleKo: "제작 관리·검수·팀·커뮤니티", subtitleEn: "Production, review, team & community",
     primaryHref: "/production", accentTone: "collab",
   },
   {
-    stageNumber: 4, stepCode: "04", stageId: "discover-market", circleBadge: "④",
-    badgeKo: "작품 탐색·마켓", badgeEn: "Discover & Market",
-    shortLabelKo: "소재 마켓", shortLabelEn: "Asset market",
-    subtitleKo: "배경과 브러시 찾기", subtitleEn: "Scenes and brushes",
-    primaryHref: "/market", accentTone: "market",
-  },
-  {
-    stageNumber: 5, stepCode: "05", stageId: "support-account", circleBadge: "⑤",
-    badgeKo: "내 공간·보관·지원", badgeEn: "My Space & Support",
-    shortLabelKo: "AI 상담", shortLabelEn: "AI help",
-    subtitleKo: "도구와 복구 질문", subtitleEn: "Tools and recovery",
-    primaryHref: "/studio/support", accentTone: "support",
+    stageNumber: 5, stepCode: "05", stageId: "discover-market", circleBadge: "⑤",
+    badgeKo: "출고·독자 발견", badgeEn: "Publish & Discover",
+    shortLabelKo: "출고·독자 발견", shortLabelEn: "Publish & Discover",
+    subtitleKo: "출고·독자 발견·내 공간", subtitleEn: "Export, discovery & my space",
+    primaryHref: "/studio/publish", accentTone: "market",
   },
 ]);
 
@@ -85,98 +89,29 @@ const STAGE_BY_NUMBER: Readonly<Record<JourneyStageNumber, CreatorJourneyStage>>
   5: CREATOR_JOURNEY_STAGES[4]!,
 };
 
-type ShellRouteTuple = readonly [
-  pattern: string,
+type StageRouteGroup = readonly [
   stageNumber: JourneyStageNumber,
   accentTone: PageJourneyAccentTone,
+  patterns: readonly string[],
   exact?: true,
 ];
 
-const SHELL_ROUTE_TUPLES: readonly ShellRouteTuple[] = [
-  ["/", 1, "creation", true],
-  ["/home", 1, "creation"],
-  ["/create", 1, "creation", true],
-  ["/studio/new", 1, "creation"],
-  ["/studio/templates", 1, "creation"],
-  ["/studio/import", 1, "creation"],
-  ["/now", 1, "creation"],
-  ["/studio", 2, "creation", true],
-  ["/studio/comic", 2, "creation"],
-  ["/studio/motion-webtoon", 2, "creation"],
-  ["/studio/bg3d", 2, "three-d"],
-  ["/studio/ai-lab", 2, "three-d"],
-  ["/studio/ai-runtime", 2, "three-d"],
-  ["/studio/generate", 2, "three-d"],
-  ["/studio/character", 2, "three-d"],
-  ["/studio/assets/characters", 2, "three-d"],
-  ["/studio/assets", 2, "three-d"],
-  ["/studio/publish", 2, "creation"],
-  ["/studio/growth", 2, "creation"],
-  ["/studio/present", 2, "creation"],
-  ["/studio/jobs", 2, "three-d"],
-  ["/studio/p/", 2, "creation"],
-  ["/production", 3, "collab"],
-  ["/studio/review", 3, "collab"],
-  ["/studio/projects", 3, "collab"],
-  ["/studio/share", 3, "collab"],
-  ["/studio/space", 3, "collab"],
-  ["/team", 3, "collab"],
-  ["/collaborate", 3, "collab"],
-  ["/community", 3, "collab"],
-  ["/character-chat", 3, "collab"],
-  ["/showcase", 3, "collab"],
-  ["/reviews", 3, "collab"],
-  ["/opportunities", 3, "collab"],
-  ["/research/materials", 4, "market"],
-  ["/market", 4, "market"],
-  ["/hub", 4, "market"],
-  ["/discover", 4, "market"],
-  ["/cuts", 4, "market"],
-  ["/explore", 4, "market"],
-  ["/ranking", 4, "market"],
-  ["/calendar", 4, "market"],
-  ["/search", 4, "market"],
-  ["/recommend", 4, "market"],
-  ["/tags", 4, "market"],
-  ["/authors", 4, "market"],
-  ["/random", 4, "market"],
-  ["/compare", 4, "market"],
-  ["/news", 4, "market"],
-  ["/title/", 4, "market"],
-  ["/research", 4, "market"],
-  ["/learn", 4, "market"],
-  ["/guide", 4, "market"],
-  ["/insights", 4, "market"],
-  ["/about/technology", 4, "three-d"],
-  ["/play", 4, "market"],
-  ["/fortune", 4, "market"],
-  ["/studio/support", 5, "support"],
-  ["/support", 5, "support"],
-  ["/creator-support", 5, "support"],
-  ["/studio/versions", 5, "support"],
-  ["/studio/ai-settings", 5, "support"],
-  ["/settings/ai", 5, "support"],
-  ["/help", 5, "support"],
-  ["/pricing", 5, "support"],
-  ["/membership", 5, "support"],
-  ["/my", 5, "support"],
-  ["/me", 5, "support"],
-  ["/library", 5, "support"],
-  ["/notifications", 5, "support"],
-  ["/integrations", 5, "support"],
-  ["/devices", 5, "support"],
-  ["/watch", 5, "support"],
-  ["/settings", 5, "support"],
-  ["/sitemap", 5, "support"],
+const SHELL_ROUTE_GROUPS: readonly StageRouteGroup[] = [
+  [1, "support", ["/", "/create"], true],
+  [1, "support", ["/home", "/studio/new", "/studio/templates", "/studio/import", "/now", "/story-lab", "/studio/storyworld", "/studio/story-tools"]],
+  [2, "three-d", ["/studio/bg3d", "/studio/3d", "/studio/poser", "/studio/character", "/studio/assets/characters", "/studio/assets", "/studio/lift3d", "/studio/ai-lab", "/studio/ai-runtime", "/studio/generate", "/studio/jobs", "/about/technology"]],
+  [2, "market", ["/market", "/research/materials", "/research", "/learn", "/insights"]],
+  [3, "creation", ["/studio"], true],
+  [3, "creation", ["/studio/canvas", "/studio/comic", "/studio/easy-comic", "/studio/motion-webtoon", "/studio/p/"]],
+  [4, "collab", ["/production", "/studio/review", "/studio/projects", "/studio/share", "/studio/space", "/team", "/collaborate", "/community", "/character-chat", "/showcase", "/reviews", "/opportunities"]],
+  [5, "market", ["/studio/publish", "/publish", "/studio/growth", "/studio/present", "/discover", "/hub", "/cuts", "/explore", "/ranking", "/calendar", "/search", "/recommend", "/tags", "/authors", "/random", "/compare", "/news", "/title/", "/guide", "/play", "/fortune"]],
+  [5, "support", ["/studio/support", "/support", "/creator-support", "/studio/versions", "/studio/ai-settings", "/settings/ai", "/help", "/pricing", "/membership", "/my", "/me", "/library", "/notifications", "/integrations", "/devices", "/watch", "/settings", "/sitemap"]],
 ];
 
 function normalizeShellPath(pathname: string): string {
-  const withoutHash = pathname.split("#")[0] ?? "/";
-  const withoutQuery = withoutHash.split("?")[0] ?? "/";
+  const withoutQuery = (pathname.split("#")[0] ?? "/").split("?")[0] ?? "/";
   const canonical = canonicalSitePath(withoutQuery || "/");
-  return canonical.length > 1 && canonical.endsWith("/")
-    ? canonical.slice(0, -1)
-    : canonical;
+  return canonical.length > 1 && canonical.endsWith("/") ? canonical.slice(0, -1) : canonical;
 }
 
 export function inWorkspaceArea(pathname: string, href: string): boolean {
@@ -184,34 +119,36 @@ export function inWorkspaceArea(pathname: string, href: string): boolean {
   return path === href || path.startsWith(href + "/");
 }
 
+/** 셸 헤더/LNB 전용 경량 여정 단계·톤 해석기. */
 export function resolveShellJourneySummary(pathname: string): ShellPageJourneySummary {
   const path = normalizeShellPath(pathname);
-  let best: ShellRouteTuple | null = null;
+  let bestStage: JourneyStageNumber = 1;
+  let bestTone: PageJourneyAccentTone = "support";
   let bestLength = -1;
 
-  for (const tuple of SHELL_ROUTE_TUPLES) {
-    const [pattern, , , exact] = tuple;
-    const matched = exact
-      ? path === pattern
-      : pattern.endsWith("/")
-        ? path.startsWith(pattern)
-        : path === pattern || path.startsWith(`${pattern}/`);
-    if (matched && pattern.length > bestLength) {
-      best = tuple;
-      bestLength = pattern.length;
+  for (const [stageNumber, accentTone, patterns, exact] of SHELL_ROUTE_GROUPS) {
+    for (const pattern of patterns) {
+      const matched = exact
+        ? path === pattern
+        : pattern.endsWith("/")
+          ? path.startsWith(pattern)
+          : path === pattern || path.startsWith(`${pattern}/`);
+      if (matched && pattern.length > bestLength) {
+        bestStage = stageNumber;
+        bestTone = accentTone;
+        bestLength = pattern.length;
+      }
     }
   }
 
-  const stageNumber: JourneyStageNumber = best ? best[1] : 1;
-  const accentTone: PageJourneyAccentTone = best ? best[2] : "creation";
-  const stage = STAGE_BY_NUMBER[stageNumber];
+  const stage = STAGE_BY_NUMBER[bestStage];
   return {
-    stageNumber,
+    stageNumber: bestStage,
     stageBadgeKo: stage.badgeKo,
     stageBadgeEn: stage.badgeEn,
     roleHeadlineKo: stage.subtitleKo,
     roleHeadlineEn: stage.subtitleEn,
-    accentTone,
+    accentTone: bestTone,
   };
 }
 
@@ -223,13 +160,11 @@ const TONE_PIGMENT: Readonly<Record<PageJourneyAccentTone, string>> = {
   support: "var(--spectrum-pigment-character)",
 };
 
-/** 여정 단계 안료 색(토큰). 단계 표식·진행 띠처럼 그림에만 쓰고 조작 요소의 채움에는 쓰지 않는다. */
 export function journeyTonePigment(tone: PageJourneyAccentTone): string {
   return TONE_PIGMENT[tone];
 }
 
-// Tailwind는 소스의 완성된 글자만 클래스로 만든다. 템플릿 문자열로 이어 붙인 임의 클래스는 생성되지 않으므로
-// 톤은 완성된 클래스 하나로 --journey-pigment 만 정하고, 나머지 클래스는 그 변수를 읽는 고정 글자로 둔다.
+// Tailwind 빌드를 위해 완성된 정적 클래스 리터럴을 유지한다.
 const TONE_PIGMENT_CLASS: Readonly<Record<PageJourneyAccentTone, string>> = {
   creation: "[--journey-pigment:var(--spectrum-pigment-draw)]",
   "three-d": "[--journey-pigment:var(--spectrum-pigment-3d)]",
@@ -238,22 +173,11 @@ const TONE_PIGMENT_CLASS: Readonly<Record<PageJourneyAccentTone, string>> = {
   support: "[--journey-pigment:var(--spectrum-pigment-character)]",
 };
 
-/**
- * 단계 배지 클래스. 강조 토큰은 화면의 주 행동 한 곳에만 두고 여정 지표는 OKLCH 안료 띠를 쓴다.
- */
 export function accentToneBadgeClasses(tone: PageJourneyAccentTone): string {
   return `${TONE_PIGMENT_CLASS[tone]} border-[color-mix(in_oklch,var(--journey-pigment)_45%,var(--color-line))] bg-[color-mix(in_oklch,var(--journey-pigment)_12%,var(--color-card))] text-fg-2`;
 }
 
-/**
- * 단계·다음 동선 칩 클래스(명시적 transition 속성 + 180ms 리프트 + 모션 감소 가드).
- * 단계마다 미세한 OKLCH 안료 점/경계 리듬으로 공정 흐름을 직관적으로 구분하고,
- * 현재 칩은 진한 중립 테두리(border-line-strong)와 올린 면을 유지한다.
- */
-export function accentToneChipClasses(
-  tone: PageJourneyAccentTone,
-  active = false,
-): string {
+export function accentToneChipClasses(tone: PageJourneyAccentTone, active = false): string {
   const base =
     "transition-[border-color,background-color,color,transform] duration-[180ms] ease-out motion-safe:hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none";
   return active
