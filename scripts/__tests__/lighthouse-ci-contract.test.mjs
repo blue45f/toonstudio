@@ -61,11 +61,13 @@ describe("lighthouse CI telemetry contract", () => {
       ".lighthouseci/*.report.html", ".lighthouseci/*.report.json", ".lighthouseci/manifest.json",
     ]);
     expect(workflow).toContain("printPublicRenderCosts");
+    expect(workflow).toContain("retention-days: 14");
   });
 
   it("원본 주소나 화면 내용을 남기지 않고 관찰값과 느린 기기 추정치를 따로 집계한다", () => {
     const example = {
       requestedUrl: config.ci.collect.url[1],
+      configSettings: { throttlingMethod: "simulate" },
       audits: {
         metrics: { details: { items: [{ observedFirstContentfulPaint: 201.7, observedLargestContentfulPaint: 623.3 }] } },
         "first-contentful-paint": { numericValue: 1541.2 },
@@ -97,6 +99,96 @@ describe("lighthouse CI telemetry contract", () => {
     expect(JSON.stringify(summary)).not.toMatch(/private|127\.0\.0\.1/u);
     expect(publicRenderCost({ requestedUrl: config.ci.collect.url[0] })).toMatchObject({ page: "home", observedLcpMs: null, layoutShift: null, observedFcpMs: null, simulatedFcpMs: null });
     expect(publicRenderCost({ ...example, requestedUrl: example.requestedUrl + "?q=private" })).toBeNull();
+  });
+
+  it("측정 누락·오류·잘못된 항목을 0개 요청이나 0ms 처리 시간으로 바꾸지 않는다", () => {
+    const report = (audits, extra = {}) => publicRenderCost({
+      requestedUrl: config.ci.collect.url[0], audits, ...extra,
+    });
+    const missing = report({});
+    expect(missing.resources.Script).toEqual({ count: null, kib: null });
+    expect(missing.resources.Font).toEqual({ count: null, kib: null });
+    expect(missing.evaluateMs).toBeNull();
+    expect(missing.renderMs).toBeNull();
+
+    for (const audit of [
+      { details: { items: {} } },
+      { details: { items: [null] } },
+      { scoreDisplayMode: "error", details: { items: [] } },
+      { errorMessage: "audit unavailable", details: { items: [] } },
+    ]) {
+      const result = report({ "network-requests": audit, "mainthread-work-breakdown": audit });
+      expect(result.resources.Script).toEqual({ count: null, kib: null });
+      expect(result.evaluateMs).toBeNull();
+    }
+    const incomplete = report({
+      "network-requests": { details: { items: [{ resourceType: "Script" }, { resourceType: "Font", transferSize: 0 }] } },
+      "mainthread-work-breakdown": { details: { items: [{ group: "scriptEvaluation", duration: -1 }] } },
+      "largest-contentful-paint": { numericValue: -1 },
+      "total-blocking-time": { errorMessage: "unavailable", numericValue: 0 },
+      "largest-contentful-paint-element": {
+        scoreDisplayMode: "error", details: { items: [{ node: { snippet: "<img src='/private'>" } }] },
+      },
+    });
+    expect(incomplete.resources.Script).toEqual({ count: 1, kib: null });
+    expect(incomplete.resources.Font).toEqual({ count: 1, kib: 0 });
+    expect(incomplete.evaluateMs).toBeNull();
+    expect(incomplete.auditedLcpMs).toBeNull();
+    expect(incomplete.blockingMs).toBeNull();
+    expect(incomplete.largestKind).toBeNull();
+
+    const failed = report({
+      "largest-contentful-paint": { numericValue: 2000 },
+      "network-requests": { details: { items: [] } },
+    }, { runtimeError: { code: "NO_FCP" } });
+    expect(failed.auditedLcpMs).toBeNull();
+    expect(failed.resources.Script).toEqual({ count: null, kib: null });
+  });
+
+  it("정상 관찰에서 실제로 비어 있는 요청·작업과 0 CLS는 0으로 유지한다", () => {
+    const result = publicRenderCost({
+      requestedUrl: config.ci.collect.url[0],
+      audits: {
+        "network-requests": { details: { items: [] } },
+        "mainthread-work-breakdown": { details: { items: [] } },
+        "cumulative-layout-shift": { numericValue: 0 },
+      },
+    });
+    expect(Object.values(result.resources)).toEqual(Array.from({ length: 4 }, () => ({ count: 0, kib: 0 })));
+    expect(result.evaluateMs).toBe(0);
+    expect(result.compileMs).toBe(0);
+    expect(result.renderMs).toBe(0);
+    expect(result.layoutShift).toBe(0);
+  });
+
+  it.each(["devtools", "provided", undefined])("%s 측정값을 모의 LCP로 표시하지 않고 측정 시각·조건을 남긴다", (throttlingMethod) => {
+    const result = publicRenderCost({
+      requestedUrl: config.ci.collect.url[1],
+      fetchTime: "2026-12-14T08:00:00.000Z",
+      lighthouseVersion: "13.6.0",
+      configSettings: {
+        formFactor: "mobile", throttlingMethod,
+        throttling: { rttMs: 150, throughputKbps: 1638.4, cpuSlowdownMultiplier: 4 },
+        screenEmulation: { width: 412, height: 823, deviceScaleFactor: 1.75 },
+      },
+      audits: { "largest-contentful-paint": { numericValue: 2340.5 } },
+    });
+    expect(result.auditedLcpMs).toBe(2341);
+    expect(result.simulatedLcpMs).toBeNull();
+    expect(result.measurement).toEqual({
+      measuredAt: "2026-12-14T08:00:00.000Z", lighthouseVersion: "13.6.0",
+      formFactor: "mobile", throttlingMethod: throttlingMethod ?? null,
+      rttMs: null, throughputKbps: null, cpuSlowdownMultiplier: throttlingMethod === "devtools" ? 4 : null,
+      viewportWidth: 412, viewportHeight: 823, deviceScaleFactor: 1.75,
+    });
+  });
+
+  it("에뮬레이션을 끈 화면의 설정 폭을 실제 측정 기기 크기로 보고하지 않는다", () => {
+    const result = publicRenderCost({
+      requestedUrl: config.ci.collect.url[0],
+      configSettings: { screenEmulation: { disabled: true, width: 412, height: 823, deviceScaleFactor: 1.75 } },
+    });
+    expect(result.measurement).toMatchObject({ viewportWidth: null, viewportHeight: null, deviceScaleFactor: null });
   });
 
   it("installs @lhci/cli as a dev-only dependency and exposes one autorun script", () => {
