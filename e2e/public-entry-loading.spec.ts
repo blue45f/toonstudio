@@ -90,8 +90,11 @@ for (const { width, locale, theme, motion } of environments) {
       const selector = `.hb-product-steps > li:nth-child(${index + 1}) .hb-product-demo`;
       const demo = page.locator(selector);
       await demo.scrollIntoViewIfNeeded();
-      await expect(demo).toBeInViewport({ ratio: 0.9 });
       await settleVisibleContent(page);
+      // 화면 밖 콘텐츠의 실제 높이가 첫 스크롤로 계산될 수 있다.
+      // 배치가 안정된 사각형으로 다시 정렬하고 같은 가시 영역 기준을 검사한다.
+      await demo.scrollIntoViewIfNeeded();
+      await expect(demo).toBeInViewport({ ratio: 0.9 });
       // 가로 레일 밖의 버튼은 axe가 제외하므로 각 버튼이 보이는 동안 따로 검사한다.
       await assertPublicLabels(page, selector);
     }
