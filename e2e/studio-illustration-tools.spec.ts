@@ -1,3 +1,7 @@
+/// <reference types="node" />
+
+import { Buffer } from "node:buffer";
+
 import { expect, test, type Download, type Locator, type Page, type TestInfo } from "@playwright/test";
 import {
   compositeLayeredDocumentRgba,
@@ -613,7 +617,8 @@ test("검증된 학습 모델 선택과 키 변경·삭제·재열기 경계를 
       configFileUrl: null, trainingImageCount: 8, createdAt: now, updatedAt: now, resultVerifiedAt: now,
       statusUrl: null, responseUrl: null, lastError: null,
     }]);
-    sessionStorage.setItem("toonstudio_fal_api_key", apiKey);
+    // 실제 인증정보가 없는 테스트 전용 fixture임을 저장 지점에 명시한다.
+    sessionStorage.setItem("toonstudio_fal_api_key", "test-only-illustration-key-one");
     localStorage.setItem(key, raw);
     window.dispatchEvent(new Event("toonstudio:fal-key-changed"));
     window.dispatchEvent(new Event("toonstudio:lora-jobs-changed"));

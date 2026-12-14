@@ -1,3 +1,6 @@
+/// <reference types="node" />
+
+import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 
 import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
@@ -50,10 +53,11 @@ test("접수된 작화 요청을 새로고침 후 GET으로 복구하고 명시�
   page.on("pageerror", (error) => observations.pageErrors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") observations.consoleErrors.push(message.text()); });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript(({ actor, apiKey, scope, requests, base }) => {
+  await page.addInitScript(({ actor, scope, requests, base }) => {
     sessionStorage.setItem("toonstudio-auth-session", JSON.stringify({ user: actor }));
     if (!sessionStorage.getItem("illustration-request-fixture-ready")) {
-      sessionStorage.setItem("toonstudio_fal_api_key", apiKey);
+      // 초기화 인자로 키를 받지 않고 실제 인증에 쓸 수 없는 고정 fixture만 저장한다.
+      sessionStorage.setItem("toonstudio_fal_api_key", "test-only-illustration-request-key");
       sessionStorage.setItem("illustration-request-fixture-ready", "1");
     }
     if (!localStorage.getItem("illustration-request-fixture-seeded")) {
@@ -68,7 +72,7 @@ test("접수된 작화 요청을 새로고침 후 GET으로 복구하고 명시�
       }
       localStorage.setItem("illustration-request-fixture-seeded", "1");
     }
-  }, { actor: ACTOR, apiKey: TEST_KEY, scope: ACCOUNT_SCOPE, requests: REQUESTS, base: QUEUE_BASE });
+  }, { actor: ACTOR, scope: ACCOUNT_SCOPE, requests: REQUESTS, base: QUEUE_BASE });
   const encoded = await page.evaluate(() => {
     const canvas = document.createElement("canvas"); canvas.width = 64; canvas.height = 64;
     const context = canvas.getContext("2d");

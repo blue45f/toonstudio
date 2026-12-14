@@ -58,7 +58,7 @@ describe("더빙 입력", () => {
     setup();
     const input = screen.getByRole("textbox", { name: "더빙 대본" });
     fireEvent.change(input, { target: { value: "Hello" } });
-    fireEvent.click(screen.getByRole("checkbox", { name: /text.example.org/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /text\.example\.org/u }));
     click("대본 번역");
     await screen.findByDisplayValue("안녕하세요", {}, { timeout: 10000 });
     expect(mocks.translate).toHaveBeenCalledWith(expect.stringContaining("Korean"), "Hello", expect.anything(), { connections: [mocks.route] });
