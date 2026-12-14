@@ -1,5 +1,7 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
+import { availableParallelism } from "node:os";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const OPENVSX_KEYWORD_RE = /(?:publisher|ovsx|openvsx)/iu;
@@ -90,7 +92,7 @@ function isTextFile(file) {
   }
 }
 
-function runCli() {
+async function runCli() {
   const args = process.argv.slice(2);
   const all = args.includes("--all");
   const staged = args.includes("--staged");
@@ -167,19 +169,45 @@ function runCli() {
   }
   if (batch.length > 0) batches.push(batch);
 
-  for (const [index, currentBatch] of batches.entries()) {
+  const localSecretlintBin = path.join(
+    process.cwd(),
+    "node_modules",
+    ".bin",
+    process.platform === "win32" ? "secretlint.cmd" : "secretlint",
+  );
+  const useDirectBin = existsSync(localSecretlintBin);
+  const concurrency = Math.max(1, Math.min(4, availableParallelism(), batches.length));
+
+  const runBatch = (currentBatch, index) => new Promise((resolveBatch) => {
     if (batches.length > 1) {
       process.stdout.write(`quality:secrets — 배치 ${index + 1}/${batches.length}\n`);
     }
-    const result = spawnSync(
-      "pnpm",
-      ["exec", "secretlint", "--no-glob", ...currentBatch],
-      { cwd: process.cwd(), stdio: "inherit" },
-    );
-    if (result.status !== 0) process.exit(result.status ?? 1);
-  }
+    const command = useDirectBin ? localSecretlintBin : "pnpm";
+    const args = useDirectBin
+      ? ["--no-glob", ...currentBatch]
+      : ["exec", "secretlint", "--no-glob", ...currentBatch];
+    const child = spawn(command, args, {
+      cwd: process.cwd(),
+      stdio: "inherit",
+      shell: useDirectBin && process.platform === "win32",
+    });
+    child.on("error", () => resolveBatch(1));
+    child.on("close", (code) => resolveBatch(code ?? 1));
+  });
+
+  let nextBatchIndex = 0;
+  let firstFailureCode = 0;
+  await Promise.all(Array.from({ length: concurrency }, async () => {
+    while (nextBatchIndex < batches.length && firstFailureCode === 0) {
+      const index = nextBatchIndex;
+      nextBatchIndex += 1;
+      const code = await runBatch(batches[index], index);
+      if (code !== 0 && firstFailureCode === 0) firstFailureCode = code;
+    }
+  }));
+  if (firstFailureCode !== 0) process.exit(firstFailureCode);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  runCli();
+  await runCli();
 }

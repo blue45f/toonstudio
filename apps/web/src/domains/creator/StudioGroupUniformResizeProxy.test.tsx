@@ -24,13 +24,11 @@ vi.mock("react-konva/lib/ReactKonvaCore", async () => {
   const { forwardRef, useImperativeHandle } = await import("react");
 
   const Rect = forwardRef<unknown, CapturedProps>((props, ref) => {
-    // eslint-disable-next-line react-compiler/react-compiler -- Test-only render probe.
     konvaHarness.rectProps = props;
     useImperativeHandle(ref, () => konvaHarness.rectNode);
     return null;
   });
   const Transformer = forwardRef<unknown, CapturedProps>((props, ref) => {
-    // eslint-disable-next-line react-compiler/react-compiler -- Test-only render probe.
     konvaHarness.transformerProps = props;
     useImperativeHandle(ref, () => konvaHarness.transformerNode);
     return null;

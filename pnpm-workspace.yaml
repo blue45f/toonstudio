@@ -209,11 +209,6 @@ patchedDependencies:
   braces@3.0.3: patches/braces@3.0.3.patch
   minimatch@3.1.5: patches/minimatch@3.1.5.patch
   '@gltf-transform/functions@4.4.2': patches/@gltf-transform__functions@4.4.2.patch
-  # three 0.187.0부터 three/tsl의 transformedNormalView가 normalView로 이름이 바뀌어
-  # @pixiv/three-vrm@3.5.5 계열 MToon TSL 노드가 Vite 8 Rolldown optimizeDeps 단계에서
-  # MISSING_EXPORT로 실패한다. 업스트림이 three r187+ 호환 릴리스를 배포하면 제거한다.
-  '@pixiv/three-vrm-materials-mtoon@3.5.5': patches/@pixiv__three-vrm-materials-mtoon@3.5.5.patch
-  '@pixiv/three-vrm@3.5.5': patches/@pixiv__three-vrm@3.5.5.patch
   '@react-three/fiber@9.6.1': patches/@react-three__fiber@9.6.1.patch
   ag-psd@31.0.1: patches/ag-psd@31.0.1.patch
   ktx2-encoder@0.6.0: patches/ktx2-encoder@0.6.0.patch

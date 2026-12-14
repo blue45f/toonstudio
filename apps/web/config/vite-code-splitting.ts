@@ -14,13 +14,7 @@ export function createWebCodeSplittingGroups({
       name: "react-runtime",
       priority: 100,
       minSize: 0,
-      test: (id: string) =>
-        id.includes("vite/preload-helper")
-        || id.includes("/node_modules/react/")
-        || id.includes("/node_modules/react-dom/")
-        || id.includes("/node_modules/scheduler/")
-        || id.includes("/node_modules/react-router/")
-        || id.includes("/node_modules/react-router-dom/"),
+      test: /vite\/preload-helper|\/node_modules\/(?:react|react-dom|scheduler|react-router|react-router-dom)\//u,
     },
     {
       name: createStudioManualChunks({
