@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
+import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
 import {
   BG3D_MODEL_LEGACY_EXTERNAL_STATUS_MESSAGE,
   BG3D_MODEL_LIBRARY_DB_VERSION,
@@ -459,15 +459,15 @@ describe("bg3d-model-library format and metadata policy", () => {
     );
   });
 
-  it("ships all audited environment samples with per-asset rights as verified insertable entries", () => {
-    expect(SAMPLE_BG3D_MODELS).toHaveLength(41);
-    expect(SAMPLE_BG3D_MODEL_ENTRIES).toHaveLength(41);
-    expect(new Set(SAMPLE_BG3D_MODELS.map((sample) => sample.id)).size).toBe(41);
+  it("projects active bundled cards with per-asset rights before runtime byte admission", () => {
+    expect(SAMPLE_BG3D_MODELS).toHaveLength(STUDIO_BG3D_ENVIRONMENT_ASSETS.length);
+    expect(SAMPLE_BG3D_MODEL_ENTRIES).toHaveLength(STUDIO_BG3D_ENVIRONMENT_ASSETS.length);
+    expect(new Set(SAMPLE_BG3D_MODELS.map((sample) => sample.id)).size).toBe(STUDIO_BG3D_ENVIRONMENT_ASSETS.length);
     expect(SAMPLE_BG3D_MODEL_ENTRIES).toEqual(SAMPLE_BG3D_MODELS.map((sample) =>
       expect.objectContaining({
         id: sample.id,
         source: "sample",
-        status: "verified",
+        status: "catalog-ready",
         canUse: true,
         commercialUse: true,
         contentHash: sample.contentHash,

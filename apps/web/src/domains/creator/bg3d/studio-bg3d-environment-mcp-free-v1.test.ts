@@ -8,6 +8,7 @@ import { SAMPLE_BG3D_MODEL_ENTRIES } from "./bg3d-model-library";
 import {
   STUDIO_BG3D_BOTANICAL_SEASIDE_SETS,
   STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS,
+  STUDIO_BG3D_ENVIRONMENT_CANDIDATES,
   STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS,
   STUDIO_BG3D_CURRENT_PARK_AND_STREET_ENVIRONMENTS,
   STUDIO_BG3D_ENVIRONMENT_ASSETS,
@@ -31,11 +32,12 @@ function publicAssetPath(url: string): string {
 }
 
 describe("Studio retired Tripo MCP free-wallet pack and authored-v1 CC0 replacement", () => {
-  it("removes mcp-free-v1 binaries from public/ and serves only CC0 environments across all 41 modules", () => {
+  it("preserves all 41 CC0 definitions and projects only currently selectable entries", () => {
     expect(existsSync(publicAssetPath("/assets/3d/environments/mcp-free-v1"))).toBe(false);
     expect(STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1).toHaveLength(0);
     expect(STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1).toHaveLength(10);
-    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS).toEqual([
+    const cc0Candidates = STUDIO_BG3D_ENVIRONMENT_CANDIDATES.filter(asset => asset.provenance.license === "CC0-1.0");
+    expect(cc0Candidates).toEqual([
       ...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1,
       ...STUDIO_BG3D_ENVIRONMENT_ASSETS_V6,
       ...STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS,
@@ -43,10 +45,10 @@ describe("Studio retired Tripo MCP free-wallet pack and authored-v1 CC0 replacem
       ...STUDIO_BG3D_CURRENT_PARK_AND_STREET_ENVIRONMENTS,
       ...STUDIO_BG3D_BOTANICAL_SEASIDE_SETS,
     ]);
-    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS).toHaveLength(41);
-    expect(new Set(STUDIO_BG3D_ENVIRONMENT_ASSETS.map(({ id }) => id)).size).toBe(41);
-    expect(new Set(STUDIO_BG3D_ENVIRONMENT_ASSETS.map(({ sha256 }) => sha256)).size).toBe(41);
-    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS.every(({ provenance }) => provenance.license === "CC0-1.0")).toBe(true);
+    expect(cc0Candidates).toHaveLength(41);
+    expect(new Set(cc0Candidates.map(({ id }) => id)).size).toBe(41);
+    expect(new Set(cc0Candidates.map(({ sha256 }) => sha256)).size).toBe(41);
+    expect(STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS.every(({ provenance }) => provenance.license === "CC0-1.0")).toBe(true);
     expect(SAMPLE_BG3D_MODEL_ENTRIES.map(({ id }) => id)).toEqual(
       STUDIO_BG3D_ENVIRONMENT_ASSETS.map(({ id }) => id),
     );
@@ -71,8 +73,8 @@ describe("Studio retired Tripo MCP free-wallet pack and authored-v1 CC0 replacem
     if (!legacyResolved || !oldCc0 || !current) throw new Error("한강 쉼터의 CC0 판이 필요합니다.");
 
     expect(legacyResolved).toBe(oldCc0);
-    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS[36]).toBe(current);
-    expect(STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS[36]).toBe(current);
+    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS.find((asset) => asset.id === current.id)).toBe(current);
+    expect(STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS).toContain(current);
     expect(oldCc0.provenance.license).toBe("CC0-1.0");
     expect(current.provenance).toMatchObject({ origin: "original-procedural", license: "CC0-1.0", externalResources: 0 });
     expect(current.detailCamera?.subject.ko).toBe("쉼터 벤치와 물결 처마");

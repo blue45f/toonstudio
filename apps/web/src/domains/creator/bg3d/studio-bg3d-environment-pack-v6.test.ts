@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS,
   STUDIO_BG3D_ENVIRONMENT_ASSETS,
+  STUDIO_BG3D_ENVIRONMENT_CANDIDATES,
   STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1,
   STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1,
   STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1,
@@ -30,9 +31,9 @@ function bytesFor(url: string): Uint8Array {
 }
 
 describe("Studio revised environment delivery v6", () => {
-  it("selects twelve revised scenes while preserving every historical ID and hash", () => {
-    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS.slice(0, 6)).toEqual(STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1);
-    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS.slice(6, 18)).toEqual(STUDIO_BG3D_ENVIRONMENT_ASSETS_V6);
+  it("keeps twelve revised definitions and every historical ID and hash", () => {
+    expect(STUDIO_BG3D_ENVIRONMENT_CANDIDATES.slice(0, 6)).toEqual(STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1);
+    expect(STUDIO_BG3D_ENVIRONMENT_CANDIDATES.slice(6, 18)).toEqual(STUDIO_BG3D_ENVIRONMENT_ASSETS_V6);
     expect(STUDIO_BG3D_ENVIRONMENT_ASSETS_V6).toHaveLength(12);
     expect(STUDIO_BG3D_LEGACY_ENVIRONMENT_ASSETS).toHaveLength(12);
     const selectedIds = new Set(STUDIO_BG3D_ENVIRONMENT_ASSETS.map(({ id }) => id));
@@ -43,7 +44,7 @@ describe("Studio revised environment delivery v6", () => {
       expect(selectedIds.has(legacy.id)).toBe(false);
       expect(getStudioBg3dEnvironmentAsset(legacy.id)).toBe(legacy);
       expect(getStudioBg3dEnvironmentAssetByHash(legacy.sha256)).toBe(legacy);
-      const revised = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(({ fileName }) => fileName === legacy.fileName);
+      const revised = STUDIO_BG3D_ENVIRONMENT_CANDIDATES.find(({ fileName }) => fileName === legacy.fileName);
       expect(revised?.url).not.toBe(legacy.url);
       expect(revised?.sha256).not.toBe(legacy.sha256);
       expect(revised?.theme).toBe(legacy.theme);
@@ -137,7 +138,7 @@ describe("Studio revised environment delivery v6", () => {
 
   it("resolves all 10 self-authored CC0 webtoon environments (authored-v1) and maps Tripo MCP environments to their CC0 counterparts", async () => {
     expect(STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1).toHaveLength(10);
-    expect(STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS).toHaveLength(41);
+    expect(STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS).toEqual(STUDIO_BG3D_ENVIRONMENT_ASSETS.filter(asset => asset.provenance.license === "CC0-1.0"));
     expect(STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS.every((asset) => asset.provenance.license === "CC0-1.0")).toBe(true);
 
     for (const authored of STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1) {

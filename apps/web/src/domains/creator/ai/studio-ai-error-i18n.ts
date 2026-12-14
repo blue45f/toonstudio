@@ -34,6 +34,7 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
+  "studio.aiError.threed.providerKeyRequired": "이 작업에 사용한 3D 공급자의 개인 키를 통합 AI 설정에서 연결해 주세요.",
   "studio.aiError.client.apiKeyRequired": "설정에서 API 키를 등록하세요.",
   "studio.aiError.client.animeImageMissing": "변환할 이미지가 없어요.",
   "studio.aiError.client.backgroundPromptRequired": "배경 프롬프트를 입력하세요.",
@@ -171,6 +172,7 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nLocaleEntries("en", {
+  "studio.aiError.threed.providerKeyRequired": "Connect the personal key for this job’s 3D provider in unified AI settings.",
   "studio.aiError.client.apiKeyRequired": "Add an API key in Settings.",
   "studio.aiError.client.animeImageMissing": "There is no image to convert.",
   "studio.aiError.client.backgroundPromptRequired": "Enter a background prompt.",

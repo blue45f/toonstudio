@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { resolveRuntimeExecutionBudget } from "./lib/typecheck-memory-budget.mjs";
+import { evaluateWorkerMemoryHeadroom, resolveRuntimeExecutionBudget } from "./lib/typecheck-memory-budget.mjs";
+import { createPersistentWorkerPool, createPersistentWorkerSession, readMemoryResources } from "./typecheck-shards-worker.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const MiB = 1024 ** 2;
@@ -134,4 +135,178 @@ test("창작자 홈·자료·연결·의견·마무리 화면 검사는 기존 �
       assert.equal(coreBudget({ processAvailableBytes: 10 * GiB }, flags).tuningTier, "core-standard");
     }
   }
+});
+
+// 실제 메모리를 점유하지 않는 계측 fixture다. production reader와 기존 vm_stat 파서를 그대로 호출한다.
+function measuredResourceOptions(overrides = {}) {
+  const sample = {
+    physicalFreeBytes: 128 * MiB, inactiveBytes: 4 * GiB, speculativeBytes: 64 * MiB,
+    purgeableBytes: GiB, processAvailableBytes: 5 * GiB, processLimitBytes: 0,
+    heapAvailableBytes: 896 * MiB, heapUsedBytes: 11 * GiB, ...overrides,
+  };
+  const pageSize = 16384;
+  const vmStat = [
+    `Mach Virtual Memory Statistics: (page size of ${pageSize} bytes)`,
+    // Apple vm_stat의 표시 free는 kernel free_count에서 speculative_count를 뺀 값이다.
+    `Pages free: ${(sample.physicalFreeBytes - sample.speculativeBytes) / pageSize}.`,
+    `Pages inactive: ${sample.inactiveBytes / pageSize}.`,
+    `Pages speculative: ${sample.speculativeBytes / pageSize}.`,
+    `Pages purgeable: ${sample.purgeableBytes / pageSize}.`,
+  ].join("\n");
+  return {
+    getHeapStatisticsFn: () => ({ heap_size_limit: 12 * GiB,
+      total_available_size: sample.heapAvailableBytes, used_heap_size: sample.heapUsedBytes }),
+    processMemory: { availableMemory: () => sample.processAvailableBytes,
+      constrainedMemory: () => sample.processLimitBytes },
+    hostMemoryOptions: { platform: "darwin", freememFn: () => sample.physicalFreeBytes, execFileFn: () => vmStat },
+    totalmemFn: () => 32 * GiB,
+  };
+}
+
+const measuredJob = { project: "/fixture/tsconfig.json", cwd: "/fixture", phase: "verify-snapshot",
+  recycleThresholds: { maxRssBytes: 10 * GiB, maxHeapUsedBytes: 10 * GiB } };
+
+function measuredSession(nextOptions, overrides = {}) {
+  const events = [];
+  let collected = false;
+  const session = createPersistentWorkerSession({
+    verifySnapshot() { collected = false; return { matched: true }; },
+    getMemoryUsage() {
+      events.push(collected ? "usage-after-gc" : "usage-before-gc");
+      return { rss: 4 * GiB, heapUsed: collected ? 11 * GiB : 11.25 * GiB };
+    },
+    getPeakRssBytes: () => 4 * GiB,
+    collectGarbage() { events.push("gc"); collected = true; },
+    getMemoryResources() { events.push("resources"); return readMemoryResources(nextOptions()); },
+    ...overrides,
+  });
+  return { session, events };
+}
+
+function measuredHeadroom(result, overrides = {}) {
+  return evaluateWorkerMemoryHeadroom({ memoryUsage: result.memoryUsage, resources: result.memoryResources,
+    collection: result.memoryCollection, ...overrides });
+}
+
+test("워커 resource reader는 낮은 macOS physical free와 회수 가능한 host available을 구분한다", () => {
+  const options = measuredResourceOptions();
+  const resources = readMemoryResources(options);
+  assert.equal(options.hostMemoryOptions.freememFn(), 128 * MiB);
+  assert.deepEqual(resources, {
+    heapSizeLimitBytes: 12 * GiB, heapAvailableBytes: 896 * MiB, heapUsedBytes: 11 * GiB,
+    processAvailableBytes: 5 * GiB, hostAvailableBytes: 5 * GiB + 128 * MiB,
+    hostTotalBytes: 32 * GiB, processLimitBytes: 0,
+  });
+  options.hostMemoryOptions.platform = "linux";
+  options.hostMemoryOptions.execFileFn = () => assert.fail("Linux는 vm_stat을 실행하지 않는다");
+  assert.equal(readMemoryResources(options).hostAvailableBytes, 128 * MiB);
+});
+
+test("동기 GC 뒤 충분한 process·host 가용량을 재측정한 단일 워커는 같은 임계치에서 재사용된다", async () => {
+  const meter = measuredSession(() => measuredResourceOptions());
+  let spawned = 0;
+  let closed = 0;
+  const pool = createPersistentWorkerPool({ project: measuredJob.project, heapMb: 12288, workerConcurrency: 1 }, "/fixture", {
+    recycleThresholds: measuredJob.recycleThresholds,
+    spawnClient() {
+      spawned += 1;
+      return { jobsCompleted: 0, run: (job) => meter.session.runJob({ ...measuredJob, ...job }),
+        close: async () => { closed += 1; }, kill: async () => {} };
+    },
+  });
+  try {
+    for (let index = 0; index < 2; index += 1) {
+      const result = await pool.run(measuredJob);
+      assert.equal(result.memoryHeadroom.reuse, true);
+      assert.equal(result.memoryHeadroom.availableMemoryBytes, 5 * GiB);
+      assert.equal(result.memoryHeadroom.availableReserveBytes, 2 * GiB);
+      assert.equal(result.memoryHeadroom.heapReserveBytes, 768 * MiB);
+      assert.deepEqual(result.memoryCollection.after, result.memoryUsage);
+    }
+    assert.equal(spawned, 1);
+    assert.equal(closed, 0);
+    assert.deepEqual(meter.events, Array.from({ length: 2 }, () => ["usage-before-gc", "gc", "usage-after-gc", "resources"]).flat());
+  } finally { await pool.closeAll(); }
+});
+
+test("다음 GC에서 host 또는 process 가용량이 줄면 초기 측정값을 재사용하지 않고 워커를 교체한다", async () => {
+  for (const shortage of [{ inactiveBytes: 512 * MiB, purgeableBytes: 0 }, { processAvailableBytes: 2 * GiB - 1 }]) {
+    const samples = [measuredResourceOptions(), measuredResourceOptions(shortage), measuredResourceOptions()];
+    let sampled = 0;
+    let spawned = 0;
+    let closed = 0;
+    const pool = createPersistentWorkerPool({ project: measuredJob.project, heapMb: 12288, workerConcurrency: 1 }, "/fixture", {
+      recycleThresholds: measuredJob.recycleThresholds,
+      spawnClient() {
+        spawned += 1;
+        const meter = measuredSession(() => samples[sampled++]);
+        return { jobsCompleted: 0, run: (job) => meter.session.runJob({ ...measuredJob, ...job }),
+          close: async () => { closed += 1; }, kill: async () => {} };
+      },
+    });
+    try {
+      assert.equal((await pool.run(measuredJob)).memoryHeadroom.reuse, true);
+      const lower = await pool.run(measuredJob);
+      assert.equal(lower.memoryHeadroom.reuse, false);
+      assert.equal(lower.memoryHeadroom.reason, "프로세스·호스트 여유 부족");
+      assert.equal(lower.memoryHeadroom.availableMemoryBytes, Math.min(
+        lower.memoryResources.hostAvailableBytes, lower.memoryResources.processAvailableBytes));
+      assert.equal(closed, 1);
+      assert.equal((await pool.run(measuredJob)).memoryHeadroom.reuse, true);
+      assert.equal(sampled, 3);
+      assert.equal(spawned, 2);
+    } finally { await pool.closeAll(); }
+  }
+});
+
+test("vm_stat 실패·해석 불가는 낮은 raw free로 돌아가며 다른 계측 실패도 재사용 근거가 되지 않는다", () => {
+  const cases = [
+    ["vm_stat 실패", (options) => { options.hostMemoryOptions.execFileFn = () => { throw new Error("vm_stat timeout"); }; }, true],
+    ["vm_stat 해석 불가", (options) => { options.hostMemoryOptions.execFileFn = () => "unrecognized output"; }, true],
+    ["host free 실패", (options) => { options.hostMemoryOptions.freememFn = () => { throw new Error("free unavailable"); }; }],
+    ["host free 비정상", (options) => { options.hostMemoryOptions.freememFn = () => Number.NaN; }],
+    ["process available 누락", (options) => { options.processMemory.availableMemory = undefined; }],
+    ["process available 실패", (options) => { options.processMemory.availableMemory = () => { throw new Error("process unavailable"); }; }],
+    ["V8 계측 실패", (options) => { options.getHeapStatisticsFn = () => { throw new Error("heap unavailable"); }; }],
+  ];
+  for (const [label, alter, rawFallback] of cases) {
+    const options = measuredResourceOptions();
+    alter(options);
+    const meter = measuredSession(() => options);
+    const result = meter.session.runJob(measuredJob);
+    assert.equal(measuredHeadroom(result).reuse, false, label);
+    assert.equal(result.memoryCollection.status, "collected", label);
+    assert.deepEqual(meter.events, ["usage-before-gc", "gc", "usage-after-gc", "resources"], label);
+    if (rawFallback) {
+      assert.equal(result.memoryResources.hostAvailableBytes, 128 * MiB, label);
+      assert.equal(measuredHeadroom(result).reason, "프로세스·호스트 여유 부족", label);
+    }
+  }
+});
+
+test("새 host 측정도 동기 GC 증거 없이 읽거나 워커 재사용에 쓰지 않는다", () => {
+  for (const collectGarbage of [null, () => { throw new Error("gc failed"); }, () => Promise.resolve()]) {
+    const meter = measuredSession(() => assert.fail("완료된 동기 GC 없이 resource를 읽을 수 없다"), { collectGarbage });
+    const result = meter.session.runJob(measuredJob);
+    assert.equal(measuredHeadroom(result).reuse, false);
+    assert.equal(measuredHeadroom(result).reason, "동기 GC 후 측정 확인 불가");
+    assert.equal(meter.events.includes("resources"), false);
+  }
+});
+
+test("회수 가능한 host 가용량이 커도 기존 V8·RSS·프로세스 상한·GC 일치·단일 워커 보호를 유지한다", () => {
+  for (const [sample, reason] of [
+    [{ heapAvailableBytes: 768 * MiB - 1 }, "V8 힙 여유 부족"],
+    [{ processLimitBytes: 4 * GiB, processAvailableBytes: 3 * GiB }, "RSS 상한 초과"],
+    [{ processLimitBytes: undefined }, "메모리 통계 누락·비정상"],
+  ]) {
+    const result = measuredSession(() => measuredResourceOptions(sample)).session.runJob(measuredJob);
+    const headroom = measuredHeadroom(result);
+    assert.equal(headroom.reuse, false);
+    assert.ok(headroom.reason.startsWith(reason), headroom.reason);
+  }
+  const result = measuredSession(() => measuredResourceOptions()).session.runJob(measuredJob);
+  assert.equal(measuredHeadroom(result, { workerConcurrency: 2 }).reason, "단일 워커 아님");
+  assert.equal(measuredHeadroom(result, { collection: { ...result.memoryCollection,
+    after: { ...result.memoryUsage, heapUsed: result.memoryUsage.heapUsed - 1 } } }).reason, "동기 GC 후 측정 확인 불가");
 });

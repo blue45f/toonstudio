@@ -25,7 +25,7 @@ import { StudioBg3dAssistantScenePicker } from "./StudioBg3dAssistantScenePicker
 import { StudioStageCharacterCapture } from "./StudioStageCharacterCapture";
 import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
 import { StudioSafeRouterLink } from "../studio-3d-ui/StudioSafeRouterLink";
-import { getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
+import { getStudioBg3dEnvironmentAsset, getStudioBg3dBundledAssetKind } from "./studio-bg3d-environment-catalog";
 import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
 import { fetchHeroGlbAsVerifiedFile } from "./studio-bg3d-webtoon-asset-normalizer";
 import {
@@ -75,7 +75,8 @@ function classifyAssistantAsset(
   if (declared === "character" || declared === "creature") return "character";
   if (declared === "environment") return "background";
   if (declared === "prop") return "props";
-  if (getStudioBg3dEnvironmentAsset(entry.id)) return "background";
+  const bundledKind = getStudioBg3dBundledAssetKind(entry.id);
+  if (bundledKind) return bundledKind === "prop" ? "props" : "background";
   const name = entry.name.toLocaleLowerCase();
   if (/character|avatar|girl|boy|woman|man|person|fairy|knight|witch|캐릭터|인물/u.test(name)) {
     return "character";

@@ -11,6 +11,7 @@
 
 import type { BgPrimitive, BgPrimitiveKind } from "../studio-background-3d-metadata";
 import type { FreshIdeaLensRemix } from "./studio-bg3d-five-lens-verify-ai";
+import { estimateStudioBg3dProceduralParts } from "./studio-bg3d-procedural-budgets";
 
 export type KitbashBackgroundArchetypeId =
   | "korean-commercial-facade"
@@ -37,7 +38,8 @@ export interface ParametricBackgroundKitbashResult {
   readonly labelKo: string;
   readonly primitives: readonly BgPrimitive[];
   readonly subAssemblyCount: number;
-  readonly silhouetteContrastScore: number;
+  readonly estimatedTriangles: number;
+  readonly estimatedDrawCalls: number;
   readonly summaryKo: string;
 }
 
@@ -375,19 +377,16 @@ export function buildParametricBackgroundKitbashPrimitives(
     }
   }
 
-  const silhouetteContrastScore = clamp(
-    Math.round(74 + out.length * 0.65 + (rawSpec.bevelTrimAccent ? 5 : 0)),
-    75,
-    99,
-  );
+  const budget = estimateStudioBg3dProceduralParts(out);
 
   return {
     archetype: rawSpec.archetype,
     labelKo: archMeta.labelKo,
     primitives: out,
     subAssemblyCount: out.length,
-    silhouetteContrastScore,
-    summaryKo: `${archMeta.labelKo} (${bays}경간 × ${floors}층 · ${rawSpec.detailDensity}) → ${out.length}개 조형 파츠 (실루엣 점수 ${silhouetteContrastScore}점)`,
+    estimatedTriangles: budget.triangles,
+    estimatedDrawCalls: budget.drawCalls,
+    summaryKo: `${archMeta.labelKo} · ${out.length}개 블록아웃 파츠 · ${budget.triangles}△ · 예상 드로콜 ${budget.drawCalls}`,
   };
 }
 
@@ -548,7 +547,7 @@ export function buildParametricCharacterModelingPrimitives(
     effectiveHeadRatio: round3(ratio),
     primitives: out,
     anatomyGroupCount: 6,
-    summaryKo: `${ratio.toFixed(1)}등신 (전고 ${totalHeight}m · ${rawSpec.build}) → ${out.length}개 다관절 아나토미·의상 파츠`,
+    summaryKo: `${ratio.toFixed(1)}등신 설계 · 기준 높이 ${totalHeight}m · ${out.length}개 인체 블록아웃 파츠`,
   };
 }
 
@@ -562,41 +561,41 @@ export function generateKitbashCharacterModelingFreshIdeas(
   readonly headerKo: string;
   readonly remixes: readonly FreshIdeaLensRemix[];
 } {
-  const headerKo = `💡 Remix: ${bgResult.labelKo} × ${charResult.effectiveHeadRatio}등신 캐릭터 조형 고도화 · Sources used: ToonStudio Kitbash V9 & Blender 5.2`;
+  const headerKo = `블록아웃 작업 아이디어 · ${bgResult.labelKo} × ${charResult.effectiveHeadRatio}등신 인체`;
 
   const remixes: readonly FreshIdeaLensRemix[] = Object.freeze([
     {
       id: "contrarian-take",
       badgeKo: "1. 🔥 CONTRARIAN TAKE",
-      lensTitle: "배경이 단조로워 보이는 진짜 원인은 폴리곤 개수가 아니라 '중경·근경 생활 소품 레이어(Secondary Silhouette)'의 부재예요.",
-      pitchKo: `거대 박스 건물 1개 대신 ${bgResult.subAssemblyCount}개 모듈형 파사드, 어닝, 설비 파츠로 화면 밀도를 바꾸는 역발상`,
-      angleKo: `많은 3D 배경 툴이 고해상도 텍스처 한 장으로 단조로움을 가리려 하지만, 웹툰 LT(선화 추출) 공정에서는 텍스처가 사라지고 외곽선만 남아요. 간판 돌출부·창틀 멀리언·옥상 실외기처럼 실루엣이 꺾이는 조형 파츠(${bgResult.subAssemblyCount}개)를 배치해야 선화 변환 직후에도 작가의 손그림 같은 밀도가 살아나요.`,
+      lensTitle: "파츠를 늘리기 전에 실제 컷에서 필요한 실루엣을 정해 보세요.",
+      pitchKo: `${bgResult.subAssemblyCount}개 파츠 중 전경·중경·후경에서 읽히는 요소를 구분하는 방법`,
+      angleKo: "간판 돌출부·창틀·설비를 추가한 뒤 실제 선화 출력에서 형태가 읽히는지 비교해 보세요. 작은 파츠가 선을 복잡하게 만들면 줄이고, 인물과 겹치는 윤곽은 카메라나 배치를 조정해 주세요.",
     },
     {
       id: "personal-story-hook",
       badgeKo: "2. 📖 PERSONAL STORY HOOK",
-      lensTitle: `매주 반복되는 편의점·골목길 설정 컷에서 '빈 상자 배경'을 덧그리느라 밤새우던 루틴을 끊어낸 과정`,
-      pitchKo: "단순 3D 블록 위에 창문과 전신주를 일일이 펜선으로 채우던 마감 병목을 파라메트릭 킷배시로 해결한 전환점",
-      angleKo: `(1) Setup: 회차마다 등장하는 일상 상가·복도 배경에 기본 도형 3개짜리 블록만 놓으니 원고가 휑해 보임 → (2) Friction: 결국 3D 위에 어닝, 전신주, 인체 비례 가이드를 손으로 다시 그리느라 3D 도입 효과가 반감됨 → (3) Lesson: 경간, 층수, 설비 밀도를 즉시 조합하는 ${bgResult.labelKo}와 ${charResult.effectiveHeadRatio}등신 캐릭터 블록아웃(${charResult.primitives.length}파츠)을 함께 세워 구도와 선화 밀도를 한 번에 확보.`,
+      lensTitle: "반복 등장하는 장소의 구도를 먼저 저장하는 작업 예시",
+      pitchKo: "상가·복도에서 재사용할 카메라와 인물 위치를 블록아웃으로 정하기",
+      angleKo: `${bgResult.labelKo}와 ${charResult.effectiveHeadRatio}등신 인체 블록아웃을 함께 놓고 대화 컷과 전경 컷을 만들어 보세요. 구도를 저장한 뒤 화면에 크게 보이는 파츠부터 검수한 소재로 교체하면 같은 장소를 일관되게 다듬을 수 있어요.`,
     },
     {
       id: "data-evidence-angle",
       badgeKo: "3. 📊 DATA / EVIDENCE ANGLE",
-      lensTitle: `단일 프리셋 평균 3.8파츠 → 킷배시 ${bgResult.subAssemblyCount}파츠 확장 및 ${charResult.totalHeightMeters}m 인체 스케일 정합성 검증`,
-      pitchKo: "추상적인 '디테일 업'이 아닌 조형 파츠 밀도와 실루엣 대비 점수로 확인하는 모델링 고도화 지표",
-      angleKo: `기존 저밀도 소품(간판 2파츠·쓰레기통 2파츠·고층빌딩 3파츠) 대비 14종 신규 복합 프리셋(10~14파츠)과 Blender 5.2 CC0 V9 GLB 6종, 파라메트릭 조형기(${bgResult.subAssemblyCount}파츠, 실루엣 점수 ${bgResult.silhouetteContrastScore}점)를 결합했어요. 여기에 전고 ${charResult.totalHeightMeters}m(${charResult.effectiveHeadRatio}등신) 캐릭터 아나토미 ${charResult.primitives.length}파츠를 바닥(y=0) 기준으로 동기화해 문틀, 난간, 카운터와의 비례 오차를 원천 차단해요.`,
+      lensTitle: `배경 ${bgResult.subAssemblyCount}파츠 · ${bgResult.estimatedTriangles}△ · 예상 드로콜 ${bgResult.estimatedDrawCalls}`,
+      pitchKo: "파츠 수와 렌더 비용은 작업량 지표이며 시각 품질 점수가 아니에요.",
+      angleKo: `인체는 ${charResult.effectiveHeadRatio}등신·기준 높이 ${charResult.totalHeightMeters}m로 설계한 블록아웃이에요. 실제 카메라에서 문틀·난간·소품과 비례를 맞추고 접지와 관통을 확인해 주세요.`,
     },
     {
       id: "practical-playbook",
       badgeKo: "4. ✅ PRACTICAL PLAYBOOK",
-      lensTitle: "단조로운 3D 배경 컷을 3분 만에 출판급 원고 밀도로 끌어올리는 4단계 조형 플레이북",
+      lensTitle: "블록아웃을 원고용 배경으로 다듬기 위한 확인 순서",
       pitchKo: "배경 파사드 조형 → 근경 설비 킷배시 → 등신대 캐릭터 배치 → LT 선화 동기화 실전 순서",
       angleKo: "지금 열린 3D 배경 편집기와 스페셜리스트 워크벤치에서 바로 실행할 수 있는 단계별 가이드예요:",
       actionableStepsKo: [
         `주배경 골격 생성: [${bgResult.labelKo}]에서 경간·층수와 '풍부/고밀도' 디테일을 선택해 ${bgResult.subAssemblyCount}개 파츠 파사드를 배치`,
-        `근경 실루엣 보강: 복합 블록아웃 또는 Blender 킷배시 V9 카탈로그에서 전신주, 버스정류장, 포장마차, 실외기 랙을 전경 가장자리에 추가`,
-        `인체 비례 기준 고정: [${charResult.effectiveHeadRatio}등신 캐릭터 조형]으로 전고 ${charResult.totalHeightMeters}m 아나토미·의상 실루엣(${charResult.primitives.length}파츠)을 세워 카메라 눈높이 점검`,
-        `선화·투시 마감: 2점 투시(shift_y) 보정 후 Freestyle/LT 선화 미리보기를 켜서 창틀, 몰딩, 의상 주름 외곽선 밀도 최종 확인`,
+        "근경 소재 교체: 화면에서 크게 보이는 파츠부터 형상과 재질을 검수한 소재로 바꾸고 원본 블록아웃은 별도로 보관",
+        `인체 비례 점검: ${charResult.effectiveHeadRatio}등신·기준 높이 ${charResult.totalHeightMeters}m 블록아웃을 놓고 카메라 눈높이와 접지 확인`,
+        "선화·투시 확인: 사용할 출력 방식으로 실제 컷을 렌더해 겹친 윤곽, 가는 파츠와 선 굵기 점검",
       ],
     },
     {
@@ -604,7 +603,7 @@ export function generateKitbashCharacterModelingFreshIdeas(
       badgeKo: "5. 🎯 WHAT THEY MISSED",
       lensTitle: "배경 모델링과 캐릭터 모델링을 따로 고도화하면, 정작 컷에 합쳤을 때 '스케일 불일치와 선 굵기 이질감'이 발생해요.",
       pitchKo: "배경 오브젝트 치수(문 높이 2.1m·카운터 1.0m)와 웹툰 등신대(4.5~8.5등신) 조형을 한 공간에서 맞물려야 하는 이유",
-      angleKo: `배경 소재만 정교하게 만들어도 6등신 학원물 캐릭터와 8등신 판타지 히어로의 눈높이·어깨너비가 다르면 계단 단차나 창문 높이가 어색해져요. 배경 킷배시 모듈과 ${charResult.effectiveHeadRatio}등신 캐릭터 아나토미 블록아웃을 동일한 미터(m) 좌표계·바닥 접지 규칙으로 통합해 모델링 단계부터 인물-배경 일체감을 보장했어요.`,
+      angleKo: `같은 미터 좌표계에서도 ${charResult.effectiveHeadRatio}등신 블록아웃의 포즈와 카메라에 따라 비례가 달라 보여요. 인물과 배경을 함께 놓고 발 접지·손과 소품의 접촉·최종 선 굵기를 직접 확인해 주세요.`,
     },
   ]);
 

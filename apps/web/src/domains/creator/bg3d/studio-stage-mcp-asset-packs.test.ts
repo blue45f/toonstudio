@@ -261,11 +261,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     const medicalVipPlan = resolveGenreStarterBundleSpawnPlan("medical-drama-vip-ward", [
       "meshy-prop-open-laptop",
     ]);
-    expect(medicalVipPlan.map((item) => item.id)).toEqual([
-      "tripo-stage-vip-hospital-ward",
-      "meshy-prop-handheld-smartphone",
-      "meshy-prop-iced-coffee-cup",
-    ]);
+    expect(medicalVipPlan).toEqual([]);
 
     const oktapPlan = resolveGenreStarterBundleSpawnPlan("seoul-oktap-starlight", []);
     expect(oktapPlan.map((item) => item.id)).toEqual([
@@ -278,11 +274,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     const courtroomPlan = resolveGenreStarterBundleSpawnPlan("legal-thriller-courtroom", [
       "tripo-stage-supreme-courtroom",
     ]);
-    expect(courtroomPlan.map((item) => item.id)).toEqual([
-      "meshy-prop-open-laptop",
-      "meshy-prop-atelier-desk-lamp",
-      "meshy-prop-handheld-smartphone",
-    ]);
+    expect(courtroomPlan).toEqual([]);
 
     const tripoExtrasBudget = evaluateStudioStageMcpPackBudget([
       "tripo-stage-pocha-street-tent",
@@ -369,11 +361,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     const dancePracticePlan = resolveGenreStarterBundleSpawnPlan("kpop-trainee-dance-practice", [
       "meshy-prop-smartphone-tripod",
     ]);
-    expect(dancePracticePlan.map((item) => item.id)).toEqual([
-      "tripo-stage-kpop-dance-studio",
-      "meshy-prop-idol-lightstick",
-      "meshy-prop-idol-wireless-mic",
-    ]);
+    expect(dancePracticePlan).toEqual([]);
 
     const murimBambooPlan = resolveGenreStarterBundleSpawnPlan("murim-bamboo-sword-training", []);
     expect(murimBambooPlan.map((item) => item.id)).toEqual([

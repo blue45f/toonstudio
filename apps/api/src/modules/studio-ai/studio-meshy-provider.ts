@@ -48,6 +48,7 @@ import {
   type MeshyPostProcessKind,
   type MeshyPostProcessRequest,
 } from "./studio-meshy-protocol";
+import { readMeshyResponseBytes } from "./studio-meshy-http";
 
 export {
   MESHY_3D_CREDITS_EXHAUSTED_PROVIDER_CODE,
@@ -97,6 +98,7 @@ const DEFAULT_FIRST_POLL_DELAY_MS = 2_000;
 const DEFAULT_MAX_POLL_DELAY_MS = 10_000;
 const DEFAULT_DEADLINE_MS = 15 * 60_000;
 const DEFAULT_MAX_ARTIFACT_BYTES = 100 * 1024 * 1024;
+const MAX_JSON_RESPONSE_BYTES = 4 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 const MODEL_FORMATS = ["glb", "usdz", "fbx", "obj", "stl"] as const;
 
@@ -176,12 +178,13 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
     }
   }
 
-  async #fetchWithSafeRedirects(
+  async #withResponse<T>(
     initialUrl: string,
     init: RequestInit,
     signal: AbortSignal,
     options: { readonly restrictToApiHost: boolean; readonly stripAuthOnCrossOrigin: boolean },
-  ): Promise<Response> {
+    consume: (response: Response, signal: AbortSignal) => Promise<T>,
+  ): Promise<T> {
     if (signal.aborted) {
       throw new Studio3dGenerationProviderError({ code: "cancelled", message: "Meshy 3D request was cancelled." });
     }
@@ -201,13 +204,19 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
         const response = await this.#fetch(currentUrl.toString(), currentInit);
         if (response.url) {
-          assertSafeMeshyUrl(response.url, {
-            allowLocalhost: this.#allowLocalhost,
-            allowedExactHost: options.restrictToApiHost ? this.#baseHost : undefined,
-            label: "Meshy response URL",
-          });
+          try {
+            assertSafeMeshyUrl(response.url, {
+              allowLocalhost: this.#allowLocalhost,
+              allowedExactHost: options.restrictToApiHost ? this.#baseHost : undefined,
+              label: "Meshy response URL",
+            });
+          } catch (error) {
+            void response.body?.cancel().catch(() => undefined);
+            throw error;
+          }
         }
         if (response.status >= 300 && response.status < 400) {
+          void response.body?.cancel().catch(() => undefined);
           if (options.restrictToApiHost && currentInit.method === "POST") {
             throw new Studio3dGenerationProviderError({
               code: "invalid-response",
@@ -236,7 +245,8 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
           currentUrl = nextUrl;
           continue;
         }
-        return response;
+        // JSON·GLB 본문을 모두 읽을 때까지 제한 시간과 호출자의 중단을 유지한다.
+        return await consume(response, controller.signal);
       }
       throw new Studio3dGenerationProviderError({ code: "invalid-response", message: "Meshy 3D redirect limit exceeded." });
     } catch (error) {
@@ -249,7 +259,7 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       if (error instanceof Studio3dGenerationProviderError) throw error;
       throw new Studio3dGenerationProviderError({
         code: "provider-unavailable",
-        message: "Meshy 3D request failed before receiving a response.",
+        message: "Meshy 3D request or response body could not be received.",
         retryable: true,
       });
     } finally {
@@ -263,29 +273,41 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
     init: RequestInit,
     signal: AbortSignal,
   ): Promise<{ readonly response: Response; readonly payload: JsonRecord }> {
-    const response = await this.#fetchWithSafeRedirects(
+    return this.#withResponse(
       `${this.#baseUrl}${endpoint}`,
       { ...init, headers: { Authorization: `Bearer ${this.#apiKey}`, Accept: "application/json", ...init.headers } },
       signal,
       { restrictToApiHost: true, stripAuthOnCrossOrigin: true },
+      async (response, responseSignal) => {
+        const bytes = await readMeshyResponseBytes(response, MAX_JSON_RESPONSE_BYTES, responseSignal);
+        const text = new TextDecoder().decode(bytes);
+        let payload: JsonRecord = {};
+        if (text.trim()) {
+          try {
+            const parsed = JSON.parse(text) as unknown;
+            payload = recordOf(parsed) ?? { result: parsed };
+          } catch {
+            // 프록시의 HTML 오류도 HTTP 상태로 분류하되 본문은 노출하지 않는다.
+            if (!response.ok) return { response, payload: {} };
+            throw new Studio3dGenerationProviderError({
+              code: "invalid-response",
+              message: "Meshy 3D returned a non-JSON response.",
+              responseStatus: response.status,
+            });
+          }
+        }
+        return { response, payload };
+      },
     );
-    const text = await response.text();
-    let payload: JsonRecord = {};
-    if (text.trim()) {
-      try {
-        const parsed = JSON.parse(text) as unknown;
-        payload = recordOf(parsed) ?? { result: parsed };
-      } catch {
-        // 프록시의 HTML 오류도 HTTP 상태로 분류하되 본문은 노출하지 않는다.
-        if (!response.ok) return { response, payload: {} };
-        throw new Studio3dGenerationProviderError({
-          code: "invalid-response",
-          message: "Meshy 3D returned a non-JSON response.",
-          responseStatus: response.status,
-        });
-      }
+  }
+
+  #prompt(value: unknown): string | null {
+    if (typeof value === "string" && value.trim().length > 800) {
+      throw new Studio3dGenerationProviderError({
+        code: "invalid-request", message: "Meshy prompts must be at most 800 characters.",
+      });
     }
-    return { response, payload };
+    return boundedString(value, 800);
   }
 
   async submit(request: Studio3dGenerationRequest, signal: AbortSignal): Promise<Studio3dGenerationSubmission> {
@@ -337,7 +359,7 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
           throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy refine requires a valid previewTaskId." });
         }
         // 기존 refine 요청은 같은 모델에 Retexture 한 번만 제출한다.
-        let prompt = boundedString(ext.texturePrompt ?? request.prompt, 600);
+        let prompt = this.#prompt(ext.texturePrompt ?? request.prompt);
         if (!prompt) {
           const source = await this.#readTask({
             providerId: this.providerId, requestId: request.requestId, taskUuid: previewTaskId,
@@ -346,7 +368,7 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
           if (source.state !== "succeeded") {
             throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy refine requires a succeeded source task." });
           }
-          prompt = boundedString(recordOf(source.payload.input)?.prompt, 600);
+          prompt = this.#prompt(recordOf(source.payload.input)?.prompt);
         }
         if (!prompt) {
           throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy refine requires a texture prompt when the source task has no saved prompt." });
@@ -361,7 +383,7 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
           remove_lighting: removeLighting,
         };
       } else {
-        const prompt = boundedString(request.prompt, 600);
+        const prompt = this.#prompt(request.prompt);
         if (!prompt) {
           throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy text-to-3d preview requires a prompt." });
         }
@@ -429,7 +451,7 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       if (inputTaskId && !MESHY_TASK_ID_REGEX.test(inputTaskId)) {
         throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Invalid Meshy inputTaskId." });
       }
-      const textStylePrompt = boundedString(ext.texturePrompt ?? ext.textStylePrompt ?? request.prompt, 600);
+      const textStylePrompt = this.#prompt(ext.texturePrompt ?? ext.textStylePrompt ?? request.prompt);
       const imageStyleInput = ext.textureImageUrl ?? ext.imageStyleUrl;
       const hasExplicitImageUrl = typeof imageStyleInput === "string" && imageStyleInput.trim().length > 0;
       const hasExplicitMultiview = Array.isArray(ext.multiviewImageUrls) && ext.multiviewImageUrls.length > 0;
@@ -577,24 +599,24 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       throw new Studio3dGenerationProviderError({ code: "invalid-response", message: "Meshy 3D task output did not include a GLB download URL." });
     }
     const safeGlbUrl = assertSafeMeshyUrl(glbUrl, { allowLocalhost: this.#allowLocalhost, label: "Meshy artifact URL" });
-    const binaryResp = await this.#fetchWithSafeRedirects(
+    const bytes = await this.#withResponse(
       safeGlbUrl.toString(),
       { method: "GET" },
       signal,
       { restrictToApiHost: false, stripAuthOnCrossOrigin: true },
+      async (response, responseSignal) => {
+        if (!response.ok) {
+          void response.body?.cancel().catch(() => undefined);
+          throw new Studio3dGenerationProviderError({
+            code: "provider-unavailable",
+            message: `Meshy 3D GLB binary download failed with HTTP ${response.status}.`,
+            retryable: response.status >= 500,
+            responseStatus: response.status,
+          });
+        }
+        return readMeshyResponseBytes(response, this.#maxArtifactBytes, responseSignal);
+      },
     );
-    if (!binaryResp.ok) {
-      throw new Studio3dGenerationProviderError({
-        code: "provider-unavailable",
-        message: `Meshy 3D GLB binary download failed with HTTP ${binaryResp.status}.`,
-        retryable: binaryResp.status >= 500,
-        responseStatus: binaryResp.status,
-      });
-    }
-    const bytes = new Uint8Array(await binaryResp.arrayBuffer());
-    if (bytes.byteLength > this.#maxArtifactBytes) {
-      throw new Studio3dGenerationProviderError({ code: "invalid-response", message: "Meshy 3D GLB artifact exceeds the configured byte limit." });
-    }
     assertValidGlbV2Bytes(bytes);
     const filename = `${job.taskUuid}.glb`;
     const artifacts: Studio3dGenerationArtifact[] = [{ name: filename, url: safeGlbUrl.toString() }];

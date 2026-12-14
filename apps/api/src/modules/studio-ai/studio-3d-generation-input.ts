@@ -241,10 +241,17 @@ export function validateStudio3dGenerationCreateInput(raw: unknown): Studio3dGen
   ) {
     throw new BadRequestException("multiview-to-3d 요청에는 2~5장의 참조 이미지가 필요해요.");
   }
-  if (mode === "texture-only" && ((images?.length ?? 0) !== 1 || !model)) {
-    throw new BadRequestException("texture-only 요청에는 참조 이미지 1장과 원본 모델이 필요해요.");
-  }
   const options = validateOptionsInput(obj.options);
+  if (mode === "texture-only") {
+    const meshy = options.provider === "meshy-3d" || options.provider === "meshy3d" || options.provider === "meshy";
+    const imageCount = images?.length ?? 0;
+    const validStyle = meshy
+      ? (Boolean(prompt) && imageCount === 0) || (!prompt && imageCount === 1)
+      : imageCount === 1;
+    if (!model || !validStyle) throw new BadRequestException(meshy
+      ? "Meshy 재질 생성에는 원본 모델과 설명 또는 참조 이미지 1장 중 한 가지가 필요해요."
+      : "texture-only 요청에는 참조 이미지 1장과 원본 모델이 필요해요.");
+  }
   return Object.freeze({
     mode,
     ...(prompt ? { prompt } : {}),
