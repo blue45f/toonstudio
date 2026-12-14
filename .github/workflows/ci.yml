@@ -41,7 +41,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: core-v3-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: core-v3-${{ github.event_name }}-${{ github.event_name == 'push' && format('{0}-{1}', github.ref, github.sha) || github.event.pull_request.number || github.ref }}
   # Only superseded PR heads are disposable; running main and merge-group checks must finish.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 

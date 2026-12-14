@@ -45,6 +45,7 @@ import {
   STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,
   Studio3dGenerationProviderError,
 } from "./studio-3d-generation-provider";
+import { providerIdentity, providerIdentityString, providerState } from "./studio-3d-provider-response";
 import { createMeshy3dProvider, MESHY_3D_PROVIDER_ID, type Meshy3dFetch } from "./studio-meshy-provider";
 import { createTripo3dProvider, TRIPO_3D_PROVIDER_ID, type Tripo3dFetch } from "./studio-tripo3d-provider";
 import {
@@ -71,9 +72,6 @@ import {
   assertGlb,
   modelBinary,
   openIdentity,
-  providerIdentity,
-  providerIdentityString,
-  providerState,
   sealIdentity,
 } from "./studio-3d-provider-envelope";
 import {

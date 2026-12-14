@@ -60,7 +60,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm install --frozen-lockfile
+      - name: Materialize Studio WASM artifacts
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Validate application import ratchets
         run: node scripts/validate-app-boundaries.mjs
       - name: Type-check shared contracts
@@ -73,8 +75,6 @@ jobs:
         run: pnpm --filter @toonstudio/studio-project-model typecheck
       - name: Type-check Brush Lab boundary
         run: pnpm --filter @toonstudio/brush-lab typecheck
-      - name: Prepare pinned Studio engine WASM
-        run: node scripts/materialize-studio-wasm.mjs
       - name: Build Brush Lab boundary
         run: pnpm --filter @toonstudio/brush-lab build
       # 커밋된 wasm 커널(.wasm)은 소스에서 바이트 재현돼야 한다(ADR-0026 §21). ubuntu 러너는 rustup만 있고 wasm32 타깃과 봉인된

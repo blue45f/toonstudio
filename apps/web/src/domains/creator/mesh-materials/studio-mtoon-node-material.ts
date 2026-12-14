@@ -1,4 +1,4 @@
-/** 승인된 WebGPU lazy entry 안에서만 사용하는 MToon TSL 보정이다. SDK 3.5.5의 MIT 구현을 따른다. */
+/** 승인된 WebGPU lazy entry 안에서만 사용하는 MToon TSL 보정이다. SDK 3.6.1의 MIT 구현을 따른다. */
 import { MToonLightingModel, MToonNodeMaterial, type MToonNodeMaterialParameters } from "@pixiv/three-vrm/nodes";
 import { Texture, WebGLCoordinateSystem, WebGPUCoordinateSystem } from "three";
 import { Fn, cameraProjectionMatrix, diffuseColor, float, length, matcapUV, materialReference, mix, modelNormalMatrix, modelViewMatrix,
