@@ -6,6 +6,7 @@ export type StudioNpuBackendTier = "webnn-npu" | "webgpu-compute" | "wasm64-simd
 
 export interface StudioWebNnContextLike {
   readonly deviceType?: string;
+  readonly destroy?: () => void;
 }
 
 export interface StudioWebNnNavigatorLike {
@@ -93,11 +94,28 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 }
 `;
 
-export async function probeBestNpuBackendTier(
+interface NpuBackendProbeOutcome {
+  readonly tier: StudioNpuBackendTier;
+  readonly mlContext: StudioWebNnContextLike | null;
+}
+
+function destroyWebNnContextSafely(
+  context: StudioWebNnContextLike | null | undefined,
+): void {
+  if (!context || typeof context.destroy !== "function") return;
+  try {
+    context.destroy();
+  } catch {
+    // 이미 해제되었거나 드라이버가 정리된 WebNN 컨텍스트 예외는 무시한다.
+  }
+}
+
+async function probeBestNpuBackendWithContext(
   env?: StudioRuntimeHardwareProbeEnv,
-): Promise<StudioNpuBackendTier> {
+  retainMlContext = false,
+): Promise<NpuBackendProbeOutcome> {
   if (env?.forceTier) {
-    return env.forceTier;
+    return { tier: env.forceTier, mlContext: null };
   }
 
   const navCandidate =
@@ -107,13 +125,19 @@ export async function probeBestNpuBackendTier(
       : undefined);
 
   if (navCandidate?.ml && typeof navCandidate.ml.createContext === "function") {
+    let context: StudioWebNnContextLike | null = null;
     try {
-      await navCandidate.ml.createContext({
+      context = await navCandidate.ml.createContext({
         deviceType: "npu",
         powerPreference: "low-power",
       });
-      return "webnn-npu";
+      if (!retainMlContext) {
+        destroyWebNnContextSafely(context);
+        return { tier: "webnn-npu", mlContext: null };
+      }
+      return { tier: "webnn-npu", mlContext: context ?? null };
     } catch {
+      destroyWebNnContextSafely(context);
       // NPU 미지원 시 WebGPU로 즉시 폴백
     }
   }
@@ -125,15 +149,26 @@ export async function probeBestNpuBackendTier(
       });
       if (adapter) {
         const device = await adapter.requestDevice();
-        device.destroy?.();
-        return "webgpu-compute";
+        try {
+          device?.destroy?.();
+        } catch {
+          // 이미 해제된 WebGPU 디바이스 예외는 무시한다.
+        }
+        return { tier: "webgpu-compute", mlContext: null };
       }
     } catch {
       // WebGPU 미지원 시 WASM64 SIMD 커널로 폴백
     }
   }
 
-  return "wasm64-simd";
+  return { tier: "wasm64-simd", mlContext: null };
+}
+
+export async function probeBestNpuBackendTier(
+  env?: StudioRuntimeHardwareProbeEnv,
+): Promise<StudioNpuBackendTier> {
+  const { tier } = await probeBestNpuBackendWithContext(env, false);
+  return tier;
 }
 
 function clamp01(value: number): number {
@@ -144,24 +179,53 @@ function clamp01(value: number): number {
 
 export class StudioBrowserNpuAccelerator {
   private activeTier: StudioNpuBackendTier;
+  private mlContext: StudioWebNnContextLike | null;
+  private isDisposed = false;
   private completedLineartPasses = 0;
   private completedStylusPredictions = 0;
   private completedEmbeddingProjections = 0;
   private totalTensorElementsProcessed = 0;
 
-  private constructor(activeTier: StudioNpuBackendTier) {
+  private constructor(
+    activeTier: StudioNpuBackendTier,
+    mlContext: StudioWebNnContextLike | null = null,
+  ) {
     this.activeTier = activeTier;
+    this.mlContext = mlContext;
   }
 
   static async create(
     env?: StudioRuntimeHardwareProbeEnv,
   ): Promise<StudioBrowserNpuAccelerator> {
-    const tier = await probeBestNpuBackendTier(env);
-    return new StudioBrowserNpuAccelerator(tier);
+    const { tier, mlContext } = await probeBestNpuBackendWithContext(env, true);
+    try {
+      return new StudioBrowserNpuAccelerator(tier, mlContext);
+    } catch (error) {
+      destroyWebNnContextSafely(mlContext);
+      throw error;
+    }
   }
 
   get tier(): StudioNpuBackendTier {
     return this.activeTier;
+  }
+
+  get webNnContext(): StudioWebNnContextLike | null {
+    return this.mlContext;
+  }
+
+  get disposed(): boolean {
+    return this.isDisposed;
+  }
+
+  dispose(): void {
+    if (this.isDisposed && this.mlContext === null) {
+      return;
+    }
+    this.isDisposed = true;
+    const context = this.mlContext;
+    this.mlContext = null;
+    destroyWebNnContextSafely(context);
   }
 
   telemetry(): StudioNpuAcceleratorTelemetry {

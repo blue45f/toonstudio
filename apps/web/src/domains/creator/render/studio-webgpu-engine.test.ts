@@ -130,6 +130,7 @@ function fakeGpuDevice(
   const texture = { createView: vi.fn(() => ({ retainedView: true })), destroy: vi.fn() };
   const textures: Array<GPUTexture & { descriptor: GPUTextureDescriptor }> = [];
   const readbackBuffers: Array<GPUBuffer & { storage: ArrayBuffer }> = [];
+  const readbackMapQueue: Array<() => Promise<void>> = [];
   const encoder = {
     beginRenderPass: vi.fn(() => pass),
     copyTextureToTexture: vi.fn(),
@@ -156,7 +157,7 @@ function fakeGpuDevice(
         const storage = new ArrayBuffer(Number(descriptor.size));
         const readback = {
           storage,
-          mapAsync: vi.fn(async () => undefined),
+          mapAsync: vi.fn(readbackMapQueue.shift() ?? (async () => undefined)),
           getMappedRange: vi.fn(() => storage),
           unmap: vi.fn(),
           destroy: vi.fn(),
@@ -188,6 +189,9 @@ function fakeGpuDevice(
     texture,
     textures,
     readbackBuffers,
+    queueReadbackMap: (impl: () => Promise<void>) => {
+      readbackMapQueue.push(impl);
+    },
     encoder,
   };
 }
@@ -1829,7 +1833,9 @@ describe("StudioWebGpuEngine", () => {
       new Uint8Array(readback.storage).set([25, 50, 100, 128]);
     });
 
+    const workDoneCallsBeforeCapture = vi.mocked(fake.device.queue.onSubmittedWorkDone).mock.calls.length;
     const captured = await engine.captureFrame({ receipt, area: { kind: "viewport" } });
+    expect(fake.device.queue.onSubmittedWorkDone).toHaveBeenCalledTimes(workDoneCallsBeforeCapture);
     expect(captured).toEqual(expect.objectContaining({
       status: "captured",
       receipt,
@@ -1844,9 +1850,7 @@ describe("StudioWebGpuEngine", () => {
     expect(fake.readbackBuffers.at(-1)?.destroy).toHaveBeenCalledTimes(1);
 
     const captureSubmission = deferred<undefined>();
-    vi.mocked(fake.device.queue.onSubmittedWorkDone).mockImplementationOnce(
-      () => captureSubmission.promise
-    );
+    fake.queueReadbackMap(() => captureSubmission.promise);
     const staleCapture = engine.captureFrame({ receipt, area: { kind: "viewport" } });
     await vi.waitFor(() => expect(fake.encoder.copyTextureToBuffer).toHaveBeenCalledTimes(2));
     engine.render([stroke({ points: [5, 10, 60, 10] })], "snapshot:cow");
@@ -2020,9 +2024,7 @@ describe("StudioWebGpuEngine", () => {
     const receipt = onFrameReady.mock.calls.at(-1)![0];
     const snapshotTexture = fake.textures[0]!;
     const readbackWork = deferred<undefined>();
-    vi.mocked(fake.device.queue.onSubmittedWorkDone).mockImplementationOnce(
-      () => readbackWork.promise
-    );
+    fake.queueReadbackMap(() => readbackWork.promise);
     const capture = engine.captureFrame({ receipt, area: { kind: "viewport" } });
     await vi.waitFor(() => expect(fake.readbackBuffers).toHaveLength(1));
 
@@ -2140,9 +2142,7 @@ describe("StudioWebGpuEngine", () => {
     await vi.waitFor(() => expect(onFrameReady).toHaveBeenCalled());
     const firstReceipt = onFrameReady.mock.calls.at(-1)![0];
     const firstRead = deferred<undefined>();
-    vi.mocked(fake.device.queue.onSubmittedWorkDone).mockImplementationOnce(
-      () => firstRead.promise
-    );
+    fake.queueReadbackMap(() => firstRead.promise);
     const firstCapture = engine.captureFrame({
       receipt: firstReceipt,
       area: { kind: "viewport" },
@@ -2155,9 +2155,7 @@ describe("StudioWebGpuEngine", () => {
     })));
     const secondReceipt = onFrameReady.mock.calls.at(-1)![0];
     const secondRead = deferred<undefined>();
-    vi.mocked(fake.device.queue.onSubmittedWorkDone).mockImplementationOnce(
-      () => secondRead.promise
-    );
+    fake.queueReadbackMap(() => secondRead.promise);
     const secondCapture = engine.captureFrame({
       receipt: secondReceipt,
       area: { kind: "viewport" },
@@ -2208,9 +2206,8 @@ describe("StudioWebGpuEngine", () => {
     const receipt = onFrameReady.mock.calls.at(-1)![0];
     const firstRead = deferred<undefined>();
     const secondRead = deferred<undefined>();
-    vi.mocked(fake.device.queue.onSubmittedWorkDone)
-      .mockImplementationOnce(() => firstRead.promise)
-      .mockImplementationOnce(() => secondRead.promise);
+    fake.queueReadbackMap(() => firstRead.promise);
+    fake.queueReadbackMap(() => secondRead.promise);
     const firstCapture = engine.captureFrame({ receipt, area: { kind: "viewport" } });
     const secondCapture = engine.captureFrame({ receipt, area: { kind: "viewport" } });
     await vi.waitFor(() => expect(fake.readbackBuffers).toHaveLength(2));
@@ -2225,9 +2222,9 @@ describe("StudioWebGpuEngine", () => {
     await expect(firstCapture).resolves.toEqual(expect.objectContaining({ status: "captured" }));
     await expect(secondCapture).resolves.toEqual(expect.objectContaining({ status: "captured" }));
 
+    fake.queueReadbackMap(() => Promise.reject(new Error("map failed")));
     const mapFailure = engine.captureFrame({ receipt, area: { kind: "viewport" } });
     const failedBuffer = fake.readbackBuffers.at(-1)!;
-    vi.mocked(failedBuffer.mapAsync).mockRejectedValueOnce(new Error("map failed"));
     await expect(mapFailure).resolves.toEqual({ status: "rejected", reason: "readback-failed" });
     expect(failedBuffer.unmap).not.toHaveBeenCalled();
     expect(failedBuffer.destroy).toHaveBeenCalledTimes(1);
@@ -2258,7 +2255,7 @@ describe("StudioWebGpuEngine", () => {
     await vi.waitFor(() => expect(onFrameReady).toHaveBeenCalled());
     const firstReceipt = onFrameReady.mock.calls.at(-1)![0];
     const read = deferred<undefined>();
-    vi.mocked(fake.device.queue.onSubmittedWorkDone).mockImplementationOnce(() => read.promise);
+    fake.queueReadbackMap(() => read.promise);
     const capture = engine.captureFrame({ receipt: firstReceipt, area: { kind: "viewport" } });
     await vi.waitFor(() => expect(fake.readbackBuffers).toHaveLength(1));
     engine.render([stroke()], "resize:second");
@@ -2311,9 +2308,7 @@ describe("StudioWebGpuEngine", () => {
     await vi.waitFor(() => expect(onFrameReady).toHaveBeenCalled());
     const receipt = onFrameReady.mock.calls.at(-1)![0];
     const readbackSubmission = deferred<undefined>();
-    vi.mocked(fake.device.queue.onSubmittedWorkDone).mockImplementationOnce(
-      () => readbackSubmission.promise
-    );
+    fake.queueReadbackMap(() => readbackSubmission.promise);
     const capture = engine.captureFrame({ receipt, area: { kind: "viewport" } });
     await vi.waitFor(() => expect(fake.readbackBuffers).toHaveLength(1));
 

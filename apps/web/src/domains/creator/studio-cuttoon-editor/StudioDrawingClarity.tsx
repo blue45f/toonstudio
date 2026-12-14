@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
@@ -156,6 +156,34 @@ export function StudioDrawingClarityProvider({
     return () => { stop(); window.removeEventListener("keydown", escape); };
   }, [panelRequest, close]);
 
-  return <DrawingClarityContext.Provider value={{ active, available, presentation: editorPresentation, selectionHost, setSelectionHost, panel, open, reveal, close, chooseSimple, showSavedLayout }}>{children}</DrawingClarityContext.Provider>;
+  const contextValue = useMemo(
+    () => ({
+      active,
+      available,
+      presentation: editorPresentation,
+      selectionHost,
+      setSelectionHost,
+      panel,
+      open,
+      reveal,
+      close,
+      chooseSimple,
+      showSavedLayout,
+    }),
+    [
+      active,
+      available,
+      editorPresentation,
+      selectionHost,
+      panel,
+      open,
+      reveal,
+      close,
+      chooseSimple,
+      showSavedLayout,
+    ],
+  );
+
+  return <DrawingClarityContext.Provider value={contextValue}>{children}</DrawingClarityContext.Provider>;
 }
 

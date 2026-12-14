@@ -7,6 +7,7 @@ import { Scene } from "three";
 
 import {
   clearStudioBg3dView,
+  createStudioBg3dElementRectCache,
   drawStudioBg3dView,
   placeStudioBg3dViewOnRenderer,
 } from "./studio-bg3d-view-track-render";
@@ -14,7 +15,8 @@ import {
 import type { RootState } from "@react-three/fiber";
 import type { ReactNode, RefObject } from "react";
 
-import type { StudioBg3dViewRenderer } from "./studio-bg3d-view-track-render";
+import type { StudioBg3dViewRect } from "./studio-bg3d-view-track-geometry";
+import type { StudioBg3dElementRectCache, StudioBg3dViewRenderer } from "./studio-bg3d-view-track-render";
 import type { StudioStageFrameCopy } from "./useStudioStageFramingPreviews";
 
 /**
@@ -50,19 +52,33 @@ interface ContainerProps {
   readonly scene: Scene;
   readonly index: number;
   readonly track: RefObject<HTMLElement | null>;
+  readonly trackRectCache: StudioBg3dElementRectCache;
   readonly children?: ReactNode;
 }
 
-function Container({ visible, scene, index, track, children, copyFrame }: ContainerProps) {
+function Container({ visible, scene, index, track, trackRectCache, children, copyFrame }: ContainerProps) {
   const rootState = useThree();
-  const rect = useRef<DOMRect | null>(null);
+  const [canvasRectCache] = useState(() => createStudioBg3dElementRectCache());
+  const rect = useRef<StudioBg3dViewRect | null>(null);
+  const lastCanvasRect = useRef<StudioBg3dViewRect | null>(null);
+
+  useEffect(() => () => canvasRectCache.dispose(), [canvasRectCache]);
 
   useFrame((state) => {
-    // 트랙이 자리를 옮기거나 크기가 바뀌는 것은 ResizeObserver 로 알 수 없어 프레임마다 다시 잰다.
-    rect.current = track.current?.getBoundingClientRect() ?? null;
-    if (!visible || !rect.current) return;
+    const trackElement = track.current;
+    if (!trackElement) {
+      rect.current = null;
+      return;
+    }
+    const nextTrackRect = trackRectCache.read();
+    rect.current = nextTrackRect;
+    if (!visible || !nextTrackRect) return;
     const renderer = state.gl as unknown as StudioBg3dViewRenderer;
-    const placement = placeStudioBg3dViewOnRenderer(renderer, rect.current);
+    canvasRectCache.observe(renderer.domElement);
+    const nextCanvasRect = canvasRectCache.read();
+    if (!nextCanvasRect) return;
+    lastCanvasRect.current = nextCanvasRect;
+    const placement = placeStudioBg3dViewOnRenderer(renderer, nextTrackRect, nextCanvasRect);
     if (placement.isOffscreen) return;
     // 자식이 있으면 포털 장면(state.scene)을, 없으면 기본 장면을 그린다.
     drawStudioBg3dView(renderer, state.camera, children ? state.scene : scene, placement);
@@ -71,9 +87,11 @@ function Container({ visible, scene, index, track, children, copyFrame }: Contai
   }, index);
 
   const clearOwnView = useEffectEvent(() => {
-    if (!rect.current) return;
+    const trackRect = rect.current ?? trackRectCache.read();
+    if (!trackRect) return;
     const renderer = rootState.gl as unknown as StudioBg3dViewRenderer;
-    clearStudioBg3dView(renderer, rootState.camera, placeStudioBg3dViewOnRenderer(renderer, rect.current));
+    const canvasRect = lastCanvasRect.current ?? canvasRectCache.read() ?? undefined;
+    clearStudioBg3dView(renderer, rootState.camera, placeStudioBg3dViewOnRenderer(renderer, trackRect, canvasRect));
   });
   const requestFrame = useEffectEvent(() => rootState.invalidate());
 
@@ -119,6 +137,7 @@ export function StudioBg3dCanvasView({
 }: StudioBg3dCanvasViewProps) {
   const scene = useThree((state) => state.scene);
   const [virtualScene] = useState(() => new Scene());
+  const [trackRectCache] = useState(() => createStudioBg3dElementRectCache());
   const [ready, toggle] = useReducer(() => true, false);
   const [trackBox, setTrackBox] = useState<TrackBox | null>(null);
 
@@ -126,11 +145,14 @@ export function StudioBg3dCanvasView({
     // 포털에 넘길 트랙 크기를 먼저 알아야 한다.
     const element = track.current;
     if (!element) {
+      trackRectCache.dispose();
       toggle();
       return;
     }
     const measure = () => {
-      const { width, height, top, left } = element.getBoundingClientRect();
+      const nextRect = element.getBoundingClientRect();
+      trackRectCache.update(nextRect);
+      const { width, height, top, left } = nextRect;
       setTrackBox((previous) => (
         previous && previous.width === width && previous.height === height
           && previous.top === top && previous.left === left
@@ -138,19 +160,19 @@ export function StudioBg3dCanvasView({
           : { width, height, top, left }
       ));
     };
+    trackRectCache.observe(element, measure);
     measure();
     toggle();
-    if (typeof ResizeObserver !== "function") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [track]);
+    return () => trackRectCache.dispose();
+  }, [track, trackRectCache]);
 
   // 포인터 좌표를 트랙 칸 기준으로 바꾼다. 트랙 또는 내부 뷰포트 요소 대상일 때 동작한다.
   const compute = (event: { target: EventTarget | null; clientX: number; clientY: number }, state: RootState) => {
     const element = track.current;
     if (!element || !(event.target instanceof Node) || !element.contains(event.target)) return;
-    const { width, height, left, top } = element.getBoundingClientRect();
+    const trackRect = trackRectCache.read();
+    if (!trackRect || !(trackRect.width > 0) || !(trackRect.height > 0)) return;
+    const { width, height, left, top } = trackRect;
     state.pointer.set(((event.clientX - left) / width) * 2 - 1, -((event.clientY - top) / height) * 2 + 1);
     state.raycaster.setFromCamera(state.pointer, state.camera);
   };
@@ -158,7 +180,14 @@ export function StudioBg3dCanvasView({
   return (
     <group>
       {ready && createPortal(
-        <Container visible={visible} scene={scene} track={track} index={index} copyFrame={copyFrame}>
+        <Container
+          visible={visible}
+          scene={scene}
+          track={track}
+          trackRectCache={trackRectCache}
+          index={index}
+          copyFrame={copyFrame}
+        >
           {children}
         </Container>,
         virtualScene,

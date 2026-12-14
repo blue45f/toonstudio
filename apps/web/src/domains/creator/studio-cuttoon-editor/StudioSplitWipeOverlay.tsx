@@ -1,5 +1,5 @@
 import { GripVertical } from "lucide-react";
-import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -36,25 +36,92 @@ export function StudioSplitWipeOverlay({
 }: StudioSplitWipeOverlayProps) {
   const bt = useBilingual("StudioSplitWipeOverlay");
   const containerRef = useRef<HTMLDivElement>(null);
+  const cachedRectRef = useRef<{ readonly left: number; readonly width: number } | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+  const pendingClientXRef = useRef<number | null>(null);
+  const isDraggingRef = useRef(false);
+  const onRatioChangeRef = useRef(onRatioChange);
   const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    onRatioChangeRef.current = onRatioChange;
+  }, [onRatioChange]);
+
+  const cancelScheduledMove = useCallback(() => {
+    if (rafIdRef.current !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    const invalidateCachedRect = () => {
+      cachedRectRef.current = null;
+    };
+    window.addEventListener("resize", invalidateCachedRect, { passive: true });
+    const container = containerRef.current;
+    let observer: ResizeObserver | null = null;
+    if (container && typeof ResizeObserver === "function") {
+      observer = new ResizeObserver(invalidateCachedRect);
+      observer.observe(container);
+    }
+    return () => {
+      window.removeEventListener("resize", invalidateCachedRect);
+      observer?.disconnect();
+      cancelScheduledMove();
+      pendingClientXRef.current = null;
+      cachedRectRef.current = null;
+      isDraggingRef.current = false;
+    };
+  }, [cancelScheduledMove]);
 
   const safeRatio = clampRatio(ratio);
   const percent = Number((safeRatio * 100).toFixed(2));
   const roundedPercent = Math.round(percent);
   const rightPercent = 100 - roundedPercent;
 
+  const readContainerRect = useCallback(() => {
+    if (cachedRectRef.current) return cachedRectRef.current;
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return null;
+    const nextRect = { left: rect.left, width: rect.width };
+    cachedRectRef.current = nextRect;
+    return nextRect;
+  }, []);
+
   const commitRatioFromClientX = useCallback(
     (clientX: number) => {
-      const rect = containerRef.current?.getBoundingClientRect();
-      if (!rect || rect.width <= 0) return;
+      const rect = readContainerRect();
+      if (!rect) return;
       const next = clampRatio((clientX - rect.left) / rect.width);
-      onRatioChange(next);
+      onRatioChangeRef.current(next);
     },
-    [onRatioChange],
+    [readContainerRect],
   );
+
+  const scheduleMoveFrame = useCallback(() => {
+    if (rafIdRef.current !== null || typeof requestAnimationFrame !== "function") return;
+    const step = () => {
+      rafIdRef.current = null;
+      if (!isDraggingRef.current) {
+        pendingClientXRef.current = null;
+        return;
+      }
+      const nextClientX = pendingClientXRef.current;
+      if (nextClientX === null) return;
+      pendingClientXRef.current = null;
+      commitRatioFromClientX(nextClientX);
+      rafIdRef.current = requestAnimationFrame(step);
+    };
+    rafIdRef.current = requestAnimationFrame(step);
+  }, [commitRatioFromClientX]);
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
+    cancelScheduledMove();
+    pendingClientXRef.current = null;
+    cachedRectRef.current = null;
+    isDraggingRef.current = true;
     setDragging(true);
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -65,12 +132,25 @@ export function StudioSplitWipeOverlay({
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!dragging) return;
-    commitRatioFromClientX(event.clientX);
+    if (!isDraggingRef.current) return;
+    if (rafIdRef.current === null) {
+      commitRatioFromClientX(event.clientX);
+      scheduleMoveFrame();
+      return;
+    }
+    pendingClientXRef.current = event.clientX;
   };
 
   const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
-    if (!dragging) return;
+    if (!isDraggingRef.current) return;
+    cancelScheduledMove();
+    const pendingClientX = pendingClientXRef.current;
+    pendingClientXRef.current = null;
+    if (pendingClientX !== null && event.type !== "pointercancel") {
+      commitRatioFromClientX(pendingClientX);
+    }
+    isDraggingRef.current = false;
+    cachedRectRef.current = null;
     setDragging(false);
     try {
       if (event.currentTarget.hasPointerCapture(event.pointerId)) {

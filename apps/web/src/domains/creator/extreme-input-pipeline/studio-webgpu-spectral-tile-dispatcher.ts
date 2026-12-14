@@ -61,6 +61,7 @@ export class StudioWebGpuSpectralTileDispatcher {
   private readonly atlasSubtilesY: number;
   private readonly atlasTouchedWords: Uint32Array;
   private readonly cleanSubtileSpan64F32 = new Float32Array(WGSL_SUBTILE_DIM_PX * 4);
+  private readonly cleanSubtileSpans: readonly Float32Array[];
   private atlasInitialized = false;
 
   private backend: OffscreenWebGpuBackendLike;
@@ -116,6 +117,13 @@ export class StudioWebGpuSpectralTileDispatcher {
       this.cleanPaperRowTemplate[i + 3] = 1.0;
     }
     this.cleanSubtileSpan64F32.set(this.cleanPaperRowTemplate.subarray(0, Math.min(64, this.cleanPaperRowTemplate.length)));
+    const spans: Float32Array[] = new Array(WGSL_SUBTILE_DIM_PX + 1);
+    for (let cols = 0; cols <= WGSL_SUBTILE_DIM_PX; cols += 1) {
+      spans[cols] = cols === WGSL_SUBTILE_DIM_PX
+        ? this.cleanSubtileSpan64F32
+        : this.cleanSubtileSpan64F32.subarray(0, cols * 4);
+    }
+    this.cleanSubtileSpans = spans;
 
     this.atlasRgbaF32 = new Float32Array(atlasWidthPx * atlasHeightPx * 4);
     this.uniformF32 = new Float32Array(this.uniformU32.buffer);
@@ -193,7 +201,8 @@ export class StudioWebGpuSpectralTileDispatcher {
     const atlasW = this.atlasWidthPx, atlasH = this.atlasHeightPx;
     const atlasF32 = this.atlasRgbaF32, stagingWords = this.pigmentStagingWords;
     const tags = this.p3CacheTags, rgbVals = this.p3CacheRgb;
-    const cleanRow64 = this.cleanSubtileSpan64F32;
+    const cleanSpans = this.cleanSubtileSpans;
+    let lastPacked = 0, lastR = 0, lastG = 0, lastB = 0;
 
     for (let w = 0; w < count; w += 1) {
       const logicalTile = workgroupLogicalTiles[w] ?? 0, subXY = workgroupSubtilePackedXY[w] ?? 0;
@@ -209,39 +218,58 @@ export class StudioWebGpuSpectralTileDispatcher {
       const cowWords = cowStore.readTileWordsReadOnly(branchId, logicalTile);
       const stagingWordBase = w << 8;
       const tileStartPxX = subX << 4, tileStartPxY = subY << 4;
-      const fullXInBounds = atlasX + WGSL_SUBTILE_DIM_PX <= atlasW;
+      const visibleCols = atlasX < atlasW ? Math.min(WGSL_SUBTILE_DIM_PX, atlasW - atlasX) : 0;
+      const cleanSpan = cleanSpans[visibleCols]!;
       let anyNonPaperWritten = false;
 
       for (let row = 0; row < WGSL_SUBTILE_DIM_PX; row += 1) {
         const srcRowWord = ((tileStartPxY + row) << 7) + tileStartPxX;
         const dstRowWord = stagingWordBase + (row << 4);
-        const outY = atlasY + row, yInBounds = outY < atlasH;
-        const atlasRowBase = (outY * atlasW + atlasX) << 2;
+        const outY = atlasY + row;
 
-        if (fullXInBounds && yInBounds) {
-          let rowOr = 0;
+        if (outY >= atlasH || visibleCols === 0) {
           for (let col = 0; col < WGSL_SUBTILE_DIM_PX; col += 1) {
-            const p = cowWords[srcRowWord + col] ?? 0;
-            stagingWords[dstRowWord + col] = p;
-            rowOr |= p >>> 24;
+            stagingWords[dstRowWord + col] = cowWords[srcRowWord + col] ?? 0;
           }
-          if (rowOr === 0) {
-            atlasF32.set(cleanRow64, atlasRowBase);
-            continue;
-          }
+          continue;
         }
 
-        for (let col = 0; col < WGSL_SUBTILE_DIM_PX; col += 1) {
-          const packed = cowWords[srcRowWord + col] ?? 0;
-          stagingWords[dstRowWord + col] = packed;
+        const atlasRowBase = (outY * atlasW + atlasX) << 2;
+        let col = 0;
+        let firstInkPacked = 0;
+        for (; col < visibleCols; col += 1) {
+          const p = cowWords[srcRowWord + col] ?? 0;
+          stagingWords[dstRowWord + col] = p;
+          if ((p >>> 24) !== 0) {
+            firstInkPacked = p;
+            break;
+          }
+        }
+        if (col === visibleCols) {
+          for (; col < WGSL_SUBTILE_DIM_PX; col += 1) {
+            stagingWords[dstRowWord + col] = cowWords[srcRowWord + col] ?? 0;
+          }
+          atlasF32.set(cleanSpan, atlasRowBase);
+          continue;
+        }
 
-          if (yInBounds && (fullXInBounds || atlasX + col < atlasW)) {
-            const aIdx = atlasRowBase + (col << 2);
-            if ((packed >>> 24) === 0) {
-              atlasF32[aIdx] = subP3R; atlasF32[aIdx + 1] = subP3G;
-              atlasF32[aIdx + 2] = subP3B; atlasF32[aIdx + 3] = 1.0;
-            } else {
-              anyNonPaperWritten = true;
+        if (col > 0) atlasF32.set(cleanSpans[col]!, atlasRowBase);
+        anyNonPaperWritten = true;
+
+        for (let c = col; c < visibleCols; c += 1) {
+          let packed: number;
+          if (c === col) {
+            packed = firstInkPacked;
+          } else {
+            packed = cowWords[srcRowWord + c] ?? 0;
+            stagingWords[dstRowWord + c] = packed;
+          }
+          const aIdx = atlasRowBase + (c << 2);
+          if ((packed >>> 24) === 0) {
+            atlasF32[aIdx] = subP3R; atlasF32[aIdx + 1] = subP3G;
+            atlasF32[aIdx + 2] = subP3B; atlasF32[aIdx + 3] = 1.0;
+          } else {
+            if (packed !== lastPacked) {
               const slot = (Math.imul(packed, 0x9e3779b1) >>> 23) & P3_L1_MASK;
               const cBase = slot * 3;
               if (tags[slot] !== packed) {
@@ -257,12 +285,19 @@ export class StudioWebGpuSpectralTileDispatcher {
                 rgbVals[cBase + 1] = MIX_OUT_P3[1] ?? 0;
                 rgbVals[cBase + 2] = MIX_OUT_P3[2] ?? 0;
               }
-              atlasF32[aIdx] = rgbVals[cBase] ?? 0;
-              atlasF32[aIdx + 1] = rgbVals[cBase + 1] ?? 0;
-              atlasF32[aIdx + 2] = rgbVals[cBase + 2] ?? 0;
-              atlasF32[aIdx + 3] = 1.0;
+              lastPacked = packed;
+              lastR = rgbVals[cBase] ?? 0;
+              lastG = rgbVals[cBase + 1] ?? 0;
+              lastB = rgbVals[cBase + 2] ?? 0;
             }
+            atlasF32[aIdx] = lastR;
+            atlasF32[aIdx + 1] = lastG;
+            atlasF32[aIdx + 2] = lastB;
+            atlasF32[aIdx + 3] = 1.0;
           }
+        }
+        for (let tail = visibleCols; tail < WGSL_SUBTILE_DIM_PX; tail += 1) {
+          stagingWords[dstRowWord + tail] = cowWords[srcRowWord + tail] ?? 0;
         }
       }
       if (anyNonPaperWritten) this.markAtlasRegionTouched(atlasX, atlasY);
@@ -315,9 +350,9 @@ export class StudioWebGpuSpectralTileDispatcher {
           word ^= lsb;
           const sy = (idx / subXCount) | 0, sx = idx - sy * subXCount;
           const pxX = sx << 4, pxY = sy << 4;
-          const spanFloats = Math.min(WGSL_SUBTILE_DIM_PX, atlasW - pxX) * 4;
+          const spanCols = Math.min(WGSL_SUBTILE_DIM_PX, atlasW - pxX);
           const rows = Math.min(WGSL_SUBTILE_DIM_PX, atlasH - pxY);
-          const span = spanFloats === 64 ? this.cleanSubtileSpan64F32 : this.cleanSubtileSpan64F32.subarray(0, spanFloats);
+          const span = this.cleanSubtileSpans[spanCols]!;
           for (let r = 0; r < rows; r += 1) {
             this.atlasRgbaF32.set(span, ((pxY + r) * atlasW + pxX) * 4);
           }
