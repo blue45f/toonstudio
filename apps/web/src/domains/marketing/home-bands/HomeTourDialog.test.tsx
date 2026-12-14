@@ -60,9 +60,9 @@ describe("시연 영상", () => {
   });
 
   it.each([
-    { label: "원고 그리기 시연 11초", start: 119, end: 130 },
-    { label: "팀과 검수하기 시연 9초", start: 449, end: 458 },
-    { label: "완성본 내보내기 시연 10초", start: 535, end: 545 },
+    { label: "11초 원고 그리기 시연", start: 119, end: 130 },
+    { label: "9초 팀과 검수하기 시연", start: 449, end: 458 },
+    { label: "10초 완성본 내보내기 시연", start: 535, end: 545 },
   ])("$label 그림을 선택하면 해당 장면만 재생한 뒤 누른 그림으로 돌아간다", ({ label, start, end }) => {
     const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
@@ -76,6 +76,26 @@ describe("시연 영상", () => {
     expect(pause).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "영상 닫기" }));
     expect(document.activeElement).toBe(trigger);
+    expect(document.querySelector("video, track")).toBeNull();
+  });
+
+  it.each([
+    { lang: "ko", suffix: "시연", clips: [["11초", "원고 그리기"], ["9초", "팀과 검수하기"], ["10초", "완성본 내보내기"]] },
+    { lang: "en", suffix: "demo", clips: [["11s", "Draw your pages"], ["9s", "Review with your team"], ["10s", "Export the final pages"]] },
+  ] as const)("$lang 시연 이름에 화면의 시간과 제목을 같은 순서로 포함한다", ({ lang, suffix, clips }) => {
+    useI18n.setState({ lang });
+    render(<HomeProofBand motionAllowed={false} />);
+    for (const [duration, title] of clips) {
+      const trigger = screen.getByRole("button", { name: `${duration} ${title} ${suffix}` });
+      const badge = trigger.querySelector(".hb-product-play");
+      const label = trigger.querySelector("strong");
+      if (!badge || !label) throw new Error("시연 시간이나 제목이 없습니다.");
+      expect(badge.textContent).toBe(duration);
+      expect(label.textContent).toBe(title);
+      expect(trigger.textContent?.replace(/\s+/gu, " ").trim()).toBe(`${duration} ${title}`);
+      expect(badge.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    }
     expect(document.querySelector("video, track")).toBeNull();
   });
 
@@ -107,7 +127,7 @@ describe("시연 영상", () => {
 
   it("영상을 읽는 중 다른 장면을 누르면 먼저 누른 그림으로 되감기지 않는다", () => {
     const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
-    const { video } = showPlayer("팀과 검수하기 시연 9초");
+    const { video } = showPlayer("9초 팀과 검수하기 시연");
     fireEvent.click(screen.getByRole("button", { name: /3D 구도/u }));
     fireEvent.loadedMetadata(video);
     expect(play).toHaveBeenCalledOnce();

@@ -201,10 +201,11 @@ describe("AmbientExperienceHost", () => {
     expect(container.querySelector("canvas")).toBeNull();
   });
 
-  it("콘텐츠 뒤 배경 캔버스 하나만 그린다(틴트 레이어 없음)", () => {
+  it("콘텐츠 뒤 배경 캔버스 하나만 그린다(틴트 레이어 없음)", async () => {
     writeAmbientIntensity("subtle");
     writeAmbientEffect("rain");
     const { container } = render(<AmbientExperienceHost />);
+    await waitFor(() => expect(container.querySelector("canvas.ambient-backdrop")).toBeTruthy());
     const canvas = container.querySelector("canvas.ambient-backdrop");
     expect(canvas?.getAttribute("data-ambient-surface")).toBe("backdrop");
     expect(canvas?.getAttribute("data-ambient-scene")).toBe("rain");
@@ -213,10 +214,11 @@ describe("AmbientExperienceHost", () => {
     expect(container.children).toHaveLength(1);
   });
 
-  it("설정을 바꾸면 같은 탭에서 바로 장면이 바뀐다", () => {
+  it("설정을 바꾸면 같은 탭에서 바로 장면이 바뀐다", async () => {
     writeAmbientIntensity("subtle");
     writeAmbientEffect("rain");
     const { container } = render(<AmbientExperienceHost />);
+    await waitFor(() => expect(container.querySelector("canvas")).toBeTruthy());
     act(() => writeAmbientEffect("petals"));
     expect(container.querySelector("canvas")?.getAttribute("data-ambient-scene")).toBe("petals");
   });

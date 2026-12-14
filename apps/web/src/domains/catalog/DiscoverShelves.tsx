@@ -229,10 +229,10 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
       ) : null}
 
       <div
-        key={`${activeFilter}-${expandedShelves ? "all" : "compact"}`}
+        key={activeFilter}
         className="ink-cascade flex flex-col gap-10 sm:gap-12"
       >
-        {visibleShelves.map((shelf, index) => {
+        {visibleShelves.map((shelf) => {
           const copy = copies[shelf.id];
           const visibleTitles =
             activeFilter === "all" && !expandedShelves
@@ -263,9 +263,9 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
               className="discover-shelf-section"
             >
               <div data-ink-stagger="panel">
-                {index === 0 || expandedShelves ? rail : (
-                  <DiscoverBelowFold reserve="h-[19rem] sm:h-[21rem]">{rail}</DiscoverBelowFold>
-                )}
+                <DiscoverBelowFold reserve="h-[19rem] sm:h-[21rem]" eager={expandedShelves || activeFilter !== "all"}>
+                  {rail}
+                </DiscoverBelowFold>
               </div>
             </Section>
           );

@@ -2,9 +2,10 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Title } from "@/shared/lib/types";
+import { useI18n } from "@/shared/lib/i18n";
 
 import { DiscoverSpotlight } from "./DiscoverSpotlight";
 import type { DiscoverHomeSnapshot } from "./discover-home";
@@ -13,7 +14,17 @@ vi.mock("@/shared/components/cover-image", () => ({
   CoverImage: ({ fallback }: { readonly fallback?: ReactNode }) => <>{fallback}</>,
 }));
 
-afterEach(cleanup);
+const original = useI18n.getState().lang;
+
+beforeEach(() => {
+  useI18n.setState({ lang: "ko" });
+});
+
+afterEach(() => {
+  cleanup();
+  useI18n.setState({ lang: original });
+  vi.restoreAllMocks();
+});
 
 function title(id: string, overrides: Partial<Title> = {}): Title {
   return {
@@ -101,24 +112,62 @@ describe("DiscoverSpotlight", () => {
     expect(html).not.toContain("oklch(0.45 0.14 35)");
   });
 
-  it.each([false, true])("첫 추천 링크와 초점을 유지하고 같은 기본 그림을 재사용한다 (표지 제공 %s)", (hasCover) => {
+  it.each([
+    { lang: "ko", hasMetadata: true, coverName: "로맨스 작품 lead 작가 표지로 작품 열기", actionName: "작품 lead 작품 보기", actionText: "작품 보기" },
+    { lang: "en", hasMetadata: true, coverName: "로맨스 작품 lead 작가 Open story from the cover", actionName: "작품 lead View story", actionText: "View story" },
+    { lang: "ko", hasMetadata: false, coverName: "STUDIO 작품 lead 표지로 작품 열기", actionName: "작품 lead 작품 보기", actionText: "작품 보기" },
+    { lang: "en", hasMetadata: false, coverName: "STUDIO 작품 lead Open story from the cover", actionName: "작품 lead View story", actionText: "View story" },
+  ] as const)("$lang 표지와 이동 링크 이름이 표시 문구를 포함한다 (장르·작가 제공 $hasMetadata)", ({ lang, hasMetadata, coverName, actionName, actionText }) => {
+    useI18n.setState({ lang });
+    renderSpotlight({
+      snapshot: snapshot({ spotlight: title("lead", { author: hasMetadata ? "작가" : "", genres: hasMetadata ? ["로맨스", "드라마"] : [] }) }),
+      loading: false,
+    });
+    const card = screen.getByRole("article", { name: "작품 lead" });
+    const cover = within(card).getByRole("link", { name: coverName });
+    const genre = within(cover).getByText(hasMetadata ? "로맨스" : "STUDIO");
+    const heading = within(cover).getByText("작품 lead");
+    const author = within(cover).queryByText("작가");
+    expect(cover.getAttribute("href")).toBe("/title/slug-lead");
+    expect(cover.textContent?.replace(/\s+/gu, " ").trim()).toBe(hasMetadata ? "로맨스 작품 lead 작가" : "STUDIO 작품 lead");
+    expect(genre.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    if (hasMetadata) {
+      if (!author) throw new Error("표지의 작가가 없습니다.");
+      expect(heading.compareDocumentPosition(author) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } else {
+      expect(author).toBeNull();
+    }
+    const action = within(card).getByRole("link", { name: actionName });
+    expect(action.textContent).toBe(actionText);
+    expect(action.getAttribute("href")).toBe("/title/slug-lead");
+  });
+
+  it.each([
+    { hasCover: false, author: "작가" },
+    { hasCover: true, author: "작가" },
+    { hasCover: false, author: "" },
+    { hasCover: true, author: "" },
+  ])("첫 추천 링크와 초점을 유지하고 같은 기본 그림을 재사용한다 (표지 제공 $hasCover, 작가 '$author')", ({ hasCover, author }) => {
     const opening = document.createElement("section");
     opening.id = "public-opening";
     opening.dataset.surface = "discover";
-    opening.innerHTML = '<a href="/title/slug-lead" class="opening-pick"><strong>작품 lead</strong><span class="opening-author">작가</span></a>';
+    opening.innerHTML = `<a href="/title/slug-lead" class="opening-pick"><strong>작품 lead</strong>${author ? `<span class="opening-author">${author}</span>` : ""}</a>`;
     document.body.prepend(opening);
     try {
       const { container, rerender } = renderSpotlight({ snapshot: null, loading: true });
-      const link = within(container).getByRole("link", { name: "작품 lead 표지로 작품 열기" });
+      const authorLabel = author ? ` ${author}` : "";
+      const link = within(container).getByRole("link", { name: `STUDIO 작품 lead${authorLabel} 표지로 작품 열기` });
       expect(link.getAttribute("href")).toBe("/title/slug-lead");
-      expect(container.textContent).toContain("작가");
+      if (author) expect(within(link).getByText(author)).toBeTruthy();
+      else expect(within(link).queryByText("작가")).toBeNull();
       const poster = link.querySelector("img");
       expect(poster).toBeTruthy();
       expect(container.querySelector('.discover-spotlight-more[aria-hidden="true"]')).toBeTruthy();
       link.focus();
       opening.remove();
-      const data = hasCover ? snapshot() : snapshot({ spotlight: title("lead") });
+      const data = snapshot({ spotlight: title("lead", { author, ...(hasCover ? { coverImage: "https://example.com/cover.jpg" } : {}) }) });
       rerender(<MemoryRouter><DiscoverSpotlight snapshot={data} loading={false} /></MemoryRouter>);
+      expect(within(container).getByRole("link", { name: `로맨스 작품 lead${authorLabel} 표지로 작품 열기` })).toBe(link);
       expect(document.activeElement).toBe(link);
       if (!hasCover) expect(link.querySelector("img")).toBe(poster);
       expect(container.querySelector('.discover-spotlight-more[aria-hidden="true"]')).toBeNull();
@@ -156,6 +205,7 @@ describe("DiscoverSpotlight", () => {
     expect(buttons[1]?.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("article", { name: "작품 f1" })).toBeTruthy();
     expect(within(card).getByRole("link", { name: "작품 f1 작품 보기" }).getAttribute("href")).toBe("/title/slug-f1");
+    expect(within(card).getByRole("link", { name: "로맨스 작품 f1 작가 표지로 작품 열기" }).getAttribute("href")).toBe("/title/slug-f1");
   });
 
   it("transfers DOM focus across switcher buttons on ArrowRight/ArrowLeft/Home/End and tracks pointer specular coordinates", () => {

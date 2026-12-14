@@ -26,6 +26,8 @@ export interface CatalogInkIndicatorResult {
   readonly onBlurCapture?: (event: FocusEvent<HTMLElement>) => void;
 }
 
+type CatalogInkStyle = CSSProperties & { "--ink-x"?: string; "--ink-w"?: string };
+
 /**
  * 카탈로그 탭·요일 스트립 전용 transform 기반 슬라이딩 인디케이터 훅.
  *
@@ -44,7 +46,8 @@ export function useCatalogInkIndicator(
     maxInsetPx = 8,
   } = options;
 
-  const [style, setStyle] = useState<CSSProperties>({ opacity: 0 });
+  const [style, setStyle] = useState<CatalogInkStyle>({ opacity: 0 });
+  const measuredStyle = useRef<CatalogInkStyle>(style);
   const previewTargetRef = useRef<HTMLElement | null>(null);
   const bindingRef = useRef<{
     element: HTMLElement;
@@ -62,7 +65,10 @@ export function useCatalogInkIndicator(
         previewTargetRef.current ??
         container.querySelector<HTMLElement>(activeSelector);
       if (!target || !container.contains(target)) {
-        setStyle((prev) => (prev.opacity === 0 ? prev : { ...prev, opacity: 0 }));
+        if (measuredStyle.current.opacity !== 0) {
+          measuredStyle.current = { ...measuredStyle.current, opacity: 0 };
+          setStyle(measuredStyle.current);
+        }
         return;
       }
       const containerBox = container.getBoundingClientRect();
@@ -70,11 +76,13 @@ export function useCatalogInkIndicator(
       const inset = maxInsetPx > 0 ? Math.min(maxInsetPx, targetBox.width * 0.18) : 0;
       const width = Math.max(0, targetBox.width - inset * 2);
       const offsetX = targetBox.left - containerBox.left + container.scrollLeft + inset;
-      setStyle({
-        "--ink-x": `${Math.round(offsetX)}px`,
-        "--ink-w": String(Math.max(1, Math.round(width))),
-        opacity: width > 0 ? 1 : 0,
-      } as CSSProperties);
+      const x = `${Math.round(offsetX)}px`;
+      const w = String(Math.max(1, Math.round(width)));
+      const opacity = width > 0 ? 1 : 0;
+      const previous = measuredStyle.current;
+      if (previous["--ink-x"] === x && previous["--ink-w"] === w && previous.opacity === opacity) return;
+      measuredStyle.current = { "--ink-x": x, "--ink-w": w, opacity };
+      setStyle(measuredStyle.current);
     },
     [activeSelector, containerRef, maxInsetPx],
   );
@@ -90,6 +98,7 @@ export function useCatalogInkIndicator(
     previewTargetRef.current = null;
     let disposed = false;
     let frame = 0;
+    let measureFrame: number | null = null;
     measureTarget(null);
     if (!container.hasAttribute("data-ink-ready") && typeof window !== "undefined") {
       frame = window.requestAnimationFrame(() => {
@@ -97,7 +106,12 @@ export function useCatalogInkIndicator(
       });
     }
     const handleResize = () => {
-      if (!disposed) measureTarget(null);
+      if (disposed || measureFrame !== null) return;
+      // 크기·폰트 알림이 몰려도 한 프레임에 한 번만 배치를 읽는다.
+      measureFrame = window.requestAnimationFrame(() => {
+        measureFrame = null;
+        if (!disposed) measureTarget(null);
+      });
     };
     const observer =
       typeof ResizeObserver === "function"
@@ -109,6 +123,7 @@ export function useCatalogInkIndicator(
     const cleanup = (clearReady = true) => {
       disposed = true;
       if (frame) window.cancelAnimationFrame(frame);
+      if (measureFrame !== null) window.cancelAnimationFrame(measureFrame);
       observer?.disconnect();
       window.removeEventListener("resize", handleResize);
       if (clearReady) container.removeAttribute("data-ink-ready");
