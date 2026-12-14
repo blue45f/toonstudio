@@ -6573,5 +6573,1386 @@
       "sha256": "f7268fbc9561d768b09375623a346e554017030aeca9646b634b994ce5c7b3ac"
     },
     "limitation": "Existing rounded CI log observations only, not candidate CI validation. Original LHR configuration/UA not independently recovered for this supplementary run."
+  },
+  "latestMainIntegration": {
+    "status": "verified",
+    "verifiedAt": "2026-12-14T19:09:31.167846+09:00",
+    "applicationSourceCommit": "567ec9ee7d1e7d156a10a6f8b3508716a09507d9",
+    "validationCommit": "567ec9ee7d1e7d156a10a6f8b3508716a09507d9",
+    "reviewedMainCommit": "5ce6f951c560f62d52f5c09eef905ab6f1211e52",
+    "productTreeEquivalentToReviewedMain": true,
+    "differenceFromReviewedMain": [
+      "apps/web/src/domains/marketing/ReferenceCreatorDashboard.test.tsx",
+      "apps/web/src/shared/components/site-header-mobile-startup.test.tsx",
+      "apps/web/src/shared/components/ui/segmented-underline-track.test.tsx",
+      "apps/web/src/shared/components/workspace/PageRoleAndJourneyNavigator.test.tsx",
+      "docs/reports/public-entry-loading-performance.json",
+      "docs/reports/public-entry-loading-performance.md",
+      "e2e/public-entry-loading.spec.ts",
+      "scripts/lib/public-navigation-browser-contract.mjs",
+      "scripts/lib/public-opening-browser-contract.mjs",
+      "scripts/verify-public-site-experience.mjs"
+    ],
+    "buildMetadata": {
+      "gitSha": "567ec9ee7d1e7d156a10a6f8b3508716a09507d9",
+      "buildId": "a1fa5838783e"
+    },
+    "indexHtmlSha256": "1eea03169402e9f1f2c9598ff98e2e6f5002818fc5d5dfed7e22bd0f3cff74f5",
+    "completion": {
+      "stage": "integration-validation",
+      "status": "passed",
+      "time": "2026-12-14T10:09:23.372292+00:00",
+      "sourceCommit": "567ec9ee7d1e7d156a10a6f8b3508716a09507d9",
+      "reviewedMain": "5ce6f951c560f62d52f5c09eef905ab6f1211e52",
+      "buildMetadata": {
+        "gitSha": "567ec9ee7d1e7d156a10a6f8b3508716a09507d9",
+        "buildId": "a1fa5838783e"
+      },
+      "artifacts": {
+        "browser.log": "1ea519929db9b6b00b993933fe0b9f7c8cb76c7f6b4fd8fcc93dde281c19f6ad",
+        "interaction.log": "6c5655a913fca87f774bc75462ea1ab10c91e6d0264959acc43b6e523568f2ec",
+        "lighthouse.log": "53087763e19bdb52833646cdd2adc0caf79c0f4fe1d33dfa6b9f82b8c9c21d52",
+        "bundle.log": "b178a4909f2ea4e38167bbcead41588ac20bde24bdd1827afab9514320584b1d",
+        "unit.log": "d023183fc0c9df378e768d45eb9c0c4412d0c677262d2110a095467e847439fd",
+        "harness.log": "1ba768133bebf0e9774677f7ad99f45249b1efa8ee14afc325e3b7c46a72774d",
+        "build.log": "919d3ca01a5f3a2f0eb36a6481795c1747958898450df50184fd3526aefeff8a",
+        "typecheck-report.json": "8259c95aef3d25cb2d118971b54bdfde7354dc4d6a67c9a2d7266a32bf659762",
+        "lighthouse-summary.json": "eff28440164b7d8f1adad4fdc903c201a1886b4e6571e9e5cf25416b447038c6",
+        "measurement-context.json": "084914f5c994e66ce96d80ad4ec85cae707e3fc76f9bd7de1f54d221d422ddaa",
+        "interaction/report.json": "60917fe5542e90cc3d96286874bd06dbc71d9b9411959c92b8a1a4cb85f44fd4"
+      }
+    },
+    "evidenceManifest": {
+      "stateSha256": "f0bc7b4b666d48cc11f3ec3065e692565b3256908de1cfc92088c8f61ec6f633",
+      "artifacts": {
+        "browser.log": "1ea519929db9b6b00b993933fe0b9f7c8cb76c7f6b4fd8fcc93dde281c19f6ad",
+        "interaction.log": "6c5655a913fca87f774bc75462ea1ab10c91e6d0264959acc43b6e523568f2ec",
+        "lighthouse.log": "53087763e19bdb52833646cdd2adc0caf79c0f4fe1d33dfa6b9f82b8c9c21d52",
+        "bundle.log": "b178a4909f2ea4e38167bbcead41588ac20bde24bdd1827afab9514320584b1d",
+        "unit.log": "d023183fc0c9df378e768d45eb9c0c4412d0c677262d2110a095467e847439fd",
+        "harness.log": "1ba768133bebf0e9774677f7ad99f45249b1efa8ee14afc325e3b7c46a72774d",
+        "build.log": "919d3ca01a5f3a2f0eb36a6481795c1747958898450df50184fd3526aefeff8a",
+        "typecheck-report.json": "8259c95aef3d25cb2d118971b54bdfde7354dc4d6a67c9a2d7266a32bf659762",
+        "lighthouse-summary.json": "eff28440164b7d8f1adad4fdc903c201a1886b4e6571e9e5cf25416b447038c6",
+        "measurement-context.json": "084914f5c994e66ce96d80ad4ec85cae707e3fc76f9bd7de1f54d221d422ddaa",
+        "interaction/report.json": "60917fe5542e90cc3d96286874bd06dbc71d9b9411959c92b8a1a4cb85f44fd4"
+      }
+    },
+    "measurementContext": {
+      "sourceCommit": "567ec9ee7d1e7d156a10a6f8b3508716a09507d9",
+      "mainProductEquivalentTo": "5ce6f951c560f62d52f5c09eef905ab6f1211e52",
+      "testAndDocsOnlyDelta": [
+        "apps/web/src/domains/marketing/ReferenceCreatorDashboard.test.tsx",
+        "apps/web/src/shared/components/site-header-mobile-startup.test.tsx",
+        "apps/web/src/shared/components/ui/segmented-underline-track.test.tsx",
+        "apps/web/src/shared/components/workspace/PageRoleAndJourneyNavigator.test.tsx",
+        "docs/reports/public-entry-loading-performance.json",
+        "docs/reports/public-entry-loading-performance.md",
+        "e2e/public-entry-loading.spec.ts",
+        "scripts/lib/public-navigation-browser-contract.mjs",
+        "scripts/lib/public-opening-browser-contract.mjs",
+        "scripts/verify-public-site-experience.mjs"
+      ],
+      "configuration": {
+        "ci": {
+          "assert": {
+            "assertions": {
+              "categories:performance": [
+                "warn",
+                {
+                  "aggregationMethod": "median-run",
+                  "minScore": 0.9
+                }
+              ],
+              "cumulative-layout-shift": [
+                "warn",
+                {
+                  "aggregationMethod": "median-run",
+                  "maxNumericValue": 0.1
+                }
+              ],
+              "largest-contentful-paint": [
+                "warn",
+                {
+                  "aggregationMethod": "median-run",
+                  "maxNumericValue": 2500
+                }
+              ],
+              "total-blocking-time": [
+                "warn",
+                {
+                  "aggregationMethod": "median-run",
+                  "maxNumericValue": 200
+                }
+              ]
+            }
+          },
+          "collect": {
+            "numberOfRuns": 3,
+            "settings": {
+              "chromeFlags": "--no-sandbox --disable-dev-shm-usage",
+              "formFactor": "mobile",
+              "screenEmulation": {
+                "mobile": true,
+                "width": 412,
+                "height": 823,
+                "deviceScaleFactor": 1.75,
+                "disabled": false
+              },
+              "throttling": {
+                "rttMs": 150,
+                "throughputKbps": 1638.4,
+                "requestLatencyMs": 562.5,
+                "downloadThroughputKbps": 1474.5600000000002,
+                "uploadThroughputKbps": 675,
+                "cpuSlowdownMultiplier": 4
+              },
+              "throttlingMethod": "simulate",
+              "emulatedUserAgent": "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36",
+              "locale": "en-US",
+              "disableStorageReset": false
+            },
+            "startServerCommand": "pnpm exec vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port 4177 --strictPort",
+            "startServerReadyPattern": "Local",
+            "startServerReadyTimeout": 60000,
+            "url": [
+              "http://127.0.0.1:4177/",
+              "http://127.0.0.1:4177/discover"
+            ]
+          },
+          "upload": {
+            "target": "filesystem",
+            "outputDir": "<main-integration-evidence>/uploaded-reports"
+          }
+        }
+      },
+      "buildMetadata": {
+        "gitSha": "567ec9ee7d1e7d156a10a6f8b3508716a09507d9",
+        "buildId": "a1fa5838783e"
+      },
+      "indexHtmlSha256Before": "1eea03169402e9f1f2c9598ff98e2e6f5002818fc5d5dfed7e22bd0f3cff74f5",
+      "before": {
+        "time": "2026-12-14T09:16:44.484532+00:00",
+        "loadAverage": [
+          23.63037109375,
+          28.4521484375,
+          38.32177734375
+        ],
+        "processSummary": "    1 /sbin/launchd      2.3  17584\n  606 /usr/libexec/log   1.3  17600\n  608 /usr/libexec/Use   0.1   8672\n  610 /System/Library/   0.0   9760\n  611 /System/Library/   0.0   7216\n  614 /usr/sbin/system   0.0   7456\n  618 /usr/libexec/con   0.0   5856\n  620 /System/Library/   0.0   7488\n  621 /usr/libexec/IOM   0.0   2400\n  625 /usr/libexec/rem   0.0   3584\n  629 /System/Library/   0.0   1552\n  631 /usr/libexec/wat   0.0   2800\n  635 /System/Library/  29.2  39328\n  637 /usr/libexec/ker   0.0   2960\n  638 /usr/libexec/dis   0.1   4880\n  642 /usr/sbin/syslog   0.0   1824\n  644 /usr/libexec/the   0.0   3680\n  645 /System/Library/   3.0   8704\n  646 /usr/libexec/xpr  58.5  39248\n  647 /usr/libexec/ope   1.1  10592\n  648 /System/Library/   0.0  11840\n  649 /System/Library/   0.0  16192\n  650 /usr/libexec/tim   0.0   3648\n  651 /System/Library/   0.0   2160\n  652 /usr/sbin/securi   0.1   7952\n  654 /usr/libexec/loc   0.0  17760\n  657 autofsd            0.0   2032\n  658 /usr/libexec/das   0.0  14320\n  659 /usr/libexec/cor   0.0   2912\n  661 /usr/sbin/distno   0.0   3360\n  665 /System/Library/   0.0   2800\n  666 /System/Library/   0.0   3152\n  667 /usr/sbin/Kernel   0.0   1408\n  671 /usr/sbin/blueto   0.0  15920\n  672 /usr/sbin/notify   0.7   3888\n  674 /usr/libexec/cor   0.1   6400\n  675 /usr/libexec/Air   0.0   4496\n  676 /System/Library/   0.0   4992\n  679 /System/Library/  48.1 102464\n  681 /System/Library/   0.0  20832\n  682 /usr/sbin/cfpref   0.3   5696\n  683 /usr/libexec/run   0.0  18448\n  684 /System/Library/   0.0   5648\n  688 /usr/sbin/coreau   0.0  11360\n  691 /usr/libexec/lsd   0.0  12176\n  692 /System/Library/   0.6  12944\n  707 /usr/libexec/apf   0.0   2560\n  713 /usr/libexec/air   0.0  14960\n  715 /usr/libexec/eli   0.0   4608\n  719 /usr/sbin/mDNSRe   0.0  10528\n  723 /usr/sbin/distno   0.0   2128\n  727 /usr/sbin/distno   0.0   2112\n  731 /usr/libexec/sym   0.0   8864\n  732 /System/Library/   0.0  13264\n  735 /usr/libexec/App   0.0   2608\n  736 /usr/sbin/distno   0.0   2160\n  748 /usr/sbin/mDNSRe   0.0   3024\n  767 /usr/libexec/sys   0.0  18672\n  772 Core Audio Drive   0.0   4624\n  778 /usr/libexec/aud   0.0   4464\n  795 /System/Library/   0.0   8064\n  796 /usr/libexec/aud   0.0   3088\n  797 /usr/sbin/distno   0.0   2144\n  802 /usr/libexec/com   0.0   3040\n  803 /usr/sbin/appleh   0.0   3792\n  806 /usr/sbin/distno   0.0   2112\n  812 /usr/sbin/distno   0.0   2080\n  816 /usr/libexec/mod   0.0   6784\n  818 /System/Library/   0.0   4560\n  829 /System/Library/   0.0   4960\n  834 /usr/sbin/distno   0.0   2080\n  854 /usr/sbin/distno   0.0   2112\n  860 /usr/libexec/sea   0.0   7088\n  877 /usr/libexec/iou   0.0   2304\n  894 /usr/sbin/system   0.0   2992\n  895 /System/Library/   0.0   3072\n  896 com.apple.weathe   0.0  41456\n  901 /Applications/IP   0.0      4\n  903 /System/Library/   0.0  11008\n  904 /usr/sbin/distno   0.0   2080\n  906 /usr/libexec/cam   0.0   3008\n  907 /System/Library/   0.0   3360\n  909 /usr/libexec/ros   0.0   1472\n  913 /System/Library/   0.0   2992\n  916 /usr/sbin/distno   0.0   2080\n  925 /System/Library/   0.0   1456\n  927 /System/Library/   0.0   1456\n  928 /System/Library/   0.0   1728\n  929 /System/Library/   0.5  45040\n  930 /usr/sbin/distno   0.0   2048\n  941 /usr/sbin/distno   0.0   4624\n  947 /usr/libexec/Use   0.0   5104\n  954 /usr/sbin/univer   0.0   7104\n  955 /usr/libexec/pbo   0.0   7232\n  957 /System/Library/   0.0  19520\n  959 /usr/libexec/lsd   0.0  10784\n  969 /usr/libexec/rap   0.0   9040\n  972 /usr/sbin/userno   0.0  13904\n  974 /System/Library/   0.0   6192\n  979 /System/Library/   0.0  12320\n  984 /System/Library/   0.0   6672\n  988 /System/Library/   0.0   3120\n  992 /System/Library/   0.0  86304\n  993 /System/Library/   0.0   2832\n  996 /usr/libexec/sha   0.0  18768\n 1008 /System/Library/   0.0   7808\n 1009 /System/Library/   0.0   9120\n 1013 /System/Library/   0.0  10544\n 1023 /System/Library/   0.0   7616\n 1030 /System/Library/   0.0  10784\n 1031 /System/Library/   0.0   5552\n 1037 /System/Library/   0.0   3232\n 1038 /System/Library/   0.0   8976\n 1041 /System/Library/   0.0  14080\n 1043 /System/Library/   0.0  56208\n 1044 /System/Library/   0.0  15600\n 1045 /System/Library/   0.0  32832\n 1047 /System/Library/   0.0  32080\n 1053 /System/Library/   0.0   8848\n 1055 /System/Library/   0.0   7344\n 1059 /usr/sbin/fileco   0.0   5408\n 1061 /System/Library/   0.0   4016\n 1063 automountd         0.0   1648\n 1066 /System/Library/   0.0   3936\n 1067 /usr/libexec/Con   0.0   4288\n 1074 /Applications/Go   0.0  12576\n 1078 /System/Library/   0.0   3664\n 1087 /System/Library/   0.0   6096\n 1088 /System/Library/   0.0   9408\n 1092 /usr/libexec/nea   0.0   4640\n 1110 /System/Applicat   0.0   5488\n 1112 /System/Applicat   0.0   6480\n 1115 /System/Library/   0.0   6512\n 1127 /System/Library/   0.0  17008\n 1214 /System/Library/   0.0  23984\n 1244 /System/Library/   0.0   3856\n 1252 /usr/sbin/netbio   0.0   2192\n 1260 /System/Library/   0.0   8320\n 1262 /System/Library/   0.0   7056\n 1267 /System/Library/   0.0  13024\n 1271 /System/Library/   0.0   1392\n 1351 /System/Applicat   0.0   3248\n 1357 /System/Applicat   0.0   6496\n 1378 /System/Library/   0.0   6672\n 1392 /System/Applicat   0.0   3232\n 1431 /usr/libexec/mil   0.0   4544\n 1433 /System/Library/   0.0   4496\n 1446 /System/Library/   0.0   2128\n 1447 /usr/libexec/avc   0.0   4000\n 1777 /System/Library/   0.0  13328\n 1796 /System/Library/   0.0  28544\n 1809 /usr/sbin/cfpref   0.0   2000\n 1813 /usr/sbin/cfpref   0.0   2032\n 1961 /System/Library/   0.0   3200\n 1972 /System/Library/   0.0   8064\n 1975 /System/Library/   0.0   7360\n 1977 /System/Library/   0.0  10544\n 1987 /System/Library/   0.0   2480\n 1993 /System/Applicat   0.0   6672\n 1998 /Applications/Go   0.0   6048\n 2018 /System/Library/   0.0   2464\n 2451 /System/Library/   0.0  10384\n 2478 /System/Library/   0.0   5552\n 2480 /System/Library/   0.0   4080\n 2499 /System/Library/   0.0   4288\n 2655 /Applications/Go   0.0   4272\n 2671 /Applications/Go   0.0  40400\n 2821 /System/Library/   0.0   4752\n 2829 /System/Library/   0.0   3728\n 2831 /System/Library/   0.0    752\n 2860 /usr/libexec/ptp   0.0   2544\n 2862 /System/Library/   0.0   2640\n 3316 /usr/libexec/gam   0.0   7472\n 3318 /usr/libexec/gam   0.0   6752\n 3330 /System/Library/   0.0   5520\n 3575 /System/Applicat   0.0   6528\n 3664 /System/Library/   0.0   7152\n 3742 /System/Applicat   0.0   6480\n 3744 /usr/libexec/fee   0.0   5264\n 3751 /System/Applicat   0.0   6512\n 3895 /System/Applicat   0.0   6512\n 3896 /usr/libexec/ass   0.0   4576\n 4057 Kapture MCP Serv   0.0   8720\n 4213 /System/Applicat   0.0   6912\n 4221 /System/Applicat   0.0   6480\n 4223 /System/Applicat   0.0   3120\n 4247 /System/Library/   0.0   3248\n 4248 /System/Applicat   0.0   3120\n 4249 /usr/sbin/distno   0.0   2128\n 4252 /System/Applicat   0.0   6608\n 4275 /bin/bash          0.0    528\n 4279 /opt/homebrew/bi   0.0  13888\n 4280 /bin/bash          0.0    352\n 4327 /usr/sbin/distno   0.0   2096\n 4601 /usr/libexec/rep   0.0  13888\n 4636 /System/Library/   0.0   3280\n 4702 /System/Library/   0.0  10416\n 4704 /System/Library/   0.0   6400\n 4705 /System/Library/   0.0   5840\n 4790 /System/Library/   0.0  32944\n 4801 /usr/libexec/fin   0.0   5504\n 4805 /usr/libexec/sec   0.0   3264\n 4814 /System/Library/   0.0   2912\n 4818 /System/Library/   0.0  16672\n 4823 /usr/libexec/onl   0.0   2176\n 4938 /System/Library/   0.0  13120\n 4945 /System/Library/   0.0  18368\n 4951 /usr/libexec/Pow   0.0   9312\n 5574 /usr/sbin/distno   0.0   2080\n 6117 /System/Library/   0.0   6224\n 6118 /usr/libexec/nea   0.0  11024\n 7210 /usr/libexec/ane   0.0   3440\n 7355 /System/Library/   0.0  21696\n 7774 Contents/XPCServ   0.0   8368\n 7775 Contents/XPCServ   0.0    560\n 7936 /System/Library/   0.0   4800\n 8237 /System/Library/   0.0   5296\n 8272 /System/Library/   0.0   2192\n 8605 /System/Library/   0.0  11904\n 8612 /System/Library/   0.0   9216\n 8615 /System/Library/   0.0  10944\n 8616 /System/Library/   0.0  23200\n 8617 /usr/libexec/fin   0.0  11136\n 8618 /usr/libexec/sea   0.0  20928\n 8637 /usr/libexec/tex   0.0  24624\n 8638 /usr/libexec/nat   0.0   5424\n 8778 /usr/libexec/fin   0.0   8256\n 8786 /usr/libexec/con   0.0   3504\n 8811 /usr/libexec/fin   0.0   6432\n 8895 <local-path>/hjunkim   0.0  27680\n 9076 /usr/sbin/system   0.0   8272\n 9080 /System/Library/   0.0   4896\n 9081 /System/Library/   0.0   7952\n 9215 /System/Library/   0.0  10432\n 9326 /System/Library/   0.0  11168\n 9327 /System/Library/   0.0  30080\n 9369 /System/Library/   0.0  10880\n 9370 /usr/libexec/sec   0.0   6128\n 9371 /usr/sbin/cfpref   0.0   2224\n 9372 /usr/libexec/tru   0.0   5344\n 9373 /usr/libexec/tru   0.0   3376\n 9374 /usr/libexec/con   0.0   3504\n 9402 /System/Library/   0.0  21648\n 9502 /System/Library/   0.0   2288\n 9558 /System/Library/   0.0   8992\n 9619 /usr/libexec/tri   0.0   9472\n 9772 /usr/libexec/wif   0.0   3568\n 9850 /System/Library/   0.0   7952\n 9867 /System/Library/   8.2  17232\n 9910 /System/Library/   0.0   3888\n10121 /System/Library/   0.0   7376\n10126 /System/Library/   0.0  12288\n10127 /usr/libexec/Ass   0.0   5104\n10128 /usr/libexec/tri   0.0  11952\n10130 /System/Library/   0.0   3408\n10131 /System/Library/   0.0   2688\n10145 /System/Library/   0.0   3440\n10147 /System/Library/   0.0   6288\n10151 /System/Library/   0.0   2896\n10172 /System/Library/   0.0   7920\n10212 /usr/sbin/distno   0.0   2112\n11187 /Applications/Go   0.0  36688\n11298 /usr/sbin/cfpref   0.0   2016\n11308 /usr/sbin/cfpref   0.0   2048\n11309 /usr/sbin/cfpref   0.0   2064\n11310 /usr/sbin/cfpref   0.0   2064\n11311 /usr/sbin/cfpref   0.0   2064\n11312 /usr/sbin/cfpref   0.0   2080\n11371 /usr/sbin/cfpref   0.0   2080\n11374 /System/Library/   0.0   5968\n11375 /System/Library/   0.0  31520\n11377 /System/Library/   0.0   4512\n11378 /System/Library/   0.0   7744\n11384 /System/Library/   0.0  24400\n11385 /System/Library/   0.0  10256\n11386 /System/Library/   0.0  16448\n11717 /usr/bin/ssh-age   0.0   1328\n12138 /System/Library/   0.0  15168\n12246 /usr/libexec/tru   0.0  14096\n12287 /usr/libexec/tru   0.0  10432\n12352 /System/Library/   0.0   3664\n12383 /usr/libexec/gam   0.0  12912\n12402 /usr/sbin/Wirele   0.0   5072\n12423 /System/Library/   0.0   5264\n12743 /System/Library/   0.0   7296\n13011 /System/Library/  27.4 379552\n13043 /System/Library/   0.0   8336\n13615 /Volumes/Grok Bu 245.2   5664\n13816 /usr/libexec/rem   0.0  20208\n14343 /System/Library/   0.0    240\n15878 /System/Library/   0.0   4336\n15882 /usr/libexec/sys   0.0   2000\n16608 /Applications/Ch   0.0  23408\n17095 /Applications/Go   0.0 338480\n17097 /Applications/Go   0.0   5072\n17101 /Applications/Go   0.0  62016\n17102 /Applications/Go   0.0  69504\n17103 /Applications/Go   0.0  19280\n17112 /Applications/Go   0.0  45840\n17113 /Applications/Go   0.0  54704\n17115 /Applications/Go   0.0  36112\n17116 /System/Library/   0.0   9024\n17125 /Applications/Cl   0.0   3888\n17791 /usr/libexec/ane   0.0   5696\n18422 /usr/libexec/sym   0.0   6272\n18423 /usr/libexec/dpr   0.0   4256\n18424 /usr/libexec/dpr   0.0   4432\n18426 /usr/libexec/key   0.0   2768\n18439 /usr/libexec/tra   0.0  21808\n18440 /System/Library/   0.0   8032\n18441 /usr/libexec/mma   0.0   4624\n18442 /System/Library/   0.0   7312\n18443 /System/Library/   0.0   4048\n18448 /System/Library/   0.0   5200\n18450 /System/Library/   0.0   2688\n18592 /Applications/Ch   0.1 240976\n18594 /Applications/Ch   0.0   5904\n18596 /Applications/Ch   0.0   4976\n18604 /Applications/Ch   6.5  53904\n18606 /Applications/Ch   0.0  51184\n18619 /Applications/Ch   0.0  15616\n19021 /System/Library/   0.0   5936\n19499 /System/Library/   0.0  14288\n19597 /Applications/Ch   0.0  11744\n19598 /Applications/Ch   0.0  14432\n19601 /Applications/Ch   0.0  66512\n19603 /Applications/Ch   4.4 390960\n19605 /System/Library/   0.0  11456\n19617 /Applications/Ch   0.0  59248\n19700 /Applications/Ch   0.0  38960\n19748 /Applications/Ch   0.0  66384\n19757 <local-path>/hjunkim   0.0  28672\n19762 /Applications/Ch   0.0  32176\n19763 /System/Library/   0.0   9648\n19802 /System/Library/   0.0   9856\n19859 <local-path>/L   0.0   3920\n20011 /Applications/Ch   0.0 125136\n20014 /Applications/Ch   0.0  15984\n20521 /usr/libexec/fsk   0.0   5808\n20522 /usr/libexec/fsk   0.0   3968\n20524 /System/Library/   0.0   3376\n20526 /System/Library/   0.0   3376\n20528 /System/Library/   0.0   5120\n20794 /System/Library/   0.0  37856\n20795 /System/Library/   0.0   3808\n20796 /System/Library/   0.0   3056\n20801 /System/Library/   0.0  15264\n20802 /usr/libexec/pro   0.0  14000\n20803 /usr/libexec/fai   0.0  20080\n21623 /Applications/Go   0.0  18288\n22338 /Applications/Go   0.0  63104\n22339 /Applications/Go   0.0  27712\n22399 /System/Library/   0.0   2560\n23111 <local-path>/hjunkim   0.0  11408\n24610 /usr/libexec/tas   0.0   2368\n24958 /usr/libexec/nsu   0.0   8384\n27840 /System/Library/   0.0  12192\n27869 /Applications/Go   0.0  18672\n29327 <local-path>/hjunkim   0.0  26064\n29665 <local-path>/D   0.0  98992\n29668 <local-path>/D  15.0  57072\n29669 <local-path>/D   0.0  28640\n29728 <local-path>/D   0.0  19776\n29821 /Applications/Ge   0.0  11728\n29871 <defunct>          0.0      0\n30657 <local-path>/D   0.7 2097056\n30662 <local-path>/D   0.0  10480\n30665 /System/Library/   0.0   8960\n30667 <local-path>/D   6.8 340256\n30673 <local-path>/D   0.0  10128\n30674 <local-path>/D   0.0  10112\n30675 <local-path>/D   0.0  10096\n30679 <local-path>/D   0.0   7408\n30682 <local-path>/D   0.0   7376\n30688 <local-path>/hjunkim   0.0   6080\n30690 <local-path>/hjunkim   0.0   3888\n30691 <local-path>/hjunkim   0.0   7056\n30692 chrome-devtools-   0.0   6672\n30693 chrome-devtools-   0.0   5824\n30694 <local-path>/hjunkim   0.0   8896\n30696 <local-path>/hjunkim   0.0  11120\n30697 <local-path>/hjunkim   0.0   3872\n30704 <local-path>/hjunkim   0.0   6128\n30712 <local-path>/hjunkim   0.0  15584\n30715 npm exec @meshy-   0.0   6064\n30716 <local-path>/hjunkim   0.0   3872\n30719 <local-path>/hjunkim   0.0   8928\n30720 <local-path>/hjunkim   0.0   3888\n30726 <local-path>/D   0.0  18368\n30727 <local-path>/D   0.0  14592\n30728 <local-path>/D   0.0  14528\n30731 <local-path>/hjunkim   0.0   3872\n30736 /System/Library/   0.0   8864\n30746 node               0.0   7392\n30747 npm exec mcp-rem   0.0   6064\n30748 <local-path>/hjunkim   0.0   7040\n30758 <local-path>/hjunkim   0.0   3872\n30788 node               0.0   3872\n30789 node               0.0   6000\n30802 <local-path>/D   0.0   7376\n30821 npm exec @modelc   0.0   6064\n30822 npm exec @modelc   0.0   6064\n30825 npm exec @modelc   0.0   6064\n30826 npm exec @modelc   0.0   6064\n30827 npm exec @modelc   0.0   6064\n30828 npm exec @modelc   0.0   6064\n30829 npm exec @modelc   0.0   6064\n30832 npm exec @modelc   0.0   6064\n30847 <local-path>/hjunkim   0.0   6336\n30851 <local-path>/hjunkim   0.0   6400\n30961 node               0.0   5248\n30984 node               0.0   5264\n31065 node               0.0   6032\n31092 node               0.0  19072\n31101 node               0.0   3872\n31105 node               0.0   3872\n31132 node               0.0   6016\n31174 node               0.0   6032\n31204 node               0.0   5968\n31229 node               0.0   6000\n31722 /usr/libexec/net   0.0  13024\n32945 /System/Library/   0.0  11408\n32947 /usr/libexec/inp   0.0   5328\n33728 /usr/libexec/loc   0.0   5408\n33739 /System/Library/   8.8  24000\n34266 /usr/libexec/wif   0.0   9248\n34313 /usr/sbin/cfpref   0.9   5520\n34332 /Applications/Go   0.0  55264\n34335 /System/Library/   0.0  11664\n34345 /System/Library/   0.0   9200\n34377 /usr/libexec/sec   0.0  10976\n35312 /System/Library/   0.0   5376\n35564 /System/Library/   0.0   4448\n35760 /System/Library/   0.0   6272\n35775 node               0.0   6352\n35776 node               0.0   6384\n35777 node               0.0   5968\n35778 node               0.0   6064\n35779 node               0.0   6336\n35781 node               0.0   6304\n36015 /System/Library/   0.0  10928\n36127 <local-path>/hjunkim   0.0   8064\n36144 <defunct>          0.0      0\n36555 /usr/libexec/mob   0.0  10640\n36599 /System/Library/   0.0   6016\n36652 /usr/libexec/con   0.0   6656\n36708 /System/Library/   0.0   6464\n37174 /System/Library/   0.0   9376\n37201 /System/Library/   0.0   3312\n37440 /System/Library/   0.0   8208\n37539 /usr/libexec/osp   0.0   6880\n37949 /usr/libexec/mdm   0.0  11488\n37953 /System/Library/   0.0  17008\n37954 /System/Library/   0.0  16784\n38034 node               0.0  77056\n38048 npm exec firebas   0.0 202992\n38049 /Applications/Ch   0.0  78832\n38063 npm exec @playwr   0.0 183952\n38077 node               0.0  51904\n38082 <local-path>/hjunkim   0.0  35856\n38112 <local-path>/hjunkim   0.0  35744\n38116 npm exec @access   0.0 194560\n38133 /opt/homebrew/bi   0.0  54720\n38134 /Applications/Ch   0.0  21024\n38241 <local-path>/hjunkim   0.0 113152\n38273 node               0.0 129344\n38302 node               0.0 278256\n38321 /System/Library/   0.0   9376\n38332 node               0.0  82608\n38348 <local-path>/hjunkim   0.0  96384\n38349 /usr/libexec/log   0.0   6160\n38355 /bin/zsh           0.0   3264\n38800 /usr/libexec/san   0.0   6608\n38807 /System/Library/   0.0   1760\n38945 /System/Library/   3.6  14896\n38962 /System/Library/   1.6  14880\n38964 /System/Library/   7.4  17888\n38968 /System/Library/   1.2  14640\n38969 /System/Library/   6.7  14784\n38970 /System/Library/   6.8  14880\n38971 /System/Library/   4.4  14864\n38972 /System/Library/   2.4  15008\n38989 /usr/libexec/sto   0.0   8880\n38993 /System/Library/   0.3  14448\n39015 /System/Library/   0.0   7120\n39024 /usr/libexec/amf   0.0   8144\n39031 /System/Library/   1.3  16880\n39032 /System/Library/   6.7  14848\n39033 /System/Library/   5.0  24704\n39044 gh                 1.6  44736\n39049 /System/Library/   4.6  12528\n39050 /System/Library/   4.5  12512\n39053 /System/Library/   0.0   2048\n39648 /usr/libexec/rtc   0.0   8528\n39793 /usr/libexec/mob   0.0   7024\n39801 /System/Library/   0.0  10336\n40041 /System/Cryptexe   0.0  28608\n40219 <defunct>          0.0      0\n40349 /System/Library/   0.0   3552\n40868 /System/Library/   0.0   5184\n41909 /System/Library/   0.0   2528\n41916 <local-path>/L   0.1  29104\n41923 /System/Library/   0.0   7408\n42104 <local-path>/hjunkim   0.0   3744\n42105 <local-path>/hjunkim   0.0   3728\n42106 node               0.0   5856\n42108 <local-path>/hjunkim   0.0   3728\n42109 <local-path>/hjunkim   0.0   3728\n42110 npm exec vrm-too   0.0   5712\n42111 npm exec shadcn@   0.0   5712\n42112 npm exec firebas   0.0   5712\n42113 npm exec @upstas   0.0   5712\n42114 npm exec @playwr   0.0   5712\n42140 node               0.0   5936\n42152 node               0.0   3744\n42164 node               0.0   3744\n42176 node               0.0   3744\n42188 node               0.0   4000\n42221 /usr/libexec/due   0.0  24288\n42645 /usr/libexec/kno   0.0  19968\n42650 /usr/libexec/Per   0.0  14368\n44118 /usr/libexec/rou   0.0  13488\n46060 /System/Library/   0.0    816\n46470 node               0.0  51072\n46471 Contents/XPCServ   0.0    528\n48428 /usr/libexec/spo   0.0  14000\n49855 <local-path>/hjunkim   0.0   7104\n49857 <local-path>/hjunkim   0.0  12960\n49864 npm exec @modelc   0.0   8352\n49873 /Applications/Ch   0.0  25920\n49888 /Applications/Ch   0.0   6224\n49889 <local-path>/hjunkim   0.0  12880\n49890 <local-path>/hjunkim   0.0  13536\n49900 npm exec @modelc   0.0   8352\n49903 /Applications/Ch   0.0   6224\n49932 <local-path>/hjunkim   0.0   7088\n49959 <local-path>/hjunkim   0.0  16352\n49960 node               0.0   8096\n49966 npm exec @mobile   0.0   8352\n49974 <local-path>/hjunkim   0.0  14992\n50026 <local-path>/hjunkim   0.0   9008\n50053 <local-path>/hjunkim   0.0  13984\n50163 /System/Library/   0.0  23056\n50546 node               0.0  17568\n50608 node               0.0  13568\n50689 node               0.0  16320\n50772 npm exec shadcn@   0.0   8352\n50790 node               0.0  12784\n51047 npm exec @meshy-   0.0  51200\n51050 <local-path>/hjunkim   0.1  17120\n51051 <local-path>/hjunkim   0.0  11456\n51065 <local-path>/hjunkim   0.0  57264\n51067 npm exec mcp-ser   0.0  51200\n51072 chrome-devtools-   0.0  53232\n51074 <local-path>/hjunkim   0.0  11536\n51079 <local-path>/hjunkim   0.0   4464\n51087 <local-path>/hjunkim   0.0  43920\n51092 <local-path>/hjunkim   0.0  11456\n51099 npm exec mcp-mus   0.0  51216\n51126 node               0.0  47392\n51135 npm exec @henkey   0.0  51200\n51141 node               0.0  44896\n51142 node               0.0  43920\n51143 <local-path>/hjunkim   0.0  26352\n51145 <local-path>/hjunkim   0.0  41520\n51174 npm exec @access   0.0  51200\n51195 node               0.0  36064\n51201 ax                 0.0   8992\n51203 <local-path>/hjunkim   0.0  39184\n51229 npm exec @pinkpi   0.0  51200\n51230 <local-path>/hjunkim   0.0  49776\n51233 <local-path>/hjunkim   0.0  40736\n51235 <local-path>/hjunkim   0.0  53264\n51264 <local-path>/hjunkim   0.0   4704\n52228 node               0.0  41888\n52300 node               0.0  46384\n52308 node               0.0  40112\n52343 node               0.0  40864\n52384 node               0.0  40848\n52440 node               0.0  40720\n52468 /System/Library/   0.0  20576\n53173 /System/Library/   0.0  20272\n54244 /usr/libexec/nsu   0.0   7904\n54605 /System/Library/   0.0   6896\n54735 /System/Library/ 129.2 543088\n54736 /System/Library/   0.0  19216\n57925 /System/Library/   0.0  13920\n59248 /System/Library/   0.0   3712\n60549 /Applications/Ka   0.0  69216\n60602 /System/Library/   0.0   5744\n60604 /System/Library/   0.0   5648\n60784 /System/Library/   0.0  10192\n60866 /System/Library/   0.0  10448\n61969 /System/Library/   0.0   7472\n63554 /Applications/Go   0.0   6528\n63587 /System/Library/   0.0  10368\n66034 /usr/libexec/neh   0.0   7936\n67831 /Applications/Ch   0.0  16864\n69748 /System/Library/   0.0  21136\n69749 /usr/libexec/cor   0.0  13568\n69756 /System/Library/   0.0   2672\n69836 /System/Library/   0.0   9648\n72279 /usr/sbin/cfpref   0.0   2000\n72624 /usr/sbin/distno   0.0   2064\n74176 /Applications/Go   0.0 130528\n80007 adb                0.1   6656\n80060 /Applications/Ge   0.0 197520\n80077 /Applications/Ge   0.0   4720\n80080 /System/Library/   0.0   7680\n80088 /Applications/Ge   0.0  14928\n80113 /Applications/Ge   0.0   4448\n80234 /System/Cryptexe   0.0  36688\n80314 /System/Library/   0.0  10848\n80320 /System/Library/   0.0   7712\n80567 /System/Applicat   0.0  41264\n80694 <local-path>/hjunkim   0.0   6704\n81021 /System/Library/   0.0   6608\n81213 /System/Library/   0.0   8864\n81727 /System/Library/   0.0   2048\n82903 /System/Library/   0.0  17712\n83781 /System/Library/   0.0  16496\n85563 <defunct>          0.0      0\n86713 caffeinate         0.0   1376\n87251 /System/Library/   0.0   5824\n88444 /Applications/Go   0.0 100304\n88643 /Applications/Go   0.0 118672\n91860 /Volumes/Grok Bu 187.9   5616\n91940 /System/Applicat   0.0   6352\n93825 /System/Library/   0.0   4752\n93826 /usr/sbin/distno   0.0   2096\n93829 /System/Library/   0.0   9312\n95218 /usr/libexec/pro   0.0  11984\n96363 /System/Library/   0.0   9120\n97033 /System/Library/   0.0  19824\n97113 /System/Library/   0.0  18608\n97116 /System/Library/   0.0   5760\n97117 /usr/libexec/use   0.0   3232\n97124 /System/Library/   0.0  20288\n97131 /System/Library/   0.0  20576\n97139 /usr/libexec/sec   0.0   7840\n97157 /usr/libexec/pkd   0.0  14832\n97196 /usr/libexec/smd   0.0   5760\n97300 /usr/libexec/lin   0.0  19920\n98490 /System/Library/   0.0   8640\n98546 /usr/libexec/swc   0.0   6272\n98635 /System/Applicat   0.0  24976\n98966 /System/Library/   0.0   9504\n99258 /System/Library/   0.0   6272\n99268 /usr/libexec/bio   0.0   5760\n99273 /System/Library/   0.0   8192\n99281 /System/Library/   0.0   6112\n99323 /System/Library/   0.0   8576\n99345 /usr/libexec/aud   0.0   7136\n99869 /usr/libexec/mlh   0.0  14672\n99876 /System/Library/   0.0  12176\n99880 /System/Library/   0.0   7424\n22891 /bin/bash          0.0   1104\n22901 /Applications/Xc   0.0   4304\n22928 node               0.0  62768\n38979 node               0.0 152736\n38991 sh                 0.0   2032\n38992 node              74.2 182384\n39054 ps                 0.0   1808\n63538 /Applications/Go   0.0  78752\n63568 /Applications/Go   0.0  25488\n63569 /Applications/Go   0.0  34192\n63571 /Applications/Go   0.0  16848\n71071 <local-path>/hjunkim   0.0  86272\n80597 login              0.0   4656\n80602 -zsh               0.0    624\n86658 sh                 0.0    544\n86659 sh                 0.0    320\n86660 npm exec @wonder   0.0   6176\n86689 node               0.0  59392\n92225 /Applications/Xc   0.3  12656\n"
+      },
+      "after": {
+        "time": "2026-12-14T09:18:11.872503+00:00",
+        "loadAverage": [
+          37.98095703125,
+          30.91943359375,
+          38.26806640625
+        ],
+        "processSummary": "    1 /sbin/launchd      3.7  19808\n  606 /usr/libexec/log   0.5  29760\n  608 /usr/libexec/Use   0.0   8976\n  610 /System/Library/   0.8  10784\n  611 /System/Library/   0.0   7216\n  614 /usr/sbin/system   0.0   7632\n  618 /usr/libexec/con   0.0   6336\n  620 /System/Library/   0.0   8496\n  621 /usr/libexec/IOM   0.0   2400\n  625 /usr/libexec/rem   0.0   3648\n  629 /System/Library/   0.0   1552\n  631 /usr/libexec/wat   0.0   2800\n  635 /System/Library/  10.1  52304\n  637 /usr/libexec/ker   0.0   2960\n  638 /usr/libexec/dis   0.0   4912\n  642 /usr/sbin/syslog   0.0   1888\n  644 /usr/libexec/the   0.0   3680\n  645 /System/Library/   0.7  11328\n  646 /usr/libexec/xpr  20.8 453584\n  647 /usr/libexec/ope   0.1  11232\n  648 /System/Library/   0.0  12800\n  649 /System/Library/   0.6  16784\n  650 /usr/libexec/tim   0.0   3648\n  651 /System/Library/   0.0   2160\n  652 /usr/sbin/securi   0.0   9024\n  654 /usr/libexec/loc   0.0  21104\n  657 autofsd            0.0   2032\n  658 /usr/libexec/das   0.0  17504\n  659 /usr/libexec/cor   0.0   2912\n  661 /usr/sbin/distno   0.0   3424\n  665 /System/Library/   0.0   4464\n  666 /System/Library/   0.0   3152\n  667 /usr/sbin/Kernel   0.0   1408\n  671 /usr/sbin/blueto   0.0  16400\n  672 /usr/sbin/notify   0.1   4208\n  674 /usr/libexec/cor   0.1   7648\n  675 /usr/libexec/Air   0.0   4496\n  676 /System/Library/   0.0   5792\n  679 /System/Library/  51.9 128768\n  681 /System/Library/   0.0  23536\n  682 /usr/sbin/cfpref   0.0   5840\n  683 /usr/libexec/run   0.0  19056\n  684 /System/Library/   0.0   5584\n  688 /usr/sbin/coreau   0.0  12656\n  691 /usr/libexec/lsd   0.0  12176\n  692 /System/Library/   0.1  14144\n  707 /usr/libexec/apf   0.0   2560\n  713 /usr/libexec/air   0.0  18608\n  715 /usr/libexec/eli   0.0   4608\n  719 /usr/sbin/mDNSRe   0.0  10624\n  723 /usr/sbin/distno   0.0   2144\n  727 /usr/sbin/distno   0.0   2144\n  731 /usr/libexec/sym   0.0   9136\n  732 /System/Library/   0.0  14912\n  735 /usr/libexec/App   0.0   2608\n  736 /usr/sbin/distno   0.0   2192\n  748 /usr/sbin/mDNSRe   0.0   3024\n  767 /usr/libexec/sys   0.0  24032\n  772 Core Audio Drive   0.0   4624\n  778 /usr/libexec/aud   0.0   4464\n  795 /System/Library/   0.0   8064\n  796 /usr/libexec/aud   0.0   3088\n  797 /usr/sbin/distno   0.0   2176\n  802 /usr/libexec/com   0.0   3712\n  803 /usr/sbin/appleh   0.0   3792\n  806 /usr/sbin/distno   0.0   2144\n  812 /usr/sbin/distno   0.0   2112\n  816 /usr/libexec/mod   0.0  10576\n  818 /System/Library/   0.0   4560\n  829 /System/Library/   0.0   6416\n  834 /usr/sbin/distno   0.0   2112\n  854 /usr/sbin/distno   0.0   2144\n  860 /usr/libexec/sea   0.0   7088\n  877 /usr/libexec/iou   0.0   2304\n  894 /usr/sbin/system   0.0   2992\n  895 /System/Library/   0.0   3072\n  896 com.apple.weathe   0.0  42240\n  901 /Applications/IP   0.0      4\n  903 /System/Library/   0.0  11216\n  904 /usr/sbin/distno   0.0   2112\n  906 /usr/libexec/cam   0.0   3008\n  907 /System/Library/   0.0   3360\n  909 /usr/libexec/ros   0.0   1472\n  913 /System/Library/   0.0   2992\n  916 /usr/sbin/distno   0.0   2112\n  925 /System/Library/   0.0   1456\n  927 /System/Library/   0.0   1456\n  928 /System/Library/   0.0   2336\n  929 /System/Library/   1.3  45296\n  930 /usr/sbin/distno   0.0   2080\n  941 /usr/sbin/distno   0.0   5024\n  947 /usr/libexec/Use   0.0   6768\n  954 /usr/sbin/univer   0.0   7296\n  955 /usr/libexec/pbo   0.0   7552\n  957 /System/Library/   6.3  22672\n  959 /usr/libexec/lsd   0.0  10992\n  969 /usr/libexec/rap   0.0   9056\n  972 /usr/sbin/userno   0.0  22816\n  974 /System/Library/   0.0   9168\n  979 /System/Library/   0.0  20832\n  984 /System/Library/   0.0  10768\n  988 /System/Library/   0.0   3120\n  992 /System/Library/   0.3  93984\n  993 /System/Library/   0.0   2832\n  996 /usr/libexec/sha   0.0  19408\n 1008 /System/Library/   0.0   7808\n 1009 /System/Library/   0.0  13056\n 1013 /System/Library/   0.0  12192\n 1023 /System/Library/   0.0   7616\n 1030 /System/Library/   0.0  11232\n 1031 /System/Library/   0.0   5552\n 1037 /System/Library/   0.0   3232\n 1038 /System/Library/   0.0   8960\n 1041 /System/Library/   2.8  22624\n 1043 /System/Library/   1.3  58848\n 1044 /System/Library/   0.0  16304\n 1045 /System/Library/   0.0  39600\n 1047 /System/Library/   0.0  50864\n 1053 /System/Library/   0.0   9744\n 1055 /System/Library/   0.0   8096\n 1059 /usr/sbin/fileco   0.0   5584\n 1061 /System/Library/   0.7   7200\n 1063 automountd         0.0   1696\n 1066 /System/Library/   0.0   4560\n 1067 /usr/libexec/Con   0.0   4288\n 1074 /Applications/Go   0.0  13152\n 1078 /System/Library/   0.0   3664\n 1087 /System/Library/   0.0   8848\n 1088 /System/Library/   0.0  10080\n 1092 /usr/libexec/nea   0.0   4640\n 1110 /System/Applicat   0.0   5488\n 1112 /System/Applicat   0.0   6480\n 1115 /System/Library/   0.0   6512\n 1127 /System/Library/   0.0  18896\n 1214 /System/Library/   0.0  29616\n 1244 /System/Library/   0.0   5936\n 1252 /usr/sbin/netbio   0.0   2592\n 1260 /System/Library/   0.0   9712\n 1262 /System/Library/   0.0   8896\n 1267 /System/Library/   7.7  26464\n 1271 /System/Library/   0.0   1392\n 1351 /System/Applicat   0.0   3248\n 1357 /System/Applicat   0.0   6496\n 1378 /System/Library/   0.0   6672\n 1392 /System/Applicat   0.0   3232\n 1431 /usr/libexec/mil   0.0   4544\n 1433 /System/Library/   0.0   4496\n 1446 /System/Library/   0.0   2128\n 1447 /usr/libexec/avc   0.0   4000\n 1777 /System/Library/   0.0  13328\n 1796 /System/Library/   0.0  28544\n 1809 /usr/sbin/cfpref   0.0   2000\n 1813 /usr/sbin/cfpref   0.0   2032\n 1961 /System/Library/   0.0   3200\n 1972 /System/Library/   0.0   9024\n 1975 /System/Library/   0.0   8096\n 1977 /System/Library/   0.1  12096\n 1987 /System/Library/   0.0   2480\n 1993 /System/Applicat   0.0   6672\n 1998 /Applications/Go   0.0   6048\n 2018 /System/Library/   0.0   2464\n 2451 /System/Library/   0.0  13312\n 2478 /System/Library/   0.0   5552\n 2480 /System/Library/   0.0   4080\n 2499 /System/Library/   0.0   4288\n 2655 /Applications/Go   0.0   4272\n 2671 /Applications/Go   0.0  44352\n 2821 /System/Library/   0.0   4752\n 2829 /System/Library/   0.0   3728\n 2831 /System/Library/   0.0    752\n 2860 /usr/libexec/ptp   0.0   2544\n 2862 /System/Library/   0.0   2640\n 3316 /usr/libexec/gam   0.0   7472\n 3318 /usr/libexec/gam   0.0   6768\n 3330 /System/Library/   0.0   5520\n 3575 /System/Applicat   0.0   6528\n 3664 /System/Library/   0.0   7920\n 3742 /System/Applicat   0.0   6480\n 3744 /usr/libexec/fee   0.0   5264\n 3751 /System/Applicat   0.0   6512\n 3895 /System/Applicat   0.0   6512\n 3896 /usr/libexec/ass   0.0   4576\n 4057 Kapture MCP Serv   0.0   8720\n 4213 /System/Applicat   0.0   6912\n 4221 /System/Applicat   0.0   6480\n 4223 /System/Applicat   0.0   3120\n 4247 /System/Library/   0.0   3248\n 4248 /System/Applicat   0.0   3120\n 4249 /usr/sbin/distno   0.0   2144\n 4252 /System/Applicat   0.0   6608\n 4275 /bin/bash          0.0    528\n 4279 /opt/homebrew/bi   0.0  25056\n 4280 /bin/bash          0.0    352\n 4327 /usr/sbin/distno   0.0   2112\n 4601 /usr/libexec/rep   0.8  17728\n 4636 /System/Library/   0.0   3280\n 4702 /System/Library/   0.0  12976\n 4704 /System/Library/   0.0   6400\n 4705 /System/Library/   0.0   5840\n 4790 /System/Library/   0.0  32944\n 4801 /usr/libexec/fin   0.0   5504\n 4805 /usr/libexec/sec   0.0   3264\n 4814 /System/Library/   0.0   2912\n 4818 /System/Library/   0.0  17312\n 4823 /usr/libexec/onl   0.0   2176\n 4938 /System/Library/   0.0  13120\n 4945 /System/Library/   0.0  18368\n 4951 /usr/libexec/Pow   0.0   9808\n 5574 /usr/sbin/distno   0.0   2112\n 6117 /System/Library/   0.0   6224\n 6118 /usr/libexec/nea   0.0  11024\n 7210 /usr/libexec/ane   0.0   3440\n 7355 /System/Library/   0.0  21744\n 7774 Contents/XPCServ   0.0  16608\n 7775 Contents/XPCServ   0.0   1136\n 7936 /System/Library/   0.0   4800\n 8237 /System/Library/   0.0   5296\n 8272 /System/Library/   0.0   2192\n 8605 /System/Library/   0.0  28704\n 8612 /System/Library/   0.0   9216\n 8615 /System/Library/   0.0  10944\n 8616 /System/Library/   0.0  26272\n 8617 /usr/libexec/fin   0.0  11136\n 8618 /usr/libexec/sea   0.0  20912\n 8637 /usr/libexec/tex   0.0  24624\n 8638 /usr/libexec/nat   0.0   5424\n 8778 /usr/libexec/fin   0.0   8256\n 8786 /usr/libexec/con   0.0   3504\n 8811 /usr/libexec/fin   0.0   6432\n 8895 <local-path>/hjunkim   0.0  28224\n 9076 /usr/sbin/system   0.0   8288\n 9080 /System/Library/   0.0   5760\n 9081 /System/Library/   0.0   7952\n 9215 /System/Library/   0.0  11920\n 9326 /System/Library/   0.0  11168\n 9327 /System/Library/   0.0  30592\n 9369 /System/Library/   0.0  10880\n 9370 /usr/libexec/sec   0.0   6128\n 9371 /usr/sbin/cfpref   0.0   2224\n 9372 /usr/libexec/tru   0.0   5344\n 9373 /usr/libexec/tru   0.0   3376\n 9374 /usr/libexec/con   0.0   3504\n 9402 /System/Library/   0.0  21648\n 9502 /System/Library/   0.0   2288\n 9558 /System/Library/   0.0  11712\n 9619 /usr/libexec/tri   0.0   9472\n 9772 /usr/libexec/wif   0.0   3568\n 9850 /System/Library/   0.0   7952\n 9867 /System/Library/   7.1  18288\n 9910 /System/Library/   0.0   3888\n10121 /System/Library/   0.0   7376\n10126 /System/Library/   0.0  12288\n10127 /usr/libexec/Ass   0.0   5104\n10128 /usr/libexec/tri   0.0  11952\n10130 /System/Library/   0.0   3408\n10131 /System/Library/   0.0   2688\n10145 /System/Library/   0.0   3440\n10147 /System/Library/   0.0   6960\n10151 /System/Library/   0.0   2896\n10172 /System/Library/   0.0   7920\n10212 /usr/sbin/distno   0.0   2144\n11187 /Applications/Go   0.0  37488\n11298 /usr/sbin/cfpref   0.0   2016\n11308 /usr/sbin/cfpref   0.0   2048\n11309 /usr/sbin/cfpref   0.0   2064\n11310 /usr/sbin/cfpref   0.0   2064\n11311 /usr/sbin/cfpref   0.0   2064\n11312 /usr/sbin/cfpref   0.0   2080\n11371 /usr/sbin/cfpref   0.0   2080\n11374 /System/Library/   0.0   5968\n11375 /System/Library/   0.0  32080\n11377 /System/Library/   0.0   4512\n11378 /System/Library/   0.0   7808\n11384 /System/Library/   0.0  24992\n11385 /System/Library/   0.0  10256\n11386 /System/Library/   0.0  16448\n11717 /usr/bin/ssh-age   0.0   1328\n12138 /System/Library/   0.0  15856\n12246 /usr/libexec/tru   0.1  14480\n12287 /usr/libexec/tru   0.0  10656\n12352 /System/Library/   0.0   5200\n12383 /usr/libexec/gam   0.0  13408\n12402 /usr/sbin/Wirele   0.0   5072\n12423 /System/Library/   0.0   8688\n12743 /System/Library/   0.0   7296\n13011 /System/Library/   1.4 759664\n13043 /System/Library/   0.0   8336\n13615 /Volumes/Grok Bu 261.1   5664\n13816 /usr/libexec/rem   0.0  20208\n14343 /System/Library/   0.0    240\n15878 /System/Library/   0.0   7024\n15882 /usr/libexec/sys   0.5   3632\n16608 /Applications/Ch   0.0  24240\n17095 /Applications/Go   0.0 372720\n17097 /Applications/Go   0.0   5072\n17101 /Applications/Go   0.0  82912\n17102 /Applications/Go   0.0  82144\n17103 /Applications/Go   0.0  20352\n17112 /Applications/Go   0.0  46432\n17113 /Applications/Go   0.0  55920\n17115 /Applications/Go   0.0  36640\n17116 /System/Library/   0.0  10928\n17125 /Applications/Cl   0.0   3888\n17791 /usr/libexec/ane   0.0   5696\n18422 /usr/libexec/sym   0.0   6272\n18423 /usr/libexec/dpr   0.0   4256\n18424 /usr/libexec/dpr   0.0   4432\n18426 /usr/libexec/key   0.0   2768\n18439 /usr/libexec/tra   0.0  22176\n18440 /System/Library/   0.0   8032\n18441 /usr/libexec/mma   0.0   5520\n18442 /System/Library/   0.0   7312\n18443 /System/Library/   0.0   4048\n18448 /System/Library/   0.0   5200\n18450 /System/Library/   0.0   2688\n18592 /Applications/Ch   0.0 314432\n18594 /Applications/Ch   0.0   5904\n18596 /Applications/Ch   0.0   4976\n18604 /Applications/Ch   7.0  58624\n18606 /Applications/Ch   0.7  54224\n18619 /Applications/Ch   0.0  16368\n19021 /System/Library/   0.0   5936\n19499 /System/Library/   0.0  14288\n19597 /Applications/Ch   0.0  12464\n19598 /Applications/Ch   0.0  15280\n19601 /Applications/Ch   0.0  68560\n19603 /Applications/Ch  13.6 1443264\n19605 /System/Library/   0.0  19808\n19617 /Applications/Ch   0.0  64000\n19700 /Applications/Ch   0.0  41152\n19748 /Applications/Ch   0.0  74192\n19757 <local-path>/hjunkim   0.0  33072\n19762 /Applications/Ch   0.0  32816\n19763 /System/Library/   0.0  11488\n19802 /System/Library/   0.0  11424\n19859 <local-path>/L   0.0   3920\n20011 /Applications/Ch   0.0  95104\n20014 /Applications/Ch   0.0  17984\n20521 /usr/libexec/fsk   0.0   5920\n20522 /usr/libexec/fsk   0.0   3968\n20524 /System/Library/   0.0   3376\n20526 /System/Library/   0.0   3376\n20528 /System/Library/   0.0   5248\n20794 /System/Library/   0.0  37872\n20795 /System/Library/   0.0   3808\n20796 /System/Library/   0.0   3056\n20801 /System/Library/   0.0  15280\n20802 /usr/libexec/pro   0.0  14000\n20803 /usr/libexec/fai   0.0  20080\n21623 /Applications/Go   0.0  19728\n22338 /Applications/Go   0.0  80384\n22339 /Applications/Go   0.0  29984\n22399 /System/Library/   0.0   2560\n23111 <local-path>/hjunkim   0.0  11408\n24610 /usr/libexec/tas   0.0   2368\n24958 /usr/libexec/nsu   0.0  10368\n27840 /System/Library/   0.0  12880\n27869 /Applications/Go   0.0  19504\n29327 <local-path>/hjunkim   0.0  35792\n29665 <local-path>/D   0.0 101216\n29668 <local-path>/D   8.8  58048\n29669 <local-path>/D   0.0  29024\n29728 <local-path>/D   0.0  21360\n29821 /Applications/Ge   0.0  12400\n29871 <defunct>          0.0      0\n30657 <local-path>/D   3.8 2440128\n30662 <local-path>/D   0.0  10480\n30665 /System/Library/   0.0  10512\n30667 <local-path>/D   6.5 570720\n30673 <local-path>/D   0.0  10128\n30674 <local-path>/D   0.0  10112\n30675 <local-path>/D   0.0  10096\n30679 <local-path>/D   0.0   7408\n30682 <local-path>/D   0.0   7376\n30688 <local-path>/hjunkim   0.0   6592\n30690 <local-path>/hjunkim   0.0   3888\n30691 <local-path>/hjunkim   0.0   7056\n30692 chrome-devtools-   0.0   6672\n30693 chrome-devtools-   0.0   5824\n30694 <local-path>/hjunkim   0.0   8896\n30696 <local-path>/hjunkim   0.0  11120\n30697 <local-path>/hjunkim   0.0   3872\n30704 <local-path>/hjunkim   0.0   6640\n30712 <local-path>/hjunkim   0.0  15584\n30715 npm exec @meshy-   0.0   6064\n30716 <local-path>/hjunkim   0.0   3872\n30719 <local-path>/hjunkim   0.0   8928\n30720 <local-path>/hjunkim   0.0   3888\n30726 <local-path>/D   0.0  18832\n30727 <local-path>/D   0.0  15504\n30728 <local-path>/D   0.0  14528\n30731 <local-path>/hjunkim   0.0   3872\n30736 /System/Library/   0.0  10752\n30746 node               0.0   7424\n30747 npm exec mcp-rem   0.0   6064\n30748 <local-path>/hjunkim   0.0   7040\n30758 <local-path>/hjunkim   0.0   3872\n30788 node               0.0   3872\n30789 node               0.0   6032\n30802 <local-path>/D   0.0   7376\n30821 npm exec @modelc   0.0   6064\n30822 npm exec @modelc   0.0   6064\n30825 npm exec @modelc   0.0   6064\n30826 npm exec @modelc   0.0   6064\n30827 npm exec @modelc   0.0   6064\n30828 npm exec @modelc   0.0   6064\n30829 npm exec @modelc   0.0   6064\n30832 npm exec @modelc   0.0   6064\n30847 <local-path>/hjunkim   0.0   7376\n30851 <local-path>/hjunkim   0.0   7408\n30961 node               0.0   5248\n30984 node               0.0   5264\n31065 node               0.0   6064\n31092 node               0.0  19088\n31101 node               0.0   3872\n31105 node               0.0   3872\n31132 node               0.0   6016\n31174 node               0.0   6064\n31204 node               0.0   6016\n31229 node               0.0   6016\n31722 /usr/libexec/net   0.0  13648\n32945 /System/Library/   0.0  12384\n32947 /usr/libexec/inp   0.0   7216\n33728 /usr/libexec/loc   0.0   5408\n33739 /System/Library/   7.5  24848\n34266 /usr/libexec/wif   0.0  10320\n34313 /usr/sbin/cfpref   0.1   6544\n34332 /Applications/Go   0.0  55328\n34335 /System/Library/   0.0  11664\n34345 /System/Library/   0.0   9200\n34377 /usr/libexec/sec   0.0  11968\n35312 /System/Library/   0.0   5840\n35564 /System/Library/   0.0   5872\n35760 /System/Library/   0.0   6784\n35775 node               0.0   6384\n35776 node               0.0   6432\n35777 node               0.0   5968\n35778 node               0.0   6080\n35779 node               0.0   6352\n35781 node               0.0   6304\n36015 /System/Library/   0.1  14960\n36127 <local-path>/hjunkim   0.0   8064\n36144 <defunct>          0.0      0\n36555 /usr/libexec/mob   0.0  10640\n36599 /System/Library/   0.0   6016\n36652 /usr/libexec/con   0.0   7376\n36708 /System/Library/   0.1   9248\n37174 /System/Library/   0.0   9376\n37201 /System/Library/   0.0   3312\n37440 /System/Library/   0.0   8208\n37539 /usr/libexec/osp   0.0   7712\n37953 /System/Library/   0.0  16992\n37954 /System/Library/   0.0  16784\n38034 node               0.0  86000\n38048 npm exec firebas   0.0 202992\n38049 /Applications/Ch   0.0  78832\n38063 npm exec @playwr   0.0 183952\n38077 node               0.0  51904\n38082 <local-path>/hjunkim   0.0  38176\n38112 <local-path>/hjunkim   0.0  38080\n38116 npm exec @access   0.0 194560\n38133 /opt/homebrew/bi   0.0  54720\n38134 /Applications/Ch   0.0  21584\n38241 <local-path>/hjunkim   0.0 113152\n38273 node               0.0 129344\n38302 node               0.0 278256\n38321 /System/Library/   0.0   9376\n38332 node               0.0  82608\n38348 <local-path>/hjunkim   0.0  96352\n38349 /usr/libexec/log   0.0   6160\n38800 /usr/libexec/san   0.0  11328\n38807 /System/Library/   0.0   2848\n38989 /usr/libexec/sto   0.0   8912\n39015 /System/Library/   0.0   7120\n39024 /usr/libexec/amf   0.0   8144\n39116 /System/Library/   0.0   9936\n39117 /usr/libexec/mdm   0.0  11824\n39648 /usr/libexec/rtc   0.0   8528\n39793 /usr/libexec/mob   0.0   7008\n39801 /System/Library/   0.0  10944\n40041 /System/Cryptexe   0.0  30880\n40219 <defunct>          0.0      0\n40349 /System/Library/   0.0   3552\n40868 /System/Library/   0.0   5184\n41684 /System/Library/   0.0  27648\n41688 /System/Library/   0.0  26240\n41694 /System/Library/   0.0  27504\n41695 /System/Library/  23.2  30064\n41696 /System/Library/   1.5  28672\n41697 /System/Library/   2.1  28752\n41698 /System/Library/   7.9  27808\n41699 /System/Library/  36.5  29184\n41700 /System/Library/   6.7  27936\n41701 /System/Library/   0.0  26784\n41723 /System/Library/   0.1  26672\n41745 /System/Library/   0.0  25456\n41746 /System/Library/   0.0  26384\n41749 /System/Library/  10.1  28528\n41750 /System/Library/   0.7  27488\n41751 /System/Library/  23.5  28176\n41909 /System/Library/   0.0   2528\n41916 <local-path>/L   0.1  29248\n41923 /System/Library/   0.0   8368\n42104 <local-path>/hjunkim   0.0   3744\n42105 <local-path>/hjunkim   0.0   3728\n42106 node               0.0   5904\n42108 <local-path>/hjunkim   0.0   3728\n42109 <local-path>/hjunkim   0.0   3728\n42110 npm exec vrm-too   0.0   5712\n42111 npm exec shadcn@   0.0   5712\n42112 npm exec firebas   0.0   5712\n42113 npm exec @upstas   0.0   5712\n42114 npm exec @playwr   0.0   5712\n42140 node               0.0   5936\n42152 node               0.0   3744\n42164 node               0.0   3744\n42176 node               0.0   3744\n42188 node               0.0   4000\n42221 /usr/libexec/due   0.0  30240\n42645 /usr/libexec/kno   0.0  25152\n42650 /usr/libexec/Per   0.0  19472\n42954 node               0.0 158928\n42956 node               0.0 1474976\n43033 /Applications/Go   5.4 242640\n43035 /Applications/Go   0.0  10384\n43037 /Applications/Go  11.3 127616\n43038 /Applications/Go   0.1  74144\n43039 /Applications/Go   0.0  39056\n43041 /Applications/Go   0.0 166992\n43042 /Applications/Go   6.1 375776\n43043 /Applications/Go   0.0  82528\n43045 /Applications/Go   0.0  77280\n43046 /Applications/Go   0.0  76848\n43047 /Applications/Go   0.0  80288\n43048 /System/Library/   0.0  40528\n43115 /Applications/Go   0.0  63520\n43118 /System/Library/   0.0  17760\n44118 /usr/libexec/rou   0.0  17424\n46060 /System/Library/   0.0    816\n46470 node               0.0  52304\n46471 Contents/XPCServ   0.0    528\n48428 /usr/libexec/spo   1.5  16048\n49855 <local-path>/hjunkim   0.0   7104\n49857 <local-path>/hjunkim   0.0  12960\n49864 npm exec @modelc   0.0   8352\n49873 /Applications/Ch   0.0  26544\n49888 /Applications/Ch   0.0   7120\n49889 <local-path>/hjunkim   0.0  12880\n49890 <local-path>/hjunkim   0.0  13536\n49900 npm exec @modelc   0.0   8352\n49903 /Applications/Ch   0.0   7136\n49932 <local-path>/hjunkim   0.0   7088\n49959 <local-path>/hjunkim   0.0  16352\n49960 node               0.0   8096\n49966 npm exec @mobile   0.0   8352\n49974 <local-path>/hjunkim   0.0  14992\n50026 <local-path>/hjunkim   0.0   9008\n50053 <local-path>/hjunkim   0.0  14112\n50163 /System/Library/   0.0  24112\n50546 node               0.0  17568\n50608 node               0.0  13568\n50689 node               0.0  16320\n50772 npm exec shadcn@   0.0   8352\n50790 node               0.0  12784\n51047 npm exec @meshy-   0.0  51200\n51050 <local-path>/hjunkim   0.1  17136\n51051 <local-path>/hjunkim   0.0  11456\n51065 <local-path>/hjunkim   0.0  59328\n51067 npm exec mcp-ser   0.0  51200\n51072 chrome-devtools-   0.0  53232\n51074 <local-path>/hjunkim   0.0  11536\n51079 <local-path>/hjunkim   0.0   4464\n51087 <local-path>/hjunkim   0.0  43920\n51092 <local-path>/hjunkim   0.0  11456\n51099 npm exec mcp-mus   0.0  51216\n51126 node               0.0  47392\n51135 npm exec @henkey   0.0  51200\n51141 node               0.0  44912\n51142 node               0.0  43920\n51143 <local-path>/hjunkim   0.0  26576\n51145 <local-path>/hjunkim   0.0  41584\n51174 npm exec @access   0.0  51200\n51195 node               0.0  36064\n51201 ax                 0.0  14160\n51203 <local-path>/hjunkim   0.0  39184\n51229 npm exec @pinkpi   0.0  51200\n51230 <local-path>/hjunkim   0.0  49776\n51233 <local-path>/hjunkim   0.0  40736\n51235 <local-path>/hjunkim   0.0  53264\n51264 <local-path>/hjunkim   0.0   5088\n52228 node               0.0  41888\n52300 node               0.0  46384\n52308 node               0.0  40112\n52343 node               0.0  40864\n52384 node               0.0  40848\n52440 node               0.0  40720\n52468 /System/Library/   0.0  20576\n53173 /System/Library/   0.0  21392\n54244 /usr/libexec/nsu   0.0   8144\n54605 /System/Library/   0.0   8128\n54735 /System/Library/ 127.2 539744\n54736 /System/Library/   0.0  19856\n57925 /System/Library/   0.0  14528\n59248 /System/Library/   0.0   3712\n60549 /Applications/Ka   0.0  70416\n60602 /System/Library/   0.0   5744\n60604 /System/Library/   0.0   5648\n60784 /System/Library/   0.0  11616\n60866 /System/Library/   0.0  12256\n61969 /System/Library/   0.0   8304\n63554 /Applications/Go   0.0   6528\n63587 /System/Library/   0.0  12112\n66034 /usr/libexec/neh   0.0   7936\n67831 /Applications/Ch   0.0  17216\n69748 /System/Library/   0.0  25760\n69749 /usr/libexec/cor   2.9  24384\n69756 /System/Library/   0.0   4048\n69836 /System/Library/   0.0  10864\n72279 /usr/sbin/cfpref   0.0   2000\n72624 /usr/sbin/distno   0.0   2096\n74176 /Applications/Go   0.0 143504\n80007 adb                0.4   6656\n80060 /Applications/Ge  11.9 912976\n80077 /Applications/Ge   0.0   4720\n80080 /System/Library/   0.0   9120\n80088 /Applications/Ge   0.0  15856\n80113 /Applications/Ge   0.0   4448\n80234 /System/Cryptexe   0.0  40032\n80314 /System/Library/   0.0  13072\n80320 /System/Library/   0.0  12176\n80567 /System/Applicat   0.3  45232\n80694 <local-path>/hjunkim   0.0   6704\n81021 /System/Library/   0.0  13056\n81213 /System/Library/   0.0  10320\n81727 /System/Library/   0.0   2048\n82903 /System/Library/   0.0  19456\n83781 /System/Library/   0.0  16528\n85563 <defunct>          0.0      0\n86713 caffeinate         0.0   1376\n87251 /System/Library/   0.0   5824\n88444 /Applications/Go   0.0 104192\n88643 /Applications/Go   0.0 125408\n91860 /Volumes/Grok Bu 200.3   5616\n91940 /System/Applicat   0.0   6352\n93825 /System/Library/   0.0   4752\n93826 /usr/sbin/distno   0.0   2128\n93829 /System/Library/   0.0  13056\n95218 /usr/libexec/pro   0.0  14880\n96363 /System/Library/   0.0  14576\n97033 /System/Library/   0.0  22448\n97113 /System/Library/   0.0  18608\n97116 /System/Library/   0.0   5760\n97117 /usr/libexec/use   0.0   3232\n97124 /System/Library/   0.0  20288\n97131 /System/Library/   0.0  21632\n97139 /usr/libexec/sec   0.0  12000\n97157 /usr/libexec/pkd   0.0  17328\n97196 /usr/libexec/smd   0.0   5936\n97300 /usr/libexec/lin   0.0  20816\n98490 /System/Library/   0.0   9120\n98546 /usr/libexec/swc   0.0   7680\n98635 /System/Applicat   0.0  28016\n98966 /System/Library/   0.0  10464\n99258 /System/Library/   0.0   8256\n99268 /usr/libexec/bio   0.0   7248\n99273 /System/Library/   0.0   9712\n99281 /System/Library/   0.0   7264\n99323 /System/Library/   0.0  10448\n99345 /usr/libexec/aud   0.0   7168\n99869 /usr/libexec/mlh   0.0  14672\n99876 /System/Library/   0.0  12176\n99880 /System/Library/   0.0   7424\n42401 /Applications/Xc   0.0  11392\n42951 /Applications/Xc   0.0  17360\n42982 node               0.6  67296\n43158 ps                 0.0   1824\n63538 /Applications/Go   0.0  91440\n63568 /Applications/Go   0.0  25552\n63569 /Applications/Go   0.0  34400\n63571 /Applications/Go   0.0  16848\n71071 <local-path>/hjunkim   0.0 124832\n80597 login              0.0   4656\n80602 -zsh               0.0    624\n86658 sh                 0.0    544\n86659 sh                 0.0    320\n86660 npm exec @wonder   0.0   6176\n86689 node               0.0  83072\n92225 /Applications/Xc   0.0  12864\n"
+      },
+      "indexHtmlSha256After": "1eea03169402e9f1f2c9598ff98e2e6f5002818fc5d5dfed7e22bd0f3cff74f5"
+    },
+    "lighthouse": {
+      "version": "13.6.0",
+      "settings": {
+        "output": [
+          "json"
+        ],
+        "maxWaitForFcp": 30000,
+        "maxWaitForLoad": 45000,
+        "pauseAfterFcpMs": 1000,
+        "pauseAfterLoadMs": 1000,
+        "networkQuietThresholdMs": 1000,
+        "cpuQuietThresholdMs": 1000,
+        "formFactor": "mobile",
+        "throttling": {
+          "rttMs": 150,
+          "throughputKbps": 1638.4,
+          "requestLatencyMs": 562.5,
+          "downloadThroughputKbps": 1474.5600000000002,
+          "uploadThroughputKbps": 675,
+          "cpuSlowdownMultiplier": 4
+        },
+        "throttlingMethod": "simulate",
+        "screenEmulation": {
+          "mobile": true,
+          "width": 412,
+          "height": 823,
+          "deviceScaleFactor": 1.75,
+          "disabled": false
+        },
+        "emulatedUserAgent": "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36",
+        "auditMode": false,
+        "gatherMode": false,
+        "clearStorageTypes": [
+          "file_systems",
+          "shader_cache",
+          "service_workers",
+          "cache_storage"
+        ],
+        "disableStorageReset": false,
+        "debugNavigation": false,
+        "channel": "cli",
+        "usePassiveGathering": false,
+        "disableFullPageScreenshot": false,
+        "skipAboutBlank": false,
+        "blankPage": "about:blank",
+        "ignoreStatusCode": false,
+        "locale": "en-US",
+        "blockedUrlPatterns": null,
+        "additionalTraceCategories": null,
+        "extraHeaders": null,
+        "precomputedLanternData": null,
+        "onlyAudits": null,
+        "onlyCategories": null,
+        "skipAudits": null
+      },
+      "hostUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "reportUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "runs": [
+        {
+          "file": "lhr-1797239819801-905916.json",
+          "sha256": "1bb63688663fccaba13e99be7e2ad01ced9221b90a4e5ba773e92f2f9a22e7f5",
+          "fetchTime": "2026-12-14T09:16:48.930Z",
+          "url": "http://127.0.0.1:4177/",
+          "lcpMs": 2322.67725,
+          "fcpMs": 1248.4515000000001,
+          "tbtMs": 106.00000000000182,
+          "speedIndexMs": 3726.449622295643,
+          "cls": 0,
+          "performance": 0.96,
+          "accessibility": 1,
+          "benchmark": 3000,
+          "resourceSummary": [
+            {
+              "resourceType": "total",
+              "label": "Total",
+              "requestCount": 181,
+              "transferSize": 1723980
+            },
+            {
+              "resourceType": "script",
+              "label": "Script",
+              "requestCount": 140,
+              "transferSize": 686557
+            },
+            {
+              "resourceType": "image",
+              "label": "Image",
+              "requestCount": 8,
+              "transferSize": 464706
+            },
+            {
+              "resourceType": "font",
+              "label": "Font",
+              "requestCount": 14,
+              "transferSize": 366612
+            },
+            {
+              "resourceType": "stylesheet",
+              "label": "Stylesheet",
+              "requestCount": 11,
+              "transferSize": 185868
+            },
+            {
+              "resourceType": "other",
+              "label": "Other",
+              "requestCount": 7,
+              "transferSize": 10888
+            },
+            {
+              "resourceType": "document",
+              "label": "Document",
+              "requestCount": 1,
+              "transferSize": 9349
+            },
+            {
+              "resourceType": "media",
+              "label": "Media",
+              "requestCount": 0,
+              "transferSize": 0
+            },
+            {
+              "resourceType": "third-party",
+              "label": "Third-party",
+              "requestCount": 0,
+              "transferSize": 0
+            }
+          ],
+          "route": "/",
+          "failedAudits": [
+            "mainthread-work-breakdown",
+            "unused-css-rules",
+            "ard-schema",
+            "forced-reflow-insight",
+            "network-dependency-tree-insight",
+            "render-blocking-insight"
+          ]
+        },
+        {
+          "file": "lhr-1797239833409-357666.json",
+          "sha256": "9075253d53829fd0099b837101c88d3ca7351f3f56f2d2eaca266ac39803edb6",
+          "fetchTime": "2026-12-14T09:17:02.314Z",
+          "url": "http://127.0.0.1:4177/",
+          "lcpMs": 2337.3822,
+          "fcpMs": 1258.2548,
+          "tbtMs": 61.5,
+          "speedIndexMs": 3879.812555095493,
+          "cls": 0,
+          "performance": 0.96,
+          "accessibility": 1,
+          "benchmark": 3054.5,
+          "resourceSummary": [
+            {
+              "resourceType": "total",
+              "label": "Total",
+              "requestCount": 181,
+              "transferSize": 1723980
+            },
+            {
+              "resourceType": "script",
+              "label": "Script",
+              "requestCount": 140,
+              "transferSize": 686557
+            },
+            {
+              "resourceType": "image",
+              "label": "Image",
+              "requestCount": 8,
+              "transferSize": 464706
+            },
+            {
+              "resourceType": "font",
+              "label": "Font",
+              "requestCount": 14,
+              "transferSize": 366612
+            },
+            {
+              "resourceType": "stylesheet",
+              "label": "Stylesheet",
+              "requestCount": 11,
+              "transferSize": 185868
+            },
+            {
+              "resourceType": "other",
+              "label": "Other",
+              "requestCount": 7,
+              "transferSize": 10888
+            },
+            {
+              "resourceType": "document",
+              "label": "Document",
+              "requestCount": 1,
+              "transferSize": 9349
+            },
+            {
+              "resourceType": "media",
+              "label": "Media",
+              "requestCount": 0,
+              "transferSize": 0
+            },
+            {
+              "resourceType": "third-party",
+              "label": "Third-party",
+              "requestCount": 0,
+              "transferSize": 0
+            }
+          ],
+          "route": "/",
+          "failedAudits": [
+            "mainthread-work-breakdown",
+            "unused-css-rules",
+            "ard-schema",
+            "forced-reflow-insight",
+            "network-dependency-tree-insight",
+            "render-blocking-insight"
+          ]
+        },
+        {
+          "file": "lhr-1797239846598-677958.json",
+          "sha256": "f928f820b3f1150095dc389d4c58e0280d44e19959b2541384be245a075dd182",
+          "fetchTime": "2026-12-14T09:17:15.785Z",
+          "url": "http://127.0.0.1:4177/",
+          "lcpMs": 2252.9151,
+          "fcpMs": 1251.9433999999999,
+          "tbtMs": 92.5,
+          "speedIndexMs": 4341.110072983112,
+          "cls": 0,
+          "performance": 0.95,
+          "accessibility": 1,
+          "benchmark": 3121.5,
+          "resourceSummary": [
+            {
+              "resourceType": "total",
+              "label": "Total",
+              "requestCount": 181,
+              "transferSize": 1723980
+            },
+            {
+              "resourceType": "script",
+              "label": "Script",
+              "requestCount": 140,
+              "transferSize": 686557
+            },
+            {
+              "resourceType": "image",
+              "label": "Image",
+              "requestCount": 8,
+              "transferSize": 464706
+            },
+            {
+              "resourceType": "font",
+              "label": "Font",
+              "requestCount": 14,
+              "transferSize": 366612
+            },
+            {
+              "resourceType": "stylesheet",
+              "label": "Stylesheet",
+              "requestCount": 11,
+              "transferSize": 185868
+            },
+            {
+              "resourceType": "other",
+              "label": "Other",
+              "requestCount": 7,
+              "transferSize": 10888
+            },
+            {
+              "resourceType": "document",
+              "label": "Document",
+              "requestCount": 1,
+              "transferSize": 9349
+            },
+            {
+              "resourceType": "media",
+              "label": "Media",
+              "requestCount": 0,
+              "transferSize": 0
+            },
+            {
+              "resourceType": "third-party",
+              "label": "Third-party",
+              "requestCount": 0,
+              "transferSize": 0
+            }
+          ],
+          "route": "/",
+          "failedAudits": [
+            "mainthread-work-breakdown",
+            "unused-css-rules",
+            "ard-schema",
+            "forced-reflow-insight",
+            "network-dependency-tree-insight",
+            "render-blocking-insight"
+          ]
+        },
+        {
+          "file": "lhr-1797239860898-343250.json",
+          "sha256": "ad51ab93d2b717f6b486af775b3f6e2f75479f3752c0498393adddb8d8cada90",
+          "fetchTime": "2026-12-14T09:17:29.146Z",
+          "url": "http://127.0.0.1:4177/discover",
+          "lcpMs": 1886.1448500000001,
+          "fcpMs": 1257.4299,
+          "tbtMs": 1315.2850499999968,
+          "speedIndexMs": 4607.56198864195,
+          "cls": 0.0002355348543745222,
+          "performance": 0.71,
+          "accessibility": 1,
+          "benchmark": 3036.5,
+          "resourceSummary": [
+            {
+              "resourceType": "total",
+              "label": "Total",
+              "requestCount": 243,
+              "transferSize": 1668678
+            },
+            {
+              "resourceType": "script",
+              "label": "Script",
+              "requestCount": 189,
+              "transferSize": 807758
+            },
+            {
+              "resourceType": "font",
+              "label": "Font",
+              "requestCount": 16,
+              "transferSize": 425292
+            },
+            {
+              "resourceType": "stylesheet",
+              "label": "Stylesheet",
+              "requestCount": 22,
+              "transferSize": 222091
+            },
+            {
+              "resourceType": "image",
+              "label": "Image",
+              "requestCount": 5,
+              "transferSize": 180249
+            },
+            {
+              "resourceType": "other",
+              "label": "Other",
+              "requestCount": 10,
+              "transferSize": 23939
+            },
+            {
+              "resourceType": "document",
+              "label": "Document",
+              "requestCount": 1,
+              "transferSize": 9349
+            },
+            {
+              "resourceType": "media",
+              "label": "Media",
+              "requestCount": 0,
+              "transferSize": 0
+            },
+            {
+              "resourceType": "third-party",
+              "label": "Third-party",
+              "requestCount": 0,
+              "transferSize": 0
+            }
+          ],
+          "route": "/discover",
+          "failedAudits": [
+            "max-potential-fid",
+            "errors-in-console",
+            "mainthread-work-breakdown",
+            "unused-css-rules",
+            "ard-schema",
+            "forced-reflow-insight",
+            "image-delivery-insight",
+            "lcp-discovery-insight",
+            "network-dependency-tree-insight",
+            "render-blocking-insight"
+          ]
+        },
+        {
+          "file": "lhr-1797239875184-567541.json",
+          "sha256": "f6d4ba92882d6c0a947b1fec04cbbc6a7c51218302842bd718fe81cc6024ca9a",
+          "fetchTime": "2026-12-14T09:17:43.433Z",
+          "url": "http://127.0.0.1:4177/discover",
+          "lcpMs": 1873.728,
+          "fcpMs": 1249.152,
+          "tbtMs": 189.49999999999818,
+          "speedIndexMs": 4217.383067238879,
+          "cls": 0.0002355348543745222,
+          "performance": 0.94,
+          "accessibility": 1,
+          "benchmark": 2971,
+          "resourceSummary": [
+            {
+              "resourceType": "total",
+              "label": "Total",
+              "requestCount": 243,
+              "transferSize": 1668678
+            },
+            {
+              "resourceType": "script",
+              "label": "Script",
+              "requestCount": 189,
+              "transferSize": 807758
+            },
+            {
+              "resourceType": "font",
+              "label": "Font",
+              "requestCount": 16,
+              "transferSize": 425292
+            },
+            {
+              "resourceType": "stylesheet",
+              "label": "Stylesheet",
+              "requestCount": 22,
+              "transferSize": 222091
+            },
+            {
+              "resourceType": "image",
+              "label": "Image",
+              "requestCount": 5,
+              "transferSize": 180249
+            },
+            {
+              "resourceType": "other",
+              "label": "Other",
+              "requestCount": 10,
+              "transferSize": 23939
+            },
+            {
+              "resourceType": "document",
+              "label": "Document",
+              "requestCount": 1,
+              "transferSize": 9349
+            },
+            {
+              "resourceType": "media",
+              "label": "Media",
+              "requestCount": 0,
+              "transferSize": 0
+            },
+            {
+              "resourceType": "third-party",
+              "label": "Third-party",
+              "requestCount": 0,
+              "transferSize": 0
+            }
+          ],
+          "route": "/discover",
+          "failedAudits": [
+            "errors-in-console",
+            "mainthread-work-breakdown",
+            "unused-css-rules",
+            "ard-schema",
+            "forced-reflow-insight",
+            "image-delivery-insight",
+            "lcp-discovery-insight",
+            "network-dependency-tree-insight",
+            "render-blocking-insight"
+          ]
+        },
+        {
+          "file": "lhr-1797239890936-17416.json",
+          "sha256": "e4dfb7b8507bccf289ed02546f68e11043c5e6ca31c43a329944de2761bc35ce",
+          "fetchTime": "2026-12-14T09:17:57.952Z",
+          "url": "http://127.0.0.1:4177/discover",
+          "lcpMs": 2123.4042,
+          "fcpMs": 1265.6028,
+          "tbtMs": 183.99999999999818,
+          "speedIndexMs": 4224.620353797403,
+          "cls": 0.0002355348543745222,
+          "performance": 0.94,
+          "accessibility": 1,
+          "benchmark": 3108.5,
+          "resourceSummary": [
+            {
+              "resourceType": "total",
+              "label": "Total",
+              "requestCount": 243,
+              "transferSize": 1668678
+            },
+            {
+              "resourceType": "script",
+              "label": "Script",
+              "requestCount": 189,
+              "transferSize": 807758
+            },
+            {
+              "resourceType": "font",
+              "label": "Font",
+              "requestCount": 16,
+              "transferSize": 425292
+            },
+            {
+              "resourceType": "stylesheet",
+              "label": "Stylesheet",
+              "requestCount": 22,
+              "transferSize": 222091
+            },
+            {
+              "resourceType": "image",
+              "label": "Image",
+              "requestCount": 5,
+              "transferSize": 180249
+            },
+            {
+              "resourceType": "other",
+              "label": "Other",
+              "requestCount": 10,
+              "transferSize": 23939
+            },
+            {
+              "resourceType": "document",
+              "label": "Document",
+              "requestCount": 1,
+              "transferSize": 9349
+            },
+            {
+              "resourceType": "media",
+              "label": "Media",
+              "requestCount": 0,
+              "transferSize": 0
+            },
+            {
+              "resourceType": "third-party",
+              "label": "Third-party",
+              "requestCount": 0,
+              "transferSize": 0
+            }
+          ],
+          "route": "/discover",
+          "failedAudits": [
+            "errors-in-console",
+            "mainthread-work-breakdown",
+            "unused-css-rules",
+            "ard-schema",
+            "forced-reflow-insight",
+            "image-delivery-insight",
+            "lcp-discovery-insight",
+            "network-dependency-tree-insight",
+            "render-blocking-insight"
+          ]
+        }
+      ],
+      "medians": {
+        "/": {
+          "lcpMs": 2322.67725,
+          "fcpMs": 1251.9433999999999,
+          "tbtMs": 92.5,
+          "speedIndexMs": 3879.812555095493,
+          "cls": 0,
+          "performance": 0.96,
+          "accessibility": 1,
+          "benchmark": 3054.5
+        },
+        "/discover": {
+          "lcpMs": 1886.1448500000001,
+          "fcpMs": 1257.4299,
+          "tbtMs": 189.49999999999818,
+          "speedIndexMs": 4224.620353797403,
+          "cls": 0.0002355348543745222,
+          "performance": 0.94,
+          "accessibility": 1,
+          "benchmark": 3036.5
+        }
+      },
+      "tbtDistribution": {
+        "/": {
+          "maxMs": 106.00000000000182,
+          "runsOver200ms": 0,
+          "runCount": 3
+        },
+        "/discover": {
+          "maxMs": 1315.2850499999968,
+          "runsOver200ms": 1,
+          "runCount": 3
+        }
+      },
+      "scope": "One candidate, 3 runs per route. No paired baseline; no patch improvement percentage."
+    },
+    "validation": {
+      "unit": {
+        "tests": 374,
+        "files": 24
+      },
+      "unitExecutionCommit": "567ec9ee7d1e7d156a10a6f8b3508716a09507d9",
+      "unitEvidenceReused": false,
+      "browser": {
+        "tests": 32,
+        "suites": {
+          "a11y-smoke": 24,
+          "public-entry-loading": 8
+        }
+      },
+      "interaction": {
+        "origin": "http://127.0.0.1:4691",
+        "browserChannel": "chrome",
+        "scope": "public-opening-completion",
+        "viewports": [
+          {
+            "width": 375,
+            "height": 812
+          },
+          {
+            "width": 1440,
+            "height": 900
+          }
+        ],
+        "checks": [
+          {
+            "name": "프로그램을 내려받는 동안 첫 원화와 바로 가기 유지 375",
+            "ok": true,
+            "durationMs": 1551
+          },
+          {
+            "name": "프로그램을 내려받는 동안 한글 검색과 입력 위치 유지 375",
+            "ok": true,
+            "durationMs": 1861
+          },
+          {
+            "name": "내 작업에서 연재 관리까지 한 번에 이동 375",
+            "ok": true,
+            "durationMs": 4804
+          },
+          {
+            "name": "모바일 메뉴와 화면 폭 전환 후 PC 메뉴·밑줄·키보드 복원",
+            "ok": true,
+            "durationMs": 4932
+          },
+          {
+            "name": "탐색 도구 키보드·선택·검색 상태 유지 375",
+            "ok": true,
+            "durationMs": 2656
+          },
+          {
+            "name": "전체 메뉴와 테마 변경·새로고침 유지 375",
+            "ok": true,
+            "durationMs": 5917
+          },
+          {
+            "name": "배경 효과 켜기·끄기와 움직임 줄이기 전환 375",
+            "ok": true,
+            "durationMs": 5906
+          },
+          {
+            "name": "프로그램을 내려받는 동안 첫 원화와 바로 가기 유지 1440",
+            "ok": true,
+            "durationMs": 1423
+          },
+          {
+            "name": "프로그램을 내려받는 동안 한글 검색과 입력 위치 유지 1440",
+            "ok": true,
+            "durationMs": 2029
+          },
+          {
+            "name": "내 작업에서 연재 관리까지 한 번에 이동 1440",
+            "ok": true,
+            "durationMs": 6046
+          },
+          {
+            "name": "탐색 도구 키보드·선택·검색 상태 유지 1440",
+            "ok": true,
+            "durationMs": 3261
+          },
+          {
+            "name": "전체 메뉴와 테마 변경·새로고침 유지 1440",
+            "ok": true,
+            "durationMs": 6131
+          },
+          {
+            "name": "배경 효과 켜기·끄기와 움직임 줄이기 전환 1440",
+            "ok": true,
+            "durationMs": 5782
+          }
+        ],
+        "contexts": [
+          {
+            "check": "프로그램을 내려받는 동안 첫 원화와 바로 가기 유지 375",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": []
+          },
+          {
+            "check": "프로그램을 내려받는 동안 한글 검색과 입력 위치 유지 375",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/kmas/merge-on-access",
+                "status": 503,
+                "offlineFallback": "service-unavailable"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/config",
+                "status": 200,
+                "offlineFallback": "app-config"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/health/capabilities",
+                "status": 200,
+                "offlineFallback": "health-capabilities"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": [
+              {
+                "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+                "source": "http://127.0.0.1:4691/api/kmas/merge-on-access"
+              }
+            ]
+          },
+          {
+            "check": "내 작업에서 연재 관리까지 한 번에 이동 375",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/health/capabilities",
+                "status": 200,
+                "offlineFallback": "health-capabilities"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/page-view",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/web-vitals",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": []
+          },
+          {
+            "check": "모바일 메뉴와 화면 폭 전환 후 PC 메뉴·밑줄·키보드 복원",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/kmas/merge-on-access",
+                "status": 503,
+                "offlineFallback": "service-unavailable"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/config",
+                "status": 200,
+                "offlineFallback": "app-config"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/health/capabilities",
+                "status": 200,
+                "offlineFallback": "health-capabilities"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/page-view",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": [
+              {
+                "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+                "source": "http://127.0.0.1:4691/api/kmas/merge-on-access"
+              }
+            ]
+          },
+          {
+            "check": "탐색 도구 키보드·선택·검색 상태 유지 375",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/kmas/merge-on-access",
+                "status": 503,
+                "offlineFallback": "service-unavailable"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/config",
+                "status": 200,
+                "offlineFallback": "app-config"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/health/capabilities",
+                "status": 200,
+                "offlineFallback": "health-capabilities"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/page-view",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": [
+              {
+                "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+                "source": "http://127.0.0.1:4691/api/kmas/merge-on-access"
+              }
+            ]
+          },
+          {
+            "check": "전체 메뉴와 테마 변경·새로고침 유지 375",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/kmas/merge-on-access",
+                "status": 503,
+                "offlineFallback": "service-unavailable"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/config",
+                "status": 200,
+                "offlineFallback": "app-config"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/health/capabilities",
+                "status": 200,
+                "offlineFallback": "health-capabilities"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/page-view",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": [
+              {
+                "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+                "source": "http://127.0.0.1:4691/api/kmas/merge-on-access"
+              }
+            ]
+          },
+          {
+            "check": "배경 효과 켜기·끄기와 움직임 줄이기 전환 375",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/health/capabilities",
+                "status": 200,
+                "offlineFallback": "health-capabilities"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/page-view",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/kmas/merge-on-access",
+                "status": 503,
+                "offlineFallback": "service-unavailable"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/config",
+                "status": 200,
+                "offlineFallback": "app-config"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": [
+              {
+                "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+                "source": "http://127.0.0.1:4691/api/kmas/merge-on-access"
+              }
+            ]
+          },
+          {
+            "check": "프로그램을 내려받는 동안 첫 원화와 바로 가기 유지 1440",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": []
+          },
+          {
+            "check": "프로그램을 내려받는 동안 한글 검색과 입력 위치 유지 1440",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/kmas/merge-on-access",
+                "status": 503,
+                "offlineFallback": "service-unavailable"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/page-view",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/config",
+                "status": 200,
+                "offlineFallback": "app-config"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/health/capabilities",
+                "status": 200,
+                "offlineFallback": "health-capabilities"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": [
+              {
+                "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+                "source": "http://127.0.0.1:4691/api/kmas/merge-on-access"
+              }
+            ]
+          },
+          {
+            "check": "내 작업에서 연재 관리까지 한 번에 이동 1440",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/health/capabilities",
+                "status": 200,
+                "offlineFallback": "health-capabilities"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/page-view",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/web-vitals",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": []
+          },
+          {
+            "check": "탐색 도구 키보드·선택·검색 상태 유지 1440",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/kmas/merge-on-access",
+                "status": 503,
+                "offlineFallback": "service-unavailable"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/config",
+                "status": 200,
+                "offlineFallback": "app-config"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/health/capabilities",
+                "status": 200,
+                "offlineFallback": "health-capabilities"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/page-view",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": [
+              {
+                "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+                "source": "http://127.0.0.1:4691/api/kmas/merge-on-access"
+              }
+            ]
+          },
+          {
+            "check": "전체 메뉴와 테마 변경·새로고침 유지 1440",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/kmas/merge-on-access",
+                "status": 503,
+                "offlineFallback": "service-unavailable"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/page-view",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/config",
+                "status": 200,
+                "offlineFallback": "app-config"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/health/capabilities",
+                "status": 200,
+                "offlineFallback": "health-capabilities"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/web-vitals",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": [
+              {
+                "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+                "source": "http://127.0.0.1:4691/api/kmas/merge-on-access"
+              }
+            ]
+          },
+          {
+            "check": "배경 효과 켜기·끄기와 움직임 줄이기 전환 1440",
+            "pageErrors": [],
+            "staticFailures": [],
+            "apiUnavailable": [
+              {
+                "path": "http://127.0.0.1:4691/api/auth/session",
+                "status": 200,
+                "offlineFallback": "auth-session-guest"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/health/capabilities",
+                "status": 200,
+                "offlineFallback": "health-capabilities"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/analytics/traffic/page-view",
+                "status": 204,
+                "offlineFallback": "analytics-noop"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/kmas/merge-on-access",
+                "status": 503,
+                "offlineFallback": "service-unavailable"
+              },
+              {
+                "path": "http://127.0.0.1:4691/api/config",
+                "status": 200,
+                "offlineFallback": "app-config"
+              }
+            ],
+            "otherNetwork": [],
+            "consoleErrors": [
+              {
+                "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+                "source": "http://127.0.0.1:4691/api/kmas/merge-on-access"
+              }
+            ]
+          }
+        ],
+        "note": "API 오류와 preview의 오프라인 응답은 별도 기록한다. 공개 UI 검증이며 실제 API 통합 성공을 뜻하지 않는다.",
+        "build": {
+          "gitSha": "567ec9ee7d1e7d156a10a6f8b3508716a09507d9",
+          "buildId": "a1fa5838783e"
+        },
+        "ok": true,
+        "counts": {
+          "checksPassed": 13,
+          "checksFailed": 0,
+          "pageErrors": 0,
+          "staticFailures": 0,
+          "apiUnavailable": 55
+        }
+      },
+      "stageExitCodes": {
+        "unit": 0,
+        "build": 0,
+        "browser": 0,
+        "interaction": 0,
+        "lighthouse": 0,
+        "bundle": 0,
+        "harness": 0
+      },
+      "normalHarnessCommand": "pnpm run harness:verify --pre-push",
+      "fullWebTypecheck": {
+        "scope": "full",
+        "complete": true,
+        "diagnostics": [],
+        "fingerprint": "2a522050c26b0c854a1e812b6e6c42580f3898a75c2f7edec3fa9a7e2c1e8841",
+        "semantic": {
+          "checkedFiles": 37314,
+          "expectedFiles": 37314
+        },
+        "reportSha256": "8259c95aef3d25cb2d118971b54bdfde7354dc4d6a67c9a2d7266a32bf659762",
+        "currentAndSnapshotMatch": true
+      }
+    },
+    "frozenReportSha256BeforeAppend": "3e8ab4b93bae9e5aad0db4a7127592c4546601f1cdf1a670f4b37aff0fe72e31",
+    "patchImprovementClaim": false,
+    "productionDeploymentPerformed": false,
+    "discoverTbtInvestigation": {
+      "scope": "Existing three Discover reports only, all runs retained; no new measurement or source modification.",
+      "timingDomain": "Lighthouse simulated task timeline. Do not equate the 1685 ms reported task with an equally long unthrottled wall-clock pause, or align its start time directly with observed network timestamps.",
+      "runs": [
+        {
+          "file": "lhr-1797239860898-343250.json",
+          "sha256": "ad51ab93d2b717f6b486af775b3f6e2f75479f3752c0498393adddb8d8cada90",
+          "tbtMs": 1315.2850499999968,
+          "largestReportedTask": {
+            "url": "Unattributable",
+            "duration": 1685.0000000000005,
+            "startTime": 743.71495
+          },
+          "mainThreadOtherMs": 2350.715999999903,
+          "scriptEvaluationMs": 665.1240000000068,
+          "styleAndLayoutMs": 1083.1120000000003
+        },
+        {
+          "file": "lhr-1797239875184-567541.json",
+          "sha256": "f6d4ba92882d6c0a947b1fec04cbbc6a7c51218302842bd718fe81cc6024ca9a",
+          "tbtMs": 189.49999999999818,
+          "largestReportedTask": {
+            "url": "http://127.0.0.1:4177/assets/app-i18n-core-4sETg4js.js",
+            "duration": 132,
+            "startTime": 11815.247999999998
+          },
+          "mainThreadOtherMs": 702.5120000000195,
+          "scriptEvaluationMs": 679.6160000000094,
+          "styleAndLayoutMs": 1076.3000000000004
+        },
+        {
+          "file": "lhr-1797239890936-17416.json",
+          "sha256": "e4dfb7b8507bccf289ed02546f68e11043c5e6ca31c43a329944de2761bc35ce",
+          "tbtMs": 183.99999999999818,
+          "largestReportedTask": {
+            "url": "http://127.0.0.1:4177/assets/app-i18n-core-4sETg4js.js",
+            "duration": 130.99999999999818,
+            "startTime": 11976.042000000014
+          },
+          "mainThreadOtherMs": 758.0040000000291,
+          "scriptEvaluationMs": 732.9240000000085,
+          "styleAndLayoutMs": 1186.8200000000006
+        }
+      ],
+      "additionalEvidence": {
+        "path": "evidence/latest-discover-tbt-analysis.json",
+        "sha256": "20132f24a30d0ac02daa2ba0fb648cf244b25fc11bea49673149a0bff9da00ba"
+      },
+      "conclusion": "Only the first run reports a large Unattributable task. Excess main-thread work is concentrated in Other; script evaluation and style/layout are not broadly larger in that run. LHR provides no script URL/call stack for this task, so browser/native work, host scheduling/contention and unattributed application-triggered work cannot be distinguished. Do not discard the run or assign a named product component as the cause."
+    }
   }
 }
