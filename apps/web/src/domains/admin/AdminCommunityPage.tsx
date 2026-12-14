@@ -12,11 +12,15 @@ import {
   type CommunityVisibilityFilter,
 } from "./admin-console-model";
 import { loadAdminI18nLocale } from "./admin-i18n-loader";
-import { adminButtonClass, adminFetch, type AdminApiError } from "./components/admin-client";
+import { adminButtonClass, adminFetch, AdminApiError } from "./components/admin-client";
 import { AdminDialog, AdminEmptyState, AdminGateFallback } from "./components/admin-ui";
 import { useAdminGate } from "./components/admin-gate-state";
 import { CreatorMarketplaceModerationBoard } from "./components/CreatorMarketplaceModerationBoard";
-import { AdminTeamCollaborationFeedback } from "./components/AdminTeamCollaborationFeedback";
+import {
+  ParticipationCollaborationReview,
+  type ParticipationReviewPageRequest,
+  type ParticipationReviewPageResult,
+} from "@/domains/community/public/participation-review";
 
 import type { FanCafeScopeFilter } from "@/shared/lib/types";
 import type { SharedAssetModerationQueueItem } from "@/platform/creator-client";
@@ -33,6 +37,18 @@ import {
   listSharedAssetModerationQueue,
   moderateSharedAsset,
 } from "@/platform/creator-client";
+
+/** 관리자 HTTP 권한 판정은 이 adapter가 소유하고 참여 도메인에는 결과만 전달한다. */
+async function loadParticipationReviewPage({ actorId, limit, before, signal }: ParticipationReviewPageRequest): Promise<ParticipationReviewPageResult> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (before) params.set("before", before);
+  try {
+    return { kind: "loaded", data: await adminFetch<unknown>(`/community-participation?${params.toString()}`, actorId, { signal }) };
+  } catch (error: unknown) {
+    if (error instanceof AdminApiError && (error.status === 401 || error.status === 403)) return { kind: "forbidden" };
+    throw error;
+  }
+}
 
 interface ModerationPost {
   id: string;
@@ -78,7 +94,7 @@ export function AdminCommunityPage() {
       <AdminGateFallback gate={gate} />
       {gate.kind === "admin" && uid && (
         <div className="space-y-10">
-          <AdminTeamCollaborationFeedback />
+          <ParticipationCollaborationReview currentUserId={uid} verifiedAdministratorId={gate.me.id} loadPage={loadParticipationReviewPage} />
           <CreatorMarketplaceModerationBoard />
           <AssetModerationBoard />
           <ModerationBoard uid={uid} />

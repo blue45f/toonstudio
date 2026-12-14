@@ -1,40 +1,54 @@
 import { ChevronDown, RefreshCw } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { AdminApiError, adminButtonClass, adminFetch, formatDate } from "./admin-client";
-import { useAdminGate } from "./admin-gate-state";
 import {
-  ADMIN_TEAM_FEEDBACK_PAGE_SIZE, ADMIN_TEAM_INTENT_CHOICES, ADMIN_TEAM_INTENT_LABELS,
-  ADMIN_TEAM_PAIN_LABELS, ADMIN_TEAM_SIZE_CHOICES, ADMIN_TEAM_SIZE_LABELS,
-  ADMIN_TEAM_TOOL_LABELS, ADMIN_TEAM_WAIT_LABELS,
-  filterAdminTeamFeedback, isAdminTeamIntentFilter, isAdminTeamSizeFilter, parseAdminTeamFeedbackPage,
-  type AdminTeamFeedbackPage, type AdminTeamFeedbackRecord, type AdminTeamIntentFilter, type AdminTeamSizeFilter,
-} from "./admin-team-collaboration-feedback";
+  TEAM_FEEDBACK_PAGE_SIZE, TEAM_INTENT_CHOICES, TEAM_INTENT_LABELS,
+  TEAM_PAIN_LABELS, TEAM_SIZE_CHOICES, TEAM_SIZE_LABELS,
+  TEAM_TOOL_LABELS, TEAM_WAIT_LABELS,
+  filterTeamFeedback, isTeamIntentFilter, isTeamSizeFilter, parseTeamFeedbackPage,
+  type TeamFeedbackPage, type TeamFeedbackRecord, type TeamIntentFilter, type TeamSizeFilter,
+} from "./participation-collaboration-review";
+
+export interface ParticipationReviewPageRequest {
+  readonly actorId: string;
+  readonly limit: number;
+  readonly before: string | null;
+  readonly signal: AbortSignal;
+}
+export type ParticipationReviewPageResult = { readonly kind: "loaded"; readonly data: unknown }
+  | { readonly kind: "forbidden" };
+export interface ParticipationCollaborationReviewProps {
+  readonly currentUserId: string | undefined;
+  readonly verifiedAdministratorId: string | null;
+  readonly loadPage: (request: ParticipationReviewPageRequest) => Promise<ParticipationReviewPageResult>;
+}
+type LoadPage = ParticipationCollaborationReviewProps["loadPage"];
+const REVIEW_BUTTON_CLASS = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 border border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg";
 
 type Translate = ReturnType<typeof useBilingual>;
 type LoadState = { readonly kind: "loading" } | { readonly kind: "error" } | { readonly kind: "forbidden" }
-  | { readonly kind: "loaded"; readonly page: AdminTeamFeedbackPage };
+  | { readonly kind: "loaded"; readonly page: TeamFeedbackPage };
 
 function FeedbackRecord({ record, position, bt }: {
-  readonly record: AdminTeamFeedbackRecord; readonly position: number; readonly bt: Translate;
+  readonly record: TeamFeedbackRecord; readonly position: number; readonly bt: Translate;
 }) {
   const titleId = useId();
   const { answers } = record;
   const unanswered = bt("미응답", "Not answered");
   const fields: readonly { readonly label: string; readonly value: string }[] = [
-    { label: bt("제작 인원", "Reported creator count"), value: answers.teamSize ? bt(...ADMIN_TEAM_SIZE_LABELS[answers.teamSize]) : unanswered },
+    { label: bt("제작 인원", "Reported creator count"), value: answers.teamSize ? bt(...TEAM_SIZE_LABELS[answers.teamSize]) : unanswered },
     { label: bt("의견·승인본 전달 방식", "Feedback and approval channels"), value: answers.collaborationTools?.length
-      ? answers.collaborationTools.map((tool) => bt(...ADMIN_TEAM_TOOL_LABELS[tool])).join(" · ") : unanswered },
-    { label: bt("자주 막히는 작업", "Common collaboration difficulty"), value: answers.collaborationPain ? bt(...ADMIN_TEAM_PAIN_LABELS[answers.collaborationPain]) : unanswered },
-    { label: bt("평소 인계 대기 (추정)", "Usual handoff wait (estimate)"), value: answers.handoffWait ? bt(...ADMIN_TEAM_WAIT_LABELS[answers.handoffWait]) : unanswered },
-    { label: bt("2주 내 사용 의사", "Intent to use within two weeks"), value: answers.collaborationIntent ? bt(...ADMIN_TEAM_INTENT_LABELS[answers.collaborationIntent]) : unanswered },
+      ? answers.collaborationTools.map((tool) => bt(...TEAM_TOOL_LABELS[tool])).join(" · ") : unanswered },
+    { label: bt("자주 막히는 작업", "Common collaboration difficulty"), value: answers.collaborationPain ? bt(...TEAM_PAIN_LABELS[answers.collaborationPain]) : unanswered },
+    { label: bt("평소 인계 대기 (추정)", "Usual handoff wait (estimate)"), value: answers.handoffWait ? bt(...TEAM_WAIT_LABELS[answers.handoffWait]) : unanswered },
+    { label: bt("2주 내 사용 의사", "Intent to use within two weeks"), value: answers.collaborationIntent ? bt(...TEAM_INTENT_LABELS[answers.collaborationIntent]) : unanswered },
   ];
   return <article aria-labelledby={titleId} className="min-w-0 space-y-3 rounded-xl border border-line bg-panel p-4 [overflow-wrap:anywhere]">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h3 id={titleId} className="font-semibold text-fg">{bt(`응답 ${position}`, `Reply ${position}`)}</h3>
-      <time dateTime={record.createdAt} className="text-xs text-fg-2">{bt("접수 ", "Received ")}{formatDate(record.createdAt)}</time>
+      <time dateTime={record.createdAt} className="text-xs text-fg-2">{bt("접수 ", "Received ")}{new Date(record.createdAt).toLocaleDateString(getCurrentUiLocale())}</time>
     </header>
     <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
       {fields.map((field) => <div key={field.label} className="min-w-0">
@@ -45,35 +59,33 @@ function FeedbackRecord({ record, position, bt }: {
   </article>;
 }
 
-function FeedbackPage({ uid }: { readonly uid: string }) {
-  const bt = useBilingual("AdminTeamCollaborationFeedback");
+function FeedbackPage({ uid, loadPage }: { readonly uid: string; readonly loadPage: LoadPage }) {
+  const bt = useBilingual("ParticipationCollaborationReview");
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [cursors, setCursors] = useState<readonly (string | null)[]>([null]);
   const [attempt, setAttempt] = useState(0);
-  const [teamSize, setTeamSize] = useState<AdminTeamSizeFilter>("all");
-  const [intent, setIntent] = useState<AdminTeamIntentFilter>("all");
+  const [teamSize, setTeamSize] = useState<TeamSizeFilter>("all");
+  const [intent, setIntent] = useState<TeamIntentFilter>("all");
   const cursor = cursors[cursors.length - 1] ?? null;
 
   useEffect(() => {
     const controller = new AbortController();
     let current = true;
     setState({ kind: "loading" });
-    const params = new URLSearchParams({ limit: String(ADMIN_TEAM_FEEDBACK_PAGE_SIZE) });
-    if (cursor) params.set("before", cursor);
-    void adminFetch<unknown>(`/community-participation?${params.toString()}`, uid, { signal: controller.signal })
-      .then((raw) => {
+    void loadPage({ actorId: uid, limit: TEAM_FEEDBACK_PAGE_SIZE, before: cursor, signal: controller.signal })
+      .then((result) => {
         if (!current) return;
-        const page = parseAdminTeamFeedbackPage(raw);
+        if (result.kind === "forbidden") { setState({ kind: "forbidden" }); return; }
+        const page = parseTeamFeedbackPage(result.data);
         setState({ kind: "loaded", page });
-      }).catch((error: unknown) => {
-        if (!current) return;
-        setState({ kind: error instanceof AdminApiError && (error.status === 401 || error.status === 403) ? "forbidden" : "error" });
+      }).catch(() => {
+        if (current) setState({ kind: "error" });
       });
     return () => { current = false; controller.abort(); };
-  }, [uid, cursor, attempt]);
+  }, [uid, cursor, attempt, loadPage]);
 
   const page = state.kind === "loaded" ? state.page : null;
-  const visible = page ? filterAdminTeamFeedback(page.records, { teamSize, intent }) : [];
+  const visible = page ? filterTeamFeedback(page.records, { teamSize, intent }) : [];
   const loading = state.kind === "loading";
   function reload() {
     setState({ kind: "loading" });
@@ -98,10 +110,10 @@ function FeedbackPage({ uid }: { readonly uid: string }) {
     )}</p>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="min-w-0 text-xs leading-5 text-fg-2">{bt(
-        `최신 참여 응답부터 ${cursors.length}번째 페이지 · 페이지당 최대 ${ADMIN_TEAM_FEEDBACK_PAGE_SIZE}건 · 필터는 현재 페이지에만 적용해요.`,
-        `Page ${cursors.length}, newest participation replies first · up to ${ADMIN_TEAM_FEEDBACK_PAGE_SIZE} replies per page · filters apply only to this page.`,
+        `최신 참여 응답부터 ${cursors.length}번째 페이지 · 페이지당 최대 ${TEAM_FEEDBACK_PAGE_SIZE}건 · 필터는 현재 페이지에만 적용해요.`,
+        `Page ${cursors.length}, newest participation replies first · up to ${TEAM_FEEDBACK_PAGE_SIZE} replies per page · filters apply only to this page.`,
       )}</p>
-      <button type="button" disabled={loading} onClick={reload} className={`${adminButtonClass()} whitespace-normal`}>
+      <button type="button" disabled={loading} onClick={reload} className={`${REVIEW_BUTTON_CLASS} whitespace-normal`}>
         <RefreshCw className="size-4 shrink-0" aria-hidden="true" />
         {state.kind === "error" ? bt("다시 불러오기", "Try loading again") : state.kind === "forbidden"
           ? bt("권한 다시 확인", "Check access again") : bt("최신 응답 새로고침", "Refresh latest replies")}
@@ -118,19 +130,19 @@ function FeedbackPage({ uid }: { readonly uid: string }) {
       <fieldset className="flex min-w-0 flex-wrap gap-3">
         <legend className="sr-only">{bt("현재 페이지의 협업 응답 필터", "Filter collaboration replies on this page")}</legend>
         <label className="grid min-w-0 flex-1 basis-52 gap-1 text-sm font-semibold text-fg-2">{bt("제작 인원 필터", "Filter by reported creator count")}
-          <select value={teamSize} onChange={(event) => { if (isAdminTeamSizeFilter(event.target.value)) setTeamSize(event.target.value); }}
+          <select value={teamSize} onChange={(event) => { if (isTeamSizeFilter(event.target.value)) setTeamSize(event.target.value); }}
             className="min-h-11 w-full min-w-0 rounded-xl border border-line bg-card px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent">
             <option value="all">{bt("전체", "All")}</option>
             <option value="unanswered">{bt("미응답", "Not answered")}</option>
-            {ADMIN_TEAM_SIZE_CHOICES.map((value) => <option key={value} value={value}>{bt(...ADMIN_TEAM_SIZE_LABELS[value])}</option>)}
+            {TEAM_SIZE_CHOICES.map((value) => <option key={value} value={value}>{bt(...TEAM_SIZE_LABELS[value])}</option>)}
           </select>
         </label>
         <label className="grid min-w-0 flex-1 basis-64 gap-1 text-sm font-semibold text-fg-2">{bt("2주 내 사용 의사 필터", "Filter by intent within two weeks")}
-          <select value={intent} onChange={(event) => { if (isAdminTeamIntentFilter(event.target.value)) setIntent(event.target.value); }}
+          <select value={intent} onChange={(event) => { if (isTeamIntentFilter(event.target.value)) setIntent(event.target.value); }}
             className="min-h-11 w-full min-w-0 rounded-xl border border-line bg-card px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent">
             <option value="all">{bt("전체", "All")}</option>
             <option value="unanswered">{bt("미응답", "Not answered")}</option>
-            {ADMIN_TEAM_INTENT_CHOICES.map((value) => <option key={value} value={value}>{bt(...ADMIN_TEAM_INTENT_LABELS[value])}</option>)}
+            {TEAM_INTENT_CHOICES.map((value) => <option key={value} value={value}>{bt(...TEAM_INTENT_LABELS[value])}</option>)}
           </select>
         </label>
       </fieldset>
@@ -149,14 +161,14 @@ function FeedbackPage({ uid }: { readonly uid: string }) {
       </div>}
     </> : null}
     <nav aria-label={bt("협업 의견 페이지", "Collaboration feedback pages")} className="flex flex-wrap gap-2">
-      <button type="button" disabled={loading || cursors.length < 2} onClick={previousPage} className={adminButtonClass()}>{bt("앞 페이지", "Previous page")}</button>
-      <button type="button" disabled={loading || !page?.nextCursor} onClick={olderPage} className={adminButtonClass()}>{bt("이전 응답 더 보기", "View older replies")}</button>
+      <button type="button" disabled={loading || cursors.length < 2} onClick={previousPage} className={REVIEW_BUTTON_CLASS}>{bt("앞 페이지", "Previous page")}</button>
+      <button type="button" disabled={loading || !page?.nextCursor} onClick={olderPage} className={REVIEW_BUTTON_CLASS}>{bt("이전 응답 더 보기", "View older replies")}</button>
     </nav>
   </div>;
 }
 
-function FeedbackDisclosure({ uid }: { readonly uid: string }) {
-  const bt = useBilingual("AdminTeamCollaborationFeedback");
+function FeedbackDisclosure({ uid, loadPage }: { readonly uid: string; readonly loadPage: LoadPage }) {
+  const bt = useBilingual("ParticipationCollaborationReview");
   const titleId = useId();
   const [expanded, setExpanded] = useState(false);
   return <section id="admin-team-collaboration-feedback" data-testid="admin-team-collaboration-feedback" aria-labelledby={titleId}
@@ -166,14 +178,13 @@ function FeedbackDisclosure({ uid }: { readonly uid: string }) {
         <h2 id={titleId} className="text-lg font-bold">{bt("제작팀 협업 의견", "Production collaboration feedback")}</h2>
         <ChevronDown className="size-5 shrink-0 group-open:rotate-180" aria-hidden="true" />
       </summary>
-      {expanded ? <FeedbackPage uid={uid} /> : null}
+      {expanded ? <FeedbackPage uid={uid} loadPage={loadPage} /> : null}
     </details>
   </section>;
 }
 
-/** 기존 관리자 게이트와 현재 계정을 함께 확인한다. 계정 전환 때 이전 조회 상태도 폐기한다. */
-export function AdminTeamCollaborationFeedback() {
-  const { gate, uid } = useAdminGate();
-  if (gate.kind !== "admin" || !uid || gate.me.id !== uid) return null;
-  return <FeedbackDisclosure key={uid} uid={uid} />;
+/** 호출자가 확인한 관리자와 현재 계정이 일치할 때만 읽는다. 계정 전환 시 이전 상태를 폐기한다. */
+export function ParticipationCollaborationReview({ currentUserId, verifiedAdministratorId, loadPage }: ParticipationCollaborationReviewProps) {
+  if (!currentUserId || currentUserId !== verifiedAdministratorId) return null;
+  return <FeedbackDisclosure key={currentUserId} uid={currentUserId} loadPage={loadPage} />;
 }
