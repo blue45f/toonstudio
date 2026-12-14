@@ -98,6 +98,8 @@ jobs:
         run: |
           set -euo pipefail
           pnpm install --frozen-lockfile --prefer-offline 2>&1 | tee "$ASSISTED_EVIDENCE_DIR/install.log"
+      - name: 검증된 Studio WASM 산출물 준비
+        run: node scripts/materialize-studio-wasm.mjs
       - name: 공식 Chromium 및 시스템 의존성 설치
         shell: bash
         run: |
