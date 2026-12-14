@@ -3,7 +3,7 @@ ToonStudio shipped Rust/WASM third-party license bundle
 Artifact: pkg
 Target: wasm32-unknown-unknown
 Cargo features: (none)
-External crates: 89
+External crates: 91
 
 The text between every BEGIN/END marker is copied verbatim from the locally
 resolved crate archive or reviewed vendored source after CRLF-to-LF and final
@@ -825,8 +825,8 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ----- END LICENSE 3bfacc197ff245b6217891d481f11cf9be791a06baa086ba1f80c80a2273e947 -----
 
-Packages: color@0.3.3, fdeflate@0.3.7, fearless_simd@1.2.0, fearless_simd_macros@0.1.0, linebender_resource_handle@0.1.1, miniz_oxide@0.8.9, vello_common@0.4.0, vello_cpu@0.4.0
-Sources: crates/vendor/velato/LICENSE-APACHE, crates/vendor/vello-hybrid/LICENSE-APACHE, crates/vendor/vello-svg/LICENSE-APACHE, crates/vendor/wgpu-toon/LICENSE.APACHE, https://crates.io/crates/color/0.3.3/source/LICENSE-APACHE, https://crates.io/crates/fdeflate/0.3.7/source/LICENSE-APACHE, https://crates.io/crates/fearless_simd/0.4.1/source/LICENSE-APACHE, https://crates.io/crates/fearless_simd/1.2.0/source/LICENSE-APACHE, https://crates.io/crates/fearless_simd_macros/0.1.0/source/LICENSE-APACHE, https://crates.io/crates/linebender_resource_handle/0.1.1/source/LICENSE-APACHE, https://crates.io/crates/miniz_oxide/0.8.9/source/LICENSE-APACHE.md, https://crates.io/crates/naga-types/30.0.1/source/LICENSE.APACHE, https://crates.io/crates/pin-project-lite/0.2.17/source/LICENSE-APACHE, https://crates.io/crates/raw-window-handle/0.6.2/source/LICENSE-APACHE.md, https://crates.io/crates/usvg/0.48.1/source/LICENSE-APACHE, https://crates.io/crates/vello/0.12.0/source/LICENSE-APACHE, https://crates.io/crates/vello_common/0.2.0/source/LICENSE-APACHE, https://crates.io/crates/vello_common/0.4.0/source/LICENSE-APACHE, https://crates.io/crates/vello_cpu/0.4.0/source/LICENSE-APACHE, https://crates.io/crates/vello_encoding/0.12.0/source/LICENSE-APACHE, https://crates.io/crates/vello_shaders/0.12.0/source/LICENSE-APACHE, https://crates.io/crates/vello_sparse_shaders/0.2.0/source/LICENSE-APACHE, https://crates.io/crates/wgpu-types/30.0.1/source/LICENSE.APACHE
+Packages: color@0.3.3, fdeflate@0.3.7, fearless_simd@1.2.0, fearless_simd_macros@0.1.0, linebender_resource_handle@0.1.1, miniz_oxide@0.8.9, vello_common@0.5.0, vello_cpu@0.5.0
+Sources: crates/vendor/velato/LICENSE-APACHE, crates/vendor/vello-hybrid/LICENSE-APACHE, crates/vendor/vello-svg/LICENSE-APACHE, crates/vendor/wgpu-toon/LICENSE.APACHE, https://crates.io/crates/color/0.3.3/source/LICENSE-APACHE, https://crates.io/crates/fdeflate/0.3.7/source/LICENSE-APACHE, https://crates.io/crates/fearless_simd/0.4.1/source/LICENSE-APACHE, https://crates.io/crates/fearless_simd/1.2.0/source/LICENSE-APACHE, https://crates.io/crates/fearless_simd_macros/0.1.0/source/LICENSE-APACHE, https://crates.io/crates/linebender_resource_handle/0.1.1/source/LICENSE-APACHE, https://crates.io/crates/miniz_oxide/0.8.9/source/LICENSE-APACHE.md, https://crates.io/crates/naga-types/30.0.1/source/LICENSE.APACHE, https://crates.io/crates/pin-project-lite/0.2.17/source/LICENSE-APACHE, https://crates.io/crates/raw-window-handle/0.6.2/source/LICENSE-APACHE.md, https://crates.io/crates/usvg/0.48.1/source/LICENSE-APACHE, https://crates.io/crates/vello/0.12.1/source/LICENSE-APACHE, https://crates.io/crates/vello_common/0.2.0/source/LICENSE-APACHE, https://crates.io/crates/vello_common/0.5.0/source/LICENSE-APACHE, https://crates.io/crates/vello_cpu/0.5.0/source/LICENSE-APACHE, https://crates.io/crates/vello_encoding/0.12.1/source/LICENSE-APACHE, https://crates.io/crates/vello_shaders/0.12.1/source/LICENSE-APACHE, https://crates.io/crates/vello_sparse_shaders/0.2.0/source/LICENSE-APACHE, https://crates.io/crates/wgpu-types/30.0.1/source/LICENSE.APACHE
 ----- BEGIN LICENSE 4bf96504d6e83ce5c6fc7167f1795d9ceaa68e70ab86bc5d08ab93184262bbbe -----
 Apache License
                            Version 2.0, January 2004
@@ -1306,8 +1306,8 @@ Apache License
    limitations under the License.
 ----- END LICENSE 6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a -----
 
-Packages: glifo@0.5.0
-Sources: https://crates.io/crates/glifo/0.5.0/source/LICENSE-MIT
+Packages: glifo@0.6.0
+Sources: https://crates.io/crates/glifo/0.6.0/source/LICENSE-MIT
 ----- BEGIN LICENSE 738d4a3e51220f46f9cc2f53e6acfc274ab95e68a9280777a37512bec7408724 -----
 Copyright 2025 the Vello Authors
 
@@ -1564,8 +1564,8 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ----- END LICENSE 84e1bbfebd74e4196cfa0ea5cf58e677aa24b47c6661adbb19fb07920d089d1d -----
 
-Packages: glifo@0.5.0, itoa@1.0.18, parley_engine@0.14.0, proc-macro2@1.0.107, quote@1.0.47, serde@1.0.229, serde_core@1.0.229, serde_derive@1.0.229, serde_json@1.0.157, syn@2.0.119, syn@3.0.10, thiserror-impl@2.0.19, thiserror@2.0.19, unicode-ident@1.0.24
-Sources: https://crates.io/crates/glifo/0.5.0/source/LICENSE-APACHE, https://crates.io/crates/itoa/1.0.18/source/LICENSE-APACHE, https://crates.io/crates/litrs/1.0.0/source/LICENSE-APACHE, https://crates.io/crates/parley_engine/0.14.0/source/LICENSE-APACHE, https://crates.io/crates/proc-macro2/1.0.107/source/LICENSE-APACHE, https://crates.io/crates/quote/1.0.47/source/LICENSE-APACHE, https://crates.io/crates/serde/1.0.229/source/LICENSE-APACHE, https://crates.io/crates/serde_core/1.0.229/source/LICENSE-APACHE, https://crates.io/crates/serde_derive/1.0.229/source/LICENSE-APACHE, https://crates.io/crates/serde_json/1.0.157/source/LICENSE-APACHE, https://crates.io/crates/serde_repr/0.1.21/source/LICENSE-APACHE, https://crates.io/crates/syn/2.0.119/source/LICENSE-APACHE, https://crates.io/crates/syn/3.0.10/source/LICENSE-APACHE, https://crates.io/crates/thiserror-impl/2.0.19/source/LICENSE-APACHE, https://crates.io/crates/thiserror/2.0.19/source/LICENSE-APACHE, https://crates.io/crates/unicode-ident/1.0.24/source/LICENSE-APACHE
+Packages: glifo@0.6.0, itoa@1.0.18, parley_engine@0.14.0, proc-macro2@1.0.107, quote@1.0.47, serde@1.0.229, serde_core@1.0.229, serde_derive@1.0.229, serde_json@1.0.157, syn@2.0.119, syn@3.0.10, thiserror-impl@2.0.19, thiserror@2.0.19, unicode-ident@1.0.24
+Sources: https://crates.io/crates/glifo/0.6.0/source/LICENSE-APACHE, https://crates.io/crates/itoa/1.0.18/source/LICENSE-APACHE, https://crates.io/crates/litrs/1.0.0/source/LICENSE-APACHE, https://crates.io/crates/parley_engine/0.14.0/source/LICENSE-APACHE, https://crates.io/crates/proc-macro2/1.0.107/source/LICENSE-APACHE, https://crates.io/crates/quote/1.0.47/source/LICENSE-APACHE, https://crates.io/crates/serde/1.0.229/source/LICENSE-APACHE, https://crates.io/crates/serde_core/1.0.229/source/LICENSE-APACHE, https://crates.io/crates/serde_derive/1.0.229/source/LICENSE-APACHE, https://crates.io/crates/serde_json/1.0.157/source/LICENSE-APACHE, https://crates.io/crates/serde_repr/0.1.21/source/LICENSE-APACHE, https://crates.io/crates/syn/2.0.119/source/LICENSE-APACHE, https://crates.io/crates/syn/3.0.10/source/LICENSE-APACHE, https://crates.io/crates/thiserror-impl/2.0.19/source/LICENSE-APACHE, https://crates.io/crates/thiserror/2.0.19/source/LICENSE-APACHE, https://crates.io/crates/unicode-ident/1.0.24/source/LICENSE-APACHE
 ----- BEGIN LICENSE 85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179 -----
 Apache License
                         Version 2.0, January 2004
@@ -2199,8 +2199,8 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ----- END LICENSE ae9791f02f2bbe0ce17b434753af97be6e5284b6f8e9f22db3c1f0f11b2e015a -----
 
-Packages: font-types@0.12.7, read-fonts@0.46.0, read-fonts@0.47.0, skrifa@0.49.0
-Sources: https://crates.io/crates/font-types/0.12.7/source/LICENSE-APACHE, https://crates.io/crates/read-fonts/0.41.0/source/LICENSE-APACHE, https://crates.io/crates/read-fonts/0.46.0/source/LICENSE-APACHE, https://crates.io/crates/read-fonts/0.47.0/source/LICENSE-APACHE, https://crates.io/crates/skrifa/0.44.0/source/LICENSE-APACHE, https://crates.io/crates/skrifa/0.49.0/source/LICENSE-APACHE
+Packages: font-types@0.12.7, read-fonts@0.46.0, read-fonts@0.47.0, skrifa@0.49.0, skrifa@0.50.0
+Sources: https://crates.io/crates/font-types/0.12.7/source/LICENSE-APACHE, https://crates.io/crates/read-fonts/0.41.0/source/LICENSE-APACHE, https://crates.io/crates/read-fonts/0.46.0/source/LICENSE-APACHE, https://crates.io/crates/read-fonts/0.47.0/source/LICENSE-APACHE, https://crates.io/crates/skrifa/0.44.0/source/LICENSE-APACHE, https://crates.io/crates/skrifa/0.49.0/source/LICENSE-APACHE, https://crates.io/crates/skrifa/0.50.0/source/LICENSE-APACHE
 ----- BEGIN LICENSE af2a770a058a22db4ef962be857b6ba70358537a932404d1e56a6e6ad7ad39aa -----
 Apache License
 
@@ -2501,8 +2501,8 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ----- END LICENSE b733dbc79d3d600997bfe6891153f39fcdb27d753b608dfbbcdfd6be8f9efb64 -----
 
-Packages: vello_common@0.4.0, vello_cpu@0.4.0
-Sources: crates/vendor/vello-hybrid/LICENSE-MIT, https://crates.io/crates/vello/0.12.0/source/LICENSE-MIT, https://crates.io/crates/vello_common/0.2.0/source/LICENSE-MIT, https://crates.io/crates/vello_common/0.4.0/source/LICENSE-MIT, https://crates.io/crates/vello_cpu/0.4.0/source/LICENSE-MIT, https://crates.io/crates/vello_encoding/0.12.0/source/LICENSE-MIT, https://crates.io/crates/vello_shaders/0.12.0/source/LICENSE-MIT, https://crates.io/crates/vello_sparse_shaders/0.2.0/source/LICENSE-MIT
+Packages: vello_common@0.5.0, vello_cpu@0.5.0
+Sources: crates/vendor/vello-hybrid/LICENSE-MIT, https://crates.io/crates/vello/0.12.1/source/LICENSE-MIT, https://crates.io/crates/vello_common/0.2.0/source/LICENSE-MIT, https://crates.io/crates/vello_common/0.5.0/source/LICENSE-MIT, https://crates.io/crates/vello_cpu/0.5.0/source/LICENSE-MIT, https://crates.io/crates/vello_encoding/0.12.1/source/LICENSE-MIT, https://crates.io/crates/vello_shaders/0.12.1/source/LICENSE-MIT, https://crates.io/crates/vello_sparse_shaders/0.2.0/source/LICENSE-MIT
 ----- BEGIN LICENSE bfb09da988fcf916605c85f00704c186329c87e53878cded360198824d5826f2 -----
 Copyright 2020 the Vello Authors
 
@@ -2645,6 +2645,24 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 ----- END LICENSE cde87abe221f413fede55ded0f17985f37b8fdc23e5f6cba9a3955437facb3ae -----
 
+Packages: etagere@0.3.1
+Sources: https://crates.io/crates/etagere/0.3.1/source/LICENSE-APACHE
+----- BEGIN LICENSE ce664ff0221ea9d6860293fa11cbc93661e2fb873b560b2042adede556402b53 -----
+Copyright 2020 Nicolas Silva
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+----- END LICENSE ce664ff0221ea9d6860293fa11cbc93661e2fb873b560b2042adede556402b53 -----
+
 Packages: bytemuck@1.25.2, bytemuck_derive@1.12.0
 Sources: https://crates.io/crates/bytemuck/1.25.2/source/LICENSE-MIT, https://crates.io/crates/bytemuck_derive/1.12.0/source/LICENSE-MIT
 ----- BEGIN LICENSE dfbd1c2a36dcf9af64e31f070485c57a51961a2767ed0a48541ec065a9c3a5f1 -----
@@ -2678,8 +2696,8 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ----- END LICENSE eac3911cc3d41ffb7de705edeec755d3f83189b61839389cc9079acb54d8c5af -----
 
-Packages: font-types@0.12.7, read-fonts@0.46.0, read-fonts@0.47.0, skrifa@0.49.0
-Sources: https://crates.io/crates/font-types/0.12.7/source/LICENSE-MIT, https://crates.io/crates/read-fonts/0.41.0/source/LICENSE-MIT, https://crates.io/crates/read-fonts/0.46.0/source/LICENSE-MIT, https://crates.io/crates/read-fonts/0.47.0/source/LICENSE-MIT, https://crates.io/crates/skrifa/0.44.0/source/LICENSE-MIT, https://crates.io/crates/skrifa/0.49.0/source/LICENSE-MIT
+Packages: font-types@0.12.7, read-fonts@0.46.0, read-fonts@0.47.0, skrifa@0.49.0, skrifa@0.50.0
+Sources: https://crates.io/crates/font-types/0.12.7/source/LICENSE-MIT, https://crates.io/crates/read-fonts/0.41.0/source/LICENSE-MIT, https://crates.io/crates/read-fonts/0.46.0/source/LICENSE-MIT, https://crates.io/crates/read-fonts/0.47.0/source/LICENSE-MIT, https://crates.io/crates/skrifa/0.44.0/source/LICENSE-MIT, https://crates.io/crates/skrifa/0.49.0/source/LICENSE-MIT, https://crates.io/crates/skrifa/0.50.0/source/LICENSE-MIT
 ----- BEGIN LICENSE f03893164caafcc4f7c4767c3c0dd7c0763b84debde761ad80ea8af0e3af5d00 -----
 Copyright (c) 2019 Fontations Developers
 
@@ -2707,6 +2725,31 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ----- END LICENSE f03893164caafcc4f7c4767c3c0dd7c0763b84debde761ad80ea8af0e3af5d00 -----
+
+Packages: etagere@0.3.1
+Sources: https://crates.io/crates/etagere/0.3.1/source/LICENSE-MIT
+----- BEGIN LICENSE f4a78942160ee54578f92fe34798a51cd5938b4ea9ed7247172673071e167368 -----
+The MIT License (MIT)
+
+Copyright (c) 2020 Nicolas Silva
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+----- END LICENSE f4a78942160ee54578f92fe34798a51cd5938b4ea9ed7247172673071e167368 -----
 
 Packages: fontique@0.14.0
 Sources: https://crates.io/crates/fontique/0.14.0/source/LICENSE-MIT

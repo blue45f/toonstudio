@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "engine": "studio-engine-vello",
   "target": "wasm32-unknown-unknown",
-  "cargoManifestSha256": "6e1a59d86b40099b11c2d50fc2b1d99401c01dc0b04e23cfd70618a3b91d5311",
-  "cargoLockSha256": "a0f9ce6e010a32e447a6cbf69efb2756424264abaa8c8512f7212917925015c2",
-  "buildProvenanceSha256": "3b62950de4429ac5479aee5c2ad9842c57028117e629a5165447eb79ceeaf5f4",
+  "cargoManifestSha256": "309e59f62270fdd27b0734adb4888195c242a04b85aa1bf5e64d3a55946d6587",
+  "cargoLockSha256": "ad7e7efb1c86a59402aa2923ecf98d4d6b706616e1bb09fde2aea28904f257da",
+  "buildProvenanceSha256": "af33b9fbd7653640a6d297d3789f08392c286fe0540a55eb8372ecdbf6fcfb72",
   "artifacts": [
     {
       "id": "pkg",
@@ -20,6 +20,7 @@
         "color@0.3.3",
         "crc32fast@1.5.0",
         "displaydoc@0.2.7",
+        "etagere@0.3.1",
         "euclid@0.22.14",
         "fdeflate@0.3.7",
         "fearless_simd@1.2.0",
@@ -28,7 +29,7 @@
         "foldhash@0.2.0",
         "font-types@0.12.7",
         "fontique@0.14.0",
-        "glifo@0.5.0",
+        "glifo@0.6.0",
         "guillotiere@0.7.0",
         "harfrust@0.16.2",
         "hashbrown@0.17.1",
@@ -73,6 +74,7 @@
         "serde_json@1.0.157",
         "simd-adler32@0.3.10",
         "skrifa@0.49.0",
+        "skrifa@0.50.0",
         "smallvec@1.16.5",
         "stable_deref_trait@1.2.1",
         "syn@2.0.119",
@@ -84,8 +86,8 @@
         "tinystr@0.8.5",
         "unicode-ident@1.0.24",
         "utf8_iter@1.0.4",
-        "vello_common@0.4.0",
-        "vello_cpu@0.4.0",
+        "vello_common@0.5.0",
+        "vello_cpu@0.5.0",
         "wasm-bindgen-macro-support@0.2.129",
         "wasm-bindgen-macro@0.2.129",
         "wasm-bindgen-shared@0.2.129",
@@ -107,7 +109,7 @@
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm",
-          "sha256": "b0b5ace5e38ff1010dade07c54835473ad4b62277a6d9921ecd7c8d62ea5eb87"
+          "sha256": "15529d69574dfa397b270e433f77f5be52da0af82dca98cd6828bd2c5f743cc4"
         }
       ]
     },
@@ -134,6 +136,7 @@
         "displaydoc@0.2.7",
         "document-features@0.2.12",
         "equivalent@1.0.2",
+        "etagere@0.3.1",
         "euclid@0.22.14",
         "fdeflate@0.3.7",
         "fearless_simd@0.4.1",
@@ -149,7 +152,7 @@
         "futures-intrusive@0.5.0",
         "futures-task@0.3.33",
         "futures-util@0.3.33",
-        "glifo@0.5.0",
+        "glifo@0.6.0",
         "guillotiere@0.7.0",
         "harfrust@0.12.0",
         "harfrust@0.16.2",
@@ -214,6 +217,7 @@
         "siphasher@1.0.3",
         "skrifa@0.44.0",
         "skrifa@0.49.0",
+        "skrifa@0.50.0",
         "slab@0.4.12",
         "slotmap@1.1.1",
         "smallvec@1.16.5",
@@ -239,13 +243,13 @@
         "usvg@0.48.1",
         "utf8_iter@1.0.4",
         "velato@0.12.0",
-        "vello@0.12.0",
+        "vello@0.12.1",
         "vello_common@0.2.0",
-        "vello_common@0.4.0",
-        "vello_cpu@0.4.0",
-        "vello_encoding@0.12.0",
+        "vello_common@0.5.0",
+        "vello_cpu@0.5.0",
+        "vello_encoding@0.12.1",
         "vello_hybrid@0.2.0",
-        "vello_shaders@0.12.0",
+        "vello_shaders@0.12.1",
         "vello_sparse_shaders@0.2.0",
         "vello_svg@0.11.0",
         "wasm-bindgen-futures@0.4.79",
@@ -270,11 +274,11 @@
       "files": [
         {
           "path": "pkg-gpu/studio_engine_vello.js",
-          "sha256": "e9866df80528b9f57a3cac2df3789b4a18f3960e7980e7fd8683aa884232460f"
+          "sha256": "3798de3fd20e132d08450c1bd58b4c891e34d362d024353c82d101215a8a0ed0"
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm",
-          "sha256": "d48f132cc25622b64e6ebae2944b2f0b66e374d10b693b18d114444af80dced1"
+          "sha256": "7baf73d1c82f3062cdbf487b77a802192feff414de87b833d3d4b6b40974b76d"
         }
       ]
     }
@@ -478,6 +482,19 @@
       ]
     },
     {
+      "name": "etagere",
+      "version": "0.3.1",
+      "license": "MIT OR Apache-2.0",
+      "checksum": "482e9b9608874cd691324c61fcc7cc796cf3f7d309b4a6ba4291e240e158fc6f",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "upstream": "https://github.com/nical/etagere",
+      "licenseEvidence": "crate-or-vendored-root-files",
+      "licenseDocumentDigests": [
+        "ce664ff0221ea9d6860293fa11cbc93661e2fb873b560b2042adede556402b53",
+        "f4a78942160ee54578f92fe34798a51cd5938b4ea9ed7247172673071e167368"
+      ]
+    },
+    {
       "name": "euclid",
       "version": "0.22.14",
       "license": "MIT OR Apache-2.0",
@@ -671,9 +688,9 @@
     },
     {
       "name": "glifo",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "license": "Apache-2.0 OR MIT",
-      "checksum": "9ae2e3b09ea1cc45c994a405e4d4154901d4caa867d3e1be3a02be641f62fefa",
+      "checksum": "8f12d45bbb0eaf85805a439703c636124b4e70d7a5b5ca97affac0171189c603",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/linebender/vello",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1499,6 +1516,19 @@
       ]
     },
     {
+      "name": "skrifa",
+      "version": "0.50.0",
+      "license": "MIT OR Apache-2.0",
+      "checksum": "e85ba678a6023a063d0a78c8770f1c166674ef46af13523d05eff67430f79dfe",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "upstream": "https://github.com/googlefonts/fontations",
+      "licenseEvidence": "crate-or-vendored-root-files",
+      "licenseDocumentDigests": [
+        "af2a770a058a22db4ef962be857b6ba70358537a932404d1e56a6e6ad7ad39aa",
+        "f03893164caafcc4f7c4767c3c0dd7c0763b84debde761ad80ea8af0e3af5d00"
+      ]
+    },
+    {
       "name": "slab",
       "version": "0.4.12",
       "license": "MIT",
@@ -1821,9 +1851,9 @@
     },
     {
       "name": "vello",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "license": "Apache-2.0 OR MIT",
-      "checksum": "156df70b9435784d93a32b29a0c0a825c28a8b1de69e73f868e0414981974b6d",
+      "checksum": "84afccdc4b167bcaceb71833070c7429d6903773bab2d05735506efdff77152d",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/linebender/vello",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1847,9 +1877,9 @@
     },
     {
       "name": "vello_common",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "Apache-2.0 OR MIT",
-      "checksum": "6d9447018538224861c1bd825471dcc67ffa973c97de666bf6296b72dbb2f166",
+      "checksum": "174bb29766b3db7ed643b6355331752d1efc22c196f809120a963dd9d4ec0764",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/linebender/vello",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1860,9 +1890,9 @@
     },
     {
       "name": "vello_cpu",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "Apache-2.0 OR MIT",
-      "checksum": "5d6b3db720c5d3aa8783cb1c042d8a77142df70bd0f742dc9005f6d6efe33ebf",
+      "checksum": "4ae9fbd409e3130cedb84ba0ffbd473e41d2031698520faa053bcafd2bfe4fe5",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/linebender/vello",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1873,9 +1903,9 @@
     },
     {
       "name": "vello_encoding",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "license": "Apache-2.0 OR MIT",
-      "checksum": "eca1013292b6e92b218ccf93b90b940dda36c87d1aba6b8f6e7d5f7839c45268",
+      "checksum": "ab70f080aabe06f8cba8283491fff132e0d1c5aede9f2d7e8b2d40c9c4a5f6fb",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/linebender/vello",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -1899,9 +1929,9 @@
     },
     {
       "name": "vello_shaders",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "license": "Apache-2.0 OR MIT",
-      "checksum": "8af58dc04b4e7b87a9688fa12443a49d5916814fe78fa64d93f5b2d3f3e5bcac",
+      "checksum": "8fdaff6a2d0c6649be17a2a454ad38323f5e733c7c9a8ec43f857232d5cd6df8",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "upstream": "https://github.com/linebender/vello",
       "licenseEvidence": "crate-or-vendored-root-files",
@@ -2537,12 +2567,12 @@
         "https://crates.io/crates/pin-project-lite/0.2.17/source/LICENSE-APACHE",
         "https://crates.io/crates/raw-window-handle/0.6.2/source/LICENSE-APACHE.md",
         "https://crates.io/crates/usvg/0.48.1/source/LICENSE-APACHE",
-        "https://crates.io/crates/vello/0.12.0/source/LICENSE-APACHE",
+        "https://crates.io/crates/vello/0.12.1/source/LICENSE-APACHE",
         "https://crates.io/crates/vello_common/0.2.0/source/LICENSE-APACHE",
-        "https://crates.io/crates/vello_common/0.4.0/source/LICENSE-APACHE",
-        "https://crates.io/crates/vello_cpu/0.4.0/source/LICENSE-APACHE",
-        "https://crates.io/crates/vello_encoding/0.12.0/source/LICENSE-APACHE",
-        "https://crates.io/crates/vello_shaders/0.12.0/source/LICENSE-APACHE",
+        "https://crates.io/crates/vello_common/0.5.0/source/LICENSE-APACHE",
+        "https://crates.io/crates/vello_cpu/0.5.0/source/LICENSE-APACHE",
+        "https://crates.io/crates/vello_encoding/0.12.1/source/LICENSE-APACHE",
+        "https://crates.io/crates/vello_shaders/0.12.1/source/LICENSE-APACHE",
         "https://crates.io/crates/vello_sparse_shaders/0.2.0/source/LICENSE-APACHE",
         "https://crates.io/crates/wgpu-types/30.0.1/source/LICENSE.APACHE"
       ],
@@ -2561,13 +2591,13 @@
         "svg_fmt@0.4.5",
         "usvg@0.48.1",
         "velato@0.12.0",
-        "vello@0.12.0",
+        "vello@0.12.1",
         "vello_common@0.2.0",
-        "vello_common@0.4.0",
-        "vello_cpu@0.4.0",
-        "vello_encoding@0.12.0",
+        "vello_common@0.5.0",
+        "vello_cpu@0.5.0",
+        "vello_encoding@0.12.1",
         "vello_hybrid@0.2.0",
-        "vello_shaders@0.12.0",
+        "vello_shaders@0.12.1",
         "vello_sparse_shaders@0.2.0",
         "vello_svg@0.11.0",
         "wgpu-types@30.0.1",
@@ -2649,10 +2679,10 @@
     {
       "sha256": "738d4a3e51220f46f9cc2f53e6acfc274ab95e68a9280777a37512bec7408724",
       "sources": [
-        "https://crates.io/crates/glifo/0.5.0/source/LICENSE-MIT"
+        "https://crates.io/crates/glifo/0.6.0/source/LICENSE-MIT"
       ],
       "packages": [
-        "glifo@0.5.0"
+        "glifo@0.6.0"
       ]
     },
     {
@@ -2771,7 +2801,7 @@
     {
       "sha256": "85ad950cce8752f716dbf49be95b2639172cb49f291336d57f1fdc9989e38179",
       "sources": [
-        "https://crates.io/crates/glifo/0.5.0/source/LICENSE-APACHE",
+        "https://crates.io/crates/glifo/0.6.0/source/LICENSE-APACHE",
         "https://crates.io/crates/itoa/1.0.18/source/LICENSE-APACHE",
         "https://crates.io/crates/litrs/1.0.0/source/LICENSE-APACHE",
         "https://crates.io/crates/parley_engine/0.14.0/source/LICENSE-APACHE",
@@ -2789,7 +2819,7 @@
         "https://crates.io/crates/unicode-ident/1.0.24/source/LICENSE-APACHE"
       ],
       "packages": [
-        "glifo@0.5.0",
+        "glifo@0.6.0",
         "itoa@1.0.18",
         "litrs@1.0.0",
         "parley_engine@0.14.0",
@@ -3029,7 +3059,8 @@
         "https://crates.io/crates/read-fonts/0.46.0/source/LICENSE-APACHE",
         "https://crates.io/crates/read-fonts/0.47.0/source/LICENSE-APACHE",
         "https://crates.io/crates/skrifa/0.44.0/source/LICENSE-APACHE",
-        "https://crates.io/crates/skrifa/0.49.0/source/LICENSE-APACHE"
+        "https://crates.io/crates/skrifa/0.49.0/source/LICENSE-APACHE",
+        "https://crates.io/crates/skrifa/0.50.0/source/LICENSE-APACHE"
       ],
       "packages": [
         "font-types@0.12.7",
@@ -3037,7 +3068,8 @@
         "read-fonts@0.46.0",
         "read-fonts@0.47.0",
         "skrifa@0.44.0",
-        "skrifa@0.49.0"
+        "skrifa@0.49.0",
+        "skrifa@0.50.0"
       ]
     },
     {
@@ -3102,24 +3134,24 @@
       "sha256": "bfb09da988fcf916605c85f00704c186329c87e53878cded360198824d5826f2",
       "sources": [
         "crates/vendor/vello-hybrid/LICENSE-MIT",
-        "https://crates.io/crates/vello/0.12.0/source/LICENSE-MIT",
+        "https://crates.io/crates/vello/0.12.1/source/LICENSE-MIT",
         "https://crates.io/crates/vello_common/0.2.0/source/LICENSE-MIT",
-        "https://crates.io/crates/vello_common/0.4.0/source/LICENSE-MIT",
-        "https://crates.io/crates/vello_cpu/0.4.0/source/LICENSE-MIT",
-        "https://crates.io/crates/vello_encoding/0.12.0/source/LICENSE-MIT",
-        "https://crates.io/crates/vello_shaders/0.12.0/source/LICENSE-MIT",
+        "https://crates.io/crates/vello_common/0.5.0/source/LICENSE-MIT",
+        "https://crates.io/crates/vello_cpu/0.5.0/source/LICENSE-MIT",
+        "https://crates.io/crates/vello_encoding/0.12.1/source/LICENSE-MIT",
+        "https://crates.io/crates/vello_shaders/0.12.1/source/LICENSE-MIT",
         "https://crates.io/crates/vello_sparse_shaders/0.2.0/source/LICENSE-MIT"
       ],
       "packages": [
         "profiling@1.0.18",
         "svg_fmt@0.4.5",
-        "vello@0.12.0",
+        "vello@0.12.1",
         "vello_common@0.2.0",
-        "vello_common@0.4.0",
-        "vello_cpu@0.4.0",
-        "vello_encoding@0.12.0",
+        "vello_common@0.5.0",
+        "vello_cpu@0.5.0",
+        "vello_encoding@0.12.1",
         "vello_hybrid@0.2.0",
-        "vello_shaders@0.12.0",
+        "vello_shaders@0.12.1",
         "vello_sparse_shaders@0.2.0"
       ]
     },
@@ -3222,6 +3254,15 @@
       ]
     },
     {
+      "sha256": "ce664ff0221ea9d6860293fa11cbc93661e2fb873b560b2042adede556402b53",
+      "sources": [
+        "https://crates.io/crates/etagere/0.3.1/source/LICENSE-APACHE"
+      ],
+      "packages": [
+        "etagere@0.3.1"
+      ]
+    },
+    {
       "sha256": "d6629d8c4e7d87512172a48572f7eefdab4dc38c7cce40ac2362fd766bd7b279",
       "sources": [
         "https://crates.io/crates/strict-num/0.1.1/source/LICENSE"
@@ -3276,7 +3317,8 @@
         "https://crates.io/crates/read-fonts/0.46.0/source/LICENSE-MIT",
         "https://crates.io/crates/read-fonts/0.47.0/source/LICENSE-MIT",
         "https://crates.io/crates/skrifa/0.44.0/source/LICENSE-MIT",
-        "https://crates.io/crates/skrifa/0.49.0/source/LICENSE-MIT"
+        "https://crates.io/crates/skrifa/0.49.0/source/LICENSE-MIT",
+        "https://crates.io/crates/skrifa/0.50.0/source/LICENSE-MIT"
       ],
       "packages": [
         "font-types@0.12.7",
@@ -3284,7 +3326,8 @@
         "read-fonts@0.46.0",
         "read-fonts@0.47.0",
         "skrifa@0.44.0",
-        "skrifa@0.49.0"
+        "skrifa@0.49.0",
+        "skrifa@0.50.0"
       ]
     },
     {
@@ -3294,6 +3337,15 @@
       ],
       "packages": [
         "float-cmp@0.9.0"
+      ]
+    },
+    {
+      "sha256": "f4a78942160ee54578f92fe34798a51cd5938b4ea9ed7247172673071e167368",
+      "sources": [
+        "https://crates.io/crates/etagere/0.3.1/source/LICENSE-MIT"
+      ],
+      "packages": [
+        "etagere@0.3.1"
       ]
     },
     {
