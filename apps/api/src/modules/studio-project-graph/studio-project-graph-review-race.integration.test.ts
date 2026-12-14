@@ -1,18 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-
+import { createCreatorWorkRevisionSnapshot } from "../../server/creator-work-revisions";
 import type * as DatabaseRuntime from "../../platform/database";
 import type { CreateStudioReviewComment } from "./studio-project-graph.dto";
 import { CreateStudioReviewCommentSchema } from "./studio-project-graph.dto";
 import type { StudioProjectGraphRepository } from "./studio-project-graph.repository";
 import type { DrizzleStudioProductionRepository } from "../creator/studio-production.repository";
 import type { StudioProductionWorkspaceDocument } from "../creator/studio-production.dto";
-
 const databaseUrl = process.env.STUDIO_LIVE_POSTGRES_INTEGRATION_URL?.trim();
 if (process.env.CI && !databaseUrl) throw new Error("CI must provide STUDIO_LIVE_POSTGRES_INTEGRATION_URL for review decision races");
 const withPostgres = databaseUrl ? describe : describe.skip;
-
 withPostgres("PostgreSQL review decision and comment serialization", () => {
   let pool: Pool;
   let database: typeof DatabaseRuntime;
@@ -22,7 +20,6 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
   const works: string[] = [];
   const applicationName = `review-race-${randomUUID()}`;
   const previousDatabase = process.env.DATABASE_URL;
-
   beforeAll(async () => {
     const connection = new URL(databaseUrl!);
     connection.searchParams.set("application_name", applicationName);
@@ -67,8 +64,12 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
     const initialId = randomUUID(), submissionId = randomUUID(), snapshotId = randomUUID(), reviewId = randomUUID();
     users.push(actor);
     await pool.query('INSERT INTO "user" (id,name) VALUES ($1,$2)', [actor, "Review mutation integration"]);
-    await pool.query('INSERT INTO creator_work (id,"userId",title,doc,revision) VALUES ($1,$2,$3,$4::jsonb,1)',
-      [workId, actor, "Review source", JSON.stringify({ pagesList: [{ id: "page", elements: [] }] })]);
+    const doc = { pagesList: [{ id: "page", elements: [] }] };
+    await pool.query(`WITH created AS (
+      INSERT INTO creator_work (id,"userId",title,doc,revision) VALUES ($1,$2,$3,$4::jsonb,1) RETURNING id,revision
+    ) INSERT INTO creator_work_revision ("workId",revision,snapshot)
+      SELECT id,revision,$5::jsonb FROM created`,
+      [workId, actor, "Review source", JSON.stringify(doc), JSON.stringify(createCreatorWorkRevisionSnapshot({ title: "Review source", doc, status: "published" }))]);
     works.push(workId);
     await graph.createProject(actor, { projectId, workId, workspaceId: randomUUID(),
       artifact: { id: artifactId, kind: "review-snapshot", title: "Review source", scope: { projectId } },

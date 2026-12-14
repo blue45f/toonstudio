@@ -42,6 +42,9 @@ jobs:
         /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_school_rooftop_hero.glb
         /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_seoul_alley_street_hero.glb
         /apps/web/public/assets/3d/environments/hero-v1/material-restored/rofan_imperial_palace_hall_balcony.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/*.glb
+        /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/*.glb
+        /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/*.png
         /apps/web/public/assets/3d/tripo-prop-manifest.json
         /apps/web/public/assets/3d/hair-accessory-manifest.json
         /apps/web/public/assets/3d/petal_hair_clip.glb
@@ -161,9 +164,6 @@ jobs:
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v1/rofan_imperial_palace_hall_balcony.glb' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v1/rofan_imperial_palace_hall_balcony-mobile.glb' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v1/thumbnails/rofan_imperial_palace_hall_balcony.png' || '' }}
-            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v1/material-restored/*.glb' || '' }}
-            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/*.glb' || '' }}
-            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/*.png' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/desktop.glb' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/thumbnail.png' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v2/kr_hospital_ward_corridor/desktop.glb' || '' }}
@@ -192,8 +192,6 @@ jobs:
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
             /apps/web/public/assets/3d/environments/glasshouse-v1/manifest.json
-            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
-            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
             /apps/web/public/assets/3d/environments/refined-v6/hospital_reception.glb
             /apps/web/public/assets/3d/environments/expansion-v1/library_reading_room.glb
             /apps/web/public/assets/3d/environments/expansion-v1/thumbnails/library_reading_room.png
