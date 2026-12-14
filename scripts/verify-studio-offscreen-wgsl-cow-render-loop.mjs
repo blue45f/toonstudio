@@ -21,6 +21,7 @@ const PATHS = {
   tsSpscRing: "apps/web/src/domains/creator/extreme-input-pipeline/studio-sab-spsc-pointer-ring.ts",
   tsStabilizer: "apps/web/src/domains/creator/extreme-input-pipeline/studio-stylus-euro-catmull-stabilizer.ts",
   tsCowStore: "apps/web/src/domains/creator/extreme-input-pipeline/studio-cow-tile-snapshot-store.ts",
+  tsSpectralColorKernel: "apps/web/src/domains/creator/extreme-input-pipeline/studio-spectral-pigment-color-kernel.ts",
   tsHistoryDab: "apps/web/src/domains/creator/extreme-input-pipeline/studio-cow-history-and-dab-kernel.ts",
   tsOpfsCheckpointer: "apps/web/src/domains/creator/extreme-input-pipeline/studio-sqlite-opfs-cow-checkpointer.ts",
   tsClientTransport: "apps/web/src/domains/creator/extreme-input-pipeline/studio-client-dual-transport-adapter.ts",
@@ -73,7 +74,7 @@ async function compileTsToTempMjsUrl(absPath) {
 const importTs = async (relPath) => import(await compileTsToTempMjsUrl(path.join(ROOT_DIR, relPath)));
 
 try {
-// 1. Static Hygiene, WGSL Workgroup Contract & 380-Line Cap Audit across all 16 files
+// 1. Static Hygiene, WGSL Workgroup Contract & 380-Line Cap Audit across all 18 files
 const staticAudit = {};
 for (const [key, rel] of Object.entries(PATHS)) {
   assert.equal(FORBIDDEN_NAME_REGEX.test(rel), false, `Forbidden naming token in ${rel}`);
@@ -111,7 +112,6 @@ const { StudioWebGpuSpectralTileDispatcher, evaluateKubelkaMunk8DisplayP3Into } 
 const { StudioOffscreenWgslCowRenderLoop } = loopMod;
 const { linearFloatToSrgb8Lut } = wgpuMod;
 
-// Verify IEC 61966-2-1 sRGB8 LUT <= 1 LSB vs exact piecewise curve
 for (let k = 0; k <= 256; k += 1) {
   const lin = k / 256.0;
   const exact = Math.round((lin <= 0.0031308 ? lin * 12.92 : 1.055 * Math.pow(lin, 1 / 2.4) - 0.055) * 255);
@@ -121,7 +121,7 @@ for (let k = 0; k <= 256; k += 1) {
 function createMockGpuBackend(deviceId) {
   const resources = [];
   return {
-    deviceId, isLost: false, dispatches: 0, presents: 0, bytesUploaded: 0, resources,
+    deviceId, isLost: false, dispatches: 0, presents: 0, clears: 0, bytesUploaded: 0, resources,
     createTrackedBuffer(label) { const r = { label, destroyed: false, destroy() { this.destroyed = true; } }; resources.push(r); return r; },
     createTrackedAtlasTexture(label) { const r = { label, destroyed: false, destroy() { this.destroyed = true; } }; resources.push(r); return r; },
     writeAlignedBuffer(_t, dstOff, _s, _sOff, len) {
@@ -129,6 +129,7 @@ function createMockGpuBackend(deviceId) {
       assert.equal(len & 63, 0, "Unaligned GPU writeBuffer byteLength");
       this.bytesUploaded += len;
     },
+    clearAtlasToPaperSubstrate() { this.clears += 1; },
     dispatchComputeWorkgroups(n) { this.dispatches += n; },
     presentOffscreenSwapchain() { this.presents += 1; },
   };
@@ -169,7 +170,7 @@ const renderLoop = new StudioOffscreenWgslCowRenderLoop(
 );
 const totalCanvasSubtiles = 6 * 157 * 64;
 
-// 3. Verify Idle Culling + Offscreen Viewport Deferred Culling + Scroll Flush
+// 3. Verify Idle Culling + Offscreen Viewport Deferred Culling + Sparse Scroll Reset
 const cleanPaperCrc = atlasCrc32(dispatcher.atlasRgbaF32);
 assert.equal(renderLoop.tickFrame(0).dispatchedWorkgroups, 0);
 
@@ -181,6 +182,7 @@ assert.ok(renderLoop.tickFrame(8.334).dispatchedWorkgroups >= 1);
 assert.notEqual(atlasCrc32(dispatcher.atlasRgbaF32), cleanPaperCrc);
 renderLoop.setViewport({ x: 0, y: 0, width: 690, height: 1280 });
 assert.equal(atlasCrc32(dispatcher.atlasRgbaF32), cleanPaperCrc);
+assert.ok(gpuPrimary.clears >= 3, "Hardware GPU clearAtlasToPaperSubstrate must fire on init and scroll");
 
 // 4. Verify Kubelka-Munk Blue + Yellow Subtractive OKLab Chroma Gain (> 3.0x)
 const kmBlueYellowP3 = new Float32Array(3);
@@ -205,7 +207,6 @@ mainProducer.onPointerCancel({ offsetX: 132, offsetY: 90, pressure: 0, tiltX: 0,
 renderLoop.tickFrame(28.167);
 assert.equal(atlasCrc32(dispatcher.atlasRgbaF32), cleanPaperCrc);
 
-// Cross-tile (x=124..134 across 128px seam) committed stroke -> Undo -> Redo -> HLC Peer Merge -> OPFS Crash Rehydrate
 mainProducer.onPointerDown({ offsetX: 124, offsetY: 96, pressure: 0.88, tiltX: 18, tiltY: -6, timeStamp: 30, pointerId: 1 });
 mainProducer.onPointerMove({ offsetX: 134, offsetY: 96, pressure: 0.92, tiltX: 18, tiltY: -6, timeStamp: 34, pointerId: 1 });
 mainProducer.onPointerUp({ offsetX: 136, offsetY: 96, pressure: 0.8, tiltX: 18, tiltY: -6, timeStamp: 38, pointerId: 1 });
@@ -223,7 +224,6 @@ renderLoop.tickFrame(46.5, 1_765_640_000_300);
 assert.equal(redoOut.applied, true);
 assert.equal(atlasCrc32(dispatcher.atlasRgbaF32), afterStroke1Crc, "CoW redo() must restore exact post-stroke CRC32");
 
-// Inbound 64-bit HLC planar ZigZag-LEB128 remote peer stroke merge (must preserve local undoDepth === 1!)
 const peerWire = strokeCodec.encodeStroke({
   strokeId: "stk-busan-peer-1", layerId: "lyr-0", brushId: 1, rgba: 0xf0c408ff,
   hlc: { wallMs: 1_765_640_000_500, logical: 3, nodeId: "busan-peer" },
@@ -238,7 +238,6 @@ renderLoop.tickFrame(50.5, 1_765_640_000_500);
 assert.equal(peerMerged.undoDepthPreserved, 1);
 assert.notEqual(atlasCrc32(dispatcher.atlasRgbaF32), afterStroke1Crc);
 
-// Persistent OPFS Double-Buffered Superblock Rehydration across a brand-new checkpointer & CoW store
 const freshCow = new StudioCowTileSnapshotStore(1024, 64, false);
 const freshBranch = freshCow.forkSnapshot(freshCow.rootBranchId);
 const freshCheckpointer = new StudioSqliteOpfsCowCheckpointer(

@@ -1,6 +1,7 @@
 /**
  * 오프스크린 WebGPU 캔버스 워커 <-> 메인 스레드 호스트 브리지 공유 RPC 계약,
- * 무할당(0 B/event) 240Hz 포인터 코얼레싱 샘플러 풀, OPFS 슬랩 익스텐트 로더.
+ * 스트로크 단위 DOMRect 캐시 기반 무할당(0 B/event, 0 리플로/move) 240Hz 포인터 코얼레싱 샘플러 풀,
+ * OPFS 슬랩 익스텐트 로더.
  */
 
 import { COW_PAGE_SIZE_BYTES } from "./studio-cow-tile-snapshot-store";
@@ -121,7 +122,7 @@ function writeRelativeSampleInto(
     : (ev.pointerType === "mouse" || ev.pointerType === "touch" ? 0.65 : 0.5);
   out.offsetX = vpX + lx;
   out.offsetY = vpY + ly;
-  out.pressure = Math.max(0.05, Math.min(1, rawP));
+  out.pressure = rawP < 0.05 ? 0.05 : rawP > 1 ? 1 : rawP;
   out.tiltX = Number.isFinite(ev.tiltX) ? ev.tiltX : 0;
   out.tiltY = Number.isFinite(ev.tiltY) ? ev.tiltY : 0;
   out.twist = Number.isFinite(ev.twist) ? ev.twist : 0;
@@ -130,7 +131,7 @@ function writeRelativeSampleInto(
   return out;
 }
 
-/** 240Hz pointermove 코얼레싱·예측 배열을 이벤트당 1회 DOM 레이아웃 판독 + 0 B 힙 할당으로 직결한다. */
+/** pointerdown 시점 DOMRect 지오메트리를 캐싱해 240Hz pointermove 중 동기 레이아웃 판독을 0회로 제거한다. */
 export class ZeroAllocCanvasPointerCoalescer {
   private readonly singleScratch = createEmptyMutableSample();
   private readonly moveBaseScratch = createEmptyMutableSample();
@@ -140,6 +141,15 @@ export class ZeroAllocCanvasPointerCoalescer {
   private readonly predictedSlice: MutablePointerSample[] = [];
   public readonly moveEventView: NativeCanvasPointerEventLike;
 
+  private cachedCanvas: HTMLCanvasElement | null = null;
+  private cachedCw = 0;
+  private cachedCh = 0;
+  private rectLeft = 0;
+  private rectTop = 0;
+  private scaleX = 1;
+  private scaleY = 1;
+  private layoutValid = false;
+
   public constructor() {
     this.moveEventView = Object.assign(this.moveBaseScratch, {
       getCoalescedEvents: () => this.coalescedSlice,
@@ -147,26 +157,43 @@ export class ZeroAllocCanvasPointerCoalescer {
     });
   }
 
-  public sampleSingle(ev: PointerEvent, canvas: HTMLCanvasElement, vpX: number, vpY: number): NativePointerSampleLike {
+  public invalidateLayout(): void {
+    this.layoutValid = false;
+  }
+
+  private refreshLayout(canvas: HTMLCanvasElement): void {
     const rect = canvas.getBoundingClientRect();
     const cw = Math.max(1, canvas.width), ch = Math.max(1, canvas.height);
-    const sx = rect.width > 0 ? cw / rect.width : 1, sy = rect.height > 0 ? ch / rect.height : 1;
-    return writeRelativeSampleInto(ev, rect.left, rect.top, sx, sy, cw, ch, vpX, vpY, this.singleScratch);
+    this.cachedCanvas = canvas;
+    this.cachedCw = cw;
+    this.cachedCh = ch;
+    this.rectLeft = rect.left;
+    this.rectTop = rect.top;
+    this.scaleX = rect.width > 0 ? cw / rect.width : 1;
+    this.scaleY = rect.height > 0 ? ch / rect.height : 1;
+    this.layoutValid = true;
+  }
+
+  public sampleSingle(ev: PointerEvent, canvas: HTMLCanvasElement, vpX: number, vpY: number): NativePointerSampleLike {
+    this.refreshLayout(canvas);
+    return writeRelativeSampleInto(
+      ev, this.rectLeft, this.rectTop, this.scaleX, this.scaleY,
+      this.cachedCw, this.cachedCh, vpX, vpY, this.singleScratch,
+    );
   }
 
   public sampleCoalescedMove(ev: PointerEvent, canvas: HTMLCanvasElement, vpX: number, vpY: number): NativeCanvasPointerEventLike {
-    const rect = canvas.getBoundingClientRect();
-    const cw = Math.max(1, canvas.width), ch = Math.max(1, canvas.height);
-    const sx = rect.width > 0 ? cw / rect.width : 1, sy = rect.height > 0 ? ch / rect.height : 1;
-    const base = writeRelativeSampleInto(ev, rect.left, rect.top, sx, sy, cw, ch, vpX, vpY, this.moveBaseScratch);
+    if (!this.layoutValid || this.cachedCanvas !== canvas || canvas.width !== this.cachedCw || canvas.height !== this.cachedCh) {
+      this.refreshLayout(canvas);
+    }
+    const left = this.rectLeft, top = this.rectTop, sx = this.scaleX, sy = this.scaleY, cw = this.cachedCw, ch = this.cachedCh;
+    const base = writeRelativeSampleInto(ev, left, top, sx, sy, cw, ch, vpX, vpY, this.moveBaseScratch);
     const cRaw = typeof ev.getCoalescedEvents === "function" ? ev.getCoalescedEvents() : null;
     if (cRaw && cRaw.length > 0) {
       const cLen = Math.min(cRaw.length, COALESCED_POOL_CAP);
       this.coalescedSlice.length = cLen;
       for (let i = 0; i < cLen; i += 1) {
-        this.coalescedSlice[i] = writeRelativeSampleInto(
-          cRaw[i]!, rect.left, rect.top, sx, sy, cw, ch, vpX, vpY, this.coalescedPool[i]!,
-        );
+        this.coalescedSlice[i] = writeRelativeSampleInto(cRaw[i]!, left, top, sx, sy, cw, ch, vpX, vpY, this.coalescedPool[i]!);
       }
     } else {
       this.coalescedSlice.length = 1;
@@ -176,9 +203,7 @@ export class ZeroAllocCanvasPointerCoalescer {
     const pLen = pRaw ? Math.min(pRaw.length, PREDICTED_POOL_CAP) : 0;
     this.predictedSlice.length = pLen;
     for (let j = 0; j < pLen; j += 1) {
-      this.predictedSlice[j] = writeRelativeSampleInto(
-        pRaw![j]!, rect.left, rect.top, sx, sy, cw, ch, vpX, vpY, this.predictedPool[j]!,
-      );
+      this.predictedSlice[j] = writeRelativeSampleInto(pRaw![j]!, left, top, sx, sy, cw, ch, vpX, vpY, this.predictedPool[j]!);
     }
     return this.moveEventView;
   }
