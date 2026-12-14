@@ -76,7 +76,7 @@ try {
       await expect(active).toHaveCount(1);
       await expect(active).toHaveAttribute('href', '/learn');
 
-      // 커뮤니티는 머리줄의 '전체 메뉴'에서 '함께 보기'를 펼쳐 들어간다.
+      // 전체 메뉴의 '커뮤니티 · 쉬어가기' 묶음에서도 커뮤니티에 들어간다.
       const trigger = page.getByRole('banner').getByRole('button', { name: '전체 메뉴', exact: true });
       const dialog = page.getByRole('dialog', { name: '전체 메뉴', exact: true });
       const menu = dialog.getByRole('navigation', { name: '전체 서비스 메뉴', exact: true });
@@ -86,7 +86,7 @@ try {
       await trigger.press('Enter');
       await expect(dialog).toBeVisible();
       await expect(group).not.toHaveAttribute('open');
-      await expect(summary).toContainText('함께 보기');
+      await expect(summary).toContainText('커뮤니티 · 쉬어가기');
       await summary.press('Enter');
       await expect(community).toBeVisible();
       await expect(community).toHaveAttribute('href', '/community');
@@ -94,10 +94,12 @@ try {
       await expect(page).toHaveURL(`${origin}/community`);
       await expect(dialog).toHaveCount(0);
 
-      // 현재 위치는 다시 연 전체 메뉴에 한 번 표시된다.
+      // 현재 위치는 주 메뉴와 다시 연 전체 메뉴의 각 영역에서 한 번씩 표시된다.
       await expect(page.locator('.public-site-journey')).toHaveCount(0);
       await expect(primary).toBeVisible();
-      await expect(active).toHaveCount(0);
+      await expect(active).toHaveCount(1);
+      await expect(active).toHaveAttribute('href', '/community');
+      await expect(active).toHaveAttribute('aria-current', 'page');
       await trigger.press('Enter');
       await expect(dialog).toBeVisible();
       await expect(menu.locator('details[data-current-group="true"]')).toHaveCount(1);

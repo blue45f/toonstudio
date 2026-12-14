@@ -137,7 +137,7 @@ export async function assertPublicMobileNavigation(page, route) {
   assert(menuId, "전체 메뉴는 dialog ID를 제공한다");
   await expect(trigger).toHaveAttribute("aria-controls", menuId);
   const close = dialog.getByRole("button", { name: "전체 메뉴 닫기", exact: true });
-  const last = dialog.locator('a[href="/my"]');
+  const last = dialog.locator('a[href="/studio/support"]');
   await expect(close).toBeFocused(LAYOUT_WAIT);
   await page.keyboard.press("Shift+Tab");
   await expect(last).toBeFocused(LAYOUT_WAIT);

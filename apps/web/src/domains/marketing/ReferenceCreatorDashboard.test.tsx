@@ -146,10 +146,13 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     expect(examples.hasAttribute("tabindex")).toBe(false);
     const caption = document.getElementById(examples.getAttribute("aria-describedby") ?? "");
     expect(caption?.textContent).toContain("예제 원고를 편집하는 모습이에요.");
-    const scenes = within(examples).getAllByRole("button", { name: /시연 \d+초/u });
+    const scenes = within(examples).getAllByRole("button", { name: /^\d+초 .+ 시연$/u });
     expect(scenes).toHaveLength(3);
     for (const scene of scenes) expect(scene.tabIndex).toBe(0);
     const [draw, review, done] = scenes;
+    expect(within(examples).getByRole("button", { name: /^\d+초 원고 그리기 시연$/u })).toBe(draw);
+    expect(within(examples).getByRole("button", { name: /^\d+초 팀과 검수하기 시연$/u })).toBe(review);
+    expect(within(examples).getByRole("button", { name: /^\d+초 완성본 내보내기 시연$/u })).toBe(done);
     draw!.focus();
     fireEvent.keyDown(draw!, { key: "ArrowRight" });
     expect(document.activeElement).toBe(review);
