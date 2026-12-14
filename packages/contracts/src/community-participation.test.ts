@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { COMMUNITY_PARTICIPATION_PRIVACY_VERSION, CommunityParticipationSchema } from "./community-participation";
+import {
+  COMMUNITY_PARTICIPATION_PRIVACY_VERSION,
+  CommunityParticipationSchema,
+  TEAM_COLLABORATION_SUMMARY_MIN_COHORT,
+  TeamCollaborationDemandSummarySchema,
+} from "./community-participation";
 
 const base = {
   submissionId: "c41b7b19-8dd9-4b20-a3ca-8d1748a9d154",
@@ -101,5 +106,71 @@ describe("공개 참여 계약", () => {
     portfolio.password = "test-only";
     expect(CommunityParticipationSchema.safeParse({ ...base, role: "creator", answers: {},
       consent: { ...base.consent, contact: true }, contact: { portfolio: portfolio.href } }).success).toBe(false);
+  });
+
+  it("팀 수요 익명 집계 계약은 최소 인원 미만에서 분포를 숨기고 5건 이상에서만 허용한다", () => {
+    const emptyCounts = {
+      teamSizeCounts: { solo: 1, "2-3": 2, "4-6": 2, "7-10": 0, "11-plus": 0, forming: 0 },
+      collaborationToolCounts: { chat: 4, email: 1, "shared-drive": 3, spreadsheet: 0, "project-tool": 1, "in-person": 0, none: 0 },
+      collaborationPainCounts: { "version-confusion": 2, "unclear-feedback": 1, "approval-delay": 2, "handoff-context": 0, "role-ownership": 0, none: 0, unsure: 0 },
+      handoffWaitCounts: { "under-hour": 0, "same-day": 2, "one-two-days": 3, "three-plus-days": 0, unknown: 0, "not-applicable": 0 },
+      collaborationIntentCounts: { yes: 4, maybe: 1, no: 0 },
+    };
+    const updatedAt = "2026-12-14T08:00:00.000Z";
+
+    expect(TeamCollaborationDemandSummarySchema.safeParse({
+      source: "self-reported-survey",
+      totalResponses: TEAM_COLLABORATION_SUMMARY_MIN_COHORT - 1,
+      minCohortForBreakdown: TEAM_COLLABORATION_SUMMARY_MIN_COHORT,
+      breakdownAvailable: false,
+      teamSizeCounts: null,
+      collaborationToolCounts: null,
+      collaborationPainCounts: null,
+      handoffWaitCounts: null,
+      collaborationIntentCounts: null,
+      updatedAt,
+    }).success).toBe(true);
+
+    expect(TeamCollaborationDemandSummarySchema.safeParse({
+      source: "self-reported-survey",
+      totalResponses: TEAM_COLLABORATION_SUMMARY_MIN_COHORT,
+      minCohortForBreakdown: TEAM_COLLABORATION_SUMMARY_MIN_COHORT,
+      breakdownAvailable: true,
+      ...emptyCounts,
+      updatedAt,
+    }).success).toBe(true);
+
+    // 5건 미만에서 분포를 노출하거나 5건 이상인데 분포를 빼면 거부한다.
+    expect(TeamCollaborationDemandSummarySchema.safeParse({
+      source: "self-reported-survey",
+      totalResponses: 2,
+      minCohortForBreakdown: TEAM_COLLABORATION_SUMMARY_MIN_COHORT,
+      breakdownAvailable: false,
+      ...emptyCounts,
+      updatedAt,
+    }).success).toBe(false);
+
+    expect(TeamCollaborationDemandSummarySchema.safeParse({
+      source: "self-reported-survey",
+      totalResponses: 5,
+      minCohortForBreakdown: TEAM_COLLABORATION_SUMMARY_MIN_COHORT,
+      breakdownAvailable: true,
+      ...emptyCounts,
+      teamSizeCounts: null,
+      updatedAt,
+    }).success).toBe(false);
+
+    expect(TeamCollaborationDemandSummarySchema.safeParse({
+      source: "measured-usage",
+      totalResponses: 0,
+      minCohortForBreakdown: TEAM_COLLABORATION_SUMMARY_MIN_COHORT,
+      breakdownAvailable: false,
+      teamSizeCounts: null,
+      collaborationToolCounts: null,
+      collaborationPainCounts: null,
+      handoffWaitCounts: null,
+      collaborationIntentCounts: null,
+      updatedAt,
+    }).success).toBe(false);
   });
 });

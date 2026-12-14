@@ -73,5 +73,9 @@ describe("ComparePage multi-axis comparison & cohort focus wiring", () => {
 
     expect(screen.getByTestId("compare-hub-link-studio-benchmark").getAttribute("href")).toBe("/compare/studio");
     expect(screen.getByTestId("compare-hub-link-tech-showcase").getAttribute("href")).toBe("/tech");
+
+    const bridge = screen.getByTestId("compare-tool-bridge-banner");
+    expect(bridge.querySelector('a[href="/compare/studio#ai-collab-compare"]')).toBeTruthy();
+    expect(bridge.querySelector('a[href="/about/compare#ai-collab-compare"]')).toBeTruthy();
   });
 });

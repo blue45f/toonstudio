@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMMUNITY_PARTICIPATION_PRIVACY_VERSION, CommunityParticipationSchema } from "@toonstudio/contracts/community-participation";
 
-import { getParticipationStatus, submitParticipation, withdrawParticipation } from "./participation-api";
+import {
+  getParticipationStatus,
+  getTeamCollaborationDemandSummary,
+  submitParticipation,
+  withdrawParticipation,
+} from "./participation-api";
 
 const INPUT = CommunityParticipationSchema.parse({
   submissionId: "92d312a9-7b24-48d0-87e1-9b97c4b9a1f4", withdrawalToken: "a".repeat(64), role: "reader", ageGroup: "undisclosed",
@@ -65,6 +70,27 @@ describe("참여 API의 서버 확인 경계", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await expect(getParticipationStatus(signal())).rejects.toMatchObject({ status: 503 });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("팀 수요 익명 집계 응답은 계약 스키마를 통과한 값만 반환한다", async () => {
+    const valid = {
+      source: "self-reported-survey",
+      totalResponses: 2,
+      minCohortForBreakdown: 5,
+      breakdownAvailable: false,
+      teamSizeCounts: null,
+      collaborationToolCounts: null,
+      collaborationPainCounts: null,
+      handoffWaitCounts: null,
+      collaborationIntentCounts: null,
+      updatedAt: "2026-12-14T08:00:00.000Z",
+    };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(json(valid))
+      .mockResolvedValueOnce(json({ ...valid, source: "fake-source" }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await getTeamCollaborationDemandSummary(signal())).toEqual(valid);
+    await expect(getTeamCollaborationDemandSummary(signal())).rejects.toThrow();
   });
 
   it("철회도 서버의 withdrawn:true와 같은 요청 번호가 필요하다", async () => {

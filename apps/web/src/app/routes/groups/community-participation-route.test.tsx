@@ -11,6 +11,18 @@ import { communityRoutes } from "./community.routes";
 
 vi.mock("@/domains/community/participation/participation-api", () => ({
   getParticipationStatus: vi.fn().mockResolvedValue({ available: true, privacyVersion: "2026-12-09", retentionDays: 180 }),
+  getTeamCollaborationDemandSummary: vi.fn().mockResolvedValue({
+    source: "self-reported-survey",
+    totalResponses: 0,
+    minCohortForBreakdown: 5,
+    breakdownAvailable: false,
+    teamSizeCounts: null,
+    collaborationToolCounts: null,
+    collaborationPainCounts: null,
+    handoffWaitCounts: null,
+    collaborationIntentCounts: null,
+    updatedAt: "2026-12-14T08:00:00.000Z",
+  }),
   submitParticipation: vi.fn(),
   withdrawParticipation: vi.fn(),
 }));

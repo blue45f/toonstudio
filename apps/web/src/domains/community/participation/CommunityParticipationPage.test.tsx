@@ -9,17 +9,39 @@ import { useI18n } from "@/shared/lib/i18n";
 import * as share from "@/shared/lib/share";
 
 import { CommunityParticipationPage } from "./CommunityParticipationPage";
-import { getParticipationStatus, submitParticipation, withdrawParticipation } from "./participation-api";
+import {
+  getParticipationStatus,
+  getTeamCollaborationDemandSummary,
+  submitParticipation,
+  withdrawParticipation,
+} from "./participation-api";
 import { readParticipationReceipts } from "./participation-receipts";
 import * as receipts from "./participation-receipts";
 
-vi.mock("./participation-api", () => ({ getParticipationStatus: vi.fn(), submitParticipation: vi.fn(), withdrawParticipation: vi.fn() }));
+vi.mock("./participation-api", () => ({
+  getParticipationStatus: vi.fn(),
+  getTeamCollaborationDemandSummary: vi.fn(),
+  submitParticipation: vi.fn(),
+  withdrawParticipation: vi.fn(),
+}));
 
 const initialLanguage = useI18n.getState().lang;
 beforeEach(() => {
   sessionStorage.clear();
   useI18n.setState({ lang: "ko" });
   vi.mocked(getParticipationStatus).mockResolvedValue({ available: true, privacyVersion: COMMUNITY_PARTICIPATION_PRIVACY_VERSION, retentionDays: 180 });
+  vi.mocked(getTeamCollaborationDemandSummary).mockResolvedValue({
+    source: "self-reported-survey",
+    totalResponses: 0,
+    minCohortForBreakdown: 5,
+    breakdownAvailable: false,
+    teamSizeCounts: null,
+    collaborationToolCounts: null,
+    collaborationPainCounts: null,
+    handoffWaitCounts: null,
+    collaborationIntentCounts: null,
+    updatedAt: "2026-12-14T08:00:00.000Z",
+  });
   vi.mocked(submitParticipation).mockImplementation(async (input) => ({ accepted: true, receiptId: input.submissionId }));
   vi.mocked(withdrawParticipation).mockImplementation(async (input) => ({ withdrawn: true, receiptId: input.submissionId }));
 });
@@ -324,5 +346,15 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
     expect(JSON.stringify(payload)).not.toContain("private@example.test");
     expect(JSON.stringify(payload)).not.toContain("withdrawalToken");
     expect(submitParticipation).not.toHaveBeenCalled();
+  });
+
+  it("?focus=team 진입과 제작팀 협업 카드로 로그인 없이 팀 파일럿 수요를 바로 열 수 있다", async () => {
+    render(<MemoryRouter initialEntries={["/community/participate?focus=team"]}><CommunityParticipationPage /></MemoryRouter>);
+    expect(await screen.findByTestId("team-pilot-demand-section")).toBeTruthy();
+    expect(screen.getByTestId("team-pilot-demand-summary")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "닫고 다른 참여 보기" }));
+    expect(screen.queryByTestId("team-pilot-demand-section")).toBeNull();
+    fireEvent.click(screen.getByTestId("participation-open-team-focus"));
+    expect(await screen.findByTestId("team-pilot-demand-section")).toBeTruthy();
   });
 });

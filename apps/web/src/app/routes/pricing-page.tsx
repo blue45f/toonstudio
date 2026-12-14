@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Minus } from "lucide-react";
 
 import { MEMBERSHIP_ECONOMY_POLICY, MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/core/membership-wallet";
@@ -26,12 +26,18 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cx } from "@/shared/lib/cx";
 import { defineBilingualText, formatI18nTemplate, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import {
   useDocumentTitle,
   useMetaDescription,
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
 import Link from "@/shared/navigation/router-link";
+
+const LazyTeamPilotDemandSection = lazyRetry(
+  () => import("@/domains/community/public/team-collaboration-feedback").then((module) => ({ default: module.TeamPilotDemandSection })),
+  "TeamPilotDemandSection",
+);
 
 const COPY = {
   // 문서 제목·등급 카드 묶음 이름. 화면에는 머리말로 띄우지 않는다(브레드크럼이 이미 "요금제").
@@ -112,6 +118,12 @@ const COPY = {
   planDescriptionCreator: defineBilingualText("pricingPage", "planDescriptionCreator", "작품을 꾸준히 만들고 공개하는 개인 창작자에게 맞는 등급", "The operating tier for creators who publish works regularly"),
   planDescriptionPro: defineBilingualText("pricingPage", "planDescriptionPro", "대용량 제작과 배포, 고급 협업이 필요한 전문 창작자 등급", "The professional tier for high-volume production and advanced collaboration"),
   planDescriptionTeam: defineBilingualText("pricingPage", "planDescriptionTeam", "스튜디오나 팀 단위로 여럿이 오래 제작할 때 쓰는 최상위 등급", "The top tier for studio-scale, long-term team production"),
+  teamMatcherContextNote: defineBilingualText(
+    "pricingPage",
+    "teamMatcherContextNote",
+    "위 등급 찾기에서 {count}명 협업을 선택하셨어요. 실제 팀 규모와 2주 파일럿 의향은 아래에서 직접 골라 남겨 주세요.",
+    "You selected {count} collaborators above. Choose your actual team size and 2-week pilot intent directly below.",
+  ),
 } as const;
 
 // 숫자는 등급 찾기와 같은 포매터를 쓴다(천 단위 쉼표: "1,000GB").
@@ -386,6 +398,26 @@ export function PricingPage() {
             </tbody>
           </table>
         </div>
+      </SectionContainer>
+
+      <SectionContainer
+        id="team-pilot-demand-wrap"
+        spacing="compact"
+        className="mx-auto max-w-6xl"
+      >
+        <Suspense fallback={null}>
+          <LazyTeamPilotDemandSection
+            id="team-pilot-demand"
+            defaultExpanded={false}
+            contextNote={
+              matcherInput.collaborators >= 2
+                ? formatI18nTemplate(t(COPY.teamMatcherContextNote), {
+                  count: String(matcherInput.collaborators),
+                })
+                : undefined
+            }
+          />
+        </Suspense>
       </SectionContainer>
 
       <SectionContainer

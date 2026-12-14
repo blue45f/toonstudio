@@ -11,14 +11,20 @@ import { PARTICIPATION_PROBLEM_COPY } from "./participation-problem-copy";
 import { TEAM_COLLABORATION_QUESTIONS } from "./team-collaboration-questions";
 import { useParticipation } from "./use-participation";
 
+export interface TeamCollaborationFeedbackProps {
+  readonly contextNote?: string;
+  readonly onSubmitted?: () => void;
+}
+
 /** 프로젝트의 원고·계정·초대 정보를 읽지 않고 사용자가 선택한 답변만 접수한다. */
-export function TeamCollaborationFeedback() {
+export function TeamCollaborationFeedback({ contextNote, onSubmitted }: TeamCollaborationFeedbackProps = {}) {
   const t = useBilingual("community.participation.team-collaboration");
   const model = useParticipation({ creatorQuestions: TEAM_COLLABORATION_QUESTIONS });
   const [review, setReview] = useState(false);
   const [receiptsOpen, setReceiptsOpen] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const mounted = useRef(false);
+  const prevAccepted = useRef(false);
   const id = useId();
   const draft = model.drafts.creator;
   const submission = model.submissions.creator;
@@ -34,6 +40,13 @@ export function TeamCollaborationFeedback() {
     mounted.current = true;
   }, [review, accepted]);
 
+  useEffect(() => {
+    if (accepted && !prevAccepted.current) {
+      onSubmitted?.();
+    }
+    prevAccepted.current = accepted;
+  }, [accepted, onSubmitted]);
+
   return <section className="min-w-0 space-y-4 text-fg [word-break:keep-all]" aria-labelledby={`${id}-heading`}>
     <header>
       <h3 ref={heading} tabIndex={-1} id={`${id}-heading`} className="text-lg font-bold outline-none">
@@ -42,6 +55,7 @@ export function TeamCollaborationFeedback() {
             : t("우리 팀의 협업 경험 알려주기", "Share your team's collaboration experience")}
       </h3>
       {!accepted && <>
+        {contextNote ? <p className="mt-2 rounded-xl border border-line bg-raised px-3 py-2 text-xs font-semibold leading-5 text-fg">{contextNote}</p> : null}
         <p className="mt-2 text-sm leading-6 text-fg-2">{t(
           "팀 규모와 평소 작업 방식을 알려주시면 제작·검수·인계 기능을 개선하는 데 도움이 돼요. 다섯 질문은 모두 선택이며, 답하지 않아도 제작 기능을 계속 쓸 수 있어요.",
           "Your team size and usual workflow help improve production, review and handoff. All five questions are optional. You can keep using the production tools without answering.",

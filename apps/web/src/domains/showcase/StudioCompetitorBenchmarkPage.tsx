@@ -1,7 +1,7 @@
 import {
   ArrowRight, CheckCircle2, Contrast, Cpu, Download, ExternalLink, Link2, RefreshCw, ShieldCheck,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import {
@@ -36,10 +36,16 @@ import { UiUxDesignComparisonSection } from "@/domains/marketing/public/ui-ux-de
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
 import "./showcase-nextgen-motion.css";
+
+const LazyAiCollabApprovalCompareStage = lazyRetry(
+  () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })),
+  "AiCollabApprovalCompareStage",
+);
 
 const BENCHMARK_TOOL_DOMAINS: Readonly<Record<BenchmarkToolId, BenchmarkSpectrumDomain>> = {
   toonstudio: "draw", csp: "3d", procreate: "character", photoshop: "3d",
@@ -354,6 +360,10 @@ export function StudioCompetitorBenchmarkPage() {
             </div>
           </div>
         </header>
+
+        <Suspense fallback={null}>
+          <LazyAiCollabApprovalCompareStage id="ai-collab-compare" />
+        </Suspense>
 
         {/* 2. 내 작업 스타일(페르소나) 필터 + 9대 핵심 축 비교 — 첫 화면 핵심 행동 */}
         <section
