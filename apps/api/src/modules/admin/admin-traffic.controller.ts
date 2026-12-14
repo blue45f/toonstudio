@@ -9,6 +9,7 @@ import {
 } from "@nestjs/common";
 
 import { AdminTrafficService } from "./admin-traffic.service";
+import { parseWebVitalsDeviceType } from "../traffic-analytics/web-vitals-model";
 
 function requireUserId(userId: string | undefined): string {
   if (!userId) throw new ForbiddenException("로그인이 필요해요.");
@@ -36,8 +37,11 @@ export class AdminTrafficController {
   async getWebVitals(
     @Headers("x-user-id") userId: string | undefined,
     @Query("days") days: string | undefined,
+    @Query("deviceType") deviceType?: unknown,
   ) {
-    return this.adminTrafficService.getWebVitals(requireUserId(userId), days);
+    return this.adminTrafficService.getWebVitals(
+      requireUserId(userId), days, parseWebVitalsDeviceType(deviceType),
+    );
   }
 
   @Get("pulse")

@@ -121,8 +121,8 @@ export function createClsAccumulator() {
       lastShiftTime = shift.startTime;
       if (sessionValue > maxSessionValue) maxSessionValue = sessionValue;
     },
-    value(): number | null {
-      return maxSessionValue > 0 ? maxSessionValue : null;
+    value(): number {
+      return maxSessionValue;
     },
   };
 }
@@ -169,6 +169,11 @@ function observe(
   options?: Record<string, unknown>,
 ): PerformanceObserver | null {
   try {
+    // CLS 0은 정상 측정값이다. 미지원 type을 조용히 무시하는 브라우저도 있으므로
+    // 지원 목록과 등록 성공을 모두 확인한 수집기만 0을 보고한다.
+    if (type === "layout-shift" && !PerformanceObserver.supportedEntryTypes?.includes(type)) {
+      return null;
+    }
     const observer = new PerformanceObserver((list) => {
       onEntries(list.getEntries());
     });
@@ -211,16 +216,19 @@ export function startWebVitalsCollection(): WebVitalsCollector {
       const last = entries.at(-1) as LargestContentfulPaintEntry | undefined;
       if (last) lcpMs = last.startTime;
     }),
-    observe("layout-shift", (entries) => {
-      for (const entry of entries) {
-        const shift = entry as LayoutShiftEntry;
-        cls.pushShift({
-          value: shift.value,
-          startTime: shift.startTime,
-          hadRecentInput: shift.hadRecentInput,
-        });
-      }
-    }),
+  );
+  const clsObserver = observe("layout-shift", (entries) => {
+    for (const entry of entries) {
+      const shift = entry as LayoutShiftEntry;
+      cls.pushShift({
+        value: shift.value,
+        startTime: shift.startTime,
+        hadRecentInput: shift.hadRecentInput,
+      });
+    }
+  });
+  observers.push(
+    clsObserver,
     observe(
       "event",
       (entries) => {
@@ -234,7 +242,7 @@ export function startWebVitalsCollection(): WebVitalsCollector {
   );
 
   return {
-    snapshot: () => ({ lcpMs, cls: cls.value(), inpMs: inp.value() }),
+    snapshot: () => ({ lcpMs, cls: clsObserver ? cls.value() : null, inpMs: inp.value() }),
     stop: () => {
       for (const observer of observers) observer?.disconnect();
       globalThis.removeEventListener("keydown", freezeLcp, { capture: true });

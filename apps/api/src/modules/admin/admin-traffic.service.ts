@@ -3,6 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { TRAFFIC_ANALYTICS_REPOSITORY, type TrafficAnalyticsRepository } from "../traffic-analytics/traffic-analytics.repository";
 import { TRAFFIC_DEFAULT_RETENTION_DAYS } from "../traffic-analytics/traffic-analytics-model";
 import { buildWebVitalsReport } from "../traffic-analytics/web-vitals-report";
+import type { WebVitalsDeviceType } from "../traffic-analytics/web-vitals-model";
 
 import { requireAdminUser } from "./admin-types";
 
@@ -54,7 +55,7 @@ export class AdminTrafficService {
    * 안의 `alerts`로 표면화된다 — 별도 알림 채널이 레포에 없어, 대시보드가
    * 경보의 정본 표면이다.
    */
-  async getWebVitals(userId: string, daysValue: unknown) {
+  async getWebVitals(userId: string, daysValue: unknown, deviceType?: WebVitalsDeviceType) {
     await requireAdminUser(userId);
 
     const days = normalizeRangeDays(daysValue);
@@ -63,14 +64,15 @@ export class AdminTrafficService {
     const currentStart = new Date(now.getTime() - windowMs);
     const previousStart = new Date(now.getTime() - windowMs * 2);
     const [currentSamples, previousSamples] = await Promise.all([
-      this.repository.webVitalsSamples({ start: currentStart, end: now }),
-      this.repository.webVitalsSamples({ start: previousStart, end: currentStart }),
+      this.repository.webVitalsSamples({ start: currentStart, end: now, deviceType }),
+      this.repository.webVitalsSamples({ start: previousStart, end: currentStart, deviceType }),
     ]);
     return buildWebVitalsReport({
       currentSamples,
       previousSamples,
       generatedAt: now,
       windowDays: days,
+      deviceType,
     });
   }
 
