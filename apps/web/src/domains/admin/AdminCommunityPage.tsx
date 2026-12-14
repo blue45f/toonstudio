@@ -16,6 +16,7 @@ import { adminButtonClass, adminFetch, type AdminApiError } from "./components/a
 import { AdminDialog, AdminEmptyState, AdminGateFallback } from "./components/admin-ui";
 import { useAdminGate } from "./components/admin-gate-state";
 import { CreatorMarketplaceModerationBoard } from "./components/CreatorMarketplaceModerationBoard";
+import { AdminTeamCollaborationFeedback } from "./components/AdminTeamCollaborationFeedback";
 
 import type { FanCafeScopeFilter } from "@/shared/lib/types";
 import type { SharedAssetModerationQueueItem } from "@/platform/creator-client";
@@ -77,6 +78,7 @@ export function AdminCommunityPage() {
       <AdminGateFallback gate={gate} />
       {gate.kind === "admin" && uid && (
         <div className="space-y-10">
+          <AdminTeamCollaborationFeedback />
           <CreatorMarketplaceModerationBoard />
           <AssetModerationBoard />
           <ModerationBoard uid={uid} />

@@ -61,6 +61,33 @@ describe.skipIf(!databaseUrl)("공개 참여 실제 Postgres 저장", () => {
     expect(acl.rows[0]?.grants).toBe(0);
   });
 
+  it("제작팀 선택 답변 다섯 항목은 Postgres와 관리자 조회에 보존하고 미선택 연락처는 저장하지 않는다", async () => {
+    const payload = {
+      role: "creator", ageGroup: "undisclosed",
+      consent: { storage: true, contact: false, version: "2026-12-09" },
+      answers: {
+        teamSize: "4-6", collaborationTools: ["chat", "shared-drive"],
+        collaborationPain: "approval-delay", handoffWait: "one-two-days", collaborationIntent: "yes",
+      },
+    };
+    const body = { ...payload, submissionId: randomUUID(), withdrawalToken: "c".repeat(64) };
+    await expect(service.create(body)).resolves.toEqual({ accepted: true, receiptId: body.submissionId });
+
+    const stored = await pool.query<{ payload: unknown }>(
+      `SELECT payload FROM "${schema}".community_participation WHERE id = $1`, [body.submissionId],
+    );
+    expect(stored.rows).toHaveLength(1);
+    expect(stored.rows[0]?.payload).toEqual(payload);
+    expect(stored.rows[0]?.payload).not.toHaveProperty("contact");
+
+    const listed = await service.listForAdmin("admin", {});
+    expect(listed.items).toHaveLength(1);
+    expect(listed.items[0]?.receiptId).toBe(body.submissionId);
+    expect(listed.items[0]?.payload).toEqual(payload);
+    expect(listed.items[0]?.payload).not.toHaveProperty("contact");
+    expect(listed.items[0]?.payload).not.toHaveProperty("withdrawalToken");
+  });
+
   it("동일한 동시 재시도 여섯 건은 한 행이고 다른 내용은 409다", async () => {
     const body = input();
     const replies = await Promise.all(Array.from({ length: 6 }, () => service.create(body)));

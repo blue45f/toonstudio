@@ -43,7 +43,7 @@ describe("제작 설정 안의 선택형 팀 수요 확인", () => {
   it("질문은 비어 있고 선택·검토만으로 전송하지 않으며 뒤로 가면 답변을 보존한다", async () => {
     await showForm();
     expect(screen.getAllByRole("combobox").every((element) => element instanceof HTMLSelectElement && element.value === "")).toBe(true);
-    expect(screen.queryByRole("textbox", { name: "이메일", exact: true })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: /^이메일$/ })).toBeNull();
     expect(submitParticipation).not.toHaveBeenCalled();
     selectTeam();
     fireEvent.click(screen.getByRole("checkbox", { name: "아직 주고받지 않아요" }));

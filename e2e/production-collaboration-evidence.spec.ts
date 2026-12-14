@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request as PlaywrightRequest } from "@playwright/test";
 import {
   COMMUNITY_PARTICIPATION_PRIVACY_VERSION,
   COMMUNITY_PARTICIPATION_RETENTION_DAYS,
@@ -13,8 +13,87 @@ const ACTOR = { id: "collaboration-feedback-owner", name: "협업 검증 사용�
 const ACCESS = { view: true, comment: true, edit: true, manage: true, owner: true, role: "owner" };
 const EMPTY_LIBRARY = { ratings: {}, reads: {}, subscriptions: {}, reviews: {}, likedReviews: {}, collections: [] };
 
+interface BrowserErrorRecord {
+  readonly path: string;
+  readonly method: string | null;
+  readonly status: number | null;
+}
+
+interface BrowserErrors {
+  readonly consoleErrors: BrowserErrorRecord[];
+  readonly pageErrors: BrowserErrorRecord[];
+  readonly failedRequests: BrowserErrorRecord[];
+  readonly httpErrors: BrowserErrorRecord[];
+  readonly lifecycleCleanups: BrowserErrorRecord[];
+  readonly completedMergeReplacements: BrowserErrorRecord[];
+}
+
+/** 오류 진단에는 본문·쿼리·인증값 대신 경로와 상태만 남긴다. */
+function diagnosticPath(value: string): string {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:", "ws:", "wss:"].includes(url.protocol) ? url.pathname : `[${url.protocol}]`;
+  } catch {
+    return "[unknown]";
+  }
+}
+
+function collectBrowserErrors(page: Page): BrowserErrors {
+  const errors: BrowserErrors = { consoleErrors: [], pageErrors: [], failedRequests: [], httpErrors: [],
+    lifecycleCleanups: [], completedMergeReplacements: [] };
+  const mergeStarts = new WeakMap<PlaywrightRequest, { readonly ordinal: number; readonly startedAt: number }>();
+  const mergeStatuses = new WeakMap<PlaywrightRequest, number>();
+  const allowDevelopmentCleanup = process.env.TOONSTUDIO_E2E_PREVIEW !== "1";
+  let mergeRequests = 0;
+  page.on("request", (request) => {
+    if (request.method() !== "POST" || diagnosticPath(request.url()) !== "/api/me/merge") return;
+    mergeRequests += 1;
+    mergeStarts.set(request, { ordinal: mergeRequests, startedAt: performance.now() });
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.consoleErrors.push({ path: diagnosticPath(message.location().url || page.url()), method: null, status: null });
+  });
+  page.on("pageerror", () => errors.pageErrors.push({ path: diagnosticPath(page.url()), method: null, status: null }));
+  page.on("requestfailed", (request) => {
+    const failure = { path: diagnosticPath(request.url()), method: request.method(), status: null };
+    const start = mergeStarts.get(request);
+    // 개발 StrictMode가 StoreSync의 첫 effect를 정리할 때만 구분한다. 15초 timeout은 포함하지 않는다.
+    if (allowDevelopmentCleanup && start?.ordinal === 1 && performance.now() - start.startedAt < 1_000
+      && request.failure()?.errorText === "net::ERR_ABORTED" && errors.lifecycleCleanups.length === 0) {
+      errors.lifecycleCleanups.push(failure);
+    } else {
+      errors.failedRequests.push(failure);
+    }
+  });
+  page.on("response", (response) => {
+    const request = response.request();
+    if (mergeStarts.has(request)) mergeStatuses.set(request, response.status());
+    if (response.status() >= 400) errors.httpErrors.push({ path: diagnosticPath(response.url()), method: request.method(), status: response.status() });
+  });
+  page.on("requestfinished", (request) => {
+    // 바로 다음 요청의 완료가 필수다. 세 번째 성공으로 미완료·실패한 두 번째 요청을 대신하지 않는다.
+    if (mergeStarts.get(request)?.ordinal === 2 && mergeStatuses.get(request) === 200) {
+      errors.completedMergeReplacements.push({ path: diagnosticPath(request.url()), method: request.method(), status: 200 });
+    }
+  });
+  return errors;
+}
+
+function expectNoBrowserErrors(errors: BrowserErrors, unexpectedPaths: readonly string[]) {
+  const { lifecycleCleanups, completedMergeReplacements, ...unexpectedErrors } = errors;
+  expect({ ...unexpectedErrors, unexpectedPaths }).toEqual({
+    consoleErrors: [], pageErrors: [], failedRequests: [], httpErrors: [], unexpectedPaths: [],
+  });
+  if (process.env.TOONSTUDIO_E2E_PREVIEW === "1") expect(lifecycleCleanups).toEqual([]);
+  if (lifecycleCleanups.length > 0) {
+    expect(lifecycleCleanups).toEqual([{ path: "/api/me/merge", method: "POST", status: null }]);
+    expect(completedMergeReplacements).toEqual([{ path: "/api/me/merge", method: "POST", status: 200 }]);
+  }
+}
+
 async function installHttpFixture(page: Page, signedIn = false) {
   const writes: CommunityParticipationInput[] = [];
+  const unexpectedPaths: string[] = [];
   const aggregate = createProductionProjectAggregate({ projectId: PROJECT_ID, workId: "collaboration-feedback-work",
     title: "협업 검증 작품", coverImageUrl: null, collaborationModel: "co-creator", ownerPartyId: "collaboration-owner-party",
     ownerUserId: ACTOR.id, ownerDisplayName: ACTOR.name, at: "2026-12-14T00:00:00.000Z" });
@@ -55,10 +134,11 @@ async function installHttpFixture(page: Page, signedIn = false) {
       // HTTP 성공만으로 접수 완료를 표시하지 않는지와 동일 요청 재시도를 확인한다.
       return route.fulfill({ json: { accepted: true, receiptId: writes.length === 1 ? "00000000-0000-4000-8000-000000000000" : input.submissionId } });
     }
+    unexpectedPaths.push(path);
     return route.fulfill({ status: 404, json: { message: "협업 검증 fixture에 없는 API입니다." } });
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  return writes;
+  return { writes, unexpectedPaths };
 }
 
 async function dismissBetaNotice(page: Page) {
@@ -67,9 +147,8 @@ async function dismissBetaNotice(page: Page) {
 }
 
 test("샘플 협업 기록은 실제 집계와 분리되며 인계까지 연결된다", async ({ page }, testInfo) => {
-  const pageErrors: string[] = [];
-  page.on("pageerror", (error) => pageErrors.push(error.message));
-  await installHttpFixture(page);
+  const browserErrors = collectBrowserErrors(page);
+  const { unexpectedPaths } = await installHttpFixture(page);
   await page.goto("/production/projects/sample-project/overview", { waitUntil: "domcontentloaded" });
   const evidence = page.getByTestId("production-collaboration-evidence");
   await expect(evidence).toBeVisible({ timeout: 120_000 });
@@ -103,11 +182,12 @@ test("샘플 협업 기록은 실제 집계와 분리되며 인계까지 연결�
   await page.goto("/production/projects/sample-project/settings", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("production-team-invite-guide-disclosure")).toBeVisible();
   await expect(page.locator("#team-collaboration-feedback")).toHaveCount(0);
-  expect(pageErrors).toEqual([]);
+  expectNoBrowserErrors(browserErrors, unexpectedPaths);
 });
 
 test("실제 프로젝트 팀 설정에서 선택 답변을 동의 후 접수하고 미확인 응답을 재시도한다", async ({ page }, testInfo) => {
-  const writes = await installHttpFixture(page, true);
+  const browserErrors = collectBrowserErrors(page);
+  const { writes, unexpectedPaths } = await installHttpFixture(page, true);
   await page.goto(`/production/projects/${PROJECT_ID}/settings`, { waitUntil: "domcontentloaded" });
   const disclosure = page.locator("#team-collaboration-feedback");
   await expect(disclosure).toBeVisible({ timeout: 120_000 });
@@ -145,4 +225,5 @@ test("실제 프로젝트 팀 설정에서 선택 답변을 동의 후 접수하
   expect(writes[0]).not.toHaveProperty("contact");
   expect(writes[0]?.answers).not.toHaveProperty("handoffWait");
   expect(writes[0]).not.toHaveProperty("projectId");
+  expectNoBrowserErrors(browserErrors, unexpectedPaths);
 });
