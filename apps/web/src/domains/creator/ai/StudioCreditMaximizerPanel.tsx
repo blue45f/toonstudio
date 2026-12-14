@@ -52,10 +52,10 @@ const WATERFALL_SVG_NODES: readonly {
   readonly subKo: string;
   readonly hintKo: string;
 }[] = Object.freeze([
-  { id: "daily-reset", x: 4, w: 166, tone: "text-accent", fillOp: 0.12, strokeOp: 0.55, titleKo: "1. 일일 리셋", subKo: "매일 00:00 UTC", hintKo: "CF · Gemini · Flow 50" },
-  { id: "monthly-expiring", x: 200, w: 166, tone: "text-warn", fillOp: 0.12, strokeOp: 0.55, titleKo: "2. 매월 소멸", subKo: "이월 없음 · 월내 소진", hintKo: "Flow · AI Studio · NLM" },
-  { id: "retained-balance", x: 396, w: 166, tone: "text-fg", fillOp: 0.06, strokeOp: 0.35, titleKo: "3. 보유 잔액", subKo: "잔액 0 슬롯 건너뜀", hintKo: "Claude · Meshy · MCP" },
-  { id: "local-zero-cost", x: 592, w: 164, tone: "text-good", fillOp: 0.12, strokeOp: 0.55, titleKo: "4. ₩0 로컬", subKo: "영구 오프라인 안전망", hintKo: "WASM64 · P2P · Ollama" },
+  { id: "daily-reset", x: 4, w: 166, tone: "text-accent", fillOp: 0.12, strokeOp: 0.55, titleKo: "1. 일일 한도", subKo: "제품별 재설정 확인", hintKo: "CF · Gemini · Flow 이미지" },
+  { id: "monthly-expiring", x: 200, w: 166, tone: "text-warn", fillOp: 0.12, strokeOp: 0.55, titleKo: "2. 구독 한도", subKo: "제품별 제공량·갱신일", hintKo: "Flow · Music · NotebookLM" },
+  { id: "retained-balance", x: 396, w: 166, tone: "text-fg", fillOp: 0.06, strokeOp: 0.35, titleKo: "3. 무료 발급분", subKo: "출처·만료·범위 확인", hintKo: "Cloud · Claude · MCP" },
+  { id: "local-zero-cost", x: 592, w: 164, tone: "text-good", fillOp: 0.12, strokeOp: 0.55, titleKo: "4. 로컬 도구", subKo: "장치 준비 확인", hintKo: "WASM64 · P2P · Ollama" },
 ]);
 
 function tierAccentBadgeClass(tierId: ExpiryPriorityTierId): string {
@@ -91,7 +91,7 @@ function triggerMarkdownDownload(fileName: string, content: string): boolean {
 }
 
 /**
- * 구글 AI 프로 크레딧 소멸 주기 우선순위 워터폴, AI 스튜디오 95% 안전 배분기, 노트북LM 플러스 원고 바이블 번들 패널.
+ * 제품별 한도 확인·수동 비율 계획과 NotebookLM 원고 바이블 준비 패널.
  */
 export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerPanelProps) {
   const idPrefix = useId();
@@ -160,13 +160,15 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
 
   const activePresetEn = activePreset ? AI_STUDIO_PRESET_COPY_EN[activePreset.id] : AI_STUDIO_PRESET_COPY_EN.balanced;
   const gaugeAriaLabel = bi(
-    `AI Studio 월간 안전 배분: 비전 QA ${allocationPlan.effectiveBudgetShares.visionQaPct}%, 다국어 TTS ${allocationPlan.effectiveBudgetShares.ttsRehearsalPct}%, 장편 대본 ${allocationPlan.effectiveBudgetShares.longScriptPct}%, 안전 버퍼 ${allocationPlan.reserveBufferPct}%`,
-    `AI Studio monthly safe split: Vision QA ${allocationPlan.effectiveBudgetShares.visionQaPct}%, Multilingual TTS ${allocationPlan.effectiveBudgetShares.ttsRehearsalPct}%, Long-Arc Script ${allocationPlan.effectiveBudgetShares.longScriptPct}%, Safety Buffer ${allocationPlan.reserveBufferPct}%`,
+    `개발자 크레딧 수동 배분 계획: 비전 QA ${allocationPlan.effectiveBudgetShares.visionQaPct}%, 다국어 TTS ${allocationPlan.effectiveBudgetShares.ttsRehearsalPct}%, 장편 대본 ${allocationPlan.effectiveBudgetShares.longScriptPct}%, 계획 여유분 ${allocationPlan.reserveBufferPct}%`,
+    `Manual developer-credit allocation: Vision QA ${allocationPlan.effectiveBudgetShares.visionQaPct}%, Multilingual TTS ${allocationPlan.effectiveBudgetShares.ttsRehearsalPct}%, Long-Arc Script ${allocationPlan.effectiveBudgetShares.longScriptPct}%, Planned Reserve ${allocationPlan.reserveBufferPct}%`,
   );
 
   return (
     <div
       data-testid="studio-credit-maximizer-panel"
+      data-execution-mode={allocationPlan.executionMode}
+      data-account-verified={allocationPlan.accountVerified}
       data-ink="panel"
       className={cn("atelier-surface-card ink-frame min-w-0 space-y-5 rounded-2xl p-4 sm:p-5 [word-break:keep-all]", className)}
     >
@@ -174,24 +176,24 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
         <div className="min-w-0 max-w-2xl space-y-1">
           <p className="inline-flex items-center gap-1.5 text-xs font-bold text-accent">
             <Layers className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>{bi("Google AI Pro 통합 소진 플래너 · NotebookLM Plus 원고 바이블", "Google AI Pro Credit Planner · NotebookLM Plus World Bible")}</span>
+            <span>{bi("Google 포함 혜택 수동 플래너 · NotebookLM 원고 바이블", "Google Included-Benefit Planner · NotebookLM World Bible")}</span>
           </p>
           <h3 className="text-balance text-lg font-bold tracking-[-0.02em] text-fg">
             {bi(
-              "소멸 주기가 짧은 무료·구독 풀부터 알뜰하게 쓰는 4단계 워터폴",
-              "4-Tier Waterfall Spending Shortest-Expiry Free & Plan Pools First",
+              "무료·구독 포함 한도를 나누어 확인하는 4가지 계획",
+              "Four Planning Groups for Free and Included Allowances",
             )}
           </h3>
           <p className="text-xs leading-5 text-fg-2">
             {bi(
-              "매일 초기화되는 풀을 먼저 쓰고, 매월 사라지는 Google AI Pro 혜택은 95% 안전 차단선 안에서 배분한 뒤 보유 잔액과 ₩0 로컬 엔진으로 이어가요.",
-              "Spend daily-reset quotas first, allocate monthly Google AI Pro perks inside the 95% safety cutoff, then fall back to retained balances and the KRW 0 local engine.",
+              "제품별 잔액·만료·요청 비용을 확인한 뒤 순서를 정하세요. 이 화면은 수동 계획과 파일 준비만 제공하며 계정 조회·생성·자동 과금 차단을 실행하지 않아요.",
+              "Check each product's balance, expiry, and request cost before scheduling work. This screen prepares manual plans and files; it does not query accounts, generate media, or enforce billing controls.",
             )}
           </p>
         </div>
         <span data-testid="maximizer-zero-overage-pill" className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-line bg-panel px-3 py-1.5 text-xs font-bold text-fg tabular-nums">
           <ShieldCheck className="size-3.5 shrink-0 text-good" aria-hidden="true" />
-          <span>{bi("95% 안전 차단 · 초과 결제 ₩0", "95% Safety Cutoff · KRW 0 Extra Billing")}</span>
+          <span>{bi("수동 계획 · 계정 미확인", "Manual Plan · Account Unverified")}</span>
         </span>
       </header>
 
@@ -262,12 +264,12 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
                 <span>{bi(allocationPlan.billingBasisLabelKo, AI_STUDIO_BILLING_BASIS_LABEL_EN)}</span>
               </p>
               <h4 id={`${idPrefix}-ai-studio-heading`} className="text-sm font-bold text-fg">
-                {bi("AI Studio 95% 안전 차단선 월간 배분 프리셋", "AI Studio 95% Safety-Cutoff Monthly Presets")}
+                {bi("개발자 크레딧 수동 배분 프리셋", "Developer-Credit Manual Allocation Presets")}
               </h4>
               <p className="text-xs leading-5 text-fg-2">{bi(activePreset?.descriptionKo ?? "", activePresetEn.descriptionEn)}</p>
             </div>
 
-            <div role="group" aria-label={bi("AI Studio 95% 배분 프리셋", "AI Studio 95% allocation presets")} className="flex flex-wrap gap-2">
+            <div role="group" aria-label={bi("개발자 크레딧 수동 배분 프리셋", "Developer-credit manual allocation presets")} className="flex flex-wrap gap-2">
               {AI_STUDIO_ALLOCATION_PRESETS.map((preset) => {
                 const active = preset.id === selectedPresetId;
                 const presetEn = AI_STUDIO_PRESET_COPY_EN[preset.id];
@@ -288,8 +290,8 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
 
             <div className="space-y-2 rounded-xl border border-line bg-card/90 p-3">
               <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-bold tabular-nums">
-                <span className="text-fg">{bi(`안전 배분 한도 ${allocationPlan.safeCutoffPct}%`, `Safe Allocation Cap ${allocationPlan.safeCutoffPct}%`)}</span>
-                <span className="text-fg-3">{bi(`여유 버퍼 ${allocationPlan.reserveBufferPct}% · 초과 결제 ₩0`, `Reserve Buffer ${allocationPlan.reserveBufferPct}% · KRW 0 Extra`)}</span>
+                <span className="text-fg">{bi(`계획 배분 ${allocationPlan.plannedAllocationPct}%`, `Planned Allocation ${allocationPlan.plannedAllocationPct}%`)}</span>
+                <span className="text-fg-3">{bi(`계획 여유분 ${allocationPlan.reserveBufferPct}% · 자동 차단 아님`, `Planned Reserve ${allocationPlan.reserveBufferPct}% · no automatic cutoff`)}</span>
               </div>
               <div
                 role="img"
@@ -298,7 +300,7 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
                 className="flex h-3.5 w-full overflow-hidden rounded-full border border-line bg-panel"
               >
                 {allocationPlan.lanes.map((lane) => (
-                  <span key={lane.id} style={{ width: `${lane.effectiveSafePct}%` }} className={cn("h-full transition-[width] duration-200 motion-reduce:transition-none", laneBarClass(lane.id))} />
+                  <span key={lane.id} style={{ width: `${lane.plannedPct}%` }} className={cn("h-full transition-[width] duration-200 motion-reduce:transition-none", laneBarClass(lane.id))} />
                 ))}
                 <span style={{ width: `${allocationPlan.reserveBufferPct}%` }} className="h-full border-l border-line bg-raised" />
               </div>
@@ -313,11 +315,11 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
                           <span>{bi(lane.labelKo, laneEn.labelEn)}</span>
                         </p>
                         <p className="mt-0.5 text-[11px] leading-4 text-fg-2">
-                          {bi(lane.estimatedWorkloadKo, describeWorkloadShareEn(lane.id, lane.effectiveSafePct))}
+                          {bi(lane.estimatedWorkloadKo, describeWorkloadShareEn(lane.id, lane.plannedPct))}
                         </p>
                       </div>
                       <span className="shrink-0 rounded-md bg-panel px-2 py-0.5 text-[11px] font-bold text-fg tabular-nums">
-                        {bi(`${lane.effectiveSafePct}% (비중 ${lane.normalizedPct}%)`, `${lane.effectiveSafePct}% (${lane.normalizedPct}% share)`)}
+                        {bi(`${lane.plannedPct}% (비중 ${lane.normalizedPct}%)`, `${lane.plannedPct}% (${lane.normalizedPct}% share)`)}
                       </span>
                     </li>
                   );
@@ -334,6 +336,9 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
               </li>
             ))}
           </ul>
+          <a href="https://cloud.google.com/billing/docs/how-to/budgets" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-xs font-semibold text-accent underline underline-offset-2">
+            {bi("Cloud 예산 알림 공식 안내", "Cloud budget alert documentation")}
+          </a>
         </section>
 
         <section aria-labelledby={`${idPrefix}-notebooklm-heading`} data-testid="notebooklm-bible-card" className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-line bg-panel/75 p-4">
@@ -341,7 +346,7 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
             <div className="space-y-1">
               <p className="inline-flex items-center gap-1.5 text-xs font-bold text-accent">
                 <BookMarked className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{bi("NotebookLM Plus 5배 한도 원클릭 번들", "NotebookLM Plus 5x Limit One-Click Bundle")}</span>
+                <span>{bi("NotebookLM 수동 업로드용 원고 번들", "NotebookLM Manual-Upload Source Bundle")}</span>
               </p>
               <h4 id={`${idPrefix}-notebooklm-heading`} className="text-sm font-bold text-fg">
                 {bi("원고 바이블 마크다운(.md) · 오디오 오버뷰 프롬프트 생성", "Build World-Bible Markdown (.md) & Audio Overview Prompts")}

@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { FLOW_CREDIT_SOURCE_URL, FLOW_IMAGE_SOURCE_URL, FLOW_VIDEO_PRESETS } from "../promo/video-credit-budget";
+
 import {
   CREDIT_PLAYBOOK_ANCHOR,
   CREDIT_PLAYBOOK_CATEGORIES,
   CREDIT_PLAYBOOK_RECIPES,
-  PLAYBOOK_ZERO_OVERAGE_POLICY,
+  PLAYBOOK_FREE_ONLY_POLICY,
   SUBSCRIPTION_BENEFIT_LANES,
-  assertAllPlaybookRecipesZeroBilling,
+  assertPlaybookRecipesAreUnverifiedPlans,
   countPlaybookRecipesByCategory,
   filterCreditPlaybookRecipes,
   getPlaybookRecipeStepProgress,
@@ -34,12 +36,21 @@ const VALID_STUDIO_ROUTES = new Set([
 ]);
 
 describe("credit-utilization-playbook", () => {
-  it("6개 검증된 크레딧·무료 풀 카테고리와 ₩0 추가 과금 차단 정책을 모두 포함한다", () => {
+  it("6개 제작 계획은 무료분만 사용하는 요청 조건을 가지며 계정 검증·과금 차단을 주장하지 않는다", () => {
     expect(CREDIT_PLAYBOOK_ANCHOR).toBe("ai-credit-playbook");
-    expect(PLAYBOOK_ZERO_OVERAGE_POLICY.additionalPaidBillingKrw).toBe(0);
-    expect(PLAYBOOK_ZERO_OVERAGE_POLICY.autoReloadAllowed).toBe(false);
-    expect(PLAYBOOK_ZERO_OVERAGE_POLICY.paidTopUpAllowed).toBe(false);
-    expect(assertAllPlaybookRecipesZeroBilling(CREDIT_PLAYBOOK_RECIPES)).toBe(true);
+    expect(PLAYBOOK_FREE_ONLY_POLICY).toMatchObject({
+      requestedAdditionalPaidBillingKrw: 0,
+      paidBalanceUseAllowed: false,
+      autoReloadAllowed: false,
+      paidTopUpAllowed: false,
+      accountVerified: false,
+      billingGuardEnforced: false,
+      executionMode: "plan-only",
+    });
+    expect(assertPlaybookRecipesAreUnverifiedPlans(CREDIT_PLAYBOOK_RECIPES)).toBe(true);
+    for (const recipe of CREDIT_PLAYBOOK_RECIPES) {
+      expect(recipe).toMatchObject({ accountVerified: false, billingGuardEnforced: false, executionMode: "plan-only", spendScope: "free-or-included" });
+    }
 
     expect(CREDIT_PLAYBOOK_CATEGORIES.map((item) => item.id)).toEqual([
       "all",
@@ -50,24 +61,25 @@ describe("credit-utilization-playbook", () => {
     );
   });
 
-  it("검증된 단위·모델·연동 사실만 사용하고 임의의 달러 잔액 숫자를 꾸며내지 않는다", () => {
+  it("현행 Flow 모델을 공유하고 이미지 한도를 분리하며 인증·과금 성공이나 고정 영상 비용을 꾸며내지 않는다", () => {
     const serialized = JSON.stringify(CREDIT_PLAYBOOK_RECIPES);
 
-    expect(serialized).toContain("13,000 RPM");
-    expect(serialized).toContain("gemini-3.8-flash");
-    expect(serialized).toContain("gemini-3.8-flash-tts");
-    expect(serialized).toContain("glbforge 100/100");
+    expect(serialized).toContain("glbforge");
     expect(serialized).toContain("10,000 Neurons");
     expect(serialized).toContain("bge-m3");
     expect(serialized).toContain("whisper");
-    expect(serialized).toContain("gflow-cli");
-    expect(serialized).toContain("Veo 3.1 Fast");
-    expect(serialized).toContain("샷당 10크레딧 기준");
+    const flow = CREDIT_PLAYBOOK_RECIPES.find((recipe) => recipe.id === "google-flow-veo-atelier-cut");
+    expect(flow?.modelsAndTools).toEqual(expect.arrayContaining(FLOW_VIDEO_PRESETS.map((preset) => preset.label)));
+    expect(flow?.referenceLinks?.map((link) => link.href)).toEqual([FLOW_CREDIT_SOURCE_URL, FLOW_IMAGE_SOURCE_URL]);
+    expect(flow?.workflowSummaryKo).toContain("별도 일일 이미지 한도");
+    expect(flow?.balanceGuardKo).toContain("출력 수");
+    expect(flow?.modelsAndTools.join(" ")).toContain("0크레딧");
+    expect(serialized).not.toMatch(/gflow-cli|Veo 3\.1 Fast|Whisk|샷당 10크레딧|HTTP 200|13,000 RPM|자동 충전 꺼짐/u);
     expect(serialized).toContain("Canva");
     expect(serialized).toContain("Figma");
     expect(serialized).toContain("ElevenLabs");
     expect(serialized).toContain("GitHub Models");
-    expect(serialized).toContain("보유 잔액 확인 후 사용");
+    expect(serialized).toContain("무료·구독 포함분 확인 전 실행 보류");
 
     // 변동 가능한 실시간 달러($) 잔액이나 허구 수치를 박아 넣지 않는다.
     expect(serialized).not.toMatch(/\$\s?\d+/u);
@@ -109,7 +121,7 @@ describe("credit-utilization-playbook", () => {
       visibleRecipes: 1,
       totalSteps: 18,
       completedSteps: 2,
-      zeroAdditionalBillingKrw: 0,
+      requestedAdditionalPaidBillingKrw: 0,
     });
 
     checked = togglePlaybookChecklistStep(checked, key1);

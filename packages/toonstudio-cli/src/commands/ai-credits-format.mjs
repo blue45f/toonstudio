@@ -46,7 +46,7 @@ export function buildCreditCascadeNextStepsKo({
   }
   if (!tier1.ready && !tier2.ready) {
     nextStepsKo.push(
-      "1·2단계 클라우드 무료·크레딧 키가 아직 없습니다. 우선 GEMINI_API_KEY 또는 STUDIO_AI_FREE_GEMINI_API_KEY를 설정해 최고 품질 무료 티어를 활성화하세요.",
+      "1·2단계 API 연결 설정이 없습니다. GEMINI_API_KEY 또는 STUDIO_AI_FREE_GEMINI_API_KEY 설정은 API 연결 준비입니다. 실행 전 실제 프로젝트의 요금·무료 한도·잔액을 계정에서 별도로 확인하세요.",
     );
   }
   if (!tier3.gpuBridgeServer.reachable) {
