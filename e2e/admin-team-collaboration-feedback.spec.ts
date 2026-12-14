@@ -5,6 +5,7 @@ import {
   CommunityParticipationPayloadSchema,
   type CommunityParticipationPayload,
 } from "@toonstudio/contracts/community-participation";
+import { TOONSPECTRUM_CSRF_HEADER, TOONSPECTRUM_CSRF_HEADER_VALUE } from "@toonstudio/contracts/security/csrf";
 
 import { expect, test } from "./fixtures/non-studio-test";
 
@@ -91,7 +92,7 @@ function collectBrowserErrors(page: Page) {
     consoleErrors: [], pageErrors: [], failedRequests: [], httpErrors: [],
   };
   const pendingApiRequests = new Map<PlaywrightRequest, BrowserErrorRecord>();
-  page.on("request", (request) => {
+  page.context().on("request", (request) => {
     const path = diagnosticPath(request.url());
     if (path.startsWith("/api/")) pendingApiRequests.set(request, { path, method: request.method(), status: null });
   });
@@ -101,16 +102,16 @@ function collectBrowserErrors(page: Page) {
     });
   });
   page.on("pageerror", () => errors.pageErrors.push({ path: diagnosticPath(page.url()), method: null, status: null }));
-  page.on("requestfailed", (request) => {
+  page.context().on("requestfailed", (request) => {
     pendingApiRequests.delete(request);
     errors.failedRequests.push({ path: diagnosticPath(request.url()), method: request.method(), status: null });
   });
-  page.on("response", (response) => {
+  page.context().on("response", (response) => {
     if (response.status() >= 400) errors.httpErrors.push({
       path: diagnosticPath(response.url()), method: response.request().method(), status: response.status(),
     });
   });
-  page.on("requestfinished", (request) => pendingApiRequests.delete(request));
+  page.context().on("requestfinished", (request) => pendingApiRequests.delete(request));
   return { errors, pendingApiRequests };
 }
 
@@ -137,11 +138,22 @@ async function installHttpFixture(page: Page) {
     }],
   ]);
   // 실제 라우트가 조회하는 계약만 응답한다. 등록하지 않은 요청은 운영 API에 전달하지 않고 실패시킨다.
-  await page.route("**/api/**", async (route) => {
+  await page.context().route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const key = `${request.method()} ${url.pathname}`;
     apiRequests.push(key);
+    // 실제 intake는 202를 반환하며 관리자 경로는 집계 대상에서 제외한다.
+    if ((key === "POST /api/analytics/traffic/page-view" || key === "POST /api/analytics/traffic/heartbeat")
+      && matchesQuery(url, {})) {
+      const body: unknown = request.postDataJSON();
+      expect(request.headers()[TOONSPECTRUM_CSRF_HEADER]).toBe(TOONSPECTRUM_CSRF_HEADER_VALUE);
+      expect(body).toEqual(expect.objectContaining({ path: "/admin/community",
+        visitorId: expect.stringMatching(/^[A-Za-z0-9_-]{16,128}$/u),
+        sessionId: expect.stringMatching(/^[A-Za-z0-9_-]{16,128}$/u) }));
+      if (url.pathname.endsWith("/heartbeat")) expect(body).toEqual(expect.objectContaining({ engagedSeconds: expect.any(Number) }));
+      return route.fulfill({ status: 202, json: { accepted: false, excluded: true } });
+    }
     if (responses.has(key) && matchesQuery(url, {})) return route.fulfill({ json: responses.get(key) });
     if (key === "GET /api/admin/community/posts" && matchesQuery(url, { limit: "100" })) {
       return route.fulfill({ json: { items: [] } });
@@ -228,8 +240,8 @@ test("관리자 협업 의견은 현재 페이지 응답을 구분하고 연락�
     }
   }
 
-  const sizeFilter = panel.getByLabel("제작 인원 필터", { exact: true });
-  const intentFilter = panel.getByLabel("2주 내 사용 의사 필터", { exact: true });
+  const sizeFilter = panel.getByRole("combobox", { name: "제작 인원 필터", exact: true });
+  const intentFilter = panel.getByRole("combobox", { name: "2주 내 사용 의사 필터", exact: true });
   await sizeFilter.selectOption("2-3");
   await expect(panel.getByRole("status")).toHaveText("현재 페이지 응답 100건 중 협업 문항 응답 3건 · 조건에 맞는 응답 1건");
   await intentFilter.selectOption("maybe");
@@ -260,6 +272,40 @@ test("관리자 협업 의견은 현재 페이지 응답을 구분하고 연락�
     { limit: "100", before: null }, { limit: "100", before: receiptId(100) }, { limit: "100", before: null },
   ]);
 
+  // 실제 pagehide handler로 참여 시간을 고정해 문서를 닫을 때 같은 heartbeat를 다시 보내지 않는다.
+  await page.evaluate(async () => {
+    const originalFetch = window.fetch;
+    const heartbeatCompletions: Promise<void>[] = [];
+    // 원래 호출과 Promise는 보존하고, 이 pagehide에서 시작한 heartbeat의 완료만 관찰한다.
+    window.fetch = function (this: unknown, ...args: Parameters<typeof window.fetch>) {
+      const responsePromise = originalFetch.apply(this, args);
+      if (typeof args[0] === "string"
+        && /^(?:https?:\/\/[^/?#]+)?\/api\/analytics\/traffic\/heartbeat$/u.test(args[0])
+        && args[1]?.method === "POST") {
+        heartbeatCompletions.push(responsePromise.then(async (response) => {
+          if (response.status !== 202) throw new Error(`Heartbeat returned HTTP ${response.status}`);
+          await response.clone().arrayBuffer();
+        }));
+      }
+      return responsePromise;
+    };
+    try {
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: false }));
+    } finally {
+      window.fetch = originalFetch;
+    }
+    await Promise.all(heartbeatCompletions);
+  });
+  // 종료 경계에서 자산·keepalive 요청까지 기다린다. 같은 origin으로 init script의 저장소 접근을 보존한다.
+  await page.waitForLoadState("networkidle");
+  await expect.poll(() => [...pendingApiRequests.values()]).toEqual([]);
+  const terminalUrl = new URL("/__e2e__/collaboration-complete", page.url()).href;
+  await page.route(terminalUrl, async (route) => {
+    expect(route.request().method()).toBe("GET");
+    return route.fulfill({ status: 200, contentType: "text/html",
+      body: '<!doctype html><html lang="ko"><head><title>검증 종료</title></head><body></body></html>' });
+  });
+  await page.goto(terminalUrl, { waitUntil: "networkidle" });
   await expect.poll(() => [...pendingApiRequests.values()]).toEqual([]);
   expect(apiRequests).toEqual(expect.arrayContaining([
     "GET /api/admin/me", "GET /api/admin/community/posts", "GET /api/creator/assets/moderation",
