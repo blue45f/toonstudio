@@ -36,6 +36,7 @@ const mediaListeners = new Map<string, Set<(event: MediaQueryListEvent) => void>
 
 /** Install a controllable mobile `matchMedia` test double. */
 function installMobileMatchMedia(): void {
+  vi.stubGlobal("innerWidth", 1179);
   mediaMatches.clear();
   mediaListeners.clear();
   mediaMatches.set("(max-width: 1179px)", true);
@@ -71,6 +72,16 @@ function setMediaMatch(query: string, matches: boolean): void {
   for (const listener of mediaListeners.get(query) ?? []) listener(event);
 }
 
+/** 실제 폭과 미디어 질의 변경을 함께 반영해 마운트된 헤더의 전환을 검증한다. */
+function resizeViewport(width: number): void {
+  act(() => {
+    vi.stubGlobal("innerWidth", width);
+    setMediaMatch("(max-width: 1179px)", width <= 1179);
+    setMediaMatch("(min-width: 1180px)", width >= 1180);
+    window.dispatchEvent(new Event("resize"));
+  });
+}
+
 function fullMenuTrigger(): HTMLElement {
   // 음악 상태 배지는 앱 CSS에서 조건부 표시된다. jsdom에서도 메뉴 자체의 의미 이름을 유지한다.
   const trigger = screen.getByRole("button", { name: /^전체 메뉴(?:\s*음악 켜짐)?$/u });
@@ -78,10 +89,10 @@ function fullMenuTrigger(): HTMLElement {
   return trigger;
 }
 
-function menuDestination(dialog: HTMLElement, href: string, name: string): HTMLElement {
+async function menuDestination(dialog: HTMLElement, href: string, name: string): Promise<HTMLElement> {
+  const search = await within(dialog).findByRole("searchbox");
   let destination = dialog.querySelector<HTMLAnchorElement>(`a[href="${href}"]`);
   if (!destination) {
-    const search = within(dialog).getByRole("searchbox");
     fireEvent.change(search, { target: { value: href } });
     destination = dialog.querySelector<HTMLAnchorElement>(`a[href="${href}"]`);
   }
@@ -108,6 +119,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("mobile site shell accessibility", () => {
@@ -122,9 +134,8 @@ describe("mobile site shell accessibility", () => {
     const quickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" }, { timeout: 10_000 });
     const pageAction = screen.getByTestId("page-action");
 
-    const primaryNavigation = container.querySelector<HTMLElement>('nav[aria-label="주요 메뉴"]');
-    expect(primaryNavigation?.querySelector('a[data-navigation-entry][href="/about/technology"]')).toBeNull();
-    expect(Array.from(primaryNavigation?.querySelectorAll("a[data-navigation-entry]") ?? []).map((link) => link.getAttribute("href"))).toEqual(PRIMARY_ENTRY_HREFS);
+    expect(container.querySelector('nav[aria-label="주요 메뉴"]')).toBeNull();
+    expect(container.querySelector(".site-header__panel")).toBeNull();
 
     const trigger = fullMenuTrigger();
     trigger.focus();
@@ -133,9 +144,9 @@ describe("mobile site shell accessibility", () => {
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
     const close = within(dialog).getByRole("button", { name: "전체 메뉴 닫기" });
     await waitFor(() => expect(document.activeElement).toBe(close));
-    expect(menuDestination(dialog, "/research", "리서치 데스크").getAttribute("href")).toBe("/research");
-    expect(menuDestination(dialog, "/market", "소재 마켓").getAttribute("href")).toBe("/market");
-    const technologyEntry = menuDestination(dialog, "/about/technology", "제작 기술");
+    expect((await menuDestination(dialog, "/research", "리서치 데스크")).getAttribute("href")).toBe("/research");
+    expect((await menuDestination(dialog, "/market", "소재 마켓")).getAttribute("href")).toBe("/market");
+    const technologyEntry = await menuDestination(dialog, "/about/technology", "제작 기술");
     expect(technologyEntry.getAttribute("href")).toBe("/about/technology");
 
     // 하단 버튼의 초점 복귀를 위해 노드는 유지하되 메뉴 동안 숨기고 배경을 격리한다.
@@ -175,15 +186,15 @@ describe("mobile site shell accessibility", () => {
     expect(pageAction.hasAttribute("aria-hidden")).toBe(false);
   });
 
-  it("keeps desktop destinations and five stable mobile actions on discovery routes", async () => {
+  it("모바일에서는 PC 메뉴를 만들지 않고 실제 폭 전환 후 PC 다섯 축과 모바일 다섯 행동을 유지한다", async () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/discover"]}>
         <SiteHeader />
       </MemoryRouter>
     );
 
-    const primaryNavigation = container.querySelector<HTMLElement>('nav[aria-label="주요 메뉴"]');
-    expect(Array.from(primaryNavigation?.querySelectorAll("a[data-navigation-entry]") ?? []).map((link) => link.getAttribute("href"))).toEqual(PRIMARY_ENTRY_HREFS);
+    expect(container.querySelector('nav[aria-label="주요 메뉴"]')).toBeNull();
+    expect(container.querySelector(".site-header__panel")).toBeNull();
 
     const quickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" });
     expect(Array.from(quickNavigation.querySelectorAll("a")).map((link) => link.getAttribute("href"))).toEqual(["/", "/create", "/studio", "/production"]);
@@ -191,12 +202,27 @@ describe("mobile site shell accessibility", () => {
     expect(grid?.classList.contains("grid-cols-[repeat(5,minmax(0,1fr))]")).toBe(true);
     expect(grid?.style.getPropertyValue("--tab-count")).toBe("5");
     expect(within(quickNavigation).getByRole("button", { name: "더보기" }).getAttribute("aria-current")).toBe("true");
+
+    resizeViewport(1180);
+    const primaryNavigation = await screen.findByRole("navigation", { name: "주요 메뉴" });
+    expect(Array.from(primaryNavigation.querySelectorAll("a[data-navigation-entry]")).map((link) => link.getAttribute("href"))).toEqual(PRIMARY_ENTRY_HREFS);
+    expect(primaryNavigation.querySelector('a[data-navigation-entry][href="/about/technology"]')).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "빠른 이동" })).toBeNull();
+
+    resizeViewport(1179);
+    expect(container.querySelector('nav[aria-label="주요 메뉴"]')).toBeNull();
+    expect(container.querySelector(".site-header__panel")).toBeNull();
+    const restoredQuickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" });
+    expect(Array.from(restoredQuickNavigation.querySelectorAll("[data-mobile-tab]")).map((tab) => tab.getAttribute("data-mobile-tab")))
+      .toEqual(["home", "make", "studio", "production", "all-menu"]);
+    expect(within(restoredQuickNavigation).getByRole("button", { name: "더보기" }).getAttribute("aria-current")).toBe("true");
+
     const trigger = fullMenuTrigger();
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
-    expect(menuDestination(dialog, "/sitemap", "전체 메뉴").getAttribute("href")).toBe("/sitemap");
-    expect(menuDestination(dialog, "/community", "커뮤니티").getAttribute("href")).toBe("/community");
-    expect(menuDestination(dialog, "/", "사이트 홈").getAttribute("href")).toBe("/");
+    expect((await menuDestination(dialog, "/sitemap", "전체 메뉴")).getAttribute("href")).toBe("/sitemap");
+    expect((await menuDestination(dialog, "/community", "커뮤니티")).getAttribute("href")).toBe("/community");
+    expect((await menuDestination(dialog, "/", "사이트 홈")).getAttribute("href")).toBe("/");
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
@@ -212,7 +238,7 @@ describe("mobile site shell accessibility", () => {
     fireEvent.click(more);
 
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
-    expect(menuDestination(dialog, "/studio", "내 작업").getAttribute("href")).toBe("/studio");
+    expect((await menuDestination(dialog, "/studio", "내 작업")).getAttribute("href")).toBe("/studio");
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(more));
   });
@@ -281,10 +307,7 @@ describe("mobile site shell accessibility", () => {
     expect(screen.queryByRole("navigation", { name: "빠른 이동" })).toBeNull();
     expect(document.body.style.overflow).toBe("hidden");
 
-    act(() => {
-      setMediaMatch("(max-width: 1179px)", false);
-      setMediaMatch("(min-width: 1180px)", true);
-    });
+    resizeViewport(1180);
     // 전체 메뉴는 큰 화면에도 제공된다. 노출된 메뉴를 resize만으로 닫지 않는다.
     expect(screen.getByRole("dialog", { name: "전체 메뉴" })).toBe(dialog);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
@@ -327,7 +350,7 @@ describe("mobile site shell accessibility", () => {
 
     fireEvent.click(fullMenuTrigger());
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
-    const currentLink = menuDestination(dialog, "/market", "소재 마켓");
+    const currentLink = await menuDestination(dialog, "/market", "소재 마켓");
     expect(currentLink.getAttribute("aria-current")).toBe("page");
 
     fireEvent.click(currentLink);
@@ -335,8 +358,7 @@ describe("mobile site shell accessibility", () => {
   });
 
   it("reopens a desktop primary nav submenu with ArrowDown after Escape and enforces 44px subnav touch targets", () => {
-    setMediaMatch("(max-width: 1179px)", false);
-    setMediaMatch("(min-width: 1180px)", true);
+    resizeViewport(1180);
     const { container } = render(
       <MemoryRouter initialEntries={["/discover"]}>
         <SiteHeader />
