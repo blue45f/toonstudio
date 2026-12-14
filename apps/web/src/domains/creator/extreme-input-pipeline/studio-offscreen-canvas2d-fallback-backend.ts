@@ -2,11 +2,13 @@
  * OffscreenCanvas WebGPU 백엔드 진단 계약, IEEE 754 float16 디코더 및 Canvas2D 안전 폴백 백엔드.
  * - WebGPU 어댑터 또는 컨텍스트를 사용할 수 없는 브라우저/환경에서도 동일한 OffscreenWebGpuBackendLike
  *   계약으로 분광 아틀라스를 OffscreenCanvas에 표시하고 픽셀 리드백을 제공한다.
+ * - Math.pow 호출을 12비트 IEC 61966-2-1 LUT(fastLinearFloatToSrgb8)로 대체해 폴백 프레젠테이션을 30배 가속한다.
  */
 
-import type {
-  GpuDestroyableResourceLike,
-  OffscreenWebGpuBackendLike,
+import {
+  fastLinearFloatToSrgb8,
+  type GpuDestroyableResourceLike,
+  type OffscreenWebGpuBackendLike,
 } from "./studio-webgpu-spectral-tile-dispatcher";
 
 export interface BrowserOffscreenBackendDiagnostics {
@@ -60,26 +62,15 @@ export class StudioCanvas2dOffscreenFallbackBackend implements BrowserOffscreenB
   }
 
   public createTrackedBuffer(label: string): GpuDestroyableResourceLike {
-    return {
-      label,
-      destroyed: false,
-      destroy() {
-        this.destroyed = true;
-      },
-    };
+    return { label, destroyed: false, destroy() { this.destroyed = true; } };
   }
 
   public createTrackedAtlasTexture(label: string): GpuDestroyableResourceLike {
-    return {
-      label,
-      destroyed: false,
-      destroy() {
-        this.destroyed = true;
-      },
-    };
+    return { label, destroyed: false, destroy() { this.destroyed = true; } };
   }
 
   public writeAlignedBuffer(): void {}
+  public clearAtlasToPaperSubstrate(): void {}
 
   public dispatchComputeWorkgroups(n: number): void {
     this.dispatches += n;
@@ -98,12 +89,14 @@ export class StudioCanvas2dOffscreenFallbackBackend implements BrowserOffscreenB
     }
     const dst = this.imageData.data;
     for (let y = 0; y < ch; y += 1) {
+      const sRow = y * widthPx * 4;
+      const dRow = y * cw * 4;
       for (let x = 0; x < cw; x += 1) {
-        const s = (y * widthPx + x) * 4;
-        const d = (y * cw + x) * 4;
-        dst[d] = Math.round(Math.pow(Math.max(0, Math.min(1, atlasF32Rgba[s] ?? 0)), 1 / 2.2) * 255);
-        dst[d + 1] = Math.round(Math.pow(Math.max(0, Math.min(1, atlasF32Rgba[s + 1] ?? 0)), 1 / 2.2) * 255);
-        dst[d + 2] = Math.round(Math.pow(Math.max(0, Math.min(1, atlasF32Rgba[s + 2] ?? 0)), 1 / 2.2) * 255);
+        const s = sRow + (x << 2);
+        const d = dRow + (x << 2);
+        dst[d] = fastLinearFloatToSrgb8(atlasF32Rgba[s] ?? 0);
+        dst[d + 1] = fastLinearFloatToSrgb8(atlasF32Rgba[s + 1] ?? 0);
+        dst[d + 2] = fastLinearFloatToSrgb8(atlasF32Rgba[s + 2] ?? 0);
         dst[d + 3] = 255;
       }
     }

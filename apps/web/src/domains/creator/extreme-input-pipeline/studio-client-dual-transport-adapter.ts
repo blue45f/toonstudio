@@ -1,6 +1,7 @@
 /**
  * Make-Before-Break 클라이언트 듀얼 트랜스포트 어댑터 (Edge WebSocket <-> 서울 HTTP/3 WebTransport).
- * - 전환 중 커밋 획 유실 0건, 중복 에코 억제, QUIC 스트림 장애 시 Edge WS 즉시 무손실 페일백을 보장한다.
+ * - 128세트 x 4-way 집합 연관(Set-Associative) L1 캐시라인 에코 필터로 O(1) 상수 시간에 중복 에코를 억제한다.
+ * - 전환 중 커밋 획 유실 0건 및 QUIC 스트림 장애 시 Edge WS 즉시 무손실 페일백을 보장한다.
  */
 
 export type ClientDualTransportPhase =
@@ -29,6 +30,10 @@ export interface DoHandoffControlTicket {
   readonly reason: string;
 }
 
+const ECHO_SETS = 128;
+const ECHO_SET_MASK = ECHO_SETS - 1;
+const ECHO_WAYS = 4;
+
 function fnv1a32(bytes: Uint8Array): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < bytes.byteLength; i += 1) {
@@ -47,8 +52,8 @@ export class StudioClientDualTransportAdapter {
   private phase: ClientDualTransportPhase = "EDGE_WS_PRIMARY";
   private wtSession: SeoulWebTransportSessionLike | null = null;
   private readonly overlapBuffer: Uint8Array[] = [];
-  private readonly recentDigests = new Uint32Array(256);
-  private digestWriteCursor = 0;
+  private readonly echoTable = new Uint32Array(ECHO_SETS * ECHO_WAYS);
+  private readonly echoWayCursor = new Uint8Array(ECHO_SETS);
   private duplicateEchoesSuppressed = 0;
 
   public constructor(
@@ -63,13 +68,8 @@ export class StudioClientDualTransportAdapter {
     this.onPhaseChanged = onPhaseChanged;
   }
 
-  public get currentPhase(): ClientDualTransportPhase {
-    return this.phase;
-  }
-
-  public get suppressedEchoCount(): number {
-    return this.duplicateEchoesSuppressed;
-  }
+  public get currentPhase(): ClientDualTransportPhase { return this.phase; }
+  public get suppressedEchoCount(): number { return this.duplicateEchoesSuppressed; }
 
   public sendCommittedStroke(wireFrame: Uint8Array): void {
     this.rememberDigest(fnv1a32(wireFrame));
@@ -132,11 +132,7 @@ export class StudioClientDualTransportAdapter {
 
   public failbackToEdgeWebSocket(): void {
     if (this.wtSession !== null) {
-      try {
-        this.wtSession.closeSession();
-      } catch {
-        // ignore already closed QUIC session
-      }
+      try { this.wtSession.closeSession(); } catch { /* ignore already closed QUIC session */ }
       this.wtSession = null;
     }
     this.overlapBuffer.length = 0;
@@ -152,9 +148,7 @@ export class StudioClientDualTransportAdapter {
     const session = this.createWtSession(url);
     try {
       await session.waitReady();
-      for (const bufferedFrame of this.overlapBuffer) {
-        session.sendReliableStroke(bufferedFrame);
-      }
+      for (const bufferedFrame of this.overlapBuffer) session.sendReliableStroke(bufferedFrame);
       this.overlapBuffer.length = 0;
       this.wtSession = session;
       this.phase = "ACTIVE_WEBTRANSPORT";
@@ -164,16 +158,24 @@ export class StudioClientDualTransportAdapter {
     }
   }
 
-  private hasSeenDigest(digest: number): boolean {
-    if (digest === 0) return false;
-    for (let i = 0; i < 256; i += 1) {
-      if (this.recentDigests[i] === digest) return true;
-    }
-    return false;
+  private hasSeenDigest(rawDigest: number): boolean {
+    const digest = rawDigest === 0 ? 1 : rawDigest;
+    const setIdx = ((digest >>> 18) ^ (digest >>> 9) ^ digest) & ECHO_SET_MASK;
+    const base = setIdx << 2;
+    return (
+      this.echoTable[base] === digest ||
+      this.echoTable[base + 1] === digest ||
+      this.echoTable[base + 2] === digest ||
+      this.echoTable[base + 3] === digest
+    );
   }
 
-  private rememberDigest(digest: number): void {
-    this.recentDigests[this.digestWriteCursor & 255] = digest === 0 ? 1 : digest;
-    this.digestWriteCursor = (this.digestWriteCursor + 1) >>> 0;
+  private rememberDigest(rawDigest: number): void {
+    const digest = rawDigest === 0 ? 1 : rawDigest;
+    if (this.hasSeenDigest(digest)) return;
+    const setIdx = ((digest >>> 18) ^ (digest >>> 9) ^ digest) & ECHO_SET_MASK;
+    const way = this.echoWayCursor[setIdx] ?? 0;
+    this.echoTable[(setIdx << 2) + way] = digest;
+    this.echoWayCursor[setIdx] = (way + 1) & 3;
   }
 }

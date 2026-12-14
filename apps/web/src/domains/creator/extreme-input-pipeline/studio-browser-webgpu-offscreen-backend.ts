@@ -1,21 +1,19 @@
 /**
  * 실제 브라우저 navigator.gpu GPUDevice + OffscreenCanvas WebGPU 백엔드.
  * - spectral_pigment_tile_compute.wgsl (@workgroup_size(16, 16, 1)) 컴퓨트 파이프라인을 실제 GPUDevice에 컴파일한다.
- * - OffscreenCanvas가 제공된 경우 하드웨어 스왑체인으로 직접 풀스크린 블릿하고, 헤드리스/샌드박스 메일박스 미지원
- *   환경(canvas === null)에서는 동일 GPUDevice WGSL rgba16float 컴퓨트 후 IEC 61966-2-1 sRGB8 LUT로 공유 프레임 버퍼에 전달한다.
+ * - 뷰포트 스크롤 시 clearAtlasToPaperSubstrate() 하드웨어 렌더패스 클리어로 GPU rgba16float 아틀라스 잔상을 즉시 제거한다.
  */
 
 import spectralPigmentTileComputeWgsl from "./shaders/spectral_pigment_tile_compute.wgsl?raw";
 import {
-  StudioCanvas2dOffscreenFallbackBackend,
-  decodeFloat16Bits,
-  type BrowserOffscreenBackendDiagnostics,
-  type BrowserOffscreenBackendProbeLike,
+  StudioCanvas2dOffscreenFallbackBackend, decodeFloat16Bits,
+  type BrowserOffscreenBackendDiagnostics, type BrowserOffscreenBackendProbeLike,
 } from "./studio-offscreen-canvas2d-fallback-backend";
-import type { GpuDestroyableResourceLike } from "./studio-webgpu-spectral-tile-dispatcher";
+import { fastLinearFloatToSrgb8, type GpuDestroyableResourceLike } from "./studio-webgpu-spectral-tile-dispatcher";
 
 export type { BrowserOffscreenBackendDiagnostics, BrowserOffscreenBackendProbeLike };
 export { StudioCanvas2dOffscreenFallbackBackend, decodeFloat16Bits };
+export const linearFloatToSrgb8Lut = fastLinearFloatToSrgb8;
 
 const FULLSCREEN_ATLAS_BLIT_WGSL = /* wgsl */ `
 @group(0) @binding(0) var atlas_tex: texture_2d<f32>;
@@ -37,14 +35,10 @@ fn linear_to_srgb_ch(x: f32) -> f32 {
 `;
 
 interface TrackedGpuBufferHandle extends GpuDestroyableResourceLike { readonly kind: "buffer"; readonly gpuBuffer: GPUBuffer; }
-interface TrackedGpuTextureHandle extends GpuDestroyableResourceLike { readonly kind: "texture"; readonly gpuTexture: GPUTexture; readonly storageView: GPUTextureView; }
-
-export interface SharedRgbaSinkLike {
-  readonly width: number;
-  readonly height: number;
-  readonly pixels: Uint8Array;
-  notifyFramePresented(): void;
+interface TrackedGpuTextureHandle extends GpuDestroyableResourceLike {
+  readonly kind: "texture"; readonly gpuTexture: GPUTexture; readonly storageView: GPUTextureView; readonly canHardwareClear: boolean;
 }
+export interface SharedRgbaSinkLike { readonly width: number; readonly height: number; readonly pixels: Uint8Array; notifyFramePresented(): void; }
 
 function resolveWorkerOrWindowGpu(): GPU | null {
   return typeof navigator === "undefined" ? null : ((navigator as Navigator & { readonly gpu?: GPU }).gpu ?? null);
@@ -63,21 +57,6 @@ async function requestBestGpuAdapter(gpu: GPU, preferFallback: boolean): Promise
 }
 
 let deviceSeq = 0;
-
-const LINEAR_TO_SRGB8_LUT = (() => {
-  const lut = new Uint8Array(4097);
-  for (let i = 0; i <= 4096; i += 1) {
-    const c = i / 4096.0;
-    const s = c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1.0 / 2.4) - 0.055;
-    lut[i] = Math.max(0, Math.min(255, Math.round(s * 255.0)));
-  }
-  return lut;
-})();
-
-export function linearFloatToSrgb8Lut(linearValue: number): number {
-  const idx = linearValue <= 0 ? 0 : linearValue >= 1 ? 4096 : (linearValue * 4096.0 + 0.5) | 0;
-  return LINEAR_TO_SRGB8_LUT[idx] ?? 0;
-}
 
 export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBackendProbeLike {
   public readonly deviceId: string;
@@ -104,24 +83,22 @@ export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBack
   private computeBindGroup: GPUBindGroup | null = null;
   private blitBindGroup: GPUBindGroup | null = null;
   private pendingWorkgroupCount = 0;
+  private pendingAtlasClearRgb: [number, number, number] | null = null;
   private totalGpuComputeDispatches = 0;
   private totalSwapchainPresents = 0;
   private readonly onUnexpectedLoss: (() => void) | undefined;
 
   private constructor(
-    gpuRef: GPU, adapterRef: GPUAdapter,
-    device: GPUDevice, context: GPUCanvasContext | null, sharedSink: SharedRgbaSinkLike | null,
+    gpuRef: GPU, adapterRef: GPUAdapter, device: GPUDevice, context: GPUCanvasContext | null, sharedSink: SharedRgbaSinkLike | null,
     canvasFormat: GPUTextureFormat, colorSpace: "display-p3" | "srgb", adapterVendor: string, adapterArchitecture: string,
     computePipeline: GPUComputePipeline, blitPipeline: GPURenderPipeline | null, onUnexpectedLoss?: () => void,
   ) {
     deviceSeq += 1;
     this.deviceId = `browser-wgpu-${deviceSeq}`;
-    this.gpuRef = gpuRef; this.adapterRef = adapterRef;
-    this.device = device; this.context = context; this.sharedSink = sharedSink;
+    this.gpuRef = gpuRef; this.adapterRef = adapterRef; this.device = device; this.context = context; this.sharedSink = sharedSink;
     this.canvasFormat = canvasFormat; this.colorSpace = colorSpace;
     this.adapterVendor = adapterVendor; this.adapterArchitecture = adapterArchitecture;
-    this.computePipeline = computePipeline; this.blitPipeline = blitPipeline;
-    this.onUnexpectedLoss = onUnexpectedLoss;
+    this.computePipeline = computePipeline; this.blitPipeline = blitPipeline; this.onUnexpectedLoss = onUnexpectedLoss;
 
     device.addEventListener("uncapturederror", (ev: Event) => {
       const gpuErr = (ev as Event & { readonly error?: { readonly message?: string } }).error;
@@ -137,9 +114,7 @@ export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBack
   }
 
   public static async create(
-    canvas: OffscreenCanvas | null,
-    onUnexpectedLoss?: () => void,
-    sharedSink: SharedRgbaSinkLike | null = null,
+    canvas: OffscreenCanvas | null, onUnexpectedLoss?: () => void, sharedSink: SharedRgbaSinkLike | null = null,
   ): Promise<BrowserOffscreenBackendProbeLike> {
     const fallbackSurface = canvas ?? ({ getContext: () => null } as unknown as OffscreenCanvas);
     const gpu = resolveWorkerOrWindowGpu();
@@ -181,8 +156,7 @@ export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBack
 
     return new StudioBrowserWebGpuOffscreenBackend(
       gpu, adapter, device, context, sharedSink, format, colorSpace,
-      info?.vendor || "webgpu-vendor", info?.architecture || "webgpu-arch",
-      computePipeline, blitPipeline, onUnexpectedLoss,
+      info?.vendor || "webgpu-vendor", info?.architecture || "webgpu-arch", computePipeline, blitPipeline, onUnexpectedLoss,
     );
   }
 
@@ -217,29 +191,47 @@ export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBack
   }
 
   public createTrackedAtlasTexture(label: string, widthPx: number, heightPx: number): GpuDestroyableResourceLike {
-    const gpuTexture = this.device.createTexture({
-      label, size: { width: widthPx, height: heightPx, depthOrArrayLayers: 1 }, format: "rgba16float",
-      usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST,
-    });
+    const baseUsage = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST;
+    let gpuTexture: GPUTexture, canHardwareClear = true;
+    try {
+      gpuTexture = this.device.createTexture({
+        label, size: { width: widthPx, height: heightPx, depthOrArrayLayers: 1 }, format: "rgba16float",
+        usage: baseUsage | GPUTextureUsage.RENDER_ATTACHMENT,
+      });
+    } catch {
+      canHardwareClear = false;
+      gpuTexture = this.device.createTexture({
+        label, size: { width: widthPx, height: heightPx, depthOrArrayLayers: 1 }, format: "rgba16float", usage: baseUsage,
+      });
+    }
     const storageView = gpuTexture.createView();
     const handle: TrackedGpuTextureHandle = {
-      kind: "texture", label, gpuTexture, storageView, destroyed: false,
-      destroy: () => {
-        if (handle.destroyed) return;
-        handle.destroyed = true;
-        try { gpuTexture.destroy(); } catch { /* ignore */ }
-      },
+      kind: "texture", label, gpuTexture, storageView, canHardwareClear, destroyed: false,
+      destroy: () => { if (!handle.destroyed) { handle.destroyed = true; try { gpuTexture.destroy(); } catch { /* ignore */ } } },
     };
-    this.atlasRes = handle;
-    this.computeBindGroup = null;
-    this.blitBindGroup = null;
+    this.atlasRes = handle; this.computeBindGroup = null; this.blitBindGroup = null;
     return handle;
+  }
+
+  public clearAtlasToPaperSubstrate(r: number, g: number, b: number): void {
+    if (this.lost || !this.atlasRes || !this.atlasRes.canHardwareClear) return;
+    if (this.pendingAtlasClearRgb === null) this.pendingAtlasClearRgb = [r, g, b];
+    else { this.pendingAtlasClearRgb[0] = r; this.pendingAtlasClearRgb[1] = g; this.pendingAtlasClearRgb[2] = b; }
+  }
+
+  private encodePendingClearPass(encoder: GPUCommandEncoder): void {
+    if (this.pendingAtlasClearRgb === null || !this.atlasRes || !this.atlasRes.canHardwareClear) return;
+    const [cr, cg, cb] = this.pendingAtlasClearRgb;
+    this.pendingAtlasClearRgb = null;
+    const clearPass = encoder.beginRenderPass({
+      colorAttachments: [{ view: this.atlasRes.storageView, clearValue: { r: cr, g: cg, b: cb, a: 1.0 }, loadOp: "clear", storeOp: "store" }],
+    });
+    clearPass.end();
   }
 
   public writeAlignedBuffer(target: GpuDestroyableResourceLike, dstOffset: number, src: ArrayBufferView, srcByteOffset: number, byteLength: number): void {
     if (this.lost || target.destroyed) return;
-    const gpuBuf = (target as TrackedGpuBufferHandle).gpuBuffer;
-    this.device.queue.writeBuffer(gpuBuf, dstOffset, src.buffer as ArrayBuffer, src.byteOffset + srcByteOffset, byteLength);
+    this.device.queue.writeBuffer((target as TrackedGpuBufferHandle).gpuBuffer, dstOffset, src.buffer as ArrayBuffer, src.byteOffset + srcByteOffset, byteLength);
   }
 
   public dispatchComputeWorkgroups(workgroupCountX: number): void { this.pendingWorkgroupCount = workgroupCountX; }
@@ -260,42 +252,39 @@ export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBack
     }
 
     const encoder = this.device.createCommandEncoder({ label: "wgsl-cow-frame-encoder" });
+    this.encodePendingClearPass(encoder);
     if (this.pendingWorkgroupCount > 0) {
       const cPass = encoder.beginComputePass({ label: "kubelka-munk-subtile-pass" });
-      cPass.setPipeline(this.computePipeline);
-      cPass.setBindGroup(0, this.computeBindGroup);
-      cPass.dispatchWorkgroups(this.pendingWorkgroupCount, 1, 1);
-      cPass.end();
+      cPass.setPipeline(this.computePipeline); cPass.setBindGroup(0, this.computeBindGroup);
+      cPass.dispatchWorkgroups(this.pendingWorkgroupCount, 1, 1); cPass.end();
       this.totalGpuComputeDispatches += this.pendingWorkgroupCount;
       this.pendingWorkgroupCount = 0;
     }
-
     if (this.context && this.blitPipeline) {
       if (!this.blitBindGroup) {
         this.blitBindGroup = this.device.createBindGroup({
-          layout: this.blitPipeline.getBindGroupLayout(0),
-          entries: [{ binding: 0, resource: this.atlasRes.storageView }],
+          layout: this.blitPipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: this.atlasRes.storageView }],
         });
       }
       const rPass = encoder.beginRenderPass({
         colorAttachments: [{ view: this.context.getCurrentTexture().createView(), clearValue: { r: 0.98, g: 0.97, b: 0.95, a: 1.0 }, loadOp: "clear", storeOp: "store" }],
       });
-      rPass.setPipeline(this.blitPipeline);
-      rPass.setBindGroup(0, this.blitBindGroup);
-      rPass.draw(3, 1, 0, 0);
-      rPass.end();
+      rPass.setPipeline(this.blitPipeline); rPass.setBindGroup(0, this.blitBindGroup); rPass.draw(3, 1, 0, 0); rPass.end();
     }
     this.device.queue.submit([encoder.finish()]);
 
     if (!this.context && this.sharedSink) {
-      const cw = Math.min(widthPx, this.sharedSink.width), ch = Math.min(heightPx, this.sharedSink.height);
+      const sinkW = this.sharedSink.width;
+      const cw = Math.min(widthPx, sinkW), ch = Math.min(heightPx, this.sharedSink.height);
       const dst = this.sharedSink.pixels;
       for (let y = 0; y < ch; y += 1) {
+        const sRow = y * widthPx * 4;
+        const dRow = y * sinkW * 4;
         for (let x = 0; x < cw; x += 1) {
-          const s = (y * widthPx + x) * 4, d = (y * this.sharedSink.width + x) * 4;
-          dst[d] = linearFloatToSrgb8Lut(atlasF32Rgba[s] ?? 0);
-          dst[d + 1] = linearFloatToSrgb8Lut(atlasF32Rgba[s + 1] ?? 0);
-          dst[d + 2] = linearFloatToSrgb8Lut(atlasF32Rgba[s + 2] ?? 0);
+          const s = sRow + (x << 2), d = dRow + (x << 2);
+          dst[d] = fastLinearFloatToSrgb8(atlasF32Rgba[s] ?? 0);
+          dst[d + 1] = fastLinearFloatToSrgb8(atlasF32Rgba[s + 1] ?? 0);
+          dst[d + 2] = fastLinearFloatToSrgb8(atlasF32Rgba[s + 2] ?? 0);
           dst[d + 3] = 255;
         }
       }
@@ -309,6 +298,7 @@ export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBack
     const readBuf = this.device.createBuffer({ label: "atlas-pixel-readback-256b", size: 256, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
     try {
       const enc = this.device.createCommandEncoder();
+      this.encodePendingClearPass(enc);
       enc.copyTextureToBuffer(
         { texture: this.atlasRes.gpuTexture, origin: { x: Math.max(0, x | 0), y: Math.max(0, y | 0), z: 0 } },
         { buffer: readBuf, bytesPerRow: 256, rowsPerImage: 1 }, { width: 1, height: 1, depthOrArrayLayers: 1 },
@@ -319,10 +309,7 @@ export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBack
         readBuf.mapAsync(GPUMapMode.READ).then(() => true, (e: unknown) => { mapErr = String(e); return false; }),
         new Promise<boolean>((resolve) => { globalThis.setTimeout(() => resolve(false), 3000); }),
       ]);
-      if (!mapped) {
-        this.uncapturedErrors.push(`mapAsync-failed:${mapErr}`);
-        return [0, 0, 0, 0];
-      }
+      if (!mapped) { this.uncapturedErrors.push(`mapAsync-failed:${mapErr}`); return [0, 0, 0, 0]; }
       const u16 = new Uint16Array(readBuf.getMappedRange(0, 8));
       const out: readonly [number, number, number, number] = [
         decodeFloat16Bits(u16[0] ?? 0), decodeFloat16Bits(u16[1] ?? 0), decodeFloat16Bits(u16[2] ?? 0), decodeFloat16Bits(u16[3] ?? 0),
@@ -335,8 +322,7 @@ export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBack
   }
 
   public forceSimulateDeviceLoss(): void {
-    this.deliberateDestroy = true;
-    this.lost = true;
+    this.deliberateDestroy = true; this.lost = true;
     try { this.context?.unconfigure(); } catch { /* ignore */ }
     try { this.device.destroy(); } catch { /* ignore */ }
   }
@@ -345,8 +331,7 @@ export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBack
     return {
       backendKind: "webgpu", deviceId: this.deviceId,
       adapterVendor: this.adapterVendor, adapterArchitecture: this.adapterArchitecture,
-      canvasFormat: this.canvasFormat, colorSpace: this.colorSpace,
-      uncapturedErrors: [...this.uncapturedErrors],
+      canvasFormat: this.canvasFormat, colorSpace: this.colorSpace, uncapturedErrors: [...this.uncapturedErrors],
       totalGpuComputeDispatches: this.totalGpuComputeDispatches, totalSwapchainPresents: this.totalSwapchainPresents,
     };
   }
