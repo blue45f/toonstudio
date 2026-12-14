@@ -8,6 +8,7 @@ import { resolveStudioRoute } from "../studio-router/studio-route-manifest";
 
 import { STUDIO_BG3D_HERO_V1_ENTRIES } from "./studio-bg3d-hero-v1-catalog-entries";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
+import { subscribeStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 import {
   DEFAULT_STUDIO_BG3D_PROFESSIONAL_WORKSPACE_LAYOUT,
   STUDIO_BG3D_PROFESSIONAL_WORKSPACE_LEGACY_STORAGE_KEY,
@@ -250,6 +251,43 @@ describe("Studio BG3D professional workspace layout", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "쉘프 접기" }));
     expect(screen.queryByTestId("studio-bg3d-asset-shelf")).toBeNull();
+  });
+
+  it("키보드에서 시작한 좌우 변경과 기본 배치를 DOM 반영 뒤 해당 뷰포트에 알린다", () => {
+    const view = render(
+      <MemoryRouter>
+        <StudioBg3dProfessionalWorkspace
+          outliner={<div>장면 계층</div>}
+          viewport={<main data-testid="layout-preview">뷰포트</main>}
+          inspector={<aside>속성</aside>}
+        />
+      </MemoryRouter>,
+    );
+    const layoutRoot = view.container.querySelector<HTMLElement>("[data-studio-bg3d-workspace-layout]");
+    if (!layoutRoot) throw new Error("정밀 작업 공간의 배치가 없어요.");
+    const onLayoutChange = vi.fn(() => layoutRoot.style.getPropertyValue("--studio-bg3d-outliner-order"));
+    const unrelated = vi.fn();
+    const unsubscribe = subscribeStudioBg3dViewportLayoutChange(screen.getByTestId("layout-preview"), onLayoutChange);
+    const unsubscribeUnrelated = subscribeStudioBg3dViewportLayoutChange(document.body, unrelated);
+    try {
+      const swap = screen.getByRole("button", { name: "좌우 바꾸기" });
+      swap.focus();
+      fireEvent.keyDown(swap, { key: "Enter" });
+      // jsdom은 Enter의 기본 click을 만들지 않으므로 키보드 click(detail 0)을 전달한다.
+      fireEvent.click(swap, { detail: 0 });
+      fireEvent.keyUp(swap, { key: "Enter" });
+      expect(onLayoutChange).toHaveBeenCalledTimes(1);
+      expect(onLayoutChange).toHaveLastReturnedWith("4");
+      expect(unrelated).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "기본 배치" }), { detail: 0 });
+      expect(onLayoutChange).toHaveBeenCalledTimes(2);
+      expect(onLayoutChange).toHaveLastReturnedWith("0");
+      expect(unrelated).not.toHaveBeenCalled();
+    } finally {
+      unsubscribe();
+      unsubscribeUnrelated();
+    }
   });
 
   it("원고 적용이 잠기면 상단과 소재 패널 모두 멈추고 실패 시 미리보기 저장으로 대체하지 않는다", async () => {

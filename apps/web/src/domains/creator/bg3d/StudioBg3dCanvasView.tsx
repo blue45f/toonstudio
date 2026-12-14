@@ -53,10 +53,11 @@ interface ContainerProps {
   readonly index: number;
   readonly track: RefObject<HTMLElement | null>;
   readonly trackRectCache: StudioBg3dElementRectCache;
+  readonly trackBox: TrackBox | null;
   readonly children?: ReactNode;
 }
 
-function Container({ visible, scene, index, track, trackRectCache, children, copyFrame }: ContainerProps) {
+function Container({ visible, scene, index, track, trackRectCache, trackBox, children, copyFrame }: ContainerProps) {
   const rootState = useThree();
   const [canvasRectCache] = useState(() => createStudioBg3dElementRectCache());
   const rect = useRef<StudioBg3dViewRect | null>(null);
@@ -96,13 +97,13 @@ function Container({ visible, scene, index, track, trackRectCache, children, cop
   const requestFrame = useEffectEvent(() => rootState.invalidate());
 
   useLayoutEffect(() => {
-    // 보이지 않게 되면 자기 칸을 한 번 지우고, 다시 보이면 그릴 프레임을 요청한다(demand 루프는 스스로 깨지 않는다).
-    if (visible) requestFrame();
-    else clearOwnView();
+    // 보이지 않게 되면 자기 칸을 한 번 지운다.
+    if (!visible) clearOwnView();
   }, [visible]);
   useLayoutEffect(() => {
-    if (visible && copyFrame) requestFrame();
-  }, [visible, copyFrame]);
+    // demand 루프도 위치만 바뀐 트랙을 새로 그리도록 명시적으로 깨운다.
+    if (visible) requestFrame();
+  }, [visible, copyFrame, trackBox]);
 
   const connectEvents = useEffectEvent((connected: HTMLElement | undefined) => {
     const previous = rootState.get().events.connected;
@@ -185,6 +186,7 @@ export function StudioBg3dCanvasView({
           scene={scene}
           track={track}
           trackRectCache={trackRectCache}
+          trackBox={trackBox}
           index={index}
           copyFrame={copyFrame}
         >

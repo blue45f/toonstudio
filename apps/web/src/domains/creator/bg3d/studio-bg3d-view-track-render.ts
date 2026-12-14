@@ -3,6 +3,7 @@ import { Color, OrthographicCamera, PerspectiveCamera } from "three";
 import { studioBg3dDisplayLensDuringCapture } from "./studio-bg3d-capture-frame-view-offset";
 import { placeStudioBg3dViewTrack } from "./studio-bg3d-view-track-geometry";
 import { resizeStudioBg3dAuthoredOrthographicFrustum } from "./studio-bg3d-orthographic-frustum";
+import { subscribeStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 
 import type { Camera, Object3D } from "three";
 
@@ -35,7 +36,7 @@ export interface StudioBg3dElementRectCache {
   update(rect: StudioBg3dViewRect | null): void;
   /** 다음 read() 에서 다시 재도록 무효화 표시만 남긴다(강제 레이아웃 없음). */
   invalidate(): void;
-  /** 등록한 ResizeObserver 와 창 이벤트 리스너를 모두 정리한다. */
+  /** 등록한 ResizeObserver 와 배치·창 이벤트 리스너를 모두 정리한다. */
   dispose(): void;
 }
 
@@ -52,6 +53,7 @@ export function createStudioBg3dElementRectCache(): StudioBg3dElementRectCache {
   let cached: StudioBg3dViewRect | null = null;
   let dirty = true;
   let resizeObserver: ResizeObserver | null = null;
+  let unsubscribeLayout: (() => void) | undefined;
   let listenersAttached = false;
 
   const markDirty = () => {
@@ -74,16 +76,18 @@ export function createStudioBg3dElementRectCache(): StudioBg3dElementRectCache {
     listenersAttached = false;
   };
 
-  const disconnectObserver = () => {
+  const disconnectObservers = () => {
     resizeObserver?.disconnect();
     resizeObserver = null;
+    unsubscribeLayout?.();
+    unsubscribeLayout = undefined;
   };
 
   return {
     observe(element, onResizeObserved) {
       const next = element ?? null;
       if (next === target && onResizeObserved === resizeCallback) return;
-      disconnectObserver();
+      disconnectObservers();
       target = next;
       resizeCallback = onResizeObserved;
       cached = null;
@@ -93,6 +97,12 @@ export function createStudioBg3dElementRectCache(): StudioBg3dElementRectCache {
         return;
       }
       attachWindowListeners();
+      if (typeof Element === "function" && next instanceof Element) {
+        unsubscribeLayout = subscribeStudioBg3dViewportLayoutChange(next, () => {
+          dirty = true;
+          resizeCallback?.();
+        });
+      }
       if (typeof ResizeObserver === "function" && typeof Element === "function" && next instanceof Element) {
         resizeObserver = new ResizeObserver(() => {
           dirty = true;
@@ -126,7 +136,7 @@ export function createStudioBg3dElementRectCache(): StudioBg3dElementRectCache {
       dirty = true;
     },
     dispose() {
-      disconnectObserver();
+      disconnectObservers();
       detachWindowListeners();
       target = null;
       resizeCallback = undefined;
