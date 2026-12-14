@@ -994,4 +994,24 @@ describe("엣지 Singleflight·경로 우회 차단·stale-if-error 경계 검�
     assert.equal(failoverRes.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.STALE);
     assert.equal(failoverRes.headers.get(EDGE_FALLBACK_HEADER), "stale-if-error");
   });
+
+  it("원점 429 과부하 응답은 공개 읽기 stale-if-error 백업을 허용하고 403/404는 계속 거부한다", () => {
+    const storedAtMs = 5_000_000;
+    const catalogClass = classifyApiLane(new Request(`${BASE}/api/catalog/popular`));
+    const on429 = evaluateStaleIfErrorWindow(catalogClass, {
+      storedAtMs,
+      nowMs: storedAtMs + 600 * 1000,
+      upstreamStatus: 429,
+    });
+    assert.equal(on429.eligible, true);
+    assert.equal(on429.fallbackHeaderValue, "stale-if-error");
+
+    const on403 = evaluateStaleIfErrorWindow(catalogClass, {
+      storedAtMs,
+      nowMs: storedAtMs + 600 * 1000,
+      upstreamStatus: 403,
+    });
+    assert.equal(on403.eligible, false);
+    assert.equal(on403.reason, "non-transient-upstream-status");
+  });
 });

@@ -355,7 +355,7 @@ export const PROMO_VIDEO_PAGE_ITEMS: readonly PromoVideoItem[] = [
   pageVerticalItem(
     "studio-vertical",
     "page-studio-vertical.mp4",
-    "0:10",
+    "0:14",
     { title: "작업실 무드 · 세로", body: "작업실의 공기를 전하는 표면에 깔기 위해 세로(9:16)로 만든 분위기 클립이에요." },
     { title: "Studio mood · Vertical", body: "A mood clip drawn vertically (9:16) to sit behind a surface that carries the air of the studio." },
   ),

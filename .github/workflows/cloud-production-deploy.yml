@@ -429,6 +429,8 @@ jobs:
           cat > .release/image/Dockerfile <<'DOCKERFILE'
           FROM node:24.16.0-bookworm-slim
           ENV NODE_ENV=production
+          ENV NODE_OPTIONS=--max-old-space-size=320
+          ENV MALLOC_ARENA_MAX=2
           ENV NODE_EXTRA_CA_CERTS=/app/deploy/trust/supabase-prod-ca-2021.crt
           WORKDIR /app
           COPY --chown=node:node . /app

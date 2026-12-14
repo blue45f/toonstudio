@@ -77,7 +77,7 @@ const VALUE_CHIPS = [
 const ABOUT_CORE_FEATURES = [
   {
     id: "drawing",
-    image: "/brand/manuscript-cards/start-wide.svg",
+    image: "/brand/atelier-editorial/about-manuscript-start.webp",
     href: "/studio/canvas",
     secondary: "/studio/comic",
     ko: { tab: "드로잉", title: "드로잉·컷 연출", body: "브러시와 레이어, 보정, 컷과 말풍선, 식자를 하나의 캔버스에서 다뤄요.", points: ["브러시 226종과 레이어, 선택, 보정", "컷 분할과 말풍선, 식자까지 같은 화면에서", "자동 저장과 버전 기록으로 되돌리기"], cta: "캔버스 열기", secondaryCta: "컷툰 편집기" },
@@ -101,7 +101,7 @@ const ABOUT_CORE_FEATURES = [
   },
   {
     id: "virtual-studio",
-    image: "/brand/manuscript-cards/together-wide.svg",
+    image: "/brand/atelier-editorial/about-manuscript-together.webp",
     href: "/studio/space",
     secondary: "/collaborate",
     ko: { tab: "가상 스튜디오", title: "가상 스튜디오", body: "내 캐릭터로 걷고 만나며, 같은 공간에서 팀과 이야기하고 함께 작업해요.", points: ["내 캐릭터로 공간을 걸어 다니기", "가까이 다가가면 대화", "팀이 모이는 작업실·회의 공간"], cta: "가상 스튜디오 입장", secondaryCta: "함께할 사람 찾기" },
@@ -109,7 +109,7 @@ const ABOUT_CORE_FEATURES = [
   },
   {
     id: "ai",
-    image: "/brand/manuscript-cards/story-wide.svg",
+    image: "/brand/atelier-editorial/about-manuscript-story.webp",
     href: "/studio/ai-lab",
     secondary: "/about/principles",
     ko: { tab: "AI 보조", title: "AI 보조", body: "반복 작업과 아이디어 탐색을 돕고, 결과 적용과 최종 판단은 창작자가 결정해요.", points: ["장면 구도·대사 아이디어 제안", "내 API 키로, 내가 고른 도구", "적용 여부는 항상 창작자가 선택"], cta: "AI 도구 보기", secondaryCta: "AI 원칙 보기" },

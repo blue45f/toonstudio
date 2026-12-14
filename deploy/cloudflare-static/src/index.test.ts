@@ -8,6 +8,10 @@ import { createMemoryEdgeCache } from "../edge-cache-coalescer.mjs";
 
 import { createEdgeErrorDiagnostics } from "./edge-error-diagnostics";
 import {
+  isPublicReadPath,
+  resolveStaticPublicReadSnapshotCandidates,
+} from "./edge-public-read-fallback";
+import {
   CLOUDFLARE_R2_MEDIA_WORKER_FIRST_PATTERNS,
   cloudflareLargeAssetDescriptor,
   cloudflareSameOriginOnlyAllows,
@@ -2520,5 +2524,303 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
     expect(glb304.status).toBe(304);
     expect(glbCrossSite.status).toBe(403);
     expect(r2Get).toHaveBeenCalledTimes(1);
+  });
+
+  it("expands static snapshot coverage to catalog/titles/authors while failing closed on sensitive subpaths", () => {
+    expect(isPublicReadPath("/api/catalog/manifest")).toBe(true);
+    expect(isPublicReadPath("/api/catalog/ingest")).toBe(false);
+    expect(isPublicReadPath("/api/titles/purchase")).toBe(false);
+    expect(isPublicReadPath("/api/ranking/personal")).toBe(false);
+
+    expect(
+      resolveStaticPublicReadSnapshotCandidates(
+        new Request("https://www.toonstudio.cloud/api/catalog/manifest"),
+        new URL("https://www.toonstudio.cloud/api/catalog/manifest"),
+      ),
+    ).toEqual(["/data/catalog/manifest.json", "/data/api-read-model/catalog/manifest.json"]);
+
+    expect(
+      resolveStaticPublicReadSnapshotCandidates(
+        new Request("https://www.toonstudio.cloud/api/titles/hero-1"),
+        new URL("https://www.toonstudio.cloud/api/titles/hero-1"),
+      ),
+    ).toEqual(["/data/api-read-model/titles/hero-1.json", "/data/titles/hero-1.json"]);
+
+    expect(
+      resolveStaticPublicReadSnapshotCandidates(
+        new Request("https://www.toonstudio.cloud/api/titles/hero-1/reviews"),
+        new URL("https://www.toonstudio.cloud/api/titles/hero-1/reviews"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("orders healthy replicas first, short-circuits to static snapshots when all origins open, and supports custom public-read timeout", async () => {
+    let nowMs = 1_000_000;
+    const hitOrigins: string[] = [];
+    const upstream = vi.fn<typeof fetch>(async (input) => {
+      const req = input instanceof Request ? input : new Request(String(input));
+      const origin = new URL(req.url).origin;
+      hitOrigins.push(origin);
+      if (origin === "https://replica-a.example.test") {
+        return new Response("sleeping", { status: 503 });
+      }
+      return new Response(JSON.stringify({ ok: true, origin }), {
+        status: 200,
+        headers: { "content-type": "application/json", "cache-control": "public, s-maxage=60" },
+      });
+    });
+
+    const gateway = createCloudflareStaticGateway({
+      fetch: upstream,
+      cache: createMemoryEdgeCache(),
+      now: () => nowMs,
+    });
+    const replicaEnv = environment({
+      PUBLIC_READ_API_ORIGINS: "https://replica-a.example.test,https://replica-b.example.test",
+      PUBLIC_READ_CIRCUIT_BREAKER_THRESHOLD: "2",
+      PUBLIC_READ_CIRCUIT_BREAKER_COOLDOWN_MS: "15000",
+    });
+
+    for (let i = 0; i < 4; i += 1) {
+      const res = await gateway(
+        new Request(`https://www.toonstudio.cloud/api/titles?q=probe-${i}`, {
+          headers: { "cf-ray": `ray-fixed-${i}` },
+        }),
+        replicaEnv,
+      );
+      expect(res.status).toBe(200);
+    }
+
+    // After replica-a trips threshold=2, healthy replica-b is probed first on attempt 0
+    hitOrigins.length = 0;
+    for (let i = 0; i < 4; i += 1) {
+      const res = await gateway(
+        new Request(`https://www.toonstudio.cloud/api/titles?q=after-${i}`),
+        replicaEnv,
+      );
+      expect(res.status).toBe(200);
+    }
+    expect(hitOrigins).toEqual([
+      "https://replica-b.example.test",
+      "https://replica-b.example.test",
+      "https://replica-b.example.test",
+      "https://replica-b.example.test",
+    ]);
+
+    // Separate gateway with single sleeping origin opens circuit and bypasses upstream when snapshot exists
+    let sleepCalls = 0;
+    const sleepUpstream = vi.fn<typeof fetch>(async () => {
+      sleepCalls += 1;
+      return new Response("sleeping", { status: 429 });
+    });
+    const sleepGateway = createCloudflareStaticGateway({
+      fetch: sleepUpstream,
+      cache: createMemoryEdgeCache(),
+      now: () => nowMs,
+    });
+    const sleepEnv = environment({
+      PUBLIC_READ_CIRCUIT_BREAKER_THRESHOLD: "2",
+      PUBLIC_READ_CIRCUIT_BREAKER_COOLDOWN_MS: "15000",
+      ASSETS: {
+        fetch: vi.fn(async (req: Request) => {
+          const path = new URL(req.url).pathname;
+          if (path === "/data/home.json") {
+            return new Response(JSON.stringify({ source: "snapshot-fast-path" }), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            });
+          }
+          return new Response("<html>SPA</html>", {
+            status: 200,
+            headers: { "content-type": "text/html; charset=utf-8" },
+          });
+        }),
+      },
+    });
+
+    await sleepGateway(new Request("https://www.toonstudio.cloud/api/home"), sleepEnv);
+    await sleepGateway(new Request("https://www.toonstudio.cloud/api/home"), sleepEnv);
+    expect(sleepCalls).toBe(2);
+
+    // 3rd call hits 0 upstream calls because circuit is open and /data/home.json exists
+    const fastFallback = await sleepGateway(new Request("https://www.toonstudio.cloud/api/home"), sleepEnv);
+    expect(fastFallback.status).toBe(200);
+    expect(fastFallback.headers.get("x-toonstudio-edge-circuit")).toBe("open");
+    expect(fastFallback.headers.get("x-toonstudio-edge-fallback")).toBe("static-snapshot");
+    expect(sleepCalls).toBe(2);
+
+    // Authenticated request remains fail-closed even when circuit is open
+    const authedCall = await sleepGateway(
+      new Request("https://www.toonstudio.cloud/api/home", { headers: { cookie: "session=u1" } }),
+      sleepEnv,
+    );
+    expect(authedCall.status).toBe(429);
+    expect(sleepCalls).toBe(3);
+
+    // After cooldown expires, upstream is probed again
+    nowMs += 16_000;
+    await sleepGateway(new Request("https://www.toonstudio.cloud/api/home"), sleepEnv);
+    expect(sleepCalls).toBe(4);
+
+    // PUBLIC_READ_UPSTREAM_TIMEOUT_MS override replaces default 7_000 when set
+    const customTimeouts: number[] = [];
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms: number) => {
+      customTimeouts.push(ms);
+      return new AbortController().signal;
+    });
+    try {
+      await sleepGateway(
+        new Request("https://www.toonstudio.cloud/api/tags"),
+        environment({ PUBLIC_READ_UPSTREAM_TIMEOUT_MS: "2500" }),
+      );
+      expect(customTimeouts).toEqual([2_500]);
+    } finally {
+      timeoutSpy.mockRestore();
+    }
+  });
+
+  it("handles zero-cost edge AI offload via env.AI binding, REST credentials, and stateless creative-assist outage fallback", async () => {
+    const aiRun = vi.fn(async () => ({ response: "다듬어진 컷 연출 초안입니다." }));
+    const upstream = vi.fn<typeof fetch>(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
+      if (url.startsWith("https://api.cloudflare.com/client/v4/accounts/")) {
+        return new Response(JSON.stringify({ success: true, result: { response: "REST 무료 AI 초안입니다." } }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response("core sleeping", { status: 503 });
+    });
+
+    const gateway = createCloudflareStaticGateway({
+      fetch: upstream,
+      cache: createMemoryEdgeCache(),
+      now: () => 1_765_000_000_000,
+    });
+
+    const bindingEnv = environment({
+      AI: { run: aiRun },
+      EDGE_AI_DAILY_LIMIT: "2",
+    });
+
+    const statusRes = await gateway(
+      new Request("https://www.toonstudio.cloud/api/studio/ai/edge-assist/status"),
+      bindingEnv,
+    );
+    expect(statusRes.status).toBe(200);
+    await expect(statusRes.json()).resolves.toMatchObject({
+      available: true,
+      model: "@cf/google/gemma-4-26b-a4b-it",
+      zeroCostOnly: true,
+      dailyLimit: 2,
+    });
+
+    // Rejects personal/sensitive privacy classification fail-closed
+    const privacyBlocked = await gateway(
+      new Request("https://www.toonstudio.cloud/api/studio/ai/edge-assist", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ inputText: "주인공 소개", dataClass: "personal" }),
+      }),
+      bindingEnv,
+    );
+    expect(privacyBlocked.status).toBe(403);
+
+    // Rejects non-free paid model overrides fail-closed
+    const paidModelBlocked = await gateway(
+      new Request("https://www.toonstudio.cloud/api/studio/ai/edge-assist", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ inputText: "장면 대사 다듬기", model: "gpt-4o" }),
+      }),
+      bindingEnv,
+    );
+    expect(paidModelBlocked.status).toBe(403);
+
+    // Direct call via Workers AI binding redacts PII before calling AI.run
+    const directRes = await gateway(
+      new Request("https://www.toonstudio.cloud/api/studio/ai/edge-assist", {
+        method: "POST",
+        headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.2" },
+        body: JSON.stringify({
+          mode: "dialogue-polish",
+          inputText: "작가 연락처 writer@example.com 과 010-1234-5678 빼고 대사만 고쳐줘",
+        }),
+      }),
+      bindingEnv,
+    );
+    expect(directRes.status).toBe(200);
+    expect(directRes.headers.get("x-toonstudio-api-lane")).toBe("edge-ai-assist");
+    await expect(directRes.json()).resolves.toMatchObject({
+      ok: true,
+      outputText: "다듬어진 컷 연출 초안입니다.",
+      zeroCostOnly: true,
+      remainingQuotaToday: 1,
+    });
+    const aiCallArgs = aiRun.mock.calls[0] as unknown as [string, { messages: { content: string }[] }];
+    expect(aiCallArgs[0]).toBe("@cf/google/gemma-4-26b-a4b-it");
+    expect(aiCallArgs[1].messages[1]?.content).not.toContain("writer@example.com");
+    expect(aiCallArgs[1].messages[1]?.content).toContain("[이메일]");
+
+    // Stateless /api/studio/ai/creative-assist falls back to free Workers AI when Core API returns 503
+    const fallbackRes = await gateway(
+      new Request("https://www.toonstudio.cloud/api/studio/ai/creative-assist", {
+        method: "POST",
+        headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.2" },
+        body: JSON.stringify({ mode: "logline-hook", inputText: "타임루프 마법학교 로그라인" }),
+      }),
+      bindingEnv,
+    );
+    expect(fallbackRes.status).toBe(200);
+    expect(fallbackRes.headers.get("x-toonstudio-edge-fallback")).toBe("edge-ai-workers");
+    await expect(fallbackRes.json()).resolves.toMatchObject({
+      ok: true,
+      fallbackReason: "upstream_status_503",
+      remainingQuotaToday: 0,
+    });
+
+    // Exceeding daily quota fails closed with 429 (never triggers paid AI)
+    const quotaExceeded = await gateway(
+      new Request("https://www.toonstudio.cloud/api/studio/ai/edge-assist", {
+        method: "POST",
+        headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.2" },
+        body: JSON.stringify({ inputText: "한도 초과 확인" }),
+      }),
+      bindingEnv,
+    );
+    expect(quotaExceeded.status).toBe(429);
+
+    // Authenticated creative-assist and REST credentials preserve fail-closed auth boundary
+    const authedCreativeRes = await gateway(
+      new Request("https://www.toonstudio.cloud/api/studio/ai/creative-assist", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: "session=member-1" },
+        body: JSON.stringify({ mode: "logline-hook", inputText: "인증 요청은 원점 유지" }),
+      }),
+      environment({
+        CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
+        CLOUDFLARE_AI_TOKEN: "t".repeat(24),
+      }),
+    );
+    expect(authedCreativeRes.status).toBe(503);
+
+    // REST credentials work on fresh gateway instance for direct /api/studio/ai/edge-assist
+    const restGateway = createCloudflareStaticGateway({ fetch: upstream, cache: createMemoryEdgeCache() });
+    const restRes = await restGateway(
+      new Request("https://www.toonstudio.cloud/api/studio/ai/edge-assist", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ inputText: "REST 경로 무료 생성" }),
+      }),
+      environment({
+        CLOUDFLARE_ACCOUNT_ID: "b".repeat(32),
+        CLOUDFLARE_AI_TOKEN: "tok_" + "x".repeat(24),
+      }),
+    );
+    expect(restRes.status).toBe(200);
+    await expect(restRes.json()).resolves.toMatchObject({
+      ok: true,
+      outputText: "REST 무료 AI 초안입니다.",
+    });
   });
 });

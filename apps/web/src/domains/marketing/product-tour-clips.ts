@@ -288,9 +288,9 @@ export const PRODUCT_TOUR_TRANSITION_VERTICAL_ITEMS: readonly ProductTourTransit
  * 마무리 배경의 세로(9:16) 변형 — 투어 아웃트로 가로본
  * (PRODUCT_TOUR_OUTRO_CLIP)의 분위기를 세로로 다시 그린 생성형 AI
  * 영상이다. 페이지 카테고리에 이미 있는 동명의 세로 클립
- * (page-tour-outro-vertical, 0:14)과는 별개로 18차 파도에서 만든
- * 클립이라 길이가 다르다. 아직 표면에 배선하지 않아 홍보 영상 자료실의
- * 투어 카테고리에만 수록하므로, 전환 세로 변형과 같은 자료실 항목
+ * (page-tour-outro-vertical, 0:14)과 같은 14초 규격으로 맞춰
+ * 투어 마무리 장면을 세로로 다시 그린 생성형 AI 영상이다. 아직 표면에 배선하지 않아
+ * 홍보 영상 자료실의 투어 카테고리에만 수록하므로, 전환 세로 변형과 같은 자료실 항목
  * 모양으로 적는다.
  */
 export const PRODUCT_TOUR_OUTRO_VERTICAL_ITEM: ProductTourTransitionVerticalItem = {
@@ -299,7 +299,7 @@ export const PRODUCT_TOUR_OUTRO_VERTICAL_ITEM: ProductTourTransitionVerticalItem
   src: "/brand/product-tour/tour-outro-vertical.mp4",
   width: 768,
   height: 1344,
-  durationLabel: "0:07",
+  durationLabel: "0:14",
   ko: {
     title: "투어 마무리 · 세로 변형",
     body: "투어 마무리 배경을 세로(9:16)로 다시 그린 변형입니다.",

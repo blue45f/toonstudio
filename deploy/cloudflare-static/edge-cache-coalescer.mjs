@@ -39,7 +39,7 @@ const INTERNAL_HEADERS = Object.freeze([
   STALE_UNTIL_HEADER,
   STALE_IF_ERROR_UNTIL_HEADER,
 ]);
-const STALE_IF_ERROR_STATUSES = Object.freeze(new Set([500, 502, 503, 504]));
+const STALE_IF_ERROR_STATUSES = Object.freeze(new Set([429, 500, 502, 503, 504]));
 const INTERNAL_ACCEPT_VARIANT_PARAM = "__ts_edge_accept_variant";
 const INTERNAL_ORIGIN_VARIANT_PARAM = "__ts_edge_origin_variant";
 const ACCEPT_NEGOTIATED_PATHS = Object.freeze(new Set(["/api/cover"]));

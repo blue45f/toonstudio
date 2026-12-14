@@ -5,42 +5,42 @@
  */
 
 #project-kind-title + div > button[aria-describedby="studio-kind-webtoon-description"]::before {
-  background-image: url("/brand/theme-scenes/ink-studio.svg");
+  background-image: url("/brand/atelier-editorial/start-webtoon-vertical.webp");
   background-position: center 48%;
 }
 
 #project-kind-title + div > button[aria-describedby="studio-kind-illustration-description"]::before {
-  background-image: url("/brand/theme-scenes/aurora-studio.svg");
+  background-image: url("/brand/atelier-editorial/about-manuscript-start.webp");
   background-position: center 47%;
 }
 
 #project-kind-title + div > button[aria-describedby="studio-kind-design-description"]::before {
-  background-image: url("/brand/theme-scenes/blossom-studio.svg");
+  background-image: url("/brand/atelier-editorial/export-social.webp");
   background-position: center 48%;
 }
 
 #project-kind-title + div > button[aria-describedby="studio-kind-slides-description"]::before {
-  background-image: url("/brand/theme-scenes/paper-studio.svg");
+  background-image: url("/brand/atelier-editorial/start-blank-atelier.webp");
   background-position: center 46%;
 }
 
 #project-kind-title + div > button[aria-describedby="studio-kind-storyboard-description"]::before {
-  background-image: url("/brand/theme-scenes/graphite-studio.svg");
+  background-image: url("/brand/atelier-editorial/start-cut-storyboard.webp");
   background-position: center 49%;
 }
 
 #project-kind-title + div > button[aria-describedby="studio-kind-image-description"]::before {
-  background-image: url("/brand/theme-scenes/sepia-studio.svg");
+  background-image: url("/brand/atelier-editorial/export-editable.webp");
   background-position: center 48%;
 }
 
 #project-kind-title + div > button[aria-describedby="studio-kind-three-d-description"]::before {
-  background-image: url("/brand/theme-scenes/midnight-studio.svg");
+  background-image: url("/brand/atelier-editorial/start-bg3d-stage.webp");
   background-position: center 47%;
 }
 
 #project-kind-title + div > button[aria-describedby="studio-kind-animation-description"]::before {
-  background-image: url("/brand/theme-scenes/starlight-studio.svg");
+  background-image: url("/brand/atelier-editorial/start-promo-trailer.webp");
   background-position: center 48%;
 }
 

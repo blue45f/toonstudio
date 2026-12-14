@@ -95,7 +95,7 @@ export function StudioWorkspaceContextCoach({ surface }: { readonly surface: Coa
           transition={{ duration: .28, ease: [0.16, 1, 0.3, 1] }}
         >
           <div className="studio-context-coach__visual" aria-hidden="true">
-            <img src={surface === "bg3d" ? "/brand/production-os-workspace.svg" : surface === "poser" ? "/brand/theme-scenes/graphite-studio.svg" : "/brand/theme-scenes/blossom-studio.svg"} alt="" />
+            <img src={surface === "bg3d" ? "/brand/atelier-editorial/start-bg3d-stage.webp" : surface === "poser" ? "/brand/atelier-editorial/about-manuscript-story.webp" : "/brand/atelier-editorial/about-manuscript-start.webp"} alt="" />
           </div>
           <div className="studio-context-coach__body">
             <p><Compass size={13} aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.studio.shell.StudioWorkspaceContextCoach", "en", "JUST-IN-TIME GUIDE")}</p>

@@ -12,14 +12,14 @@ import {
 } from "../studio-project-export-snapshot";
 
 export const EXPORT_TARGET_VISUALS: Readonly<Record<StudioExportTargetId, string>> = {
-  "webtoon-platform": "/brand/theme-scenes/ink-studio.svg",
-  social: "/brand/theme-scenes/blossom-studio.svg",
-  print: "/brand/theme-scenes/paper-studio.svg",
-  "image-pdf": "/brand/theme-scenes/sepia-studio.svg",
-  editable: "/brand/theme-scenes/graphite-studio.svg",
-  ebook: "/brand/theme-scenes/aurora-studio.svg",
-  video: "/brand/theme-scenes/starlight-studio.svg",
-  archive: "/brand/theme-scenes/midnight-studio.svg",
+  "webtoon-platform": "/brand/atelier-editorial/export-webtoon-platform.webp",
+  social: "/brand/atelier-editorial/export-social.webp",
+  print: "/brand/atelier-editorial/export-print.webp",
+  "image-pdf": "/brand/atelier-editorial/export-image-pdf.webp",
+  editable: "/brand/atelier-editorial/export-editable.webp",
+  ebook: "/brand/atelier-editorial/export-ebook.webp",
+  video: "/brand/atelier-editorial/export-video.webp",
+  archive: "/brand/atelier-editorial/export-archive.webp",
 };
 
 export function computeManuscriptBasis(
