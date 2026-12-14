@@ -47,11 +47,12 @@ function installHeadFixtures(): void {
     <meta property="og:title" content="기본 제목">
     <meta property="og:description" content="기본 설명">
     <meta property="og:url" content="https://www.toonstudio.cloud/">
-    <meta property="og:image" content="https://www.toonstudio.cloud/og-web.png">
+    <meta property="og:image" content="https://www.toonstudio.cloud/images/og-image.webp">
+    <meta property="og:image:type" content="image/webp">
     <meta property="og:image:alt" content="기본 이미지">
     <meta name="twitter:title" content="기본 제목">
     <meta name="twitter:description" content="기본 설명">
-    <meta name="twitter:image" content="https://www.toonstudio.cloud/og-web.png">
+    <meta name="twitter:image" content="https://www.toonstudio.cloud/images/og-image.webp">
     <meta name="robots" content="index,follow">
     <meta name="googlebot" content="index,follow">
   `;
@@ -129,7 +130,7 @@ describe("useRouteSeoPolicy", () => {
 });
 
 describe("usePageSocialMeta", () => {
-  it("updates canonical, Open Graph, and Twitter metadata for a route", () => {
+  it("updates canonical, Open Graph (including og:image:type), and Twitter metadata for a route", () => {
     installHeadFixtures();
     render(<MetaProbe path="/market/resource/resource-1" title="먹선 브러시 · 툰스튜디오" />);
 
@@ -139,6 +140,10 @@ describe("usePageSocialMeta", () => {
       .toBe("article");
     expect(document.querySelector('meta[property="og:title"]')?.getAttribute("content"))
       .toBe("먹선 브러시 · 툰스튜디오");
+    expect(document.querySelector('meta[property="og:image"]')?.getAttribute("content"))
+      .toBe("https://www.toonstudio.cloud/og-web.png");
+    expect(document.querySelector('meta[property="og:image:type"]')?.getAttribute("content"))
+      .toBe("image/png");
     expect(document.querySelector('meta[name="twitter:description"]')?.getAttribute("content"))
       .toBe("창작 리소스를 실제 Studio 호환성과 함께 탐색합니다.");
   });
@@ -153,9 +158,11 @@ describe("usePageSocialMeta", () => {
       .toBe("https://www.toonstudio.cloud/studio/assets/characters/new");
   });
 
-  it("restores the previous route metadata on unmount", () => {
+  it("restores the previous route metadata including og:image:type on unmount", () => {
     installHeadFixtures();
     const view = render(<MetaProbe path="market" title="창작 마켓 · 툰스튜디오" />);
+    expect(document.querySelector('meta[property="og:image:type"]')?.getAttribute("content"))
+      .toBe("image/png");
     view.unmount();
 
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href"))
@@ -164,5 +171,7 @@ describe("usePageSocialMeta", () => {
       .toBe("기본 제목");
     expect(document.querySelector('meta[property="og:type"]')?.getAttribute("content"))
       .toBe("website");
+    expect(document.querySelector('meta[property="og:image:type"]')?.getAttribute("content"))
+      .toBe("image/webp");
   });
 });

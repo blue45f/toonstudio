@@ -145,13 +145,13 @@ describe("목적별 메뉴 검색", () => {
     expect(document.querySelector(".site-menu-tasks")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: locale === "ko" ? "메뉴 검색 지우기" : "Clear menu search" }));
     expect(document.activeElement).toBe(input);
-    expect(document.querySelectorAll(".site-menu-task")).toHaveLength(7);
+    expect(document.querySelectorAll(".site-menu-task")).toHaveLength(6);
     expect(document.querySelectorAll(".site-menu-task__sublink").length).toBeGreaterThan(20);
     fireEvent.change(input, { target: { value: "전혀없는메뉴" } });
     expect(screen.getByRole("status").textContent).toContain("0");
     fireEvent.click(screen.getByRole("button", { name: locale === "ko" ? "목적별 메뉴 보기" : "Browse tasks" }));
     expect(input).toHaveProperty("value", "");
-    expect(document.querySelectorAll(".site-menu-task")).toHaveLength(7);
+    expect(document.querySelectorAll(".site-menu-task")).toHaveLength(6);
   });
   it.each(["/", "/community", "/research", "/about/studio", "/market", "/help"])("%s 전체 메뉴는 각 목적지를 한 번만 표시하고 모든 기능으로 연결한다", (pathname) => {
     const { container } = render(<MemoryRouter initialEntries={[pathname]}><SiteMenuDestinations locale="ko" currentGroupId={null} isActive={(href) => href === pathname} menuId="unique-menu" /></MemoryRouter>);
@@ -161,27 +161,29 @@ describe("목적별 메뉴 검색", () => {
     expect(hrefs).toHaveLength(new Set(hrefs).size);
     const expected = new Set(["/create", ...CREATOR_JOURNEY_STAGES.map((stage) => stage.primaryHref), ...CORE_SURFACE_QUICK_LINKS.map((item) => item.href), ...resolveNavigationGroupsFor().flatMap((group) => [`/sitemap/${group.id}`, ...group.items.map((item) => item.href)])]);
     for (const href of expected) expect(hrefs).toContain(href);
-    expect(container.querySelectorAll(".site-menu-group")).toHaveLength(7);
+    expect(container.querySelectorAll(".site-menu-group")).toHaveLength(6);
     expect(container.querySelector(".site-menu-journey")).toBeNull();
   });
 
-  it("홈에서는 두 시작 행동만 먼저 보이고 목적 하나씩 펼쳐 모든 링크에 도달한다", () => {
-    const { container } = render(<MemoryRouter><SiteMenuDestinations locale="ko" currentGroupId="personal" isActive={() => false} menuId="compact-menu" /></MemoryRouter>);
-    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/create", "/studio"]);
+  it("홈에서는 두 시작 행동과 내 공간 유틸리티 바가 보이고 6대 목적을 하나씩 펼쳐 모든 링크에 도달한다", () => {
+    const { container } = render(<MemoryRouter><SiteMenuDestinations locale="ko" currentGroupId={null} isActive={() => false} menuId="compact-menu" /></MemoryRouter>);
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/create", "/studio", "/home", "/library", "/my", "/notifications", "/settings", "/help", "/studio/support",
+    ]);
     expect(container.querySelectorAll("details[open]")).toHaveLength(0);
-    const create = container.querySelector<HTMLDetailsElement>('[data-menu-group="create"]');
+    const stage3d = container.querySelector<HTMLDetailsElement>('[data-menu-group="stage3d"]');
     const discover = container.querySelector<HTMLDetailsElement>('[data-menu-group="discover"]');
-    const createSummary = create?.querySelector("summary");
+    const stage3dSummary = stage3d?.querySelector("summary");
     const discoverSummary = discover?.querySelector("summary");
-    if (!create || !discover || !createSummary || !discoverSummary) throw new Error("목적 메뉴가 필요합니다.");
-    fireEvent.click(createSummary);
-    expect(create.open).toBe(true);
-    expect(createSummary.getAttribute("aria-expanded")).toBe("true");
-    expect(within(create).getByRole("link", { name: "배경 · 3D" }).getAttribute("href")).toBe("/studio/bg3d");
+    if (!stage3d || !discover || !stage3dSummary || !discoverSummary) throw new Error("목적 메뉴가 필요합니다.");
+    fireEvent.click(stage3dSummary);
+    expect(stage3d.open).toBe(true);
+    expect(stage3dSummary.getAttribute("aria-expanded")).toBe("true");
+    expect(within(stage3d).getByRole("link", { name: "배경 · 3D" }).getAttribute("href")).toBe("/studio/bg3d");
     fireEvent.click(discoverSummary);
     expect(discover.open).toBe(true);
-    expect(create.open).toBe(false);
-    expect(createSummary.getAttribute("aria-expanded")).toBe("false");
+    expect(stage3d.open).toBe(false);
+    expect(stage3dSummary.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("link", { name: "배경 · 3D" })).toBeNull();
     expect(within(discover).getByRole("link", { name: "작품 찾기" }).getAttribute("href")).toBe("/discover");
     fireEvent.click(discoverSummary);
@@ -192,7 +194,7 @@ describe("목적별 메뉴 검색", () => {
     const { container } = render(<MemoryRouter initialEntries={["/market"]}><SiteMenuDestinations locale="ko" currentGroupId="grow" isActive={(href) => href === "/market"} menuId="context-menu" /></MemoryRouter>);
     expect(container.querySelectorAll("details[open]")).toHaveLength(1);
     expect(container.querySelector("details[open]")?.getAttribute("data-menu-group")).toBe("grow");
-    const active = screen.getByRole("link", { name: "소재 찾기" });
+    const active = screen.getByRole("link", { name: "소재 마켓" });
     expect(active.getAttribute("aria-current")).toBe("page");
     const input = screen.getByRole("searchbox");
     fireEvent.change(input, { target: { value: "랭킹" } });

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://toonstudio.kr/schemas/plugin-manifest-v2.json",
+  "$schema": "https://www.toonstudio.cloud/schemas/plugin-manifest-v2.json",
   "id": "toonstudio.official-mcp-pack",
   "name": "ToonStudio Official MCP, CLI & Skill Pack",
   "displayNameKo": "ToonStudio 공식 MCP·CLI·에이전트 스킬 패키지",

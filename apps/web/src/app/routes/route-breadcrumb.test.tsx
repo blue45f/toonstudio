@@ -119,8 +119,54 @@ describe("route breadcrumb trails — 2026-10-13 UX coverage expansion", () => {
     for (const path of staticPaths) {
       if (resolveBreadcrumbTrail(path).length > 0) covered += 1;
     }
-    // 확장 전 57개 수준에서 정적 라우트의 절반 가까이까지 넓힌 상태를 고정한다.
-    expect(covered).toBeGreaterThanOrEqual(85);
+    expect(covered).toBeGreaterThanOrEqual(115);
     expect(registered.has("/fortune")).toBe(true);
+  });
+
+  it("누락됐던 핵심 정본 경로 26종과 /my=내 공간 부모 라벨을 빠짐없이 제공한다", () => {
+    const corePaths = [
+      "/studio", "/create", "/production", "/community", "/research",
+      "/showcase", "/reviews", "/opportunities", "/team", "/home",
+      "/hub", "/sitemap", "/settings", "/notifications",
+      "/studio/comic", "/studio/easy-comic", "/studio/space",
+      "/studio/storyworld", "/studio/assets/characters/new",
+      "/fortune", "/play", "/now", "/about", "/about/studio", "/cuts", "/events",
+    ] as const;
+    for (const path of corePaths) {
+      const trail = resolveBreadcrumbTrail(path);
+      expect(trail.length, path).toBeGreaterThanOrEqual(2);
+      expect(trail[0]).toMatchObject({ ko: "홈", href: "/" });
+    }
+    for (const personalPath of ["/account/points", "/library", "/me", "/memberships", "/settings", "/notifications"]) {
+      const trail = resolveBreadcrumbTrail(personalPath);
+      expect(trail[1], personalPath).toMatchObject({ ko: "내 공간", href: "/my" });
+    }
+  });
+
+  it("동적 상세 패턴 10종의 브레드크럼을 정확히 해석하고 부모 링크가 등록된 경로를 가리킨다", () => {
+    const registered = new Set(appRoutes.map((route) => route.path));
+    const dynamicCases = [
+      ["/studio/p/proj-1/overview", ["홈", "스튜디오", "프로젝트 홈"]],
+      ["/studio/p/proj-1/d/doc-1", ["홈", "스튜디오", "원고 에디터"]],
+      ["/production/projects/proj-1/episodes", ["홈", "제작", "회차 관리"]],
+      ["/production/projects/proj-1/episodes/ep-1", ["홈", "제작", "회차 작업실"]],
+      ["/market/resource/res-1", ["홈", "마켓", "소재 상세"]],
+      ["/community/post/post-1", ["홈", "커뮤니티", "게시글"]],
+      ["/community/cafes/cafe-1", ["홈", "커뮤니티", "장르 카페", "카페 상세"]],
+      ["/collaborate/col-1", ["홈", "구인·의뢰", "의뢰·모집 상세"]],
+      ["/showcase/work/work-1", ["홈", "창작 갤러리", "작품 상세"]],
+      ["/sitemap/create", ["홈", "전체 메뉴", "원고 제작"]],
+      ["/events/summer-contest", ["홈", "이벤트", "이벤트 상세"]],
+      ["/author/kim-artist", ["홈", "작품 찾기", "작가 디렉터리", "작가 상세"]],
+    ] as const;
+
+    for (const [path, expectedKo] of dynamicCases) {
+      const trail = resolveBreadcrumbTrail(path);
+      expect(trail.map((item) => item.ko), path).toEqual([...expectedKo]);
+      for (const item of trail) {
+        if (item.href) expect(registered.has(item.href), `${path} -> ${item.href}`).toBe(true);
+      }
+      expect(trail.at(-1)?.href).toBeUndefined();
+    }
   });
 });

@@ -35,6 +35,7 @@ vi.mock("@/shared/navigation/router-link", () => ({ default: ({ href, ...props }
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
   useBilingual: () => (ko: string) => ko,
   useBilingualI18nRevision: () => undefined,
+  getActiveI18nLocale: () => "ko",
   translateBilingualValueForActiveLocale: (_namespace: string, ko: unknown) => ko,
   formatI18nTemplate: (template: string, vars: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (_match, key: string) => String(vars[key] ?? "")),
 }));
@@ -362,7 +363,8 @@ describe("/explore 결과 우선 레이아웃", () => {
     expect(params().toString()).toBe(original);
     toggle(guide);
     expect(within(guide).getByTestId("existing-prism-art").getAttribute("data-card-id")).toBe("nb-explore-spectrum");
-    expect(within(guide).getByRole("navigation", { name: "작품 발견 방식" })).toBeTruthy();
+    expect(within(guide).queryByRole("navigation", { name: "작품 발견 방식" })).toBeNull();
+    expect(within(guide).queryByRole("navigation", { name: "문맥 안내" })).toBeNull();
     expect(within(guide).getByTestId("explore-rea-directory-bar")).toBeTruthy();
     expect(guide.querySelector('a[href="/random?genre=%ED%8C%90%ED%83%80%EC%A7%80"]')).not.toBeNull();
   });
@@ -386,14 +388,36 @@ describe("/explore 결과 우선 레이아웃", () => {
     expect(screen.queryByText("조건에 맞는 작품이 없어요.")).toBeNull();
   });
 
-  it("정상 빈 결과는 조건 초기화 링크와 기존 빈 상태 이미지를 유지한다", () => {
+  it("정상 빈 결과는 VibrantVisualEmptyState와 조건 초기화 링크·탐색 엠블럼을 유지한다", () => {
     boundary.data = response([]);
     page("/explore?genres=판타지");
     const results = screen.getByRole("region", { name: "탐색 결과" });
     expect(within(results).getByText("조건에 맞는 작품이 없어요.")).toBeTruthy();
+    const emptyState = within(results).getByTestId("explore-visual-empty-state");
+    expect(emptyState.getAttribute("data-vibrant-empty")).toBe("true");
     const directReset = within(results).getAllByRole("link", { name: "필터 초기화" }).find((link) => !link.closest("details"));
     expect(directReset?.getAttribute("href")).toBe("/explore");
-    expect(results.querySelector("img")?.getAttribute("src")).toBe("/images/empty-generic.webp");
+    expect(emptyState.querySelector("img")?.getAttribute("src")).toBe("/assets/studio/vibrant-sprites/emblem-discover.webp");
+  });
+
+  it("OKLCH 스펙트럼 장르 칩과 ExploreSpectrumVisualStrip(컬러 바·디오라마·3컷 브리지 SVG)을 렌더링한다", () => {
+    page("/explore?genres=판타지");
+    const genres = screen.getByRole("region", { name: "장르 선택" });
+    const fantasyBtn = within(genres).getByRole("button", { name: "판타지" });
+    expect(fantasyBtn.className).toContain("atelier-kinetic-pill");
+    expect(fantasyBtn.style.getPropertyValue("--spectrum-domain-pigment")).toContain("oklch(");
+
+    const strip = screen.getByTestId("explore-spectrum-visual-strip");
+    expect(strip.className).toContain("atelier-chromatic-card");
+    expect(within(strip).getByTestId("explore-spectrum-gradient-bar").style.background).toContain("oklch(");
+    const art = within(strip).getByTestId("explore-spectrum-art-card").querySelector('img[src="/assets/site-experience/site-art-v1/cards/nb-explore-spectrum-640.webp"]');
+    expect(art?.getAttribute("width")).toBe("640");
+    expect(art?.getAttribute("height")).toBe("360");
+    expect(art?.className).toContain("object-cover");
+    expect(within(strip).getByTestId("explore-three-cut-bridge-svg")).toBeTruthy();
+
+    toggle(detail("explore-page-guide"));
+    expect(screen.getByTestId("explore-guide-summary").querySelectorAll("span")).toHaveLength(3);
   });
 
   it("수동 더 보기는 기존 pageSize와 정렬을 보존한다", () => {

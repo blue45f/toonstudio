@@ -381,7 +381,7 @@ export function StudioQuickStartPanel({
         aria-labelledby="studio-quick-start-title"
         aria-describedby="studio-quick-start-description"
         className={cn(
-          "pointer-events-auto flex max-h-[min(20rem,40dvh)] flex-col overflow-hidden border border-line bg-panel/95 shadow-xl backdrop-blur-md sm:max-h-[min(66dvh,calc(100svh-2rem))]",
+          "pointer-events-auto flex max-h-[min(20rem,40dvh)] flex-col overflow-hidden border border-line-strong bg-panel shadow-xl sm:max-h-[min(66dvh,calc(100svh-2rem))]",
           "rounded-lg",
         )}
       >
@@ -394,14 +394,14 @@ export function StudioQuickStartPanel({
           <div className="min-w-0">
             <p
               id="studio-quick-start-title"
-              className="text-sm font-bold tracking-tight text-fg"
+              className="text-sm font-bold tracking-tight text-fg [word-break:keep-all]"
             >
               {localizeText(t, "처음이라면 이 순서로 시작하세요", "studio.quickStart.title")}
             </p>
             <p
               id="studio-quick-start-description"
               hidden={!expanded}
-              className="mt-0.5 max-w-[48ch] text-xs leading-snug text-fg-3"
+              className="mt-0.5 max-w-[48ch] text-xs leading-snug text-fg-3 [word-break:keep-all]"
             >
               {localizeText(
                 t,
@@ -416,7 +416,7 @@ export function StudioQuickStartPanel({
               "inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-line px-2 text-xs text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
               "rounded-lg",
             )}>
-            {expanded ? "접기" : "사용법"}
+            {expanded ? (korean ? "접기" : "Hide") : (korean ? "사용법" : "Guide")}
           </button> : null}
           <button
             type="button"
@@ -445,7 +445,7 @@ export function StudioQuickStartPanel({
           className="min-h-0 overflow-y-auto overscroll-contain p-3 [scrollbar-gutter:stable]"
         >
           <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
-            <h2 className="text-xs font-bold text-fg">
+            <h2 className="text-xs font-bold text-fg [word-break:keep-all]">
               {copy.workflowTitle}
             </h2>
             <span className="rounded-md bg-accent-soft px-2 py-1 text-xs font-semibold text-accent ring-1 ring-accent/15">
@@ -460,30 +460,44 @@ export function StudioQuickStartPanel({
           >
             <li
               data-studio-quickstart-step="select"
-              className="flex min-h-[4.5rem] items-start gap-2 rounded-lg border border-line bg-card p-2.5"
+              data-spectrum-domain="3d"
+              className="atelier-chromatic-card flex min-h-[4.5rem] items-start gap-2 rounded-lg p-2.5"
             >
-              <span className="grid size-7 shrink-0 place-items-center rounded-md bg-raised text-fg-2">
+              <span
+                className="grid size-7 shrink-0 place-items-center rounded-md"
+                style={{ backgroundColor: "var(--spectrum-domain-pigment-soft)", color: "var(--spectrum-domain-pigment)" }}
+              >
                 <MousePointer2 size={14} aria-hidden />
               </span>
-              <span className="min-w-0">
-                <span className="block text-xs font-bold text-fg">1. {copy.select}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center justify-between gap-1 text-xs font-bold text-fg">
+                  <span>1. {copy.select}</span>
+                  <kbd aria-hidden="true" className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs font-bold leading-none text-fg shadow-[inset_0_-1px_0_var(--color-line-strong)]">
+                    {selectShortcut}
+                  </kbd>
+                </span>
                 <span className="mt-1 block text-xs leading-snug text-fg-3">
                   {copy.selectHint(selectShortcut)}
                 </span>
               </span>
             </li>
 
-            <li data-studio-quickstart-step="draw">
+            <li data-studio-quickstart-step="draw" data-spectrum-domain="draw">
               <button
                 type="button"
                 onClick={onStartDraw}
-                className="group flex min-h-[4.5rem] w-full touch-manipulation items-start gap-2 rounded-lg border border-accent/35 bg-accent-soft p-2.5 text-left transition-[border-color,background] duration-150 hover:border-accent/70 hover:bg-accent-soft/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                className="atelier-chromatic-card group flex min-h-[4.5rem] w-full touch-manipulation items-start gap-2 rounded-lg border border-accent/35 bg-accent-soft p-2.5 text-left transition-[border-color,background] duration-150 hover:border-accent/70 hover:bg-accent-soft/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
               >
                 <span className="grid size-7 shrink-0 place-items-center rounded-md bg-accent text-on-accent">
                   <Pencil size={14} aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold text-fg">2. {copy.draw}</span>
+                  <span className="flex items-center justify-between gap-1 text-xs font-bold text-fg">
+                    <span>2. {copy.draw}</span>
+                    <kbd aria-hidden="true" className="rounded border border-accent/45 bg-card px-1.5 py-0.5 font-mono text-xs font-bold leading-none text-accent shadow-[inset_0_-1px_0_var(--color-line-strong)]">
+                      {drawShortcut}
+                    </kbd>
+                  </span>
                   <span className="mt-1 block text-xs leading-snug text-fg-2">
                     {copy.drawHint(drawShortcut)}
                   </span>
@@ -492,17 +506,25 @@ export function StudioQuickStartPanel({
               </button>
             </li>
 
-            <li data-studio-quickstart-step="dialogue">
+            <li data-studio-quickstart-step="dialogue" data-spectrum-domain="character">
               <button
                 type="button"
                 onClick={onOpenBubble}
-                className="group flex min-h-[4.5rem] w-full touch-manipulation items-start gap-2 rounded-lg border border-line bg-card p-2.5 text-left transition-[border-color,background] duration-150 hover:border-accent/55 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                className="atelier-chromatic-card group flex min-h-[4.5rem] w-full touch-manipulation items-start gap-2 rounded-lg p-2.5 text-left transition-[border-color,background] duration-150 hover:border-accent/55 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
               >
-                <span className="grid size-7 shrink-0 place-items-center rounded-md bg-raised text-fg-2 group-hover:text-accent">
+                <span
+                  className="grid size-7 shrink-0 place-items-center rounded-md"
+                  style={{ backgroundColor: "var(--spectrum-domain-pigment-soft)", color: "var(--spectrum-domain-pigment)" }}
+                >
                   <MessageCircle size={14} aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold text-fg">3. {copy.dialogue}</span>
+                  <span className="flex items-center justify-between gap-1 text-xs font-bold text-fg">
+                    <span>3. {copy.dialogue}</span>
+                    <kbd aria-hidden="true" className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs font-bold leading-none text-fg shadow-[inset_0_-1px_0_var(--color-line-strong)]">
+                      {dialogueShortcut}
+                    </kbd>
+                  </span>
                   <span className="mt-1 block text-xs leading-snug text-fg-3">
                     {copy.dialogueHint(dialogueShortcut)}
                   </span>
@@ -513,15 +535,24 @@ export function StudioQuickStartPanel({
 
             <li
               data-studio-quickstart-step="save-undo"
-              className="flex min-h-[4.5rem] items-start gap-2 rounded-lg border border-line bg-card p-2.5"
+              data-spectrum-domain="market"
+              className="atelier-chromatic-card flex min-h-[4.5rem] items-start gap-2 rounded-lg p-2.5"
             >
-              <span className="grid size-7 shrink-0 place-items-center rounded-md bg-raised text-fg-2">
+              <span
+                className="grid size-7 shrink-0 place-items-center rounded-md"
+                style={{ backgroundColor: "var(--spectrum-domain-pigment-soft)", color: "var(--spectrum-domain-pigment)" }}
+              >
                 <Save size={14} aria-hidden />
               </span>
-              <span className="min-w-0">
-                <span className="flex items-center gap-1 text-xs font-bold text-fg">
-                  4. {copy.saveUndo}
-                  <Undo2 size={12} className="text-fg-3" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center justify-between gap-1 text-xs font-bold text-fg">
+                  <span className="inline-flex items-center gap-1">
+                    4. {copy.saveUndo}
+                    <Undo2 size={12} className="text-fg-3" aria-hidden />
+                  </span>
+                  <kbd aria-hidden="true" className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs font-bold leading-none text-fg shadow-[inset_0_-1px_0_var(--color-line-strong)]">
+                    {undoShortcut}
+                  </kbd>
                 </span>
                 <span className="mt-1 block text-xs leading-snug text-fg-3">
                   {copy.saveUndoHint(undoShortcut)}
@@ -629,10 +660,10 @@ export function StudioQuickStartPanel({
               <Compass size={15} className="shrink-0 text-accent" aria-hidden />
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-fg [word-break:keep-all]">
-                  표준 웹툰 단축키 · 7단계 공정
+                  {korean ? "표준 웹툰 단축키 · 7단계 공정" : "Standard Webtoon Shortcuts · 7 Stages"}
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-fg-3">
-                  익숙한 툴 키맵 전환 및 실무 역할 안내
+                  {korean ? "익숙한 툴 키맵 전환 및 실무 역할 안내" : "Switch keymap presets and inspect production roles"}
                 </span>
               </span>
               <ChevronDown
@@ -642,7 +673,7 @@ export function StudioQuickStartPanel({
               />
             </summary>
             {proGuideExpanded ? (
-              <Suspense fallback={<p className="px-2 py-2 text-xs text-fg-2">불러오는 중...</p>}>
+              <Suspense fallback={<p className="px-2 py-2 text-xs text-fg-2">{korean ? "불러오는 중…" : "Loading…"}</p>}>
                 <div className="pt-2">
                   <LazyStudioProOnboardingSection
                     variant="compact"

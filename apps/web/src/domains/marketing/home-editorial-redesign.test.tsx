@@ -127,3 +127,14 @@ it("제품 미리보기는 편집기 실제 화면을 지연 표시하고 시연
   expect(source).not.toMatch(/padStart\(2/u);
   expect(source).not.toMatch(/<video|<canvas|<iframe|useEffect|IntersectionObserver/u);
 });
+
+it("마무리 밴드 아트워크는 404 SVG 대신 실존하는 WebP(finale-wide/finale-tall)를 연결한다", () => {
+  const content = readFileSync("apps/web/src/domains/marketing/home-bands/home-bands-content.ts", "utf8");
+  expect(content).toContain("/brand/home/finale-wide.webp");
+  expect(content).toContain("/brand/home/finale-tall.webp");
+  expect(content).not.toMatch(/finale-(?:wide|tall)\.svg/u);
+  expect(existsSync("apps/web/public/brand/home/finale-wide.webp")).toBe(true);
+  expect(existsSync("apps/web/public/brand/home/finale-tall.webp")).toBe(true);
+  const bandsCss = readFileSync("apps/web/src/domains/marketing/home-bands/home-bands.css", "utf8");
+  expect(bandsCss).not.toMatch(/radial-gradient|backdrop-filter/u);
+});

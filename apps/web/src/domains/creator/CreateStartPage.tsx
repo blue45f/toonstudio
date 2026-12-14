@@ -1,5 +1,5 @@
 // 작품 시작 시트(/create) — 작품을 시작하는 유일한 정문(S2-6).
-import { ArrowLeft, ArrowRight, BookHeart, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
@@ -23,6 +23,7 @@ import { Container } from "@/shared/components/section";
 import { setCreateNoticeSlot } from "@/shared/components/site-header-beta-notice-store";
 import { CreateChoiceArt } from "./studio-shell/CreateChoiceArt";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -30,7 +31,7 @@ import { useApp } from "@/shared/lib/store";
 import Link from "@/shared/navigation/router-link";
 import { GuidedGenreStarterCards } from "./studio-shell/guided-flow/GuidedGenreStarterCards";
 import { CreateStartToolbox } from "./studio-shell/CreateStartToolbox";
-import { CREATE_START_CHOICE_ICON_CLASS, CreateStartLanesSection } from "./studio-shell/CreateStartLanesSection";
+import { CreateStartLanesSection } from "./studio-shell/CreateStartLanesSection";
 import { CreateStartContinueSection } from "./studio-shell/guided-flow/CreateStartContinueSection";
 import { StudioQuickStart } from "./studio-shell/StudioQuickStart";
 import { CreateStartLearningTools } from "./studio-shell/CreateStartLearningTools";
@@ -81,12 +82,77 @@ export function CreateStartPage() {
     || requestedSection === "topics" || requestedSection === "presets" || requestedSection === "tools"
     ? requestedSection : "all";
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const guideRef = useRef<HTMLElement>(null);
   const previousSection = useRef(activeSection);
   const initialIdea = searchParams.get("idea") ?? "";
+  const storyTilt = usePointerTilt<HTMLElement>({ maxTilt: 4.2, perspectivePx: 960, enableSpecularRim: true });
+
   useEffect(() => {
     if (previousSection.current === activeSection) return;
     previousSection.current = activeSection;
     headingRef.current?.focus();
+  }, [activeSection]);
+
+  useEffect(() => {
+    if (activeSection !== "all" || typeof window === "undefined") return;
+    const el = guideRef.current?.querySelector<HTMLElement>(":scope > article.create-start-choice-drawing") ?? null;
+    if (!el) return;
+    const blocked = () =>
+      document.documentElement.getAttribute("data-design-theme") === "contrast"
+      || Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+      || Boolean(window.matchMedia?.("(forced-colors: active)").matches);
+    const fineHover = () => Boolean(window.matchMedia?.("(hover: hover) and (pointer: fine)").matches);
+    let rafId: number | null = null;
+    const reset = () => {
+      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+      el.dataset.tiltActive = "false";
+      el.style.setProperty("--tilt-rx", "0deg");
+      el.style.setProperty("--tilt-ry", "0deg");
+      el.style.setProperty("--stage-px", "0");
+      el.style.setProperty("--stage-py", "0");
+      el.style.setProperty("--sheen-x", "50%");
+      el.style.setProperty("--sheen-y", "50%");
+    };
+    const apply = (clientX: number, clientY: number, scale: number) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const xr = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const yr = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+      const nx = (xr - 0.5) * 2;
+      const ny = (yr - 0.5) * 2;
+      el.dataset.tiltActive = "true";
+      el.dataset.specularRim = "true";
+      el.style.setProperty("--stage-perspective", "960px");
+      el.style.setProperty("--tilt-rx", `${(-ny * 4.2 * scale).toFixed(2)}deg`);
+      el.style.setProperty("--tilt-ry", `${(nx * 4.2 * scale).toFixed(2)}deg`);
+      el.style.setProperty("--sheen-x", `${(xr * 100).toFixed(1)}%`);
+      el.style.setProperty("--sheen-y", `${(yr * 100).toFixed(1)}%`);
+      el.style.setProperty("--stage-px", nx.toFixed(3));
+      el.style.setProperty("--stage-py", ny.toFixed(3));
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || blocked() || !fineHover()) return;
+      const { clientX, clientY } = event;
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => { rafId = null; apply(clientX, clientY, 1); });
+    };
+    const onDown = (event: PointerEvent) => {
+      if (event.pointerType === "touch" && !blocked()) apply(event.clientX, event.clientY, 0.45);
+    };
+    const onUp = (event: PointerEvent) => { if (event.pointerType === "touch") reset(); };
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointerleave", reset);
+    el.addEventListener("pointercancel", reset);
+    return () => {
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointerleave", reset);
+      el.removeEventListener("pointercancel", reset);
+      reset();
+    };
   }, [activeSection]);
   // 서버 동기화가 순서를 바꿔도 사용자가 직접 넘겨 본 작품을 유지한다.
   const [selection, setSelection] = useState<{ owner: typeof userId; id: string } | null>(null);
@@ -179,10 +245,15 @@ export function CreateStartPage() {
       <div ref={setCreateNoticeSlot} className="create-notice-slot" />
       {activeSection === "all" ? (
         <>
-          <section className="create-start-choice-grid" data-testid="create-start-persona-guide"
+          <section ref={guideRef} className="create-start-choice-grid" data-testid="create-start-persona-guide"
             aria-label={bt("작품을 시작하는 두 가지 방법", "Two ways to start a work")}>
             <StudioQuickStart locale={locale} presentation="drawing-card" />
-            <article className="create-start-choice create-start-choice-story" data-spectrum-domain="character">
+            <article
+              ref={storyTilt.ref}
+              {...storyTilt.handlers}
+              className="create-start-choice create-start-choice-story"
+              data-spectrum-domain="character"
+            >
               <Link href={storyHref} data-create-start-selection="story"
                 className="create-start-choice-select ink-arrow min-h-11 min-w-11 [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                 <CreateChoiceArt kind="story" />
@@ -261,12 +332,13 @@ export function CreateStartPage() {
       {activeSection === "topics" ? (
       <section
         aria-labelledby="create-start-my-story-title"
-        className="mt-6 rounded-2xl border border-line bg-panel p-5 sm:p-6"
+        data-spectrum-domain="character"
+        className="atelier-chromatic-card mt-6 p-5 sm:p-6"
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 max-w-2xl">
-            <span className={CREATE_START_CHOICE_ICON_CLASS}>
-              <BookHeart size={18} strokeWidth={1.6} aria-hidden />
+            <span aria-hidden="true" className="atelier-emblem-stage size-12 p-1.5">
+              <img src="/brand/toonstudio-premium-icons/story.webp" alt="" width={40} height={40} loading="lazy" decoding="async" className="size-full object-contain" />
             </span>
             <h2 id="create-start-my-story-title" className="mt-3 text-lg font-semibold text-fg [word-break:keep-all]">
               {bt("내 이야기로 시작하기", "Start from my story")}
@@ -296,7 +368,7 @@ export function CreateStartPage() {
               <Link
                 href={storyTopicHref(topicId)}
                 style={{ minHeight: "48px" }}
-                className="inline-flex min-h-11 scroll-my-24 items-center rounded-lg bg-raised/70 px-3.5 py-2 text-sm font-medium text-fg break-words [overflow-wrap:anywhere] transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="atelier-kinetic-pill scroll-my-24 break-words [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {bt(MY_STORY_TOPIC_TITLES[topicId].ko, MY_STORY_TOPIC_TITLES[topicId].en)}
               </Link>

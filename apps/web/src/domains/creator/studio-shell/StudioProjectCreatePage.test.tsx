@@ -677,4 +677,73 @@ describe("StudioProjectCreatePage", () => {
     expect(sparkHandoff?.recommendedCoreLensId).toBe("contrarian-take");
     expect(sparkHandoff?.challengeTitle).toBe("액션 3컷 리믹스");
   });
+
+  it("receives toonstudio.material-drop.v1 reference banner and launches directly into the editor on 1-click quick start", async () => {
+    window.sessionStorage.setItem(
+      "toonstudio.material-drop.v1",
+      JSON.stringify({
+        schema: "toonstudio.material-drop.v1",
+        id: "mat-hanok-01",
+        provider: "polyhaven",
+        kind: "3d-bg",
+        title: "조선 한옥 야경 세트",
+        sourceUrl: "https://polyhaven.com/a/hanok",
+        tags: ["한옥", "야경"],
+      }),
+    );
+
+    renderCreate("/studio/new");
+
+    const banner = screen.getByTestId("studio-create-material-drop-banner");
+    expect(banner.textContent).toContain("조선 한옥 야경 세트");
+    expect(banner.textContent).toContain("polyhaven");
+
+    fireEvent.click(screen.getByTestId("material-drop-quick-start"));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("location").textContent).toMatch(/^\/studio\/p\/[^/]+\/d\/[^?]+/u);
+    });
+
+    const project = readStudioProjectLibrary(window.localStorage).projects[0]!;
+    expect(project.description).toContain("조선 한옥 야경 세트");
+    expect(project.description).toContain("polyhaven");
+    expect(window.sessionStorage.getItem("toonstudio.material-drop.v1")).toBeNull();
+    const stagedSeed = peekPendingStudioScriptSeed();
+    expect(stagedSeed?.scriptText).toContain("조선 한옥 야경 세트");
+  });
+
+  it("shows a 1-click quick canvas launch bar for story-lab and three-cut-remix handoffs and binds staged script seed to the created document", async () => {
+    window.sessionStorage.setItem(
+      "toonstudio:pending-script-seed",
+      JSON.stringify({
+        publicTemplate: true,
+        packetId: "story-lab-1",
+        sourceLabelKo: "스토리 연구실 · 빗속의 약속",
+        scriptText: "[컷 1 - 인물과 욕망]\n지우: 잃어버린 기억을 되찾고 싶다",
+        cutCount: 3,
+        dialogueCount: 3,
+        stagedAtIso: "2026-12-13T00:00:00.000Z",
+        locale: "ko",
+        cutCountOption: 3,
+      }),
+    );
+
+    renderCreate("/studio/new?lane=storyboard&handoff=story-lab&title=%EB%B9%97%EC%86%8D%EC%9D%98+%EC%95%BD%EC%86%8D");
+
+    const quickBar = screen.getByTestId("studio-create-handoff-quickbar");
+    expect(quickBar.getAttribute("data-handoff-kind")).toBe("story-lab");
+    expect(quickBar.textContent).toContain("빗속의 약속");
+
+    fireEvent.click(screen.getByTestId("studio-create-handoff-quick-open"));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("location").textContent).toMatch(/^\/studio\/p\/[^/]+\/d\/[^?]+/u);
+    });
+
+    const project = readStudioProjectLibrary(window.localStorage).projects[0]!;
+    const doc = readStudioProjectDocuments(window.localStorage, project.id).documents[0]!;
+    const boundSeed = peekPendingStudioScriptSeed();
+    expect(boundSeed?.targetWorkId).toBe(doc.id);
+    expect(boundSeed?.scriptText).toContain("지우: 잃어버린 기억을 되찾고 싶다");
+  });
 });

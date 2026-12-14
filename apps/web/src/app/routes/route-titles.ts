@@ -100,12 +100,8 @@ export const STATIC_TITLES: Record<string, string> = {
   "/support-creators": "route.creatorSupport",
   "/support": "route.support",
   "/create": "route.createStart",
-  "/showcase": "route.create",
   "/publish": "route.serialCenter",
-  "/showcase/reviews": "route.create",
   "/studio": "route.myWork",
-  "/shaper": "route.shaper",
-  "/me": "route.me",
   "/fortune": "route.fortune",
   "/play": "route.play",
 };
@@ -117,17 +113,34 @@ const TEAM_JOIN_TITLE: RouteTitlePair = ["팀 합류", "Join a team"];
 const TEAM_PEOPLE_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/team/people"]!;
 const TEAM_RECRUITING_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/team/recruiting"]!;
 const COLLABORATE_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/collaborate"]!;
+const PUBLIC_PROFILE_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/me"]!;
+const SHOWCASE_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/showcase"]!;
 const MESSAGES_TITLE: RouteTitlePair = ["메시지", "Messages"];
 const ACCOUNT_TITLE: RouteTitlePair = ["계정", "Account"];
+
+/** 공유 titleKey를 쓰거나 정본 라벨을 바로 노출해야 하는 권위 라우트 ID. */
+const AUTHORITY_LABEL_TITLE_IDS = new Set([
+  "workspace-home",
+  "workspace-team",
+  "production-projects",
+  "my-space",
+  "discover-hub",
+  "learn-academy",
+]);
 
 export function resolveRouteTitle(pathname: string, t: Translator, productLocale?: ProductLocale): string {
   const canonicalPath = canonicalSitePath(pathname);
   if (canonicalPath === "/" || canonicalPath === "/about/studio") return productLocale ? PRODUCT_IDENTITY[productLocale].seoTitle : `${t("app.name")} · ${t("home.creatorTitle")}`;
   // 언어를 모르면(번역기만 받은 호출) 한국어 제목을 쓴다.
   const pick = (title: RouteTitlePair) => title[productLocale === "en" ? 1 : 0];
-  if (Object.hasOwn(CREATOR_RESOURCE_TITLE_PAIRS, canonicalPath)) return pick(CREATOR_RESOURCE_TITLE_PAIRS[canonicalPath]!);
   const authority = resolveSiteRouteAuthority(canonicalPath);
-  if (authority) return t(authority.titleKey);
+  if (authority) {
+    if (AUTHORITY_LABEL_TITLE_IDS.has(authority.id)) {
+      return productLocale === "en" ? authority.label.en : authority.label.ko;
+    }
+    return t(authority.titleKey);
+  }
+  if (Object.hasOwn(CREATOR_RESOURCE_TITLE_PAIRS, canonicalPath)) return pick(CREATOR_RESOURCE_TITLE_PAIRS[canonicalPath]!);
   if (canonicalPath in STATIC_TITLES) {
     const titleKey = STATIC_TITLES[canonicalPath];
     return titleKey ? t(titleKey) : t("app.name");
@@ -142,13 +155,13 @@ export function resolveRouteTitle(pathname: string, t: Translator, productLocale
   if (canonicalPath.startsWith("/collaborate/")) return pick(COLLABORATE_TITLE);
   if (canonicalPath.startsWith("/community/")) return t("route.community");
   if (canonicalPath.startsWith("/market/")) return t("route.market");
-  if (canonicalPath.startsWith("/showcase/")) return t("route.create");
+  if (canonicalPath.startsWith("/showcase/")) return pick(SHOWCASE_TITLE);
   if (canonicalPath.startsWith("/messages")) return pick(MESSAGES_TITLE);
   if (canonicalPath.startsWith("/auth/")) return pick(ACCOUNT_TITLE);
   if (canonicalPath.startsWith("/production/workspaces/")) return t("route.production");
   if (canonicalPath.startsWith("/production/review/")) return t("route.production");
   if (canonicalPath.startsWith("/admin/")) return t("route.admin");
-  if (canonicalPath === "/me" || canonicalPath.startsWith("/me/")) return t("route.me");
+  if (canonicalPath === "/me" || canonicalPath.startsWith("/me/")) return pick(PUBLIC_PROFILE_TITLE);
   if (isStudioRoutePathname(canonicalPath)) return t("route.studio");
   return t("app.name");
 }

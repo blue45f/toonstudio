@@ -166,21 +166,23 @@ export function StudioProjectLibraryCompactCard(props: CardProps & { readonly se
           )}
           <p className="studio-library-row-resume-context">{resumeSummary || kindLabel}</p>
           {attention ? <Link href={storageHref} className="studio-library-row-save-attention"><StudioProjectSaveBadge profile={profile} locale={locale} /></Link> : null}
-          <Link
-            href={continueHref}
-            onClick={onTouch}
-            data-studio-card-continue="true"
-            data-studio-card-title-link="true"
-            className="studio-library-row-continue"
-            aria-label={formatI18nTemplate(bt("이어서 작업: {value0}", "Continue: {value0}"), { value0: project.title })}
-          >
-            <span>{bt("이어서 작업", "Continue")}</span>
-            <ArrowRight size={15} strokeWidth={1.6} aria-hidden="true" className="studio-library-row-arrow" />
-          </Link>
+          <div className="studio-library-project-row-footer">
+            <Link
+              href={continueHref}
+              onClick={onTouch}
+              data-studio-card-continue="true"
+              data-studio-card-title-link="true"
+              className="studio-library-row-continue"
+              aria-label={formatI18nTemplate(bt("이어서 작업: {value0}", "Continue: {value0}"), { value0: project.title })}
+            >
+              <span>{bt("이어서 작업", "Continue")}</span>
+              <ArrowRight size={15} strokeWidth={1.6} aria-hidden="true" className="studio-library-row-arrow" />
+            </Link>
+            <div className="studio-library-project-row-actions">
+              <StudioProjectLibraryCardActions {...props} onStartRename={onRename ? rename.start : undefined} menuTrigger={rename.menuTrigger} />
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="studio-library-project-row-actions">
-        <StudioProjectLibraryCardActions {...props} onStartRename={onRename ? rename.start : undefined} menuTrigger={rename.menuTrigger} />
       </div>
     </article>
   );

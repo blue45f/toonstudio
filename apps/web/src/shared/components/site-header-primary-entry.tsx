@@ -1,6 +1,8 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
+import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
+import { resolveSpectrumNavDomain } from "./icons/spectrum-nav-domain";
 import {
   headerNavigationChildren,
   type HeaderPrimaryNavigationItem,
@@ -153,6 +155,7 @@ export function HeaderPrimaryNavigationEntry({
                   const childActive = activeChild?.id === child.id;
                   const ChildIcon = child.icon;
                   const childRole = resolveShellJourneySummary(child.href);
+                  const childDomain = resolveSpectrumNavDomain(child.id, child.href);
                   const index = childIndex++;
                   return (
                     <li key={child.id} style={{ "--ink-i": index } as CSSProperties}>
@@ -164,9 +167,13 @@ export function HeaderPrimaryNavigationEntry({
                         className={cx("site-header__panel-link", childActive && "is-current")}
                         onKeyDown={closeFromKeyboard}
                       >
-                        {/* 아이콘은 중립색 선 하나, 이름 옆 단계 배지는 그리지 않는다(항목 뜻과 어긋나는 장식). */}
-                        <span className="site-header__panel-icon" aria-hidden="true">
-                          <ChildIcon size={16} strokeWidth={1.5} aria-hidden="true" />
+                        <span
+                          className="site-header__panel-icon spectrum-duotone-icon spectrum-nav-badge"
+                          data-spectrum-domain={childDomain}
+                          data-icon-scale="sm"
+                          aria-hidden="true"
+                        >
+                          <SpectrumNavIcon id={child.id} href={child.href} domain={childDomain} fallbackIcon={ChildIcon} size={16} strokeWidth={1.65} bare />
                         </span>
                         <span className="min-w-0">
                           <span className="site-header__panel-label">{siteNavigationText(child.label, locale)}</span>

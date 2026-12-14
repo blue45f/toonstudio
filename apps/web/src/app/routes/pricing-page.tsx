@@ -13,6 +13,11 @@ import {
   matchMembershipPlanByWorkstyle,
   type PricingWorkstyleInput,
 } from "@/domains/marketing/pricing-workstyle-matcher";
+import {
+  PricingPlanCapacityBar,
+  PricingVisualHeroStage,
+  type PricingSpectrumDomain,
+} from "@/app/routes/PricingVisualHeroStage";
 import { AppBreadcrumb } from "@/app/components/breadcrumb";
 import { resolveBreadcrumbTrail } from "@/app/routes/route-breadcrumb";
 import { LAYOUT_TOKENS } from "@/shared/components/layout/layout-tokens";
@@ -115,6 +120,10 @@ const formatCount = formatPolicyNumber;
 
 const PLAN_ORDER = ["free", "creator", "pro", "team"] as const;
 
+const PLAN_SPECTRUM_DOMAIN: Readonly<Record<(typeof PLAN_ORDER)[number], PricingSpectrumDomain>> = {
+  free: "draw", creator: "character", pro: "3d", team: "collab",
+};
+
 /** MEMBERSHIP_PLAN_POLICIES.description은 한국어 고정이므로 페이지에서 bilingual로 덮는다. */
 const PLAN_DESCRIPTIONS = {
   free: "planDescriptionFree",
@@ -179,7 +188,7 @@ function PlanCardCta({ planId }: { planId: (typeof PLAN_ORDER)[number] }) {
   // 설명하는 멤버십 정책으로 가는 차분한 보조 링크만 둔다.
   if (planId === "free") {
     return (
-      <PulseCta href="/studio/new" className="mt-6 w-full">
+      <PulseCta href="/create" className="mt-6 w-full">
         {t(COPY.startCta)}
       </PulseCta>
     );
@@ -224,6 +233,11 @@ export function PricingPage() {
     cells: PLAN_ORDER.map((id) => featuresByPlan[id][rowIndex]!),
   }));
 
+  const maxStorageBytes = Math.max(
+    ...PLAN_ORDER.map((id) => Number(MEMBERSHIP_PLAN_POLICIES[id].entitlements["storage.bytes"])),
+    1,
+  );
+
   return (
     <PageShell
       hero={
@@ -231,7 +245,11 @@ export function PricingPage() {
           <div className="pt-4">
             <AppBreadcrumb items={resolveBreadcrumbTrail("/pricing")} />
           </div>
-          <HeroBlock title={title} lede={description} />
+          <HeroBlock
+            title={title}
+            lede={description}
+            media={<PricingVisualHeroStage matchedPlanId={workstyleMatch.planId} />}
+          />
         </>
       }
     >
@@ -246,6 +264,7 @@ export function PricingPage() {
             const plan = MEMBERSHIP_PLAN_POLICIES[id];
             const features = featuresByPlan[id];
             const isMatched = workstyleMatch.planId === plan.id;
+            const storageBytes = Number(plan.entitlements["storage.bytes"]);
             return (
               <div
                 key={plan.id}
@@ -253,7 +272,11 @@ export function PricingPage() {
                 data-matched-plan={isMatched ? "true" : "false"}
                 className="pricing-plan-slot flex"
               >
-                <TiltCard label={plan.label} className={cx(PLAN_CARD_BASE, "w-full")}>
+                <TiltCard
+                  label={plan.label}
+                  domain={PLAN_SPECTRUM_DOMAIN[plan.id]}
+                  className={cx(PLAN_CARD_BASE, "w-full")}
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-lg font-bold text-fg">{plan.label}</h2>
                     {isMatched ? (
@@ -270,7 +293,12 @@ export function PricingPage() {
                   <p className="mt-4 text-2xl font-extrabold tracking-tight text-fg [word-break:keep-all]">
                     {plan.id === "free" ? t(COPY.freePrice) : t(COPY.priceNotSet)}
                   </p>
-                  <ul className="mt-5 flex-1 space-y-2.5 border-t border-line pt-5 text-sm">
+                  <PricingPlanCapacityBar
+                    planId={plan.id}
+                    storageBytes={storageBytes}
+                    maxStorageBytes={maxStorageBytes}
+                  />
+                  <ul className="mt-4 flex-1 space-y-2.5 border-t border-line pt-4 text-sm">
                     {features.map((feature) => (
                       <li key={feature.label} className="flex items-center justify-between gap-3">
                         <span className="text-fg-2 [word-break:keep-all]">{feature.label}</span>
@@ -397,7 +425,7 @@ export function PricingPage() {
       </SectionContainer>
 
       <div className="flex flex-wrap justify-center gap-3 py-10 sm:py-12">
-        <Link href="/studio/new" className={buttonClass({ variant: "outline", className: "min-h-11 gap-2" })}>{t(COPY.startCta)}</Link>
+        <Link href="/create" className={buttonClass({ variant: "outline", className: "min-h-11 gap-2" })}>{t(COPY.startCta)}</Link>
         <Link href="/about/compare" className={buttonClass({ variant: "outline", className: "min-h-11" })}>{t(COPY.competitorCompareCta)}</Link>
         <Link href="/membership" className={buttonClass({ variant: "quiet", className: "min-h-11" })}>{t(COPY.membershipPolicyCta)}</Link>
         <Link href="/support-us" className={buttonClass({ variant: "quiet", className: "min-h-11" })}>{t(COPY.supportCta)}</Link>

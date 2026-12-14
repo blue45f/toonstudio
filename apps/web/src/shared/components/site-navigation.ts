@@ -102,6 +102,7 @@ const primaryItem = (
   kind: SiteNavigationKind = "reference",
   tier: SiteNavigationTier = "contextual",
   audience: SiteNavigationAudience = "public",
+  enLabelOverride?: string,
 ): SiteNavigationItem => {
   const definition = primarySiteRouteAuthority(routeId);
   return item(
@@ -109,7 +110,7 @@ const primaryItem = (
     definition.canonicalPath,
     icon,
     definition.label.ko,
-    definition.label.en,
+    enLabelOverride ?? definition.label.en,
     definition.description.ko,
     definition.description.en,
     exact,
@@ -119,34 +120,16 @@ const primaryItem = (
   );
 };
 
-/**
- * 아이콘 규칙(2026-10-13 UX 고도화): 한 아이콘은 한 목적지만 뜻한다.
- * 같은 아이콘이 서로 다른 목적지를 가리키면 사용자는 아이콘만 보고 구분할 수 없다.
- * 과거 중복: Palette(스튜디오·작품 시작하기), Store(작품 재료·소재 마켓),
- * BookOpen(배우기·제작 기술·리서치·도움말), 장식 별 아이콘(맞춤 추천·창작 기회),
- * MessageCircle(구인·의뢰·커뮤니티), BarChart3(트렌드·성장 실험), Workflow(제작·제작 기술),
- * LayoutGrid(웹툰 만들기·전체 메뉴), Compass(둘러보기 허브·탐색).
- * 예외는 Home 하나뿐이다: 개인 홈(/home)과 공개 홈(/)은 같은 "홈" 개념이고
- * 두 내비는 컨텍스트상 동시에 보이지 않으며, 라벨이 항상 함께 보인다.
- */
+/** 단일 아이콘 소유권 원칙: 한 아이콘은 한 목적지만 뜻한다(Home만 /home·/ 공유). */
 export const SITE_NAVIGATION_ITEMS = {
   workspaceHome: primaryItem("workspace-home", "workspace-home", Home, true, "workspace", "primary", "signed-in"),
   workspaceTeam: primaryItem("workspace-team", "workspace-team", Users, false, "workspace", "contextual", "team"),
   workspaceHub: primaryItem("workspace-hub", "workspace-hub", Shapes, false, "workspace", "contextual", "public"),
-  // 지도 차원 라벨 구분 (2026-10-14 결정): 디렉터리 표면(모바일 메뉴·전체 메뉴·⌘K)에서는
-  // personal 그룹 안에서 workspaceHome("내 홈", /home)과 이 항목이 나란히 놓인다.
-  // 둘 다 "홈"으로 읽히면 목적지를 고를 수 없으므로, 공개 홈("/")의 정본 라벨을
-  // "사이트 홈"으로 구분한다. id·href·아이콘·그룹 소속은 무변경이라
-  // siteNavigationGroupForPath("/") === "personal" 계약은 그대로 유지된다.
-  // 푸터는 브랜드 링크가 "/"를 이미 소유해 이 항목을 렌더링에서 제외하므로(유지),
-  // 이 구분이 실제로 보이는 곳은 디렉터리 표면과 공개 셸 1차 내비다.
   home: item("home", "/", Home, "사이트 홈", "Site home", "작품 찾기와 서비스 소개", "Discover works and the service", true, "reference", "primary"),
   production: primaryItem("production", "production", Workflow, false, "destination", "contextual", "project"),
-  // 작품 시작의 정문은 /create 시작 시트 하나다. /studio/new는 시트에서
-  // "새 작품"을 골랐을 때 닿는 2단계 생성 양식이라 내비가 직접 가리키지 않는다.
   make: item("make", "/create", SquarePen, "작품 시작하기", "Start a work", "새 작품, 템플릿, 이어 하기를 한 화면에서 고르기", "Start new, begin from a template or continue — in one place", true, "creation"),
   studio: primaryItem("studio", "studio-home", Palette, true, "creation", "primary"),
-  studioAssets: primaryItem("studio-assets", "studio-assets", Layers, false, "creation"),
+  studioAssets: primaryItem("studio-assets", "studio-assets", Layers, false, "creation", "contextual", "public", "Project Assets"),
   publish: primaryItem("publish", "studio-publish", PackageCheck, false, "creation"),
   publishFile: primaryItem("publish-file", "publish-center", FileJson2, true, "creation", "directory", "signed-in"),
   learn: item("learn", "/learn", BookOpen, "배우기", "Learn", "처음 시작부터 전문 제작과 문제 해결까지", "From first steps to professional workflows and troubleshooting", false, "reference", "primary"),
@@ -154,7 +137,7 @@ export const SITE_NAVIGATION_ITEMS = {
   comic: creationItem("comic", "/studio/comic", LayoutGrid, "웹툰 만들기", "Webtoon", "컷과 말풍선, 대사를 한 화면에서", "Arrange panels, dialogue and balloons"),
   shaper: creationItem("shaper", "/studio/assets/characters/new", UserRoundPen, "3D 캐릭터 작업실", "3D Character Studio", "캐릭터의 표정과 포즈, 3D 참고 자료", "Build characters, expressions, poses and 3D reference"),
   virtualStudio: item("virtual-studio", "/studio/space", MapIcon, "가상 스튜디오", "Virtual studio", "내 캐릭터로 걷고 만나고 함께 작업하는 공간", "Walk, meet and work together as your character", false, "destination", "contextual", "signed-in"),
-  market: item("market", "/market", Store, "소재 찾기", "Assets", "호환성과 사용 권리를 확인하고 새 소재 찾기", "Discover assets with compatibility and rights information", false, "discovery", "primary"),
+  market: item("market", "/market", Store, "소재 마켓", "Asset Market", "호환성과 사용 권리를 확인하고 새 소재 찾기", "Discover assets with compatibility and rights information", false, "discovery", "primary"),
   gallery: item("gallery", "/showcase", Images, "창작 갤러리", "Showcase", "다른 창작자의 작품과 제작 흐름", "Meet creators and their work", false, "discovery"),
   explore: item("explore", "/discover", Compass, "작품 찾기", "Discover", "검색이나 취향, 추천으로 원하는 작품 찾기", "Find stories through search, taste and recommendations", false, "discovery", "primary"),
   ranking: item("ranking", "/ranking", TrendingUp, "랭킹", "Rankings", "기간과 지표별 인기 흐름", "See trends across periods and signals", false, "discovery"),
@@ -177,7 +160,7 @@ export const SITE_NAVIGATION_ITEMS = {
   library: item("library", "/library", Library, "내 서재", "My library", "저장한 작품과 취향을 한곳에서", "Keep saved stories and taste in one place", false, "personal", "contextual", "signed-in"),
   notifications: item("notifications", "/notifications", Bell, "알림 센터", "Notifications", "연재와 제공처 변화, 제작 업무를 한곳에서", "Release, availability and production updates in one place", false, "personal", "contextual", "signed-in"),
   growthLab: creationItem("growth-lab", "/studio/growth", FlaskConical, "성장 실험", "Growth lab", "표지와 제목에 따라 독자 반응이 어떻게 달라지는지 비교", "Compare reader responses to different covers and titles"),
-  me: item("me", "/my", UserRound, "내 정보", "My account", "작품과 활동, 프로필, 계정 관리", "Works, activity, profile and account", false, "personal", "contextual", "signed-in"),
+  me: item("me", "/my", UserRound, "내 공간", "My Space", "작품과 활동, 프로필, 계정 관리", "Works, activity, profile and account", false, "personal", "contextual", "signed-in"),
   settings: item("settings", "/settings", Settings, "설정", "Settings", "언어와 데이터, 서비스 환경", "Language, data and service preferences", false, "personal", "contextual", "signed-in"),
   allMenu: item("all-menu", "/sitemap", Grip, "전체 메뉴", "All menu", "모든 기능과 신규 콘텐츠를 한곳에서", "Open every tool, destination and new experience", true, "reference", "primary"),
   help: item("help", "/help", LifeBuoy, "도움말", "Help", "하던 작업에서 바로 해결 방법 찾기", "Find help from the task or problem"),
@@ -189,104 +172,55 @@ const I = SITE_NAVIGATION_ITEMS;
 export const TOONSTUDIO_PRIMARY_NAVIGATION = [I.workspaceHome, I.studio, I.production, I.explore, I.community, I.allMenu] as const;
 
 export const TOONSPECTRUM_PRIMARY_NAVIGATION = [I.home, I.studio, I.explore, I.community, I.allMenu] as const;
-
-/** Compatibility exports retain the public navigation contract. */
 export const UNIFIED_PRIMARY_NAVIGATION = TOONSPECTRUM_PRIMARY_NAVIGATION;
 export const PRIMARY_SITE_NAVIGATION = TOONSPECTRUM_PRIMARY_NAVIGATION;
 
-/**
- * 사이트 전체의 단일 목적지 지도 (R7에서 확정).
- *
- * 예전에는 작업실 컨텍스트용 15항목 지도와 공개 컨텍스트용 25항목 지도가
- * 따로 있어, 같은 목적지가 화면 맥락마다 다른 그룹·다른 순서로 나타났다.
- * 이제 지도는 이 하나뿐이고, 컨텍스트가 바꾸는 것은 어느 여정 구간이
- * 강조되는지뿐이다. 두 구 지도의 목적지는 하나도 빠짐없이 여기에 있다.
- * 그룹 순서는 핵심 여정(시작 → 제작 → 연재 → 협업)을 따른다.
- *
- * 2026-10-13 UX 고도화(2차): 운세·놀이터·오늘의 영감은 "일"이 아니라 "쉼"이다.
- * 자료·성장(grow)과 함께 보기(connect)에 섞여 있으면 사용자의 멘탈 모델이 깨져,
- * 전용 구간 "쉬어가기(rest)"로 분리했다. 목적지 자체는 하나도 사라지지 않는다.
- */
+/** 단일 6대 균형 목적지 지도(3×2 대칭). 내 공간 유틸리티와 공개 홈(/)은 그룹 밖에 둔다. */
 export const SITE_NAVIGATION_GROUPS: readonly SiteNavigationGroup[] = [
   {
-    id: "discover",
-    label: { ko: "작품 찾기", en: "Discover" },
-    description: {
-      ko: "오늘 읽을 웹툰과 새로 나온 회차 찾기",
-      en: "Find new webtoons and episodes to read",
-    },
-    journey: "start",
-    items: [I.explore, I.ranking, I.calendar, I.recommend],
-  },
-  {
     id: "create",
-    label: { ko: "만들기", en: "Create" },
-    description: {
-      ko: "콘티를 짜고 컷과 말풍선 그리기",
-      en: "Plan your story, draw panels and add dialogue",
-    },
+    label: { ko: "원고 제작", en: "Create" },
+    description: { ko: "콘티를 짜고 컷과 말풍선 그리기", en: "Plan your story, draw panels and add dialogue" },
     journey: "create",
-    items: [
-      I.studio, I.make, I.easyComic, I.comic, I.shaper, I.poser, I.bg3d,
-      I.motionWebtoon, I.storyworld, I.virtualStudio, I.studioAssets,
-    ],
+    items: [I.studio, I.make, I.comic, I.easyComic, I.storyworld, I.motionWebtoon],
   },
   {
-    id: "grow",
-    label: { ko: "자료·성장", en: "Research & grow" },
-    description: {
-      ko: "소재 찾기, 작화 연습, 공모전 살펴보기",
-      en: "Find assets, practice drawing and explore contests",
-    },
+    id: "stage3d",
+    label: { ko: "3D 무대 · 캐릭터", en: "3D Stage & Characters" },
+    description: { ko: "3D 배경, 캐릭터, 포즈와 가상 스튜디오", en: "3D backgrounds, characters, poses and virtual studio" },
     journey: "create",
-    items: [I.research, I.market, I.learn, I.opportunities, I.insights, I.technology],
+    items: [I.bg3d, I.shaper, I.poser, I.virtualStudio, I.studioAssets],
   },
   {
     id: "publish",
-    label: { ko: "연재·내보내기", en: "Publish" },
-    description: {
-      ko: "내 작품의 마감 관리, 검수, 내보내기와 독자 반응",
-      en: "Manage deadlines, review pages, export and check reader feedback",
-    },
+    label: { ko: "연재 · 출고 · 팀", en: "Publish & Team" },
+    description: { ko: "회차 마감, 검수, 내보내기와 팀 협업", en: "Manage deadlines, review, export and team collaboration" },
     journey: "publish",
-    items: [I.production, I.publish, I.publishFile, I.growthLab],
+    items: [I.production, I.publish, I.publishFile, I.growthLab, I.workspaceTeam],
+  },
+  {
+    id: "grow",
+    label: { ko: "소재 · 리서치 · 배움", en: "Assets, Research & Learn" },
+    description: { ko: "소재 찾기, 자료 조사, 배우기와 창작 기회", en: "Find assets, research references, learn and explore opportunities" },
+    journey: "create",
+    items: [I.market, I.research, I.learn, I.insights, I.opportunities, I.technology],
+  },
+  {
+    id: "discover",
+    label: { ko: "작품 찾기", en: "Discover" },
+    description: { ko: "오늘 읽을 웹툰과 새로 나온 회차 찾기", en: "Find new webtoons and episodes to read" },
+    journey: "start",
+    items: [I.explore, I.ranking, I.calendar, I.recommend, I.gallery],
   },
   {
     id: "connect",
-    label: { ko: "함께 보기", en: "Connect" },
-    description: {
-      ko: "함께 그릴 동료를 찾고 작품 이야기 나누기",
-      en: "Find collaborators and talk about webtoons",
-    },
+    label: { ko: "커뮤니티 · 쉬어가기", en: "Community & Break" },
+    description: { ko: "이야기 나누기, 구인·의뢰와 가벼운 휴식", en: "Share stories, collaborate and take a creative break" },
     journey: "collaborate",
-    items: [I.gallery, I.reviews, I.community, I.collaborate, I.workspaceTeam, I.workspaceHub],
-  },
-  {
-    id: "rest",
-    label: { ko: "쉬어가기", en: "Take a break" },
-    description: {
-      ko: "오늘의 영감과 작은 놀이",
-      en: "Daily inspiration and games",
-    },
-    journey: "rest",
-    items: [I.now, I.fortune, I.play],
-  },
-  {
-    id: "personal",
-    label: { ko: "내 기록", en: "Personal" },
-    description: {
-      ko: "내 작업실과 읽던 작품으로 돌아가기",
-      en: "Return to your workspace and reading library",
-    },
-    journey: "start",
-    items: [I.workspaceHome, I.library, I.home],
+    items: [I.community, I.collaborate, I.reviews, I.now, I.play, I.fortune],
   },
 ];
 
-/**
- * 호환 별칭: 단일 지도 확정 이전의 컨텍스트별 그룹 이름으로 import하는
- * 소비자를 위해 남겨 둔다. 두 이름 모두 같은 단일 지도를 가리킨다.
- */
 export const TOONSTUDIO_NAVIGATION_GROUPS = SITE_NAVIGATION_GROUPS;
 export const TOONSPECTRUM_NAVIGATION_GROUPS = SITE_NAVIGATION_GROUPS;
 
@@ -294,38 +228,27 @@ export const TOONSPECTRUM_NAVIGATION_GROUPS = SITE_NAVIGATION_GROUPS;
 export const TOONSTUDIO_MOBILE_TABS = [I.home, I.make, I.studio, I.production] as const;
 export const TOONSPECTRUM_MOBILE_TABS = TOONSTUDIO_MOBILE_TABS;
 export const UNIFIED_MOBILE_TABS = TOONSPECTRUM_MOBILE_TABS;
-
-/** Compatibility export for consumers not yet context-aware. */
 export const MOBILE_SITE_TABS = TOONSPECTRUM_MOBILE_TABS;
 
-export const SITE_UTILITY_NAVIGATION = [I.notifications, I.help, I.settings, I.me] as const;
+/** 그룹 밖 고정 내 공간 유틸리티 바. 공개 홈(/)은 브랜드·모바일 홈 탭이 소유한다. */
+export const SITE_UTILITY_NAVIGATION = [I.workspaceHome, I.library, I.me, I.notifications, I.settings, I.help] as const;
 
-/** Select a public or personal navigation contract without exposing workspace chrome publicly. */
 export function siteNavigationContextForPath(pathname: string): SiteNavigationContext {
   if (isPublicCreativeRoute(pathname)) return "spectrum";
   return resolveSiteRouteNavigationContext(pathname);
 }
 
-/** Return the primary navigation destinations for the pathname's product context. */
 export function primarySiteNavigationForPath(pathname: string): readonly SiteNavigationItem[] {
   return siteNavigationContextForPath(pathname) === "studio"
     ? TOONSTUDIO_PRIMARY_NAVIGATION
     : TOONSPECTRUM_PRIMARY_NAVIGATION;
 }
 
-/**
- * 그룹 지도는 컨텍스트와 무관하게 단일 지도를 반환한다.
- * 컨텍스트가 바꾸는 것은 지도 자체가 아니라 강조(현재 여정 구간)뿐이다.
- */
 export function siteNavigationGroupsForPath(_pathname: string): readonly SiteNavigationGroup[] {
   return SITE_NAVIGATION_GROUPS;
 }
 
-/**
- * 현재 경로가 속한 지도 구간을 찾는다. 항목 href와의 최장 접두사 일치가
- * 기준이며, 루트("/")는 정확히 일치할 때만 내 기록 구간의 홈으로 본다.
- * 어느 구간에도 속하지 않는 경로는 null이다.
- */
+/** 현재 경로가 속한 지도 구간을 최장 접두사 일치로 찾는다. */
 export function siteNavigationGroupForPath(pathname: string): SiteNavigationGroup | null {
   const path = canonicalSitePath(pathname);
   let current: SiteNavigationGroup | null = null;
@@ -345,12 +268,10 @@ export function siteNavigationGroupForPath(pathname: string): SiteNavigationGrou
   return current;
 }
 
-/** 현재 경로가 속한 핵심 여정. 지도에 없는 경로는 null이다. */
 export function siteNavigationJourneyForPath(pathname: string): SiteNavigationJourney | null {
   return siteNavigationGroupForPath(pathname)?.journey ?? null;
 }
 
-/** Return stable mobile tabs for the pathname's product context. */
 export function mobileSiteTabsForPath(pathname: string): readonly SiteNavigationItem[] {
   return siteNavigationContextForPath(pathname) === "studio"
     ? TOONSTUDIO_MOBILE_TABS
@@ -431,18 +352,16 @@ function navigationItemById(id: string): SiteNavigationItem {
   return item;
 }
 
-/**
- * 정본 디렉터리 순서 — 그룹 전개 순서와 같다. 그룹에 없는
- * 전체 메뉴·유틸리티 항목은 맨 뒤에 둔다. tier 블록 정렬과
- * 그룹 전개가 같은 순서를 공유하므로, 평면형과 그룹형을 펼친
- * tier 블록이 항상 디렉터리 순서와 일치한다.
- */
 const DIRECTORY_TAIL_IDS: readonly string[] = Object.freeze([
-  "all-menu",
+  "workspace-home",
+  "library",
   "me",
-  "settings",
   "notifications",
+  "settings",
   "help",
+  "workspace-hub",
+  "home",
+  "all-menu",
 ]);
 
 export function directoryNavigationOrder(): readonly SiteNavigationItem[] {

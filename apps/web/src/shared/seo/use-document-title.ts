@@ -88,29 +88,25 @@ function ensureMeta(selector: string, name: string): HTMLMetaElement {
   return element;
 }
 
-const PAGE_ROBOTS_OVERRIDE_ATTRIBUTE = "data-seo-robots-override";
+const ROBOTS_OVERRIDE_ATTR = "data-seo-robots-override";
 
 export function useMetaRobots(content?: string | null): void {
   useEffect(() => {
     const next = content?.trim();
     if (!next) return;
-    const robots = ensureMeta('meta[name="robots"]', "robots");
-    const googlebot = ensureMeta('meta[name="googlebot"]', "googlebot");
-    const previousRobots = robots.content;
-    const previousGooglebot = googlebot.content;
-    const previousRobotsOverride = robots.getAttribute(PAGE_ROBOTS_OVERRIDE_ATTRIBUTE);
-    const previousGooglebotOverride = googlebot.getAttribute(PAGE_ROBOTS_OVERRIDE_ATTRIBUTE);
-    robots.setAttribute(PAGE_ROBOTS_OVERRIDE_ATTRIBUTE, "page");
-    googlebot.setAttribute(PAGE_ROBOTS_OVERRIDE_ATTRIBUTE, "page");
-    robots.content = next;
-    googlebot.content = next;
+    const saved = (["robots", "googlebot"] as const).map((name) => {
+      const el = ensureMeta(`meta[name="${name}"]`, name);
+      const prev = { el, content: el.content, attr: el.getAttribute(ROBOTS_OVERRIDE_ATTR) };
+      el.setAttribute(ROBOTS_OVERRIDE_ATTR, "page");
+      el.content = next;
+      return prev;
+    });
     return () => {
-      robots.content = previousRobots;
-      googlebot.content = previousGooglebot;
-      if (previousRobotsOverride === null) robots.removeAttribute(PAGE_ROBOTS_OVERRIDE_ATTRIBUTE);
-      else robots.setAttribute(PAGE_ROBOTS_OVERRIDE_ATTRIBUTE, previousRobotsOverride);
-      if (previousGooglebotOverride === null) googlebot.removeAttribute(PAGE_ROBOTS_OVERRIDE_ATTRIBUTE);
-      else googlebot.setAttribute(PAGE_ROBOTS_OVERRIDE_ATTRIBUTE, previousGooglebotOverride);
+      for (const { el, content: prevContent, attr } of saved) {
+        el.content = prevContent;
+        if (attr === null) el.removeAttribute(ROBOTS_OVERRIDE_ATTR);
+        else el.setAttribute(ROBOTS_OVERRIDE_ATTR, attr);
+      }
     };
   }, [content]);
 }
@@ -128,13 +124,12 @@ export function useRouteSeoPolicy(pathname: string): void {
       document.head.appendChild(canonical);
     }
     canonical.href = canonicalUrl;
-    const robotsMeta = ensureMeta('meta[name="robots"]', "robots");
-    const googlebotMeta = ensureMeta('meta[name="googlebot"]', "googlebot");
-    if (!robotsMeta.hasAttribute(PAGE_ROBOTS_OVERRIDE_ATTRIBUTE)) robotsMeta.content = robots;
-    if (!googlebotMeta.hasAttribute(PAGE_ROBOTS_OVERRIDE_ATTRIBUTE)) googlebotMeta.content = robots;
+    for (const name of ["robots", "googlebot"] as const) {
+      const meta = ensureMeta(`meta[name="${name}"]`, name);
+      if (!meta.hasAttribute(ROBOTS_OVERRIDE_ATTR)) meta.content = robots;
+    }
     document.documentElement.lang = lang;
-    document.head.querySelector<HTMLMetaElement>('meta[property="og:url"]')
-      ?.setAttribute("content", canonicalUrl);
+    document.head.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.setAttribute("content", canonicalUrl);
   }, [canonicalPath, lang, robots]);
 }
 
@@ -153,17 +148,13 @@ type HeadAttributeSnapshot = Readonly<{
   previous: string | null;
 }>;
 
-function setHeadAttribute(
-  selector: string,
-  attribute: string,
-  value: string,
-  snapshots: HeadAttributeSnapshot[]
-): void {
-  const element = document.head.querySelector(selector);
-  if (!element) return;
-  snapshots.push({ element, attribute, previous: element.getAttribute(attribute) });
-  element.setAttribute(attribute, value);
-}
+const OG_IMAGE_TYPES: Record<string, string> = {
+  png: "image/png",
+  webp: "image/webp",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  svg: "image/svg+xml",
+};
 
 /**
  * SPA route transitions must not leave the root page's canonical/Open Graph metadata behind.
@@ -186,24 +177,33 @@ export function usePageSocialMeta({
 
   useEffect(() => {
     const normalizedPath = canonicalPath.startsWith("/") ? canonicalPath : `/${canonicalPath}`;
-    const resolvedCanonicalPath = resolveSeoRoutePolicy(normalizedPath).canonicalPath;
-    const canonicalUrl = `${SITE_URL}${resolvedCanonicalPath}`;
+    const canonicalUrl = `${SITE_URL}${resolveSeoRoutePolicy(normalizedPath).canonicalPath}`;
     const safeTitle = formatProductTitle(title, productName).slice(0, 120);
     const safeDescription = description.trim().slice(0, 200);
     const safeImageAlt = (imageAlt?.trim() || safeTitle).slice(0, 160);
     if (!safeTitle || !safeDescription) return;
 
+    const imageType = OG_IMAGE_TYPES[image.split(/[?#]/u, 1)[0]?.split(".").pop()?.toLowerCase() ?? ""];
+    const updates: Array<readonly [string, string, string]> = [
+      ['link[rel="canonical"]', "href", canonicalUrl],
+      ['meta[property="og:type"]', "content", type],
+      ['meta[property="og:title"]', "content", safeTitle],
+      ['meta[property="og:description"]', "content", safeDescription],
+      ['meta[property="og:url"]', "content", canonicalUrl],
+      ['meta[property="og:image"]', "content", image],
+      ...(imageType ? [['meta[property="og:image:type"]', "content", imageType] as const] : []),
+      ['meta[property="og:image:alt"]', "content", safeImageAlt],
+      ['meta[name="twitter:title"]', "content", safeTitle],
+      ['meta[name="twitter:description"]', "content", safeDescription],
+      ['meta[name="twitter:image"]', "content", image],
+    ];
     const snapshots: HeadAttributeSnapshot[] = [];
-    setHeadAttribute('link[rel="canonical"]', "href", canonicalUrl, snapshots);
-    setHeadAttribute('meta[property="og:type"]', "content", type, snapshots);
-    setHeadAttribute('meta[property="og:title"]', "content", safeTitle, snapshots);
-    setHeadAttribute('meta[property="og:description"]', "content", safeDescription, snapshots);
-    setHeadAttribute('meta[property="og:url"]', "content", canonicalUrl, snapshots);
-    setHeadAttribute('meta[property="og:image"]', "content", image, snapshots);
-    setHeadAttribute('meta[property="og:image:alt"]', "content", safeImageAlt, snapshots);
-    setHeadAttribute('meta[name="twitter:title"]', "content", safeTitle, snapshots);
-    setHeadAttribute('meta[name="twitter:description"]', "content", safeDescription, snapshots);
-    setHeadAttribute('meta[name="twitter:image"]', "content", image, snapshots);
+    for (const [selector, attribute, value] of updates) {
+      const element = document.head.querySelector(selector);
+      if (!element) continue;
+      snapshots.push({ element, attribute, previous: element.getAttribute(attribute) });
+      element.setAttribute(attribute, value);
+    }
 
     return () => {
       for (const { element, attribute, previous } of snapshots) {

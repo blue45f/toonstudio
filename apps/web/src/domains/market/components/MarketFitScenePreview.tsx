@@ -1,10 +1,15 @@
-import { Images } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, BookmarkPlus, FolderOpen, Images } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { useInRouterContext } from "react-router-dom";
 
 import {
   marketProductionFitReasonLine,
 } from "../models/market-production-fit";
 import { filterPreviewData, marketFilterCss } from "../models/market-preview";
+import {
+  marketProjectAssetShelfHref,
+  marketStudioHandoff,
+} from "../models/market-studio-handoff";
 
 import type { MarketProductionFitEvaluation } from "../models/market-production-fit";
 
@@ -12,8 +17,10 @@ import { MarketResourceCover } from "./MarketResourceCover";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
+import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import Link from "@/shared/navigation/router-link";
 
 /**
  * 올려보기 배경으로 쓰는 실제 Studio 배경 이미지. 전부 저장소에 있는 파일을
@@ -32,6 +39,31 @@ type FitLabSceneId = (typeof FIT_LAB_SCENES)[number]["id"];
 interface MarketFitScenePreviewProps {
   readonly record: CreatorMarketplaceResourceRecord;
   readonly evaluation: MarketProductionFitEvaluation;
+  readonly activeProjectId?: string | null;
+  readonly activeProjectTitle?: string | null;
+  readonly studioTargetHref?: string | null;
+}
+
+function SafeFitLink({
+  href,
+  className,
+  testId,
+  children,
+}: {
+  readonly href: string;
+  readonly className: string;
+  readonly testId?: string;
+  readonly children: ReactNode;
+}) {
+  return useInRouterContext() ? (
+    <Link href={href} data-testid={testId} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <a href={href} data-testid={testId} className={className}>
+      {children}
+    </a>
+  );
 }
 
 /**
@@ -42,7 +74,13 @@ interface MarketFitScenePreviewProps {
  * 종류는 마켓 표지 레이어(MarketResourceCover)를 투명도·크기를 조절해 겹친다.
  * 어느 쪽도 실제 Studio 렌더가 아니므로 그 사실을 화면에 명시한다.
  */
-export function MarketFitScenePreview({ record, evaluation }: MarketFitScenePreviewProps) {
+export function MarketFitScenePreview({
+  record,
+  evaluation,
+  activeProjectId,
+  activeProjectTitle,
+  studioTargetHref,
+}: MarketFitScenePreviewProps) {
   const t = useBilingual("MarketFitScenePreview");
   const [sceneId, setSceneId] = useState<FitLabSceneId>(FIT_LAB_SCENES[0].id);
   const [opacity, setOpacity] = useState(65);
@@ -52,6 +90,12 @@ export function MarketFitScenePreview({ record, evaluation }: MarketFitScenePrev
   const filter = record.kind === "filter" ? filterPreviewData(record)?.[0] : undefined;
   const reason = marketProductionFitReasonLine(evaluation);
   const sceneLabel = t(scene.ko, scene.en);
+  const fitReturnHref = `/market/fit?slug=${encodeURIComponent(record.packageId)}`;
+  const handoff = marketStudioHandoff(record, "no-verified-receipt", studioTargetHref, {
+    activeProjectId,
+    returnTo: fitReturnHref,
+  });
+  const shelfHref = marketProjectAssetShelfHref(record.id, activeProjectId);
 
   return (
     <section
@@ -127,11 +171,11 @@ export function MarketFitScenePreview({ record, evaluation }: MarketFitScenePrev
             </div>
           </div>
         )}
-        <span className="absolute left-3 top-3 inline-flex min-h-6 items-center gap-1 rounded bg-canvas/85 px-2 text-xs font-semibold text-fg shadow-sm backdrop-blur-sm">
+        <span className="absolute left-3 top-3 inline-flex min-h-6 items-center gap-1 rounded border border-line bg-canvas/95 px-2 text-xs font-semibold text-fg shadow-sm">
           <Images className="size-3" aria-hidden="true" />
           {sceneLabel}
         </span>
-        <span className="numeral tnum absolute bottom-3 right-3 inline-flex min-h-6 items-center rounded bg-canvas/85 px-2 text-xs font-semibold text-fg shadow-sm backdrop-blur-sm">
+        <span className="numeral tnum absolute bottom-3 right-3 inline-flex min-h-6 items-center rounded border border-line bg-canvas/95 px-2 text-xs font-semibold text-fg shadow-sm">
           {t(`투명도 ${opacity}%`, `Opacity ${opacity}%`)}
         </span>
       </div>
@@ -227,6 +271,62 @@ export function MarketFitScenePreview({ record, evaluation }: MarketFitScenePrev
               />
             </div>
           )}
+        </div>
+      </div>
+
+      <div
+        data-testid="market-fit-scene-handoff-bar"
+        className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5 [word-break:keep-all]"
+      >
+        <div className="min-w-0 space-y-0.5">
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg">
+            <FolderOpen className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+            <span>
+              {activeProjectId
+                ? t(
+                    `연결된 작품: ${activeProjectTitle || activeProjectId}`,
+                    `Linked work: ${activeProjectTitle || activeProjectId}`,
+                  )
+                : t(handoff.destinationLabel, "Studio destination")}
+            </span>
+          </p>
+          <p className="text-xs leading-relaxed text-fg-2">
+            {evaluation.status === "blocked"
+              ? t(
+                  "일부 제작 조건이 맞지 않아 적용 전에 상세 사양과 호환 조건을 먼저 확인하세요.",
+                  "Some production conditions are blocked; check details before applying.",
+                )
+              : t(
+                  "어울리는지 확인했다면 지금 바로 원고에 적용하거나 내 소재함에 담아 이어서 쓸 수 있어요.",
+                  "Apply directly to your manuscript or save to your materials to use next.",
+                )}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <SafeFitLink
+            href={handoff.href}
+            testId="fit-scene-apply-studio-cta"
+            className={buttonClass({
+              variant: evaluation.status === "blocked" ? "outline" : "solid",
+              size: "sm",
+              className: "min-h-11 gap-1.5 rounded-[10px] px-4 text-xs font-semibold",
+            })}
+          >
+            <span>{t("내 원고에 바로 적용", "Apply to my manuscript")}</span>
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </SafeFitLink>
+          <SafeFitLink
+            href={shelfHref}
+            testId="fit-scene-save-library-cta"
+            className={buttonClass({
+              variant: "outline",
+              size: "sm",
+              className: "min-h-11 gap-1.5 rounded-[10px] px-3.5 text-xs font-semibold",
+            })}
+          >
+            <BookmarkPlus className="size-3.5" aria-hidden="true" />
+            <span>{t("내 소재함에 담기", "Save to my materials")}</span>
+          </SafeFitLink>
         </div>
       </div>
 

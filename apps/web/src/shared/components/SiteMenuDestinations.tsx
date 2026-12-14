@@ -3,10 +3,9 @@ import {
   BookOpen,
   ChevronDown,
   ChevronRight,
-  Coffee,
   Compass,
-  FolderOpen,
   LayoutGrid,
+  Mountain,
   Palette,
   Search,
   Send,
@@ -23,11 +22,13 @@ import Link from "@/shared/navigation/router-link";
 
 import {
   SITE_NAVIGATION_ITEMS,
+  SITE_UTILITY_NAVIGATION,
   resolveNavigationGroupsFor,
   siteNavigationText,
   type SiteNavigationGroup,
   type SiteNavigationLocale,
 } from "./site-navigation";
+import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
 import { EXTRA_SITE_MENU_DESTINATIONS, searchSiteMenu } from "./site-menu-search";
 import "./site-menu.css";
 import "./site-menu-progressive.css";
@@ -35,33 +36,37 @@ import "./site-menu-progressive.css";
 const INITIAL_SEARCH_RESULTS = 5;
 
 const TASK_PICTOGRAMS: Readonly<Partial<Record<string, LucideIcon>>> = {
-  discover: Compass,
   create: Palette,
-  grow: BookOpen,
+  stage3d: Mountain,
   publish: Send,
+  grow: BookOpen,
+  discover: Compass,
   connect: Users,
-  rest: Coffee,
-  personal: FolderOpen,
 };
 
 const GROUP_SPECTRUM_DOMAINS: Readonly<Partial<Record<string, "draw" | "3d" | "character" | "market" | "collab">>> = {
-  discover: "3d",
   create: "draw",
+  stage3d: "3d",
+  publish: "collab",
   grow: "market",
-  publish: "character",
+  discover: "character",
   connect: "collab",
-  rest: "character",
-  personal: "3d",
 };
 
-/** 전체 메뉴와 사이트맵은 목적별 아이콘과 분류를 공유한다. */
+/** 전체 메뉴와 사이트맵은 목적별 다층 컬러 아이콘과 분류를 공유한다. */
 export function SitePurposeGraphic({ group }: { readonly group: SiteNavigationGroup }) {
   const Icon = TASK_PICTOGRAMS[group.id] ?? LayoutGrid;
   const spectrumDomain = GROUP_SPECTRUM_DOMAINS[group.id];
   return (
-    <span className="site-purpose-graphic" data-spectrum-domain={spectrumDomain} aria-hidden="true">
-      <Icon size={20} strokeWidth={1.6} aria-hidden="true" />
-    </span>
+    <SpectrumNavIcon
+      id={group.id === "stage3d" ? "bg3d" : group.id}
+      fallbackIcon={Icon}
+      domain={spectrumDomain}
+      size={20}
+      strokeWidth={1.65}
+      badge
+      badgeClassName="site-purpose-graphic"
+    />
   );
 }
 
@@ -119,7 +124,12 @@ export function SiteMenuDestinations({
       ...EXTRA_SITE_MENU_DESTINATIONS.filter((item) => item.groupId === group.id),
     ]),
   }));
-  const currentDirect = destinationGroups.flatMap((group) => group.directItems)
+  const groupIds = new Set(destinationGroups.map((group) => group.id));
+  const personalUtilityItems = claimDestinations([
+    ...SITE_UTILITY_NAVIGATION,
+    ...EXTRA_SITE_MENU_DESTINATIONS.filter((item) => !groupIds.has(item.groupId)),
+  ]);
+  const currentDirect = [...destinationGroups.flatMap((group) => group.directItems), ...personalUtilityItems]
     .filter((item) => isActive(item.href, item.exact))
     .sort((left, right) => right.href.length - left.href.length)[0];
   const updateSearch = (value: string) => {
@@ -154,7 +164,7 @@ export function SiteMenuDestinations({
     const Icon = item.icon;
     return <li key={item.id}>
       <Link href={item.href} aria-label={siteNavigationText(item.label, locale)} onKeyDown={navigateResults} aria-current={currentResult === item ? "page" : undefined}>
-        <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+        <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={18} strokeWidth={1.7} badge scale="sm" />
         <span><strong>{siteNavigationText(item.label, locale)}</strong><small>{siteNavigationText(item.description, locale)}</small></span>
         <ChevronRight size={16} aria-hidden="true" />
       </Link>
@@ -224,8 +234,15 @@ export function SiteMenuDestinations({
                 aria-current={isActive(item.href, true) ? "page" : undefined}
                 className={index === 0 ? "site-menu-actions__create" : "site-menu-actions__projects"}
               >
-                {/* 아이콘은 글자색을 따른다(채움 단추 위에서는 on-accent). */}
-                <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
+                <SpectrumNavIcon
+                  id={item.id}
+                  href={item.href}
+                  fallbackIcon={Icon}
+                  size={19}
+                  strokeWidth={1.75}
+                  badge
+                  tone={index === 0 ? "on-accent" : "domain"}
+                />
                 <span>{siteNavigationText(item.label, locale)}</span>
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>;
@@ -281,7 +298,8 @@ export function SiteMenuDestinations({
                           aria-current={item === currentDirect ? "page" : undefined}
                           className="site-menu-task__sublink"
                         >
-                          <Icon size={17} strokeWidth={1.7} aria-hidden="true" /><span>{itemLabel}</span>
+                          <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={16} strokeWidth={1.7} badge scale="sm" />
+                          <span>{itemLabel}</span>
                         </Link>
                       </li>;
                     })}
@@ -296,6 +314,34 @@ export function SiteMenuDestinations({
         </>}
       </div>
     </div>
-    {searching ? null : children}
+    {searching ? null : (
+      <>
+        {children}
+        {personalUtilityItems.length > 0 ? (
+          <nav className="site-menu-personal" aria-label={bt("내 공간", "My Space")}>
+            <p className="site-menu-personal__heading">{bt("내 공간", "My Space")}</p>
+            <div className="site-menu-personal__links">
+              {personalUtilityItems.map((item) => {
+                const Icon = item.icon;
+                const label = siteNavigationText(item.label, locale);
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    aria-label={label}
+                    aria-current={item === currentDirect ? "page" : undefined}
+                    className="site-menu-link"
+                  >
+                    <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={17} strokeWidth={1.7} bare />
+                    <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{label}</span>
+                    <span aria-hidden="true" className="ml-auto text-xs text-fg-3">↗</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        ) : null}
+      </>
+    )}
   </>;
 }

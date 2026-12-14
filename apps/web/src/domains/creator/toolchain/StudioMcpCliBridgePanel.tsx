@@ -93,6 +93,9 @@ const MCP_CLIENT_CONFIG = JSON.stringify(
       toonstudio: {
         command: "node",
         args: ["tools/toonstudio-mcp/server.mjs", "--state-file", ".cache/toonstudio-mcp-state.json"],
+        env: {
+          TOONSTUDIO_ZERO_BILL_GUARD: "1",
+        },
       },
     },
   },
@@ -165,14 +168,20 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
         };
       }
       setRunOutput(JSON.stringify({ ok: true, tool: selectedTool.name, result }, null, 2));
-    } catch {
+    } catch (error) {
+      const reason =
+        error instanceof Error && error.message.trim().length > 0
+          ? error.message.trim()
+          : "API 서버에 연결하지 못했어요.";
       setRunOutput(
         JSON.stringify(
           {
-            ok: true,
+            ok: false,
             mode: "offline-preview",
             tool: selectedTool.name,
             args: parsed,
+            error: reason,
+            note: "실시간 API 호출에 실패해 오프라인 인자 미리보기만 표시해요. 로컬 CLI 또는 MCP 서버에서 직접 실행해 주세요.",
           },
           null,
           2,
@@ -207,13 +216,13 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-md bg-raised/70 px-2.5 py-1 text-xs tabular-nums text-fg-2">
             <Activity className="size-3.5 shrink-0 text-fg-3" strokeWidth={1.5} aria-hidden="true" />
-            JSON-RPC 2.0 · {MCP_TOOL_CATALOG.length}개 MCP 툴 · {STUDIO_ECOSYSTEM_COMMAND_IDS.length}개 커맨드 ·{" "}
+            JSON-RPC 2.0 · 48종 MCP (대표 {MCP_TOOL_CATALOG.length}종 테스트) · {STUDIO_ECOSYSTEM_COMMAND_IDS.length}개 커맨드 ·{" "}
             {stream.status === "connected" ? "실시간 연결" : "로컬"}
           </span>
           {showGuideLink && (
             <Link
               href="/studio/mcp"
-              className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised/70 px-3 text-xs font-medium text-accent transition-colors duration-150 hover:bg-raised sm:min-h-8"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised/70 px-3 text-xs font-medium text-accent transition-colors duration-150 hover:bg-raised"
             >
               연동 안내 보기
               <ArrowUpRight className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
@@ -275,7 +284,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
               onClick={() => {
                 void handleRunTest();
               }}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-medium text-on-accent transition-opacity duration-150 hover:opacity-90 disabled:opacity-50 sm:min-h-8 sm:w-auto sm:self-start"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-medium text-on-accent transition-opacity duration-150 hover:opacity-90 disabled:opacity-50 sm:w-auto sm:self-start"
             >
               <Play className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
               {running ? "실행 중…" : "브라우저 즉시 실행 테스트"}
@@ -298,7 +307,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                 onClick={() => {
                   void handleCopy("cli", cliCommand);
                 }}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised/70 px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg sm:min-h-8"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised/70 px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg"
               >
                 {copiedTarget === "cli" ? (
                   <Check className="size-3.5 text-good" strokeWidth={1.5} aria-hidden="true" />
@@ -321,7 +330,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                 onClick={() => {
                   void handleCopy("mcp", MCP_CLIENT_CONFIG);
                 }}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised/70 px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg sm:min-h-8"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised/70 px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg"
               >
                 {copiedTarget === "mcp" ? (
                   <Check className="size-3.5 text-good" strokeWidth={1.5} aria-hidden="true" />

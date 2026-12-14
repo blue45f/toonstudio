@@ -96,10 +96,10 @@ export const INTEGRATION_HERO_KPIS: readonly {
 }[] = [
   {
     id: "mcp-tools",
-    value: { ko: "15종+", en: "15+" },
+    value: { ko: "48종", en: "48" },
     domain: "3d",
-    label: { ko: "로컬 JSON-RPC 2.0 MCP 툴", en: "Local JSON-RPC 2.0 MCP tools" },
-    hint: { ko: "캔버스·VFX·모델러·협업·RBAC", en: "Canvas, VFX, modeler, collab & RBAC" },
+    label: { ko: "표준 JSON-RPC 2.0 MCP 툴", en: "Standard JSON-RPC 2.0 MCP tools" },
+    hint: { ko: "AI 14모드 · Resources 4 · Prompts 4 · 5단계 공정", en: "14 AI modes · 4 resources · 4 prompts · 5-stage workflow" },
     maturity: "current",
   },
   {
@@ -136,8 +136,8 @@ export const MCP_CLIENT_SNIPPETS: readonly IntegrationSnippet[] = [
     fileHint: { ko: "~/Library/Application Support/Claude/claude_desktop_config.json", en: "claude_desktop_config.json" },
     maturity: "current",
     note: {
-      ko: "로컬 작업 폴더에서 STDIO MCP 서버를 기동합니다. 원고 원본(OPFS)을 덮어쓰지 않고 --state-file에 분리 기록합니다.",
-      en: "Starts the local STDIO MCP server without touching browser OPFS manuscripts by isolating session state into --state-file.",
+      ko: "로컬 작업 폴더에서 48종 표준 STDIO MCP 서버(AI 14모드 · Resources 4 · Prompts 4)를 기동해요. TOONSTUDIO_ZERO_BILL_GUARD=1로 ₩0 무과금 가드를 유지하고 원고 원본(OPFS)은 --state-file에 분리 기록해요.",
+      en: "Starts the local 48-tool STDIO MCP server (14 AI modes, 4 resources, 4 prompts) with TOONSTUDIO_ZERO_BILL_GUARD=1 and isolates session state into --state-file without overwriting browser OPFS manuscripts.",
     },
     code: JSON.stringify(
       {
@@ -152,6 +152,7 @@ export const MCP_CLIENT_SNIPPETS: readonly IntegrationSnippet[] = [
               "http://localhost:3000",
             ],
             env: {
+              TOONSTUDIO_ZERO_BILL_GUARD: "1",
               TOONSTUDIO_API_TOKEN: "${TOONSTUDIO_API_TOKEN}",
             },
           },
@@ -168,8 +169,8 @@ export const MCP_CLIENT_SNIPPETS: readonly IntegrationSnippet[] = [
     fileHint: { ko: ".cursor/mcp.json (프로젝트 루트)", en: ".cursor/mcp.json (workspace root)" },
     maturity: "current",
     note: {
-      ko: "팀 저장소 루트에 두면 모든 팀원이 같은 MCP 툴 구성을 공유합니다. 실제 토큰은 로컬 셸 환경변수에서만 주입하세요.",
-      en: "Place at the workspace root so everyone shares identical MCP tool definitions. Inject tokens via local shell env only.",
+      ko: "팀 저장소 루트에 두면 모든 팀원이 같은 48종 MCP 툴과 ₩0 무과금 가드 구성을 공유해요. 실제 토큰은 로컬 셸 환경변수에서만 주입하세요.",
+      en: "Place at the workspace root so everyone shares identical 48-tool MCP and $0 Zero-Bill guard settings. Inject tokens via local shell env only.",
     },
     code: JSON.stringify(
       {
@@ -182,6 +183,7 @@ export const MCP_CLIENT_SNIPPETS: readonly IntegrationSnippet[] = [
               ".cache/toonstudio-mcp-state.json",
             ],
             env: {
+              TOONSTUDIO_ZERO_BILL_GUARD: "1",
               TOONSTUDIO_API_URL: "http://localhost:3000",
               TOONSTUDIO_API_TOKEN: "${TOONSTUDIO_API_TOKEN}",
             },
@@ -199,8 +201,8 @@ export const MCP_CLIENT_SNIPPETS: readonly IntegrationSnippet[] = [
     fileHint: { ko: "~/.gemini/antigravity/mcp_config.json", en: "~/.gemini/antigravity/mcp_config.json" },
     maturity: "current",
     note: {
-      ko: "Antigravity와 Gemini CLI에서 툰스튜디오 STDIO 브리지와 Blender 5.3 로컬 3D 에셋 파이프라인을 나란히 연결하는 예시입니다.",
-      en: "Configures ToonStudio STDIO MCP alongside the local Blender 5.3 3D asset bridge in Antigravity and Gemini CLI.",
+      ko: "Antigravity와 Gemini CLI에서 툰스튜디오 48종 STDIO 브리지(₩0 가드 포함)와 Blender 5.3 로컬 3D 에셋 파이프라인을 나란히 연결하는 예시예요.",
+      en: "Configures the 48-tool ToonStudio STDIO MCP (with $0 Zero-Bill guard) alongside the local Blender 5.3 3D asset bridge in Antigravity and Gemini CLI.",
     },
     code: JSON.stringify(
       {
@@ -215,6 +217,7 @@ export const MCP_CLIENT_SNIPPETS: readonly IntegrationSnippet[] = [
               "http://localhost:3000",
             ],
             env: {
+              TOONSTUDIO_ZERO_BILL_GUARD: "1",
               TOONSTUDIO_API_TOKEN: "${TOONSTUDIO_API_TOKEN}",
             },
           },
@@ -275,15 +278,15 @@ export const AGENT_SKILL_SNIPPET: IntegrationSnippet = {
   fileHint: { ko: "tools/toonstudio-mcp/skills/toonstudio-creator/SKILL.md", en: "tools/toonstudio-mcp/skills/toonstudio-creator/SKILL.md" },
   maturity: "current",
   note: {
-    ko: "Claude Code, Cursor, Codex, Gemini CLI, Antigravity 같은 코딩·창작 에이전트에 5단계 웹툰 제작 워크플로와 Rights BOM 안전 규칙을 한 번에 주입합니다.",
-    en: "Scaffolds the official 5-stage webtoon production skill and Rights BOM safety rules into Claude Code, Cursor, Codex, Gemini CLI or Antigravity.",
+    ko: "Claude Code, Cursor, Codex, Gemini CLI, Antigravity에 48종 표준 MCP 툴(AI 14모드·Resources 4·Prompts 4)과 웹 5단계 창작 공정(01 기획·콘티 → 02 3D·소재·리서치 → 03 작화·채색·식자 → 04 검수·연재 협업 → 05 출고·독자 발견) 및 Rights BOM 안전 규칙을 한 번에 주입해요.",
+    en: "Scaffolds the official 48-tool MCP skill (14 AI modes, 4 resources, 4 prompts), the 5-stage web production workflow (01 Plan -> 02 3D & Assets -> 03 Draw & Letter -> 04 Review & Collab -> 05 Publish & Discover), and Rights BOM safety rules.",
   },
   code: [
     "# 1. Scaffold official toonstudio-creator SKILL.md into your agent skills folder",
     "node tools/toonstudio-mcp/cli.mjs init-skill ./agent-skills",
     "",
     "# 2. Verify plugin manifest & MCP config integrity",
-    "node tools/toonstudio-mcp/cli.mjs verify-plugin",
+    "node tools/toonstudio-mcp/cli.mjs verify-plugin tools/toonstudio-mcp/plugin.json",
     "node tools/toonstudio-mcp/cli.mjs doctor",
     "",
     "# 3. Print ready-to-paste client MCP config",
@@ -476,7 +479,7 @@ export const INTEGRATION_RELATED_LINKS: readonly IntegrationQuickLink[] = [
   {
     href: "/studio/mcp",
     label: { ko: "스튜디오 내부 MCP · CLI 제어실", en: "Studio MCP & CLI console" },
-    caption: { ko: "프로젝트 연동 브리지 상태 확인과 15종 툴 레퍼런스", en: "Inspect live project bridge status and all 15 tools" },
+    caption: { ko: "프로젝트 연동 브리지 상태 확인과 48종 툴 · AI 14모드 · Resources 4 · Prompts 4 레퍼런스", en: "Inspect live project bridge status and all 48 tools, 14 AI modes, 4 resources & 4 prompts" },
     maturity: "current",
   },
   {

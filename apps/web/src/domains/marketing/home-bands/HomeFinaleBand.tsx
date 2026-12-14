@@ -24,8 +24,15 @@ export function HomeFinaleBand({ motionAllowed }: { readonly motionAllowed: bool
     <section ref={ref} className="hb-band hb-finale" data-home-band="finale" data-reveal={state} aria-labelledby="home-finale-title">
       <div className="hb-finale-art" aria-hidden="true">
         <picture>
-          <source media={MANUSCRIPT_CARD_TALL_QUERY} srcSet={art.tall} />
-          <img src={art.wide} alt="" loading="lazy" decoding="async" />
+          <source media={MANUSCRIPT_CARD_TALL_QUERY} srcSet={art.tall} type="image/webp" />
+          <img
+            src={art.wide}
+            alt=""
+            width={art.wideWidth}
+            height={art.wideHeight}
+            loading="lazy"
+            decoding="async"
+          />
         </picture>
       </div>
       <div className="hb-finale-copy">

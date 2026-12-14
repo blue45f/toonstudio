@@ -62,7 +62,7 @@ function rankingMenuLink() {
 }
 
 describe("모바일 전체 메뉴", () => {
-  it.each(["/", "/about", "/help", "/support", "/community", "/research"])("%s의 전체 메뉴는 주 행동과 모든 목적지를 하나씩만 두고 두 시작 행동·일곱 접이식 목적 그룹을 보존한다", (pathname) => {
+  it.each(["/", "/about", "/help", "/support", "/community", "/research"])("%s의 전체 메뉴는 주 행동과 모든 목적지를 하나씩만 두고 두 시작 행동·여섯 균형 그룹·내 공간 유틸리티 바를 보존한다", (pathname) => {
     render(menu(true, vi.fn(), pathname));
     const dialog = screen.getByRole("dialog");
     const links = Array.from(dialog.querySelectorAll("a[href]"), (link) => link.getAttribute("href"));
@@ -70,11 +70,14 @@ describe("모바일 전체 메뉴", () => {
     expect(links.filter((href) => href === "/create")).toHaveLength(1);
     expect(links.filter((href) => href === "/studio")).toHaveLength(1);
     const summaries = dialog.querySelectorAll<HTMLElement>(".site-menu-group > summary");
-    expect(summaries).toHaveLength(7);
+    expect(summaries).toHaveLength(6);
     for (const summary of summaries) { summary.focus(); expect(document.activeElement).toBe(summary); expect(summary.textContent).toBeTruthy(); }
     expect(dialog.querySelectorAll(".site-menu-actions > a")).toHaveLength(2);
     expect(dialog.querySelector(".site-menu-journey")).toBeNull();
-    expect(dialog.querySelectorAll(".site-menu-task")).toHaveLength(7);
+    expect(dialog.querySelectorAll(".site-menu-task")).toHaveLength(6);
+    expect(links).toContain("/home");
+    expect(links).toContain("/library");
+    expect(links).toContain("/my");
     expect(links).toContain("/settings");
     expect(links).toContain("/studio/support");
   });
@@ -108,7 +111,6 @@ describe("모바일 전체 메뉴", () => {
   ])("수정키·보조 클릭 %j는 현재 메뉴를 닫거나 경로를 바꾸지 않는다", (modifier) => {
     renderStatefulMenu();
     const link = rankingMenuLink();
-    // RouterLink 뒤에서 jsdom의 네이티브 탐색만 막아 수정키 처리를 방해하지 않는다.
     const preventNativeNavigation = (event: Event) => event.preventDefault();
     document.addEventListener("click", preventNativeNavigation);
     try { fireEvent.click(link, modifier); }
@@ -117,14 +119,14 @@ describe("모바일 전체 메뉴", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
-  it("일곱 목적을 접어서 보여 주고 현재 목적만 펼쳐 세부 기능으로 연결한다", () => {
+  it("여섯 균형 목적을 접어서 보여 주고 현재 목적만 펼쳐 세부 기능으로 연결한다", () => {
     render(menu());
     const dialog = screen.getByRole("dialog");
-    expect(dialog.querySelectorAll("details")).toHaveLength(7);
+    expect(dialog.querySelectorAll("details")).toHaveLength(6);
     expect(dialog.querySelectorAll("details[open]")).toHaveLength(1);
     expect([...dialog.querySelectorAll(".site-menu-group__all")].map((link) => link.getAttribute("href"))).toEqual([
-      "/sitemap/discover", "/sitemap/create", "/sitemap/grow", "/sitemap/publish",
-      "/sitemap/connect", "/sitemap/rest", "/sitemap/personal",
+      "/sitemap/create", "/sitemap/stage3d", "/sitemap/publish", "/sitemap/grow",
+      "/sitemap/discover", "/sitemap/connect",
     ]);
     expect(dialog.querySelector('a[href="/production"]')).not.toBeNull();
     expect(dialog.querySelector('a[href="/studio/bg3d"]')).not.toBeNull();
@@ -156,11 +158,13 @@ describe("모바일 전체 메뉴", () => {
   });
 
   it.each([
-    ["/market", "자료·성장", "/sitemap/grow"],
-    ["/team/people", "함께 보기", "/sitemap/connect"],
-    ["/studio/publish", "연재·내보내기", "/sitemap/publish"],
-    ["/production", "연재·내보내기", "/sitemap/publish"],
-    ["/publish", "연재·내보내기", "/sitemap/publish"],
+    ["/market", "소재 · 리서치 · 배움", "/sitemap/grow"],
+    ["/studio/bg3d", "3D 무대 · 캐릭터", "/sitemap/stage3d"],
+    ["/team/people", "연재 · 출고 · 팀", "/sitemap/publish"],
+    ["/studio/publish", "연재 · 출고 · 팀", "/sitemap/publish"],
+    ["/production", "연재 · 출고 · 팀", "/sitemap/publish"],
+    ["/publish", "연재 · 출고 · 팀", "/sitemap/publish"],
+    ["/community", "커뮤니티 · 쉬어가기", "/sitemap/connect"],
   ])("%s에서 현재 목적 하나를 강조하고 해당 기능 페이지를 연다", (pathname, groupLabel, href) => {
     render(menu(true, vi.fn(), pathname));
     const dialog = screen.getByRole("dialog");
@@ -169,7 +173,7 @@ describe("모바일 전체 메뉴", () => {
     expect(highlighted[0]?.textContent).toContain(groupLabel);
     expect(highlighted[0]?.getAttribute("aria-expanded")).toBe("true");
     expect(highlighted[0]?.closest("details")?.querySelector(".site-menu-group__all")?.getAttribute("href")).toBe(href);
-    expect(dialog.querySelectorAll(".site-menu-task")).toHaveLength(7);
+    expect(dialog.querySelectorAll(".site-menu-task")).toHaveLength(6);
   });
 
   it("키보드 포커스를 메뉴 안에 유지하고 닫힐 때 배경 조작을 복원한다", async () => {
@@ -232,7 +236,7 @@ describe("모바일 전체 메뉴", () => {
     const dialog = screen.getByRole("dialog", { name: "nav.allMenu" });
     expect(dialog.parentElement?.className).toContain("z-[110]");
 
-    fireEvent.change(within(dialog).getByRole("searchbox"), { target: { value: "소재 찾기" } });
+    fireEvent.change(within(dialog).getByRole("searchbox"), { target: { value: "소재 마켓" } });
     const currentRouteLink = dialog.querySelector<HTMLAnchorElement>('a[href="/market"]');
     expect(currentRouteLink).not.toBeNull();
     expect(currentRouteLink?.getAttribute("aria-current")).toBe("page");

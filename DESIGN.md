@@ -1,22 +1,24 @@
 # ToonStudio 디자인 시스템과 UI/UX 정본 가이드
 
-- 문서 상태: **current** (작업 브랜치 기준: `2026-11-27`; main 반영 상태는 별도)
+- 문서 상태: **current** (최종 개편 기준일: `2026-12-13`; main 반영·운영 배포 상태는 별도 검증 기록 기준)
 - 권위 범위: ToonStudio의 공개 페이지 전체, 탐색(Spectrum), 스튜디오 에디터(2D·3D), 프로젝트·프로덕션 허브, 마켓, 커뮤니티, 모바일 셸, 운영자 콘솔(`Admin`)의 시각, 인터랙션, 레이아웃을 정하는 **유일한 정본**이다. 화면별 상세 개편 명세는 [UI/UX v2 전수 개편 설계서](./docs/architecture/ui-ux-v2-overhaul-blueprint-2026-11-11.md)를, 제품 경계는 [PRODUCT.md](./PRODUCT.md)를 따른다.
 - 규격과 실제로 끝냈다는 증거는 따로 본다. 화면군별 구현, 목표, 남은 일은 [현행 대조표](./docs/design/sitewide-clarity-20261111/verification-matrix.md)를, 실제 검증과 원격 반영, 배포 상태는 [검증 및 반영 기록](./docs/design/sitewide-clarity-20261111/validation-and-release.md)을 따른다. 원본 시안의 완료 문구나 정적 경로 수만 보고 사용성이나 배포가 끝났다고 판정하지 않는다.
 
-시그니처 디자인 언어: **이야기가 살아나는 창작자의 아틀리에(The Living Webtoon Atelier)**. 따뜻한 종이와 먹색 표면, 목적에 따라 구분한 선명한 색, 섬세한 1px 경계선으로 원고 아트워크에 시선을 모은다. 전역 헤더와 푸터, 사이드 레일, 모바일 독, 에디터 패널은 모두 같은 제품 규격을 따른다.
+시그니처 디자인 언어: **이야기가 살아나는 창작자의 아틀리에(The Living Webtoon Atelier)**. 따뜻한 종이와 먹색 표면, 목적에 따라 구분한 5대 도메인 안료, 섬세한 1px 경계선으로 원고 아트워크에 시선을 모은다. 전역 헤더와 푸터, 사이드 레일, 모바일 독, 에디터 패널은 모두 같은 제품 규격을 따른다.
 
-## 한눈에 보기
+## 한눈에 보기 (2026-12-13 기준)
 
 | 항목 | 규격 | 근거·비고 |
 | --- | --- | --- |
-| 기본 테마 | 페이퍼(밝음) / 잉크(어두움) | 첫 방문 기본값은 페이퍼 |
+| 기본 테마 | 페이퍼(밝음) / 잉크(어두움) | 첫 방문 기본값은 페이퍼 · Zero-Violet(`hue 270~320°` 금지) |
+| 5대 도메인 안료 | `draw(28°)` · `market(158°)` · `character(72°)` · `collab(198°)` · `3d(245°)` | `spectrum-editorial-theme.css` · `AppShell.tsx` 단일 매핑 |
+| 전역 IA | 데스크톱 5축 상시 헤더 + 6대 균형 그룹 전체메뉴 + 내 공간 유틸리티 바 + 모바일 4독 | `site-navigation.ts` · `site-header.tsx` |
 | 장르 스펙트럼 | 18개 장르, `L 0.72 / C 0.15` 고정·hue만 변경 | `apps/web/src/shared/lib/genre-color.ts` |
-| 에디터 상단바 | 44px 단일 바, 왼쪽 48px 도구 레일 | 캔버스 면적 82% 이상 (목표) |
-| 공정 스위처 | 5단계 (콘티 → 3D/배경 → 작화/채색 → 식자 → 검수/출고) | 에디터 안 단계 전환 |
+| 단일 제작 공정 | 5단계 (`01 기획·콘티 → 02 3D·소재·리서치 → 03 작화·채색·식자 → 04 검수·연재 협업 → 05 출고·독자 발견`) | 전 화면·에디터·⌘K 공통 공정 축 |
+| 에디터 상단바 | 44px 단일 바, 왼쪽 48px 도구 레일 | 캔버스 면적 82% 이상 (모바일 88% 이상) |
 | 서체 3종 | Space Grotesk(데이터·인덱스), Pretendard(한국어 UI), Nanum Myeongjo(문학·인용) | 역할별 분리 사용 |
 | 대비·터치 | 본문 대비 4.5:1 이상, 터치 대상 44×44px 이상 | 접근성 계약 |
-| 모션 | 150–250ms, `ease-out-expo` | `prefers-reduced-motion` 존중 |
+| 모션 | 150–250ms, `ease-out-expo` | `prefers-reduced-motion` · 고대비 · 강제색상 3중 해제 |
 
 ## 1. UX 설계의 다섯 가지 원칙 (UI/UX v2 Core Mandate)
 
@@ -136,25 +138,57 @@
 - **모션 감소 설정 존중**: `prefers-reduced-motion: reduce`가 켜져 있으면 이동하거나 커지는 전환을 모두 즉시 상태 변경(`transition: none`)으로 바꾸고, 반복 재생하는 미디어는 멈춘 상태로 시작한다.
 
 
-## 2026-11-13 기존 시안 정합: 작업 브랜치의 현행 범위
+## 2026-11-13 기존 시안 정합 (역사적 구현 기록 · `superseded`)
+
+> **위계 안내 (`retired / superseded`):** 이 절은 2026-11-13 참조 시안 정합 당시의 구현 이력이다. `starlight` 라벤더 주 행동, 7그룹 메뉴, 3단계 홈 도식 등은 아래 **2026-12-13 정본(Zero-Violet 5대 도메인 안료 · 페이퍼 기본 테마 · 5축 상시 헤더 · 6대 균형 그룹 전체메뉴 · 단일 5단계 제작 공정)**으로 대체됐다. 충돌 시 2026-12-13 절과 1~6절을 따른다.
 
 첨부한 참조 시안 16개에 맞춰 **기존 ToonStudio 정체성을 다듬은 작업**이다. 사용자의 “복잡하지 않되 화려함 유지”와 “긴 텍스트보다 이미지·도식 우선”을 함께 따른다. 작품과 원고, 표지, 창작 아트, 큰 의미 그림은 풍부하게 유지하고, 조작 크롬에서 반복되는 장식과 설명, 동작만 정리했다. 이미지나 아이콘의 개수를 임의로 제한하는 새 규칙은 만들지 않는다.
 
-- **팔레트·서체 보존**: 당시 시안은 `starlight`의 짙은 바탕과 라벤더 주 행동, 청록 보조 신호를 사용했다. 현재 첫 방문과 빠른 전환에는 2절의 테마 규칙을 적용한다. 아홉 팔레트와 사이트·스튜디오 선택 및 상속, Pretendard·Space Grotesk·Nanum Myeongjo의 역할을 유지한다. 원시 팔레트는 `design-themes.css`의 `--ui-palette-*`, 소비는 기존 의미 토큰이 정본이다.
-- **그림과 이름의 동일한 목적**: 전체 메뉴·사이트맵은 같은 7개 의미 그림과 짧은 이름을 사용하고, 홈의 '준비, 그리기, 완성'은 서로 이어진 3단계 도식으로 보여 준다. 실제 목적지·접근성 이름·기존 URL 동선은 보존한다.
+- **팔레트·서체 보존**: 당시 시안은 `starlight`의 짙은 바탕과 라벤더 주 행동, 청록 보조 신호를 사용했다. 현재 첫 방문과 빠른 전환에는 2절과 2026-12-13 절의 페이퍼 기본 테마·Zero-Violet 규칙을 적용한다. 아홉 팔레트와 사이트·스튜디오 선택 및 상속, Pretendard·Space Grotesk·Nanum Myeongjo의 역할을 유지한다. 원시 팔레트는 `design-themes.css`의 `--ui-palette-*`, 소비는 기존 의미 토큰이 정본이다.
+- **그림과 이름의 동일한 목적**: 실제 목적지·접근성 이름·기존 URL 동선은 보존한다.
 - **작업 크롬의 계층**: 현재 목적을 얇은 표시와 선택 면으로 구분한다. 간단한 그리기의 실제 상단은 모바일·태블릿 56px, PC 64px(고대비 경계 포함 65px), 문맥 바 48px, PC 레일 72px이다. 저장을 주 행동으로, 현재 도구를 soft 선택으로 표현한다. 위 2026-11-11의 44px 상단·48px 레일·Thumb-Arc 등 목표 수치를 이 간단한 그리기 구현에 완료값으로 대입하지 않는다. 기존 통합 배치와 밀도 설정, 실제 문서 비율, 입력 좌표, renderer, history, 권한, 저장 책임은 그대로 유지한다.
 - **내용과 조작의 분리**: 일반 workspace의 장식 격자는 제거했으나 실제 씬과 캔버스, 브랜드 아트는 그대로 두었다. 동일 검색 응답의 실패는 안내·재시도 한 곳이 맡고, 인기 검색 실패는 별도 짧은 note로 표시한다. 오류를 0건으로 바꾸거나 남은 결과·더보기 재시도를 숨기지 않는다.
 
 현행 소스와 검증의 상세 범위는 [시안 정합 기록](./docs/design/concept-visual-refinement-20261113.md)을 따른다. 시각 변경은 `d35630063`, 콜드 회귀 보완은 `eb51a1585`, 외부 계약 수정의 통합은 `86401f372`로 구분한다. 독립 검토의 `ship`은 검토한 시각 수정과 그래픽 delta만 두고 내린 판정이다. 독립 시각 검토는 최종 전체 type/harness·hosted CI·main 병합·배포 성공을 보증하지 않으며 각 통합 SHA의 별도 기록을 따른다. `503ad48ee` 기준의 이전 전체 하네스와 후속 26개 focused semantic 진단 0을 최종 통합 SHA의 전체 성공으로 합치지 않는다.
 
-## 2026-11-27 모바일 중심 재구성: 작업 브랜치의 현행 범위
+## 2026-11-27 모바일 중심 재구성 (역사적 구현 기록 · `superseded`)
+
+> **위계 안내 (`superseded`):** 이 절의 7개 목적 그룹 전체메뉴와 홈 시작 경로(`/studio/new?lane=blank`)는 아래 **2026-12-13 정본**(6대 균형 그룹 + 내 공간 유틸리티 바, 시작 정문 `/create`, 5축 상시 헤더)으로 승격·정렬됐다. 모바일 4독(`/`·`/create`·`/studio`·`/sitemap`)과 `useAtelierMotion` 조건, 편집기 경계 계약은 2026-12-13 정본에서도 그대로 유지한다.
 
 사용자가 승인한 “복잡도를 줄이고 컬러풀하고 생동감 있게 새로 구성”하는 요청을 공개 홈(`/`), 전역 기본 모바일 독·전체 메뉴, 프로젝트 라이브러리(`/studio`), 만들기 입구(`/create`)에 적용한다. 이 절은 해당 작업 브랜치의 구현 범위와 행동 계약을 기록한다. 시각 QA·main 병합·운영 배포 상태는 각 단계의 실제 증거로 별도 판정한다.
 
-- **범위에 한정한 시각 규칙**: 홈·모바일 메뉴·라이브러리는 `spectrum-editorial-theme.css`의 기존 `--spectrum-pigment-*`·`--spectrum-domain-pigment-*`와 의미 색상 토큰으로 주홍, 앰버, 초록, 청록, 파랑을 목적에 따라 나눠 쓴다. 이 범위에서는 이번 사용자 요청과 이 절이 앞선 절·2026-11-13 기록의 제한된 악센트 팔레트 및 장식 모션 제한보다 우선한다. 원시 색상 금지, 테마 상속, 대비·강제 색상·모션 감소 대응은 계속 적용한다.
-- **공개 홈의 시작 선택 세 가지**: `바로 그리기`는 `/studio/new?lane=blank`로, `이야기 만들기`는 `/create?intent=my-story`로, `함께 완성하기`는 `/production`으로 보낸다. 실제 이어하기·마감 정보는 기존 `HomeNowCard` 데이터 계약을 따른다. 아이디어 입력·Luna 도움·작품 탐색·상세 소개·그리기 체험은 처음에 접고, 필요한 패널을 사용자가 펼친다. 그리기 체험은 펼칠 때 불러오고 닫으면 실행을 멈춘다.
-- **기본 모바일 독 네 가지**: `홈`(`/`), `만들기`(`/create`), `내 작업`(`/studio`), `더보기`(전체 메뉴)를 고정한다. 전체 메뉴는 핵심 시작·내 작업 영역과 검색, 펼칠 수 있는 7개 목적 그룹으로 구성한다. 홈에서는 그룹을 모두 접고 다른 경로에서는 현재 그룹 하나만 먼저 연다. 목적지·인증/역할 구분, 현재 위치 표시, Escape·초점 복귀, 44px 터치 영역과 안전 여백을 유지한다.
-- **프로젝트 라이브러리**: 실제 최근 작업이 있으면 이어하기를 우선하고, 없으면 빈 이어하기 카드를 만들지 않고 새 작업 선택에 집중한다. 세로 웹툰, 4컷, 3D, 파일 가져오기의 네 입구를 두고 샘플 연습은 처음에 접어 둔다. 저장 상태와 복구, 선택, 관리 기능이 맡던 책임은 그대로 둔다.
-- **만들기 입구**: 이야기 시작·바로 그리기와 실제 최근 작업을 먼저 제공하고, 추가 규격·도구와 AI 구성 도우미는 처음 펼칠 때 불러온다. 한 번 연 패널은 닫아도 작성 상태와 진행 중인 작업을 유지한다. 미리 전달된 아이디어가 있으면 기존처럼 AI 구성 도우미를 바로 열며 URL·선택 규격·저장 책임은 바꾸지 않는다.
+- **범위에 한정한 시각 규칙**: 홈·모바일 메뉴·라이브러리는 `spectrum-editorial-theme.css`의 기존 `--spectrum-pigment-*`·`--spectrum-domain-pigment-*`와 의미 색상 토큰으로 주홍, 앰버, 초록, 청록, 파랑을 목적에 따라 나눠 쓴다. 원시 색상 금지, 테마 상속, 대비·강제 색상·모션 감소 대응은 계속 적용한다.
+- **공개 홈의 시작 선택 세 가지**: 2026-12-13 정본에서는 `바로 그리기`(`/create`, `draw`) · `이야기부터 만들기`(`/create?intent=my-story`, `character`) · `연재 관리`(`/production`, `collab`)로 정렬한다. 실제 이어하기·마감 정보는 기존 `HomeNowCard` 데이터 계약을 따른다.
+- **기본 모바일 독 네 가지**: `홈`(`/`), `작품 시작`(`/create`), `내 작업`(`/studio`), `더보기`(전체 메뉴 `/sitemap`) 4독을 고정한다. 목적지·인증/역할 구분, 현재 위치 표시, Escape·초점 복귀, 44px 터치 영역과 안전 여백을 유지한다.
+- **프로젝트 라이브러리**: 실제 최근 작업이 있으면 이어하기를 우선하고, 없으면 빈 이어하기 카드를 만들지 않고 새 작업 선택에 집중한다. 저장 상태와 복구, 선택, 관리 기능이 맡던 책임은 그대로 둔다.
+- **만들기 입구**: 이야기 시작·바로 그리기와 실제 최근 작업을 먼저 제공하고, 추가 규격·도구와 AI 구성 도우미는 처음 펼칠 때 불러온다.
 - **움직임의 조건**: 홈 히어로는 `useAtelierMotion`을 사용해 화면 안에 있고 탭이 보이며 사용자가 허용할 때만 움직인다. `calm`, `prefers-reduced-motion: reduce`, 화면 밖, 숨겨진 탭, 수동 일시정지는 재생을 멈춘다. 장식용 자동 진입 오버레이 없이 첫 행동을 바로 제공한다.
 - **편집기 경계**: 이 변경은 2D·3D 편집기 내부와 문맥별 전용 모바일 탐색을 재설계하지 않는다. 원고, 입력 좌표, renderer, history, 권한, 저장, runtime authority에 관한 기존 계약은 그대로 지킨다.
+
+## 2026-12-13 시각화·입체 모션·컬러풀 아이콘·전역 IA 정본 고도화
+
+문서 상태: **current** (`2026-12-13` 단일 정본, 최종 운영 배포·실브라우저 판정은 각 통합 검증 기록에서 별도 확인). 전역 공개 페이지, 탐색 허브, 크리에이터 런처, 2D·3D 외곽 크롬의 시각 완성도와 입체감, 컬러풀 아이콘, 5축 헤더·6그룹 전체메뉴 IA 체계를 한 기준으로 통합한다.
+
+### 5대 기둥 × 5대 도메인 안료 단일 정본표
+
+| 기둥 (Pillar) | 상시 헤더 축 | `data-spectrum-domain` | 정본 안료 (OKLCH Hue) | 포괄 라우트 범위 |
+| --- | --- | :---: | --- | --- |
+| **① 창작·작화** | `내 작업` (`/studio`) | `draw` | **버밀리온 인주** (`28°`) | `/`, `/create`, `/studio`, `/studio/new`, `/studio/comic`, `/studio/easy-comic`, `/studio/publish`, `/home` |
+| **② 소재·리서치** | `소재 마켓` (`/market`) | `market` | **비리디안 에메랄드** (`158°`) | `/market/*`, `/studio/assets`, `/research/*`, `/references`, `/pricing`, `/membership*` |
+| **③ 작품 발견·캐릭터·스토리** | `작품 찾기` (`/discover`) | `character` *(+ 18장르 스펙트럼)* | **마리골드 앰버** (`72°`) | `/discover`, `/explore`, `/search`, `/ranking`, `/calendar`, `/recommend`, `/title/*`, `/library`, `/studio/character`, `/studio/poser`, `/story-lab`, `/studio/storyworld` |
+| **④ 연재·협업·커뮤니티** | `커뮤니티` (`/community`) | `collab` | **세룰리안 티얼** (`198°`) | `/community/*`, `/production/*`, `/publish`, `/team/*`, `/collaborate/*`, `/showcase/*`, `/my`, `/me`, `/settings/*`, `/about` |
+| **⑤ 3D 무대·배움·기술** | `배우기` (`/learn`) | `3d` | **코발트 울트라마린** (`245°`) | `/learn/*`, `/studio/bg3d`, `/studio/3d/*`, `/studio/lift3d`, `/studio/space`, `/tech`, `/about/technology/*`, `/compare/studio`, `/developers` |
+
+### 5축 상시 헤더 · 6대 균형 그룹 전체메뉴 IA 기준
+
+- **데스크톱 5축 상시 헤더**: 모든 공개·허브 화면에서 `[내 작업(/studio, draw), 소재 마켓(/market, market), 작품 찾기(/discover, character), 커뮤니티(/community, collab), 배우기(/learn, 3d)]` 5축을 고정하고, 우측 시작 정문 CTA(`/create`)는 `SquarePen` 아이콘을 소유해 `/studio`(`Palette`)와 단일 아이콘 소유권을 지킨다.
+- **6대 균형 그룹 전체메뉴 + 내 공간 유틸리티 바**: `원고 제작(create)` · `3D 무대 · 캐릭터(stage3d)` · `연재 · 출고 · 팀(publish)` · `소재 · 리서치 · 배움(grow)` · `작품 찾기(discover)` · `커뮤니티 · 쉬어가기(connect)` 3×2 대칭 그룹과 고정 `내 공간 유틸리티 바`(`/home`, `/library`, `/my`, `/notifications`, `/settings`, `/help`)로 구성한다.
+- **1화면 1서브내비 & 단일 5단계 공정**: 탐색 5대 허브(`/discover`·`/explore`·`/ranking`·`/calendar`·`/search`)는 단일 밑줄 탭(`발견 홈`, `장르·조건`, `인기`, `요일별`, `검색`) 한 줄만 마운트하며, 전역 제작 흐름은 `01 기획·콘티 → 02 3D·소재·리서치 → 03 작화·채색·식자 → 04 검수·연재 협업 → 05 출고·독자 발견` 5단계로 통일한다.
+- **Zero-Violet 5대 도메인 안료 · Display-P3 광색역**: 보라·퍼플 계열(`OKLCH hue 270~320°`, `chroma > 0`)과 원시 색상(`#hex`, `rgb()`, `hsl()`, raw Tailwind 팔레트)을 전면 금지한다. 비에디터 셸(`AppShell.tsx`)은 라우트별로 `data-spectrum-domain="draw|3d|character|market|collab"`을 자동 부여해 `spectrum-editorial-theme.css`의 5대 안료와 Display-P3 광색역 Chroma 확장(`@media (color-gamut: p3) and (forced-colors: none)`)을 전역 활성화한다. 9개 테마 전수 본문 대비 `>= 4.5:1`과 고대비·강제 색상 폴백을 유지한다.
+- **2-Tier 하이브리드 컬러 아이콘 체계**:
+  - **Tier 1 (소형·중형 UI·내비·도구 14~32px)**: 단색 선형 아이콘 편중을 해소해 워시(바닥 틴트)·보조 안료 색면·주 선화(`stroke-width: 1.75` 등 도구 기하 계약 준수) 3계층 다색 듀오톤 SVG와 OKLCH 안료 칩(`.spectrum-duotone-icon`, `SpectrumNavIcon`, `StudioToolArtwork`)을 사용한다. 내비 단일 아이콘 소유권과 스튜디오 도구 `<img>` 0건 계약을 지킨다.
+  - **Tier 2 (대형 허브·도메인·런처 엠블럼 44~128px)**: 따뜻한 채광 아틀리에 화풍의 투명 RGBA 3D 입체 WebP 엠블럼 팩(`public/brand/toonstudio-premium-icons/`, `public/brand/luminous-atelier-20261114/`, `public/assets/studio/vibrant-sprites/emblem-*.webp`)과 글자 없는 16:9 레티나 WebP 카드를 허브·배너·빈 상태에 전면 배치한다.
+- **첫 프레임 `opacity: 1` 입체 모션 · 광학 깊이 (`atelier-chromatic-depth.css`)**: 본문과 리빌 프리미티브(`.ma-reveal`, `.ma-sequence-item`, `.vp-cascade-item`)의 첫 프레임 `opacity: 0` 숨김을 금지하고, GPU 합성 속성(`transform`, `translate`, `scale`, `rotate`)과 OKLCH 스페큘러 인셋·`--elevation-2`/`--elevation-3` 부상만으로 입체 깊이를 표현한다(`transition: all`, `backdrop-filter: blur`, `bg-clip-text`, 장식용 `animate-pulse/ping/bounce` 금지). `.atelier-chromatic-card`, `.atelier-emblem-stage`(`--tilt-x`/`--tilt-y` 단일 원근 틸트 + 하단 1.5px 멀티 안료 스펙트럼 리본), `.atelier-visual-strip`, `.atelier-kinetic-pill`(44×44px 터치 타깃)을 공용 정본으로 사용한다. 비에디터 공개·허브 셸 최상단에는 CSS Scroll-Driven `.atelier-scroll-progress`(JS 0바이트)를 마운트하며, `@media (prefers-reduced-motion: reduce)` · `:root[data-design-theme="contrast"]` · `@media (forced-colors: active)` 3중 경로에서 회전·이동·그림자·그라디언트를 즉시 해제한다.
+- **텍스트 축소 · 시각 도식 우선**: 장문 설명과 단색 텍스트 목록을 줄이고, 짧은 1줄 헤드라인 + 3단계 컬러 도식 칩(`.atelier-visual-strip`, `VibrantPageIdentityBanner density="compact"`) + 3D 엠블럼·실제 포맷/공정 프리뷰를 전면에 배치한다. 한국어 제목·칩·버튼은 `word-break: keep-all`, 수치·인덱스는 `font-variant-numeric: tabular-nums`, 모든 인터랙티브 요소는 `>= 44×44px` 터치 영역과 가로 오버플로 `0px`을 준수한다.
+- **2D·3D 에디터 82% / 88% 불변식 및 런타임 경계**: 데스크톱 에디터(`[data-studio-editor="true"]`)의 `44px` 단일 상단바 + `48px` 왼쪽 도구 레일(캔버스 면적 `>= 82%`)과 모바일 한손 Thumb-Arc 독(작화 영역 `>= 88%`)은 침범하지 않는다. `.atelier-scroll-progress`와 공개 라우트용 `data-spectrum-domain` 셸 래핑은 에디터 워크스페이스 라우트(`isStudioWorkspaceRoutePathname`)에서 비활성화되며, Konva·Canvas2D·SQLite WASM+OPFS·3D 뷰포트 권위와 `check:studio-eager-graph`·`check:studio-bundle` 예산을 그대로 지킨다.
+

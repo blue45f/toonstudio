@@ -92,6 +92,8 @@ describe("맥락 메뉴의 수평 1클릭 리본과 현재 위치 표시", () =>
       <MemoryRouter initialEntries={["/collaborate"]}><SiteContextualSubNav /></MemoryRouter>,
     );
     const nav = screen.getByRole("navigation", { name: "커뮤니티 · 갤러리 · 홍보" });
+    expect(nav.style.getPropertyValue("--subnav-hub-pigment")).toContain("--spectrum-pigment-collab");
+    expect(nav.querySelector(".site-contextual-subnav__hub-chip")?.getAttribute("data-spectrum-domain")).toBe("collab");
     expect(nav.querySelector(".site-contextual-subnav__hub-title")?.textContent).toBe("커뮤니티");
     const ribbon = nav.querySelector(".site-contextual-subnav__ribbon");
     const more = container.querySelector("details");

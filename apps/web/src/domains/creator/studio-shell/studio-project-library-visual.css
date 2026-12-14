@@ -229,6 +229,7 @@
 .studio-library-workspace .studio-library-project-row-main,
 .studio-library-workspace .studio-library-project-row-main:has([data-studio-selection-checkbox]) {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: stretch;
   gap: 0;
@@ -241,9 +242,10 @@
   border: 1px solid var(--library-rule);
   border-radius: 0;
 }
-.studio-library-workspace .studio-library-project-row-description { gap: 4px; padding: 12px 0 5px; }
+.studio-library-workspace .studio-library-project-row-description { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 12px 0 8px; }
 .studio-library-workspace .studio-library-project-row-description h3 { font-size: 1.05rem; line-height: 1.35; }
 .studio-library-workspace .studio-library-row-resume-context { font-size: .8125rem; color: var(--library-muted); }
+.studio-library-workspace .studio-library-project-row-footer { margin-top: auto; padding-top: 4px; }
 .studio-library-workspace .studio-library-project-row:is(:hover, :focus-within) h3 { color: var(--library-blue); }
 .studio-library-workspace .studio-library-project-row:is(:hover, :focus-within) .studio-library-project-row-thumbnail { border-color: var(--library-blue); }
 .studio-library-workspace .studio-library-practice-badge { padding: 0; background: transparent; font-size: .75rem; color: var(--library-muted); }
@@ -254,16 +256,16 @@
   z-index: 3;
   box-shadow: 0 0 0 1px var(--color-line);
 }
-.studio-library-workspace .studio-library-project-row-actions { top: 7px; right: 7px; }
+.studio-library-workspace .studio-library-project-row-actions { position: relative; top: auto; right: auto; z-index: 2; }
 .studio-library-card-menu > summary {
   display: inline-flex;
   width: auto;
-  min-width: 68px;
+  min-width: 52px;
   min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding-inline: 9px;
+  padding-inline: 10px;
   border: 1px solid var(--color-line);
   background: var(--color-panel);
   font-size: 0.75rem;
@@ -348,7 +350,7 @@
 }
 @media (max-width: 767px) {
   /* 왼쪽 표지의 메뉴는 화면 안쪽으로 펼친다. 오른쪽 표지는 기존 오른쪽 정렬을 유지한다. */
-  .studio-library-compact-grid > .studio-library-project-row:nth-child(odd) .studio-library-card-menu-panel { right: auto; left: 0; width: min(220px, calc(100vw - 80px)); }
+  .studio-library-compact-grid > .studio-library-project-row:nth-child(odd) .studio-library-card-menu-panel { right: auto; left: 0; width: min(200px, calc(100vw - 132px)); }
 }
 @media (max-width: 639px) {
   .studio-library-card-menu > summary > svg, .studio-library-global-search > span { display: none; }

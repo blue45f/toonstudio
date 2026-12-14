@@ -1,5 +1,5 @@
 import { ArrowRight, Brush, Layers3, Palette, type LucideIcon } from "lucide-react";
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -15,6 +15,10 @@ interface SwatchSpecimen {
 
 interface MaterialLens {
   readonly id: "brush" | "palette" | "asset";
+  readonly domain: "draw" | "character" | "3d";
+  readonly pigmentMain: string;
+  readonly pigmentSoft: string;
+  readonly pigmentBorder: string;
   readonly labelKo: string;
   readonly labelEn: string;
   readonly icon: LucideIcon;
@@ -37,6 +41,10 @@ interface MaterialLens {
 const MATERIALS: readonly MaterialLens[] = [
   {
     id: "brush",
+    domain: "draw",
+    pigmentMain: "var(--spectrum-pigment-draw)",
+    pigmentSoft: "var(--spectrum-pigment-draw-soft)",
+    pigmentBorder: "var(--spectrum-pigment-draw-border)",
     labelKo: "선과 질감",
     labelEn: "Line & texture",
     icon: Brush,
@@ -61,6 +69,10 @@ const MATERIALS: readonly MaterialLens[] = [
   },
   {
     id: "palette",
+    domain: "character",
+    pigmentMain: "var(--spectrum-pigment-character)",
+    pigmentSoft: "var(--spectrum-pigment-character-soft)",
+    pigmentBorder: "var(--spectrum-pigment-character-border)",
     labelKo: "색과 분위기",
     labelEn: "Color & mood",
     icon: Palette,
@@ -78,13 +90,17 @@ const MATERIALS: readonly MaterialLens[] = [
     actionKo: "팔레트 탐색",
     actionEn: "Browse palettes",
     swatches: [
-      { id: "sunset", labelKo: "옥상 노을 온도", labelEn: "Rooftop dusk", previewStyle: "#e07a5f" },
-      { id: "midnight", labelKo: "심야 골목 네온", labelEn: "Midnight alley", previewStyle: "#3d5a80" },
-      { id: "morning", labelKo: "교실 아침 채광", labelEn: "Morning classroom", previewStyle: "#f2cc8f" },
+      { id: "sunset", labelKo: "옥상 노을 온도", labelEn: "Rooftop dusk", previewStyle: "oklch(0.66 0.14 32)" },
+      { id: "midnight", labelKo: "심야 골목 네온", labelEn: "Midnight alley", previewStyle: "oklch(0.46 0.09 248)" },
+      { id: "morning", labelKo: "교실 아침 채광", labelEn: "Morning classroom", previewStyle: "oklch(0.84 0.09 78)" },
     ],
   },
   {
     id: "asset",
+    domain: "3d",
+    pigmentMain: "var(--spectrum-pigment-3d)",
+    pigmentSoft: "var(--spectrum-pigment-3d-soft)",
+    pigmentBorder: "var(--spectrum-pigment-3d-border)",
     labelKo: "장면과 소재",
     labelEn: "Scene & props",
     icon: Layers3,
@@ -109,6 +125,14 @@ const MATERIALS: readonly MaterialLens[] = [
   },
 ] as const;
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
 export function MarketMaterialPreview() {
   const t = useBilingual("MarketMaterialPreview");
   const [selected, setSelected] = useState(0);
@@ -129,14 +153,23 @@ export function MarketMaterialPreview() {
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.pointerType === "touch" || prefersReducedMotion()) return;
     const node = deskRef.current;
     if (!node) return;
     const rect = node.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = (event.clientX - rect.left) / rect.width - 0.5;
-    const ny = (event.clientY - rect.top) / rect.height - 0.5;
-    node.style.setProperty("--tilt-rx", `${(-ny * 4.2).toFixed(2)}deg`);
-    node.style.setProperty("--tilt-ry", `${(nx * 5.2).toFixed(2)}deg`);
+    const xRatio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const yRatio = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+    const nx = xRatio - 0.5;
+    const ny = yRatio - 0.5;
+    const rx = `${(-ny * 4.2).toFixed(2)}deg`;
+    const ry = `${(nx * 5.2).toFixed(2)}deg`;
+    node.style.setProperty("--tilt-rx", rx);
+    node.style.setProperty("--tilt-ry", ry);
+    node.style.setProperty("--tilt-x", rx);
+    node.style.setProperty("--tilt-y", ry);
+    node.style.setProperty("--sheen-x", `${(xRatio * 100).toFixed(1)}%`);
+    node.style.setProperty("--sheen-y", `${(yRatio * 100).toFixed(1)}%`);
   };
 
   const handlePointerLeave = () => {
@@ -144,14 +177,24 @@ export function MarketMaterialPreview() {
     if (!node) return;
     node.style.setProperty("--tilt-rx", "0deg");
     node.style.setProperty("--tilt-ry", "0deg");
+    node.style.setProperty("--tilt-x", "0deg");
+    node.style.setProperty("--tilt-y", "0deg");
+    node.style.setProperty("--sheen-x", "50%");
+    node.style.setProperty("--sheen-y", "50%");
   };
 
   return (
     <figure
       ref={deskRef}
+      data-spectrum-domain={material.domain}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="market-material-preview ink-stage-tilt ink-frame"
+      style={{
+        "--spectrum-domain-pigment": material.pigmentMain,
+        "--spectrum-domain-pigment-soft": material.pigmentSoft,
+        "--spectrum-domain-pigment-border": material.pigmentBorder,
+      } as CSSProperties}
+      className="market-material-preview atelier-chromatic-card ink-stage-tilt ink-frame"
     >
       <div className="market-material-header">
         <div
@@ -183,6 +226,8 @@ export function MarketMaterialPreview() {
             src={prevMaterial.imageSrc}
             alt=""
             aria-hidden="true"
+            width={640}
+            height={400}
             className="market-material-layer market-material-layer--base"
             style={{ objectPosition: prevMaterial.imagePosition }}
           />
@@ -191,6 +236,8 @@ export function MarketMaterialPreview() {
           key={`${material.id}-${wipeTick}`}
           src={material.imageSrc}
           alt=""
+          width={640}
+          height={400}
           className={
             wipeTick > 0
               ? "market-material-layer market-material-layer--wipe"

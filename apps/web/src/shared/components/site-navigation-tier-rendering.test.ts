@@ -79,12 +79,12 @@ describe("directory tier rendering unification (S1-3)", () => {
       .filter((item) => effectiveNavigationTier(item, DIRECTORY_NAVIGATION_EXPOSURE_CONTEXT) === "primary")
       .map((item) => item.id);
     expect(primaryIds).toEqual([
-      "explore",
       "studio",
       "virtual-studio",
+      "production",
       "market",
       "learn",
-      "production",
+      "explore",
       "community",
       "workspace-home",
       "home",
@@ -96,21 +96,18 @@ describe("directory tier rendering unification (S1-3)", () => {
     const grouped = resolveNavigationGroupsFor();
     const groupedIds = grouped.flatMap((group) => group.items.map((item) => item.id));
     const utilityIds = SITE_UTILITY_NAVIGATION.map((item) => item.id);
-    // 모바일 메뉴: 그룹 목록에서 고정 행동(/create·/studio)과 href가 겹치는
-    // make·studio를 빼지만 그 둘은 고정 행동 자체로 닿고, 유틸리티와
-    // 전체 메뉴(메뉴를 여는 탭)까지 합치면 레지스트리 전체에 닿는다.
-    const mobileIds = new Set([
+    // 6대 그룹 + 6종 내 공간 유틸리티 바 + 셸 진입 3종(홈·둘러보기·전체 메뉴) = 레지스트리 전체 42개.
+    const surfaceIds = new Set([
       ...groupedIds,
       ...utilityIds,
+      SITE_NAVIGATION_ITEMS.home.id,
+      SITE_NAVIGATION_ITEMS.workspaceHub.id,
       SITE_NAVIGATION_ITEMS.allMenu.id,
     ]);
-    expect(mobileIds.size).toBe(Object.values(SITE_NAVIGATION_ITEMS).length);
-    // 푸터: 그룹 − 브랜드 링크와 겹치는 href "/" + 유틸리티. 제작 기술이 포함돼
-    // 모바일 메뉴와 집합이 어긋나지 않는다(S1-3에서 제외 해제).
+    expect(surfaceIds.size).toBe(Object.values(SITE_NAVIGATION_ITEMS).length);
+    // 푸터: 6대 그룹에 "/"가 섞이지 않아 href !== "/" 땜질 없이 바로 렌더하고 제작 기술을 포함한다.
     const footerIds = new Set([
-      ...grouped.flatMap((group) =>
-        group.items.filter((item) => item.href !== "/").map((item) => item.id),
-      ),
+      ...groupedIds,
       ...utilityIds,
     ]);
     expect(footerIds.has(SITE_NAVIGATION_ITEMS.technology.id)).toBe(true);

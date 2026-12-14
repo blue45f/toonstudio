@@ -134,6 +134,35 @@ describe("스토리 연구실 홈 아이디어 시딩", () => {
     expect(title?.value).toBe("");
     expect(window.sessionStorage.getItem(GUEST_DRAFT_KEY)).toBeNull();
   });
+
+  it("콘티 스튜디오로 넘기기 클릭 시 주인공·욕망·장애물·대가 4필드를 PendingStudioScriptSeed에 적재하고 handoff=story-lab로 연결한다", () => {
+    window.sessionStorage.clear();
+    render(<MemoryRouter initialEntries={["/story-lab"]}><StoryLabPage /></MemoryRouter>);
+    fireEvent.change(document.querySelector<HTMLTextAreaElement>("#story-title")!, { target: { value: "별빛 조사단" } });
+    fireEvent.change(document.querySelector<HTMLTextAreaElement>("#story-protagonist")!, { target: { value: "수습 기록관 하린" } });
+    fireEvent.change(document.querySelector<HTMLTextAreaElement>("#story-desire")!, { target: { value: "사라진 7번째 성도를 복원한다" } });
+    fireEvent.click(screen.getByRole("button", { name: "다음: 갈등 정리" }));
+    fireEvent.change(document.querySelector<HTMLTextAreaElement>("#story-obstacle")!, { target: { value: "왕실 검열국이 기록을 소각한다" } });
+    fireEvent.change(document.querySelector<HTMLTextAreaElement>("#story-stakes")!, { target: { value: "발각되면 가문 전체가 추방된다" } });
+
+    const handoffLink = screen.getByTestId("story-lab-send-storyboard-link");
+    const url = new URL(handoffLink.getAttribute("href") ?? "", "https://example.test");
+    expect(url.pathname).toBe("/studio/new");
+    expect(url.searchParams.get("lane")).toBe("storyboard");
+    expect(url.searchParams.get("handoff")).toBe("story-lab");
+    expect(url.searchParams.get("title")).toBe("별빛 조사단");
+
+    fireEvent.click(handoffLink);
+    const rawSeed = window.sessionStorage.getItem("toonstudio:pending-script-seed");
+    expect(rawSeed).not.toBeNull();
+    const parsed = JSON.parse(rawSeed!) as { scriptText: string; sourceLabelKo: string; cutCount: number };
+    expect(parsed.sourceLabelKo).toContain("별빛 조사단");
+    expect(parsed.cutCount).toBe(3);
+    expect(parsed.scriptText).toContain("수습 기록관 하린");
+    expect(parsed.scriptText).toContain("사라진 7번째 성도를 복원한다");
+    expect(parsed.scriptText).toContain("왕실 검열국이 기록을 소각한다");
+    expect(parsed.scriptText).toContain("발각되면 가문 전체가 추방된다");
+  });
 });
 
 describe("목적별 기획 입력", () => {

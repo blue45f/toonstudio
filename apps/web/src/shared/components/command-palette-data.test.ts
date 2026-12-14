@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 
-import { PALETTE_COMMANDS, PALETTE_PAGES, PALETTE_STUDIO_TOOLS, palettePagesForLocale } from "./command-palette-data";
+import { PALETTE_COMMANDS, PALETTE_PAGES, PALETTE_STUDIO_TOOLS, TRENDING_TAGS, palettePagesForLocale } from "./command-palette-data";
 import { matchesCommandSearch, rankPaletteStudioTools } from "./command-palette-search";
 import { SITE_NAVIGATION_ITEMS } from "./site-navigation";
 import { SITE_TOOL_DESTINATIONS } from "./site-tool-catalog";
@@ -184,5 +184,40 @@ describe("4대 경쟁 앱 용어 → ToonStudio 기능 최상단 매칭 (AC-008)
       matchesCommandSearch(cmd.title, query, cmd.keywords, cmd.subtitle),
     );
     expect(matched.map((cmd) => cmd.id)).toContain(commandId);
+  });
+
+  it("인기 태그 Zero-Violet(hue 270~320 금지), 5축 이동 단축키(G S/M/D/C/L/P), /studio/new?preset=* 정본 경로를 유지한다", () => {
+    for (const tag of TRENDING_TAGS) {
+      const hue = Number(/oklch\([^)]+\s+(\d+(?:\.\d+)?)\)/u.exec(tag.color)?.[1] ?? -1);
+      expect(hue >= 270 && hue <= 320, `${tag.label} violet hue ${hue}`).toBe(false);
+    }
+    const shortcuts = [
+      ["/studio", ["G", "S"]],
+      ["/market", ["G", "M"]],
+      ["/discover", ["G", "D"]],
+      ["/community", ["G", "C"]],
+      ["/learn", ["G", "L"]],
+      ["/production", ["G", "P"]],
+    ] as const;
+    for (const [href, keys] of shortcuts) {
+      expect(PALETTE_PAGES.find((page) => page.href === href)?.shortcut, href).toEqual([...keys]);
+    }
+    const pushed: string[] = [];
+    for (const [id, expectedHref] of [
+      ["cmd-new-canvas-webtoon", "/studio/new?preset=webtoon"],
+      ["cmd-new-canvas-4cut", "/studio/new?preset=4cut"],
+      ["cmd-new-canvas-illustration", "/studio/new?preset=illustration"],
+    ] as const) {
+      const cmd = PALETTE_COMMANDS.find((entry) => entry.id === id);
+      expect(cmd, id).toBeDefined();
+      cmd?.action({
+        router: { push: (path: string) => { pushed.push(path); } } as never,
+        closePalette: vi.fn(),
+        showToast: vi.fn(),
+        playSfx: vi.fn(),
+        currentPath: "/",
+      });
+      expect(pushed.at(-1)).toBe(expectedHref);
+    }
   });
 });

@@ -396,5 +396,43 @@ describe("research command center", () => {
       expect(btn.className).toContain("focus-visible:outline-accent");
     }
   });
+
+  it("인터랙티브 장면 관찰 무대, 비주얼 스타터 카드, 6색 공정별 16:9 추천 카드와 압축 표면 안내를 렌더링한다", () => {
+    renderPage("/research");
+
+    const studyStage = screen.getByTestId("research-scene-study-stage");
+    expect(studyStage.className).toContain("atelier-chromatic-card");
+    expect(studyStage.getAttribute("data-spectrum-domain")).toBe("3d");
+    expect(studyStage.querySelector("img")).toBeNull();
+    fireEvent.click(within(studyStage).getByRole("button", { name: "빛과 색" }));
+    expect(studyStage.getAttribute("data-spectrum-domain")).toBe("character");
+
+    const starterCard = screen.getByTestId("research-visual-starter-card");
+    expect(starterCard.className).toContain("atelier-chromatic-card");
+    expect(screen.queryByText("저장한 자료")).toBeNull();
+    const starterImg = starterCard.querySelector("img");
+    expect(starterImg?.getAttribute("src")).toBe("/assets/site-experience/site-art-v1/cards/nb-planning-storylab-640.webp");
+    expect(starterImg?.getAttribute("width")).toBe("640");
+    expect(starterImg?.getAttribute("height")).toBe("360");
+    expect(starterImg?.className).toContain("object-cover");
+
+    openSourceTools();
+    const surfaceDistinction = screen.getByTestId("research-surface-distinction");
+    expect(within(surfaceDistinction).getByRole("link", { name: /작품 메타데이터를 비교하려면/u }).getAttribute("href"))
+      .toBe("/research/catalog");
+
+    const workflowGrid = screen.getByTestId("research-workflow-visual-grid");
+    expect(within(workflowGrid).getByTestId("research-workflow-spectrum-track").children).toHaveLength(6);
+    const workflowCards = within(workflowGrid).getByTestId("research-workflow-cards");
+    expect(workflowCards.querySelectorAll("a.atelier-chromatic-card")).toHaveLength(3);
+    const thumbs = workflowCards.querySelectorAll("img");
+    expect(thumbs).toHaveLength(3);
+    for (const img of thumbs) {
+      expect(img.getAttribute("width")).toBe("640");
+      expect(img.getAttribute("height")).toBe("360");
+      expect(img.className).toContain("object-cover");
+    }
+  });
 });
+
 

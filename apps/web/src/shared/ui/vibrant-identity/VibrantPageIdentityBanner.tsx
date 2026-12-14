@@ -17,6 +17,7 @@ import {
 export interface VibrantPageIdentityBannerProps {
   readonly pageId: VibrantPageIdentityId;
   readonly compact?: boolean;
+  readonly density?: "hero" | "compact";
   readonly showQuickLinks?: boolean;
   readonly activeStep?: 1 | 2 | 3;
   readonly headingLevel?: "h2" | "h3" | "p";
@@ -24,6 +25,7 @@ export interface VibrantPageIdentityBannerProps {
   readonly summaryOverride?: string;
   readonly primaryCtaHrefOverride?: string;
   readonly primaryCtaLabelOverride?: string;
+  readonly ctaVariant?: "solid" | "outline";
   readonly scrollReveal?: boolean;
   readonly className?: string;
   readonly dataTestId?: string;
@@ -78,6 +80,7 @@ function prefersReducedMotion(): boolean {
 export function VibrantPageIdentityBanner({
   pageId,
   compact = false,
+  density,
   showQuickLinks = true,
   activeStep,
   headingLevel = "h2",
@@ -85,6 +88,7 @@ export function VibrantPageIdentityBanner({
   summaryOverride,
   primaryCtaHrefOverride,
   primaryCtaLabelOverride,
+  ctaVariant = "solid",
   scrollReveal = false,
   className,
   dataTestId,
@@ -94,6 +98,10 @@ export function VibrantPageIdentityBanner({
   const stageRef = useRef<HTMLDivElement>(null);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const imageFailed = !spec.emblemSrc || failedSrc === spec.emblemSrc;
+
+  const resolvedDensity = density ?? (compact ? "compact" : "hero");
+  const isCompact = resolvedDensity === "compact";
+  const showSummary = density !== "compact" || summaryOverride !== undefined;
 
   const roleBadge = bt(spec.roleBadge.ko, spec.roleBadge.en);
   const headline = headlineOverride ?? bt(spec.headline.ko, spec.headline.en);
@@ -111,13 +119,19 @@ export function VibrantPageIdentityBanner({
     if (rect.width <= 0 || rect.height <= 0) return;
     const nx = (event.clientX - rect.left) / rect.width - 0.5;
     const ny = (event.clientY - rect.top) / rect.height - 0.5;
-    node.style.setProperty("--vp-tilt-rx", `${(-ny * 7).toFixed(2)}deg`);
-    node.style.setProperty("--vp-tilt-ry", `${(nx * 8).toFixed(2)}deg`);
+    const tiltX = `${(-ny * 7).toFixed(2)}deg`;
+    const tiltY = `${(nx * 8).toFixed(2)}deg`;
+    node.style.setProperty("--tilt-x", tiltX);
+    node.style.setProperty("--tilt-y", tiltY);
+    node.style.setProperty("--vp-tilt-rx", tiltX);
+    node.style.setProperty("--vp-tilt-ry", tiltY);
   };
 
   const handleStagePointerLeave = () => {
     const node = stageRef.current;
     if (!node) return;
+    node.style.setProperty("--tilt-x", "0deg");
+    node.style.setProperty("--tilt-y", "0deg");
     node.style.setProperty("--vp-tilt-rx", "0deg");
     node.style.setProperty("--vp-tilt-ry", "0deg");
   };
@@ -129,11 +143,14 @@ export function VibrantPageIdentityBanner({
       data-testid={dataTestId ?? `vibrant-page-banner-${spec.id}`}
       data-vibrant-page-id={spec.id}
       data-vibrant-mood={spec.mood.key}
-      data-vibrant-compact={compact ? "true" : "false"}
+      data-vibrant-compact={isCompact ? "true" : "false"}
+      data-vibrant-density={resolvedDensity}
+      data-vibrant-cta-variant={ctaVariant}
       aria-label={bt(`${roleBadge} 안내 배너`, `${roleBadge} identity banner`)}
       className={cn(
         "vp-banner",
-        compact && "vp-banner--compact",
+        isCompact && "vp-banner--compact",
+        density === "compact" && "vp-banner--density-compact",
         scrollReveal && "vp-scroll-reveal",
         className,
       )}
@@ -145,7 +162,7 @@ export function VibrantPageIdentityBanner({
         >
           <div
             ref={stageRef}
-            className="vp-emblem-stage vp-specular-sheen atelier-stage-3d atelier-depth-front"
+            className="vp-emblem-stage vp-specular-sheen"
             data-emblem-alt={emblemDescription}
             onPointerMove={handleStagePointerMove}
             onPointerLeave={handleStagePointerLeave}
@@ -179,7 +196,7 @@ export function VibrantPageIdentityBanner({
               <span>{roleBadge}</span>
             </span>
             <HeadingTag className="vp-banner-title">{headline}</HeadingTag>
-            <p className="vp-banner-summary">{summary}</p>
+            {showSummary ? <p className="vp-banner-summary">{summary}</p> : null}
           </div>
         </div>
 
@@ -224,7 +241,14 @@ export function VibrantPageIdentityBanner({
           style={{ "--vp-stagger-i": 4 } as CSSProperties}
         >
           <div className="vp-cta-group">
-            <BannerLink href={primaryHref} className="vp-cta-primary fx-press fx-sheen ink-arrow">
+            <BannerLink
+              href={primaryHref}
+              className={
+                ctaVariant === "outline"
+                  ? "vp-cta-secondary fx-press ink-arrow"
+                  : "vp-cta-primary fx-press fx-sheen ink-arrow"
+              }
+            >
               <span>{primaryLabel}</span>
               <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
             </BannerLink>
@@ -242,7 +266,7 @@ export function VibrantPageIdentityBanner({
                   className="vp-quick-link fx-press ink-arrow"
                 >
                   <span>
-                    {compact
+                    {isCompact
                       ? bt(quickLink.shortLabel.ko, quickLink.shortLabel.en)
                       : bt(quickLink.label.ko, quickLink.label.en)}
                   </span>

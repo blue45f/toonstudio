@@ -6,7 +6,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { PlatformId, Title, TitleCard } from "@/shared/lib/types";
 
 import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
-import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { AdultOverlay } from "@/shared/components/adult-overlay";
 import { AvailabilityDots } from "@/shared/components/availability";
 import { CoverImage } from "@/shared/components/cover-image";
@@ -14,7 +13,6 @@ import { EditorialCoverMotif } from "@/shared/components/editorial-cover-motif";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { MiniPoster } from "@/shared/components/rank-row";
 import { Container } from "@/shared/components/section";
-import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
@@ -780,16 +778,6 @@ export function CalendarPage() {
           )}
         </div>
       )}
-
-      <SiteDisclosure
-        className="mt-8"
-        icon={CalendarDays}
-        title={bt("연재 캘린더 활용 안내", "Release calendar guide")}
-        summary={bt("작품 탐색·랭킹·내 서재로 바로 이어지는 보조 메뉴예요.", "Quick links to explore, rankings, and your library.")}
-        bodyClassName="p-3 sm:p-4"
-      >
-        <SiteContextualSubNav pathnameOverride="/calendar" />
-      </SiteDisclosure>
     </Container>
   );
 }

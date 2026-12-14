@@ -15,7 +15,24 @@ vi.mock("@/shared/components/page-entrance/PageEntrance", () => ({ PageEntrance:
 vi.mock("@/shared/components/stagger-reveal", () => ({ StaggerReveal: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock("@/shared/components/site-contextual-subnav", () => ({ SiteContextualSubNav: () => <nav aria-label="보조 탐색" /> }));
 vi.mock("@/shared/components/site-experience/SiteArtSurfaceSpotlight", () => ({ SiteArtSurfaceSpotlight: () => <div data-testid="guide-art" /> }));
-vi.mock("@/shared/navigation/router-link", () => ({ default: ({ href, children, ...props }: { href: string; children: ReactNode }) => <a href={href} {...props}>{children}</a> }));
+vi.mock("@/shared/navigation/router-link", () => ({
+  default: ({
+    href,
+    children,
+    replace: _replace,
+    prefetch: _prefetch,
+    scroll: _scroll,
+    viewTransition: _viewTransition,
+    ...props
+  }: {
+    href: string;
+    children: ReactNode;
+    replace?: boolean;
+    prefetch?: boolean;
+    scroll?: boolean;
+    viewTransition?: boolean;
+  }) => <a href={href} {...props}>{children}</a>,
+}));
 vi.mock("@/shared/components/section", () => ({
   Container: ({ children }: { children: ReactNode }) => <main>{children}</main>,
   Section: ({ children, title }: { children: ReactNode; title: string }) => <section><h2>{title}</h2>{children}</section>,
@@ -154,9 +171,15 @@ describe("탐색 허브 작품 우선 배치", () => {
     expect(screen.getByRole("link", { name: "장르·조건" }).closest("details")).toBeNull();
     expect(screen.getByTestId("guide-art").closest("details")).toBe(tools);
     expect(screen.getByTestId("guide-art").closest("details")?.open).toBe(false);
-    expect(screen.queryByTestId("vibrant-page-banner-discover")).toBeNull();
+    const banner = screen.getByTestId("vibrant-page-banner-discover");
+    expect(banner.getAttribute("data-vibrant-density")).toBe("compact");
+    expect(banner.getAttribute("data-vibrant-cta-variant")).toBe("outline");
+    expect(banner.querySelector("a.vp-cta-secondary")).toBeTruthy();
+    expect(banner.querySelector("a.vp-cta-primary")).toBeNull();
+    expect(banner.getAttribute("aria-label")).toBeTruthy();
+    expect(banner.querySelector("h1")).toBeNull();
   });
-  it("장르 바로가기는 한 줄로 두고 보조 도구를 열거나 닫아도 전체 장르로 갈 수 있다", () => {
+  it("장르 바로가기는 OKLCH 스펙트럼 안료 칩 한 줄로 두고 보조 도구를 열거나 닫아도 전체 장르로 갈 수 있다", () => {
     page();
     const disclosure = screen.getByText("더 많은 탐색 도구").closest("details");
     if (!disclosure) throw new Error("탐색 도구 접기가 없습니다.");
@@ -165,7 +188,13 @@ describe("탐색 허브 작품 우선 배치", () => {
     expect(genres.closest("details")).toBeNull();
     expect(genres.closest(".discover-hub-header")).not.toBeNull();
     expect(genres.querySelector("ul")?.className).toBe("discover-hub-quick-genres");
-    expect(genres.querySelectorAll(".discover-hub-quick-genre")).toHaveLength(7);
+    const genreItems = genres.querySelectorAll(".discover-hub-quick-genre");
+    expect(genreItems).toHaveLength(7);
+    for (const item of genreItems) {
+      const link = item.querySelector("a");
+      expect(link?.className).toContain("atelier-kinetic-pill");
+      expect(link?.style.getPropertyValue("--spectrum-domain-pigment")).toMatch(/oklch\(/u);
+    }
     const allGenres = within(genres).getByRole("link", { name: "전체 장르" });
     expect(allGenres.getAttribute("href")).toBe("/explore");
     expect(allGenres.closest("li")?.classList.contains("discover-hub-quick-genre")).toBe(false);
@@ -213,7 +242,7 @@ describe("탐색 허브 작품 우선 배치", () => {
     expect(field.closest("details")).toBeNull();
     expect(screen.getByRole("link", { name: "장르·조건" }).closest("details")).toBeNull();
     fireEvent.change(field, { target: { value: "작성 중인 검색어" } });
-    for (const label of ["제목이 기억나지 않으세요?", "더 많은 탐색 도구"]) {
+    for (const label of ["제목이 기억나지 않나요?", "더 많은 탐색 도구"]) {
       const summary = screen.getByText(label).closest("summary");
       const details = summary?.closest("details");
       expect(details?.open).toBe(false);
@@ -237,7 +266,7 @@ describe("탐색 허브 작품 우선 배치", () => {
   it("기억 찾기는 최초로 펼칠 때만 렌더한다", async () => {
     page();
     expect(resource.memory).not.toHaveBeenCalled();
-    const disclosure = screen.getByText("제목이 기억나지 않으세요?").closest("details");
+    const disclosure = screen.getByText("제목이 기억나지 않나요?").closest("details");
     expect(disclosure).toBeTruthy();
     if (disclosure) { disclosure.open = true; fireEvent(disclosure, new Event("toggle")); }
     await waitFor(() => expect(resource.memory).toHaveBeenCalled());
@@ -246,10 +275,11 @@ describe("탐색 허브 작품 우선 배치", () => {
     const { container } = page();
     const nav = screen.getByRole("navigation", { name: "작품 탐색 목적" });
     expect(within(nav).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["추천", "/discover"], ["장르·조건", "/explore"], ["인기", "/ranking"], ["요일별", "/calendar"], ["검색", "/search"],
+      ["발견 홈", "/discover"], ["장르·조건", "/explore"], ["인기", "/ranking"], ["요일별", "/calendar"], ["검색", "/search"],
     ]);
     expect(screen.getAllByRole("navigation", { name: "작품 탐색 목적" })).toHaveLength(1);
-    expect(within(nav).getByRole("link", { name: "추천" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "발견 홈" }).getAttribute("aria-current")).toBe("page");
+    expect(within(screen.getByTestId("discover-top-create-bridge")).getByRole("link", { name: "이 분위기로 3컷 시작" }).getAttribute("href")).toBe("/create?intent=my-story");
     expect(container.querySelectorAll(".discover-hub-hero .discover-hub-quick-genres")).toHaveLength(1);
     expect(container.querySelector("details .discover-hub-quick-genres")).toBeNull();
     expect(screen.getByText("더 많은 탐색 도구").closest("details")?.open).toBe(false);

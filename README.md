@@ -5,18 +5,18 @@
 
 외부에 내놓는 주 제품은 **ToonStudio**이고, **Spectrum**은 작품 검색과 랭킹, 비교, 리서치를 맡는 내부 제품 계층입니다. 외부 플랫폼의 유료 본문이나 회차 이미지는 호스팅하지 않습니다. 공개 메타데이터와 사용자가 만든 작품, 리뷰, 창작 리소스만 각 정책이 허용하는 범위에서 다룹니다.
 
-## 한눈에 보기 (2026-12-10 기준 확인 수치)
+## 한눈에 보기 (2026-12-13 기준 확인 수치)
 
 | 항목 | 수치 | 근거·비고 |
 | --- | --- | --- |
 | 3D 배경 테마팩 | 49개 | `theme-packs.json` totals (2026-12-10 실측) |
 | 3D 배경 에셋 | 1,929개 | `theme-packs.json` totals.placeableAssets (2026-12-10 실측) |
-| 작가실 AI 단계 | 7단계 | 작가실 AI 7단계(전제→대사) |
+| 단일 제작 공정 | 5단계 | `01 기획·콘티 → 02 3D·소재·리서치 → 03 작화·채색·식자 → 04 검수·연재 협업 → 05 출고·독자 발견` |
 | 3D 무대 렌더 | 4단계 + 8패스 | 3D 무대 4단계(Build·Pose·Shot·Live Ink) + 8패스 렌더 |
 | 통합 카탈로그 | 60,234편 | `apps/api/data/catalog.json.gz` (`count`, 2026-06-27 스냅샷) |
 | 랭킹 축 | 8축 | `packages/core/src/ranking.ts`의 `RANK_AXES` |
 | 수집 소스 | 19개 | `scripts/crawl.mjs`의 `DEFAULT_SOURCE_IDS` |
-| DB 마이그레이션 원장 | 160개 (`0001`~`0160`) | `scripts/production-database-migrations.manifest` 160행 |
+| DB 마이그레이션 원장 | 164개 (`0001`~`0164`) | `scripts/production-database-migrations.manifest` 164행 (2026-12-13 실측) |
 
 > 배경 프리셋은 현재 등록된 것이 없다(`theme-packs.json` totals.presets 0개, 2026-12-10 실측). 과거 2026-10-22 스냅샷(42팩·14,928개·226개)은 현재 수치로 쓰지 않는다. 14,928개는 실제 제공·권리 허용 수가 아니었다(원장 기록 2026-10-28).
 
@@ -36,7 +36,7 @@
 
 ## 현재 저장소와 개발 기준
 
-2026-12-10 기준 ToonStudio 저장소는 하나의 모노레포에서 Web, Admin, API, Mobile, Desktop Sync,
+2026-12-13 기준 ToonStudio 저장소는 하나의 모노레포에서 Web, Admin, API, Mobile, Desktop Sync,
 선택형 서비스와 Studio 핵심 패키지를 함께 관리합니다. 도메인은 `packages/domains/*`로 분리하지 않고
 각 애플리케이션 안에서 논리적으로 구성합니다.
 
@@ -44,14 +44,15 @@
 apps/
   web/                 사용자·창작자용 Vite/React 애플리케이션
   admin-web/           독립 관리자 UI, 기능 이전 중
-  api/                 NestJS API (PostgreSQL 마이그레이션 0001~0160)
+  api/                 NestJS API (PostgreSQL 마이그레이션 0001~0164)
   mobile/              Capacitor Android/iOS wrapper
   desktop-sync/        로컬·클라우드 양방향 동기화
-  brush-lab/           브러시 엔진 실험 앱, 배포 대상 아님 (구 `character-lab`은 2026-11-27 `/studio/character`로 흡수·퇴역)
+  brush-lab/           브러시 엔진 실험 앱, 배포 대상 아님
 services/
   creator-inference/   선택형 GPU 추론 서비스
 packages/
   contracts/           Web/Admin/API가 실제로 공유하는 runtime-neutral 계약
+  core/                기존 공용 순수 모델·계약
   studio-*/            Studio 문서·명령·렌더링 focused package
 tests/integration/     앱·패키지 사이 교차 경계 테스트
 tools/                 제품 번들 밖의 authoring·automation·DCC 도구
@@ -71,62 +72,58 @@ docs/                  현재 정본 문서, ADR, 아카이브(`docs/archive/`)�
 
 ## 왜 만들었나
 
-네이버, 카카오, 리디 같은 플랫폼은 모두 **독자를 자기 플랫폼 안에 묶어 두는** 닫힌 생태계(walled garden)입니다. 독자는 작품을 어디서 얼마에 볼 수 있는지 알려고 여러 앱을 오가야 하고, 믿을 만한 통합 평점과 리뷰도, 웹소설 원작과 웹툰화의 관계도 한곳에서 보기 어렵습니다. ToonStudio는 이 빈자리를 채우려고 만들었습니다.
+웹툰 한 화를 완성해 독자에게 닿기까지는 스토리 기획, 3D 배경·캐릭터 구도, 2D 선화·채색·식자, 소재 권리 확인, 팀 검수와 마감, 출고, 독자 발견까지 수많은 도구를 오가야 합니다. 파일 형식과 저장 경로, 작업 맥락이 단계마다 끊어지면 창작자는 그리는 시간보다 옮기고 맞추는 데 더 많은 시간을 쓰게 됩니다.
 
-### 기존 서비스와 다른 점
+**ToonStudio**는 설치 없이 브라우저에서 바로 열리는 **살아있는 웹툰 아틀리에(The Living Webtoon Atelier)**입니다. 5단계 제작 공정(`01 기획·콘티 → 02 3D·소재·리서치 → 03 작화·채색·식자 → 04 검수·연재 협업 → 05 출고·독자 발견`)을 하나의 워크스페이스로 잇고, 내부 **Spectrum** 발견·비교 계층으로 독자 탐색과 창작 입문을 양방향으로 연결합니다.
 
-| 기능 | 네이버/카카오/리디 | ToonStudio |
+### 기존 단일 도구·닫힌 플랫폼과 다른 점
+
+| 영역 | 일반 단일 도구 / 닫힌 플랫폼 | ToonStudio |
 | --- | :---: | :---: |
-| 플랫폼과 관계없이 모은 통합 작품 DB | ✕ | ✓ |
-| 무료, 기다무, 유료 조건을 비교하는 **"어디서 봐" 라우터** | ✕ | ✓ |
-| 산식을 공개하는 8개 축 랭킹 | △ 단순 조회수 | ✓ |
-| 믿을 수 있는 소셜 리뷰와 **가변 별점**(별/10점/100점) | △ | ✓ |
-| 스포일러 가리기와 리뷰 태그 | ✕ | ✓ |
-| **원작과 웹툰, 영상화를 잇는 어댑테이션 그래프** | ✕ | ✓ |
-| 통합 장르 스펙트럼과 태그 탐색 | △ | ✓ |
-| **취향 프로필 분석과 추천** | ✕ | ✓ |
-| **누구나 볼 수 있는 트렌드·데이터 대시보드** | ✕ | ✓ |
+| 무설치 브라우저 2D 작화 + 로컬 자동 저장·복구 | ✕ | ✓ |
+| 3D 배경 스테이지·캐릭터 포저·Live Ink 컷 추출 통합 | △ 별도 앱 이동 | ✓ |
+| 상업용 라이선스(Rights BOM) 검증 소재 마켓 & Fit Lab | ✕ | ✓ |
+| 회차별 마감·컷 위 수정 핀·역할 검수 프로덕션 보드 | △ 외부 툴 병행 | ✓ |
+| 플랫폼 횡단 통합 작품 DB(60,234편)와 **"어디서 봐" 라우터** | ✕ | ✓ |
+| 산식을 공개하는 8축 랭킹·18장르 스펙트럼·어댑테이션 그래프 | ✕ | ✓ |
+| 작품 발견(`/discover`, `/title/:slug`)에서 바로 3컷 창작 연결 | ✕ | ✓ |
 
-자세한 경쟁 분석은 [`docs/competitor-analysis.md`](docs/competitor-analysis.md)에 있습니다.
+자세한 제품 체계와 경쟁 분석은 [`PRODUCT.md`](PRODUCT.md), [`docs/competitor-analysis.md`](docs/competitor-analysis.md)에 있습니다.
 
 <br/>
 
 ## 핵심 화면
 
-- **홈** `/`: 에디토리얼 히어로, 실시간 인기 랭킹, 장르 스펙트럼, 어댑테이션 스포트라이트, 큐레이션 레일
-- **통합 검색** `/search`: 검색어와 패싯 필터(유형, 장르, 상태, 플랫폼, 평점, 이용가, 무료), 정렬, 그리드/리스트 보기
-- **통합 랭킹** `/ranking`: 실시간 인기, 급상승, 관심 폭발, 평점 명작, 숨은 명작, 정주행 몰입, 완결 정주행, 기대 신작의 **8개 축**과 기간(일/주/월/전체)으로 순위를 보고, **순위 산식을 공개**합니다
-- **탐색** `/explore`: 18개 장르를 색으로 나눈 스펙트럼과 태그 클라우드로 작품을 찾습니다
-- **연재 캘린더** `/calendar`: 연재 요일 메타데이터로 만든 요일별 보드입니다. **표시할 플랫폼을 여러 개 골라** 원하는 플랫폼만 볼 수 있습니다
-- **작품 상세** `/title/[slug]`: "어디서 봐" 라우터, 평점 분포와 정주행 지표, 어댑테이션 그래프, 리뷰, 비슷한 작품
-- **리뷰 피드** `/reviews`: Letterboxd처럼 한 줄 리뷰를 모아 보는 피드입니다. 스포일러 흐림, 공감, 정렬을 지원합니다
-- **인사이트** `/insights`: 장르, 플랫폼, 연도, 평점, 가격, 어댑테이션 추세를 차트로 보여 주는 대시보드
-- **내 서재** `/library`: 관심, 평가, 완독 기록 관리와 **취향 분석**, 맞춤 추천, 컬렉션
-- **창작 스튜디오** `/studio`: 원고 작업부터 협업까지 한곳에서 하는 제작실입니다. 모바일에서도 쓸 수 있고, 컷툰과 업로드 작품 형식을 그대로 둔 채 팀 작업 목록에서 바로 전환합니다.
+- **공개 홈** `/` & **작품 시작하기** `/create`: 4장면 원고 릴 히어로, 3갈래 즉시 시작 카드(바로 그리기·이야기부터 만들기·연재 관리), 10초 그리기 체험과 무설치·로컬 저장·PSD 레이어 가져오기 증거 밴드
+- **내 작업 (창작 스튜디오)** `/studio`: 원고 작업부터 협업까지 한곳에서 이어 가는 제작 허브입니다. 모바일에서도 쓸 수 있고, 컷툰과 업로드 작품 형식을 그대로 둔 채 팀 작업 목록에서 바로 전환합니다.
   - 원고: 멀티페이지 컷과 말풍선, 벡터·래스터 소재, 기본 G펜과 영속 즐겨찾기를 포함한 226종 브러시 카탈로그
   - 3D: 표준 3D 파일과 VRM, 최대 64개 샷 보드와 컷별 LT Worker 합성 PNG 일괄 렌더, 시간대 무드 리그, 가림 관계를 인지하는 선화, 의미 재질 분석, 로컬 사진 포즈 스캔, 시각적 관절·손목 IK와 분석적 IK, 결정론적 물리 배치, VRM `baseColor` 표면 직접 페인팅, UV 아일랜드 Worker precompute
-  - 저장과 복구: 권한을 검증하는 IndexedDB 원자 복구, SHA-256 PNG 무결성 저장과 재편집, 기기 간 portable archive, 공개 manifest v3 Worker ZIP 패키징
+  - 저장과 복구: SQLite WASM + OPFS 로컬 내구성, 권한 검증 IndexedDB 원자 복구, SHA-256 PNG 무결성 저장, 기기 간 portable archive, 공개 manifest v3 Worker ZIP 패키징
   - 렌더링: WebGPU dirty-rect 부분 업로드 준비 계층과 Studio 전용 COOP/COEP 격리
-  - 협업: Publish Package, 역할 기반 팀 초대, CRC로 검증하는 바이너리 CRDT 동시 편집, 화면 공유, 공유 원본과 revision 충돌 방지, 기본으로 꺼져 있는 선택형 최대 6인 P2P 음성 작업실(단기 TURN 자격증명과 자동 ICE 재협상)
-  - 그 밖에 AI 제작 보조와 검토, 복구 기능이 있습니다.
+  - 협업: Publish Package, 역할 기반 팀 초대, CRC 검증 바이너리 CRDT 동시 편집, 화면 공유, 공유 원본과 revision 충돌 방지, 선택형 최대 6인 P2P 음성 작업실
   - 상세 벤치마크와 구현 현황은 [`docs/studio-competitor-features.md`](docs/studio-competitor-features.md),
     [`docs/studio-3d-webtoon-tool-benchmark-2026-07-19.md`](docs/studio-3d-webtoon-tool-benchmark-2026-07-19.md),
     [2026-07-27 코드 기반 997행 갭 재감사](docs/studio-feature-gap-audit-2026-07-27.md)에 있습니다.
-- **웹툰 제작·협업 운영** `/production`: Project Brief와 StoryLock, 스토리에서 작화로 넘기는 인수인계, creative branch/merge, 역할별 검수, 발주, 계약, 마일스톤, 권리, 크레딧, 지급 검증까지 하나의 정본에서 관리합니다. 외부 연동은 무료 우선 정책을 따르며 ICS, mailto, Web Push, 최소 scope의 Google Workspace, 자가호스팅 서명, 테스트 결제를 지원합니다. 자세한 설정은 [`docs/production-external-integrations.md`](docs/production-external-integrations.md)에 있습니다.
-- **창작 마켓** `/market`: 스튜디오 커뮤니티 마켓을 누구나 둘러볼 수 있는 공개 화면입니다. 브러시, 필터, 팔레트, 템플릿, 3D 프리셋, 3D 소재, 소재의 7종 카테고리가 있고, 클립 스튜디오 ASSETS처럼 3D 소재와 소품, 모델을 거래하고 공유할 수 있습니다. 검색어, 종류, 라이선스, 태그, 배급자로 거르는 URL 파라미터 필터와 커서 페이지네이션을 지원하고, 리소스 상세에는 라이선스와 출처, AI 사용 여부를 밝힙니다. `/studio?assetMarket=community` 딥링크로 스튜디오 소재 메뉴의 커뮤니티 탭을 바로 열 수 있습니다. 모든 리소스는 무료로 공유합니다.
-- **2D에서 3D로 변환** `/studio/lift3d`: 캐릭터나 소품, 배경 원화 한 장으로 3D 모델을 세우는 스튜디오 도구입니다. 캐릭터와 소품은 실루엣 거리장으로, 배경은 명암 부조로 읽습니다. 계산은 브라우저 안에서만 하고 업로드나 외부 추론 호출은 없습니다. 결과는 이 앱의 모델 가져오기 게이트를 통과하는 텍스처 GLB로 나와 배경 3D 씬에 그대로 들어갑니다. 설계는 [`docs/studio-2d-to-3d-lift.md`](docs/studio-2d-to-3d-lift.md)에 있습니다.
-- **캐릭터 셰이퍼** `/studio/character`: 프리셋 카드 15슬롯으로 3D 캐릭터를 세우는 작업실입니다. 슬롯은 얼굴형, 눈, 눈동자, 코, 입, 귀, 헤어, 체형, 상의, 하의, 신발, 액세서리, 표정, 포즈, 손 포즈입니다. 카드를 한 번 고를 때마다 되돌리기 한 단계가 쌓이고, 모델이 지원하지 않는 항목은 이유를 보여 줄 뿐 몰래 다른 것으로 바꾸지 않습니다. 참고 이미지 추천, 팔레트 추출, 사진·웹캠 포즈는 모두 기기 안에서 처리합니다. 결과는 투명 배경 PNG나 레이어 PSD로 내보냅니다. PSD는 밑색, 음영, 하이라이트, 선화를 레이어로 나누고, 선화는 다시 외곽선, 내부선, 3D 펜선으로 나눕니다. 사용법은 [`docs/studio/character-shaper.md`](docs/studio/character-shaper.md)에, 소개는 `/shaper`에 있습니다.
-- **⌘K 커맨드 팔레트**: 어느 화면에서든 통합 검색을 엽니다
+- **3D 배경·캐릭터·Lift3D** `/studio/bg3d` · `/studio/character` · `/studio/lift3d`:
+  - 3D 배경 스테이지(`/studio/bg3d`): 49개 테마팩·1,929개 배치 에셋, 4단계(Build·Pose·Shot·Live Ink) 컷 선화 추출
+  - 3D 캐릭터 작업실(`/studio/character`, `/studio/assets/characters/new`): 15슬롯 프리셋과 로컬 사진·웹캠 포즈, 투명 PNG·레이어 PSD 내보내기([`docs/studio/character-shaper.md`](docs/studio/character-shaper.md))
+  - 2D→3D 변환(`/studio/lift3d`): 원화 한 장으로 브라우저 안에서 텍스처 GLB 생성([`docs/studio-2d-to-3d-lift.md`](docs/studio-2d-to-3d-lift.md))
+- **소재 마켓 & 리서치** `/market` · `/research`: 브러시·필터·팔레트·템플릿·3D 소재를 상업 라이선스·출처·AI 사용 여부와 함께 탐색하고 Fit Lab(`/market/fit`)에서 화풍을 맞춰 본 뒤 내 소재함(`/market/library`)과 작품 재료(`/studio/assets`)로 바로 연결합니다.
+- **연재 관리·협업** `/production`: Project Brief와 StoryLock, 스토리→작화 인수인계, creative branch/merge, 역할별 핀 검수, 일정·계약·권리 관리를 한 정본에서 다룹니다([`docs/production-external-integrations.md`](docs/production-external-integrations.md)).
+- **작품 발견 허브 (Spectrum)** `/discover` · `/explore` · `/ranking` · `/calendar` · `/search` · `/title/[slug]` · `/library`:
+  - 단일 밑줄 탭(`발견 홈`, `장르·조건`, `인기`, `요일별`, `검색`)으로 60,234편 통합 DB, 8축 산식 공개 랭킹, 18장르 스펙트럼, "어디서 봐" 제공처 비교, 개인 서재·취향 분석을 탐색하고 마음에 든 연출로 바로 3컷 창작(`/create?intent=my-story`)으로 이어집니다.
+- **커뮤니티·배우기·내 공간** `/community` · `/learn` · `/my`: 팬카페·리뷰·신작 홍보 광장, 웹툰 제작 과정·트레이스 실습실, 내 작품·서재·소재함·설정 통합 허브를 제공합니다.
+- **⌘K 커맨드 팔레트**: 어느 화면에서든 방금 연 원고 이어하기, 5단계 공정 런처, 작품·소재·메뉴 통합 검색을 엽니다.
 
 <br/>
 
-## 디자인: 활자와 스펙트럼(Type & Spectrum)
+## 디자인: 살아있는 웹툰 아틀리에 (The Living Webtoon Atelier)
 
-따뜻한 잉크 블랙 바탕에 에디토리얼 분위기를 낸 다크 테마입니다. 디자인 시스템은 `impeccable` 스킬로 정리했습니다.
+첫 방문 기본값은 따뜻한 한지 바탕의 **페이퍼(Paper, 밝음)** 테마이며, 원클릭으로 **잉크(Ink, 어두움)** 테마와 고대비 등 9개 팔레트로 전환할 수 있습니다.
 
-- **컬러**: OKLCH 토큰을 씁니다. 따뜻한 기운을 섞은 중립색, 감빛 주홍(persimmon) 시그니처 악센트, 18개 장르를 색상환에 배치한 **장르 스펙트럼**으로 이루어집니다.
-- **타이포그래피**: 데이터와 인덱스에는 grotesque 계열인 Space Grotesk, 한국어 UI에는 Pretendard, 문학적인 장면에는 serif 계열인 Nanum Myeongjo를 씁니다.
-- **시그니처 요소**: 인덱스 숫자, 스펙트럼 바, 이미지 없이 활자로만 만든 포스터형 커버, 어댑테이션 그래프
+- **컬러 (Zero-Violet · OKLCH 5대 도메인 안료)**: 보라·퍼플 계열(`hue 270~320°`)과 원시 색상을 금지하고, 버밀리온(`draw`, 28°)·비리디안(`market`, 158°)·마리골드(`character`, 72°)·세룰리안(`collab`, 198°)·코발트(`3d`, 245°) 5대 도메인 안료와 18장르 스펙트럼을 목적별로 나눠 씁니다.
+- **타이포그래피**: 데이터·인덱스는 Space Grotesk(`tabular-nums`), 한국어 UI·본문은 Pretendard(`word-break: keep-all`), 문학·인용은 Nanum Myeongjo를 씁니다.
+- **시그니처 요소**: 2-Tier 컬러 아이콘(다층 듀오톤 SVG + 3D 입체 WebP 엠블럼), 인덱스 숫자, 스펙트럼 바, 활자 커버, 어댑테이션 그래프
 - 토큰과 컴포넌트 규약은 [`DESIGN.md`](DESIGN.md)에, 제품 정의는 [`PRODUCT.md`](PRODUCT.md)에 있습니다.
 
 <br/>
@@ -317,7 +314,7 @@ DB는 **PostgreSQL**입니다.
 
 - **현재 운영 쓰기 권위 (`current`, 2026-10-23 컷오버)**: 서울 onpod PostgreSQL **`toonstudio-db`**(PG 17, 단일 소유자 역할). 접속 경로·비밀 저장 위치(`.env.infrastructure.local`)·허용 목록·스키마 반영 절차는 [`docs/operations/infrastructure-map.md`](docs/operations/infrastructure-map.md)와 [`deploy/onpod/README.md`](deploy/onpod/README.md)가 정본입니다.
 - **퇴역·미사용 자원 (`retired` / `legacy exception`)**: Render Core API는 `2026-10-23` 삭제, Neon `toonspectrum-production`은 `2026-10-22` 소유자 삭제 완료, Supabase `toonspectrum-collaboration`은 `legacy exception`(미사용·Core API 미연결) 상태입니다.
-- **저장소 마이그레이션 원장 (`2026-12-10` 기준)**: `apps/api/src/platform/database/migrations/`에 `0001`~`0160_comic_world_library.sql` **160개** 번호 SQL이 있으며 `scripts/production-database-migrations.manifest`(160행)와 1:1 일치합니다(`scripts/lib/deploy-preflight-drift.mjs`로 드리프트 검증). `2026-10-29` 운영 DB 조회 시점(`0001`~`0113` 적용)은 오래된 스냅샷이므로 현재 운영 DB 적용 현황은 배포 기록으로 별도 확인합니다.
+- **저장소 마이그레이션 원장 (`2026-12-13` 기준)**: `apps/api/src/platform/database/migrations/`에 `0001`~`0164_community_post_attachments.sql` **164개** 번호 SQL이 있으며 `scripts/production-database-migrations.manifest`(164행)와 1:1 일치합니다(`scripts/lib/deploy-preflight-drift.mjs`로 드리프트 검증). `2026-10-29` 운영 DB 조회 시점(`0001`~`0113` 적용)은 오래된 스냅샷이므로 현재 운영 DB 적용 현황은 배포 기록으로 별도 확인합니다.
 - **불변·fail-closed 원칙**: 이미 적용한 migration은 재실행하지 않으며, 파일 변조·중단 상태·번호 누락을 fail-closed로 차단합니다. 필요한 capability가 빠진 프로세스는 요청 중 DDL을 실행하지 않고 부팅/readiness 단계에서 실패합니다.
 
 **A. 로컬 docker Postgres**
@@ -336,7 +333,7 @@ export STUDIO_LIVE_POSTGRES_URL="$DATABASE_URL"
 
 **C. 완전한 빈 로컬 DB 최초 provision (`db:bootstrap:production-empty`)**
 
-`drizzle-kit push`는 public table이 없는 빈 DB에 처음 한 번만 사용하며, 이미 provision된 DB의 upgrade나 운영 rolling migration에는 사용하지 않습니다. 수동 DDL 대신 fail-closed bootstrap 명령으로 `--plan` 읽기 전용 점검 후 `--execute`를 실행하면 `pg_trgm`, 현재 Drizzle base, reviewed `0001`~`0019` 구조, checksum adoption, `0020`~`0160` 전체 forward migration, runtime 최소 권한, idempotent 재실행과 capability 검증까지 순서대로 진행합니다.
+`drizzle-kit push`는 public table이 없는 빈 DB에 처음 한 번만 사용하며, 이미 provision된 DB의 upgrade나 운영 rolling migration에는 사용하지 않습니다. 수동 DDL 대신 fail-closed bootstrap 명령으로 `--plan` 읽기 전용 점검 후 `--execute`를 실행하면 `pg_trgm`, 현재 Drizzle base, reviewed `0001`~`0019` 구조, checksum adoption, `0020`~`0164` 전체 forward migration, runtime 최소 권한, idempotent 재실행과 capability 검증까지 순서대로 진행합니다.
 
 ```bash
 release_sha="$(git rev-parse HEAD)"

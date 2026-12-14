@@ -7,12 +7,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { useLocation } from "react-router-dom";
 
 import {
-  SITE_UTILITY_NAVIGATION,
   siteNavigationContextForPath,
   siteNavigationGroupForPath,
   siteNavigationLocale,
   siteNavigationText,
 } from "./site-navigation";
+import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
+import { resolveSpectrumNavDomain } from "./icons/spectrum-nav-domain";
 import { SiteMenuDestinations } from "./SiteMenuDestinations";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { SiteMenuUtilities } from "./SiteMenuUtilities";
@@ -328,8 +329,9 @@ export function MobileHeaderNavigation({
             data-site-menu-panel="true"
             data-journey-stage={currentRole.stageNumber}
             data-accent-tone={currentRole.accentTone}
-            className="absolute inset-x-0 top-0 z-[110] max-h-[100dvh] overflow-y-auto overscroll-contain"
+            className="absolute inset-x-0 z-[110] max-h-[100dvh] overflow-y-auto overscroll-contain"
           >
+            <span className="site-menu-sheet-grip" aria-hidden="true" />
             <div className="site-menu-masthead">
               <strong>{t("nav.allMenu")}</strong>
               <button
@@ -345,9 +347,9 @@ export function MobileHeaderNavigation({
             <nav aria-label={bi("전체 서비스 메뉴", "All service navigation")} className="site-menu-navigation">
               <SiteMenuDestinations locale={locale} currentGroupId={currentGroupId}
                 currentPathname={pathname} isActive={isActive} menuId={menuId}
-                reservedDestinationHrefs={["/sitemap/all", ...SITE_UTILITY_NAVIGATION.map((item) => item.href)]}>
+                reservedDestinationHrefs={["/sitemap/all", "/settings"]}>
                 <Link href="/sitemap/all" aria-current={isActive("/sitemap/all", true) ? "page" : undefined} className="site-menu-directory">
-                  <LayoutGrid size={18} aria-hidden="true" />
+                  <SpectrumNavIcon id="all-menu" href="/sitemap/all" fallbackIcon={LayoutGrid} size={18} strokeWidth={1.65} badge scale="sm" />
                   <span>{bi("전체 기능", "All tools")}</span>
                   <ArrowRight size={16} aria-hidden="true" />
                 </Link>
@@ -365,30 +367,9 @@ export function MobileHeaderNavigation({
                     }}
                     className="site-menu-link"
                   >
-                    <Info size={17} aria-hidden="true" />
+                    <SpectrumNavIcon id="help" domain="collab" fallbackIcon={Info} size={17} strokeWidth={1.7} bare />
                     <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{bi("베타 안내", "Beta notice")}</span>
                   </button>
-                  {SITE_UTILITY_NAVIGATION.filter((item) => item.id !== "settings").map((item) => {
-                    const active = isActive(item.href, item.exact);
-                    const Icon = item.icon;
-                    const label = siteNavigationText(item.label, locale);
-                    const itemRole = resolvePageRoleJourney(item.href);
-                    return (
-                      <Link
-                        key={item.id}
-                        href={item.href}
-                        aria-label={label}
-                        aria-current={active ? "page" : undefined}
-                        data-journey-stage={itemRole.stageNumber}
-                        data-accent-tone={itemRole.accentTone}
-                        className="site-menu-link"
-                      >
-                        <Icon size={17} aria-hidden="true" />
-                        <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{label}</span>
-                        <span aria-hidden="true" className="ml-auto text-xs text-fg-3">↗</span>
-                      </Link>
-                    );
-                  })}
                 </div>
               </SiteMenuDestinations>
             </nav>
@@ -419,13 +400,26 @@ export function MobileHeaderNavigation({
                     : item.id === "production" ? bi("연재 관리", "Series")
                       : siteNavigationText(item.label, locale);
               const tabRole = resolvePageRoleJourney(item.href);
+              const tabDomain = resolveSpectrumNavDomain(item.id, item.href);
               const className = cx(
                 "site-bottom-tabs__link relative flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-1 overflow-hidden px-0.5 py-2 text-xs font-medium break-keep outline-none transition-[color,transform] duration-150 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:active:scale-100",
                 active ? "font-semibold text-accent" : "text-fg-2 hover:text-fg"
               );
               const content = <>
-                <span className="site-bottom-tabs__icon relative grid size-8 shrink-0 place-items-center">
-                  <Icon size={20} strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
+                <span
+                  className="site-bottom-tabs__icon relative grid size-8 shrink-0 place-items-center"
+                  data-spectrum-domain={tabDomain}
+                  data-tab-active={active ? "true" : undefined}
+                >
+                  <SpectrumNavIcon
+                    id={item.id}
+                    href={item.href}
+                    domain={tabDomain}
+                    fallbackIcon={Icon}
+                    size={20}
+                    strokeWidth={active ? 2 : 1.75}
+                    bare
+                  />
                 </span>
                 <span className="min-w-0 max-w-full truncate text-xs leading-tight">{label}</span>
               </>;

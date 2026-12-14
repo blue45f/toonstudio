@@ -49,13 +49,18 @@ import {
   parseTechShowcaseTabParam,
 } from "./tech-showcase-csv";
 import {
+  TechChromeApiReadinessBar,
+  TechHeroEmblemGauge,
+  TechLayerArchitectureDiagram,
+  type TechSpectrumDomain,
+} from "./TechArchitectureVisualDeck";
+import {
   TechLlmMcpApiPanel,
   TechResearchPapersAndUxPanel,
 } from "./TechLlmMcpAndResearchTabs";
 import { TechPresentationDeckSection } from "./TechPresentationDeckSection";
 
 import { Container } from "@/shared/components/section";
-import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -67,32 +72,14 @@ import {
 
 import "./showcase-nextgen-motion.css";
 
+const TECH_ARCH_CARD_DOMAINS: Readonly<Record<string, TechSpectrumDomain>> = {
+  "webgpu-wasm64": "draw", "sqlite-opfs": "3d", "yjs-webrtc": "collab", "remotion-pipeline": "character",
+  "ai-agent-harness": "market", "multi-device-io": "3d", "webaudio-foley": "character", "chrome-nextgen-apis": "draw",
+};
+
 function pick(text: BilingualText, locale: "ko" | "en"): string {
   return locale === "ko" ? text.ko : text.en;
 }
-
-const LAYER_FLOW = [
-  {
-    code: "L1 · GPU / WASM",
-    ko: "WebGPU KM7 브러시 · Vello/Hokusai WASM · Web Audio Foley",
-    en: "WebGPU KM7 brush · Vello/Hokusai WASM · Web Audio Foley",
-  },
-  {
-    code: "L2 · LOCAL DB & CRDT",
-    ko: "SQLite WASM + OPFS 로컬 정본 · Yjs CRDT + WebRTC P2P",
-    en: "SQLite WASM + OPFS local authority · Yjs CRDT + WebRTC P2P",
-  },
-  {
-    code: "L3 · VIDEO & RIGHTS",
-    ko: "Remotion React 컴포지션 · Rights BOM 라이선스 검증 · 출고 팩",
-    en: "Remotion React compositions · Rights BOM validator · Export pack",
-  },
-  {
-    code: "L4 · EDGE HYBRID",
-    ko: "Cloudflare 정적/실시간 엣지 + 서울 onpod API 하이브리드",
-    en: "Cloudflare static/realtime edge + Seoul onpod API hybrid",
-  },
-] as const;
 
 export function ToonStudioTechShowcasePage() {
   const lang = useI18n((state) => state.lang);
@@ -311,7 +298,7 @@ export function ToonStudioTechShowcasePage() {
                 </div>
               </details>
             </div>
-            <WorkflowIllustration kind="create" decorative priority className="h-36 w-full overflow-hidden rounded-2xl md:h-auto md:aspect-[4/3] [&_img]:h-full [&_img]:w-full [&_img]:object-cover" sizes="(min-width: 768px) 35vw, calc(100vw - 72px)" />
+            <TechHeroEmblemGauge locale={locale} probe={probe} />
           </div>
         </header>
 
@@ -386,74 +373,70 @@ export function ToonStudioTechShowcasePage() {
                   {copy.archHeading}
                 </h2>
                 <p className="mt-1.5 max-w-3xl text-sm leading-6 text-fg-2">{copy.archSubtitle}</p>
-
-                <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                  {LAYER_FLOW.map((layer) => (
-                    <div key={layer.code} className="rounded-2xl border border-line bg-card p-4">
-                      <p className="font-display text-xs font-bold tracking-[0.08em] text-accent">
-                        {layer.code}
-                      </p>
-                      <p className="mt-1.5 text-xs leading-5 text-fg-2 sm:text-sm">
-                        {locale === "ko" ? layer.ko : layer.en}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+                <TechLayerArchitectureDiagram locale={locale} />
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
-                {TECH_ARCHITECTURE_CARDS.map((card) => (
-                  <article
-                    key={card.id}
-                    data-testid={`tech-arch-card-${card.id}`}
-                    className="ts-showcase-sprite-card ts-showcase-reveal flex flex-col justify-between rounded-3xl p-5"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <h3 className="mt-1 text-base font-bold text-fg sm:text-lg">
-                            {pick(card.title, locale)}
-                          </h3>
-                        </div>
-                        <span
-                          className={cn(
-                            "ts-status-pill shrink-0",
-                            card.status === "current" ? "ts-status-good" : "ts-status-warn",
-                          )}
-                        >
-                          {card.status === "current" ? copy.archStatusCurrent : copy.archStatusExpanding}
-                        </span>
-                      </div>
-
-                      <div className="mt-2.5 flex items-start gap-3">
-                        <div>
-                          <p className="text-xs font-semibold text-fg sm:text-sm">
-                            {pick(card.subtitle, locale)}
-                          </p>
-                          <p className="mt-1.5 text-xs leading-6 text-fg-2 sm:text-sm">
-                            {pick(card.whyInteresting, locale)}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 space-y-2 border-t border-line/60 pt-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        {card.stackTags.map((tag) => (
-                          <span key={tag} className="ts-status-pill ts-status-neutral">
-                            {tag}
+                {TECH_ARCHITECTURE_CARDS.map((card) => {
+                  const domain = TECH_ARCH_CARD_DOMAINS[card.id] ?? "3d";
+                  return (
+                    <article
+                      key={card.id}
+                      data-testid={`tech-arch-card-${card.id}`}
+                      data-spectrum-domain={domain}
+                      className="atelier-chromatic-card ts-showcase-reveal flex flex-col justify-between rounded-3xl p-5"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 items-start gap-3">
+                            {card.spritePath ? (
+                              <span aria-hidden="true" data-spectrum-domain={domain} className="atelier-emblem-stage size-12 shrink-0 p-1.5">
+                                <img src={card.spritePath} alt="" width={192} height={192} loading="lazy" decoding="async" className="size-full object-contain" />
+                              </span>
+                            ) : null}
+                            <div className="min-w-0">
+                              <span className="inline-flex items-center rounded-md border border-[var(--spectrum-domain-pigment-border,var(--color-line))] bg-[var(--spectrum-domain-pigment-soft,var(--color-raised))] px-2 py-0.5 font-display text-[0.6875rem] font-bold text-fg">
+                                {card.indexLabel}
+                              </span>
+                              <h3 className="mt-1.5 text-base font-bold text-fg [word-break:keep-all] sm:text-lg">
+                                {pick(card.title, locale)}
+                              </h3>
+                            </div>
+                          </div>
+                          <span
+                            className={cn(
+                              "ts-status-pill shrink-0",
+                              card.status === "current" ? "ts-status-good" : "ts-status-warn",
+                            )}
+                          >
+                            {card.status === "current" ? copy.archStatusCurrent : copy.archStatusExpanding}
                           </span>
-                        ))}
+                        </div>
+
+                        <p className="mt-3 text-xs font-semibold leading-5 text-fg-2 [word-break:keep-all] sm:text-sm">
+                          {pick(card.subtitle, locale)}
+                        </p>
                       </div>
-                      <details className="rounded-lg border border-line/60 bg-panel/60 px-2.5 py-1 text-xs text-fg-3">
-                        <summary className="min-h-11 cursor-pointer rounded px-1 py-3 font-semibold text-fg-2 [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-                          {locale === "ko" ? "구현 모듈 위치" : "Implementation paths"}
-                        </summary>
-                        <p className="mt-1 font-mono leading-relaxed">{card.repoPaths.join(" · ")}</p>
-                      </details>
-                    </div>
-                  </article>
-                ))}
+
+                      <div className="mt-4 space-y-2.5 border-t border-line/60 pt-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          {card.stackTags.map((tag) => (
+                            <span key={tag} className="ts-status-pill ts-status-neutral">
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                        <details className="rounded-lg bg-panel/70 px-2.5 py-1 text-xs text-fg-3">
+                          <summary className="min-h-11 cursor-pointer rounded px-1 py-3 font-semibold text-fg-2 [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                            {locale === "ko" ? "구현 모듈 위치" : "Implementation paths"}
+                          </summary>
+                          <p className="pb-1.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">{pick(card.whyInteresting, locale)}</p>
+                          <p className="pb-1.5 font-mono leading-relaxed">{card.repoPaths.join(" · ")}</p>
+                        </details>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </section>
           ) : null}
@@ -621,6 +604,8 @@ export function ToonStudioTechShowcasePage() {
                     </button>
                   </div>
                 </div>
+
+                <TechChromeApiReadinessBar locale={locale} probe={probe} />
 
                 <div
                   data-testid="tech-probe-runtime-banner"

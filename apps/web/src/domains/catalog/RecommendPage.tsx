@@ -14,7 +14,6 @@ import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { DiscoveryWorkspaceNav } from "@/shared/components/discovery-workspace-nav";
 import { RecommendView } from "@/shared/components/recommend-view";
 import { Container } from "@/shared/components/section";
-import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { parseCatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
@@ -86,7 +85,6 @@ export function RecommendPage() {
         )}
       />
 
-      <SiteContextualSubNav pathnameOverride="/recommend" className="mb-5" />
       <DiscoveryWorkspaceNav current="recommend" className="mb-6" />
 
       <section

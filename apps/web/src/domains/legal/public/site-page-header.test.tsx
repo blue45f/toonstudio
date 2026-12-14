@@ -22,6 +22,31 @@ describe("목적 그림을 쓰는 공통 머리말", () => {
     expect(screen.getByRole("img", { name: "내가 만든 표지" })).toBeTruthy();
     expect(view.container.querySelector("[data-visual-purpose]")).toBeNull();
   });
+
+  it("컴팩트 일러스트 아트는 모바일에서도 숨기지 않고 컴팩트 썸네일 그리드로 안전하게 보여 준다", () => {
+    const view = render(<SitePageHeader eyebrow="COMPARE" title="비교" art="canvas-noir" />);
+    const art = view.container.querySelector<HTMLImageElement>('[data-site-page-header-art="canvas-noir"]');
+    expect(art).not.toBeNull();
+    expect(art?.parentElement?.className).not.toContain("hidden");
+    expect(art?.className).toContain("h-16");
+    expect(art?.className).toContain("w-20");
+    expect(art?.parentElement?.parentElement?.className).toContain("grid-cols-[minmax(0,1fr)_5rem]");
+  });
+
+  it("에디토리얼 배너 opt-in에서 artSrc가 주어지면 workflow 키여도 배너로 승격한다", () => {
+    const view = render(
+      <SitePageHeader
+        eyebrow="FEATURES"
+        title="기능 소개"
+        art="workflow:plan"
+        artSrc="/brand/illustrated-20260928/hero.webp"
+        artPlacement="banner"
+      />,
+    );
+    expect(view.container.querySelector('[data-site-page-header-variant="banner"]')).not.toBeNull();
+    expect(view.container.querySelector<HTMLImageElement>('[data-site-page-header-art="workflow:plan"]')?.getAttribute("src"))
+      .toBe("/brand/illustrated-20260928/hero.webp");
+  });
 });
 
 describe("허브 머리의 한 꼴", () => {

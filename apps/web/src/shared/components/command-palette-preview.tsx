@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { MiniPoster } from "./rank-row";
+import { SpectrumNavIcon, type SpectrumNavDomain } from "./icons/SpectrumNavIcon";
 import { RatingInline } from "./ui/stars";
 import { CompetitorAliasChip } from "./command-palette-competitor-ui";
 
@@ -18,6 +19,22 @@ import { genreBorder, genreTextColor, genreTint } from "@/shared/lib/genre-color
 import { STATUS_LABEL, TYPE_LABEL } from "@/shared/lib/taxonomy";
 import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+function paletteCommandDomain(category: string): SpectrumNavDomain {
+  if (category === "studio") return "draw";
+  if (category === "audio") return "character";
+  if (category === "navigation") return "3d";
+  return "collab";
+}
+
+function paletteStudioToolDomain(category: string): SpectrumNavDomain {
+  const normalized = category.toLowerCase();
+  if (normalized.includes("3d") || normalized.includes("bg")) return "3d";
+  if (normalized.includes("char") || normalized.includes("pose") || normalized.includes("color")) return "character";
+  if (normalized.includes("market") || normalized.includes("text") || normalized.includes("letter")) return "market";
+  if (normalized.includes("layer") || normalized.includes("collab")) return "collab";
+  return "draw";
+}
 
 interface CommandPalettePreviewProps {
   selectedItem: PaletteSelectedItem;
@@ -34,7 +51,7 @@ export function CommandPalettePreview({
       <div className="flex h-full flex-col justify-between p-6 text-fg-3">
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-medium text-accent">
-            <Compass size={14} aria-hidden="true" />
+            <SpectrumNavIcon id="explore" fallbackIcon={Compass} size={15} strokeWidth={1.7} bare />
             <span>{bi("어디로 갈까요?", "Where would you like to go?")}</span>
           </div>
           <p className="text-sm leading-relaxed text-fg-2">
@@ -206,9 +223,15 @@ export function CommandPalettePreview({
       <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg">
         <div className="space-y-4">
           <div className="flex items-start gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft">
-              <Icon size={22} className="text-accent" />
-            </div>
+            <SpectrumNavIcon
+              id={cmd.id}
+              domain={paletteCommandDomain(cmd.category)}
+              fallbackIcon={Icon}
+              size={22}
+              strokeWidth={1.7}
+              badge
+              scale="lg"
+            />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
@@ -276,9 +299,15 @@ export function CommandPalettePreview({
       <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg">
         <div className="space-y-4">
           <div className="flex items-start gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft">
-              <Icon size={22} className="text-accent" />
-            </div>
+            <SpectrumNavIcon
+              id={tool.id}
+              domain={paletteStudioToolDomain(tool.category)}
+              fallbackIcon={Icon}
+              size={22}
+              strokeWidth={1.7}
+              badge
+              scale="lg"
+            />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
@@ -343,9 +372,15 @@ export function CommandPalettePreview({
       <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg">
         <div className="space-y-4">
           <div className="flex items-start gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft">
-              <Icon size={22} className="text-accent" />
-            </div>
+            <SpectrumNavIcon
+              id={page.id}
+              href={page.href}
+              fallbackIcon={Icon}
+              size={22}
+              strokeWidth={1.7}
+              badge
+              scale="lg"
+            />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
