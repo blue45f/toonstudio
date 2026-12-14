@@ -4,6 +4,7 @@ import {
   CommunityParticipationStatusSchema,
   CommunityParticipationWithdrawalReceiptSchema,
   CommunityParticipationWithdrawalSchema,
+  TeamCollaborationDemandSummarySchema,
   type CommunityParticipationInput,
   type CommunityParticipationWithdrawal,
 } from "@toonstudio/contracts/community-participation";
@@ -16,6 +17,13 @@ export async function getParticipationStatus(signal: AbortSignal) {
     signal, timeout: 12_000, totalTimeout: 15_000, retry: 0, referrerPolicy: "no-referrer",
   });
   return CommunityParticipationStatusSchema.parse(raw);
+}
+
+export async function getTeamCollaborationDemandSummary(signal: AbortSignal) {
+  const raw = await api.get<unknown>("/community/participation/summary", {
+    signal, timeout: 12_000, totalTimeout: 15_000, retry: 0, referrerPolicy: "no-referrer",
+  });
+  return TeamCollaborationDemandSummarySchema.parse(raw);
 }
 
 export async function submitParticipation(input: CommunityParticipationInput, signal: AbortSignal) {

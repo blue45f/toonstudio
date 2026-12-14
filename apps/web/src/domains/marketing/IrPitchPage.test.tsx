@@ -132,5 +132,13 @@ describe("투자 소개 목적별 페이지", () => {
     expect(text).toContain(lang === "ko" ? "실기기·운영 GPU 성능 미검증" : "Physical devices and production GPU performance are unverified");
     expect(text).not.toMatch(/106\/106|0 pnpm audit vulnerabilities|pnpm audit 취약점 0건/);
   });
+  it("기본 개요 첫 화면에서 기존 AI 도구 대비 협업·승인 체험관과 비교 링크를 제공한다", () => {
+    open("/ir");
+    const proof = screen.getByTestId("ir-decision-proof-stage");
+    expect(proof.querySelector('[data-testid="ai-collab-approval-compare-stage"]')).not.toBeNull();
+    expect(within(proof).getByRole("link", { name: /전체 도구 비교표 보기/ }).getAttribute("href")).toBe(
+      "/compare/studio#ai-collab-compare",
+    );
+  });
 
 });

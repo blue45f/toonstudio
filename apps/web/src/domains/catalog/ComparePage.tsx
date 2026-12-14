@@ -198,6 +198,36 @@ export function ComparePage() {
       />
       <SiteContextualSubNav pathnameOverride="/compare" className="mb-5" />
 
+      <div
+        data-testid="compare-tool-bridge-banner"
+        className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/35 bg-card px-4 py-3 [word-break:keep-all]"
+      >
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-fg sm:text-sm">
+            {bt("기존 AI·제작 도구와 툰스튜디오의 협업·승인 비교를 찾으셨나요?", "Looking to compare ToonStudio's collaboration & approval against existing AI and drawing tools?")}
+          </p>
+          <p className="mt-0.5 text-xs text-fg-2">
+            {bt("아래는 독자용 작품 맞대보기예요. 제작팀용 30초 협업·승인 체험관과 7종 도구 비교표로 바로 이동할 수 있어요.", "Below is the reader story-vs-story view. Jump straight to the 30-second AI tool collaboration comparison or the 7-tool benchmark.")}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/compare/studio#ai-collab-compare"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-on-accent"
+          >
+            <span>{bt("AI 도구 대비 협업·승인 체험", "AI tools vs. collaboration demo")}</span>
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+          <Link
+            href="/about/compare#ai-collab-compare"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg hover:border-line-strong"
+          >
+            <Scale size={14} aria-hidden="true" />
+            <span>{bt("제작 도구 7종 비교", "Compare 7 tools")}</span>
+          </Link>
+        </div>
+      </div>
+
       <section
         data-testid="compare-rea-multi-axis-bar"
         aria-label={bt("비교 기준과 구간 선택", "Comparison Focus & Window Controls")}

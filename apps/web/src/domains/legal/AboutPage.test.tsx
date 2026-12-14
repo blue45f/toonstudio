@@ -100,5 +100,9 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     expect(pipeline.querySelectorAll("img[src^='/brand/toonstudio-premium-icons/']")).toHaveLength(5);
     const roles = screen.getByTestId("about-audience-role-grid");
     expect(roles.querySelectorAll("img[src^='/brand/toonstudio-premium-icons/']")).toHaveLength(5);
+
+    const bridge = screen.getByTestId("about-collab-proof-bridge");
+    expect(bridge.querySelector('a[href="/compare/studio#ai-collab-compare"]')).toBeTruthy();
+    expect(bridge.querySelector('a[href="/production#team-pilot-demand"]')).toBeTruthy();
   });
 });

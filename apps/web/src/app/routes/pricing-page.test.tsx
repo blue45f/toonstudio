@@ -217,6 +217,7 @@ describe("pricing polish integration", () => {
     fireEvent.click(screen.getByTestId("workstyle-preset-studio-team"));
     expect(document.querySelector('[data-plan-id="team"]')?.getAttribute("data-matched-plan")).toBe("true");
     expect(document.querySelectorAll('[data-matched-plan="true"]')).toHaveLength(1);
+    expect(screen.getByTestId("pricing-matcher-pilot-cta").getAttribute("href")).toBe("#team-pilot-demand");
 
     // 혼자 입문 선택 후 마켓 판매·고해상도 토글 시 Creator로 실시간 승격
     fireEvent.click(screen.getByTestId("workstyle-preset-solo-starter"));

@@ -4,7 +4,7 @@ import "./production-front-door.css";
 import {
   ArrowRight, ChevronDown, Columns2, Download, Info, LayoutDashboard, Link2, Plus, RefreshCw,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -63,12 +63,23 @@ import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObj
 import { getApiErrorMessage } from "@/platform/api";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import { selectSeries } from "./series-status";
 import { useT } from "@/shared/lib/i18n";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 
 const SAMPLE_BASE = "/production/projects/sample-project";
+
+const LazyAiCollabApprovalCompareStage = lazyRetry(
+  () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })),
+  "AiCollabApprovalCompareStage",
+);
+
+const LazyTeamPilotDemandSection = lazyRetry(
+  () => import("@/domains/community/public/team-collaboration-feedback").then((m) => ({ default: m.TeamPilotDemandSection })),
+  "TeamPilotDemandSection",
+);
 
 interface Copy {
   readonly ko: string;
@@ -632,6 +643,22 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           </summary>
           <ProductionGrandAtelierCollabHub />
         </details>
+        <Suspense fallback={null}>
+          <LazyAiCollabApprovalCompareStage
+            id="ai-collab-compare"
+            pilotHref="#team-pilot-demand"
+            sampleHref={`${SAMPLE_BASE}/overview`}
+            compareDetailHref="/compare/studio#ai-collab-compare"
+            className="mt-6"
+          />
+        </Suspense>
+        <Suspense fallback={null}>
+          <LazyTeamPilotDemandSection
+            id="team-pilot-demand"
+            defaultExpanded
+            className="mt-6"
+          />
+        </Suspense>
         <ProductionModuleVisualGrid />
       </div>
     </div>

@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Mail, PenLine, Share2 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Mail, PenLine, Share2, Users } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { Container } from "@/shared/components/container";
 import { ShareDialog } from "@/shared/components/share-dialog";
@@ -12,6 +12,7 @@ import { numericAnswerValid, skipParticipationQuestion } from "./participation-m
 import { ParticipationQuestion, PARTICIPATION_BUTTON, PARTICIPATION_PRIMARY } from "./ParticipationQuestion";
 import { ParticipationReview } from "./ParticipationReview";
 import { ParticipationReceipts } from "./ParticipationReceipts";
+import { TeamPilotDemandSection } from "./TeamPilotDemandSection";
 import { useParticipation } from "./use-participation";
 import { PARTICIPATION_PROBLEM_COPY } from "./participation-problem-copy";
 
@@ -24,7 +25,11 @@ const ROLE_CARDS = [
 export function CommunityParticipationPage() {
   const t = useBilingual("community.participation.page");
   useDocumentTitle(t("참여 제안 · 툰스튜디오", "Participation · ToonStudio"));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focusParam = searchParams.get("focus");
+  const [teamFocusOpen, setTeamFocusOpen] = useState(() => focusParam === "team");
   const model = useParticipation();
+  const { setActiveRole } = model;
   const role = model.activeRole;
   const draft = role ? model.drafts[role] : null;
   const submission = role ? model.submissions[role] : null;
@@ -34,7 +39,28 @@ export function CommunityParticipationPage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const step = draft?.step ?? 0;
   const accepted = submission?.phase === "accepted";
+  useEffect(() => {
+    if (focusParam === "team") {
+      setTeamFocusOpen(true);
+      setActiveRole(null);
+    }
+  }, [focusParam, setActiveRole]);
   useEffect(() => { if (role) heading.current?.focus(); }, [role, step, accepted]);
+  const openTeamFocus = () => {
+    model.setActiveRole(null);
+    setTeamFocusOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.set("focus", "team");
+    setSearchParams(next, { replace: true });
+  };
+  const closeTeamFocus = () => {
+    setTeamFocusOpen(false);
+    if (searchParams.get("focus") === "team") {
+      const next = new URLSearchParams(searchParams);
+      next.delete("focus");
+      setSearchParams(next, { replace: true });
+    }
+  };
   const problem = submission?.problem ? PARTICIPATION_PROBLEM_COPY[submission.problem] : null;
   const changeDraft = (update: Parameters<typeof model.updateDraft>[1]) => { if (role) model.updateDraft(role, update); };
   const next = () => {
@@ -62,7 +88,7 @@ export function CommunityParticipationPage() {
       {model.availability === "unavailable" && <button type="button" className={PARTICIPATION_BUTTON} onClick={model.refreshAvailability}>{t("서버 상태 다시 확인", "Check service again")}</button>}
     </div>
 
-    {!role && <section className="grid gap-4 md:grid-cols-3" aria-label={t("참여 방식 선택", "Choose how to participate")}>
+    {!role && !teamFocusOpen && <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4" aria-label={t("참여 방식 선택", "Choose how to participate")}>
       {ROLE_CARDS.map(({ role: cardRole, icon: Icon, ko, en, detailKo, detailEn }) => <article key={cardRole} className="flex flex-col rounded-2xl border border-line bg-card p-5">
         <Icon size={26} className="text-accent" aria-hidden="true" />
         <h2 className="mt-4 text-lg font-semibold">{t(ko, en)}</h2>
@@ -70,7 +96,21 @@ export function CommunityParticipationPage() {
         <button type="button" className={`${PARTICIPATION_PRIMARY} mt-5 w-full`} onClick={() => model.setActiveRole(cardRole)}>{t(ko, en)}</button>
         {(model.drafts[cardRole].step > 0 || model.submissions[cardRole].pending) && <p className="mt-2 text-sm text-fg-2">{t("작성 중인 내용이 있어요", "You have a draft here")}</p>}
       </article>)}
+      <article className="flex flex-col rounded-2xl border border-accent/45 bg-card p-5">
+        <Users size={26} className="text-accent" aria-hidden="true" />
+        <h2 className="mt-4 text-lg font-semibold">{t("제작팀 협업·파일럿", "Team pilot & workflow")}</h2>
+        <p className="mt-2 flex-1 text-sm leading-6 text-fg-2">{t("함께 일하는 팀 규모, 검수·인계 병목, 2주 파일럿 의향을 30초 안에 남겨요.", "Share your team size, review bottlenecks, and 2-week pilot intent in 30 seconds.")}</p>
+        <button type="button" data-testid="participation-open-team-focus" className={`${PARTICIPATION_PRIMARY} mt-5 w-full`} onClick={openTeamFocus}>{t("제작팀 수요 남기기", "Share team demand")}</button>
+      </article>
     </section>}
+
+    {!role && teamFocusOpen && <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-fg-2">{t("제작팀 협업·2주 파일럿 수요", "Team collaboration & 2-week pilot demand")}</p>
+        <button type="button" className={PARTICIPATION_BUTTON} onClick={closeTeamFocus}>{t("닫고 다른 참여 보기", "Close and choose another")}</button>
+      </div>
+      <TeamPilotDemandSection id="community-team-pilot-demand" defaultExpanded />
+    </div>}
 
     {role && draft && submission && <section className="mx-auto max-w-3xl rounded-2xl border border-line bg-card p-4 sm:p-7" aria-labelledby="participation-question-title">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -109,7 +149,7 @@ export function CommunityParticipationPage() {
       </>}
     </section>}
 
-    <ParticipationReceipts receipts={model.receipts} storageFailed={model.receiptStorageFailed} onImport={model.addReceipt} onWithdrawn={model.removeReceipt} onBackupConfirmation={model.confirmReceiptBackup} />
+    {!teamFocusOpen && <ParticipationReceipts receipts={model.receipts} storageFailed={model.receiptStorageFailed} onImport={model.addReceipt} onWithdrawn={model.removeReceipt} onBackupConfirmation={model.confirmReceiptBackup} />}
   </Container>;
 }
 
