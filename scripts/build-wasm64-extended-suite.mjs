@@ -4,16 +4,16 @@
  * WebAssembly 바이너리 3종을 빌드·최적화(`wasm-opt -Oz`)·V8 라이브 검증한다.
  *
  * 생성/검증 대상 (`apps/web/public/wasm/`):
- *   1. `studio-wasm64-drawing-core-simd.wasm`         (+simd128,+bulk-memory, < 56 KiB, 코어 16 exports)
- *   2. `studio-wasm64-drawing-core-relaxed-simd.wasm` (+simd128,+relaxed-simd,+bulk-memory, < 56 KiB, 코어 16 exports)
- *   3. `studio-wasm64-extended-suite.wasm`            (--features full-suite +simd128,+relaxed-simd,+bulk-memory, 전체 62 exports: 기존 40 + Wave-2 6 + Wave-3 16)
+ *   1. `studio-wasm64-drawing-core-simd.wasm`         (+simd128,+bulk-memory, < 56 KiB, 코어 export 검증)
+ *   2. `studio-wasm64-drawing-core-relaxed-simd.wasm` (+simd128,+relaxed-simd,+bulk-memory, < 56 KiB, 코어 export 검증)
+ *   3. `studio-wasm64-extended-suite.wasm`            (--features full-suite +simd128,+relaxed-simd,+bulk-memory, 전체 export 검증)
  *
  * 주의: 기본 유니버설 `< 48 KiB` 바이너리(`studio-wasm64-drawing-core.wasm`)는
  *       `scripts/build-wasm64-drawing-core.mjs` 계약 그대로 보존한다.
  *
  * 사용법:
  *   node scripts/build-wasm64-extended-suite.mjs           # 빌드 + wasm-opt 최적화 + V8 라이브 검증 + 복사
- *   node scripts/build-wasm64-extended-suite.mjs --check   # 체크인된 3종 .wasm 바이너리 검증 + V8 라이브 실행
+ *   node scripts/build-wasm64-extended-suite.mjs --check   # 준비된 3종 .wasm 바이너리 검증 + V8 라이브 실행
  */
 
 import assert from "node:assert/strict";
@@ -53,6 +53,7 @@ const FORBIDDEN_PATH_MARKERS = Object.freeze(["/Users/", "/home/", "\\Users\\"])
 export const CORE_EXPORTS = Object.freeze([
   "memory",
   "wasm_drawing_core_abi_version",
+  "wasm_drawing_pointer_width_bits",
   "wasm_hotpath_capabilities",
   "wasm_alloc",
   "wasm_free",
@@ -307,6 +308,7 @@ function runCargoBuild(spec) {
   const targetDir = join(CRATE_DIR, "target", "wasm-suite", spec.id);
   const args = [
     "build",
+    "--locked",
     "--manifest-path",
     CRATE_MANIFEST,
     "--target",
@@ -409,6 +411,7 @@ export async function verifyArtifact(spec, wasmPath) {
   }
 
   const abiVersion = Number(exportsObj.wasm_drawing_core_abi_version());
+  assert.equal(Number(exportsObj.wasm_drawing_pointer_width_bits()), 32, `[${spec.id}] wasm32 주소 폭 불일치`);
   const hotpathCaps = Number(exportsObj.wasm_hotpath_capabilities());
   assert.equal(abiVersion, EXPECTED_ABI_VERSION);
   assert.equal(hotpathCaps, EXPECTED_HOTPATH_CAPABILITIES);

@@ -138,6 +138,19 @@ test-accounts.local.*
 # cargo build artifacts
 crates/**/target/
 
+# 검증된 릴리스에서 준비하는 엔진 WASM (소스·출처·SHA-256은 Git에서 관리)
+/apps/web/public/wasm/studio-wasm64-drawing-core.wasm
+/apps/web/public/wasm/studio-wasm64-drawing-core-simd.wasm
+/apps/web/public/wasm/studio-wasm64-drawing-core-relaxed-simd.wasm
+/apps/web/public/wasm/studio-wasm64-drawing-core-memory64.wasm
+/apps/web/public/wasm/studio-wasm64-extended-suite.wasm
+/apps/web/public/wasm/studio-wasm64-extended-suite-memory64.wasm
+/apps/web/public/wasm/studio-wasm64-fast-kernels.wasm
+/apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm
+/crates/studio-engine-vello/pkg/studio_engine_vello_bg.wasm
+/crates/studio-engine-vello/pkg-gpu/studio_engine_vello_bg.wasm
+/packages/studio-hokusai-wasm/pkg/studio_hokusai_wasm_bg.wasm
+
 # Local AI assistant sessions & configs
 /.continue/
 /**/.continue/

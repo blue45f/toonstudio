@@ -152,7 +152,7 @@ describe("database integration runner CI policy", () => {
 
     // 엣지 테스트 두 개는 node:test 전용이므로 루트 Vitest와 별도로 실행해야 전체 검사가 된다.
     expect(packageManifest.scripts?.["test:root"]).toBe(
-      "node scripts/verify-workspace-package-links.mjs && pnpm run test:cloudflare-static-edge && vitest run",
+      "node scripts/verify-workspace-package-links.mjs && node scripts/materialize-studio-wasm.mjs && pnpm run test:cloudflare-static-edge && vitest run",
     );
     expect(packageManifest.scripts?.["test:cloudflare-static-edge"]).toBe(
       "node --test deploy/cloudflare-static/edge-api-lane-router.test.mjs deploy/cloudflare-static/edge-image-negotiator.test.mjs",
@@ -177,6 +177,7 @@ describe("database integration runner CI policy", () => {
       "node scripts/verify-production-release-compatibility.mjs",
       "node scripts/verify-workspace-package-links.mjs",
       "node scripts/materialize-thorvg-wasm.mjs",
+      "node scripts/materialize-studio-wasm.mjs",
       "pnpm catalog:gen",
       "pnpm ux:assets:gen",
     ].join(" && "));

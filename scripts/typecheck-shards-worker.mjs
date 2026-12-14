@@ -2,13 +2,13 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { freemem, totalmem } from "node:os";
+import { totalmem } from "node:os";
 import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { getHeapStatistics } from "node:v8";
 
-import { evaluateWorkerMemoryHeadroom, resolveWorkerRecycleThresholds } from "./lib/typecheck-memory-budget.mjs";
+import { evaluateWorkerMemoryHeadroom, readHostAvailableMemoryBytes, resolveWorkerRecycleThresholds } from "./lib/typecheck-memory-budget.mjs";
 
 const require = createRequire(import.meta.url);
 let cachedTypeScript = null;
@@ -323,7 +323,7 @@ function readMemoryResources() {
     heapAvailableBytes: heap.total_available_size,
     heapUsedBytes: heap.used_heap_size,
     processAvailableBytes: process.availableMemory?.(),
-    hostAvailableBytes: freemem(),
+    hostAvailableBytes: readHostAvailableMemoryBytes(),
     hostTotalBytes: totalmem(),
     processLimitBytes: process.constrainedMemory?.(),
   };

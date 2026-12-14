@@ -115,6 +115,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: 제작 도구 회귀용 고정 엔진 WASM 준비
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Run Studio test gate
         run: ${{ matrix.command }}
 
@@ -168,6 +170,8 @@ jobs:
       - name: Install Chromium for browser-backed engine gates
         if: ${{ matrix.browser }}
         run: pnpm exec playwright install --with-deps chromium
+      - name: 엔진 검증용 고정 WASM 준비
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Build exact production Studio bundle for browser-backed gates
         if: ${{ matrix.production_bundle }}
         run: pnpm run build:bundle
@@ -203,6 +207,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Verify engine browser entry contracts
         run: |
+          node scripts/materialize-studio-wasm.mjs
           pnpm exec vitest run scripts/verify-studio-engine-editor-entry.test.ts scripts/verify-studio-hokusai-live-integration.test.ts scripts/verify-studio-living-ink-integration.test.ts scripts/verify-studio-hybrid-dcc-integration.test.ts
       - name: Build exact production Studio bundle for extended browser probes
         run: pnpm run build:bundle

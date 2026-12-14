@@ -4,12 +4,12 @@
  * 실물 타깃으로 컴파일·최적화(`wasm-opt -Oz --enable-memory64`)하고 Section 5(Memory) 플래그 및 V8 런타임을 검증한다.
  *
  * 생성/검증 대상 (`apps/web/public/wasm/`, 기존 Safari/구형 호환 `wasm32` 4종은 그대로 보존):
- *   1. `studio-wasm64-drawing-core-memory64.wasm` (+simd128,+bulk-memory, 코어 16 exports, flags & 0x04 !== 0)
- *   2. `studio-wasm64-extended-suite-memory64.wasm` (--features full-suite, +simd128,+relaxed-simd,+bulk-memory, 전체 62 exports, flags & 0x04 !== 0)
+ *   1. `studio-wasm64-drawing-core-memory64.wasm` (+simd128,+bulk-memory, 코어 export 검증, flags & 0x04 !== 0)
+ *   2. `studio-wasm64-extended-suite-memory64.wasm` (--features full-suite, +simd128,+relaxed-simd,+bulk-memory, 전체 export 검증, flags & 0x04 !== 0)
  *
  * 사용법:
  *   node scripts/build-wasm64-memory64.mjs           # 빌드 + wasm-opt + Section 5 flags(0x04) 강제 검증 + V8 실행 + 복사
- *   node scripts/build-wasm64-memory64.mjs --check   # 체크인된 2종 memory64 .wasm 바이너리 검증 + V8 라이브 실행
+ *   node scripts/build-wasm64-memory64.mjs --check   # 준비된 2종 memory64 .wasm 바이너리 검증 + V8 라이브 실행
  */
 
 import assert from "node:assert/strict";
@@ -150,6 +150,7 @@ function runCargoMemory64Build(spec) {
   const args = [
     "+nightly",
     "build",
+    "--locked",
     "-Z",
     "build-std=std,panic_abort",
     "--manifest-path",
@@ -262,6 +263,7 @@ export async function verifyMemory64Artifact(spec, wasmPath) {
   }
 
   // 원시 64-bit i64 포인터 FFI 직접 검증 (wasm_alloc(BigInt) -> bigint 반환)
+  assert.equal(Number(rawExports.wasm_drawing_pointer_width_bits()), 64, `[${spec.id}] memory64 주소 폭 불일치`);
   const rawPtr = rawExports.wasm_alloc(64n);
   assert.equal(typeof rawPtr, "bigint", `[${spec.id}] wasm_alloc 반환 타입이 bigint(i64)가 아닙니다`);
   assert.ok(rawPtr > 0n, `[${spec.id}] wasm_alloc(64n) 포인터가 양수가 아닙니다`);

@@ -16,7 +16,7 @@ path = "src/bin/studio-realtime-data-plane-daemon.rs"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = "1.0.157"
 studio-crdt-sync-kernel = { path = "../studio-crdt-sync-kernel" }
 studio-glb-envelope = { path = "../studio-glb-envelope" }
 studio-llm-hybrid-store = { path = "../studio-llm-hybrid-store" }

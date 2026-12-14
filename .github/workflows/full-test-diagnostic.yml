@@ -136,5 +136,7 @@ jobs:
           node scripts/bootstrap-empty-production-database.mjs --execute --allow-loopback \
             --runtime-database-role "$TEST_RUNTIME_DATABASE_ROLE" --release-sha "$GITHUB_SHA" \
             --confirmation BOOTSTRAP-EMPTY-TOONSPECTRUM-DATABASE
+      - name: 전체 회귀 검증용 고정 엔진 WASM 준비
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Run full root and performance suites
         run: node scripts/run-full-test-ci.mjs
