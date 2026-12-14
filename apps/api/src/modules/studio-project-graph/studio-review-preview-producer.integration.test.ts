@@ -20,6 +20,7 @@ import type { deleteWork as DeleteWork } from "../../server/creator/works";
 import { createCreatorWorkRevisionSnapshot } from "../../server/creator-work-revisions";
 import { studioReviewPreviewDigest, studioReviewPreviewIntentKey, studioReviewPreviewPageAsset,
   type StudioReviewPreviewCapture, type StudioReviewPreviewIntent } from "./studio-review-preview-producer.contract";
+
 const URL = process.env.STUDIO_LIVE_POSTGRES_INTEGRATION_URL?.trim();
 if (process.env.CI && !URL) throw new Error("CI must provide STUDIO_LIVE_POSTGRES_INTEGRATION_URL; review preview pin/delete transactions cannot be skipped");
 const withPostgres = URL ? describe : describe.skip;
@@ -149,7 +150,6 @@ withPostgres("review capture PostgreSQL ownership, immutable history and object 
     return { ...f, original, comment, replacement, nextIntent,
       resolve: { status: "resolved" as const, resolutionRevisionId: replacement.submissionId, resolutionSourceRef: replacement.subject } };
   }
-
   it.each([
     { roles: [], briefs: ["brief"] },
     { roles: ["role"], briefs: [] },
