@@ -946,7 +946,7 @@ test("production visual audit and protected core share the Vitest policy suite",
 });
 test("manual validation cannot cancel push validation and retries retain evidence", () => {
   assert.ok(source.includes(
-    "group: core-v3-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}",
+    "group: core-v3-${{ github.event_name }}-${{ github.event_name == 'push' && format('{0}-{1}', github.ref, github.sha) || github.event.pull_request.number || github.ref }}",
   ));
   assert.ok(job("serial").includes("name: core-serial-attempt-${{ github.run_attempt }}"));
   assert.ok(job("build").includes("name: core-build-attempt-${{ github.run_attempt }}"));

@@ -60,11 +60,25 @@ test("fanout guard rejects representative unsafe trigger changes", () => {
   }
 });
 
-test("superseded PR heads cancel while main and merge-group verification finish", () => {
-  const concurrency = workflow.split("\nconcurrency:\n")[1]?.split("\nenv:\n")[0] ?? "";
-  assert.match(concurrency, /group: core-v3-\$\{\{ github\.event_name \}\}-/);
-  assert.match(concurrency, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
-  assert.doesNotMatch(concurrency, /cancel-in-progress: true/);
+test("필수 CI와 재사용 UI 검증은 push SHA별로 분리하고 PR만 취소한다", () => {
+  const assisted = readFileSync(join(root, ".github/workflows/studio-assisted-production.yml"), "utf8");
+  const discriminator = "${{ github.event_name == 'push' && format('{0}-{1}', github.ref, github.sha) || github.event.pull_request.number || github.ref }}";
+  for (const [name, contents, prefix] of [
+    ["필수 CI", workflow, "core-v3-${{ github.event_name }}-"],
+    ["재사용 UI 검증", assisted, "studio-assisted-production-${{ github.workflow }}-${{ github.event_name }}-"],
+  ]) {
+    const concurrency = contents.split("\nconcurrency:\n")[1]?.split(/\n(?:env|jobs):\n/u)[0] ?? "";
+    assert.equal(
+      concurrency.match(/^ {2}group: (.+)$/mu)?.[1],
+      `${prefix}${discriminator}`,
+      `${name}: push만 SHA별로 분리하고 PR·수동·merge-group의 기존 그룹을 보존해야 합니다.`,
+    );
+    assert.equal(
+      concurrency.match(/^ {2}cancel-in-progress: (.+)$/mu)?.[1],
+      "${{ github.event_name == 'pull_request' }}",
+      `${name}: 진행 중인 main·merge-group 검증을 취소하면 안 됩니다.`,
+    );
+  }
 });
 
 test("lint, typecheck and semantic regression shards are independent installed lanes", () => {
