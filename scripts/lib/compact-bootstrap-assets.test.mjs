@@ -8,7 +8,12 @@ import { JSDOM } from "jsdom";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { compactBootstrapAssets } from "../../apps/web/config/compact-bootstrap-assets";
-import { planStudioServiceWorkerPrecache } from "../../apps/web/src/app/service-worker/studio-service-worker-precache-plan";
+import { stageAppResources } from "../../apps/web/config/vite-public-opening";
+import {
+  collectStudioBootstrapUrls,
+  planStudioServiceWorkerPrecache,
+  resolveStudioServiceWorkerStaticCriticalUrls,
+} from "../../apps/web/src/app/service-worker/studio-service-worker-precache-plan";
 import { verifyStaticCspContract } from "../verify-static-csp.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -24,6 +29,9 @@ const svgFiles = ["brand/production-os-hero.svg", "brand/production-os-workspace
 const portableFile = "offline-draw/portable.html";
 const files = [...bootstrapFiles, ...offlineDrawFiles, ...svgFiles, portableFile];
 let directory;
+let builtHtml;
+let compactHtml;
+let bootstrapUrls;
 const original = {};
 const compact = {};
 
@@ -34,7 +42,14 @@ beforeAll(async () => {
     await mkdir(path.dirname(path.join(directory, file)), { recursive: true });
     await writeFile(path.join(directory, file), original[file]);
   }
-  await compactBootstrapAssets(directory);
+  const html = (await readFile(new URL("apps/web/index.html", root), "utf8"))
+    .replace('<script type="module" src="/src/app/main.tsx"></script>', '<script type="module" crossorigin src="/assets/index-12345678.js"></script>')
+    .replace('<script src="/bootstrap-theme.js"', '<script src="/bootstrap-theme.js" data-first-home="/assets/UnifiedHomePage-12345678.js" data-first-discover="/assets/DiscoverHubPage-12345678.js"')
+    .replace("</head>", '<link rel="stylesheet" crossorigin href="/assets/index-12345678.css"><link rel="modulepreload" crossorigin href="/assets/react-12345678.js"></head>');
+  builtHtml = stageAppResources(html, "", "");
+  await writeFile(path.join(directory, "index.html"), builtHtml);
+  bootstrapUrls = await compactBootstrapAssets(directory);
+  compactHtml = await readFile(path.join(directory, "index.html"), "utf8");
   for (const file of files) compact[file] = await readFile(path.join(directory, file), "utf8");
 });
 afterAll(async () => { if (directory) await rm(directory, { recursive: true, force: true }); });
@@ -132,6 +147,68 @@ describe("빌드 bootstrap 압축 계약", () => {
     expect(plan.criticalBytes).toBe(Object.values(assets).reduce((sum, value) => sum + Buffer.byteLength(value), 0));
     expect(plan.criticalFingerprints).toContain(`/bootstrap-compat.js:${createHash("sha256").update(compact[files[0]]).digest("hex")}`);
     expect(plan.violations).toEqual([]);
+  });
+
+  it("새 HTML은 압축 내용의 주소를 읽고 CSP와 첫 화면의 읽기 순서를 유지한다", async () => {
+    const hash = createHash("sha256").update(compact["bootstrap-theme.js"]).digest("hex");
+    const expected = `/assets/bootstrap-theme-${hash}.js`;
+    expect(bootstrapUrls).toEqual([expected]);
+    expect(collectStudioBootstrapUrls(compactHtml)).toEqual(bootstrapUrls);
+    expect(await readFile(path.join(directory, expected.slice(1)), "utf8")).toBe(compact["bootstrap-theme.js"]);
+    expect(compactHtml.replace(expected, "/bootstrap-theme.js")).toBe(builtHtml);
+    expect(compactHtml).toContain('data-first-home="/assets/UnifiedHomePage-12345678.js"');
+    expect(compactHtml).toContain('data-first-discover="/assets/DiscoverHubPage-12345678.js"');
+    expect(compactHtml.indexOf(expected)).toBeLessThan(compactHtml.indexOf('defer src="/bootstrap-entry.js"'));
+    const responsePolicy = JSON.parse(await readFile(new URL("config/http-response-headers.json", root), "utf8"));
+    expect(() => verifyStaticCspContract({
+      html: compactHtml,
+      responsePolicy,
+      bootstrapCompatSource: compact["bootstrap-compat.js"],
+    })).not.toThrow();
+  });
+
+  it("새 테마만 오프라인 시작 목록에 포함하고 실제 크기와 지문을 계산한다", async () => {
+    const staticCriticalUrls = resolveStudioServiceWorkerStaticCriticalUrls(collectStudioBootstrapUrls(compactHtml));
+    expect(staticCriticalUrls).toContain(bootstrapUrls[0]);
+    expect(staticCriticalUrls).not.toContain("/bootstrap-theme.js");
+    const available = new Map([
+      ...files.map((file) => ["/" + file, compact[file]]),
+      [bootstrapUrls[0], compact["bootstrap-theme.js"]],
+    ]);
+    const plan = planStudioServiceWorkerPrecache({
+      manifest: { "index.html": { file: "entry.js", isEntry: true } },
+      appEntryKey: "index.html",
+      staticCriticalUrls: staticCriticalUrls.filter((url) => available.has(url)),
+      sizeOf: (url) => url === "/entry.js" ? 5 : Buffer.byteLength(available.get(url)),
+      fingerprintOf: (url) => createHash("sha256").update(url === "/entry.js" ? "entry" : available.get(url)).digest("hex"),
+    });
+    expect(plan.criticalUrls).toContain(bootstrapUrls[0]);
+    expect(plan.criticalUrls).not.toContain("/bootstrap-theme.js");
+    expect(plan.criticalFingerprints).toContain(`${bootstrapUrls[0]}:${createHash("sha256").update(compact["bootstrap-theme.js"]).digest("hex")}`);
+    expect(plan.violations).toEqual([]);
+  });
+
+  it.each(["/", "/discover", "/studio"])("%s 구 테마 캐시와 새 진입 스크립트 실패가 겹쳐도 원래 앱을 복구한다", async (pathname) => {
+    const dom = new JSDOM(compactHtml, { url: `https://toonstudio.test${pathname}`, runScripts: "outside-only" });
+    try {
+      const document = dom.window.document;
+      Object.defineProperty(document, "readyState", { value: "interactive" });
+      const themeScript = document.querySelector('script[src^="/assets/bootstrap-theme-"]');
+      Object.defineProperty(document, "currentScript", { value: themeScript });
+      // 구 워커가 보관한 고정 주소에는 app-resources 복구 코드가 없다.
+      const oldCache = new Map([["/bootstrap-theme.js", "window.usedOldTheme = true;"]]);
+      const src = themeScript.getAttribute("src");
+      const source = oldCache.get(src) ?? await readFile(path.join(directory, src.slice(1)), "utf8");
+      dom.window.eval(source);
+      // bootstrap-entry.js 전송이 실패하여 아무 코드도 실행되지 않은 상황이다.
+      document.dispatchEvent(new dom.window.Event("DOMContentLoaded"));
+      expect(dom.window.usedOldTheme).toBeUndefined();
+      expect(document.head.querySelectorAll('script[type="module"][src="/assets/index-12345678.js"]')).toHaveLength(1);
+      expect(document.head.querySelectorAll('link[rel="stylesheet"][href="/assets/index-12345678.css"]')).toHaveLength(1);
+      expect(document.getElementById("app-resources")).toBeNull();
+    } finally {
+      dom.window.close();
+    }
   });
 
   it("classic parser-blocking 로딩 순서, CSP hash, ES5 및 Zod 설정을 보존한다", async () => {

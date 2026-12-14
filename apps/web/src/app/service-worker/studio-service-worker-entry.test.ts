@@ -440,6 +440,29 @@ describe("fetch routing", () => {
     expect(harness.fetchCalls).toEqual([]);
   });
 
+  it("구 워커의 고정 테마 캐시를 새 콘텐츠 주소로 혼동하지 않고 이후 오프라인에도 재사용한다", async () => {
+    const versioned = `/assets/bootstrap-theme-${"a".repeat(64)}.js`;
+    vi.stubGlobal("__STUDIO_SERVICE_WORKER_MANIFEST__", {
+      ...MANIFEST, criticalUrls: [...MANIFEST.criticalUrls, "/bootstrap-theme.js"],
+    });
+    harness.caches.seed(PRECACHE, "/bootstrap-theme.js", new Response("old theme without recovery"));
+    harness.setNetwork(async (url) => {
+      expect(new URL(url).pathname).toBe(versioned);
+      return new Response("new theme with recovery", { headers: { "content-type": "application/javascript" } });
+    });
+    await loadWorker();
+    const old = await harness.dispatch("fetch", { request: new Request(`${ORIGIN}/bootstrap-theme.js?v=new`) });
+    expect(await old.response?.text()).toBe("old theme without recovery");
+    expect(harness.fetchCalls).toEqual([]);
+    const first = await harness.dispatch("fetch", { request: new Request(`${ORIGIN}${versioned}`) });
+    expect(await first.response?.text()).toBe("new theme with recovery");
+    expect(harness.fetchCalls).toEqual([`${ORIGIN}${versioned}`]);
+    harness.setNetwork(async () => { throw new Error("offline"); });
+    const offline = await harness.dispatch("fetch", { request: new Request(`${ORIGIN}${versioned}`) });
+    expect(await offline.response?.text()).toBe("new theme with recovery");
+    expect(harness.fetchCalls).toEqual([`${ORIGIN}${versioned}`]);
+  });
+
   it("uses the build precache for legacy emergency drawing before network fallback", async () => {
     harness.caches.seed(
       PRECACHE,

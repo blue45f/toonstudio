@@ -97,8 +97,8 @@ describe("public shell integration", () => {
   it("loads onward artwork UI only on eligible public pages, behind its own failure boundary", () => {
     expect(shell).toContain("const PublicSiteNextSteps = lazy(");
     expect(shell).not.toContain('import { PublicSiteNextSteps }');
-    expect(shell).toContain("const PublicSiteWayfinder = lazy(");
-    expect(shell).not.toContain('import { PublicSiteWayfinder }');
+    expect(shell).not.toContain('public-site-wayfinder');
+    expect(shell).not.toContain('<PublicSiteWayfinder');
     expect(shell).toContain('publicCreativeRoute && !immersiveVirtualExperience');
     expect(shell).toContain('publicCreativeRoute && !immersiveVirtualExperience && supportsPublicSiteOnwardJourney(pathname)');
     expect(shell).toContain('{immersiveVirtualExperience ? null : header}');
@@ -119,7 +119,7 @@ describe("public shell integration", () => {
       .toEqual(["/home", "/hub", "/studio", "/studio/space", "/onboarding/character"]);
     expect(normalizedPolicy).toContain('normalizedPath === "/team" || normalizedPath.startsWith("/team/")');
     expect(normalizedPolicy).toContain('const immersiveVirtualExperience = immersiveVirtualHome || immersiveVirtualProject || immersiveReader || immersiveWatch || input.hasTaskRoute || input.protectedCampus;');
-    expect(shell).toMatch(/<ErrorBoundary resetKey=\{pathname\}>\s*<Suspense fallback=\{<Suspense fallback=\{null\}><PublicSiteWayfinder \/><\/Suspense>\}>\s*<PublicSiteNextSteps pathname=\{pathname\}\s*\/>/u);
+    expect(shell).toMatch(/<ErrorBoundary resetKey=\{pathname\}>\s*<Suspense fallback=\{null\}>\s*<PublicSiteNextSteps pathname=\{pathname\}\s*\/>/u);
   });
 });
 

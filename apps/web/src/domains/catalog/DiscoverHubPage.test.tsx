@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -92,13 +92,15 @@ function renderPage() {
   );
 }
 
-function openDiscoveryTools() {
+async function openDiscoveryTools() {
   const tools = screen.getByText("더 많은 탐색 도구").closest("details");
-  if (!tools) throw new Error("탐색 도구 접기가 없습니다.");
+  const summary = tools?.querySelector("summary");
+  if (!tools || !summary) throw new Error("탐색 도구 접기가 없습니다.");
   expect(tools.open).toBe(false);
-  tools.open = true;
-  fireEvent(tools, new Event("toggle"));
+  fireEvent.click(summary);
   expect(tools.open).toBe(true);
+  await act(() => vi.dynamicImportSettled());
+  await within(tools).findByTestId("discover-serialization-track-switcher", {}, { timeout: 4000 });
   return tools;
 }
 
@@ -115,13 +117,14 @@ describe("DiscoverHubPage", () => {
   it("reads the public catalog snapshot and shows real story shelves with their full-view links", async () => {
     mockResource({ data: snapshot(currentKstWeekDay()) });
     renderPage();
+    await act(() => vi.dynamicImportSettled());
 
     expect(resource.read).toHaveBeenCalledWith("/data/home.json", expect.any(String));
     expect(screen.getByRole("heading", { level: 1, name: "다음 이야기를 찾아요" })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "오늘 업데이트되는 웹툰" }, { timeout: 4000 })).toBeTruthy();
     expect(within(screen.getByRole("list", { name: "평점 랭킹 상위 작품" })).getByRole("link", { name: "작품-rated" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /무료 작품 더 보기/ }).getAttribute("href")).toBe("/search?pricing=free,wait-free");
-    openDiscoveryTools();
+    await openDiscoveryTools();
     expect(screen.getByText("60,229")).toBeTruthy();
     expect(screen.getByText(/2026-10-01 기준 공개 카탈로그/)).toBeTruthy();
   });
@@ -244,12 +247,12 @@ describe("DiscoverHubPage", () => {
     expect(alert.textContent).toContain("추천 작품을 불러오지 못했어요");
     fireEvent.click(within(alert).getByRole("button"));
     expect(resource.reload).toHaveBeenCalledTimes(1);
-    openDiscoveryTools();
+    await openDiscoveryTools();
     expect(screen.getByRole("link", { name: /두 작품 비교/ }).getAttribute("href")).toBe("/compare");
     expect(screen.getByRole("link", { name: "#로맨스" }).getAttribute("href")).toBe(`/explore?genre=${encodeURIComponent("로맨스")}`);
   });
 
-  it("continues from discovery into the community and the research desk, and folds bottom tools into two disclosures", () => {
+  it("continues from discovery into the community and the research desk, and folds bottom tools into two disclosures", async () => {
     mockResource({ data: snapshot(currentKstWeekDay()) });
     renderPage();
 
@@ -259,7 +262,7 @@ describe("DiscoverHubPage", () => {
     expect(bottomDisclosures).toHaveLength(2);
     expect(bottomTools.querySelectorAll("details details")).toHaveLength(0);
 
-    const tools = openDiscoveryTools();
+    const tools = await openDiscoveryTools();
     // 작품을 찾은 뒤의 다음 행동: 이야기 나누기(커뮤니티)와 내 장면의 참고자료(리서치 데스크).
     expect(screen.getByRole("link", { name: /작품 이야기 나누기/ }).getAttribute("href")).toBe("/community");
     // 중복 머리말 행동 대신 펼친 도구 타일 하나로 리서치 목적지를 유지한다.
@@ -279,10 +282,10 @@ describe("DiscoverHubPage", () => {
       "/cuts",
     );
   });
-  it("보조 도구를 펼치면 모든 목적지와 빠른 조건에 접근할 수 있다", () => {
+  it("보조 도구를 펼치면 모든 목적지와 빠른 조건에 접근할 수 있다", async () => {
     mockResource({ data: snapshot(currentKstWeekDay()) });
     renderPage();
-    openDiscoveryTools();
+    await openDiscoveryTools();
     const destinations = [
       ["정확히 검색", "/search"], ["장르·조건", "/explore"],
       ["맞춤 추천", "/recommend"], ["인기", "/ranking"],
@@ -326,11 +329,11 @@ describe("DiscoverHubPage", () => {
     expect(within(finder).getByRole("button", { name: /작품 찾기/ })).toBeTruthy();
   });
 
-  it("renders the REA serialization track switcher and ExploreReaDirectoryBar filter callbacks", () => {
+  it("renders the REA serialization track switcher and ExploreReaDirectoryBar filter callbacks", async () => {
     mockResource({ data: snapshot(currentKstWeekDay()) });
     renderPage();
 
-    openDiscoveryTools();
+    await openDiscoveryTools();
     const switcher = screen.getByTestId("discover-serialization-track-switcher");
     const canvasTab = within(switcher).getByRole("tab", {
       name: /오픈 연재 \(CANVAS · 베스트도전\)/u,
