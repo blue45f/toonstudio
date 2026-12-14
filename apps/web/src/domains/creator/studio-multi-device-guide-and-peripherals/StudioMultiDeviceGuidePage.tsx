@@ -533,7 +533,7 @@ export function StudioMultiDeviceGuidePage({ probeEnvOverride }: StudioMultiDevi
               ]}
               cta={{ label: "캔버스에서 단축키 바로 쓰기", href: "/studio/canvas" }}
               videoSrc="/brand/page-guides/multi-device-watch.mp4"
-              posterSrc="/brand/manuscript-cards/together-wide.svg"
+              posterSrc="/brand/atelier-editorial/guide-multi-device.webp"
               posterAlt="보조 기기 페어링과 가상 단축키 시험 흐름을 보여 주는 4초 안내 영상"
             />
             <HomeGpuLocalAiOffloadCard />

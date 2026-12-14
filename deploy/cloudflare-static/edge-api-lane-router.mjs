@@ -517,8 +517,9 @@ export function buildEdgeSingleflightKey(request) {
 }
 
 /**
- * 원점 장애(5xx 또는 네트워크 오류) 시 `stale-if-error` 백업 서빙 가능 여부를 판정한다.
- * 공개 읽기 외 레인(인증/결제/ready/capabilities 등)과 4xx 응답은 항상 fail-closed로 거부한다.
+ * 원점 장애(5xx, 429 또는 네트워크 오류) 시 `stale-if-error` 백업 서빙 가능 여부를 판정한다.
+ * 공개 읽기 외 레인(인증/결제/ready/capabilities 등)과 영구 4xx(400/401/403/404 등) 응답은
+ * 항상 fail-closed로 거부한다.
  */
 export function evaluateStaleIfErrorWindow(
   classification,
@@ -549,6 +550,7 @@ export function evaluateStaleIfErrorWindow(
 
   const isTransientUpstreamFailure =
     hasNetworkError === true
+    || upstreamStatus === 429
     || (typeof upstreamStatus === "number" && upstreamStatus >= 500 && upstreamStatus < 600);
   if (!isTransientUpstreamFailure) {
     return { eligible: false, reason: "non-transient-upstream-status", remainingSeconds: 0 };

@@ -8,6 +8,8 @@ import {
   type FortuneCharacter,
 } from "../../../../../packages/core/src/fortune";
 import { TITLES } from "../../../../../packages/core/src/catalog";
+import { loadBundledCatalog } from "../../server/catalog-loader";
+import { ensureLazyCatalogLoaded } from "../catalog/catalog-load-mode";
 
 /**
  * Fortune calculations and character comic scripts are deterministic local content.
@@ -25,6 +27,7 @@ export class FortuneService {
     cardIdx = 0,
     spread: "one" | "three" = "one",
   ) {
+    ensureLazyCatalogLoaded(() => loadBundledCatalog());
     return drawTarot(TITLES, characterId, cardIdx, spread);
   }
 
@@ -33,10 +36,12 @@ export class FortuneService {
   // drawZodiac은 provenance 프로바이더의 내부 폴백 계산용으로만 남긴다.
 
   drawPrescription(query: string, characterId: string) {
+    ensureLazyCatalogLoaded(() => loadBundledCatalog());
     return drawPrescription(TITLES, query, characterId);
   }
 
   drawZodiac(characterId: string, month: number, day: number) {
+    ensureLazyCatalogLoaded(() => loadBundledCatalog());
     return drawZodiac(TITLES, characterId, month, day);
   }
 }

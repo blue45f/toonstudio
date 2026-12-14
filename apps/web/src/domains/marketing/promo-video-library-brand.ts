@@ -87,28 +87,28 @@ export const PROMO_VIDEO_BRAND_LIBRARY_ITEMS: readonly PromoVideoItem[] = [
     title: "Square bloom sting",
     body: "A 1:1 square brand sting of a flower blooming — kept with the square sting set.",
   }),
-  brandLibraryItem("brand-neon-alley", BRAND_NEON_ALLEY_CLIP, "0:08", {
+  brandLibraryItem("brand-neon-alley", BRAND_NEON_ALLEY_CLIP, "0:14", {
     title: "네온 빛 골목",
     body: "네온 빛이 번지는 밤 골목의 풍경을 그린 클립이에요.",
   }, {
     title: "Neon-lit alley",
     body: "A night alley washed in neon light.",
   }),
-  brandLibraryItem("brand-paper-craft", BRAND_PAPER_CRAFT_CLIP, "0:09", {
+  brandLibraryItem("brand-paper-craft", BRAND_PAPER_CRAFT_CLIP, "0:14", {
     title: "종이 모형 마을",
     body: "종이로 접어 만든 작은 마을 모형을 그린 클립이에요.",
   }, {
     title: "Paper-craft village",
     body: "A small village built as a folded-paper model.",
   }),
-  brandLibraryItem("brand-home-hero-dusk", HOME_HERO_DUSK_CLIP, "0:11", {
+  brandLibraryItem("brand-home-hero-dusk", HOME_HERO_DUSK_CLIP, "0:14", {
     title: "해 질 녘의 파노라마",
     body: "해 지는 빛이 드는 스튜디오 파노라마예요. 낮·노을·밤·비·눈·새벽·안개 파노라마와 한 세트로 보관해요.",
   }, {
     title: "Dusk panorama",
     body: "A studio panorama in the light of the setting sun, kept as a set with the day, evening, night, rain, snow, dawn and fog panoramas.",
   }),
-  brandLibraryItem("brand-square-inkdrop", BRAND_SQUARE_INKDROP_CLIP, "0:10", {
+  brandLibraryItem("brand-square-inkdrop", BRAND_SQUARE_INKDROP_CLIP, "0:14", {
     title: "정사각 잉크 스팅",
     body: "물에 잉크 한 방울이 번지는 1:1 정사각 브랜드 스팅이에요. 정사각 스팅 세트와 함께 보관해요.",
   }, {
@@ -184,9 +184,6 @@ export const PROMO_VIDEO_BRAND_LIBRARY_ITEMS: readonly PromoVideoItem[] = [
   }, {
     title: "Harbor panorama",
     body: "A studio panorama looking out over a harbor, kept as a set with the day, evening, night, rain, snow, dawn, fog, dusk and spring panoramas.",
-  }, {
-    ko: "품질 메모: 일부 프레임에 먼 돛대와 왼쪽 가장자리에 잘린 구조물이 보여요. 읽을 수 있는 글자는 아니어서 그대로 수록해요.",
-    en: "Quality note: a few frames show a distant mast and a structure cut off at the left edge. There are no readable letters, so the clip is kept as is.",
   }),
   brandLibraryItem("brand-square-terrazzo", BRAND_SQUARE_TERRAZZO_CLIP, "0:14", {
     title: "정사각 테라조 스팅",

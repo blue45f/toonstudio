@@ -8,7 +8,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tools/tsconfig.work-session-browser.json --noEmit && tsc -p tools/tsconfig.postgres-tools.json --noEmit",
     "verify:rust-stream": "TSX_TSCONFIG_PATH=tsconfig.json node --import tsx tools/verify-studio-rust-stream-wiring.mts",
     "integration:generate-secrets": "node scripts/generate-production-integration-secrets.mjs",
-    "start": "node dist/apps/api/src/main.js"
+    "start": "node dist/apps/api/src/main.js",
+    "start:compact": "NODE_OPTIONS=--max-old-space-size=320 node dist/apps/api/src/main.js"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

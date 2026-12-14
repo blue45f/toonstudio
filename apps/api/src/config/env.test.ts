@@ -781,3 +781,31 @@ describe("production edge origin authentication warning", () => {
     expect(logger.error).not.toHaveBeenCalled();
   });
 });
+
+describe("catalog lazy-load environment configuration", () => {
+  it("accepts CATALOG_LOAD_MODE and CATALOG_EAGER_INIT overrides", () => {
+    const logger = { warn: vi.fn(), error: vi.fn() };
+
+    const lazyMode = validateEnv({
+      NODE_ENV: "test",
+      CATALOG_LOAD_MODE: "lazy",
+      CATALOG_EAGER_INIT: "false",
+    }, logger);
+    expect(lazyMode).toMatchObject({
+      CATALOG_LOAD_MODE: "lazy",
+      CATALOG_EAGER_INIT: "false",
+    });
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it("warns non-fatally when CATALOG_LOAD_MODE uses an unsupported value", () => {
+    const logger = { warn: vi.fn(), error: vi.fn() };
+
+    expect(validateEnv({
+      NODE_ENV: "test",
+      CATALOG_LOAD_MODE: "background",
+    }, logger)).toBeNull();
+    expect(logger.warn).toHaveBeenCalledOnce();
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+});

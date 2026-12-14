@@ -312,7 +312,7 @@ export function IntegrationsGuidePage() {
           href: "#integrations-tabs-heading",
         }}
         videoSrc="/brand/page-guides/integrations-mcp.mp4"
-        posterSrc="/brand/manuscript-cards/together-wide.svg"
+        posterSrc="/brand/atelier-editorial/guide-integrations-mcp.webp"
         posterAlt={
           ko
             ? "MCP·CLI·로컬 GPU 연동 흐름을 보여 주는 4초 안내 영상"

@@ -78,20 +78,20 @@ export function Studio2dScenePreview({ scene, disabled, onPick, onClose }: {
           <div className="mt-3 space-y-2 text-xs leading-relaxed">
             {status === "loading" ? <StudioSurfaceState
               state="loading" compact
-              visual={{ src: "/brand/theme-scenes/starlight-studio.svg", objectPosition: "center 45%" }}
+              visual={{ src: "/brand/atelier-editorial/about-manuscript-start.webp", objectPosition: "center 45%" }}
               title="원본 이미지를 확인하고 있어요"
               description="픽셀 크기와 검수 기록을 맞춰 본 뒤 삽입할 수 있게 준비해요."
             /> : null}
             {status === "error" ? <StudioSurfaceState
               state="error" compact
-              visual={{ src: "/brand/theme-scenes/graphite-studio.svg", objectPosition: "center 48%" }}
+              visual={{ src: "/brand/atelier-editorial/export-editable.webp", objectPosition: "center 48%" }}
               title={state.reason === "timeout" ? panelStatusText("studio.panelStatus.scenePreview.timeoutTitle", "이미지 연결 시간이 초과됐어요") : panelStatusText("studio.panelStatus.scenePreview.loadFailedTitle", "원본을 불러오지 못했어요")}
               description={state.reason === "timeout" ? panelStatusText("studio.panelStatus.scenePreview.timeoutDescription", "연결 상태를 확인한 뒤 원본을 다시 불러와 주세요.") : panelStatusText("studio.panelStatus.scenePreview.retryKeepsSettings", "원본을 다시 불러오면 현재 미리보기 설정은 그대로 유지돼요.")}
               action={<button type="button" className="rounded-lg border border-current/25 bg-card/80 px-3 py-1.5 text-xs font-semibold text-fg hover:bg-raised" onClick={retryImage}>{panelStatusText("studio.panelStatus.scenePreview.retry", "다시 불러오기")}</button>}
             /> : null}
             {mismatch ? <StudioSurfaceState
               state="blocked" announce="assertive" compact
-              visual={{ src: "/brand/theme-scenes/contrast-studio.svg", objectPosition: "center 46%" }}
+              visual={{ src: "/brand/atelier-editorial/start-story-planning.webp", objectPosition: "center 46%" }}
               title="원본 정보가 검수 기록과 달라요"
               description={panelStatusText("studio.panelStatus.scenePreview.sizeMismatch", {"actualSize": actualSize}, "실제 이미지 크기({actualSize})가 검수 기록과 달라요. 이 파일은 재검수 전 삽입할 수 없어요.")}
               action={<button type="button" className="rounded-lg border border-current/25 bg-card/80 px-3 py-1.5 text-xs font-semibold text-fg hover:bg-raised" onClick={retryImage}>{panelStatusText("studio.panelStatus.scenePreview.retry", "다시 불러오기")}</button>}

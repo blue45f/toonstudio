@@ -175,6 +175,8 @@ const envSchema = z.object({
   // 배포 시 번들된 정적 카탈로그 파일 경로. 런타임 수집·쓰기 기능은 없다.
   WEBDEX_CATALOG_FILE: boundedPath("WEBDEX_CATALOG_FILE").optional(),
   WEBDEX_CATALOG_GZ: boundedPath("WEBDEX_CATALOG_GZ").optional(),
+  CATALOG_LOAD_MODE: z.enum(["eager", "lazy"]).optional(),
+  CATALOG_EAGER_INIT: z.enum(["true", "false"]).optional(),
   COVER_IMAGE_POLICY: z.enum(["proxy", "off"]).optional(),
   // 서버 표지 픽셀 변환(image-js, 메인 스레드 동기 실행). 미설정=끔 — 0.1 CPU 무료 플랜에서
   // 표지 한 장이 이벤트 루프를 약 8초 막아 헬스체크가 끊긴 2026-10-16 사고 때문이다.

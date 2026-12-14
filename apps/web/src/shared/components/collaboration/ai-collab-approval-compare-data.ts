@@ -102,7 +102,7 @@ export const AI_COLLAB_MATRIX_ROWS: readonly AiCollabMatrixRow[] = [
     id: "handoff-acceptance",
     stage: { ko: "4. 다음 공정 인계와 인수 수락", en: "4. Stage Handoff & Acceptance" },
     aiTools: {
-      ko: "콘티→선화→채색→식자→출고 공정 상태와 다음 담당자 인수 확인 기능이 없어요.",
+      ko: "콘티→선화→채색→대사 넣기→출고 공정 상태와 다음 담당자 인수 확인 기능이 없어요.",
       en: "No pipeline stages or explicit handoff confirmation across storyboard, ink, color, and lettering.",
     },
     genericTools: {
@@ -223,7 +223,7 @@ export const COLLAB_WALKTHROUGH_STEPS: readonly CollabWalkthroughStep[] = [
       currentRevisionStatus: { ko: "2차 수정본 · PD 승인 완료", en: "Rev 2 · Approved by PD" },
       blockingQuestions: 0,
       provenanceState: { ko: "권리·AI 출처 점검 통과", en: "Rights & AI provenance passed" },
-      handoffState: { ko: "식자·출고 공정으로 전달 준비 완료", en: "Ready to hand off to lettering" },
+      handoffState: { ko: "대사 넣기·출고 공정으로 전달 준비 완료", en: "Ready to hand off to lettering" },
       statusTone: "good",
     },
     legacy: {
@@ -244,26 +244,26 @@ export const COLLAB_WALKTHROUGH_STEPS: readonly CollabWalkthroughStep[] = [
     id: "handoff",
     stepNumber: 4,
     shortLabel: { ko: "공정 인계 수락", en: "Handoff accepted" },
-    title: { ko: "4단계 · 식자·출고 담당자가 승인본을 인수 수락해요", en: "Step 4 · Lettering owner explicitly accepts the approved cut" },
+    title: { ko: "4단계 · 대사·출고 담당자가 승인본을 인수 수락해요", en: "Step 4 · Lettering owner explicitly accepts the approved cut" },
     toonstudio: {
       headline: {
         ko: "다음 담당자의 '인수 수락'이 기록되며 수정·승인·출고 사슬이 끊김 없이 이어져요",
         en: "Explicit next-owner acceptance closes the loop from revision to release",
       },
       detail: {
-        ko: "식자·출고 담당자는 승인된 2차 수정본과 AI 출처·권리 점검표를 그대로 이어받아 인수 수락 버튼을 눌러요. 구버전으로 작업하는 실수가 사라져요.",
+        ko: "대사·출고 담당자는 승인된 2차 수정본과 AI 출처·권리 점검표를 그대로 이어받아 인수 수락 버튼을 눌러요. 구버전으로 작업하는 실수가 사라져요.",
         en: "Lettering opens the exact approved Revision 2 with rights and AI disclosure already attached, eliminating work on stale files.",
       },
       previousApprovalStatus: { ko: "1차 승인: 보존 기록 유지", en: "Rev 1 approval: preserved history" },
       currentRevisionStatus: { ko: "2차 수정본 · 승인·출고 후보 확정", en: "Rev 2 · Approved release candidate" },
       blockingQuestions: 0,
       provenanceState: { ko: "연재처 출고·AI 표시 점검 완료", en: "Release & AI disclosure verified" },
-      handoffState: { ko: "식자 담당자 인수 수락 완료", en: "Accepted by lettering owner" },
+      handoffState: { ko: "대사 작업 담당자 인수 수락 완료", en: "Accepted by lettering owner" },
       statusTone: "good",
     },
     legacy: {
       headline: {
-        ko: "식자 담당자가 예전 공유 폴더 링크로 작업해 마감 2시간 전 재작업이 터져요",
+        ko: "대사 작업 담당자가 예전 공유 폴더 링크로 작업해 마감 2시간 전 재작업이 터져요",
         en: "Lettering works on an older Drive folder link, triggering rework 2 hours before deadline",
       },
       detail: {
@@ -272,7 +272,7 @@ export const COLLAB_WALKTHROUGH_STEPS: readonly CollabWalkthroughStep[] = [
       },
       riskLabel: { ko: "위험: 구버전 기반 재작업·마감 지연", en: "Risk: stale-file rework & missed deadline" },
       fileLabel: { ko: "공유폴더 / 12화_구버전 (최신본과 분리됨)", en: "Shared Drive / ep12_old_folder" },
-      chatNote: { ko: "채팅 기록: '어제 링크로 식자 다 넣었는데 새 파일이 있었나요?'", en: "Chat: 'I already lettered yesterday's link—there was a newer file?'" },
+      chatNote: { ko: "채팅 기록: '어제 링크로 대사를 다 넣었는데 새 파일이 있었나요?'", en: "Chat: 'I already lettered yesterday's link—there was a newer file?'" },
     },
   },
 ];

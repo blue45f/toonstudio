@@ -492,6 +492,32 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
       "meshy-prop-fantasy-grimoire",
     ],
   }),
+  Object.freeze({
+    id: "academy-hallway-locker-lunch",
+    labelKo: "학원 복도 사물함·편의점 점심",
+    labelEn: "School Locker & Convenience Lunch",
+    badgeKo: "교실 + 철제 사물함·도시락·백팩",
+    badgeEn: "Classroom + Locker/Bento/Backpack",
+    assetIds: [
+      "tripo-stage-classroom-kit",
+      "meshy-prop-school-steel-locker",
+      "meshy-prop-convenience-bento-tray",
+      "meshy-prop-school-backpack",
+    ],
+  }),
+  Object.freeze({
+    id: "seoul-shaman-river-mystery",
+    labelKo: "서울 야외 피크닉·동양 오컬트 소품",
+    labelEn: "Picnic Basket & Joseon Mirror Ritual",
+    badgeKo: "한옥 정자 + 청동 무경·라탄 바구니·랜턴",
+    badgeEn: "Hanok Pavilion + Mirror/Basket/Lantern",
+    assetIds: [
+      "tripo-stage-hanok-daecheong-pavilion",
+      "meshy-prop-shaman-bronze-mirror",
+      "meshy-prop-han-river-picnic-basket",
+      "meshy-prop-fantasy-lantern",
+    ],
+  }),
 ]);
 
 /** 장르 스타터 번들 클릭 시 아직 배치되지 않은 검증 에셋만 추려 중복 없는 스폰 계획을 반환한다. */
