@@ -74,7 +74,7 @@ describe("단일 창작 헤더", () => {
       expect(trigger.getAttribute("data-site-menu-entry")).toBe("available");
       fireEvent.click(trigger);
       const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" }, { timeout: 5000 });
-      expect(within(dialog).getByRole("link", { name: /화면·언어 설정/u }).getAttribute("href")).toBe("/settings");
+      expect((await within(dialog).findByRole("link", { name: /화면·언어 설정/u })).getAttribute("href")).toBe("/settings");
       fireEvent.click(within(dialog).getByRole("button", { name: /배경 음악/u }));
       await waitFor(() => expect(listener).toHaveBeenCalledOnce());
       expect(trigger.isConnected).toBe(true);
@@ -87,7 +87,7 @@ describe("단일 창작 헤더", () => {
     const trigger = screen.getByRole("button", { name: /^전체 메뉴/u });
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
-    const settings = within(dialog).getByRole("link", { name: /화면·언어 설정/u });
+    const settings = await within(dialog).findByRole("link", { name: /화면·언어 설정/u });
     settings.focus();
     expect(document.activeElement).toBe(settings);
     fireEvent.click(settings);
@@ -115,10 +115,10 @@ describe("단일 창작 헤더", () => {
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
     const close = within(dialog).getByRole("button", { name: "전체 메뉴 닫기" });
     await waitFor(() => expect(document.activeElement).toBe(close));
+    const search = await within(dialog).findByRole("searchbox");
     const discoverGroup = dialog.querySelector<HTMLElement>('[data-menu-group="discover"] > summary');
     expect(discoverGroup?.textContent).toContain("작품 찾기");
     expect(discoverGroup?.getAttribute("aria-expanded")).toBe("false");
-    const search = within(dialog).getByRole("searchbox");
     fireEvent.change(search, { target: { value: "랭킹" } });
     const destination = within(dialog).getByRole("link", { name: "랭킹" });
     expect(destination.getAttribute("href")).toBe("/ranking");
@@ -182,7 +182,7 @@ describe("단일 창작 헤더", () => {
       .toEqual(["studio", "market", "explore", "community", "learn"]);
     fireEvent.click(screen.getByRole("button", { name: /^전체 메뉴/u }));
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
-    const search = within(dialog).getByRole("searchbox");
+    const search = await within(dialog).findByRole("searchbox");
     for (const [query, href] of [["작품 찾기", "/discover"], ["배우기", "/learn"]]) {
       fireEvent.change(search, { target: { value: query } });
       expect(within(dialog).getByRole("link", { name: query }).getAttribute("href")).toBe(href);
