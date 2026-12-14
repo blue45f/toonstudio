@@ -12,21 +12,21 @@ export const OPEN_DATA_OSS_CARDS: readonly EngineeringAtlasEntry[] = [
     id: "oss-pnpm-patches-no-unsafe-eval",
     category: "open-data",
     name: "pnpm patch",
-    title: t("고쳐서 쓰는 오픈소스: pnpm 패치 13개와 unsafe-eval 없는 실행", "Open source we patch: 13 pnpm patches and running without unsafe-eval"),
+    title: t("고쳐서 쓰는 오픈소스: pnpm 패치 11개와 unsafe-eval 없는 실행", "Open source we patch: 11 pnpm patches and running without unsafe-eval"),
     status: "live",
-    tagline: t("패치 13개 중 3개는 new Function 문제를 풀어 CSP를 풀지 않고도 동작하게 합니다.", "Three of 13 patches tackle new Function so libraries run without relaxing the CSP."),
+    tagline: t("패치 11개 중 3개는 new Function 문제를 풀어 CSP를 풀지 않고도 동작하게 합니다.", "Three of 11 patches tackle new Function so libraries run without relaxing the CSP."),
     background: [
       t(
-        "오픈소스는 가져다 쓰는 것이 기본이지만, 우리 사정에 맞지 않는 곳이 생기면 둘 중 하나를 고릅니다. 원본 프로젝트가 고쳐 주기를 기다리거나, 우리 쪽에서 작게 고쳐 쓰는 것입니다. pnpm 패치는 설치된 패키지의 특정 버전 위에 작은 수정 파일(diff)을 얹는 방법이라, 원본을 통째로 복사하는 포크보다 변경 범위가 작고 눈에 잘 띕니다. 지금 패치 13개를 쓰고, wgpu-toon은 소스를 저장소에 두고 고친 포크이고, braces는 버전 지정 패치입니다.",
-        "Open source is normally used as it comes, but when something does not fit, there are two choices: wait for the original project to fix it, or patch it a little ourselves. A pnpm patch lays a small diff over one exact version of an installed package, so the change is smaller and easier to see than a fork that copies the whole source. 13 patches are in use today, alongside the vendored wgpu-toon fork; braces uses a versioned patch.",
+        "오픈소스는 가져다 쓰는 것이 기본이지만, 우리 사정에 맞지 않는 곳이 생기면 둘 중 하나를 고릅니다. 원본 프로젝트가 고쳐 주기를 기다리거나, 우리 쪽에서 작게 고쳐 쓰는 것입니다. pnpm 패치는 설치된 패키지의 특정 버전 위에 작은 수정 파일(diff)을 얹는 방법이라, 원본을 통째로 복사하는 포크보다 변경 범위가 작고 눈에 잘 띕니다. 지금 패치 11개를 쓰고, wgpu-toon은 소스를 저장소에 두고 고친 포크이고, braces는 버전 지정 패치입니다.",
+        "Open source is normally used as it comes, but when something does not fit, there are two choices: wait for the original project to fix it, or patch it a little ourselves. A pnpm patch lays a small diff over one exact version of an installed package, so the change is smaller and easier to see than a fork that copies the whole source. 11 patches are in use today, alongside the vendored wgpu-toon fork; braces uses a versioned patch.",
       ),
       t(
         "가장 중요한 이유는 보안 설정입니다. 운영 CSP의 script-src는 'wasm-unsafe-eval'만 열고 'unsafe-eval'은 열지 않습니다. 그런데 일부 라이브러리는 문자열로 코드를 만드는 new Function을 씁니다. 세 패치가 이를 다루는 방식은 둘입니다. manifold-3d와 ktx2-encoder는 패치한 파일의 new Function 2곳을 정적 코드로 바꿔 0곳이 됐고(설치본 검색으로 확인), @gltf-transform/functions는 호출을 없앤 것이 아니라 Function()을 쓰는 이미지 커널(ndarray 계열)을 처음 필요할 때만 불러오게 미뤘습니다. CSP를 풀지 않고 라이브러리를 고친 것입니다.",
         "The main reason is a security setting. The production CSP script-src opens only 'wasm-unsafe-eval' and not 'unsafe-eval', yet some libraries use new Function, which builds code from strings. Three patches address this in two ways. In manifold-3d and ktx2-encoder the two new Function sites in the patched files became static code and now number zero (checked by searching the installed copies); @gltf-transform/functions does not remove a call but loads its Function-using image kernels (the ndarray family) only when first needed. The libraries were fixed instead of loosening the CSP.",
       ),
       t(
-        "나머지 여섯 패치는 이유가 다릅니다. React Three Fiber는 폐기된 THREE.Clock 경고를 피하고, @pixiv/three-vrm 계열 두 패키지는 three 0.187의 TSL normalView 심볼 변경에 맞추며, p5.brush는 소프트웨어 WebGL에서 같은 seed도 픽셀이 달라지던 셰이더 미분을 유한 차분으로 바꾸고, ag-psd는 브라우저에 없는 Node util 호출을 없애며, openskp는 면 병합 출력을 보존합니다. 추가 4개는 braces·구형 minimatch의 보안 보완과 Capacitor CLI·node-gyp의 tar 8 호환을 맡습니다. 관리 원칙은 정확한 버전에만 묶고, 업그레이드 때마다 다시 검토하는 것입니다.",
-        "The other six patches have different reasons. React Three Fiber avoids the deprecated THREE.Clock warning; two @pixiv/three-vrm packages align MToon TSL nodes with the normalView rename in three 0.187; p5.brush swaps shader derivatives that gave different pixels for the same seed on software WebGL for finite differences; ag-psd drops a Node util call that browsers lack; and openskp preserves face-merge outputs. Four further patches retain security fixes for braces and legacy minimatch and adapt Capacitor CLI and node-gyp to tar 8. Each is tied to an exact version and reviewed on upgrade.",
+        "다른 3개 패치는 이유가 다릅니다. React Three Fiber는 폐기된 THREE.Clock 경고를 피하고, p5.brush는 소프트웨어 WebGL에서 같은 seed도 픽셀이 달라지던 셰이더 미분을 유한 차분으로 바꾸며, ag-psd는 브라우저에 없는 Node util 호출을 없앱니다. 나머지 5개는 braces·구형 minimatch의 보안 보완, Capacitor CLI·node-gyp의 tar 8 호환, temp의 rimraf 2 호출을 Node fs.rm으로 바꾸는 수정입니다. 관리 원칙은 정확한 버전에만 묶고, 업그레이드 때마다 다시 검토하는 것입니다.",
+        "Three other patches have different reasons. React Three Fiber avoids the deprecated THREE.Clock warning; p5.brush swaps shader derivatives that gave different pixels for the same seed on software WebGL for finite differences; ag-psd drops a Node util call that browsers lack. The remaining five patches retain security fixes for braces and legacy minimatch, adapt Capacitor CLI and node-gyp to tar 8, and replace temp's rimraf 2 calls with Node fs.rm. Each is tied to an exact version and reviewed on upgrade.",
       ),
       t(
         "한계도 말해야 합니다. 상류에 반영된 근거(PR·이슈)를 저장소에서 찾지 못했고, 패치는 정확한 버전에 묶여 있어 라이브러리를 올릴 때마다 다시 써야 합니다. 또 CSP 호환은 라이브러리 전체가 아니라 검증한 작업 9개 기준이며, 선택적 이미지 API 전부가 호환된 것은 아닙니다. braces는 레지스트리 버전을 사용하므로 pnpm audit가 그 버전을 확인합니다.",
@@ -34,7 +34,7 @@ export const OPEN_DATA_OSS_CARDS: readonly EngineeringAtlasEntry[] = [
       ),
     ],
     keyPoints: [
-      t("패치 13개 중 3개는 new Function 문제를 풀어 CSP를 풀지 않습니다", "Three of 13 patches address new Function, no CSP relaxation"),
+      t("패치 11개 중 3개는 new Function 문제를 풀어 CSP를 풀지 않습니다", "Three of 11 patches address new Function, no CSP relaxation"),
       t("정확한 버전에 묶고, 업그레이드 때마다 다시 검토합니다", "Pinned to exact versions and reviewed at every upgrade"),
       t("문자열 코드 생성을 금지한 Node와 실제 CSP로 확인합니다", "Verified in Node with code generation off and under the real CSP"),
     ],
@@ -150,8 +150,8 @@ if (output.trim() !== "8") throw new Error("patch is broken: " + output); //~ �
     chapterIds: ["open-source", "infrastructure"],
     talk: {
       pitch: t(
-        "오픈소스는 가져다 쓰는 것만이 아니라 필요하면 작게 고쳐 씁니다. pnpm 패치 13개를 쓰고, 그중 3개는 라이브러리 안의 new Function을 걷어 내거나(2개) 필요할 때까지 미뤄서(1개) 운영 보안 정책(CSP)을 풀지 않고도 3D 불리언과 압축이 돌아가게 했습니다. wgpu-toon은 소스를 저장소에 두고 고친 포크이고, braces는 버전 지정 패치입니다. 패치마다 정확한 버전에 묶고 검증 장치를 둡니다.",
-        "We do not only consume open source; we patch it a little when needed. 13 pnpm patches are in use, and three of them either remove new Function from libraries (two) or postpone loading it until needed (one), so 3D booleans and compression run without relaxing the production security policy (CSP). wgpu-toon is a vendored fork, while braces uses a versioned patch. Each patch is tied to an exact version and backed by a verification mechanism.",
+        "오픈소스는 가져다 쓰는 것만이 아니라 필요하면 작게 고쳐 씁니다. pnpm 패치 11개를 쓰고, 그중 3개는 라이브러리 안의 new Function을 걷어 내거나(2개) 필요할 때까지 미뤄서(1개) 운영 보안 정책(CSP)을 풀지 않고도 3D 불리언과 압축이 돌아가게 했습니다. wgpu-toon은 소스를 저장소에 두고 고친 포크이고, braces는 버전 지정 패치입니다. 패치마다 정확한 버전에 묶고 검증 장치를 둡니다.",
+        "We do not only consume open source; we patch it a little when needed. 11 pnpm patches are in use, and three of them either remove new Function from libraries (two) or postpone loading it until needed (one), so 3D booleans and compression run without relaxing the production security policy (CSP). wgpu-toon is a vendored fork, while braces uses a versioned patch. Each patch is tied to an exact version and backed by a verification mechanism.",
       ),
       analogy: t(
         "가전제품을 통째로 새로 사는 대신 맞지 않는 플러그에 어댑터를 하나 끼워 쓰는 것과 같습니다. 어댑터 규격이 바뀌면(라이브러리 업그레이드) 다시 맞춰야 합니다.",
@@ -187,7 +187,7 @@ if (output.trim() !== "8") throw new Error("patch is broken: " + output); //~ �
     },
     technologies: ["pnpm", "CSP", "WebAssembly", "glTF Transform", "Manifold"],
     facts: [
-      { value: "13", label: t("pnpm 패치 수", "pnpm patches"), source: "pnpm-workspace.yaml" },
+      { value: "11", label: t("pnpm 패치 수", "pnpm patches"), source: "pnpm-workspace.yaml" },
       { value: "2 → 0", label: t("manifold-3d 패치 파일의 new Function 수", "new Function sites in the patched manifold-3d file"), source: "patches/manifold-3d@3.5.1.patch" },
       { value: "100", label: t("braces 패치의 중첩 깊이 상한(MAX_DEPTH)", "Nesting-depth cap in the braces patch (MAX_DEPTH)"), source: "patches/braces@3.0.3.patch" },
       { value: "9", label: t("실제 CSP로 돌린 검증 작업 수", "Jobs run under the real CSP"), source: "docs/reports/studio-scene3d-specialist-toolchain-2026-09-19.md" },
