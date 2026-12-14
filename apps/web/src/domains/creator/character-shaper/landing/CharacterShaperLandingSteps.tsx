@@ -1,4 +1,4 @@
-import { ImagePlus, LayoutGrid, PersonStanding } from "lucide-react";
+import { ArrowRight, ImagePlus, LayoutGrid, PersonStanding } from "lucide-react";
 
 import { QUICK_STEP_ORDER, QUICK_STEPS } from "./character-shaper-landing-copy";
 
@@ -12,6 +12,12 @@ const STEP_ICONS: Readonly<Record<QuickStepId, LucideIcon>> = {
   pick: LayoutGrid,
   pose: PersonStanding,
   place: ImagePlus,
+};
+
+const STEP_DOMAINS: Readonly<Record<QuickStepId, "character" | "3d" | "draw">> = {
+  pick: "character",
+  pose: "3d",
+  place: "draw",
 };
 
 /**
@@ -33,24 +39,46 @@ export function CharacterShaperLandingSteps() {
         {QUICK_STEP_ORDER.map((id, index) => {
           const Icon = STEP_ICONS[id];
           const step = copy[id];
+          const domain = STEP_DOMAINS[id];
           return (
             <li
               key={id}
-              className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-line bg-card/50 px-2 py-3 text-center sm:flex-row sm:items-start sm:gap-3 sm:px-4 sm:py-4 sm:text-left"
+              data-spectrum-domain={domain}
+              className="atelier-chromatic-card relative flex min-w-0 flex-col items-center gap-1.5 px-2 py-3 text-center sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:py-4 sm:text-left"
             >
-              <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+              <span
+                className="relative grid size-11 shrink-0 place-items-center rounded-xl"
+                style={{
+                  backgroundColor: "var(--spectrum-domain-pigment-soft)",
+                  color: "var(--spectrum-domain-pigment)",
+                }}
+              >
                 <Icon size={20} aria-hidden />
                 <span
                   aria-hidden
-                  className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent"
+                  className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full font-display text-xs font-bold tabular-nums"
+                  style={{
+                    backgroundColor: "var(--spectrum-domain-pigment)",
+                    color: "var(--spectrum-domain-pigment-on)",
+                  }}
                 >
                   {index + 1}
                 </span>
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-fg [word-break:keep-all] sm:text-base">{step.title}</p>
                 <p className="mt-0.5 text-sm leading-snug text-fg-2 [word-break:keep-all]">{step.body}</p>
               </div>
+              {index < QUICK_STEP_ORDER.length - 1 ? (
+                <span
+                  aria-hidden="true"
+                  className="hidden shrink-0 items-center gap-1 sm:inline-flex"
+                  style={{ color: "var(--spectrum-domain-pigment)" }}
+                >
+                  <span className="h-0.5 w-4 rounded-full opacity-55" style={{ backgroundColor: "var(--spectrum-domain-pigment)" }} />
+                  <ArrowRight size={14} />
+                </span>
+              ) : null}
             </li>
           );
         })}

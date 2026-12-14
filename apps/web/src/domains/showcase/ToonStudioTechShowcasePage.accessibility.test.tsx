@@ -103,4 +103,24 @@ describe("기술 쇼케이스 탭과 펼침 접근성", () => {
     fireEvent.click(summary);
     expect(summary.closest("details")?.open).toBe(false);
   });
+
+  it("히어로 엠블럼·실시간 API 원형 게이지·4계층 인터랙티브 도식·스펙트럼 바를 노출한다", () => {
+    renderShowcase();
+    const deck = screen.getByTestId("tech-hero-visual-deck");
+    expect(deck.querySelector('img[src="/assets/studio/vibrant-sprites/emblem-tech-lab.webp"]')).toBeTruthy();
+    expect(screen.getByTestId("tech-hero-readiness-gauge").querySelector("svg")).toBeTruthy();
+    const badge = screen.getByTestId("tech-hero-readiness-badge");
+    expect(badge.className).toContain("whitespace-nowrap");
+    expect(deck.firstElementChild?.className).toContain("flex-col");
+    expect(deck.firstElementChild?.className).toContain("sm:flex-row");
+
+    const diagram = screen.getByTestId("tech-layer-architecture-diagram");
+    expect(diagram.querySelector("svg")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("tech-layer-step-l3"));
+    expect(screen.getByTestId("tech-layer-step-l3").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("tech-layer-flow-detail").textContent).toContain("L3");
+
+    fireEvent.click(tab("chrome-apis"));
+    expect(screen.getByTestId("tech-chrome-api-spectrum-bar")).toBeTruthy();
+  });
 });

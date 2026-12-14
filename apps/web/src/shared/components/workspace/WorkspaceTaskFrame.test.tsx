@@ -157,7 +157,7 @@ describe("task history restoration", () => {
       const navigate = useNavigate(), location = useLocation();
       return <WorkspaceTaskFrame route={workspaceTaskRoute(location.pathname, location.search)}>
         <output data-testid="path">{location.pathname}</output>
-        <button type="button" onClick={() => navigate("/market")}>Market</button>
+        <button type="button" onClick={() => navigate("/production")}>Production</button>
         <button type="button" onClick={() => navigate(-1)}>Back</button>
       </WorkspaceTaskFrame>;
     }
@@ -167,8 +167,8 @@ describe("task history restoration", () => {
     Object.defineProperty(pane, "clientHeight", { configurable: true, value: 500 });
     pane.scrollTop = 430;
     fireEvent.scroll(pane);
-    fireEvent.click(screen.getByRole("button", { name: "Market" }));
-    expect(screen.getByTestId("path").textContent).toBe("/market");
+    fireEvent.click(screen.getByRole("button", { name: "Production" }));
+    expect(screen.getByTestId("path").textContent).toBe("/production");
     expect(pane.scrollTop).toBe(0);
     pane.scrollTop = 90;
     fireEvent.scroll(pane);

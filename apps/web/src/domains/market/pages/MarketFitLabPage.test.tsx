@@ -290,4 +290,48 @@ describe("MarketFitLabPage", () => {
     expect(useDetail).toHaveBeenCalledWith(deepLinked.id);
     expect(screen.getByRole("img", { name: /DeepLinked 리소스를 겹친 합성 미리보기/ })).toBeTruthy();
   });
+
+  it("wires the active ?project= into 1-click apply and material-shelf CTAs on the preview", () => {
+    const ready = record(
+      "Ready",
+      "123e4567-e89b-42d3-a456-426614174001",
+      "1.0.0",
+      "2026-08-01T01:00:00.000Z",
+    );
+    useProfile.mockReturnValue({
+      profile: mergeMarketProductionProfile(DEFAULT_MARKET_PRODUCTION_PROFILE, {
+        studioVersion: "1.4.0",
+      }),
+      hydrated: true,
+      persistenceAvailable: true,
+      updateProfile: vi.fn(),
+      replaceProfile: vi.fn(),
+      resetProfile: vi.fn(),
+    });
+    useResources.mockReturnValue({
+      items: [ready],
+      loading: false,
+      loadingMore: false,
+      error: null,
+      loadMoreError: null,
+      hasMore: false,
+      stale: false,
+      staleSavedAt: null,
+      loadMore: vi.fn(),
+      reload: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/market/fit?project=proj-fit-9"]}>
+        <MarketFitLabPage />
+      </MemoryRouter>,
+    );
+
+    const applyHref = screen.getByTestId("fit-scene-apply-studio-cta").getAttribute("href") ?? "";
+    expect(applyHref).toContain("project=proj-fit-9");
+    expect(applyHref).toContain(`installMarketResource=${ready.id}`);
+    expect(screen.getByTestId("fit-scene-save-library-cta").getAttribute("href")).toBe(
+      `/studio/assets?project=proj-fit-9&view=market&resource=${ready.id}`,
+    );
+  });
 });

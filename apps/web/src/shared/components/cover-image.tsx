@@ -148,22 +148,125 @@ export function CoverImage({
     src,
   ]);
 
-  // 일시 오류 백오프 타이머 — 대기 동안 깨진 <img>를 걷어 두고 1회 재시도한다.
+  // 일시 오류 백오프 재시도 — 대기 동안 깨진 <img>를 DOM에서 걷어 두고,
+  // 재시도 요청은 off-DOM new window.Image() 프리로드 프로브로 수행해 실제 onload(naturalWidth > 0)
+  // 성공 시에만 live <img>로 전환한다(실패한 &retry=1 <img>가 DOM에 남아 naturalWidth===0이 되지 않도록).
   useEffect(() => {
-    if (!current.waitingRetry) return;
-    const timer = window.setTimeout(() => {
+    if (!current.waitingRetry || !showCovers || !renderable) return;
+    let cancelled = false;
+    let probe: HTMLImageElement | null = null;
+    let probeTimeout: number | undefined;
+
+    const markProbeFailed = (nextAttempt: number) => {
+      if (cancelled) return;
       setState((prev) => {
         const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
         if (!active.waitingRetry) return active;
         return {
           ...active,
+          loaded: false,
+          failed: true,
           waitingRetry: false,
-          retryAttempt: active.retryAttempt + 1,
+          retryAttempt: nextAttempt,
         };
       });
+    };
+
+    const delayTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      const nextAttempt = current.retryAttempt + 1;
+      if (typeof window.Image !== "function") {
+        markProbeFailed(nextAttempt);
+        return;
+      }
+      const probeSrc = withCoverRetryParam(baseProxiedSrc, nextAttempt);
+      const probeSrcSet = srcSet
+        ? withCoverSrcSetRetryParam(proxiedCoverSrcSet(srcSet), nextAttempt)
+        : undefined;
+      const resolvedSizes = resolveCoverSizes(sizes, probeSrcSet);
+
+      probe = new window.Image();
+      probe.decoding = "async";
+      let settled = false;
+
+      const clearProbe = () => {
+        if (probeTimeout !== undefined) {
+          window.clearTimeout(probeTimeout);
+          probeTimeout = undefined;
+        }
+        if (probe) {
+          probe.onload = null;
+          probe.onerror = null;
+        }
+      };
+
+      const finishFailure = () => {
+        if (settled || cancelled) return;
+        settled = true;
+        clearProbe();
+        markProbeFailed(nextAttempt);
+      };
+
+      const finishSuccess = () => {
+        if (settled || cancelled) return;
+        settled = true;
+        clearProbe();
+        setState((prev) => {
+          const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
+          if (!active.waitingRetry) return active;
+          return {
+            ...active,
+            loaded: true,
+            failed: false,
+            waitingRetry: false,
+            retryAttempt: nextAttempt,
+          };
+        });
+      };
+
+      probe.onload = () => {
+        if (probe && probe.complete && probe.naturalWidth === 0) {
+          finishFailure();
+          return;
+        }
+        finishSuccess();
+      };
+      probe.onerror = () => {
+        finishFailure();
+      };
+
+      probeTimeout = window.setTimeout(() => {
+        if (probe?.complete && probe.naturalWidth > 0) {
+          finishSuccess();
+          return;
+        }
+        finishFailure();
+      }, COVER_LOAD_TIMEOUT_MS);
+
+      if (resolvedSizes) probe.sizes = resolvedSizes;
+      if (probeSrcSet) probe.srcset = probeSrcSet;
+      probe.src = probeSrc;
     }, COVER_TRANSIENT_RETRY_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [current.waitingRetry, src]);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(delayTimer);
+      if (probeTimeout !== undefined) window.clearTimeout(probeTimeout);
+      if (probe) {
+        probe.onload = null;
+        probe.onerror = null;
+      }
+    };
+  }, [
+    current.waitingRetry,
+    current.retryAttempt,
+    showCovers,
+    renderable,
+    baseProxiedSrc,
+    srcSet,
+    sizes,
+    src,
+  ]);
 
   // 로드 상한 — src 또는 재시도 회차가 바뀌면 다시 잰다. lazy 표지는 뷰포트 진입 뒤에만 시작하며,
   // 만료 직전 이미 디코딩 완료(complete && naturalWidth > 0)됐으면 실패 대신 성공으로 확정한다.

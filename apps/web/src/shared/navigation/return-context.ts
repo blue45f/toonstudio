@@ -30,6 +30,8 @@ export type ReturnContextIntent =
   | "apply-market-resource"
   | "lesson-practice"
   | "manual-deep-link"
+  | "stage-handoff"
+  | "research-reference"
   | "continue-work";
 
 export interface ReturnContext {
@@ -55,6 +57,8 @@ export const RETURN_CONTEXT_INTENTS: readonly ReturnContextIntent[] = Object.fre
   "apply-market-resource",
   "lesson-practice",
   "manual-deep-link",
+  "stage-handoff",
+  "research-reference",
   "continue-work",
 ]);
 
@@ -78,6 +82,8 @@ const INTENT_BANNER: Readonly<Record<ReturnContextIntent, ReturnContextLabel>> =
   "apply-market-resource": { ko: "마켓 소재 적용 중", en: "Applying a market resource" },
   "lesson-practice": { ko: "학습 실습 중", en: "Lesson practice in progress" },
   "manual-deep-link": { ko: "매뉴얼에서 이어서 실행 중", en: "Continuing from the manual" },
+  "stage-handoff": { ko: "원고 작업실에서 이어서 진행 중", en: "Continuing from your manuscript" },
+  "research-reference": { ko: "작품 참고 자료 찾는 중", en: "Gathering references for your work" },
   "continue-work": { ko: "이전 작업 이어가는 중", en: "Continuing earlier work" },
 };
 
@@ -85,6 +91,8 @@ const INTENT_RETURN_LABEL: Readonly<Record<ReturnContextIntent, ReturnContextLab
   "apply-market-resource": { ko: "끝나면 리소스로 돌아가기", en: "Back to the resource when done" },
   "lesson-practice": { ko: "끝나면 강의로 돌아가기", en: "Back to the lesson when done" },
   "manual-deep-link": { ko: "끝나면 매뉴얼로 돌아가기", en: "Back to the manual when done" },
+  "stage-handoff": { ko: "끝나면 원고 에디터로 돌아가기", en: "Back to the editor when done" },
+  "research-reference": { ko: "참고 챙기고 원고로 돌아가기", en: "Back to your manuscript" },
   "continue-work": { ko: "이전 표면으로 돌아가기", en: "Back to the previous surface" },
 };
 

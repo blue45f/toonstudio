@@ -1,14 +1,14 @@
 # ToonStudio 아키텍처
 
 - 상태: **현재 구조 + 진행 중인 마이그레이션**
-- 최종 갱신: **2026-12-10**
+- 최종 갱신: **2026-12-13**
 - 적용 범위: 저장소 구조, 애플리케이션 경계, 공유 패키지, 테스트·도구·문서 소유권
 
-## 한눈에 보기 (2026-12-10 기준 확인 수치)
+## 한눈에 보기 (2026-12-13 기준 확인 수치)
 
 | 항목 | 수치 | 근거·비고 |
 | --- | --- | --- |
-| DB 마이그레이션 원장 | 160개 (`0001`~`0160`) | `scripts/production-database-migrations.manifest` 160행 |
+| DB 마이그레이션 원장 | 164개 (`0001`~`0164`) | `scripts/production-database-migrations.manifest` 164행 (2026-12-13 실측) |
 | 앱 | Web, Admin Web, API, Mobile, Desktop Sync, Brush Lab | `apps/` |
 | 공유 패키지 | `contracts`, `core`, `play-core`, `product-tour-film`, `studio-*` | `packages/` |
 | 교차 앱 소스 참조 | 0 (고정) | `validate-app-boundaries.mjs` ratchet |
@@ -36,11 +36,10 @@
 apps/
   web/                    사용자·창작자용 Vite/React 웹 애플리케이션
   admin-web/              독립 관리자 웹 애플리케이션
-  api/                    NestJS API 애플리케이션
+  api/                    NestJS API 애플리케이션 (PostgreSQL 마이그레이션 0001~0164)
   mobile/                 Capacitor 기반 Android/iOS 래퍼
   desktop-sync/           로컬 폴더·클라우드 양방향 동기화 애플리케이션
   brush-lab/              브러시 엔진 실험 앱(독립 workspace, 배포 대상 아님)
-                          (구 `character-lab/`은 2026-11-27 `/studio/character` 및 `@toonstudio/studio-project-model`로 흡수·퇴역)
 
 services/
   creator-inference/      별도 배포하는 선택형 GPU 추론 서비스
@@ -420,7 +419,7 @@ DTO·승인·상태 전이·증빙 최신성 규칙을 공유한다. 기존 CI·
 리뷰 DB 준비는 새 SQL과 여섯 개의 이력 보호 트리거를 함께 검증한다. 이 소스 구현과 격리 DB
 검증은 운영 DB 적용·onpod 이미지 교체·실제 제출·원본 문서 수정의 승인을 포함하지 않는다.
 
-2026-12-10 상태: **current — 마이그레이션 원장 160개 확인**.
+2026-12-10 상태: **historical — 마이그레이션 원장 160개 확인**.
 - DB 마이그레이션 원장은 `0160_comic_world_library.sql`을 포함해 총 **160개** numbered SQL
   (`scripts/production-database-migrations.manifest` 160행 일치)이다. 2026-11-22 기록의 133개는
   그 시점 스냅샷이며, 이후 `0134`~`0160` 27개가 추가됐다.
@@ -428,3 +427,8 @@ DTO·승인·상태 전이·증빙 최신성 규칙을 공유한다. 기존 CI·
   스냅샷이므로 현재 적용 상태는 배포 기록으로 별도 확인한다.
 - `apiDatabaseFiles` 상한 등 ratchet 수치는 이 항목에서 바꾸지 않는다. ratchet 변경은
   `validate-app-boundaries.mjs`·`validate-source-layout.mjs` 실측과 함께 별도 반영한다.
+
+2026-12-13 상태: **current — 마이그레이션 원장 164개 확인 및 통합 아틀리에 정본 정렬**.
+- DB 마이그레이션 원장은 `0161_marketplace_review_attachment.sql`, `0162_marketplace_review_curation.sql`, `0163_classroom_conversations.sql`, `0164_community_post_attachments.sql` 4개를 더해 총 **164개** numbered SQL(`scripts/production-database-migrations.manifest` 164행 1:1 일치)이다.
+- Web 라우트 권위(`apps/web/src/shared/lib/site-route-authority.ts` · `site-route-metadata.ts` · `route-titles.ts`)에 7대 핵심 허브(`/create`, `/my`, `/discover`, `/explore`, `/market`, `/community`, `/learn`)를 정식 등록하고, 제품 정본 문서(`PRODUCT.md`, `DESIGN.md`, `README.md`, `ARCHITECTURE.md`)를 단일 ToonStudio("살아있는 웹툰 아틀리에", 페이퍼 기본 테마, 5축 헤더·6대 균형 그룹 전체메뉴·단일 5단계 제작 공정) 기준으로 동기화했다.
+- 운영 DB 적용 현황은 저장소 원장 수와 별도로 배포 기록에서 확인하며, ratchet 상한은 `config/architecture-*.json`을 최종 권위로 유지한다.

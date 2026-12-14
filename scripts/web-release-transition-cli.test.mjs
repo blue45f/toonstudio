@@ -45,6 +45,15 @@ async function createFixture() {
       response.end(`<!doctype html><main>${privateMarker}</main>`);
       return;
     }
+    const secFetchMode = String(request.headers["sec-fetch-mode"] ?? "");
+    const accept = String(request.headers.accept ?? "");
+    const isSpaRoute = pathname === "/studio" || (!pathname.startsWith("/assets/") && !/\.[a-z]+$/u.test(pathname));
+    // 실제 Cloudflare Worker static-navigation과 동일하게 sec-fetch-mode: cors + */*는 문서 폴백에서 거부한다.
+    if (isSpaRoute && pathname !== "/" && secFetchMode === "cors" && !/text\/html/iu.test(accept)) {
+      response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+      response.end("Not Found");
+      return;
+    }
     let body = current.get(pathname);
     if (body === undefined && pathname.startsWith("/assets/")) body = versions.a.get(pathname);
     if (body === undefined && !pathname.startsWith("/assets/") && !/\.[a-z]+$/u.test(pathname)) body = current.get("/studio");
@@ -84,15 +93,18 @@ function runCli(fixture, operation, extra = []) {
   });
 }
 
-test("실제 CLI는 다른 작업 디렉터리에서 A 캡처와 B 전환 성공 증거를 저장한다", async () => {
+test("실제 CLI는 다른 작업 디렉터리에서 A 캡처·구 청크 보존과 B 전환 성공 증거를 저장한다", async () => {
   const fixture = await createFixture();
   try {
     const capture = await runCli(fixture, "capture");
     assert.equal(capture.code, 0, capture.stderr);
     const snapshot = JSON.parse(await readFile(fixture.snapshot, "utf8"));
+    const captureReport = JSON.parse(await readFile(fixture.report, "utf8"));
     assert.equal(snapshot.releaseSha, releaseSha("a"));
     assert.equal(snapshot.baseUrl, fixture.baseUrl);
     assert.ok(snapshot.files.some(({ path }) => path === "/assets/lazy-a.js"));
+    assert.equal(captureReport.stagedAssetCount, 3);
+    assert.equal(await readFile(join(fixture.distDirectory, "assets/lazy-a.js"), "utf8"), 'export const lazy = "a";');
     fixture.state.version = "b";
     const verification = await runCli(fixture, "verify");
     assert.equal(verification.code, 0, verification.stderr);

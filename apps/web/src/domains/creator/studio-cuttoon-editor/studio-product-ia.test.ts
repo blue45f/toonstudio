@@ -17,7 +17,7 @@ import {
 
 describe("ToonStudio final product IA", () => {
   it("keeps the bounded navigation and default-tool budgets", () => {
-    expect(STUDIO_GLOBAL_NAVIGATION).toHaveLength(5);
+    expect(STUDIO_GLOBAL_NAVIGATION).toHaveLength(6);
     expect(STUDIO_PROJECT_NAVIGATION).toHaveLength(6);
     expect(STUDIO_PROJECT_NAVIGATION.map((item) => item.label)).toEqual([
       "홈",

@@ -1,5 +1,4 @@
 import {
-  ArrowRight,
   CalendarDays,
   Clapperboard,
   Compass,
@@ -14,14 +13,11 @@ import {
   Swords,
   Telescope,
   TrendingUp,
-  type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
 
-import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
 import { SiteStepList } from "@/domains/legal/public/site-step-list";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
-import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { runSafeSameDocumentViewTransition as runSameDocumentViewTransition } from "@/shared/lib/safe-view-transition";
 import { cn } from "@/shared/lib/utils";
@@ -32,48 +28,12 @@ import {
 import Link from "@/shared/navigation/router-link";
 
 import { DiscoverTagTriggerFinderCard } from "./DiscoverHubEnhancementCards";
+import {
+  DiscoverDestinationGrid,
+  DiscoverVisualTrackPanel,
+  type DiscoverDestinationItem,
+} from "./DiscoverVisualTrackCard";
 import { snapshotDateLabel, type DiscoverHomeSnapshot } from "./discover-home";
-
-/** 카드·트랙 안내 일러스트가 깨지거나 오프라인일 때 빈 영역 대신 토큰 배지를 표시한다. */
-function DiscoverCardArt({
-  src,
-  className,
-  fallbackLabel,
-}: {
-  readonly src: string;
-  readonly className?: string;
-  readonly fallbackLabel: string;
-}) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const failed = !src || failedSrc === src;
-  return failed ? (
-    <span
-      aria-hidden="true"
-      data-testid="discover-art-fallback"
-      className={cn(
-        "grid place-items-center bg-panel px-2 text-center text-xs font-semibold text-fg-2",
-        className,
-      )}
-    >
-      {fallbackLabel}
-    </span>
-  ) : (
-    <img
-      ref={(node) => {
-        if (node && node.complete && node.naturalWidth === 0 && failedSrc !== src) {
-          setFailedSrc(src);
-        }
-      }}
-      src={src}
-      alt=""
-      aria-hidden="true"
-      loading="lazy"
-      decoding="async"
-      onError={() => setFailedSrc(src)}
-      className={className}
-    />
-  );
-}
 
 const TRACK_SHORT_LABELS: Readonly<Record<DiscoverSerializationTrackId, readonly [string, string]>> = {
   all: ["전체", "All"],
@@ -96,61 +56,30 @@ const QUICK_DISCOVERY_PRESETS: readonly {
   { href: "/character-chat", label: ["AI 캐릭터 토크", "Character Talk"] },
 ];
 
-const SERIALIZATION_TRACK_EN: Readonly<
-  Record<DiscoverSerializationTrackId, { readonly label: string; readonly description: string; readonly secondaryLabel: string }>
-> = {
-  all: {
-    label: "All Unified Tracks",
-    description: "Browse weekly originals, open Canvas leagues, Wait-Until-Free hits, and short-form Cuts in one place.",
-    secondaryLabel: "Live Rankings",
-  },
-  originals: {
-    label: "Weekly Originals",
-    description: "Explore official Monday-to-Sunday serialized series and weekly spotlight hits.",
-    secondaryLabel: "Originals Chart",
-  },
-  canvas: {
-    label: "Open Canvas League",
-    description: "Discover indie series published freely by creators and promoted through reader momentum.",
-    secondaryLabel: "Start Canvas Series",
-  },
-  "wait-free": {
-    label: "Wait-Until-Free (WUF)",
-    description: "Catch major serialized hits that unlock free episodes on a timer plus full-free binge titles.",
-    secondaryLabel: "Browse WUF Titles",
-  },
-  "cuts-short": {
-    label: "Short-form Cuts & Trailers",
-    description: "Browse short clips and trailers to find a story.",
-    secondaryLabel: "Open Cuts Feed",
-  },
+const TRACK_EN_LABELS: Readonly<Record<DiscoverSerializationTrackId, string>> = {
+  all: "All Unified Tracks",
+  originals: "Weekly Originals",
+  canvas: "Open Canvas League",
+  "wait-free": "Wait-Until-Free (WUF)",
+  "cuts-short": "Short-form Cuts & Trailers",
 };
 
-interface DiscoverDestination {
-  readonly href: string;
-  readonly icon: LucideIcon;
-  readonly title: readonly [string, string];
-  readonly body: readonly [string, string];
-  /** 탐색을 넘어 제작으로 이어지는 진입점(리서치)은 눈에 띄게 강조한다. */
-  readonly highlight?: boolean;
-}
-
-const DESTINATIONS: readonly DiscoverDestination[] = [
-  { href: "/search", icon: Search, title: ["정확히 검색", "Exact search"], body: ["찾는 작품·작가·태그가 있을 때", "When you know a story, creator or tag"] },
-  { href: "/explore", icon: Compass, title: ["조건으로 탐색", "Explore by filters"], body: ["장르·태그·상태·플랫폼을 좁혀 발견", "Narrow by genre, tag, status and platform"] },
-  { href: "/recommend", icon: Heart, title: ["맞춤 추천", "Recommendations"], body: ["내 평가와 선호 장르를 반영한 추천", "Picks from your ratings and favorite genres"] },
-  { href: "/ranking", icon: TrendingUp, title: ["통합 랭킹", "Rankings"], body: ["인기·급상승·평점 등 여러 신호로 비교", "Compare popularity, momentum and ratings"] },
-  { href: "/calendar", icon: CalendarDays, title: ["연재 캘린더", "Release calendar"], body: ["요일별로 업데이트되는 작품 확인", "See which stories update on each day"] },
-  { href: "/random", icon: Shuffle, title: ["무작위 작품", "Random story"], body: ["고르기 어려울 때 한 편씩 미리 보기", "Preview one pick at a time when choosing is hard"] },
-  { href: "/compare", icon: Swords, title: ["두 작품 비교", "Compare two"], body: ["두 작품의 연재 요일과 읽을 곳 비교", "Compare release days and where to read"] },
-  { href: "/library", icon: Library, title: ["내 서재", "My library"], body: ["저장·평가·읽기 상태로 돌아가기", "Return to saved, rated and in-progress stories"] },
-  { href: "/cuts", icon: Clapperboard, title: ["숏폼 컷츠", "Short-form Cuts"], body: ["짧은 세로형 클립으로 명장면 미리 보기", "Preview iconic scenes in vertical short clips"] },
-  { href: "/character-chat", icon: MessageCircle, title: ["캐릭터 토크", "Character Talk"], body: ["작가가 승인한 설정으로 작품 속 인물과 대화", "Chat with characters using author-approved canon"] },
+const DESTINATIONS: readonly DiscoverDestinationItem[] = [
+  { href: "/search", icon: Search, domain: "3d", chip: ["검색", "Search"], title: ["정확히 검색", "Exact search"], body: ["찾는 작품·작가·태그가 있을 때", "When you know a story, creator or tag"] },
+  { href: "/explore", icon: Compass, domain: "3d", chip: ["필터", "Filter"], title: ["조건으로 탐색", "Explore by filters"], body: ["장르·태그·상태·플랫폼을 좁혀 발견", "Narrow by genre, tag, status and platform"] },
+  { href: "/recommend", icon: Heart, domain: "character", chip: ["취향", "Taste"], title: ["맞춤 추천", "Recommendations"], body: ["내 평가와 선호 장르를 반영한 추천", "Picks from your ratings and favorite genres"] },
+  { href: "/ranking", icon: TrendingUp, domain: "draw", chip: ["차트", "Chart"], title: ["통합 랭킹", "Rankings"], body: ["인기·급상승·평점 등 여러 신호로 비교", "Compare popularity, momentum and ratings"] },
+  { href: "/calendar", icon: CalendarDays, domain: "market", chip: ["요일", "Schedule"], title: ["연재 캘린더", "Release calendar"], body: ["요일별로 업데이트되는 작품 확인", "See which stories update on each day"] },
+  { href: "/random", icon: Shuffle, domain: "character", chip: ["무작위", "Shuffle"], title: ["무작위 작품", "Random story"], body: ["고르기 어려울 때 한 편씩 미리 보기", "Preview one pick at a time when choosing is hard"] },
+  { href: "/compare", icon: Swords, domain: "3d", chip: ["비교", "Compare"], title: ["두 작품 비교", "Compare two"], body: ["두 작품의 연재 요일과 읽을 곳 비교", "Compare release days and where to read"] },
+  { href: "/library", icon: Library, domain: "market", chip: ["서재", "Library"], title: ["내 서재", "My library"], body: ["저장·평가·읽기 상태로 돌아가기", "Return to saved, rated and in-progress stories"] },
+  { href: "/cuts", icon: Clapperboard, domain: "draw", chip: ["컷츠", "Cuts"], title: ["숏폼 컷츠", "Short-form Cuts"], body: ["짧은 세로형 클립으로 명장면 미리 보기", "Preview iconic scenes in vertical short clips"] },
+  { href: "/character-chat", icon: MessageCircle, domain: "character", chip: ["대화", "Talk"], title: ["캐릭터 토크", "Character Talk"], body: ["작가가 승인한 설정으로 작품 속 인물과 대화", "Chat with characters using author-approved canon"] },
   // 탐색에서 이어지는 다음 행동 — 작품을 보고 난 뒤 이야기를 나누거나, 내 장면의 참고자료를 찾는다.
-  { href: "/community", icon: MessagesSquare, title: ["작품 이야기 나누기", "Talk about stories"], body: ["작품·작가·팬카페 커뮤니티에서 감상 나누기", "Share impressions in story, creator and fan cafe communities"] },
-  { href: "/research", icon: Telescope, title: ["참고자료 찾기", "Find references"], body: ["다음 컷에 쓸 사진, 3D 소재, 글꼴", "Images, 3D assets and fonts for your next panel"], highlight: true },
-  { href: "/create", icon: NotebookPen, title: ["내 작품 만들기", "Create your own story"], body: ["새 원고에서 나의 이야기 시작하기", "Start your own story in a new manuscript"] },
-  { href: "/studio/growth-ip#rights", icon: Globe2, title: ["IP 확장 · 3컷 파일럿", "IP expansion & 3-cut pilot"], body: ["내 작품의 2차 판권·시즌 펀딩·QR 굿즈 기획", "Plan secondary IP rights, season funding and QR goods"] },
+  { href: "/community", icon: MessagesSquare, domain: "collab", chip: ["광장", "Plaza"], title: ["작품 이야기 나누기", "Talk about stories"], body: ["작품·작가·팬카페 커뮤니티에서 감상 나누기", "Share impressions in story, creator and fan cafe communities"] },
+  { href: "/research", icon: Telescope, domain: "market", chip: ["자료", "Ref"], title: ["참고자료 찾기", "Find references"], body: ["다음 컷에 쓸 사진, 3D 소재, 글꼴", "Images, 3D assets and fonts for your next panel"], highlight: true },
+  { href: "/create", icon: NotebookPen, domain: "draw", chip: ["창작", "Create"], title: ["내 작품 만들기", "Create your own story"], body: ["새 원고에서 나의 이야기 시작하기", "Start your own story in a new manuscript"] },
+  { href: "/studio/growth-ip#rights", icon: Globe2, domain: "collab", chip: ["IP", "IP"], title: ["IP 확장 · 3컷 파일럿", "IP expansion & 3-cut pilot"], body: ["내 작품의 2차 판권·시즌 펀딩·QR 굿즈 기획", "Plan secondary IP rights, season funding and QR goods"] },
 ];
 
 /** 공개 카탈로그 수치와 기준일은 실제 스냅샷만 사용한다. */
@@ -258,7 +187,7 @@ export function DiscoverMoreTools({ snapshot, loading }: {
                 role="tab"
                 id={`discover-track-${track.id}`}
                 aria-controls="discover-track-panel"
-                aria-label={`${bt(...TRACK_SHORT_LABELS[track.id])} · ${bt(track.label, SERIALIZATION_TRACK_EN[track.id].label)}`}
+                aria-label={`${bt(...TRACK_SHORT_LABELS[track.id])} · ${bt(track.label, TRACK_EN_LABELS[track.id])}`}
                 tabIndex={selected ? 0 : -1}
                 aria-selected={selected}
                 onKeyDown={(event) => {
@@ -292,54 +221,16 @@ export function DiscoverMoreTools({ snapshot, loading }: {
             );
           })}
         </div>
-        {activeTrack ? (
-          <div key={activeTrack.id} id="discover-track-panel" role="tabpanel" aria-labelledby={`discover-track-${activeTrack.id}`} className="ink-cascade mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-3 text-xs text-fg-2">
-            <div className="flex min-w-0 items-center gap-3">
-              <DiscoverCardArt
-                src={
-                  activeTrack.id === "originals"
-                    ? "/assets/site-experience/site-art-v1/cards/nb-ranking-constellation-640.webp"
-                    : activeTrack.id === "canvas"
-                      ? "/assets/site-experience/site-art-v1/cards/nb-community-plaza-640.webp"
-                      : activeTrack.id === "wait-free"
-                        ? "/assets/site-experience/site-art-v1/cards/nb-library-archive-640.webp"
-                        : activeTrack.id === "cuts-short"
-                          ? "/assets/site-experience/site-art-v1/cards/nb-showcase-premiere-640.webp"
-                          : "/assets/site-experience/site-art-v1/cards/nb-discover-spotlight-640.webp"
-                }
-                fallbackLabel={activeTrack.badge}
-                className="h-12 w-20 shrink-0 rounded-lg border border-line/70 object-cover"
-              />
-              <p className="min-w-0 max-w-2xl break-keep [overflow-wrap:anywhere]">{bt(activeTrack.description, SERIALIZATION_TRACK_EN[activeTrack.id].description)}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={activeTrack.primaryRoute}
-                className={buttonClass({ size: "sm", className: "ink-arrow min-h-11 gap-1.5 rounded-lg px-4 text-xs font-medium" })}
-              >
-                {bt(activeTrack.label, SERIALIZATION_TRACK_EN[activeTrack.id].label)} {bt("열기", "Open")}
-                <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
-              </Link>
-              <Link
-                href={activeTrack.secondaryRoute}
-                className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 rounded-lg px-3.5 text-xs font-medium" })}
-              >
-                {bt(activeTrack.secondaryLabel, SERIALIZATION_TRACK_EN[activeTrack.id].secondaryLabel)}
-              </Link>
-            </div>
-          </div>
-        ) : null}
+        {activeTrack ? <DiscoverVisualTrackPanel track={activeTrack} /> : null}
       </section>
 
       <div className="border-t border-line/70 pt-5">
         <DiscoverTagTriggerFinderCard />
-        <div className="mt-4 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:gap-3 lg:grid-cols-3">
-          {DESTINATIONS.filter((destination) => !["/explore", "/ranking", "/calendar"].includes(destination.href)).map((destination) => (
-            <SiteLinkCard key={destination.href} layout="tile" href={destination.href} icon={destination.icon}
-              title={bt(...destination.title)} description={bt(...destination.body)}
-              className={cn("h-full", destination.highlight ? "border-line-strong bg-panel" : undefined)} />
-          ))}
-        </div>
+        <DiscoverDestinationGrid
+          destinations={DESTINATIONS.filter(
+            (destination) => !["/explore", "/ranking", "/calendar"].includes(destination.href),
+          )}
+        />
       </div>
 
       <div data-testid="discover-30s-guide" className="space-y-4 border-t border-line/70 pt-5">

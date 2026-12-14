@@ -99,9 +99,11 @@ const TITLE_SIZE = {
  * 테두리와 패널 톤 안에 가둔다.
  */
 function SitePageHeaderArtwork({ artKey, compact }: { readonly artKey: string; readonly compact: boolean }) {
+  const [failed, setFailed] = useState(false);
   const workflow = sitePageHeaderWorkflowFor(artKey);
   if (workflow) return <WorkflowIllustration kind={workflow} decorative
     className={compact ? "!h-24 !w-24 sm:!h-32 sm:!w-40" : "!h-40 !w-full sm:!h-52"} />;
+  if (failed) return null;
   return (
     <img
       data-site-page-header-art={artKey}
@@ -112,8 +114,9 @@ function SitePageHeaderArtwork({ artKey, compact }: { readonly artKey: string; r
       height={480}
       decoding="async"
       draggable={false}
+      onError={() => setFailed(true)}
       className={compact
-        ? "h-24 w-36 rounded-lg border border-line object-cover"
+        ? "h-16 w-20 rounded-lg border border-line object-cover sm:h-20 sm:w-28 lg:h-24 lg:w-36"
         : "h-44 w-full rounded-lg border border-line object-cover sm:h-52 lg:h-full lg:min-h-60"}
       style={{ objectPosition: "50% 30%" }}
     />
@@ -232,7 +235,7 @@ export function SitePageHeader({
 
   // 배너는 아트가 실제로 그려지는 자리(aside 없음)에서만 켜진다 — aside 우선 계약을
   // 그대로 두어, 보조 영역이 있는 화면(예: 탐색 스포트라이트)은 렌더가 바뀌지 않는다.
-  if (artPlacement === "banner" && aside == null && art != null && !workflowArt) {
+  if (artPlacement === "banner" && aside == null && ((art != null && !workflowArt) || artSrc != null)) {
     return (
       <header
         data-site-page-header={surface}
@@ -243,7 +246,7 @@ export function SitePageHeader({
           className,
         )}
       >
-        <SitePageHeaderBannerArtwork artKey={art} artSrc={artSrc} artSrcSet={artSrcSet} />
+        <SitePageHeaderBannerArtwork artKey={art ?? "editorial"} artSrc={artSrc} artSrcSet={artSrcSet} />
         {artCaption != null ? (
           <p className={compact
             ? "relative z-10 m-0 px-4 pt-3 text-xs text-on-scrim/80"
@@ -284,14 +287,15 @@ export function SitePageHeader({
           compact ? "gap-4" : "gap-6",
           asideNode != null && cn(
             compact && decorativeAside
-              ? workflowArt ? "grid-cols-[minmax(0,1fr)_6rem] sm:grid-cols-[minmax(0,1fr)_10rem]" : "lg:grid-cols-[minmax(0,1fr)_9rem]"
-              : ASIDE_COLUMNS[asideSize],
-            "lg:items-center",
+              ? workflowArt
+                ? "grid-cols-[minmax(0,1fr)_6rem] sm:grid-cols-[minmax(0,1fr)_10rem] items-center"
+                : "grid-cols-[minmax(0,1fr)_5rem] sm:grid-cols-[minmax(0,1fr)_7rem] lg:grid-cols-[minmax(0,1fr)_9rem] items-center"
+              : cn(ASIDE_COLUMNS[asideSize], "lg:items-center"),
           ),
         )}
       >
         <div className="min-w-0">{foreground(false)}</div>
-        {asideNode != null ? <div className={cn("min-w-0", compact && decorativeAside && !workflowArt && "hidden lg:block", asideClassName)}>{asideNode}</div> : null}
+        {asideNode != null ? <div className={cn("min-w-0", asideClassName)}>{asideNode}</div> : null}
       </div>
     </header>
   );

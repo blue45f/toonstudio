@@ -13,9 +13,7 @@ import { sitePageHeaderArtFor, sitePageHeaderArtSource } from "@/domains/legal/p
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import "@/shared/components/search-i18n";
 import { SearchExplorer } from "@/shared/components/search-explorer";
-import { DiscoveryWorkspaceNav } from "@/shared/components/discovery-workspace-nav";
 import { Container } from "@/shared/components/section";
-import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { catalogDiscoveryHref, parseCatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state";
 import { useT } from "@/shared/lib/i18n";
@@ -331,8 +329,6 @@ export function SearchPage() {
                 </p>
               </div>
             </div>
-            <SiteContextualSubNav pathnameOverride="/search" />
-            <DiscoveryWorkspaceNav current="search" />
             <div
               role="group"
               aria-label={bt("인기 검색 키워드", "Popular search keywords")}

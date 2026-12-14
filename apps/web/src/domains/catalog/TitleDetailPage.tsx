@@ -17,6 +17,7 @@ import { SiteSectionTabs, SiteTabPanel, type SiteSectionTab } from "@/domains/le
 import { TitleDetailBreadcrumb } from "./TitleDetailBreadcrumb";
 import { TitleDetailCreationBridgeCard } from "./TitleDetailCreationBridgeCard";
 import { TitleDetailHero } from "./TitleDetailHero";
+import { TitleVisualSummaryStrip } from "./TitleVisualSummaryStrip";
 import { TitleDetailQuickDecisionRibbon } from "./discovery-ribbons/TitleDetailQuickDecisionRibbon";
 import { TitleEpisodeSection } from "./TitleEpisodeSection";
 import { TitleNotFound } from "./TitleNotFound";
@@ -334,6 +335,7 @@ export function TitleDetailPage() {
         firstEpisodeHref={firstEpisodeHref}
         trustSeal={trustSeal}
       />
+      <TitleVisualSummaryStrip title={title} reviewAvg={reviewAvg} reviewCount={reviewCount} estimated={estimated} remixBlueprint={remixBlueprint} />
 
       <PersonalContentPreferenceNotice title={title} />
       <TitleEarlyAccessNotice titleId={title.id} />
@@ -346,44 +348,50 @@ export function TitleDetailPage() {
       />
 
       {/* DESIGN.md 정본: '어디서 봐' 플랫폼 비교와 '이 연출 템플릿으로 3컷 시작' CTA를 접이식 밖 핵심 영역에 승격한다. */}
-      {showAvailability !== false && title.availability.length > 0 ? (
-        <section
-          aria-label={bi("어디서 봐 · 3컷 연출 시작", "Where to read & start 3-cut template")}
-          data-testid="title-where-to-read-highlight"
-          className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
-        >
-          <div className="rounded-2xl border border-line bg-card p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <MapPin size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
-                <h2 className="text-sm font-semibold text-fg [word-break:keep-all]">{bi("어디서 봐", "Where to read")}</h2>
+      {(() => {
+        const hasAvailability = showAvailability !== false && title.availability.length > 0;
+        const quickThreeCutHref = `${remixBlueprint.studioLaunchHref}&lane=storyboard`;
+        return (
+          <section
+            aria-label={hasAvailability ? bi("어디서 봐 · 3컷 연출 시작", "Where to read & start 3-cut template") : bi("이 연출 템플릿으로 3컷 시작", "Start 3-cut template")}
+            data-testid="title-where-to-read-highlight"
+            className={hasAvailability ? "mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "mt-5"}
+          >
+            {hasAvailability ? (
+              <div className="rounded-2xl border border-line bg-card p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <MapPin size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
+                    <h2 className="text-sm font-semibold text-fg [word-break:keep-all]">{bi("어디서 봐", "Where to read")}</h2>
+                  </div>
+                  <span className="text-xs font-medium tabular-nums text-fg-3">
+                    {formatI18nTemplate(String(bi("{v0}개 공식 플랫폼", "{v0} official platforms")), { v0: String(title.availability.length) })}
+                  </span>
+                </div>
+                <AvailabilityRouter availability={title.availability} />
               </div>
-              <span className="text-xs font-medium tabular-nums text-fg-3">
-                {formatI18nTemplate(String(bi("{v0}개 공식 플랫폼", "{v0} official platforms")), { v0: String(title.availability.length) })}
-              </span>
+            ) : null}
+            <div className={hasAvailability ? "flex flex-col justify-between gap-3 rounded-2xl border border-line bg-panel p-4" : "flex flex-col justify-between gap-3 rounded-2xl border border-line bg-panel p-4 sm:flex-row sm:items-center"}>
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-accent">{bi("연출 레퍼런스 → 바로 창작", "Reference to creation")}</p>
+                <p className="text-sm font-semibold text-fg [word-break:keep-all]">{remixBlueprint.templateNameKo}</p>
+                <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">
+                  {remixBlueprint.panels.map((p) => `${p.index}. ${p.roleKo}`).join(" → ")}
+                </p>
+              </div>
+              <Link
+                href={quickThreeCutHref}
+                data-testid="title-promoted-three-cut-cta"
+                className="ink-arrow inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2"
+              >
+                <PenLine size={14} strokeWidth={1.6} aria-hidden="true" />
+                <span>{bi("이 연출 템플릿으로 3컷 시작", "Start 3-cut with this template")}</span>
+                <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
+              </Link>
             </div>
-            <AvailabilityRouter availability={title.availability} />
-          </div>
-          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-panel p-4">
-            <div className="space-y-1">
-              <p className="text-xs font-semibold text-accent">{bi("연출 레퍼런스 → 바로 창작", "Reference to creation")}</p>
-              <p className="text-sm font-semibold text-fg [word-break:keep-all]">{remixBlueprint.templateNameKo}</p>
-              <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">
-                {remixBlueprint.panels.map((p) => `${p.index}. ${p.roleKo}`).join(" → ")}
-              </p>
-            </div>
-            <Link
-              href={remixBlueprint.studioLaunchHref}
-              data-testid="title-promoted-three-cut-cta"
-              className="ink-arrow inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2"
-            >
-              <PenLine size={14} strokeWidth={1.6} aria-hidden="true" />
-              <span>{bi("이 연출 템플릿으로 3컷 시작", "Start 3-cut with this template")}</span>
-              <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
-            </Link>
-          </div>
-        </section>
-      ) : null}
+          </section>
+        );
+      })()}
 
       <div id="title-episodes-anchor" tabIndex={-1} className="title-primary-episodes">
         <TitleEpisodeSection title={title} episodes={episodes} />

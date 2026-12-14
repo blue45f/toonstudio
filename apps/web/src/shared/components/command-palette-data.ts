@@ -28,7 +28,7 @@ export const PALETTE_MODE_TABS: { id: PaletteMode; label: string; prefix?: strin
 
 export const TRENDING_TAGS = [
   { tag: "로맨스판타지", label: "#로맨스판타지", color: "oklch(0.78 0.16 340)" },
-  { tag: "먼치킨", label: "#먼치킨", color: "oklch(0.78 0.16 290)" },
+  { tag: "먼치킨", label: "#먼치킨", color: "oklch(0.74 0.135 245)" },
   { tag: "사이다", label: "#사이다", color: "oklch(0.78 0.15 222)" },
   { tag: "스릴러", label: "#스릴러", color: "oklch(0.78 0.12 195)" },
   { tag: "힐링", label: "#힐링", color: "oklch(0.78 0.12 162)" },
@@ -134,7 +134,7 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
     action: (ctx) => {
       ctx.playSfx("pop");
       ctx.closePalette();
-      ctx.router.push("/studio?preset=webtoon");
+      ctx.router.push("/studio/new?preset=webtoon");
     },
   },
   {
@@ -148,7 +148,7 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
     action: (ctx) => {
       ctx.playSfx("pop");
       ctx.closePalette();
-      ctx.router.push("/studio?preset=4cut");
+      ctx.router.push("/studio/new?preset=4cut");
     },
   },
   {
@@ -162,7 +162,7 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
     action: (ctx) => {
       ctx.playSfx("pop");
       ctx.closePalette();
-      ctx.router.push("/studio?preset=illustration");
+      ctx.router.push("/studio/new?preset=illustration");
     },
   },
   {
@@ -423,6 +423,16 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     keywords: ["랭킹", "순위", "차트", "인기", "인기순", "ranking", "top"],
   },
   {
+    id: "page-discover",
+    href: "/discover",
+    title: "작품 찾기",
+    subtitle: "인기 작품, 신작, 추천 웹툰을 한곳에서 둘러보기",
+    icon: Compass,
+    shortcut: ["G", "D"],
+    category: "discover",
+    keywords: ["발견", "작품 찾기", "둘러보기", "탐색", "discover", "browse"],
+  },
+  {
     id: "page-explore",
     href: "/explore",
     title: "장르 스펙트럼 탐색",
@@ -437,7 +447,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     title: "내 서재",
     subtitle: "찜한 작품, 별점 준 작품, 최근 본 작품",
     icon: Library,
-    shortcut: ["G", "L"],
+    shortcut: ["G", "B"],
     category: "main",
     keywords: ["서재", "보관함", "내서재", "북마크", "library", "bookmarks"],
   },
@@ -480,6 +490,8 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     category: "creator",
     keywords: ["스튜디오", "그리기", "캔버스", "제작", "창작", "내 프로젝트", "이어하기", "studio", "creator", "projects", "resume"],
   },
+  { id: "page-production", href: "/production", title: "연재 관리", subtitle: "회차 마감, 팀 검수, 분업 보드를 한곳에서 관리", icon: Layers, shortcut: ["G", "P"], category: "creator", keywords: ["연재 관리", "제작 관리", "프로덕션", "회차 마감", "팀 검수", "production", "episodes", "deadline"] },
+  { id: "page-nav-learn", href: "/learn", title: "배우기", subtitle: "5단계 제작 공정, 따라 그리기 실습, 매뉴얼", icon: HelpCircle, shortcut: ["G", "L"], category: "main", keywords: ["배우기", "학습", "튜토리얼", "강좌", "클래스룸", "learn", "tutorials"] },
   { id: "page-shaper", href: "/shaper", title: "3D 캐릭터 작업실 소개", subtitle: "프리셋, AI 추천, 표면 드로잉, PSD 내보내기 사용 안내", icon: Layers, category: "creator", keywords: ["셰이퍼", "쉐이퍼", "shaper", "캐릭터", "프리셋", "3d", "가이드", "character"] },
   {
     id: "page-market",
@@ -487,6 +499,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     title: "창작 마켓",
     subtitle: "브러시와 팔레트, 3D 소재 같은 커뮤니티 리소스",
     icon: Store,
+    shortcut: ["G", "M"],
     category: "creator",
     keywords: ["마켓", "소재", "에셋", "리소스", "브러시", "팔레트", "market", "assets"],
   },
@@ -496,6 +509,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     title: "독자 & 작가 커뮤니티",
     subtitle: "작품 토론, 팬아트, 창작자 팬카페 소통",
     icon: MessageSquare,
+    shortcut: ["G", "C"],
     category: "community",
     keywords: ["커뮤니티", "게시판", "토론", "팬카페", "소통", "community", "forum"],
   },

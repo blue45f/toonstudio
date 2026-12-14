@@ -2,7 +2,7 @@
  * ToonStudio final product IA contract.
  *
  * Feature breadth may grow, but the user-facing concepts below are intentionally bounded:
- * - five global destinations
+ * - six global destinations (with series management alongside works)
  * - six project destinations
  * - nine default direct-manipulation tools
  * - four user-facing work states
@@ -15,6 +15,7 @@
 export const STUDIO_GLOBAL_NAVIGATION = [
   { id: "workspace-home", label: "스튜디오", href: "/home" },
   { id: "studio", label: "작품", href: "/studio" },
+  { id: "production", label: "연재 관리", href: "/production" },
   { id: "explore", label: "탐색", href: "/discover" },
   { id: "community", label: "커뮤니티", href: "/community" },
   { id: "all-menu", label: "전체", href: "/sitemap" },
@@ -290,8 +291,8 @@ export function studioCapabilityById(id: string): StudioCapabilityDefinition | n
 export function validateStudioProductIa(): readonly string[] {
   const issues: string[] = [];
 
-  if (STUDIO_GLOBAL_NAVIGATION.length !== 5) {
-    issues.push(`global navigation must contain 5 items, found ${STUDIO_GLOBAL_NAVIGATION.length}`);
+  if (STUDIO_GLOBAL_NAVIGATION.length !== 6) {
+    issues.push(`global navigation must contain 6 items, found ${STUDIO_GLOBAL_NAVIGATION.length}`);
   }
   if (STUDIO_PROJECT_NAVIGATION.length !== 6) {
     issues.push(`project navigation must contain 6 items, found ${STUDIO_PROJECT_NAVIGATION.length}`);

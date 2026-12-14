@@ -31,7 +31,7 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
     if (!summary) throw new Error("서비스 안내 펼치기가 없습니다.");
     fireEvent.click(summary);
     expect(disclosure?.open).toBe(true);
-    expect(within(screen.getByRole("navigation", { name: "자료·성장" })).getByRole("link", { name: "제작 기술" }).getAttribute("href")).toBe("/about/technology");
+    expect(within(screen.getByRole("navigation", { name: "소재 · 리서치 · 배움" })).getByRole("link", { name: "제작 기술" }).getAttribute("href")).toBe("/about/technology");
   });
 
   it.each(["ko", "en"] as const)("%s에서도 기존 목적별 메뉴·계정·정책 목적지를 보존한다", (locale) => {
@@ -54,23 +54,18 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
     for (const group of SITE_NAVIGATION_GROUPS) {
       const navigation = within(footer).getByRole("navigation", { name: siteNavigationText(group.label, locale) });
       const groupLinks = within(navigation).getAllByRole("link");
-      // 묶음마다 링크는 다섯 개 안쪽이다(목적지 넷 + '전체 보기').
       expect(groupLinks.length, group.id).toBeLessThanOrEqual(5);
-      const listed = group.items.filter((item) => item.href !== "/");
       for (const link of groupLinks) {
         const href = link.getAttribute("href");
         if (href === `/sitemap/${group.id}`) continue;
-        // 보이는 목적지는 단일 지도의 정본 라벨 그대로다 (표면별 덮어씀 없음).
-        const item = listed.find((candidate) => candidate.href === href);
+        const item = group.items.find((candidate) => candidate.href === href);
         expect(item, `${group.id} ${href}`).toBeDefined();
         if (item) expect(link.textContent).toBe(siteNavigationText(item.label, locale));
       }
-      // 숨긴 목적지가 있으면 그 묶음의 사이트맵으로 가는 '전체 보기'가 있다(목적지는 사이트맵이 모두 보여 준다).
       const shownHrefs = new Set(groupLinks.map((link) => link.getAttribute("href")));
-      const hidden = listed.filter((item) => !shownHrefs.has(item.href));
+      const hidden = group.items.filter((item) => !shownHrefs.has(item.href));
       if (hidden.length > 0) expect(shownHrefs.has(`/sitemap/${group.id}`), group.id).toBe(true);
     }
-    // 기술 비교·인프라 문서는 푸터에 늘어놓지 않는다(메뉴 검색·사이트맵에서 닿는다).
     expect([...hrefs].filter((href) => href?.includes("benchmarks") || href === "/about/technology/infrastructure")).toEqual([]);
     expect(footer.textContent ?? "").not.toMatch(/상상에서 첫 장면으로|From an idea to your first scene/u);
     const brand = within(footer).getByRole("link", { name: locale === "ko" ? "ToonStudio 홈" : "ToonStudio home" });
@@ -109,10 +104,11 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
       const footer = view.getByRole("contentinfo");
       expect(view.queryByTestId("site-footer-ambient-strip")).toBeNull();
       expect(footer.querySelector("video")).toBeNull();
-      // 브랜드 마크 말고는 그림이 없다.
       expect([...footer.querySelectorAll("img")].filter((img) => !img.closest(".site-footer__brand"))).toEqual([]);
       expect(footer.querySelector(".site-footer__story")?.textContent).toBe(
-        locale === "ko" ? "웹툰과 만화를 브라우저에서 그리는 작업실." : "A studio for drawing webtoons and comics in your browser.",
+        locale === "ko"
+          ? "한 컷의 영감부터 3D 무대·작화·연재·독자 발견까지 잇는 웹툰 아틀리에."
+          : "A webtoon atelier connecting a single panel's spark to 3D staging, drawing, serialization and reader discovery.",
       );
       expect(footer.textContent ?? "").not.toMatch(/살아나요|come alive|내일의 작품/u);
       if (locale === "en") expect(footer.querySelector(".site-footer__story-band")?.textContent ?? "").not.toMatch(/[가-힣]/u);

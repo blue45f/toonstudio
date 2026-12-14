@@ -275,4 +275,16 @@ describe("StudioPoserPage (/studio/poser)", () => {
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("studio-poser-varco3d-workbench-toggle").textContent).not.toMatch(/[가-힣]/u);
   });
+
+  it("URL ?project= 및 활성 프로젝트 맥락을 Studio3dModeSwitcher 링크에 보존하고 returnTo 복귀 경로를 따른다", () => {
+    renderPage("/studio/poser?project=proj-42&returnTo=%2Fstudio%2Fp%2Fproj-42%2Fd%2Fdoc-9&intent=stage-handoff");
+    const switcher = screen.getByTestId("studio-3d-mode-switcher");
+    const bg3dLink = switcher.querySelector('a[href^="/studio/bg3d"]');
+    const charLink = switcher.querySelector('a[href^="/studio/character"]');
+    expect(bg3dLink?.getAttribute("href")).toBe("/studio/bg3d?project=proj-42");
+    expect(charLink?.getAttribute("href")).toBe("/studio/character?project=proj-42");
+
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(screen.getByTestId("location").textContent).toBe("/studio/p/proj-42/d/doc-9");
+  });
 });

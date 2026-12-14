@@ -91,5 +91,18 @@ describe("describeReturnContext", () => {
       title: "Lesson practice in progress",
       returnLabel: "Back to the lesson when done",
     });
+    expect(
+      describeReturnContext({ returnTo: "/studio/p/p-1/d/d-1", intent: "stage-handoff", stageId: "art" }, "ko"),
+    ).toEqual({
+      title: "원고 작업실에서 이어서 진행 중 · 작화 단계",
+      returnLabel: "끝나면 원고 에디터로 돌아가기",
+    });
+    expect(
+      parseReturnContext("returnTo=%2Fstudio%2Fp%2Fp-1%2Fd%2Fd-1&intent=research-reference&projectId=p-1"),
+    ).toEqual({
+      returnTo: "/studio/p/p-1/d/d-1",
+      intent: "research-reference",
+      projectId: "p-1",
+    });
   });
 });

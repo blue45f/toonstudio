@@ -117,7 +117,7 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(currentGroup?.getAttribute("data-menu-group")).toBe("grow");
     expect(currentSummary).toHaveLength(1);
     expect(currentSummary[0]?.closest("details")).toBe(currentGroup);
-    expect(container.querySelectorAll(".site-purpose-graphic[data-spectrum-domain]")).toHaveLength(7);
+    expect(container.querySelectorAll(".site-purpose-graphic[data-spectrum-domain]")).toHaveLength(6);
   });
 
   it("공개 홈 CSS는 원고의 입체감과 제목 여백을 지키고 모션 감소에서는 원고를 고정한다", () => {

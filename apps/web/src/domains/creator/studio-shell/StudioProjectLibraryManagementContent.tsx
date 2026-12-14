@@ -6,6 +6,7 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentP
 import Link from "@/shared/navigation/router-link";
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 
 import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
 import { STUDIO_START_GATEWAY_HREF } from "../studio-start-entry";
@@ -21,6 +22,7 @@ import { studioCanvasHref } from "../studio-workspace-route";
 import { StudioProjectLibraryResumeCard } from "./StudioProjectLibraryResumeCard";
 import { StudioProjectLibraryWorkflowDrawer } from "./StudioProjectLibraryWorkflowDrawer";
 import { StudioProjectLibraryFastStartStrip } from "./StudioProjectLibraryFastStartStrip";
+import { StudioEmptyEmblemLauncher, StudioStorageFlowStrip } from "./StudioFormatVisualCards";
 import { StudioProjectLibrarySearchRow } from "./StudioProjectLibraryManagementHeader";
 import { STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS, studioProjectLibraryDateLabel } from "./studio-project-library-management-model";
 import { StudioDialogueSampleStart } from "../workspace/StudioDialogueSampleStart";
@@ -46,8 +48,9 @@ const LazyStudioPersonalStyleQuickHub = lazyRetry(
 /** 첫 작품의 예시와 작가 본인의 저장 원고를 구분한다. */
 function SampleStrip() {
   const [unavailable, setUnavailable] = useState(false);
+  const tilt = usePointerTilt<HTMLElement>({ maxTilt: 4, perspectivePx: 920, enableSpecularRim: true });
   return (
-    <figure className="studio-library-first-preview">
+    <figure ref={tilt.ref} {...tilt.handlers} className="studio-library-first-preview atelier-stage-3d">
       {unavailable ? (
         <WorkflowIllustration kind="comic-preview" decorative priority className="studio-library-first-art" />
       ) : (
@@ -230,11 +233,29 @@ export function StudioProjectLibraryManagementContent({
   // 시딩된 예제는 개인 활동으로 올리지 않고 실제로 이어 갈 원고가 있을 때만 대표 카드로 보여 준다.
   const listToolsVisible = viewCounts.active >= STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS;
   const firstWork = !hasPersonalResume && !recentOwnerWork ? (
-    <section aria-labelledby="studio-library-first-work-title" data-studio-first-work="true" className="studio-vivid-first-work studio-library-first-canvas">
+    <section
+      aria-labelledby="studio-library-first-work-title"
+      data-studio-first-work="true"
+      data-spectrum-domain="draw"
+      className="atelier-chromatic-card studio-vivid-first-work studio-library-first-canvas"
+    >
       <SampleStrip />
       <div className="studio-library-first-copy">
-        <h2 id="studio-library-first-work-title">{bi("첫 원고를 펼쳐요", "Your first manuscript")}</h2>
-        <p>{bi("이 기기에 저장되는 세로 웹툰", "A vertical webtoon saved on this device")}</p>
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden="true" className="atelier-emblem-stage size-10 p-1.5">
+            <img
+              src="/brand/toonstudio-premium-icons/create.webp"
+              alt=""
+              width={32}
+              height={32}
+              loading="lazy"
+              decoding="async"
+              className="size-full object-contain"
+            />
+          </span>
+          <h2 id="studio-library-first-work-title" className="[word-break:keep-all]">{bi("첫 원고를 펼쳐요", "Your first manuscript")}</h2>
+        </div>
+        <p className="[word-break:keep-all]">{bi("이 기기에 저장되는 세로 웹툰", "A vertical webtoon saved on this device")}</p>
         {quickDraw.state === "blocked" ? (
           <p role="alert">
             {bi("이 브라우저에 새 작품을 저장하지 못했어요.", "Couldn't save a new work in this browser.")}{" "}
@@ -285,18 +306,20 @@ export function StudioProjectLibraryManagementContent({
         className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel px-4 py-3"
       >
         {[
-          { href: "/studio/bg3d", ko: "3D 배경 · 구도", en: "3D Scenes" },
-          { href: "/studio/poser", ko: "3D 포즈", en: "3D Pose" },
-          { href: "/studio/easy-comic", ko: "쉬운 웹툰 · 4컷", en: "Easy Comic" },
-          { href: "/studio/motion-webtoon", ko: "모션 웹툰", en: "Motion Webtoon" },
-          { href: "/studio/storyworld", ko: "스토리월드", en: "Storyworld" },
+          { href: "/studio/bg3d", ko: "3D 배경 · 구도", en: "3D Scenes", domain: "3d", icon: "/brand/toonstudio-premium-icons/background.webp" },
+          { href: "/studio/poser", ko: "3D 포즈", en: "3D Pose", domain: "character", icon: "/brand/toonstudio-premium-icons/character.webp" },
+          { href: "/studio/easy-comic", ko: "쉬운 웹툰 · 4컷", en: "Easy Comic", domain: "draw", icon: "/brand/toonstudio-premium-icons/create.webp" },
+          { href: "/studio/motion-webtoon", ko: "모션 웹툰", en: "Motion Webtoon", domain: "market", icon: "/brand/toonstudio-premium-icons/canvas.webp" },
+          { href: "/studio/storyworld", ko: "스토리월드", en: "Storyworld", domain: "collab", icon: "/brand/toonstudio-premium-icons/story.webp" },
         ].map((item) => (
           <Link
             key={item.href}
             href={item.href}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-sm font-medium text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
+            data-spectrum-domain={item.domain}
+            className="atelier-kinetic-pill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
           >
-            {bi(item.ko, item.en)}
+            <img src={item.icon} alt="" width={20} height={20} loading="lazy" decoding="async" aria-hidden="true" className="size-5 shrink-0 object-contain" />
+            <span>{bi(item.ko, item.en)}</span>
             <ArrowRight size={14} aria-hidden="true" className="text-fg-2" />
           </Link>
         ))}
@@ -339,9 +362,21 @@ export function StudioProjectLibraryManagementContent({
       {firstWork}
       {hasPersonalResume || recentOwnerWork ? <div data-studio-bento-resume="true" className="flex min-w-0 flex-col">
         {showServerResume ? (
-          <section aria-label={bi("최근 작업 빠른 이어하기", "Quick resume recent work")} data-recent-primary="true" className="studio-vivid-server-resume relative">
-            <h2 className="text-base font-semibold text-fg">{bi("최근 서버 원고", "Recent server manuscript")}</h2>
-            <p className="text-sm text-fg-2">{bi("마지막 열기", "Last opened")} {studioProjectLibraryDateLabel(new Date(recentOwnerWork.openedAt).toISOString(), locale)}</p>
+          <section
+            aria-label={bi("최근 작업 빠른 이어하기", "Quick resume recent work")}
+            data-recent-primary="true"
+            data-spectrum-domain="draw"
+            className="atelier-chromatic-card studio-vivid-server-resume relative"
+          >
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="atelier-emblem-stage size-12 p-1.5">
+                <img src="/brand/toonstudio-premium-icons/projects.webp" alt="" width={40} height={40} loading="lazy" decoding="async" className="size-full object-contain" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-fg [word-break:keep-all]">{bi("최근 서버 원고", "Recent server manuscript")}</h2>
+                <p className="text-sm text-fg-2 tabular-nums">{bi("마지막 열기", "Last opened")} {studioProjectLibraryDateLabel(new Date(recentOwnerWork.openedAt).toISOString(), locale)}</p>
+              </div>
+            </div>
             <Link href={studioCanvasHref({ workId: recentOwnerWork.workId })} data-studio-recent-owner-work="true" data-studio-library-primary-action="resume" className="studio-library-resume-open">
               {bi("이어서 작업", "Continue")}
               <ArrowRight size={16} aria-hidden="true" />
@@ -382,66 +417,57 @@ export function StudioProjectLibraryManagementContent({
     </div>
   ) : null;
 
-  // 검색 결과 0건·빈 보관함·빈 휴지통. 지울 길과 시작할 길을 같이 둔다.
+  // 검색 결과 0건·빈 보관함·빈 휴지통. 지울 길과 시작할 길을 3D 엠블럼 런처로 제공한다.
   const emptyState = (
-    <section
-      data-studio-empty-state={query ? "search" : view}
-      className="rounded-2xl border border-dashed border-line bg-card/60 px-5 py-12 text-center sm:py-14"
-    >
-      <WorkflowIllustration kind={query ? "community" : "recovery"} decorative className="mx-auto !h-32 !w-48" />
-      <h2 className="mt-3 text-xl font-semibold text-fg">
-        {query
-          ? bi("검색 결과가 없어요", "No matching projects")
-          : view === "archived" ? bi("보관함이 비어 있어요", "Archive is empty") : bi("휴지통이 비어 있어요", "Trash is empty")}
-      </h2>
-      <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-fg-3">
-        {query
-          ? bi("검색어를 바꾸거나 필터를 초기화해 보세요.", "Try another search or clear the filters.")
-          : view === "archived"
-            ? bi("보관한 원고를 이곳에서 다시 꺼낼 수 있어요.", "Restore archived work here.")
-            : bi("완전 삭제 전까지 원고를 복원할 수 있어요.", "Restore work before it is permanently deleted.")}
-      </p>
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-        {query ? (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                document.querySelector<HTMLInputElement>('[data-studio-library-search-input="true"]')?.focus();
-              }}
-              className={buttonClass({ size: "sm", className: "min-h-12" })}
-            >
-              {bi("검색어 지우기", "Clear search")}
-            </button>
-            <Link href={STUDIO_START_GATEWAY_HREF} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-12" })}>
-              {bi("새 작업 시작", "Start new work")}
-            </Link>
-            <Link href="/studio/import" className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-12" })}>
-              {bi(".toonstudio 파일 열기", "Open .toonstudio file")}
-            </Link>
-          </>
-        ) : view === "archived" ? (
-          <>
-            <Link href="/studio" className={buttonClass({ size: "sm", className: "min-h-12" })}>
-              {bi("내 작업으로 돌아가기", "Back to My work")}
-            </Link>
-            <Link href={STUDIO_START_GATEWAY_HREF} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-12" })}>
-              {bi("새 작업 시작", "Start new work")}
-            </Link>
-          </>
-        ) : (
-          <>
-            <Link href="/studio" className={buttonClass({ size: "sm", className: "min-h-12" })}>
-              {bi("내 작업으로 돌아가기", "Back to My work")}
-            </Link>
-            <Link href="/studio/import" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-12" })}>
-              {bi("백업 파일 열기", "Open backup file")}
-            </Link>
-          </>
-        )}
-      </div>
-    </section>
+    <StudioEmptyEmblemLauncher
+      state={query ? "search" : view}
+      title={query
+        ? bi("검색 결과가 없어요", "No matching projects")
+        : view === "archived" ? bi("보관함이 비어 있어요", "Archive is empty") : bi("휴지통이 비어 있어요", "Trash is empty")}
+      description={query
+        ? bi("검색어를 바꾸거나 필터를 초기화해 보세요.", "Try another search or clear the filters.")
+        : view === "archived"
+          ? bi("보관한 원고를 이곳에서 다시 꺼낼 수 있어요.", "Restore archived work here.")
+          : bi("완전 삭제 전까지 원고를 복원할 수 있어요.", "Restore work before it is permanently deleted.")}
+      actions={query ? (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              document.querySelector<HTMLInputElement>('[data-studio-library-search-input="true"]')?.focus();
+            }}
+            className={buttonClass({ size: "sm", className: "min-h-12" })}
+          >
+            {bi("검색어 지우기", "Clear search")}
+          </button>
+          <Link href={STUDIO_START_GATEWAY_HREF} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-12" })}>
+            {bi("새 작업 시작", "Start new work")}
+          </Link>
+          <Link href="/studio/import" className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-12" })}>
+            {bi(".toonstudio 파일 열기", "Open .toonstudio file")}
+          </Link>
+        </>
+      ) : view === "archived" ? (
+        <>
+          <Link href="/studio" className={buttonClass({ size: "sm", className: "min-h-12" })}>
+            {bi("내 작업으로 돌아가기", "Back to My work")}
+          </Link>
+          <Link href={STUDIO_START_GATEWAY_HREF} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-12" })}>
+            {bi("새 작업 시작", "Start new work")}
+          </Link>
+        </>
+      ) : (
+        <>
+          <Link href="/studio" className={buttonClass({ size: "sm", className: "min-h-12" })}>
+            {bi("내 작업으로 돌아가기", "Back to My work")}
+          </Link>
+          <Link href="/studio/import" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-12" })}>
+            {bi("백업 파일 열기", "Open backup file")}
+          </Link>
+        </>
+      )}
+    />
   );
 
   return (
@@ -536,11 +562,8 @@ export function StudioProjectLibraryManagementContent({
             <p className="mb-2 text-xs leading-5 text-fg-2 sm:hidden">
               {bi((STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).ko, (STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).en)}
             </p>
-            {view === "active" ? <div className="mb-3 space-y-1 text-xs leading-5 text-fg-2">
-              <p><strong>{bi("임시 작업", "Temporary work")}</strong> — <span>{bi("저장 위치를 아직 지정하지 않은 작업이에요. 원고를 열어 실제 저장 상태를 확인하세요.", "These projects have no chosen save destination. Open a manuscript to check its current save status.")}</span></p>
-              <p><strong>{bi("프로젝트", "Projects")}</strong> — <span>{bi("저장 설정이 있는 프로젝트예요. 실제 저장 위치와 완료 시각은 원고에서 확인하세요.", "These projects have save settings. Check the manuscript for the actual destination and completed save time.")}</span></p>
-            </div> : null}
-            <nav className="flex flex-wrap items-center gap-1" aria-label={bi("저장과 배포", "Storage and distribution")}>
+            <StudioStorageFlowStrip showActiveSummary={view === "active"} />
+            <nav className="flex flex-wrap items-center gap-1.5" aria-label={bi("저장과 배포", "Storage and distribution")}>
               <button
                 type="button"
                 onClick={() => setLargeFileUploadOpen(true)}
@@ -562,6 +585,9 @@ export function StudioProjectLibraryManagementContent({
               </Link>
               <Link href="/studio?view=publications" className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg">
                 {bi("게시", "Publishing")}
+              </Link>
+              <Link href="/production" className={buttonClass({ variant: "quiet", className: "min-h-11 whitespace-normal rounded-lg text-xs" })}>
+                {bi("제작 관리", "Production management")}
               </Link>
             </nav>
             <Link href="/production" className={buttonClass({ variant: "quiet", className: "min-h-11 whitespace-normal rounded-lg text-xs" })}>

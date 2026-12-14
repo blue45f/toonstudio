@@ -220,6 +220,7 @@ export function LibraryView({
           {counts[readTab] === 0 ? (
             <EmptyTeach
               icon={BookHeart}
+              domain="character"
               title={restStatusText("rest.status.library.emptyShelf", "아직 담은 작품이 없어요")}
               desc="작품 카드의 북마크나 상세 페이지의 상태 버튼으로 서재를 채워 보세요."
               cta={{ label: "작품 탐색하기", href: "/explore", returnFocusKey: `library:shelf:${readTab}:explore` }}
@@ -240,6 +241,7 @@ export function LibraryView({
           {ratedIds.length === 0 ? (
             <EmptyTeach
               icon={Star}
+              domain="collab"
               title={restStatusText("rest.status.library.emptyRated", "평가한 작품이 없어요")}
               desc="별점을 남길수록 취향 분석과 추천이 정확해져요."
               cta={{ label: "평가하러 가기", href: "/ranking", returnFocusKey: "library:rated:ranking" }}
@@ -271,7 +273,8 @@ export function LibraryView({
                     <li key={id}>
                       <Link
                         href={`/title/${t.slug}`}
-                        className="group flex items-center gap-4 rounded-xl border border-line bg-card p-3 transition-colors hover:border-line-strong"
+                        data-spectrum-domain="collab"
+                        className="atelier-chromatic-card group flex min-h-14 items-center gap-4 p-3"
                       >
                         <MiniPoster title={t} className="w-10" />
                         <div className="min-w-0 flex-1">
@@ -310,13 +313,17 @@ export function LibraryView({
           {profile.ratedCount === 0 && readIds.length === 0 ? (
             <EmptyTeach
               icon={Compass}
+              domain="3d"
               title="취향 데이터를 모으는 중"
               desc="작품을 평가하거나 서재에 담으면 내 취향 스펙트럼을 분석해 드려요."
               cta={{ label: "지금 평가하기", href: "/ranking", returnFocusKey: "library:taste:ranking" }}
             />
           ) : (
             <>
-              <div className="flex flex-col gap-5 rounded-2xl border border-line bg-card p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+              <div
+                data-spectrum-domain="3d"
+                className="atelier-chromatic-card flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-8"
+              >
                 <div className="min-w-0">
                   <p className="eyebrow text-fg-3">독자 유형</p>
                   <p className="mt-1.5 font-serif text-2xl italic text-accent sm:text-[1.75rem]">
@@ -342,8 +349,8 @@ export function LibraryView({
               </div>
 
               {profile.topGenres.length > 0 && (
-                <div className="rounded-2xl border border-line bg-card p-5">
-                  <h3 className="mb-4 text-sm font-semibold">선호 장르 스펙트럼</h3>
+                <div data-spectrum-domain="character" className="atelier-chromatic-card p-5">
+                  <h3 className="mb-4 text-sm font-semibold [word-break:keep-all]">선호 장르 스펙트럼</h3>
                   <div
                     className="mb-4 h-1.5 w-full rounded-full"
                     style={{ background: spectrumGradient(profile.topGenres.map((g) => g.name)) }}
@@ -405,6 +412,7 @@ export function LibraryView({
           {subscribedIds.length === 0 ? (
             <EmptyTeach
               icon={BellRing}
+              domain="draw"
               title={restStatusText("rest.status.library.emptySubscriptions", "구독한 연재가 없어요")}
               desc="작품 상세에서 '연재 알림 받기'를 켜면 요일별 업데이트를 모아 보여 드려요."
               cta={{ label: "연재 캘린더 보기", href: "/calendar", returnFocusKey: "library:alerts:calendar" }}
@@ -412,7 +420,7 @@ export function LibraryView({
           ) : subTitles.length > 0 ? (
             <>
               {todaySubs.length > 0 && (
-                <div className="rounded-2xl border border-accent/40 bg-accent-soft/40 p-5">
+                <div data-spectrum-domain="draw" className="atelier-chromatic-card p-5">
                   <div className="mb-4 flex items-center gap-2">
                     <BellRing size={16} className="text-accent" />
                     <h3 className="font-semibold text-fg">
@@ -448,7 +456,8 @@ export function LibraryView({
                           <Link
                             key={t.id}
                             href={`/title/${t.slug}`}
-                            className="group flex items-center gap-3 rounded-xl border border-line bg-card p-2.5 transition-colors hover:border-line-strong"
+                            data-spectrum-domain={isToday ? "draw" : "character"}
+                            className="atelier-chromatic-card group flex min-h-14 items-center gap-3 p-2.5"
                           >
                             <MiniPoster title={t} className="w-9" />
                             <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg group-hover:text-accent">

@@ -129,12 +129,16 @@ async function checkResponsivePrimaryNavigation({ browser, origin, width, height
     await expect.poll(() => primary.locator(".site-header__ink").evaluate((ink) =>
       Number(ink.style.getPropertyValue("--ink-w")) > 0 && getComputedStyle(ink).opacity === "1"),
     { message: "PC 메뉴를 처음 마운트한 뒤 현재 구역의 밑줄을 측정함" }).toBe(true);
-    const series = primary.locator('[data-navigation-entry="production"]');
-    await series.focus();
-    await series.press("ArrowDown");
-    await expect(primary.locator('.site-header__panel a[href="/studio/publish"]')).toBeFocused();
+    assert.deepEqual(await primary.locator("[data-navigation-entry]").evaluateAll((links) =>
+      links.map((link) => link.dataset.navigationEntry)), ["studio", "market", "explore", "community", "learn"]);
+    const studio = primary.locator('[data-navigation-entry="studio"]');
+    await studio.focus();
+    await studio.press("ArrowDown");
+    await expect(primary.locator('.site-header__panel a[href="/create"]')).toBeFocused();
+    await expect(primary.locator('.site-header__panel a[href="/production"]')).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(series).toBeFocused();
+    await expect(studio).toBeFocused();
+    await expect(studio).toHaveAttribute("aria-expanded", "false");
     await page.setViewportSize({ width, height });
     await expect(primary).toHaveCount(0);
     const menu = page.locator('.site-bottom-tabs [data-mobile-tab="all-menu"]');
@@ -173,11 +177,7 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
     const destinations = await links.evaluateAll((rows) => rows.map((entry) => entry.getAttribute("href")));
     assert.deepEqual(destinations, mobile
       ? ["/", "/create", "/studio", "/production"]
-      : ["/studio", "/production", "/studio/space", "/discover", "/learn"]);
-    const series = menu.getByRole("link", { name: "연재 관리", exact: true });
-    await expect(series).toBeVisible();
-    await expect(series).toHaveAttribute("href", "/production");
-    await expect(series).toBeInViewport();
+      : ["/studio", "/market", "/discover", "/community", "/learn"]);
     const mark = page.locator(".site-header__brand .toonstudio-wordmark__ink");
     await expect(mark).toBeVisible();
     await expect.poll(() => mark.evaluate((svg) => {
@@ -186,8 +186,11 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
     })).toBe(true);
     await page.screenshot({ scale: "css", path: `${output}/first-${width}.png`, animations: "disabled" });
     if (!mobile) {
-      await series.focus();
-      await expect(series).toBeFocused();
+      const studio = menu.getByRole("link", { name: "내 작업", exact: true });
+      await expect(studio).toBeVisible();
+      await expect(studio).toBeInViewport();
+      await studio.focus();
+      await expect(studio).toBeFocused();
       // 제목, 사용자 데이터나 주소를 남기지 않고 실제 초점 순서만 기록한다.
       await menu.evaluate((root) => {
         const describe = (element) => element?.matches(".site-header__primary-link") ? "trigger"
@@ -200,36 +203,35 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
         }
       });
       await page.keyboard.press("ArrowDown");
-      const preview = menu.locator('.site-header__panel a[href="/studio/publish"]');
-      await expect(series).toHaveAttribute("aria-expanded", "true");
-      await expect(preview).toBeVisible();
-      await expect(preview.locator('xpath=ancestor::*[@data-keyboard-open="true"]')).toHaveCount(1);
-      await expect.poll(() => preview.evaluate((link) => {
-        const active = document.activeElement;
-        const panel = link.closest(".site-header__panel");
-        if (link === active) return "검수·내보내기";
-        if (active === document.body) return "본문";
-        if (panel?.contains(active)) return "같은 메뉴의 다른 항목";
-        return [active?.tagName, active?.matches(".site-header__primary-link") ? "상단 메뉴" : "다른 영역",
-          getComputedStyle(link).visibility, panel?.hasAttribute("inert") ? "잠김" : "열림",
-          getComputedStyle(link).getPropertyValue("interactivity"), link.tabIndex,
-          link.closest("nav")?.dataset.checkFocus].join(" ");
-      })).toBe("검수·내보내기");
-      await expect(preview).toBeFocused();
-      await expect(preview).toBeInViewport();
+      const firstChild = menu.locator('.site-header__panel a[href="/create"]').first();
+      await expect(studio).toHaveAttribute("aria-expanded", "true");
+      await expect(firstChild).toBeVisible();
+      await expect(firstChild.locator('xpath=ancestor::*[@data-keyboard-open="true"]')).toHaveCount(1);
+      await expect(firstChild).toBeFocused();
+      await expect(firstChild).toBeInViewport();
+      const series = menu.locator('.site-header__panel a[href="/production"]');
+      await expect(series).toBeVisible();
+      await expect(menu.locator('.site-header__panel a[href="/studio/publish"]')).toBeVisible();
       await expect(menu.locator('.site-header__panel a[href="/publish"]')).toBeVisible();
       await page.screenshot({ scale: "css", path: `${output}/management-${width}.png`, animations: "disabled" });
       await page.keyboard.press("Escape");
-      await expect(series).toBeFocused();
-      await expect(series).toHaveAttribute("aria-expanded", "false");
+      await expect(studio).toBeFocused();
+      await expect(studio).toHaveAttribute("aria-expanded", "false");
+      await page.keyboard.press("ArrowDown");
+      await expect(series).toBeVisible();
+      await series.click();
+    } else {
+      const series = menu.getByRole("link", { name: "연재 관리", exact: true });
+      await expect(series).toBeVisible();
+      await expect(series).toHaveAttribute("href", "/production");
+      await expect(series).toBeInViewport();
+      await series.press("Enter");
     }
-    await series.press("Enter");
     await expect(page).toHaveURL(origin + "/production");
     await expect(page.locator(".production-front-intro .series-week")).toBeVisible({ timeout: 30000 });
     await expect(page.locator(".series-week__open")).toHaveAttribute("href", "/production/projects/sample-project/episodes/episode-12");
     await page.goBack();
     await expect(cover).toBeVisible({ timeout: 25000 });
-    await expect(series).toBeVisible();
   } finally {
     await context.close();
   }

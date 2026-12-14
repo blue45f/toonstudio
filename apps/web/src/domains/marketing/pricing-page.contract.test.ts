@@ -59,7 +59,7 @@ describe("pricing page contracts", () => {
   it("links to the membership policy, free start and support instead of any checkout", () => {
     const pageSource = readSource(PAGE_SOURCE);
     expect(pageSource).toContain('href="/membership"');
-    expect(pageSource).toContain('href="/studio/new"');
+    expect(pageSource).toContain('href="/create"');
     expect(pageSource).toContain('href="/support-us"');
   });
 

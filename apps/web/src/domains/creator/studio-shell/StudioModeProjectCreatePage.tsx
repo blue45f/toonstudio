@@ -18,7 +18,7 @@ import {
 
 import {
   STUDIO_AUXILIARY_WORKSPACE_OPTIONS,
-  studioProjectDefinitionFromSelection, studioProjectFormatDocumentTitle, studioProjectFormatProfile,
+  studioFormatPigmentDomain, studioProjectDefinitionFromSelection, studioProjectFormatDocumentTitle, studioProjectFormatProfile,
   studioProjectFormatTemplate, studioProjectFormatTemplateId,
   type StudioAuxiliaryWorkspaceOption, type StudioProjectFormatProfile,
 } from "../studio-project-format-catalog";
@@ -30,9 +30,6 @@ import {
   studioCreateLaneForStartPoint, studioCreateLaneSpec, type StudioCreateLane,
 } from "../studio-create-lane";
 import { buildStudioModeLaunchHref, resolveStudioModeCreationPlan } from "../studio-mode-creation-plan";
-import { consumeEasyComicProHandoff } from "../easy-comic/easy-comic-director";
-import { publishSparkHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
-import { stagePendingStudioScriptSeed } from "../lettering/studio-pending-script-seed";
 import { createStudioProjectWithInitialDocument, reuseOrCreateStudioProjectWithInitialDocument } from "../studio-project-creation";
 import { STUDIO_PROJECT_CREATE_TEMPLATES } from "../save-first/studio-project-create-options";
 import { ensureStudioSaveProfile } from "../save-first/studio-save-profile";
@@ -51,6 +48,18 @@ import {
 import { StudioCanvasSafeZoneSimulator } from "./guided-flow/StudioCanvasSafeZoneSimulator";
 import { findGuidedGenreStarter } from "./guided-flow/studio-guided-flow-catalog";
 import { StudioCreateProductionPlanSection } from "./guided-flow/StudioCreateProductionPlanSection";
+import {
+  clearMaterialDrop,
+  formatMaterialDropDescription,
+  parseMaterialDrop,
+  peekEasyComicHandoffPreview,
+  peekStoryLabHandoffSeed,
+  readMaterialDrop,
+  resolveStudioCreateHandoffBannerState,
+  stageStudioCreateHandoffSeeds,
+  type MaterialDropPayload,
+} from "./studio-create-handoff-stage";
+import { StudioCreateHandoffBanner } from "./StudioCreateHandoffBanner";
 import { StudioCreateKeyboardForm } from "./StudioCreateKeyboardForm";
 import { StudioCreateLaunchSummary, StudioCreateReturnToStart } from "./StudioCreateLaunchSummary";
 import { StudioCreateQuickLaunchBar, StudioCreateSampleTitleRow } from "./StudioCreateQuickLaunchBar";
@@ -301,7 +310,20 @@ export function StudioModeProjectCreatePage() {
     }
   }
 
-  function create(): boolean {
+  const handoffParam = searchParams.get("handoff")?.trim() ?? "";
+  const [materialDrop, setMaterialDrop] = useState<MaterialDropPayload | null>(
+    () => parseMaterialDrop(readMaterialDrop()),
+  );
+  const storyLabSeed = useMemo(() => peekStoryLabHandoffSeed(handoffParam), [handoffParam]);
+  const easyComicPreview = useMemo(
+    () => (handoffParam === "easy-comic" ? peekEasyComicHandoffPreview() : null),
+    [handoffParam],
+  );
+  const handoffBanner = resolveStudioCreateHandoffBannerState({
+    handoffParam, isThreeCutRemix, threeCutRemixBlueprint, requestedTitle, storyLabSeed, easyComicPreview, bt,
+  });
+
+  function create(options?: { readonly immediateEditor?: boolean }): boolean {
     const normalizedTitle = title.trim();
     if (creatingInFlightRef.current || creating || !normalizedTitle || !sizeReady) return false;
     creatingInFlightRef.current = true;
@@ -310,16 +332,12 @@ export function StudioModeProjectCreatePage() {
     try {
       const definition = auxiliary
         ? null
-        : studioProjectDefinitionFromSelection(
-          format,
-          purpose,
-          effectiveStartPoint,
-          collaboration,
-        );
+        : studioProjectDefinitionFromSelection(format, purpose, effectiveStartPoint, collaboration);
       const creationInput = {
         title: normalizedTitle,
         kind: activeKind,
         templateId: selectedTemplateId,
+        description: formatMaterialDropDescription(materialDrop),
         primaryLocale: locale,
         definition,
         document: {
@@ -354,33 +372,26 @@ export function StudioModeProjectCreatePage() {
         target: window,
       });
 
-      if (threeCutRemixBlueprint) {
-        const presetId = rawPresetParam?.trim() || threeCutRemixBlueprint.templateId;
-        const scriptText = threeCutRemixBlueprint.panels.map((p) => `[컷 ${p.index} - ${p.roleKo} · ${p.cameraHintKo}]\n주인공: ${normalizedTitle} ${p.roleKo} 대사 초안`).join("\n\n");
-        stagePendingStudioScriptSeed({ targetWorkId: result.document.id, packetId: `remix-${threeCutRemixBlueprint.sourceSlug}-${presetId}`, sourceLabelKo: `${threeCutRemixBlueprint.templateNameKo} (${threeCutRemixBlueprint.sourceSlug})`, scriptText, cutCount: 3, dialogueCount: 3, locale: "ko", cutCountOption: 3 });
-        const moodId = presetId === "romance-beat" ? "flutter" : presetId === "slice-of-life" ? "afterglow" : "tension";
-        const lensCfg = presetId === "romance-beat" ? { id: "personal-story-hook" as const, index: 1 } : presetId === "mystery-reveal" ? { id: "what-they-missed" as const, index: 4 } : { id: "contrarian-take" as const, index: 0 };
-        publishSparkHandoffToFreshIdeas({
-          handoffId: `remix-${threeCutRemixBlueprint.sourceSlug}-${presetId}`, challengeId: `remix-${threeCutRemixBlueprint.sourceSlug}`, challengeTitle: normalizedTitle,
-          challengeTheme: `${threeCutRemixBlueprint.primaryGenre} · ${threeCutRemixBlueprint.templateNameKo}`, moodId, moodLabelKo: threeCutRemixBlueprint.primaryGenre, moodLabelEn: presetId,
-          cameraLabelKo: threeCutRemixBlueprint.panels[0].cameraHintKo, cameraLabelEn: presetId, ratioLabelKo: "800px 세로 3컷", seed: 3,
-          sourceTitleKo: `[3컷 리믹스] ${normalizedTitle} (${threeCutRemixBlueprint.primaryGenre})`, sourceContentKo: threeCutRemixBlueprint.panels.map((p) => `${p.index}컷 ${p.roleKo} (${p.cameraHintKo})`).join("\n"),
-          recommendedCoreLensId: lensCfg.id, recommendedLensIndex: lensCfg.index, recommendedCutCount: 3, createdAtIso: new Date().toISOString(),
-        });
-      } else if (searchParams.get("handoff") === "easy-comic") {
-        const easyHandoff = consumeEasyComicProHandoff();
-        if (easyHandoff) {
-          stagePendingStudioScriptSeed({
-            targetWorkId: result.document.id,
-            packetId: `easy-comic-${Date.now()}`,
-            sourceLabelKo: `쉬운 웹툰 인계 · ${easyHandoff.title}`,
-            scriptText: easyHandoff.scriptText,
-            cutCount: easyHandoff.cutCount,
-            dialogueCount: easyHandoff.dialogueCount,
-            locale: "ko",
-            cutCountOption: easyHandoff.cutCount <= 3 ? 3 : 4,
-          });
-        }
+      stageStudioCreateHandoffSeeds({
+        documentId: result.document.id,
+        projectCreatedAt: result.project.createdAt,
+        normalizedTitle,
+        locale,
+        rawPresetParam,
+        handoffParam,
+        threeCutRemixBlueprint,
+        storyLabSeed,
+        materialDrop,
+      });
+      if (materialDrop) {
+        clearMaterialDrop();
+        setMaterialDrop(null);
+      }
+
+      if (options?.immediateEditor) {
+        const launchHref = hrefWithFormat(buildStudioModeLaunchHref(result, modePlan), format.id);
+        navigate(threeCutRemixBlueprint ? `${launchHref}${launchHref.includes("?") ? "&" : "?"}tool=fresh-ideas` : launchHref);
+        return true;
       }
 
       if (structuredWebtoon) {
@@ -444,6 +455,7 @@ export function StudioModeProjectCreatePage() {
       data-studio-mode-create="true"
       data-studio-outcome-create="true"
       data-studio-create-lane={lane ?? "none"}
+      data-spectrum-domain={auxiliary ? "3d" : studioFormatPigmentDomain(format.id)}
       className="min-h-[calc(100vh-4rem)] bg-canvas"
     >
       <Container size="wide" className="pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 sm:py-7">
@@ -463,6 +475,21 @@ export function StudioModeProjectCreatePage() {
             )}
           />
           <StudioCreateStepNavigation step={stepFlow.step} onStep={stepFlow.goTo} />
+
+          <StudioCreateHandoffBanner
+            materialDrop={materialDrop}
+            handoffKind={handoffBanner.kind}
+            handoffTitle={handoffBanner.title}
+            handoffSummary={handoffBanner.summary}
+            ready={titleReady && sizeReady}
+            creating={creating}
+            onQuickLaunchWithMaterial={() => { create({ immediateEditor: true }); }}
+            onDismissMaterial={() => {
+              clearMaterialDrop();
+              setMaterialDrop(null);
+            }}
+            onQuickLaunchHandoff={() => { create({ immediateEditor: true }); }}
+          />
 
           <StudioCreateSourceNotices blueprint={threeCutRemixBlueprint} referenceSlug={remixRefSlugParam} importedIdea={importedIdea} onFocusName={focusName} />
 
@@ -692,7 +719,12 @@ export function StudioModeProjectCreatePage() {
               <FormStepSection step={3} titleId="studio-start-point-title"
                 title={bt("열릴 작업실을 확인하세요", "Review your workspace")}
                 description={bt("단일 작업실은 선택한 도구와 첫 문서를 준비해요.", "A standalone workspace prepares its tools and first document.")}>
-                <p className="mt-3 text-base font-semibold text-fg">{targetTitle}</p>
+                <div className="atelier-chromatic-card mt-3 flex items-center gap-3 p-3.5" data-spectrum-domain="3d">
+                  <span aria-hidden="true" className="atelier-emblem-stage size-11 p-1.5">
+                    <img src="/brand/toonstudio-premium-icons/background.webp" alt="" width={36} height={36} loading="lazy" decoding="async" className="size-full object-contain" />
+                  </span>
+                  <p className="text-base font-semibold text-fg [word-break:keep-all]">{targetTitle}</p>
+                </div>
               </FormStepSection>
             ) : <StudioCreateStartStep selected={directEditor ? "editor" : effectiveStartPoint} editorEntry={editorEntry} allowEditor={!structuredWebtoon} onStartPoint={chooseStartPoint} />}
           <StudioCreateLaunchSummary

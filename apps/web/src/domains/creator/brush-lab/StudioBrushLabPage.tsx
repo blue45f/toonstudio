@@ -2,14 +2,10 @@ import "../../../shared/styles/studio-route.css";
 
 import {
   ArrowLeft,
-  Brush,
-  CheckCircle2,
   Gauge,
   GitFork,
   Library,
   RotateCcw,
-  SlidersHorizontal,
-  Sparkles,
 } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
@@ -32,6 +28,18 @@ import {
   type StudioBrushEditorContext,
 } from "../brush/studio-brush-product-model";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import {
+  BrushLabFlagshipRecipeToolbar,
+  BrushLabStylusCurveToolbar,
+  BrushLabTaskNav,
+  BrushLabWorkflowStepsDiagram,
+  type BrushLabCurveOption,
+  type BrushLabKernelOption,
+  type BrushLabRecipeOption,
+  type FlagshipRecipeId,
+  type KernelModeId,
+  type StylusCurveId,
+} from "./BrushLabVisualPreviews";
 import { StudioBrushIntegratedWorkbench } from "./StudioBrushIntegratedWorkbench";
 import { StudioBrushLabLiveStrokePad } from "./StudioBrushLabLiveStrokePad";
 import { StudioBrushProductCataloguePanel } from "./StudioBrushProductCataloguePanel";
@@ -42,32 +50,26 @@ const LazyStudioTextureToneLab = lazyRetry(
   "StudioTextureToneLab",
 );
 
-const STEPS = [
-  {
-    icon: Sparkles, number: "1",
-    title: "시작 브러시 선택", enTitle: "Pick a Starting Brush",
-    description: "실제 결과와 손맛이 구분되는 제품 브러시나 목적별 레시피에서 시작해요.",
-    enDescription: "Start from a studio-grade brush or purpose-built recipe with distinct stroke feel.",
-  },
-  {
-    icon: Brush, number: "2",
-    title: "실제 입력으로 시험", enTitle: "Test with Live Input",
-    description: "현재 펜의 필압·기울기·속도로 직접 그리며 결과를 확인해요.",
-    enDescription: "Draw directly with stylus pressure, tilt, and velocity to verify response.",
-  },
-  {
-    icon: SlidersHorizontal, number: "3",
-    title: "결과부터 조절", enTitle: "Tune Material & Edge",
-    description: "기본 편집은 재료와 질감에 집중하고 엔진·물리는 필요할 때만 열어요.",
-    enDescription: "Focus on material, taper, and grain first; open engine physics only when needed.",
-  },
-  {
-    icon: CheckCircle2, number: "4",
-    title: "저장하고 원고에 적용", enTitle: "Save & Paint on Canvas",
-    description: "완성한 브러시를 라이브러리에 저장하고 원래 원고에서 바로 사용해요.",
-    enDescription: "Save to your brush library and return directly to your active manuscript.",
-  },
-] as const;
+const KERNEL_MODES: readonly BrushLabKernelOption[] = [
+  { id: "dual-tip-multiply", ko: "듀얼 팁 Multiply 합성", en: "Dual-Tip Multiply Kernel", domain: "draw" },
+  { id: "rebelle-wet-pigment", ko: "모세관 습식 안료 확산", en: "Capillary Wet-Pigment Diffusion", domain: "3d" },
+  { id: "gpen-velocity-taper", ko: "G펜 속도 감응 칼끝 테이퍼", en: "G-Pen Velocity Taper", domain: "character" },
+];
+
+const STYLUS_CURVES: readonly BrushLabCurveOption[] = [
+  { id: "scurve-soft-ink", ko: "S-커브 소프트 잉크 필압", en: "S-Curve Soft Ink Pressure", domain: "draw" },
+  { id: "linear-precision", ko: "선형 정밀 드로잉 응답", en: "Linear Precision Response", domain: "3d" },
+  { id: "heavy-chisel-tilt", ko: "고필압 치즐 기울기 보정", en: "Heavy Chisel Tilt Curve", domain: "character" },
+];
+
+const FLAGSHIP_RECIPES: readonly BrushLabRecipeOption[] = [
+  { id: "csp-real-gpen-aa", ko: "리얼 G펜 · 서브픽셀 칼선", en: "Real G-Pen · Subpixel AA", spacing: 0.08, taper: 0.85, domain: "draw" },
+  { id: "csp-dual-chalk-ink-liner", ko: "듀얼 초크 건식 펜선", en: "Dual-Chalk Dry Ink Liner", spacing: 0.08, taper: 0.78, domain: "character" },
+  { id: "calligraphy-barrel-twist-nib", ko: "배럴 트위스트 납작 닙", en: "Barrel-Twist Chisel Nib", spacing: 0.08, taper: 0.68, domain: "collab" },
+  { id: "procreate-6b-tilt-graphite", ko: "6B 틸트 그래파이트", en: "6B Tilt Graphite", spacing: 0.1, taper: 0.62, domain: "character" },
+  { id: "rebelle-capillary-wash", ko: "모세관 꽃양배추 수채 워시", en: "Capillary Cauliflower Wash", spacing: 0.11, taper: 0.45, domain: "3d" },
+  { id: "krita-impasto-fan-bristle", ko: "원심 강모 임파스토 믹서", en: "Centrifugal Impasto Bristle", spacing: 0.09, taper: 0.54, domain: "market" },
+];
 
 function resolveContextEn(ctx: StudioBrushEditorContext): { title: string; badge: string; ret: string } {
   if (ctx.kind === "remix") return { title: "Create Remix Brush", badge: "Remix Workspace", ret: "Back to Remix" };
@@ -76,63 +78,6 @@ function resolveContextEn(ctx: StudioBrushEditorContext): { title: string; badge
   if (ctx.mode === "edit") return { title: "Edit Saved Brush", badge: "Saved Brush Editor", ret: "Back to Library" };
   return { title: "Create Studio Brush", badge: "Brush Studio Library", ret: "Back to Studio" };
 }
-
-const KERNEL_MODES = [
-  { id: "dual-tip-multiply", ko: "듀얼 팁 Multiply 합성", en: "Dual-Tip Multiply Kernel" },
-  { id: "rebelle-wet-pigment", ko: "모세관 습식 안료 확산", en: "Capillary Wet-Pigment Diffusion" },
-  { id: "gpen-velocity-taper", ko: "G펜 속도 감응 칼끝 테이퍼", en: "G-Pen Velocity Taper" },
-] as const;
-
-const STYLUS_CURVES = [
-  { id: "scurve-soft-ink", ko: "S-커브 소프트 잉크 필압", en: "S-Curve Soft Ink Pressure" },
-  { id: "linear-precision", ko: "선형 정밀 드로잉 응답", en: "Linear Precision Response" },
-  { id: "heavy-chisel-tilt", ko: "고필압 치즐 기울기 보정", en: "Heavy Chisel Tilt Curve" },
-] as const;
-
-const FLAGSHIP_RECIPES = [
-  {
-    id: "csp-real-gpen-aa",
-    ko: "리얼 G펜 · 서브픽셀 칼선",
-    en: "Real G-Pen · Subpixel AA",
-    spacing: 0.08,
-    taper: 0.85,
-  },
-  {
-    id: "csp-dual-chalk-ink-liner",
-    ko: "듀얼 초크 건식 펜선",
-    en: "Dual-Chalk Dry Ink Liner",
-    spacing: 0.08,
-    taper: 0.78,
-  },
-  {
-    id: "calligraphy-barrel-twist-nib",
-    ko: "배럴 트위스트 납작 닙",
-    en: "Barrel-Twist Chisel Nib",
-    spacing: 0.08,
-    taper: 0.68,
-  },
-  {
-    id: "procreate-6b-tilt-graphite",
-    ko: "6B 틸트 그래파이트",
-    en: "6B Tilt Graphite",
-    spacing: 0.1,
-    taper: 0.62,
-  },
-  {
-    id: "rebelle-capillary-wash",
-    ko: "모세관 꽃양배추 수채 워시",
-    en: "Capillary Cauliflower Wash",
-    spacing: 0.11,
-    taper: 0.45,
-  },
-  {
-    id: "krita-impasto-fan-bristle",
-    ko: "원심 강모 임파스토 믹서",
-    en: "Centrifugal Impasto Bristle",
-    spacing: 0.09,
-    taper: 0.54,
-  },
-] as const;
 
 function resolveToolbarNextIndex(
   event: KeyboardEvent<HTMLButtonElement>,
@@ -208,11 +153,10 @@ export function StudioBrushLabPage() {
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
-  const [kernelMode, setKernelMode] = useState<(typeof KERNEL_MODES)[number]["id"]>("dual-tip-multiply");
-  const [stylusCurve, setStylusCurve] = useState<(typeof STYLUS_CURVES)[number]["id"]>("scurve-soft-ink");
-  const pendingEnginePresetRef = useRef<{ kernelMode: (typeof KERNEL_MODES)[number]["id"]; stylusCurve: (typeof STYLUS_CURVES)[number]["id"] } | null>(null);
-  const [flagshipRecipeId, setFlagshipRecipeId] =
-    useState<(typeof FLAGSHIP_RECIPES)[number]["id"]>("csp-real-gpen-aa");
+  const [kernelMode, setKernelMode] = useState<KernelModeId>("dual-tip-multiply");
+  const [stylusCurve, setStylusCurve] = useState<StylusCurveId>("scurve-soft-ink");
+  const pendingEnginePresetRef = useRef<{ kernelMode: KernelModeId; stylusCurve: StylusCurveId } | null>(null);
+  const [flagshipRecipeId, setFlagshipRecipeId] = useState<FlagshipRecipeId>("csp-real-gpen-aa");
   const [pinResult, setPinResult] = useState<StudioFavoriteSlotPinResult | null>(null);
   const [pinError, setPinError] = useState<boolean>(false);
   const [isPinningFavorites, setIsPinningFavorites] = useState<boolean>(false);
@@ -402,20 +346,7 @@ export function StudioBrushLabPage() {
           </article>
         </section>
 
-        <ol className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-4" aria-label={pickLang("브러시 전체 편집 단계", "Brush Studio workflow steps")}>
-          {STEPS.map(({ icon: Icon, number, title, enTitle, description, enDescription }) => (
-            <li key={number} className="rounded-2xl border border-line bg-panel/55 p-3.5">
-              <div className="flex items-center gap-2">
-                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-                  <Icon size={15} aria-hidden />
-                </span>
-                <span className="text-xs font-bold text-accent">STEP {number}</span>
-              </div>
-              <strong className="mt-3 block text-sm text-fg">{pickLang(title, enTitle)}</strong>
-              <span className="mt-1 block text-xs leading-5 text-fg-3">{pickLang(description, enDescription)}</span>
-            </li>
-          ))}
-        </ol>
+        <BrushLabWorkflowStepsDiagram isKo={isKo} />
 
         <details className="mt-4 rounded-2xl border border-line bg-panel/35 p-3.5">
           <summary className={`flex min-h-11 cursor-pointer items-center gap-2 text-xs font-bold text-fg-2 ${STUDIO_FOCUS_RING}`}>
@@ -481,10 +412,7 @@ export function StudioBrushLabPage() {
           </div>
         </section></details>
       </header>
-      <nav aria-label={pickLang("브러시 작업 선택", "Choose a brush task")} className="my-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {([["presets", "브러시 고르기", "Choose a brush"], ["edit", "브러시 조절", "Adjust brush"], ["engine", "입력·엔진", "Input and engine"], ["texture", "질감·톤", "Texture and tone"]] as const).map(([id, ko, en]) => <Link key={id} href={taskHref(id)} aria-current={activeTask === id ? "page" : undefined}
-          className={`flex min-h-12 items-center justify-center rounded-xl border px-3 py-3 text-sm font-semibold ${activeTask === id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg hover:bg-raised"} ${STUDIO_FOCUS_RING}`}>{pickLang(ko, en)}</Link>)}
-      </nav>
+      <BrushLabTaskNav activeTask={activeTask} taskHref={taskHref} isKo={isKo} />
       <h2 ref={taskHeading} tabIndex={-1} className="mb-4 text-lg font-bold text-fg">{pickLang(({ presets: "브러시 고르기", edit: "브러시 조절", engine: "입력·엔진", texture: "질감·톤" } as Record<string, string>)[activeTask], ({ presets: "Choose a brush", edit: "Adjust brush", engine: "Input and engine", texture: "Texture and tone" } as Record<string, string>)[activeTask])}</h2>
 
       <section hidden={activeTask !== "engine"}
@@ -524,6 +452,7 @@ export function StudioBrushLabPage() {
               <button
                 key={item.id}
                 type="button"
+                data-spectrum-domain={item.domain}
                 tabIndex={kernelMode === item.id ? 0 : -1}
                 data-testid={`brush-lab-rea-kernel-${item.id}`}
                 aria-pressed={kernelMode === item.id}
@@ -536,52 +465,31 @@ export function StudioBrushLabPage() {
                   selectKernelMode(next.id);
                   focusToolbarButtonAt(event.currentTarget, nav.nextIndex);
                 }}
-                className={`inline-flex min-h-11 items-center ${
-                  kernelMode === item.id
-                    ? "rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-semibold text-accent"
-                    : "rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2"
-                } ${STUDIO_FOCUS_RING}`}
+                className={`atelier-kinetic-pill inline-flex min-h-11 items-center text-xs font-semibold ${STUDIO_FOCUS_RING}`}
               >
                 {pickLang(item.ko, item.en)}
               </button>
             ))}
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-fg-2">
+        <div className="mt-3 space-y-2">
+          <span className="block text-xs font-semibold text-fg-2">
             {pickLang("펜 압력 반응:", "Stylus Curve:")}
           </span>
-          <div
-            role="toolbar"
-            aria-label={pickLang("스타일러스 곡선 선택", "Select Stylus Curve")}
-            className="flex flex-wrap items-center gap-2"
-          >
-            {STYLUS_CURVES.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                tabIndex={stylusCurve === item.id ? 0 : -1}
-                data-testid={`brush-lab-rea-curve-${item.id}`}
-                aria-pressed={stylusCurve === item.id}
-                onClick={() => selectStylusCurve(item.id)}
-                onKeyDown={(event) => {
-                  const nav = resolveToolbarNextIndex(event, idx, STYLUS_CURVES.length);
-                  const next = nav ? STYLUS_CURVES[nav.nextIndex] : undefined;
-                  if (!nav || !next) return;
-                  event.preventDefault();
-                  selectStylusCurve(next.id);
-                  focusToolbarButtonAt(event.currentTarget, nav.nextIndex);
-                }}
-                className={`inline-flex min-h-11 items-center ${
-                  stylusCurve === item.id
-                    ? "rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-semibold text-accent"
-                    : "rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2"
-                } ${STUDIO_FOCUS_RING}`}
-              >
-                {pickLang(item.ko, item.en)}
-              </button>
-            ))}
-          </div>
+          <BrushLabStylusCurveToolbar
+            curves={STYLUS_CURVES}
+            selectedId={stylusCurve}
+            isKo={isKo}
+            onSelect={selectStylusCurve}
+            onNavigateKey={(event, idx) => {
+              const nav = resolveToolbarNextIndex(event, idx, STYLUS_CURVES.length);
+              const next = nav ? STYLUS_CURVES[nav.nextIndex] : undefined;
+              if (!nav || !next) return;
+              event.preventDefault();
+              selectStylusCurve(next.id);
+              focusToolbarButtonAt(event.currentTarget, nav.nextIndex);
+            }}
+          />
         </div>
         <p
           data-testid="brush-lab-rea-status"
@@ -645,38 +553,20 @@ export function StudioBrushLabPage() {
             ))}
           </svg>
         </div>
-        <div
-          role="toolbar"
-          aria-label={pickLang("대표 6종 레시피 선택 (방향키·숫자 1~6)", "Select 6 Flagship Recipes (Arrow Keys or 1-6)")}
-          className="mt-3 flex flex-wrap items-center gap-2"
-        >
-          {FLAGSHIP_RECIPES.map((recipe, idx) => (
-            <button
-              key={recipe.id}
-              type="button"
-              tabIndex={flagshipRecipeId === recipe.id ? 0 : -1}
-              aria-keyshortcuts={String(idx + 1)}
-              data-testid={`brush-lab-wave37-recipe-${recipe.id}`}
-              aria-pressed={flagshipRecipeId === recipe.id}
-              onClick={() => setFlagshipRecipeId(recipe.id)}
-              onKeyDown={(event) => {
-                const nav = resolveToolbarNextIndex(event, idx, FLAGSHIP_RECIPES.length, true);
-                const next = nav ? FLAGSHIP_RECIPES[nav.nextIndex] : undefined;
-                if (!nav || !next) return;
-                event.preventDefault();
-                setFlagshipRecipeId(next.id);
-                focusToolbarButtonAt(event.currentTarget, nav.nextIndex);
-              }}
-              className={`inline-flex min-h-11 items-center ${
-                flagshipRecipeId === recipe.id
-                  ? "rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-semibold text-accent"
-                  : "rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2"
-              } ${STUDIO_FOCUS_RING}`}
-            >
-              {pickLang(`${idx + 1}. ${recipe.ko}`, `${idx + 1}. ${recipe.en}`)}
-            </button>
-          ))}
-        </div>
+        <BrushLabFlagshipRecipeToolbar
+          recipes={FLAGSHIP_RECIPES}
+          selectedId={flagshipRecipeId}
+          isKo={isKo}
+          onSelect={setFlagshipRecipeId}
+          onNavigateKey={(event, idx) => {
+            const nav = resolveToolbarNextIndex(event, idx, FLAGSHIP_RECIPES.length, true);
+            const next = nav ? FLAGSHIP_RECIPES[nav.nextIndex] : undefined;
+            if (!nav || !next) return;
+            event.preventDefault();
+            setFlagshipRecipeId(next.id);
+            focusToolbarButtonAt(event.currentTarget, nav.nextIndex);
+          }}
+        />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <button

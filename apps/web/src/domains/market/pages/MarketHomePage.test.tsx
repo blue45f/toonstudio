@@ -409,6 +409,21 @@ it("소재 유형과 독립된 이용 조건 선택 하나로 네 필터와 전�
   expect(within(terms).getByRole("option", { name: "전체", selected: true })).toBeTruthy();
   expect(screen.getByTestId("resource-cc0-bg")).toBeTruthy();
   expect(screen.getByTestId("resource-nc-brush")).toBeTruthy();
+
+  const chipGroup = screen.getByTestId("market-license-visual-chips");
+  const noAiChip = within(chipGroup).getByRole("button", { name: "No-AI" });
+  expect(noAiChip.className).toContain("min-h-11");
+  expect(noAiChip.className).toContain("atelier-kinetic-pill");
+  fireEvent.click(noAiChip);
+  expect(noAiChip.getAttribute("aria-pressed")).toBe("true");
+  expect((terms as HTMLSelectElement).value).toBe("no-ai");
+  expect(screen.getByTestId("resource-cc0-bg")).toBeTruthy();
+  expect(screen.queryByTestId("resource-nc-brush")).toBeNull();
+
+  fireEvent.click(noAiChip);
+  expect(noAiChip.getAttribute("aria-pressed")).toBe("false");
+  expect((terms as HTMLSelectElement).value).toBe("all");
+  expect(screen.getByTestId("resource-nc-brush")).toBeTruthy();
 });
 
 it("초보자 3초 스타터 바에서 작업을 고르면 실제 목록이 즉시 걸러지고 선택 해제로 복원된다", () => {

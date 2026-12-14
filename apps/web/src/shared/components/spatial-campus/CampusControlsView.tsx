@@ -4,6 +4,7 @@ import { ArrowLeft, EyeOff, Map, SlidersHorizontal, X } from "lucide-react";
 import { useI18n } from "@/shared/lib/i18n";
 import { CAMPUS_DISTRICTS, type CampusMode } from "@/shared/lib/spatial-campus/campus-model";
 import { WorkspaceContextPanel } from "../workspace/WorkspaceContextPanel";
+import { resolvePageRoleJourney } from "../workspace/page-role-journey-map";
 import { workspaceTaskRoute } from "../workspace/workspace-task-route";
 import type { CampusContextValue } from "./campus-context";
 
@@ -40,7 +41,13 @@ export function CampusControlsView({ campus, compact }: { readonly campus: Campu
   // 음성 이름은 화면에 보이는 위치 이름(작업공간 위치 줄의 현재 화면 이름)으로 시작한다(WCAG 2.5.3).
   // 위치 줄이 없는 화면에서만 공간 이름을 쓴다.
   const taskRoute = workspaceTaskRoute(pathname, search);
-  const locationLabel = taskRoute ? (locale === "ko" ? taskRoute.titleKo : taskRoute.titleEn) : districtLabel;
+  const pageRole = !taskRoute && pathname !== "/" ? resolvePageRoleJourney(pathname) : null;
+  const matchedPageRole = pageRole && pageRole.pathPattern !== "/" ? pageRole : null;
+  const locationLabel = taskRoute
+    ? (locale === "ko" ? taskRoute.titleKo : taskRoute.titleEn)
+    : matchedPageRole
+      ? (locale === "ko" ? matchedPageRole.pageLabelKo : matchedPageRole.pageLabelEn)
+      : districtLabel;
   const mapCaption = locale === "ko" ? "공간 지도" : "Space map";
   const openMapLabel = locale === "ko" ? "공간 지도 열기" : "Open space map";
   const modes: readonly [CampusMode, string, string][] = [["scene", "공간", "Space"], ["task", "업무", "Task"], ["focus", "집중", "Focus"]];

@@ -34,10 +34,9 @@ const FOOTER_GROUP_LINK_LIMIT = 4;
 const FOOTER_PINNED_IDS: ReadonlySet<string> = new Set(["technology"]);
 
 function footerGroupItems<T extends { readonly id: string; readonly href: string }>(items: readonly T[]) {
-  const listed = items.filter((item) => item.href !== "/");
-  const pinned = listed.filter((item) => FOOTER_PINNED_IDS.has(item.id));
-  const shown = [...listed.filter((item) => !FOOTER_PINNED_IDS.has(item.id)).slice(0, FOOTER_GROUP_LINK_LIMIT - pinned.length), ...pinned];
-  return { shown, hasMore: shown.length < listed.length };
+  const pinned = items.filter((item) => FOOTER_PINNED_IDS.has(item.id));
+  const shown = [...items.filter((item) => !FOOTER_PINNED_IDS.has(item.id)).slice(0, FOOTER_GROUP_LINK_LIMIT - pinned.length), ...pinned];
+  return { shown, hasMore: shown.length < items.length };
 }
 
 const POLICY_LINKS = [
@@ -58,10 +57,6 @@ export function SiteFooter() {
   const current = (href: string) => pathname === href ? "page" : undefined;
   const year = new Date().getFullYear();
   const { make, help, allMenu: sitemap } = SITE_NAVIGATION_ITEMS;
-  /**
-   * S1-3: 모바일 메뉴·⌘K와 같은 정책 함수(resolveNavigationGroupsFor)를
-   * 소비한다. 그룹 순서와 그룹 안 tier 순서가 표면마다 달라지지 않는다.
-   */
   const navigationGroups = resolveNavigationGroupsFor();
   return (
     <footer data-site-chrome="footer" className={`site-footer ${mobileBottomPadding} min-[1180px]:pb-0`}>
@@ -71,7 +66,7 @@ export function SiteFooter() {
             <ToonStudioBrand wordmarkClassName="site-footer__wordmark" />
           </Link>
           <p className="site-footer__story [word-break:keep-all]">
-            <span>{bi("웹툰과 만화를 브라우저에서 그리는 작업실.", "A studio for drawing webtoons and comics in your browser.")}</span>
+            <span>{bi("한 컷의 영감부터 3D 무대·작화·연재·독자 발견까지 잇는 웹툰 아틀리에.", "A webtoon atelier connecting a single panel's spark to 3D staging, drawing, serialization and reader discovery.")}</span>
           </p>
           <Link href={make.href} className="site-footer__create min-h-11 [word-break:keep-all]">
             {siteNavigationText(make.label, locale)}<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -96,14 +91,6 @@ export function SiteFooter() {
             </nav>
           </div>
 
-          {/* 사이트 홈("/")은 위 브랜드 링크가 이미 소유한다. 지도에서 "내 기록" 그룹에
-              "홈"("/")과 "내 홈"("/home")이 나란히 렌더되면 같은 목적지로 읽혀(시각 감사
-              2026-10-13) 푸터 렌더링에서만 href "/" 항목을 제외한다 — id가 아니라
-              href 중복 제거이며, 지도의 그룹 소속 자체는 현재 여정 판정
-              (siteNavigationGroupForPath("/"))이 쓰므로 바꾸지 않는다.
-              S1-3 이전에 함께 제외되던 "제작 기술"(technology)은 중복이 아닌데도
-              조용히 빠져 모바일 메뉴·⌘K와 집합이 어긋나 있었다. tier 통일로
-              제외를 없애 세 디렉터리 표면의 목적지 집합을 일치시킨다. */}
           {navigationGroups.map((group) => {
             const { shown, hasMore } = footerGroupItems(group.items);
             const groupLabel = siteNavigationText(group.label, locale);

@@ -35,13 +35,13 @@ export interface StudioPanelShotTagFieldsProps {
 }
 
 /**
- * 마우스에서는 카드 안에 들어가는 촘촘한 칩, 터치에서는 44px 타깃.
- * 20px(compact)·32px(default) 셀렉트는 손가락으로 열기 어려워 컷 태깅이 사실상 데스크톱
- * 전용 기능이었다 — `pointer-coarse` 는 이 저장소가 이미 쓰는 터치 승격 규칙이다.
+ * 마우스·고대비·터치 환경 모두에서 44px 최소 조작 높이를 유지한다.
+ * compact/default 모두 `min-h-11`(44px)을 기본 적용해 고대비(contrast) 모드와
+ * 터치 입력에서 샷·앵글 셀렉트가 44px 미만 타깃으로 판정되지 않게 한다.
  */
 const SIZE_CLASS: Record<NonNullable<StudioPanelShotTagFieldsProps["size"]>, string> = {
-  compact: "min-h-10 px-1.5 text-xs leading-tight pointer-coarse:min-h-11 pointer-coarse:px-2",
-  default: "min-h-10 px-2 text-xs pointer-coarse:min-h-11",
+  compact: "min-h-11 px-1.5 text-xs leading-tight pointer-coarse:px-2",
+  default: "min-h-11 px-2 text-xs",
 };
 
 const SELECT_BASE_CLASS =

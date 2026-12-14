@@ -81,7 +81,11 @@ describe("public page primitives", () => {
     expect(art?.alt).toBe("");
     expect(art?.getAttribute("aria-hidden")).toBe("true");
     expect(screen.queryAllByRole("img")).toHaveLength(0);
-    expect(art?.parentElement?.className).toContain("hidden lg:block");
+    expect(art?.parentElement?.className).not.toContain("hidden");
+    expect(art?.className).toContain("w-20");
+    expect(art?.className).toContain("lg:w-36");
+    fireEvent.error(art as HTMLImageElement);
+    expect(container.querySelector("[data-site-page-header-art]")).toBeNull();
   });
 
   it("prefers an explicit aside over header art", () => {

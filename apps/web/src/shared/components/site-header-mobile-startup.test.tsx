@@ -10,25 +10,30 @@ import { resetSiteBetaNoticeForTest } from "./site-header-beta-notice-store";
 import { useI18n } from "@/shared/lib/i18n";
 import { useUi } from "@/shared/lib/ui-store";
 
-let mobile = true;
+let viewportWidth = 1179;
 const viewportListeners = new Set<() => void>();
 
-function resizeViewport(nextMobile: boolean) {
+function resizeViewport(width: number) {
   act(() => {
-    mobile = nextMobile;
+    viewportWidth = width;
+    vi.stubGlobal("innerWidth", width);
     for (const listener of viewportListeners) listener();
   });
 }
 
-function renderHeader() {
-  return render(<MemoryRouter initialEntries={["/discover"]}><SiteHeader /></MemoryRouter>);
+function renderHeader(pathname = "/discover") {
+  return render(<MemoryRouter initialEntries={[pathname]}><SiteHeader /></MemoryRouter>);
 }
 
 beforeEach(() => {
-  mobile = true;
+  viewportWidth = 1179;
+  vi.stubGlobal("innerWidth", viewportWidth);
   viewportListeners.clear();
   vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
-    get matches() { return query === "(max-width: 1179px)" && mobile; },
+    get matches() {
+      return (query === "(max-width: 1179px)" && viewportWidth <= 1179) ||
+        (query === "(min-width: 1180px)" && viewportWidth >= 1180);
+    },
     media: query,
     onchange: null,
     addEventListener: (_event: string, listener: () => void) => {
@@ -73,7 +78,7 @@ describe("모바일 헤더의 첫 진입", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
-  it("PC 폭으로 전환할 때마다 밑줄을 측정하고 하위 메뉴의 키보드 이동을 복원한다", async () => {
+  it("1179px와 1180px 전환마다 5축·밑줄과 내 작업 하위 메뉴의 키보드 이동을 복원한다", async () => {
     let linkLeft = 300;
     const measurePrimary = vi.fn();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
@@ -81,34 +86,42 @@ describe("모바일 헤더의 첫 진입", () => {
         measurePrimary();
         return new DOMRect(20, 0, 700, 50);
       }
-      if (this.dataset.navigationEntry === "explore") return new DOMRect(linkLeft, 0, 110, 40);
+      if (this.dataset.navigationEntry === "studio") return new DOMRect(linkLeft, 0, 110, 40);
       return new DOMRect(0, 0, 500, 64);
     });
-    const { container } = renderHeader();
+    const { container } = renderHeader("/production/projects/demo/overview");
+    expect(container.querySelector(".site-header__primary")).toBeNull();
     expect(measurePrimary).not.toHaveBeenCalled();
-    resizeViewport(false);
+    resizeViewport(1180);
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
-    expect(navigation.querySelectorAll("[data-navigation-entry]")).toHaveLength(5);
+    expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("[data-navigation-entry]"), (link) => link.dataset.navigationEntry))
+      .toEqual(["studio", "market", "explore", "community", "learn"]);
     expect(navigation.querySelector<HTMLElement>(".site-header__ink")?.style.getPropertyValue("--ink-x")).toBe("290px");
     expect(navigation.querySelector<HTMLElement>(".site-header__ink")?.style.getPropertyValue("--ink-w")).toBe("90");
     expect(measurePrimary).toHaveBeenCalled();
 
-    const discover = navigation.querySelector<HTMLAnchorElement>('[data-navigation-entry="explore"]');
-    if (!discover) throw new Error("PC 작품 찾기 메뉴가 없습니다.");
-    discover.focus();
-    fireEvent.keyDown(discover, { key: "ArrowDown" });
-    const firstChild = discover.parentElement?.querySelector<HTMLAnchorElement>(".site-header__panel a[href]");
-    if (!firstChild) throw new Error("작품 찾기의 하위 메뉴가 없습니다.");
+    const studio = navigation.querySelector<HTMLAnchorElement>('[data-navigation-entry="studio"]');
+    if (!studio) throw new Error("PC 내 작업 메뉴가 없습니다.");
+    expect(studio.getAttribute("href")).toBe("/studio");
+    expect(studio.getAttribute("aria-current")).toBe("true");
+    studio.focus();
+    fireEvent.keyDown(studio, { key: "ArrowDown" });
+    const firstChild = studio.parentElement?.querySelector<HTMLAnchorElement>(".site-header__panel a[href]");
+    if (!firstChild) throw new Error("내 작업의 하위 메뉴가 없습니다.");
+    expect(firstChild.getAttribute("href")).toBe("/create");
     await waitFor(() => expect(document.activeElement).toBe(firstChild));
+    const production = studio.parentElement?.querySelector<HTMLAnchorElement>('.site-header__panel a[href="/production"]');
+    expect(production?.getAttribute("aria-current")).toBe("page");
+    expect(navigation.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
     fireEvent.keyDown(firstChild, { key: "Escape" });
-    expect(document.activeElement).toBe(discover);
-    expect(discover.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(studio);
+    expect(studio.getAttribute("aria-expanded")).toBe("false");
 
-    resizeViewport(true);
+    resizeViewport(1179);
     expect(container.querySelector(".site-header__primary")).toBeNull();
     measurePrimary.mockClear();
     linkLeft = 360;
-    resizeViewport(false);
+    resizeViewport(1180);
     const restored = screen.getByRole("navigation", { name: "주요 메뉴" });
     expect(restored).not.toBe(navigation);
     expect(restored.querySelector<HTMLElement>(".site-header__ink")?.style.getPropertyValue("--ink-x")).toBe("350px");
@@ -124,13 +137,13 @@ describe("모바일 헤더의 첫 진입", () => {
     fireEvent.change(search, { target: { value: "랭킹" } });
     const ranking = within(dialog).getByRole("link", { name: "랭킹" });
     ranking.focus();
-    for (const nextMobile of [false, true]) {
-      resizeViewport(nextMobile);
+    for (const width of [1180, 1179]) {
+      resizeViewport(width);
       expect(screen.getByRole("dialog", { name: "전체 메뉴" })).toBe(dialog);
       expect(within(dialog).getByDisplayValue("랭킹")).toBe(search);
       expect(document.activeElement).toBe(ranking);
       expect(document.body.style.overflow).toBe("hidden");
-      expect(container.querySelector(".site-header__primary") !== null).toBe(!nextMobile);
+      expect(container.querySelector(".site-header__primary") !== null).toBe(width >= 1180);
     }
     fireEvent.keyDown(ranking, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(trigger));

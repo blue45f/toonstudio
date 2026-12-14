@@ -92,11 +92,47 @@ const MARKET_RIGHTS_FILTERS: readonly {
   readonly id: Exclude<MarketRightsFilterId, "all">;
   readonly ko: string;
   readonly en: string;
+  readonly domain: "market" | "3d" | "draw" | "character";
+  readonly main: string;
+  readonly soft: string;
+  readonly border: string;
 }[] = [
-  { id: "free-cc0", ko: "무료·CC0", en: "Free · CC0" },
-  { id: "commercial", ko: "상업 허용", en: "Commercial OK" },
-  { id: "no-ai", ko: "No-AI", en: "No-AI" },
-  { id: "team-ready", ko: "팀 공유", en: "Team share" },
+  {
+    id: "free-cc0",
+    ko: "무료·CC0",
+    en: "Free · CC0",
+    domain: "market",
+    main: "var(--spectrum-pigment-market)",
+    soft: "var(--spectrum-pigment-market-soft)",
+    border: "var(--spectrum-pigment-market-border)",
+  },
+  {
+    id: "commercial",
+    ko: "상업 허용",
+    en: "Commercial OK",
+    domain: "3d",
+    main: "var(--spectrum-pigment-3d)",
+    soft: "var(--spectrum-pigment-3d-soft)",
+    border: "var(--spectrum-pigment-3d-border)",
+  },
+  {
+    id: "no-ai",
+    ko: "No-AI",
+    en: "No-AI",
+    domain: "draw",
+    main: "var(--spectrum-pigment-draw)",
+    soft: "var(--spectrum-pigment-draw-soft)",
+    border: "var(--spectrum-pigment-draw-border)",
+  },
+  {
+    id: "team-ready",
+    ko: "팀 공유",
+    en: "Team share",
+    domain: "character",
+    main: "var(--spectrum-pigment-character)",
+    soft: "var(--spectrum-pigment-character-soft)",
+    border: "var(--spectrum-pigment-character-border)",
+  },
 ];
 
 /** 기본 화면은 소재와 검색에 집중하고, 명시적 ?section= 주소는 선택한 목적을 바로 연다. */
@@ -365,20 +401,59 @@ export function MarketHomePage() {
               allButtonRef={allPresetRef}
             />
 
-            <label className="mt-3 inline-flex min-h-11 max-w-full items-center gap-3 text-sm text-fg-2" data-testid="market-quick-license-filters">
-              <span className="shrink-0">{t("이용 조건", "Usage terms")}</span>
-              <select
-                value={quickFilterId}
-                onChange={(event) => {
-                  setQuickFilterId(parseMarketHomeRightsParam(event.target.value) ?? "all");
-                  setBeginnerGoalId(null);
-                }}
-                className="min-h-11 min-w-0 rounded-lg border border-line bg-panel px-3 text-sm font-medium text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <label className="inline-flex min-h-11 max-w-full items-center gap-2.5 text-sm text-fg-2" data-testid="market-quick-license-filters">
+                <span className="shrink-0 [word-break:keep-all]">{t("이용 조건", "Usage terms")}</span>
+                <select
+                  value={quickFilterId}
+                  onChange={(event) => {
+                    setQuickFilterId(parseMarketHomeRightsParam(event.target.value) ?? "all");
+                    setBeginnerGoalId(null);
+                  }}
+                  className="min-h-11 min-w-0 rounded-lg border border-line bg-panel px-3 text-sm font-medium text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <option value="all">{t("전체", "All terms")}</option>
+                  {MARKET_RIGHTS_FILTERS.map((filter) => <option key={filter.id} value={filter.id}>{t(filter.ko, filter.en)}</option>)}
+                </select>
+              </label>
+              <div
+                role="group"
+                aria-label={t("이용 조건 빠른 칩", "Quick license filter chips")}
+                data-testid="market-license-visual-chips"
+                className="flex flex-wrap items-center gap-2"
               >
-                <option value="all">{t("전체", "All terms")}</option>
-                {MARKET_RIGHTS_FILTERS.map((filter) => <option key={filter.id} value={filter.id}>{t(filter.ko, filter.en)}</option>)}
-              </select>
-            </label>
+                {MARKET_RIGHTS_FILTERS.map((filter) => {
+                  const active = quickFilterId === filter.id;
+                  return (
+                    <button
+                      key={filter.id}
+                      type="button"
+                      aria-pressed={active}
+                      data-spectrum-domain={filter.domain}
+                      onClick={() => {
+                        setQuickFilterId(active ? "all" : filter.id);
+                        setBeginnerGoalId(null);
+                      }}
+                      style={{
+                        "--spectrum-domain-pigment": filter.main,
+                        "--spectrum-domain-pigment-soft": filter.soft,
+                        "--spectrum-domain-pigment-border": filter.border,
+                        borderColor: active ? filter.main : filter.border,
+                        backgroundColor: active ? filter.soft : undefined,
+                      } as CSSProperties}
+                      className="atelier-kinetic-pill min-h-11 px-3 text-xs font-semibold text-fg [word-break:keep-all]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: filter.main }}
+                      />
+                      <span>{t(filter.ko, filter.en)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             {activePresetId !== "all" || quickFilterId !== "all" ? (
               <button type="button" className="market-shop-reset min-h-11" onClick={() => {
@@ -547,7 +622,7 @@ export function MarketHomePage() {
                             record={record}
                             returnTo={returnTo}
                             onQuickPreview={setQuickPreviewRecord}
-                            className="h-full"
+                            className="atelier-chromatic-card h-full"
                           />
                         </li>
                       ))}

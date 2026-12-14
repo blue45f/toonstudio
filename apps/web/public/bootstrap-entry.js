@@ -1,6 +1,15 @@
 // defer 실행 시 검색과 바로가기는 이미 동작한다. 첫 그림을 그리거나 사용자가 입력하면 앱을 시작한다.
 (function () {
   "use strict";
+  function onEarlyInstallPrompt(event) {
+    if (window.__toonstudioPwaCaptureReady) {
+      window.removeEventListener("beforeinstallprompt", onEarlyInstallPrompt);
+      return;
+    }
+    event.preventDefault();
+    window.__toonstudioEarlyInstallPrompt = event;
+  }
+  window.addEventListener("beforeinstallprompt", onEarlyInstallPrompt);
   var source = document.getElementById("app-resources");
   if (!source || !source.content) return;
   var fragment = document.importNode(source.content, true);

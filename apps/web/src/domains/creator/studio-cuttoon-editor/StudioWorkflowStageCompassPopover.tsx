@@ -12,6 +12,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import {
+  buildReturnContextHref,
+  sanitizeReturnTo,
+  type ReturnContextIntent,
+  type ReturnContextStageId,
+} from "@/shared/navigation/return-context";
 
 import {
   MANUAL_THREE_SUBSTAGES,
@@ -22,6 +28,10 @@ import {
   type ManualPipelineCheckState,
 } from "../manual/manual-pipeline-compass";
 import { manualArticleHref } from "../manual/studio-manual-search";
+import {
+  activeProjectIdFromLocation,
+  readActiveProjectContext,
+} from "../studio-shell/active-project-context";
 import { openStudioHelpCenter } from "../studio-help-center-channel";
 import { STUDIO_Z_CLASS } from "../studio-z-index";
 
@@ -50,9 +60,74 @@ const STAGE_SPECTRUM_DOMAIN: Readonly<Record<StudioHeaderWorkflowStageKey, Spect
   export: "collab",
 };
 
+interface StageSpecialistJump {
+  readonly id: string;
+  readonly href: string;
+  readonly ko: string;
+  readonly en: string;
+  readonly stageId: ReturnContextStageId;
+  readonly intent: ReturnContextIntent;
+}
+
+const STAGE_SPECIALIST_JUMPS: Readonly<
+  Record<StudioHeaderWorkflowStageKey, readonly StageSpecialistJump[]>
+> = {
+  story: [
+    { id: "storyworld", href: "/studio/storyworld", ko: "스토리월드", en: "Storyworld", stageId: "storyboard", intent: "stage-handoff" },
+  ],
+  bg3d: [
+    { id: "poser", href: "/studio/poser", ko: "3D 포저", en: "3D Poser", stageId: "art", intent: "stage-handoff" },
+    { id: "character", href: "/studio/character", ko: "3D 캐릭터", en: "3D Character", stageId: "art", intent: "stage-handoff" },
+    { id: "market", href: "/market", ko: "소재 마켓", en: "Asset Market", stageId: "art", intent: "stage-handoff" },
+  ],
+  draw: [
+    { id: "brushes", href: "/studio/assets/brushes/new", ko: "브러시 스튜디오", en: "Brush Studio", stageId: "art", intent: "stage-handoff" },
+    { id: "research", href: "/research", ko: "리서치 데스크", en: "Research Desk", stageId: "art", intent: "research-reference" },
+  ],
+  lettering: [
+    { id: "motion-webtoon", href: "/studio/motion-webtoon", ko: "모션 웹툰", en: "Motion Webtoon", stageId: "lettering", intent: "stage-handoff" },
+  ],
+  export: [
+    { id: "publish", href: "/studio/publish", ko: "검수·출고", en: "Review & Export", stageId: "publish", intent: "stage-handoff" },
+    { id: "production", href: "/production", ko: "연재 협업", en: "Production", stageId: "review", intent: "stage-handoff" },
+  ],
+};
+
+const VALID_RETURN_PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9_.~-]{0,127}$/u;
+
+function resolveEditorReturnTarget(explicitReturnTo?: string | null): string {
+  const fromProp = sanitizeReturnTo(explicitReturnTo);
+  if (fromProp) return fromProp;
+  if (typeof window === "undefined") return "/studio/canvas";
+  const pathname = window.location.pathname || "/studio/canvas";
+  const params = new URLSearchParams(window.location.search);
+  params.delete("returnTo");
+  const query = params.toString();
+  return sanitizeReturnTo(`${pathname}${query ? `?${query}` : ""}`) ?? "/studio/canvas";
+}
+
+function buildSpecialistJumpHref(
+  jump: StageSpecialistJump,
+  returnTo: string,
+  projectId: string | null,
+): string {
+  const baseHref = projectId
+    ? `${jump.href}${jump.href.includes("?") ? "&" : "?"}project=${encodeURIComponent(projectId)}`
+    : jump.href;
+  const safeProjectId = projectId && VALID_RETURN_PROJECT_ID.test(projectId) ? projectId : undefined;
+  return buildReturnContextHref(baseHref, {
+    returnTo,
+    intent: jump.intent,
+    stageId: jump.stageId,
+    ...(safeProjectId ? { projectId: safeProjectId } : {}),
+  });
+}
+
 export interface StudioWorkflowStageCompassPopoverProps {
   readonly activeStageKey: StudioHeaderWorkflowStageKey;
   readonly activeToolCommandId?: string | null;
+  readonly projectId?: string | null;
+  readonly currentReturnTo?: string | null;
   readonly onActivateStage: (
     stageKey: StudioHeaderWorkflowStageKey,
     trigger: HTMLElement,
@@ -66,6 +141,8 @@ export interface StudioWorkflowStageCompassPopoverProps {
 export function StudioWorkflowStageCompassPopover({
   activeStageKey,
   activeToolCommandId,
+  projectId,
+  currentReturnTo,
   onActivateStage,
 }: StudioWorkflowStageCompassPopoverProps) {
   const bt = useBilingual("studio.workflowStageCompass");
@@ -80,6 +157,13 @@ export function StudioWorkflowStageCompassPopover({
 
   const stage = resolveManualPipelineStageByEditorKey(activeStageKey);
   const stageDomain = STAGE_SPECTRUM_DOMAIN[activeStageKey];
+  const specialistJumps = STAGE_SPECIALIST_JUMPS[activeStageKey];
+  const resolvedProjectId = projectId?.trim()
+    || (typeof window === "undefined"
+      ? null
+      : activeProjectIdFromLocation(window.location.pathname, window.location.search)
+        ?? readActiveProjectContext(window.sessionStorage));
+  const resolvedReturnTo = resolveEditorReturnTarget(currentReturnTo);
   const currentIndex = STAGE_ORDER.indexOf(activeStageKey);
   const nextStageKey =
     currentIndex >= 0 && currentIndex < STAGE_ORDER.length - 1
@@ -190,7 +274,7 @@ export function StudioWorkflowStageCompassPopover({
                 boxShadow:
                   "inset 0 2px 0 var(--spectrum-domain-pigment, var(--color-accent)), var(--atelier-elevation-floating, 0 20px 44px -16px color-mix(in oklch, var(--color-fg) 26%, transparent))",
               }}
-              className={`fixed ${STUDIO_Z_CLASS.toolPopover} w-[min(24.5rem,calc(100vw-1rem))] overflow-hidden rounded-2xl border border-line-strong bg-panel p-3.5 text-fg [word-break:keep-all]`}
+              className={`fixed ${STUDIO_Z_CLASS.toolPopover} max-h-[calc(100vh-4rem)] w-[min(24.5rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border border-line-strong bg-panel p-3.5 text-fg [word-break:keep-all]`}
             >
               <div className="flex items-start justify-between gap-2 border-b border-line pb-2.5">
                 <div className="min-w-0">
@@ -319,6 +403,30 @@ export function StudioWorkflowStageCompassPopover({
                   aria-hidden="true"
                 />
                 <span>{bt(stage.blockerTip.ko, stage.blockerTip.en)}</span>
+              </div>
+
+              <div
+                className="mt-2.5 border-t border-line/60 pt-2.5"
+                data-testid="studio-workflow-compass-specialist-jumps"
+                aria-label={bt("이 단계 전문 작업실 바로 이동", "Open specialist studio for this stage")}
+              >
+                <p className="mb-1.5 text-xs font-semibold text-fg-2">
+                  {bt("전문 작업실로 이어가기 (복귀 경로 자동 유지)", "Continue in a specialist studio (auto return)")}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {specialistJumps.map((jump) => (
+                    <a
+                      key={jump.id}
+                      href={buildSpecialistJumpHref(jump, resolvedReturnTo, resolvedProjectId)}
+                      data-testid={`compass-specialist-jump-${jump.id}`}
+                      onClick={() => setOpen(false)}
+                      className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-raised px-2.5 text-xs font-semibold text-fg transition-colors hover:bg-card hover:text-accent motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      <span>{bt(jump.ko, jump.en)}</span>
+                      <ArrowRight size={12} aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
               </div>
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-line pt-2.5">

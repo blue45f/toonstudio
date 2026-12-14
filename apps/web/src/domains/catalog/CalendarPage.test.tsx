@@ -294,5 +294,6 @@ it("상단 중복 펄스·하이라이트 배너 없이 필터 바로 아래에 
   expect(savedOnlyButton.className).toContain("min-h-11");
   fireEvent.click(savedOnlyButton);
   expect(savedOnlyButton.getAttribute("aria-pressed")).toBe("true");
-  expect(container.querySelector("details[data-site-disclosure]")?.hasAttribute("open")).toBe(false);
+  expect(container.querySelector("details[data-site-disclosure]")).toBeNull();
+  expect(container.querySelector("[data-contextual-subnav]")).toBeNull();
 });

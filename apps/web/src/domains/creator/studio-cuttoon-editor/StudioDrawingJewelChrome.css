@@ -3,13 +3,13 @@
  * 원시 색상 및 전속성 전환 없이 의미 토큰만 사용한다.
  */
 
-/* 퀵 휠 분류는 색이 아니라 위치·이름으로 가른다. 테두리는 중립 한 색. */
+/* 퀵 휠 5대 분류 안료 림: 5대 OKLCH 도메인 시그니처 의미 토큰 매핑 (원시 oklch 리터럴 0건) */
 :root {
-  --studio-jewel-cat-history: var(--color-line-strong);
-  --studio-jewel-cat-transform: var(--color-line-strong);
-  --studio-jewel-cat-layer: var(--color-line-strong);
-  --studio-jewel-cat-color: var(--color-line-strong);
-  --studio-jewel-cat-view: var(--color-line-strong);
+  --studio-jewel-cat-history: var(--spectrum-pigment-collab, var(--color-cool));
+  --studio-jewel-cat-transform: var(--spectrum-pigment-3d, var(--color-cool));
+  --studio-jewel-cat-layer: var(--spectrum-pigment-market, var(--color-good));
+  --studio-jewel-cat-color: var(--spectrum-pigment-draw, var(--color-accent));
+  --studio-jewel-cat-view: var(--spectrum-pigment-character, var(--color-warn));
 }
 
 /* 데스크톱 44px 상단 헤더 + 2행 바: 불투명 패널 면과 아래 선 하나 */
@@ -200,7 +200,10 @@
 .studio-vibrant-ink-bloom.studio-jewel-wheel-slot,
 .studio-jewel-wheel-slot {
   position: absolute;
-  box-shadow: 0 0 0 1px var(--studio-jewel-wheel-ring, var(--color-line-strong));
+  border-color: color-mix(in oklch, var(--studio-jewel-wheel-ring, var(--color-line-strong)) 55%, var(--color-line));
+  box-shadow:
+    0 0 0 1px var(--studio-jewel-wheel-ring, var(--color-line-strong)),
+    inset 0 1px 0 color-mix(in oklch, var(--studio-jewel-wheel-ring, var(--color-line-strong)) 24%, transparent);
 }
 
 /* 고른 칸은 손에 든 도구와 같은 표시: 강조색 채움 하나(빛 번짐 없음) */
@@ -212,8 +215,8 @@
 }
 
 .studio-jewel-wheel-wedge[data-jewel-highlighted="true"] {
-  fill: color-mix(in oklch, var(--color-accent) 14%, transparent);
-  stroke: var(--color-accent);
+  fill: color-mix(in oklch, var(--studio-jewel-wheel-ring, var(--color-accent)) 16%, transparent);
+  stroke: var(--studio-jewel-wheel-ring, var(--color-accent));
 }
 
 .studio-jewel-wheel-center-hud {
@@ -233,6 +236,14 @@
     transition: none !important;
     animation: none !important;
   }
+}
+
+:root[data-design-theme="contrast"] {
+  --studio-jewel-cat-history: var(--color-fg);
+  --studio-jewel-cat-transform: var(--color-fg);
+  --studio-jewel-cat-layer: var(--color-fg);
+  --studio-jewel-cat-color: var(--color-fg);
+  --studio-jewel-cat-view: var(--color-fg);
 }
 
 :root[data-design-theme="contrast"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header),

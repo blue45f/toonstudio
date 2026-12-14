@@ -140,7 +140,7 @@ describe("단일 창작 헤더", () => {
     expect(document.documentElement.style.overflow).toBe("");
   });
 
-  it("홈은 중복 바로가기 줄을 렌더하지 않고 주요 목적지를 새 구조로 유지한다", () => {
+  it("홈은 중복 바로가기 줄을 렌더하지 않고 5축 상시 GNB와 정돈된 드롭다운을 유지한다", () => {
     const { container } = render(<HeaderWithAppearance />);
     const header = screen.getByRole("banner");
     const navigation = within(header).getByRole("navigation", { name: "주요 메뉴" });
@@ -148,48 +148,38 @@ describe("단일 창작 헤더", () => {
     expect(header.getAttribute("data-site-home")).toBe("true");
     expect(container.querySelector(".public-site-journey")).toBeNull();
     expect(within(header).queryByRole("navigation", { name: "제작 기능 바로가기" })).toBeNull();
-    // 원고 작업과 연재 관리는 한 번에 연다. 가상 스튜디오도 첫 줄에서 바로 갈 수 있다.
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a[data-navigation-entry]")).map((link) => link.dataset.navigationEntry))
-      .toEqual(["studio", "production", "virtual-studio", "explore", "learn"]);
+      .toEqual(["studio", "market", "explore", "community", "learn"]);
     expect(within(navigation).getAllByRole("link").map((link) => link.getAttribute("href")))
       .toEqual([
-        "/studio", "/create", "/studio/storyworld", "/studio/easy-comic", "/studio/comic", "/studio/motion-webtoon",
-        "/studio/assets/characters/new", "/studio/poser", "/studio/bg3d", "/studio/assets",
-        "/production", "/studio/publish", "/publish", "/studio/growth", "/team/people", "/collaborate",
-        "/studio/space",
-        "/discover", "/explore", "/ranking", "/calendar",
-        "/learn", "/studio/manual", "/research", "/about/technology", "/integrations", "/devices", "/learn/classroom", "/guide",
+        "/studio",
+        "/create", "/studio/comic", "/studio/easy-comic", "/studio/storyworld", "/studio/bg3d", "/studio/assets/characters/new", "/studio/poser", "/studio/motion-webtoon",
+        "/studio/space", "/production", "/studio/publish", "/publish", "/studio/assets", "/studio/growth", "/team/people",
+        "/market", "/market/browse", "/market/fit", "/research", "/insights",
+        "/discover", "/explore", "/ranking", "/calendar", "/recommend", "/cuts",
+        "/community", "/collaborate", "/reviews", "/showcase", "/opportunities",
+        "/learn", "/studio/manual", "/learn/classroom", "/about/technology", "/integrations", "/devices", "/help",
       ]);
-    // 헤더의 제작/전체 진입은 레거시 별칭(/new, /more)이 아닌 canonical 경로로 직접 연결한다.
     expect(within(navigation).getByRole("link", { name: "내 작업" }).getAttribute("href")).toBe("/studio");
-    // 가상 스튜디오는 1차 메뉴에서 canonical 경로로 도달한다.
-    expect(within(navigation).getByRole("link", { name: /^가상 스튜디오/u }).getAttribute("href")).toBe("/studio/space");
-    for (const name of [/^소재 찾기/u, /^커뮤니티/u]) {
-      expect(within(navigation).queryByRole("link", { name })).toBeNull();
-    }
-    expect(navigation.querySelectorAll('a[href="/studio"]')).toHaveLength(1);
-    expect(within(navigation).getByRole("list", { name: "이야기와 작화" }).querySelectorAll("a")).toHaveLength(5);
-    expect(within(navigation).getByRole("list", { name: "캐릭터와 배경" }).querySelectorAll("a")).toHaveLength(4);
-    // 연재 관리는 독립된 링크다. 두 하위 그룹의 목적지에는 중복이 없다.
-    expect(within(navigation).getByRole("link", { name: "연재 관리" }).getAttribute("href")).toBe("/production");
-    const delivery = within(navigation).getByRole("list", { name: "원고 전달" });
-    expect(Array.from(delivery.querySelectorAll("a")).map((link) => link.getAttribute("href")))
-      .toEqual(["/studio/publish", "/publish"]);
-    expect(within(navigation).queryByRole("link", { name: "협업" })).toBeNull();
-    const together = within(navigation).getByRole("list", { name: "연재·협업" });
+    expect(within(navigation).getByRole("link", { name: "소재 마켓" }).getAttribute("href")).toBe("/market");
+    expect(within(navigation).getByRole("link", { name: "커뮤니티" }).getAttribute("href")).toBe("/community");
+    const together = within(navigation).getByRole("list", { name: "연재 · 공간 · 팀" });
     expect(Array.from(together.querySelectorAll("a")).map((link) => link.getAttribute("href")))
-      .toEqual(["/studio/growth", "/team/people", "/collaborate"]);
+      .toEqual(["/studio/space", "/production", "/studio/publish", "/publish", "/studio/assets", "/studio/growth", "/team/people"]);
     // 가벼운 즐길 거리(운세)는 주 메뉴가 아니라 전체 메뉴·푸터에서 찾는다.
     expect(within(navigation).queryByRole("link", { name: "운세" })).toBeNull();
-    expect(within(header).getByRole("link", { name: "작품 시작하기" }).getAttribute("href"))
-      .toBe("/create");
+    const createLink = within(header).getByRole("link", { name: "작품 시작하기" });
+    expect(createLink.getAttribute("href")).toBe("/create");
+    // /create CTA 아이콘은 Palette가 아니라 SquarePen을 사용한다.
+    expect(createLink.querySelector("svg.lucide-square-pen")).not.toBeNull();
+    expect(createLink.querySelector("svg.lucide-palette")).toBeNull();
   });
 
-  it.each(["/create", "/studio"])("%s는 작업 목적지 셋을 먼저 보여 주고 탐색·학습은 전체 메뉴에서 계속 찾을 수 있다", async (pathname) => {
+  it.each(["/create", "/studio"])("%s 진입 시에도 5축 GNB를 축소하지 않고 일관되게 유지한다", async (pathname) => {
     render(<HeaderWithAppearance pathname={pathname} />);
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a[data-navigation-entry]"), (link) => link.dataset.navigationEntry))
-      .toEqual(["studio", "production", "virtual-studio"]);
+      .toEqual(["studio", "market", "explore", "community", "learn"]);
     fireEvent.click(screen.getByRole("button", { name: /^전체 메뉴/u }));
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
     const search = within(dialog).getByRole("searchbox");
@@ -209,7 +199,6 @@ describe("단일 창작 헤더", () => {
     expect(betaBadge?.textContent).toBe("BETA");
     expect(betaBadge?.getAttribute("data-site-brand-beta")).toBe("true");
     expect(within(header).getByText("BETA")).toBe(betaBadge);
-    // 칩은 링크 안이 아니라 링크 옆의 단추다(접근 이름 'BETA 안내', 44px 누름 영역).
     const betaTrigger = within(header).getByRole("button", { name: "BETA 안내" });
     expect(betaTrigger.contains(betaBadge)).toBe(true);
     expect(betaTrigger.closest("a")).toBeNull();
@@ -224,20 +213,16 @@ describe("단일 창작 헤더", () => {
     const descriptionId = brand.getAttribute("aria-describedby");
     expect(descriptionId && document.getElementById(descriptionId)?.textContent).toBe("웹툰 제작과 연재 관리");
     const navigation = within(header).getByRole("navigation", { name: "주요 메뉴" });
-    // 패널이 있는 목적지도 1차 표시에는 펼침 표시(chevron) 하나만 둔다.
-    for (const name of ["내 작업", "연재 관리", "작품 찾기", "배우기"]) {
+    // 5축 모두 1차 표시에는 펼침 표시(chevron) 하나만 둔다.
+    for (const name of ["내 작업", "소재 마켓", "작품 찾기", "커뮤니티", "배우기"]) {
       const icons = within(navigation).getByRole("link", { name }).querySelectorAll("svg");
       expect(icons).toHaveLength(1);
       expect(icons[0]?.classList.contains("site-header__chevron")).toBe(true);
     }
-    // 가상 스튜디오는 1차 메뉴 항목이다(패널이 없어 펼침 표시·아이콘이 없고, 제작 드롭다운에는 없다).
-    const virtualStudioLink = within(navigation).getByRole("link", { name: "가상 스튜디오" });
-    expect(virtualStudioLink.getAttribute("href")).toBe("/studio/space");
-    expect(virtualStudioLink.querySelector("svg")).toBeNull();
-    expect(virtualStudioLink.getAttribute("aria-haspopup")).toBeNull();
-    const studioMenu = within(navigation).getByRole("link", { name: "내 작업" }).parentElement?.querySelector("ul");
-    expect(studioMenu?.querySelector('a[href="/studio/space"]')).toBeNull();
-    expect(navigation.querySelector('a[data-navigation-entry="virtual-studio"]')).toBe(virtualStudioLink);
+    // 가상 스튜디오는 1차 단독 축이 아니라 내 작업 우열 최상단 자식이다.
+    expect(navigation.querySelector('a[data-navigation-entry="virtual-studio"]')).toBeNull();
+    const togetherList = within(navigation).getByRole("list", { name: "연재 · 공간 · 팀" });
+    expect(togetherList.querySelector("a")?.getAttribute("href")).toBe("/studio/space");
   });
 
   it("BETA 칩을 누르면 베타 안내 말풍선이 열리고, Esc로 닫으면 칩으로 초점이 돌아온다", async () => {
@@ -254,25 +239,32 @@ describe("단일 창작 헤더", () => {
     expect(chip.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("탐색과 배우기 드롭다운은 필요한 곳에만 두고 canonical 목적지로 연결한다", () => {
+  it("5축 드롭다운은 각각 핵심 4~6개 목적지로 정돈하고 canonical 목적지로 연결한다", () => {
     render(<HeaderWithAppearance />);
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
+
+    const market = within(navigation).getByRole("link", { name: "소재 마켓" });
+    expect(market.getAttribute("aria-haspopup")).toBe("true");
+    expect(Array.from(market.parentElement?.querySelectorAll("ul a") ?? []).map((link) => link.getAttribute("href")))
+      .toEqual(["/market/browse", "/market/fit", "/research", "/insights"]);
 
     const explore = within(navigation).getByRole("link", { name: "작품 찾기" });
     expect(explore.getAttribute("aria-haspopup")).toBe("true");
     const exploreMenu = explore.parentElement?.querySelector("ul");
     expect(exploreMenu?.getAttribute("aria-label")).toBe("작품 찾기");
     expect(Array.from(exploreMenu?.querySelectorAll("a") ?? []).map((link) => link.getAttribute("href")))
-      .toEqual(["/explore", "/ranking", "/calendar"]);
+      .toEqual(["/explore", "/ranking", "/calendar", "/recommend", "/cuts"]);
+
+    const community = within(navigation).getByRole("link", { name: "커뮤니티" });
+    expect(community.getAttribute("aria-haspopup")).toBe("true");
+    expect(Array.from(community.parentElement?.querySelectorAll("ul a") ?? []).map((link) => link.getAttribute("href")))
+      .toEqual(["/collaborate", "/reviews", "/showcase", "/opportunities"]);
 
     const learn = within(navigation).getByRole("link", { name: "배우기" });
     expect(learn.getAttribute("aria-haspopup")).toBe("true");
     const learnMenu = learn.parentElement?.querySelector("ul");
     expect(Array.from(learnMenu?.querySelectorAll("a") ?? []).map((link) => link.getAttribute("href")))
-      .toEqual(["/studio/manual", "/research", "/about/technology", "/integrations", "/devices", "/learn/classroom", "/guide"]);
-
-    // 커뮤니티·소재 찾기 패널은 머리줄에 두지 않는다(전체 메뉴 시트의 나누기·키우기 묶음에 같은 목적지가 있다).
-    expect(navigation.querySelector('a[href="/community"], a[href="/market"], a[href="/reviews"]')).toBeNull();
+      .toEqual(["/studio/manual", "/learn/classroom", "/about/technology", "/integrations", "/devices", "/help"]);
   });
 
   it("Tab으로 초점만 옮겨서는 하위 메뉴가 열리지 않는다(↓·Enter·포인터로만 연다)", () => {
@@ -291,26 +283,26 @@ describe("단일 창작 헤더", () => {
     expect(explore.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("연재 관리의 첫 항목이 늦게 열려도 사용자가 옮긴 초점을 되찾아 오지 않는다", async () => {
+  it("내 작업의 첫 항목이 늦게 열려도 사용자가 옮긴 초점을 되찾아 오지 않는다", async () => {
     render(<HeaderWithAppearance pathname="/" />);
     const menu = screen.getByRole("navigation", { name: "주요 메뉴" });
-    const series = within(menu).getByRole("link", { name: "연재 관리" });
-    const delivery = series.parentElement?.querySelector<HTMLAnchorElement>('a[href="/studio/publish"]');
-    if (!delivery) throw new Error("검수·내보내기가 없습니다.");
-    const focus = vi.spyOn(delivery, "focus").mockImplementationOnce(() => undefined).mockImplementationOnce(() => undefined);
-    act(() => series.focus());
-    fireEvent.keyDown(series, { key: "ArrowDown" });
-    await waitFor(() => expect(document.activeElement).toBe(delivery));
-    expect(delivery.closest(".site-header__panel")?.getAttribute("data-keyboard-open")).toBe("true");
-    fireEvent.keyDown(delivery, { key: "Escape" });
-    expect(document.activeElement).toBe(series);
+    const studio = within(menu).getByRole("link", { name: "내 작업" });
+    const first = studio.parentElement?.querySelector<HTMLAnchorElement>(".site-header__panel-link");
+    if (!first) throw new Error("내 작업 하위 메뉴가 없습니다.");
+    const focus = vi.spyOn(first, "focus").mockImplementationOnce(() => undefined).mockImplementationOnce(() => undefined);
+    act(() => studio.focus());
+    fireEvent.keyDown(studio, { key: "ArrowDown" });
+    await waitFor(() => expect(document.activeElement).toBe(first));
+    expect(first.closest(".site-header__panel")?.getAttribute("data-keyboard-open")).toBe("true");
+    fireEvent.keyDown(first, { key: "Escape" });
+    expect(document.activeElement).toBe(studio);
     focus.mockImplementationOnce(() => undefined);
-    fireEvent.keyDown(series, { key: "ArrowDown" });
+    fireEvent.keyDown(studio, { key: "ArrowDown" });
     const other = within(menu).getByRole("link", { name: "작품 찾기" });
     act(() => other.focus());
     await act(async () => { await new Promise<void>((done) => requestAnimationFrame(() => done())); });
     expect(document.activeElement).toBe(other);
-    expect(series.getAttribute("aria-expanded")).toBe("false");
+    expect(studio.getAttribute("aria-expanded")).toBe("false");
     focus.mockRestore();
   });
 
@@ -350,7 +342,6 @@ describe("단일 창작 헤더", () => {
 
   it("홈 머리글도 뜻이 모호한 화면 분위기 전환 버튼 없이 주 행동만 남긴다", () => {
     const { container } = render(<HeaderWithAppearance />);
-    // 배경 연출 선택은 설정 화면(화면·언어 설정)에서 한다. 머리글은 이동과 주 행동만 둔다.
     expect(screen.queryAllByRole("button", { name: "차분한 화면" })).toHaveLength(0);
     expect(container.querySelector(".site-header__appearance")).toBeNull();
   });
@@ -377,31 +368,29 @@ describe("단일 창작 헤더", () => {
     expect(Array.from(quickAccess.querySelectorAll("a, button"), (item) => item.getAttribute("aria-label"))).toEqual(["홈", "만들기", "내 작업", "연재 관리", "더보기"]);
   });
 
-  it("공개 하위 페이지는 주 메뉴 한 줄만 두고 화면 전환 버튼으로 머리글을 붐비게 하지 않는다", () => {
+  it("공개 하위 페이지는 주 메뉴 한 줄만 두고 /market/* 진입 시 소재 마켓 축을 정확히 활성화한다", () => {
     const { container } = render(<HeaderWithAppearance pathname="/market/resource/brush" />);
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
 
-    // 두 번째 탐색 줄이 주 메뉴와 동시에 선택 표시를 만들던 문제를 막는다.
     expect(screen.queryByRole("navigation", { name: "창작 단계별 바로가기" })).toBeNull();
     expect(container.querySelector(".public-site-journey")).toBeNull();
     expect(container.querySelectorAll('[aria-current="step"]')).toHaveLength(0);
-    // 소재 찾기는 머리줄 링크가 아니므로(전체 메뉴에서 연다) 다른 링크를 현재 위치로 칠하지 않는다.
-    expect(navigation.querySelectorAll("[aria-current]")).toHaveLength(0);
-    // 화면 분위기 전환은 설정 화면에서 한다.
+    expect(within(navigation).getByRole("link", { name: "소재 마켓" }).getAttribute("aria-current")).toBe("true");
     expect(screen.queryAllByRole("button", { name: "차분한 화면" })).toHaveLength(0);
     expect(container.querySelector(".site-header__appearance")).toBeNull();
   });
 
   it.each([
-    // 가상 스튜디오는 2026-12-02부터 독립 1차 축이라 그 자체가 현재 축이다.
-    ["/studio/space", "가상 스튜디오", ["내 작업", "작품 찾기", "배우기"]],
-    ["/studio/p/project-1/space", "가상 스튜디오", ["내 작업", "작품 찾기", "배우기"]],
-    // 회차 관리와 팀 인계는 연재 관리, 개인 도구는 내 작업으로 강조한다.
-    ["/production/projects/demo/overview", "연재 관리", ["내 작업", "가상 스튜디오", "작품 찾기", "배우기"]],
-    ["/collaborate", "연재 관리", ["내 작업", "가상 스튜디오", "작품 찾기", "배우기"]],
-    ["/studio/assets/characters/new", "내 작업", ["가상 스튜디오", "작품 찾기", "배우기"]],
-    ["/learn/classroom", "배우기", ["내 작업", "가상 스튜디오", "작품 찾기"]],
-    ["/ranking", "작품 찾기", ["내 작업", "가상 스튜디오", "배우기"]],
+    ["/studio/space", "내 작업", ["소재 마켓", "작품 찾기", "커뮤니티", "배우기"]],
+    ["/studio/p/project-1/space", "내 작업", ["소재 마켓", "작품 찾기", "커뮤니티", "배우기"]],
+    ["/production/projects/demo/overview", "내 작업", ["소재 마켓", "작품 찾기", "커뮤니티", "배우기"]],
+    ["/studio/assets/characters/new", "내 작업", ["소재 마켓", "작품 찾기", "커뮤니티", "배우기"]],
+    ["/market/fit", "소재 마켓", ["내 작업", "작품 찾기", "커뮤니티", "배우기"]],
+    ["/research", "소재 마켓", ["내 작업", "작품 찾기", "커뮤니티", "배우기"]],
+    ["/ranking", "작품 찾기", ["내 작업", "소재 마켓", "커뮤니티", "배우기"]],
+    ["/community/post/12", "커뮤니티", ["내 작업", "소재 마켓", "작품 찾기", "배우기"]],
+    ["/collaborate", "커뮤니티", ["내 작업", "소재 마켓", "작품 찾기", "배우기"]],
+    ["/learn/classroom", "배우기", ["내 작업", "소재 마켓", "작품 찾기", "커뮤니티"]],
   ])("%s에서는 %s만 현재 창작 축으로 표시한다", (pathname, current, others) => {
     render(<HeaderWithAppearance pathname={pathname} />);
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
@@ -423,39 +412,38 @@ describe("단일 창작 헤더", () => {
     expect(useUi.getState().commandPaletteOpen).toBe(false);
     fireEvent.click(search);
     expect(useUi.getState().commandPaletteOpen).toBe(true);
-    // 알림 동기화는 계속 작동하도록 마운트하고 헤더에서만 숨긴다.
     expect(shellCss).toMatch(/^\.site-header \.site-header__notifications\s*\{\s*display:\s*none;\s*\}/mu);
     expect(container.querySelector(".site-header__notifications")?.textContent).toBe("알림");
     expect(screen.getByRole("button", { name: "계정" })).toBeTruthy();
     expect(container.querySelector("[data-site-mobile-menu-trigger]")?.getAttribute("aria-haspopup")).toBe("dialog");
   });
 
-  it("영문에서도 현재 목적지와 화면 설정 이름을 유지한다", () => {
+  it("영문에서도 5축 목적지와 그룹 이름을 유지한다", () => {
     useI18n.getState().setLang("en");
     render(<HeaderWithAppearance />);
 
     const navigation = screen.getByRole("navigation", { name: "Primary navigation" });
     expect(within(navigation).getByRole("link", { name: "My work" }).getAttribute("href"))
       .toBe("/studio");
-    expect(within(navigation).getByRole("link", { name: /^Virtual studio/u }).getAttribute("href"))
-      .toBe("/studio/space");
-    expect(within(navigation).getByRole("list", { name: "Series & team" })).toBeTruthy();
+    expect(within(navigation).getByRole("link", { name: "Asset Market" }).getAttribute("href"))
+      .toBe("/market");
+    expect(within(navigation).getByRole("link", { name: "Community" }).getAttribute("href"))
+      .toBe("/community");
+    expect(within(navigation).getByRole("list", { name: "Series, Space & Team" })).toBeTruthy();
     expect(within(navigation).getByRole("link", { name: "Learn" }).getAttribute("aria-haspopup"))
       .toBe("true");
   });
 
-  it("영문에서도 연재 관리 한 곳만 현재 위치로 표시한다", () => {
+  it("영문 협업 구역에서는 내 작업이 현재 축이고 연재 관리는 우열 묶음 안에서 현재 위치가 된다", () => {
     useI18n.getState().setLang("en");
     render(<HeaderWithAppearance pathname="/production" />);
 
     const navigation = screen.getByRole("navigation", { name: "Primary navigation" });
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a[data-navigation-entry]")).map((link) => link.dataset.navigationEntry))
-      .toEqual(["studio", "production", "virtual-studio", "explore", "learn"]);
-    expect(within(navigation).getByRole("link", { name: "My work" }).hasAttribute("aria-current")).toBe(false);
-    const current = within(navigation).getByRole("link", { name: "Manage series" });
-    expect(current.getAttribute("aria-current")).toBe("page");
-    expect(current.getAttribute("href")).toBe("/production");
-    expect(navigation.querySelectorAll("a[aria-current]")).toHaveLength(1);
+      .toEqual(["studio", "market", "explore", "community", "learn"]);
+    expect(within(navigation).getByRole("link", { name: "My work" }).getAttribute("aria-current")).toBe("true");
+    const together = within(navigation).getByRole("list", { name: "Series, Space & Team" });
+    expect(together.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/production");
   });
 
   it("서브메뉴가 열리는 GNB 항목도 툴팁을 유지하되 서브메뉴와 겹치지 않고 하위 항목 이동 시 닫히지 않는다", () => {
@@ -470,11 +458,13 @@ describe("단일 창작 헤더", () => {
 
       const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
       const studio = within(navigation).getByRole("link", { name: "내 작업" });
+      const market = within(navigation).getByRole("link", { name: "소재 마켓" });
       const explore = within(navigation).getByRole("link", { name: "작품 찾기" });
+      const community = within(navigation).getByRole("link", { name: "커뮤니티" });
       const learn = within(navigation).getByRole("link", { name: "배우기" });
 
       // 서브메뉴가 있는 1차 항목도 설명 title과 aria-controls 연결을 유지한다.
-      for (const trigger of [studio, within(navigation).getByRole("link", { name: "연재 관리" }), explore, learn]) {
+      for (const trigger of [studio, market, explore, community, learn]) {
         expect(trigger.getAttribute("title")).toBeTruthy();
         const controlsId = trigger.getAttribute("aria-controls");
         expect(controlsId).toBeTruthy();

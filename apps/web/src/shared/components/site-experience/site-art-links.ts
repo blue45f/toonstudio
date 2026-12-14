@@ -26,7 +26,7 @@ export const SITE_ART_LINKS: Readonly<Record<SiteArtCardId, Actions>> = {
     { id: "recipe", ctaLabel: { ko: "내 정보", en: "My page" }, ctaHref: "/my" },
   ],
   "nb-create-canvas": [
-    { id: "curation", ctaLabel: { ko: "바로 그리기", en: "Start drawing" }, ctaHref: "/create" },
+    { id: "curation", ctaLabel: { ko: "간단한 캔버스", en: "Simple canvas" }, ctaHref: "/studio/canvas?uiMode=simple" },
     { id: "workflow", ctaLabel: { ko: "내 작업", en: "My work" }, ctaHref: "/studio" },
     { id: "recipe", ctaLabel: { ko: "3D 배경", en: "3D backgrounds" }, ctaHref: "/studio/3d" },
   ],
@@ -47,12 +47,12 @@ export const SITE_ART_LINKS: Readonly<Record<SiteArtCardId, Actions>> = {
   ],
   "nb-market-atelier": [
     { id: "curation", ctaLabel: { ko: "소재 고르기", en: "Browse materials" }, ctaHref: "/market/browse" },
-    { id: "workflow", ctaLabel: { ko: "소재 맞춰 보기", en: "Try assets on a scene" }, ctaHref: "/asset-fit" },
+    { id: "workflow", ctaLabel: { ko: "소재 맞춰 보기", en: "Try assets on a scene" }, ctaHref: "/market/fit" },
     { id: "recipe", ctaLabel: { ko: "산 소재", en: "My materials" }, ctaHref: "/market/library" },
   ],
   "nb-learn-academy": [
     { id: "curation", ctaLabel: { ko: "배우기", en: "Learn" }, ctaHref: "/learn" },
-    { id: "workflow", ctaLabel: { ko: "캔버스에서 연습하기", en: "Practice on canvas" }, ctaHref: "/studio?uiMode=simple" },
+    { id: "workflow", ctaLabel: { ko: "캔버스에서 연습하기", en: "Practice on canvas" }, ctaHref: "/studio/canvas?uiMode=simple" },
     { id: "recipe", ctaLabel: { ko: "자료 찾기", en: "Find references" }, ctaHref: "/research" },
   ],
   "nb-community-plaza": [

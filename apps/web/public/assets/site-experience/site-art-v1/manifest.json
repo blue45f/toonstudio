@@ -72,8 +72,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-discover-spotlight-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-discover-spotlight-320.webp",
-      "sha256_640": "cd8f5bf53c87023efa7792abf19cb3ef266c14f89ababd9f387449bb79b8ee3e",
-      "sha256_320": "fd0aa6fc1d4a3771fc78dafa2643cc9b5696c3056fc4fc016f8eaba76743dbea",
+      "sha256_640": "fe3e07ca99861c60bf184255c1c3b3343f71375e0471397d8f85e676f48f292c",
+      "sha256_320": "25cd57664329614e12c5de2740817852470033a281456595f4f2b8f13a5d8b4d",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -82,7 +82,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -99,8 +101,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-explore-spectrum-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-explore-spectrum-320.webp",
-      "sha256_640": "38250453c92c989846ef248957997535688b903d509957a264bec71069a888c9",
-      "sha256_320": "3f0fec4bc2bf8a2c92f3ce192a7999c9764d9abcc22e138fd730842832b2789d",
+      "sha256_640": "09f526cc8c46458a8572184e3f1b5ea50630f23b9448ca13a6027f50e78422be",
+      "sha256_320": "97c7a962be3f0e540ea3ffc8760b131faa00ad1924a303c4e13b80479cd684c0",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -109,7 +111,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -126,8 +130,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-ranking-constellation-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-ranking-constellation-320.webp",
-      "sha256_640": "d4aedd1b052f9fafbab3bccf89331ba1aa5ac3cb1ba416068d068383e84c8550",
-      "sha256_320": "89a17fb71faf908f06a157fa081e98f757d7ee2ad9ac0112c999eeb1305db82c",
+      "sha256_640": "837aca2a68ddae849556590818f366a6b375f04063589368db49763d1e311429",
+      "sha256_320": "dc3c6bd63576250e5812a8b9ce1d7203f4decfce930dbaf55c62c8c97042e488",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -136,7 +140,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -153,8 +159,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-library-archive-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-library-archive-320.webp",
-      "sha256_640": "fb53a26b7eb73a7a854759a9ac18cba3cd2023882dc1c897974a37eba1921b5e",
-      "sha256_320": "11cb5414cdd3971eec05cc115e11cbe15ac65cb0a5fd131c7404ac11d2e6200b",
+      "sha256_640": "f292072f7da89e4a6aa9ce29f71b8a8cccf9bf133ade819127bebdb821fb3ff4",
+      "sha256_320": "2309be44186dfbd595ff3e1174662f35d214856528eb9ccb164a496d7263d277",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -163,7 +169,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -180,8 +188,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-create-canvas-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-create-canvas-320.webp",
-      "sha256_640": "7101ae70843fc4670c0313d1483fc7fac05f5d9c90181ebf8e5315e5a14b54bb",
-      "sha256_320": "8c7976f2ada10000020d884c87dc38f9ad44567ee292f2ae56e04afc7c3d2b51",
+      "sha256_640": "4f30d274ea8bfb3326ff64e6d3fdeb93790ec075aefffb393e8d102700618b51",
+      "sha256_320": "8ea529da5dea58c46cf6e315f7d755f501a4ebf304abbc509632a68a16a8b5ac",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -190,7 +198,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -207,8 +217,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-planning-storylab-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-planning-storylab-320.webp",
-      "sha256_640": "e7a05fdf84c1466cbd8bf10f80c97fb71345be8fddf0be16563e3e0f92ee262a",
-      "sha256_320": "060d8212de37eb3a423a3ba8b1fe419be14612c0c96b807169526589655535b6",
+      "sha256_640": "6c81f780a3eb71a43f525240caf7ad1ea15dbabb200b4924e8ed9604b914ccda",
+      "sha256_320": "606aec331ba641ef2afae48bca72153721bfe43cbb8d362fc25f9cf37f274aab",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -217,7 +227,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -234,8 +246,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-spatial-stage-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-spatial-stage-320.webp",
-      "sha256_640": "4eb3e2fff7121473d370eea280ca3a1d8efbe963afc011a4b2018b8f7f759cc8",
-      "sha256_320": "68f8fd03e84205b5a95f9f85c0a2b210e877119fb9222c23be03d7437584a2b6",
+      "sha256_640": "440b241cd09a3987596e8acce33116a5da62c43bd1167efec933f2ebc4a64a5f",
+      "sha256_320": "f4c1058ab9a8700fc53947dd5152a3f23183f2e4a4dd0dfd89e7df31f684f0eb",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -244,7 +256,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -261,8 +275,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-production-control-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-production-control-320.webp",
-      "sha256_640": "f41bea9da3858f7283f61072addce78481719ae3b6383d431b65013cafa7bbb8",
-      "sha256_320": "0903a0ea812b2639a8c34c96f3816bd1146421cc399c93b42a7744cad4783aa9",
+      "sha256_640": "19e77651593885ca7bdb4e68b65456a97d5472fc48004d8f96da797bdb338f96",
+      "sha256_320": "1d085f5f6ba26c0cb2498e37593e76f0d6698a2390cff1aac0bba0f754a840aa",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -271,7 +285,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -288,8 +304,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-market-atelier-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-market-atelier-320.webp",
-      "sha256_640": "1d5d2150be7c458861c182017193bbe84d82d523b19a559e6a325eba17f18da8",
-      "sha256_320": "2942b8eddc4f96031e98e542635ead8b2e713836e7e1cf0bdd16cdffe56cca88",
+      "sha256_640": "4d5400449f1ffdf0cc56de3d352a770bda616b61b89ad007c66df42090a06d13",
+      "sha256_320": "15a7a3c76d7b4c9492030f76ab6c49ead7175c081bb45bd9ce957a9f3f40396b",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -298,7 +314,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -315,8 +333,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-learn-academy-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-learn-academy-320.webp",
-      "sha256_640": "793b75006b6faafcb631a0525f0b2cbc8679acbd100e0d99b6e128a9cc14c926",
-      "sha256_320": "63d42f61785c73dc6c7085ec68d87a6da504fe8193e128ebd6e9be98a7a6af7a",
+      "sha256_640": "753e081d5b72bfb6d1d75e79e7274607468333f995e567d1bcdd38a72ba5588f",
+      "sha256_320": "f96adf36dfe43f251ed0e06d0dc7d2cca5276dbe27d98862071f6217c2a196c8",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -325,7 +343,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -342,8 +362,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-community-plaza-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-community-plaza-320.webp",
-      "sha256_640": "f7c1505f139d0d20da60a62c01f6297315f96b6bf440b8b5097d08ce19843605",
-      "sha256_320": "f34d2ae11ad43ff8f03e450302d97709a6fc1984744cb5d9035ae91e773406e4",
+      "sha256_640": "e32b878324efc0a9bc60dd4158f739944b7e0e84c60e8fa0f5f1f336f18331b7",
+      "sha256_320": "ad837f769fcd08871cabf60434ce69ab4945eb7985ec9c030374c2b2dbd865d8",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -352,7 +372,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -369,8 +391,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-showcase-premiere-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-showcase-premiere-320.webp",
-      "sha256_640": "9097753800db5ebc66edcfec0e311d290eec8ad1bf7552500d250af1e8cdcd29",
-      "sha256_320": "fda991e3768c028339cef5af0a2ff75bf4a440115e66f5659b8cd92b2aa4ebe4",
+      "sha256_640": "36f30a520e7147930682ffecb9700b3fa794d59c2cfdec2374d5e7abb5296a0a",
+      "sha256_320": "1036447606732bd6e5d15037a85d7d8624f5ec3f2f8204838838a3828aa2d0bb",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -379,7 +401,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -396,8 +420,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-workflow-bridge-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-workflow-bridge-320.webp",
-      "sha256_640": "c04cf33d45984eed8b002cf0600bf0009c84e2b09dc5f4d7f477b04633549961",
-      "sha256_320": "92124f7bb16b8b11186ea4515d6125b3d1377df6bc2b51db41e7f9980dd76f32",
+      "sha256_640": "12a6f615dd2231d0ce4d6b1fc7473761c01139e828812fe1732db73d7208c076",
+      "sha256_320": "8548776672adbb12da9d3e2d7c244b878a6ce6374c4d7e5bd6e7364c7b56ff0c",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -406,7 +430,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -423,8 +449,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-manage-vault-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-manage-vault-320.webp",
-      "sha256_640": "76060ca86da75751e4af5df2117f806239dd09f456e755f205ff1e0660120bf5",
-      "sha256_320": "29215603eecde4d07d62b1661138c22cc00aae79d73d3ec90b5feaae3bce4b0f",
+      "sha256_640": "e60a24d0713bd54469c6a2c04fad759e2080866a50a0bcaec72c536e202d09fa",
+      "sha256_320": "363650de979a1e8ffd0d70481943cd4f8368372e0dc1ce325a6bb4e4fa5aa21c",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -433,7 +459,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -450,8 +478,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-play-fortune-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-play-fortune-320.webp",
-      "sha256_640": "2c266bf52912467bdc0845c1323e1ba8da53f4c4bc7aa6488f8cd11f4c8aa391",
-      "sha256_320": "5497aae82e648e173d7f87c1a5bd0bb88a06f9ef319ae757c98c6c9d03844935",
+      "sha256_640": "977de84a40b61856d953fcca9891e7a141440fec8b3fbf7f0052c975c547eead",
+      "sha256_320": "29bac63f9b6091bc6c18f15c72966e0767652d288636d8f47461bdd7646029c4",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -460,7 +488,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     },
     {
@@ -477,8 +507,8 @@
       },
       "src640": "/assets/site-experience/site-art-v1/cards/nb-trust-sanctuary-640.webp",
       "src320": "/assets/site-experience/site-art-v1/cards/nb-trust-sanctuary-320.webp",
-      "sha256_640": "2fecc67277faf5f1930384e17eda606ced682c0af9be44686af5b03c494a8024",
-      "sha256_320": "598c061dfc61c80c10c4e70e5e504f49bd5db4f92e85aefea9b5c245bd7c3922",
+      "sha256_640": "c44b2780ce5a8e6285fbd48fc639bbdf0cf1ba5f313f8ca0d89fbdff9191d560",
+      "sha256_320": "09a584998617da58e3f54a63905d1ea9c1384f577f57f1b5aa84f56507913758",
       "dimensions": {
         "standard": {
           "width": 640,
@@ -487,7 +517,9 @@
         "compact": {
           "width": 320,
           "height": 180
-        }
+        },
+        "width": 640,
+        "height": 360
       }
     }
   ]

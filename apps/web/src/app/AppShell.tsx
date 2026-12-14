@@ -47,11 +47,6 @@ const AccessibleTooltipLayer = lazy(() =>
     default: mod.AccessibleTooltipLayer,
   })),
 );
-const SiteCreationCompass = lazy(() =>
-  import("@/shared/components/site-experience/SiteCreationCompass").then((mod) => ({
-    default: mod.SiteCreationCompass,
-  })),
-);
 const SiteNextSteps = lazy(() =>
   import("@/shared/components/site-experience/SiteNextSteps").then((mod) => ({
     default: mod.SiteNextSteps,
@@ -204,6 +199,13 @@ function useCompactWatchViewport(): boolean {
   return compact;
 }
 
+const shellDomain = (p: string) =>
+  /^\/(?:discover|explore|ranking|calendar|recommend|title|library|search|random|tags|authors?|character|poser|studio\/(?:poser|assets\/characters|character)|onboarding\/character|story-lab|play|fortune|now)(?=\/|$)/iu.test(p) ? "character"
+  : /^\/(?:market|research|pricing|membership|creator\/revenue|studio\/growth|insights|opportunities|studio\/assets|references)(?=\/|$)/iu.test(p) ? "market"
+  : /^\/(?:learn|tech|about\/technology|compare|studio\/(?:bg3d|3d|space|lift3d)|developers|integrations|devices)(?=\/|$)/iu.test(p) ? "3d"
+  : /^\/(?:community|production|collaborate|showcase|my|me|team|pencafe|reviews|about|events|creators|settings|account|notifications|messages|newsletter|character-chat|publish)(?=\/|$)/iu.test(p) ? "collab"
+  : "draw";
+
 export interface AppShellProps {
   header?: ReactNode;
   footer?: ReactNode;
@@ -275,6 +277,7 @@ export function AppShell({
     && !immersiveVirtualExperience;
   // 날씨·계절 배경: 몰입형 작업 화면과 작업 집중 경로(편집기·3D·제작 보드·발표·영상·관리자)에서는 끈다.
   const ambientBackdrop = !immersiveVirtualExperience && isAmbientRouteAllowed(pathname);
+  const studioEditor = isStudioWorkspaceRoutePathname(pathname);
   const resolvedMainClassName = immersiveVirtualHome || immersiveReader || immersiveWatch || taskRoute !== null
     ? "min-h-dvh bg-canvas outline-none"
     : immersiveVirtualProject
@@ -313,7 +316,8 @@ export function AppShell({
           </a>
         ) : null}
         {immersiveVirtualExperience ? null : header}
-        {normalizedPath !== "/watch" && !protectedCampus && !isStudioWorkspaceRoutePathname(pathname) ? (
+        {header && !immersiveVirtualExperience && !studioEditor ? <div className="atelier-scroll-progress" aria-hidden="true" /> : null}
+        {normalizedPath !== "/watch" && !protectedCampus && !studioEditor ? (
           <aside
             data-watch-global-jump="true"
             aria-label={t("app.watchShortcut.label")}
@@ -327,7 +331,7 @@ export function AppShell({
         {immersiveWatch ? null : (
           <Suspense fallback={null}>
             <ServiceDegradedBanner immersive={usesFloatingServiceNotice(normalizedPath, shellChrome, {
-              studioWorkspace: isStudioWorkspaceRoutePathname(pathname),
+              studioWorkspace: studioEditor,
               focusedTask: taskRoute?.chrome === "focused",
             })} />
           </Suspense>
@@ -341,6 +345,7 @@ export function AppShell({
           data-public-experience={
             publicCreativeRoute ? "atelier" : publicExperience || undefined
           }
+          data-spectrum-domain={studioEditor || protectedCampus ? undefined : shellDomain(normalizedPath)}
         >
           {publicCreativeRoute && supportsActiveProjectBridge(pathname) ? (
             <Suspense fallback={null}><ActiveProjectContextBridge /></Suspense>
@@ -350,9 +355,6 @@ export function AppShell({
               <AppRouter />
             </SpatialCampusFrame>
           </WorkspaceAccountContext.Provider>
-          {enhancedSite ? (
-            <Suspense fallback={null}><SiteCreationCompass /></Suspense>
-          ) : null}
           {publicCreativeRoute && !immersiveVirtualExperience && supportsPublicSiteOnwardJourney(pathname) ? (
             <ErrorBoundary resetKey={pathname}>
               <Suspense fallback={null}>

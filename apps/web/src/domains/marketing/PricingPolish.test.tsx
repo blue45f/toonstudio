@@ -86,32 +86,37 @@ function renderWithRouter(node: ReactNode) {
 }
 
 describe("TiltCard", () => {
-  it("모션 환경에서도 기울이지 않는 정적 카드로 렌더한다", () => {
+  it("모션 허용 환경에서는 3D 포인터 틸트와 .atelier-chromatic-card 스페큘러 림을 활성화한다", () => {
     render(
-      <TiltCard label="Free 요금제">
+      <TiltCard label="Free 요금제" domain="draw">
         <p>카드 내용</p>
       </TiltCard>,
     );
     expect(screen.getByText("카드 내용")).toBeTruthy();
     const card = screen.getByLabelText("Free 요금제");
-    expect(card.getAttribute("data-tilt")).toBe("static");
+    expect(card.getAttribute("data-tilt")).toBe("interactive");
+    expect(card.getAttribute("data-spectrum-domain")).toBe("draw");
     expect(card.tagName).toBe("ARTICLE");
-    expect(card.getAttribute("style")).toBeNull();
+    expect(card.className).toContain("atelier-chromatic-card");
+    expect(card.className).toContain("atelier-stage-3d");
+    expect(card.className).not.toMatch(/shadow-\[/u);
   });
 
-  it("reduced-motion에서도 같은 정적 카드다", () => {
+  it("reduced-motion에서는 정적 카드(data-tilt=static)로 안전 해제한다", () => {
     setMockReducedMotion(true);
     render(
-      <TiltCard label="Pro 요금제">
+      <TiltCard label="Pro 요금제" domain="3d">
         <p>정적 내용</p>
       </TiltCard>,
     );
     const card = screen.getByLabelText("Pro 요금제");
     expect(card.getAttribute("data-tilt")).toBe("static");
+    expect(card.className).not.toContain("atelier-stage-3d");
+    expect(card.getAttribute("style")).toBeNull();
     expect(screen.getByText("정적 내용")).toBeTruthy();
   });
 
-  it("glow(추천)여도 색 그림자를 더하지 않고 데이터 속성만 남긴다", () => {
+  it("glow(강조)여도 원시 색 그림자를 더하지 않고 데이터 속성만 남긴다", () => {
     render(
       <TiltCard label="추천" glow>
         <p>내용</p>

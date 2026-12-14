@@ -97,7 +97,7 @@ describe("mobile route density contract", () => {
     expect(mobileNavigation).toContain("<SiteMenuUtilities");
     const reachable = new Set([
       ...resolveNavigationGroupsFor().flatMap((group) => group.items),
-      ...SITE_UTILITY_NAVIGATION, SITE_NAVIGATION_ITEMS.allMenu,
+      ...SITE_UTILITY_NAVIGATION, SITE_NAVIGATION_ITEMS.home, SITE_NAVIGATION_ITEMS.workspaceHub, SITE_NAVIGATION_ITEMS.allMenu,
     ].map((item) => item.href));
     for (const item of Object.values(SITE_NAVIGATION_ITEMS)) expect(reachable.has(item.href), item.id).toBe(true);
     // 하단 탭 그리드는 탭 수에 맞는 균등 열과 최소 폭 0을 유지해 좁은 화면의 넘침을 막는다.
@@ -110,6 +110,8 @@ describe("mobile route density contract", () => {
     expect(scene).toContain("min-height: 8rem");
     expect(scene).toContain(".route-purpose-scene__cards,");
     expect(workspace).toContain("grid-template-columns:repeat(5,minmax(0,1fr))");
+    expect(menuStyles).toContain('[data-site-menu-overlay][data-menu-origin="bottom"] [data-site-menu-panel]');
+    expect(menuStyles).toContain('[data-site-menu-overlay][data-menu-origin="bottom"] .site-menu-masthead');
     // 장식 아이콘의 CSS 선택자 대신 실제 마지막 메뉴와 열기 버튼의 연결을 확인한다.
     expect(TOONSTUDIO_PRIMARY_NAVIGATION.map((item) => item.id)).toEqual([
       "workspace-home", "studio", "production", "explore", "community", "all-menu",

@@ -27,10 +27,16 @@ export function sitePageHeaderArtFor(pathname: string): string | undefined {
 /** 헤더 아트 배치 방식 — `aside`는 패널 안 측면 장식, `banner`는 스크림 배경 배너. */
 export type SitePageHeaderArtPlacement = "aside" | "banner";
 
-/** 배너 배치로 승격한 경로 — 머리 그림 배정을 비워 지금은 없다. */
-export const SITE_PAGE_HEADER_BANNER_PATHS: ReadonlySet<string> = new Set();
+/** 배너 배치로 승격한 에디토리얼 경로 opt-in 집합. */
+export const SITE_PAGE_HEADER_BANNER_PATHS: ReadonlySet<string> = new Set([
+  "/features",
+  "/compare",
+  "/pricing",
+  "/news",
+  "/about",
+]);
 
-/** 경로별 아트 배치. 배너 배정이 없는 경로는 전부 측면 장식(기본값)으로 둔다. */
+/** 경로별 아트 배치. 배너 opt-in 경로는 `banner`, 나머지는 측면 장식(`aside`)을 쓴다. */
 export function sitePageHeaderArtPlacementFor(pathname: string): SitePageHeaderArtPlacement {
   return SITE_PAGE_HEADER_BANNER_PATHS.has(pathname.replace(/\/$/u, "")) ? "banner" : "aside";
 }
