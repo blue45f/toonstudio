@@ -10,6 +10,36 @@ const base = {
 };
 
 describe("공개 참여 계약", () => {
+  it("제작팀 설문은 선택한 범주만 받고 전달 방식의 중복을 정리한다", () => {
+    const parsed = CommunityParticipationSchema.parse({ ...base, role: "creator", answers: {
+      teamSize: "2-3", collaborationTools: ["shared-drive", "chat", "chat"],
+      collaborationPain: "version-confusion", handoffWait: "one-two-days", collaborationIntent: "yes",
+    } });
+    expect(parsed.answers).toEqual({
+      teamSize: "2-3", collaborationTools: ["chat", "shared-drive"],
+      collaborationPain: "version-confusion", handoffWait: "one-two-days", collaborationIntent: "yes",
+    });
+    expect(parsed).not.toHaveProperty("contact");
+    expect(CommunityParticipationSchema.safeParse({ ...base, role: "creator", answers: {
+      teamSize: "forming", collaborationTools: ["none"], collaborationPain: "none", handoffWait: "not-applicable", collaborationIntent: "no",
+    } }).success).toBe(true);
+  });
+
+  it.each([
+    { teamSize: "1000" }, { teamSize: 3 }, { collaborationTools: ["unknown"] },
+    { collaborationTools: ["chat", "none"] }, { collaborationTools: Array.from({ length: 8 }, () => "chat") },
+    { collaborationPain: "private-description" }, { handoffWait: -2 }, { handoffWait: "instant" },
+    { collaborationIntent: "guaranteed" }, { projectId: "private-project" },
+  ])("제작팀 설문의 임의 값과 프로젝트 메타데이터는 거부한다: %j", (answers) => {
+    expect(CommunityParticipationSchema.safeParse({ ...base, role: "creator", answers }).success).toBe(false);
+  });
+
+  it("팀 설문 선택 항목을 독자 응답이나 동의 없는 입력에 섞지 않는다", () => {
+    expect(CommunityParticipationSchema.safeParse({ ...base, role: "reader", answers: { teamSize: "solo" } }).success).toBe(false);
+    expect(CommunityParticipationSchema.safeParse({ ...base, role: "creator", answers: { teamSize: "solo" },
+      consent: { ...base.consent, storage: false } }).success).toBe(false);
+  });
+
   it.each(["reader", "creator"])("%s는 모든 선택 응답을 건너뛸 수 있다", (role) => {
     expect(CommunityParticipationSchema.safeParse({ ...base, role, answers: {} }).success).toBe(true);
     expect(CommunityParticipationSchema.safeParse({ ...base, role, ageGroup: "under14", answers: {} }).success).toBe(true);

@@ -1,8 +1,9 @@
 /**
- * 샘플 프로젝트 체험 순서. 제작 흐름(개요 → 공정 보드 → 회차 룸 → 원고 → 검수 → 팀)과 같은 순서다.
+ * 샘플 프로젝트 체험 순서. 수정 요청부터 검수, 다음 담당자의 인계 수락까지 연결한다.
  */
 import {
   ClipboardCheck,
+  Handshake,
   Kanban,
   Layers3,
   LayoutDashboard,
@@ -69,6 +70,14 @@ export const PRODUCTION_SAMPLE_STEPS: readonly SampleStep[] = Object.freeze([
     icon: ClipboardCheck,
     location: "review",
     href: productionSurfacePath(PRODUCTION_SAMPLE_PROJECT_ID, "review"),
+  },
+  {
+    id: "handoff",
+    label: { ko: "인계·수락", en: "Handoff & acceptance" },
+    hint: { ko: "다음 담당자의 확인과 작업 시작", en: "Recipient confirmation and the next task" },
+    icon: Handshake,
+    location: "handoff",
+    href: productionSurfacePath(PRODUCTION_SAMPLE_PROJECT_ID, "handoff", `episode=${PRODUCTION_SAMPLE_EPISODE_ID}`),
   },
   {
     id: "team",

@@ -1,5 +1,5 @@
 /**
- * 팀 설정 화면용 3단계 팀원 초대 마법사 + 협업 UX 킷(접속자 아바타·안내 투어·도움말) 지연 래퍼.
+ * 팀 설정 화면용 초대 마법사와 등록 참여자·협업 안내. 등록 상태를 접속 상태로 해석하지 않는다.
  */
 import { useMemo, useState } from "react";
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
@@ -8,10 +8,10 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { inviteStudioTeamMember, type StudioTeamAssignableRole } from "../studio-team-client";
 import type { ProductionProjectAccess } from "./production-dashboard-api";
-import { roleTypeLabel } from "./production-labels";
+import { assignmentStatusLabel, roleTypeLabel } from "./production-labels";
+import { ProductionAvatar, ProductionPill } from "./production-ui";
 import {
   InlineHelp,
-  PresenceAvatarStack,
   ProductionSpotlightTour,
 } from "./ProductionUxKit";
 import { TeamInviteWizard, type TeamInviteWizardInput } from "./TeamInviteWizard";
@@ -37,9 +37,9 @@ export function ProductionTeamInviteAndGuideSection({
   const bt = useBilingual("ProductionTeamSurface");
   const [tourOpen, setTourOpen] = useState(false);
 
-  const presenceMembers = useMemo(
+  const members = useMemo(
     () =>
-      aggregate.parties.map((party, index) => {
+      aggregate.parties.map((party) => {
         const assignment = aggregate.assignments.find(
           (entry) => entry.partyId === party.id && entry.status === "active",
         );
@@ -49,7 +49,7 @@ export function ProductionTeamInviteAndGuideSection({
           roleLabel: assignment
             ? assignment.publicCreditRole ?? roleTypeLabel(assignment.roleType, bt)
             : bt("참여자", "Member"),
-          active: party.status === "active" && index < 3,
+          status: party.status,
         };
       }),
     [aggregate.assignments, aggregate.parties, bt],
@@ -96,13 +96,19 @@ export function ProductionTeamInviteAndGuideSection({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 [word-break:keep-all]">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <PresenceAvatarStack
-            members={presenceMembers}
-            label={bt("함께 작업 중인 팀원", "Active team members")}
-          />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold text-fg">{bt("등록된 참여자", "Registered members")}</p>
+          <p className="mt-1 text-xs leading-5 text-fg-2">{bt("프로젝트에 등록된 역할과 참여 상태예요.", "Roles and membership status registered for this project.")}</p>
+          {members.length > 0 ? <ul className="mt-3 flex flex-wrap gap-2" aria-label={bt("참여자 등록 상태", "Registered membership status")}>
+            {members.map((member) => <li key={member.id} className="flex min-w-0 max-w-full flex-wrap items-center gap-2 rounded-xl border border-line bg-card px-3 py-2">
+              <ProductionAvatar name={member.name} size="sm" />
+              <span className="min-w-0 break-words text-xs font-semibold text-fg">{member.name}</span>
+              <span className="min-w-0 break-words text-xs text-fg-2">{member.roleLabel}</span>
+              <ProductionPill tone="neutral">{assignmentStatusLabel(member.status, bt)}</ProductionPill>
+            </li>)}
+          </ul> : <p className="mt-2 text-xs text-fg-2">{bt("아직 등록된 참여자가 없어요.", "No members have been registered yet.")}</p>}
           <InlineHelp label={bt("권한 초대 안내", "Invite permission help")}>
             {bt(
               "초대 링크는 이메일로 자동 발송되지 않으며, 권한은 선택한 역할 범위 안에서만 적용돼요.",

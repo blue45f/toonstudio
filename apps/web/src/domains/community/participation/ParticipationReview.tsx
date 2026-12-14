@@ -3,25 +3,28 @@ import { Link } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { AGE_OPTIONS, isParticipationAge, questionsFor, type ParticipationRole } from "./participation-questions";
+import { AGE_OPTIONS, isParticipationAge, questionsFor, type ParticipationQuestion, type ParticipationRole } from "./participation-questions";
 import { canCollectContact, selectParticipationAge, type ParticipationDraft } from "./participation-model";
 import { PARTICIPATION_INPUT } from "./ParticipationQuestion";
 
 interface ReviewProps {
-  readonly role: ParticipationRole;
+  readonly participantRole: ParticipationRole;
   readonly draft: ParticipationDraft;
   readonly disabled: boolean;
   readonly onChange: (update: (previous: ParticipationDraft) => ParticipationDraft) => void;
+  readonly questions?: readonly ParticipationQuestion[];
+  readonly context?: "community" | "collaboration";
 }
 
-export function ParticipationReview({ role, draft, disabled, onChange }: ReviewProps) {
+export function ParticipationReview({ participantRole: role, draft, disabled, onChange, questions = questionsFor(role), context = "community" }: ReviewProps) {
   const t = useBilingual("community.participation.review");
+  const collaboration = context === "collaboration";
   const contactAllowed = canCollectContact(draft.ageGroup);
   const changeContact = (key: keyof ParticipationDraft["contact"], value: string) => onChange((previous) => ({ ...previous, contact: { ...previous.contact, [key]: value } }));
 
   return <div className="min-w-0 space-y-6">
-    {role === "updates" && <fieldset disabled={disabled} className="space-y-2">
-      <legend className="mb-2 font-semibold">{t("먼저 연령대를 확인해 주세요", "First, confirm your age group")}</legend>
+    {(role === "updates" || collaboration) && <fieldset disabled={disabled} className="space-y-2">
+      <legend className="mb-2 font-semibold">{collaboration ? t("연락을 원할 때만 연령대를 알려주세요", "Share an age group only if you want to be contacted") : t("먼저 연령대를 확인해 주세요", "First, confirm your age group")}</legend>
       <label htmlFor="updates-age" className="block text-sm">{t("연령대", "Age group")}</label>
       <select id="updates-age" className={PARTICIPATION_INPUT} value={draft.ageGroup} onChange={(event) => {
         const value = event.currentTarget.value;
@@ -32,7 +35,7 @@ export function ParticipationReview({ role, draft, disabled, onChange }: ReviewP
     {role !== "updates" && <details className="rounded-xl border border-line bg-raised/40 p-4" open>
       <summary className="min-h-11 cursor-pointer font-semibold">{t("보낼 답변 확인", "Review your answers")}</summary>
       <dl className="space-y-3 text-sm">
-        {questionsFor(role).filter((question) => question.kind !== "review").map((question) => {
+        {questions.filter((question) => question.kind !== "review").map((question) => {
           const raw = question.kind === "age" ? draft.ageGroup : draft.answers[question.id];
           const values = Array.isArray(raw) ? raw : typeof raw === "string" && raw.trim() ? [raw] : [];
           const labels = values.map((value) => {
@@ -54,7 +57,10 @@ export function ParticipationReview({ role, draft, disabled, onChange }: ReviewP
 
     <section className="rounded-xl border border-line p-4" aria-labelledby="participation-privacy-title">
       <h3 id="participation-privacy-title" className="font-semibold">{t("수집 항목과 사용 목적", "What we collect and why")}</h3>
-      <p className="mt-2 text-sm leading-6 text-fg-2">{t(
+      <p className="mt-2 text-sm leading-6 text-fg-2">{collaboration ? t(
+        `툰스튜디오는 직접 선택한 팀 규모·전달 방식·협업의 어려움·인계 대기 구간·사용 의사와 역할·연령대·동의 기록을 팀 제작 수요 확인과 서비스 개선을 위해 ${COMMUNITY_PARTICIPATION_RETENTION_DAYS}일 동안 이용해요. 답변은 설문 응답으로 보관하며 실제 이용 실적과 구분해요. 기간이 끝나면 조회에서 제외하고 정기 정리 작업 때 원문을 삭제해요. 별도 연락 동의를 남기면 아래 이메일을 참여·소식 안내에 사용해요.`,
+        `ToonStudio uses your selected team size, exchange methods, collaboration difficulty, handoff wait estimate, use intent, role, age group and consent record for ${COMMUNITY_PARTICIPATION_RETENTION_DAYS} days to understand team production needs and improve the service. Answers are stored as survey responses, separately from actual usage records. Expired responses are excluded from access and deleted by scheduled cleanup. With separate contact consent, your email is used for participation news and updates.`,
+      ) : t(
         `툰스튜디오는 선택한 역할·연령대·답변·동의 기록을 참여 수요 확인과 서비스 개선을 위해 ${COMMUNITY_PARTICIPATION_RETENTION_DAYS}일 동안 이용해요. 기간이 끝나면 조회에서 제외하고 정기 정리 작업 때 원문을 삭제해요. 별도로 동의하면 아래 연락 정보도 참여·소식 안내에 사용해요.`,
         `ToonStudio uses your selected role, age group, answers, and consent record for ${COMMUNITY_PARTICIPATION_RETENTION_DAYS} days to understand participation needs and improve the service. Expired responses are excluded from access and their content is deleted by the scheduled cleanup. With separate consent, the contact details below are used for participation news and updates.`,
       )}</p>
@@ -69,7 +75,7 @@ export function ParticipationReview({ role, draft, disabled, onChange }: ReviewP
     </section>
 
     <section className="space-y-3" aria-labelledby="participation-contact-title">
-      <h3 id="participation-contact-title" className="font-semibold">{role === "updates" ? t("이메일로 소식 받기", "Receive updates by email") : t("참여 안내 연락 (선택)", "Participation updates (optional)")}</h3>
+      <h3 id="participation-contact-title" className="font-semibold">{role === "updates" ? t("이메일로 소식 받기", "Receive updates by email") : collaboration ? t("팀 협업 이용 안내 받기 (선택)", "Team collaboration updates (optional)") : t("참여 안내 연락 (선택)", "Participation updates (optional)")}</h3>
       {!contactAllowed ? <p className="rounded-xl bg-raised p-4 text-sm leading-6 text-fg-2">{t(
         "만 14세 미만이거나 연령을 밝히지 않은 경우 연락처를 입력할 수 없어요. 설문은 연락처 없이 보낼 수 있어요.",
         "Contact details are unavailable if you are under 14 or prefer not to disclose your age. You can still send a survey without contact information.",
@@ -86,7 +92,7 @@ export function ParticipationReview({ role, draft, disabled, onChange }: ReviewP
             <input id="participation-email" type="email" autoComplete="email" maxLength={254} value={draft.contact.email} className={PARTICIPATION_INPUT}
               onChange={(event) => changeContact("email", event.currentTarget.value)} />
           </div>
-          {role === "creator" && <>
+          {role === "creator" && !collaboration && <>
             <div>
               <label htmlFor="participation-pen-name" className="mb-2 block text-sm font-medium">{t("필명 (선택)", "Pen name (optional)")}</label>
               <input id="participation-pen-name" autoComplete="nickname" maxLength={80} value={draft.contact.penName} className={PARTICIPATION_INPUT}

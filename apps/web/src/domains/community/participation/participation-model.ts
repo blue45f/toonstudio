@@ -4,7 +4,7 @@ import {
   type CommunityParticipationInput,
 } from "@toonstudio/contracts/community-participation";
 
-import { questionsFor, type ParticipationAge, type ParticipationRole } from "./participation-questions";
+import { questionsFor, type ParticipationAge, type ParticipationQuestion, type ParticipationRole } from "./participation-questions";
 
 export interface ParticipationDraft {
   readonly step: number;
@@ -56,7 +56,11 @@ export function numericAnswerValid(raw: string, maximum: number): boolean {
   return raw.trim() === "" || (/^\d+$/u.test(raw.trim()) && Number.isSafeInteger(Number(raw)) && Number(raw) <= maximum);
 }
 
-export function participationDraftProblem(role: ParticipationRole, draft: ParticipationDraft): ParticipationProblem | null {
+export function participationDraftProblem(
+  role: ParticipationRole,
+  draft: ParticipationDraft,
+  questions: readonly ParticipationQuestion[] = questionsFor(role),
+): ParticipationProblem | null {
   if (!draft.storageConsent) return "storage";
   if (role === "updates" && !canCollectContact(draft.ageGroup)) return "age";
   if (role === "updates" && !draft.contactConsent) return "contact";
@@ -70,7 +74,7 @@ export function participationDraftProblem(role: ParticipationRole, draft: Partic
       } catch { return "portfolio"; }
     }
   }
-  for (const question of questionsFor(role)) {
+  for (const question of questions) {
     const value = draft.answers[question.id];
     if (question.kind === "number" && typeof value === "string" && !numericAnswerValid(value, question.limit ?? 0)) return "number";
   }
@@ -90,11 +94,12 @@ export function buildParticipationInput(
   role: ParticipationRole,
   draft: ParticipationDraft,
   credential = createParticipationCredential(),
+  questions: readonly ParticipationQuestion[] = questionsFor(role),
 ): CommunityParticipationInput {
-  const problem = participationDraftProblem(role, draft);
+  const problem = participationDraftProblem(role, draft, questions);
   if (problem) throw new ParticipationDraftError(problem);
   const answers: Record<string, string | number | readonly string[]> = {};
-  for (const question of questionsFor(role)) {
+  for (const question of questions) {
     const value = draft.answers[question.id];
     if (question.kind === "age" || question.kind === "review") continue;
     if (typeof value === "string" && value.trim()) answers[question.id] = question.kind === "number" ? Number(value) : value.trim();

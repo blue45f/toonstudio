@@ -6,7 +6,7 @@ import { httpStatus, isAppApiError } from "@/platform/api";
 import { getParticipationStatus, submitParticipation } from "./participation-api";
 import { buildParticipationInput, emptyParticipationDraft, ParticipationDraftError, type ParticipationDraft, type ParticipationProblem } from "./participation-model";
 import { appendParticipationReceipt, makeParticipationReceipt, makePendingParticipationReceipt, readParticipationReceipts, saveParticipationReceipts, type ParticipationLocalReceipt } from "./participation-receipts";
-import type { ParticipationRole } from "./participation-questions";
+import type { ParticipationQuestion, ParticipationRole } from "./participation-questions";
 
 interface SubmissionState {
   readonly phase: "idle" | "sending" | "failed" | "accepted";
@@ -16,7 +16,11 @@ interface SubmissionState {
 }
 const EMPTY_SUBMISSION: SubmissionState = { phase: "idle", pending: false, submissionId: null, problem: null };
 
-export function useParticipation() {
+interface ParticipationOptions {
+  readonly creatorQuestions?: readonly ParticipationQuestion[];
+}
+
+export function useParticipation({ creatorQuestions }: ParticipationOptions = {}) {
   const [activeRole, setActiveRole] = useState<ParticipationRole | null>(null);
   const [drafts, setDrafts] = useState<Record<ParticipationRole, ParticipationDraft>>(() => ({
     reader: emptyParticipationDraft(), creator: emptyParticipationDraft(), updates: emptyParticipationDraft(),
@@ -111,7 +115,7 @@ export function useParticipation() {
     const retryingSubmission = pendingRef.current.has(role);
     let input = pendingRef.current.get(role);
     try {
-      input ??= buildParticipationInput(role, drafts[role]);
+      input ??= buildParticipationInput(role, drafts[role], undefined, role === "creator" ? creatorQuestions : undefined);
     } catch (error) {
       setSubmissions((previous) => ({ ...previous, [role]: { phase: "failed", pending: false, submissionId: null, problem: error instanceof ParticipationDraftError ? error.problem : "invalid" } }));
       return;
