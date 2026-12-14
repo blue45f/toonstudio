@@ -35,23 +35,27 @@ describe("Studio 터치 제스처 설정과 안내", () => {
     );
   });
 
-  it("1판 저장값 사용자는 이행 뒤에도 실행 결과가 그대로다", () => {
-    // 1판 기본(이동·확대 + 세 손가락 되돌리기): 그리기 도구에서 늘 되던 두 손가락 톡 되돌리기가 그대로 남는다.
-    const legacyDefault = normalizeStudioAppSettings({ touch: { twoFinger: "pan-zoom", threeFinger: "undo" } }).touch;
-    expect(legacyDefault.twoFinger).toBe("pan-zoom");
-    expect(resolveStudioTouchTapAction(2, legacyDefault)).toBe("undo");
-    expect(resolveStudioTouchTapAction(3, legacyDefault)).toBe("undo");
-    // 2판에서 두 손가락 톡을 직접 끈 사용자는 꺼진 채로 남는다.
-    const turnedOff = normalizeStudioAppSettings({ schemaVersion: 2, touch: { twoFinger: "pan-zoom", twoFingerTap: "none", threeFinger: "undo" } }).touch;
+  it.each([undefined, 1, 2])("저장 형식 %s도 현재 기본값과 독립적인 끌기·톡 설정을 따른다", (schemaVersion) => {
+    const partial = normalizeStudioAppSettings({ schemaVersion, touch: { twoFinger: "pan-zoom", threeFinger: "undo" } }).touch;
+    expect(partial.twoFinger).toBe("pan-zoom");
+    expect(resolveStudioTouchTapAction(2, partial)).toBe("undo");
+    expect(resolveStudioTouchTapAction(3, partial)).toBe("undo");
+    // 지원하지 않는 끌기 값만 현재 기본값으로 바꾸고, 유효한 톡 설정은 유지한다.
+    const unsupported = normalizeStudioAppSettings({ schemaVersion, touch: { twoFinger: "undo-redo", threeFinger: "toggle-ui" } }).touch;
+    expect(unsupported.twoFinger).toBe("pan-zoom");
+    expect(resolveStudioTouchTapAction(2, unsupported)).toBe("undo");
+    expect(resolveStudioTouchTapAction(3, unsupported)).toBe("toggle-ui");
+    expect(studioTouchGestureHint(unsupported)).toContain("두 손가락으로 캔버스를 이동·확대해요.");
+    const turnedOff = normalizeStudioAppSettings({ schemaVersion, touch: { twoFinger: "undo-redo", twoFingerTap: "none", threeFinger: "undo" } }).touch;
+    expect(turnedOff.twoFinger).toBe("pan-zoom");
     expect(resolveStudioTouchTapAction(2, turnedOff)).toBeNull();
-    // 1판 "실행취소·다시실행": 두 손가락 톡=되돌리기, 두 손가락 끌기는 화면을 움직이지 않는다.
-    const legacyUndo = normalizeStudioAppSettings({ touch: { twoFinger: "undo-redo", threeFinger: "toggle-ui" } }).touch;
-    expect(legacyUndo.twoFinger).toBe("none");
-    expect(resolveStudioTouchTapAction(2, legacyUndo)).toBe("undo");
-    expect(resolveStudioTouchTapAction(3, legacyUndo)).toBe("toggle-ui");
-    // 톡 값이 없는 1판 모양의 호출(다른 화면이 넘기는 부분 객체)도 같은 결과를 낸다.
+    expect(resolveStudioTouchTapAction(3, turnedOff)).toBe("undo");
+  });
+
+  it("정규화 전 부분 입력의 톡 생략 처리도 명시적인 비활성화 설정을 우선한다", () => {
     expect(resolveStudioTouchTapAction(2, { twoFinger: "undo-redo", threeFinger: "none" })).toBe("undo");
     expect(resolveStudioTouchTapAction(2, { twoFinger: "pan-zoom", threeFinger: "none" })).toBeNull();
+    expect(resolveStudioTouchTapAction(2, { twoFinger: "undo-redo", twoFingerTap: "none", threeFinger: "none" })).toBeNull();
   });
 
   it.each(CASES)("실행과 안내가 같은 설정을 읽는다: %j", (preferences) => {
