@@ -284,11 +284,9 @@ export function createStudioManualChunks(predicates: {
       // capturing a quality UI, decoder, rendering engine or browser runtime.
       return "studio-document-micro-models";
     }
-    if (
-      id.endsWith("/src/domains/creator/studio-assets.ts")
-      || id.endsWith("/src/domains/creator/render/studio-raster-assets.ts")
-    ) {
-      // Both are dependency-free models; every raster-asset owner already loads assets.
+    if (id.endsWith("/src/domains/creator/studio-assets.ts")) {
+      // 템플릿 모델은 순수 캔버스 상수만 참조한다. 래스터 카탈로그는 Zod에 의존하므로
+      // 함께 묶으면 Zod를 쓰는 공개 페이지가 Studio 자산까지 내려받게 된다.
       return "studio-asset-micro-models";
     }
     if (
