@@ -188,11 +188,20 @@ export function MobileHeaderNavigation({
     void loadChunkWithReloadRecovery(
       () => import("./SiteMenuDestinations"), "site-menu-destinations",
     ).then(
-      (module) => { if (active) setMenuDestinations(() => module.SiteMenuDestinations); },
+      (module) => {
+        if (!active) return;
+        const panel = panelRef.current;
+        const focused = panel?.ownerDocument.activeElement;
+        if (focused && panel?.querySelector("[data-site-menu-loading]")?.contains(focused)) {
+          // 준비 중 링크를 교체해도 초점이 body로 빠지지 않도록 유지되는 컨트롤로 옮긴다.
+          panel.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
+        }
+        setMenuDestinations(() => module.SiteMenuDestinations);
+      },
       () => { if (active) setMenuLoadFailed(true); },
     );
     return () => { active = false; };
-  }, [menuOpen, SiteMenuDestinations, menuLoadAttempt]);
+  }, [menuOpen, SiteMenuDestinations, menuLoadAttempt, panelRef]);
 
   useLayoutEffect(() => {
     if (!menuOpen) { pendingMenuSearch.current = false; return; }
@@ -408,7 +417,7 @@ export function MobileHeaderNavigation({
                     <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{bi("베타 안내", "Beta notice")}</span>
                   </button>
                 </div>
-              </SiteMenuDestinations> : <div className="space-y-3 p-4">
+              </SiteMenuDestinations> : <div data-site-menu-loading className="space-y-3 p-4">
                 <p role={menuLoadFailed ? "alert" : "status"} className="text-sm text-fg-2 [word-break:keep-all]">
                   {menuLoadFailed
                     ? bi("메뉴를 불러오지 못했어요.", "Couldn't load the menu.")

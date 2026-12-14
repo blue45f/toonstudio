@@ -95,6 +95,22 @@ describe("전체 메뉴의 본문 준비", () => {
     expect(document.activeElement).toBe(close);
   });
 
+  it("준비 중 링크에 둔 초점이 본문 교체 후에도 메뉴 안에 남는다", async () => {
+    const pending = deferredMenu();
+    loadMenu.mockReturnValue(pending.promise);
+    render(menu(true));
+    const dialog = screen.getByRole("dialog");
+    const close = within(dialog).getByRole("button", { name: "nav.allMenu common.close" });
+    await waitFor(() => expect(document.activeElement).toBe(close));
+    const directory = within(dialog).getByRole("link", { name: "전체 기능" });
+    directory.focus();
+    expect(document.activeElement).toBe(directory);
+    await act(async () => pending.resolve(destinations));
+    await within(dialog).findByRole("searchbox");
+    expect(directory.isConnected).toBe(false);
+    expect(document.activeElement).toBe(close);
+  });
+
   it("준비 중 닫으면 잠금을 해제하고 늦은 응답으로 메뉴를 다시 열지 않는다", async () => {
     const pending = deferredMenu();
     loadMenu.mockReturnValue(pending.promise);
