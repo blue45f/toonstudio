@@ -138,8 +138,10 @@ describe("밑줄 탭 줄의 넘침 흐림", () => {
     { activeOffset: -280, left: -300, fadeStart: "false" },
   ])("RTL에서 가려진 활성 항목을 음수 위치 $left 에 드러낸다", ({ activeOffset, left, fadeStart }) => {
     const focused = document.activeElement;
-    render(<Track initial="현재 항목" layout={{ direction: "rtl", contentWidth: 400, activeOffset }} />);
+    const onRead = vi.fn();
+    render(<Track initial="현재 항목" layout={{ direction: "rtl", contentWidth: 400, activeOffset, onRead }} />);
     const track = screen.getByTestId("track");
+    expect(onRead).toHaveBeenCalledTimes(2);
     const activeBox = screen.getByRole("tab").getBoundingClientRect();
     const trackBox = track.getBoundingClientRect();
     expect(track.scrollLeft).toBe(left);
@@ -153,8 +155,10 @@ describe("밑줄 탭 줄의 넘침 흐림", () => {
 
   it("RTL 스크롤의 양 끝과 중간에서 잘린 물리적 좌우만 흐리게 한다", () => {
     const frames = mockFrames();
-    render(<Track initial="현재 항목" layout={{ direction: "rtl", contentWidth: 400, activeOffset: 50 }} />);
+    const onRead = vi.fn();
+    render(<Track initial="현재 항목" layout={{ direction: "rtl", contentWidth: 400, activeOffset: 50, onRead }} />);
     const track = screen.getByTestId("track");
+    expect(onRead).toHaveBeenCalledTimes(2);
     expect(track.scrollLeft).toBe(0);
     expect(track.dataset.fadeStart).toBe("true");
     expect(track.dataset.fadeEnd).toBe("false");
@@ -170,6 +174,7 @@ describe("밑줄 탭 줄의 넘침 흐림", () => {
     expect(track.scrollLeft).toBe(-150);
     expect(track.dataset.fadeStart).toBe("true");
     expect(track.dataset.fadeEnd).toBe("true");
+    expect(onRead).toHaveBeenCalledTimes(6);
   });
 
   it("스크롤·크기·글자 변경이 이어져도 프레임마다 한 번만 재고 해제 뒤에는 갱신하지 않는다", async () => {

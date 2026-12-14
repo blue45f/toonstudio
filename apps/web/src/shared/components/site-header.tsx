@@ -16,9 +16,8 @@ import {
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import { HeaderPrimaryNavigationEntry } from "./site-header-primary-entry";
-import { HEADER_PRIMARY_NAVIGATION, VIRTUAL_STUDIO_PATTERN, headerSectionForPath } from "./site-header-navigation";
-import { useHeaderInkIndicator } from "./use-header-ink-indicator";
+import { DesktopHeaderNavigation } from "./site-header-desktop-nav";
+import { VIRTUAL_STUDIO_PATTERN, headerSectionForPath } from "./site-header-navigation";
 import {
   SITE_NAVIGATION_ITEMS,
   siteNavigationContextForPath,
@@ -64,11 +63,6 @@ const SiteBetaNoticeHost = lazyRetry(
  * 2단계 생성 양식이라 헤더가 직접 가리키지 않는다.
  */
 const CANONICAL_CREATE_HREF = "/create";
-/** 내 작업과 연재 관리를 나란히 두고, 가상 스튜디오는 한 번에 연다. */
-const HEADER_LINK_IDS: readonly (typeof HEADER_PRIMARY_NAVIGATION)[number]["id"][] = ["studio", "production", "virtual-studio", "explore", "learn"];
-/** 시작·작업 목록에서는 작업에 바로 필요한 세 목적지만 펼친다. 전체 지도와 검색은 같은 메뉴를 쓴다. */
-const CREATOR_HUB_LINK_IDS: typeof HEADER_LINK_IDS = ["studio", "production", "virtual-studio"];
-
 /** Exact destination state for drawer/utility items. A child page must not make
  * both its purpose hub and the child destination announce aria-current="page". 프로젝트 가상 스튜디오(/studio/p/:id/space)도 가상 스튜디오 목적지다. */
 function useDestinationActive() {
@@ -143,7 +137,6 @@ export function SiteHeader({
   const isPublicPage = isPublicCreativeRoute(pathname);
   const isHomePage = canonicalSitePath(pathname) === "/";
   const isCreatorHub = ["/create", "/studio"].includes(canonicalSitePath(pathname));
-  const visibleHeaderLinks = isCreatorHub ? CREATOR_HUB_LINK_IDS : HEADER_LINK_IDS;
   const hideBottomTabs = isImmersiveMobileRoute(pathname);
   const headerRef = useRef<HTMLElement>(null);
   useSiteHeaderHeight(headerRef);
@@ -152,8 +145,6 @@ export function SiteHeader({
   // navigation contract may change by audience, but the brand must not appear to switch apps.
   const brandTagline = bi("웹툰 제작과 연재 관리", "Create and manage webtoons");
   const currentSection = headerSectionForPath(pathname);
-  const primaryNavRef = useRef<HTMLElement>(null);
-  const inkStyle = useHeaderInkIndicator(primaryNavRef, currentSection);
 
   const cancelFocusReturn = useCallback(() => {
     if (focusFrame.current !== null) window.cancelAnimationFrame(focusFrame.current);
@@ -254,13 +245,16 @@ export function SiteHeader({
             </button>
           </div>
 
-          <nav ref={primaryNavRef} aria-label={bi("주요 메뉴", "Primary navigation")} className="site-header__primary">
-            {HEADER_PRIMARY_NAVIGATION.filter((item) => visibleHeaderLinks.includes(item.id)).map((item) => (
-              <HeaderPrimaryNavigationEntry key={item.id} item={item} locale={locale} currentSection={currentSection} isActive={isActive} />
-            ))}
-            {/* 현재 구역을 가리키는 잉크 밑줄 하나. 구역이 바뀌면 그 자리로 그어지듯 옮겨 간다. */}
-            <span className="site-header__ink" aria-hidden="true" style={inkStyle} data-visible={currentSection ? "true" : undefined} />
-          </nav>
+          {/* 휴대폰에서는 하단 탭과 전체 메뉴를 쓴다. 숨겨진 PC 메뉴의 하위 링크·측정을 만들지 않는다. */}
+          {!isMobileNavigationViewport ? (
+            <DesktopHeaderNavigation
+              label={bi("주요 메뉴", "Primary navigation")}
+              locale={locale}
+              currentSection={currentSection}
+              isActive={isActive}
+              creatorHub={isCreatorHub}
+            />
+          ) : null}
 
           <div className="site-header__utilities">
             <button

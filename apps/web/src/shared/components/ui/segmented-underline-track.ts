@@ -30,7 +30,7 @@ export function useUnderlineTrack(
           left = rightToLeft ? Math.max(-max, Math.min(0, target)) : Math.min(max, Math.max(0, target));
         }
       }
-      // CSS 마스크는 물리적 좌우를 가리킨다. RTL은 오른쪽 끝의 0부터 음수로 스크롤한다.
+      // CSS 마스크는 물리적 좌우를 가리킨다. RTL의 scrollLeft는 오른쪽 끝 0부터 음수다.
       const position = rightToLeft ? max + left : left;
       const fadeStart = overflow && position > 2 ? "true" : "false";
       const fadeEnd = overflow && position < max - 2 ? "true" : "false";

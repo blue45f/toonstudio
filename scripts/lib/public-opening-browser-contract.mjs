@@ -100,6 +100,55 @@ export async function checkPublicOpening({ browser, origin, output, check, width
   }
   await check(`내 작업에서 연재 관리까지 한 번에 이동 ${width}`, () =>
     checkSeriesNavigation({ browser, origin, output, width, height }));
+  if (width < 1180) {
+    await check("모바일 메뉴와 화면 폭 전환 후 PC 메뉴·밑줄·키보드 복원", () =>
+      checkResponsivePrimaryNavigation({ browser, origin, width, height }));
+  }
+}
+
+/** CSS로 숨겼던 PC 메뉴는 모바일에서 만들지 않고, 다시 필요한 폭에서 동작까지 복원한다. */
+async function checkResponsivePrimaryNavigation({ browser, origin, width, height }) {
+  const context = await browser.newContext({
+    viewport: { width, height }, locale: "ko-KR", reducedMotion: "reduce", serviceWorkers: "block",
+  });
+  try {
+    const page = await context.newPage();
+    await installBetaEventDismissal(page);
+    await page.goto(origin + "/discover", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#root .discover-hub-search-form input")).toBeVisible({ timeout: 30000 });
+    await expect(page.locator("#public-opening")).toHaveCount(0);
+    await dismissBetaEvent(page);
+    const primary = page.locator(".site-header__primary");
+    await expect(primary).toHaveCount(0);
+    await page.setViewportSize({ width: 1179, height });
+    await expect(primary).toHaveCount(0);
+    await page.setViewportSize({ width: 1180, height });
+    await expect(primary).toBeVisible();
+    await expect(primary.locator("a.site-header__primary-link")).toHaveCount(5);
+    await expect(primary.locator('[data-navigation-entry="explore"]')).toHaveAttribute("aria-current", "page");
+    await expect.poll(() => primary.locator(".site-header__ink").evaluate((ink) =>
+      Number(ink.style.getPropertyValue("--ink-w")) > 0 && getComputedStyle(ink).opacity === "1"),
+    { message: "PC 메뉴를 처음 마운트한 뒤 현재 구역의 밑줄을 측정함" }).toBe(true);
+    const series = primary.locator('[data-navigation-entry="production"]');
+    await series.focus();
+    await series.press("ArrowDown");
+    await expect(primary.locator('.site-header__panel a[href="/studio/publish"]')).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(series).toBeFocused();
+    await page.setViewportSize({ width, height });
+    await expect(primary).toHaveCount(0);
+    const menu = page.locator('.site-bottom-tabs [data-mobile-tab="all-menu"]');
+    await expect(menu).toBeVisible();
+    await menu.focus();
+    await menu.press("Enter");
+    await expect(page.locator('[data-site-menu-panel="true"][role="dialog"]')).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "화면 폭 전환 후 가로 넘침");
+  } finally {
+    await context.close();
+  }
 }
 
 /** 공개 화면에서 마감표까지 클릭 한 번. 펼친 메뉴를 닫아도 그 링크로 돌아간다. */

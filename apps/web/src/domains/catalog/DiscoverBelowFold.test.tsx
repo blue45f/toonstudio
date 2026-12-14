@@ -34,6 +34,26 @@ function content() {
 }
 
 describe("DiscoverBelowFold", () => {
+  it.each([false, true])("명시적으로 준비한 카드는 eager를 해제해도 입력·초점을 유지한다 · 초기 %s", (initialEager) => {
+    const observers = observe();
+    const content = (eager: boolean) => (
+      <DiscoverBelowFold reserve="h-[19rem]" eager={eager}>
+        <input aria-label="카드 메모" defaultValue="" />
+      </DiscoverBelowFold>
+    );
+    const view = render(content(initialEager));
+    if (!initialEager) expect(screen.queryByRole("textbox")).toBeNull();
+    view.rerender(content(true));
+    const field = screen.getByRole("textbox", { name: "카드 메모" });
+    fireEvent.change(field, { target: { value: "읽던 카드" } });
+    field.focus();
+    view.rerender(content(false));
+    expect(screen.getByRole("textbox", { name: "카드 메모" })).toBe(field);
+    expect(screen.getByDisplayValue("읽던 카드")).toBe(field);
+    expect(document.activeElement).toBe(field);
+    for (const observer of observers) expect(observer.disconnect).toHaveBeenCalled();
+  });
+
   it("leaves offscreen work unmounted even with reduced motion, then preserves it after the first intersection", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     const observers = observe();
