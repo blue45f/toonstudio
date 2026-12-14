@@ -171,10 +171,20 @@ export function ProductionCollaborationEvidence({ aggregate, isDemo, hasUnconfir
           )}</p>
         </div>
       </details>
-      <Link to={productionSurfacePath(aggregate.projectId, "settings")}
-        className={buttonClass({ variant: "ghost", className: "min-h-11 shrink-0 justify-start whitespace-normal" })}>
-        {bt("팀원·역할 확인", "View members and roles")}
-      </Link>
+      <div className="flex flex-wrap items-center gap-1">
+        {evidence.isExample ? (
+          <Link
+            to="/production#ai-collab-compare"
+            className={buttonClass({ variant: "ghost", className: "min-h-11 shrink-0 justify-start whitespace-normal" })}
+          >
+            {bt("AI 도구와 협업·승인 비교", "Compare with AI tools")}
+          </Link>
+        ) : null}
+        <Link to={productionSurfacePath(aggregate.projectId, "settings")}
+          className={buttonClass({ variant: "ghost", className: "min-h-11 shrink-0 justify-start whitespace-normal" })}>
+          {bt("팀원·역할 확인", "View members and roles")}
+        </Link>
+      </div>
     </div>
   </section>;
 }
