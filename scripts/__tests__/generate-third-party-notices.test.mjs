@@ -29,6 +29,10 @@ import {
   validateShippedEngineNotices,
   validateVelloThirdPartyInventory,
 } from "../generate-third-party-notices.mjs";
+import {
+  VELLO_ARTIFACT_POLICIES,
+  getCanonicalVelloLicenseMetadata,
+} from "../generate-third-party-notices-vello.mjs";
 
 const REPOSITORY_ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const SCRIPT_PATH = join(
@@ -47,6 +51,32 @@ function sha256(value) {
 }
 
 describe("generated third-party notice inventory", () => {
+  it("고지 정책에 고정한 Vello 버전을 정본 라이선스로 선택한다", () => {
+    const pinned = {
+      name: "vello", version: "0.12.1", manifest_path: "/registry/vello-0.12.1/Cargo.toml",
+    };
+    const metadata = new Map([
+      ["vello@0.12.0", { ...pinned, version: "0.12.0" }],
+      ["vello@0.12.1", pinned],
+      ["vello@0.13.0", { ...pinned, version: "0.13.0" }],
+    ]);
+    expect(getCanonicalVelloLicenseMetadata(metadata)).toBe(pinned);
+    expect(VELLO_ARTIFACT_POLICIES.find(({ id }) => id === "pkg-gpu").requiredPackages)
+      .toContain("vello@0.12.1");
+  });
+
+  it("정본 Vello 버전이 없으면 다른 설치 버전의 라이선스로 대체하지 않는다", () => {
+    for (const entries of [
+      [],
+      [["vello@0.12.0", { version: "0.12.0" }]],
+      [["vello@0.13.0", { version: "0.13.0" }]],
+    ]) {
+      const metadata = new Map(entries);
+      expect(() => getCanonicalVelloLicenseMetadata(metadata))
+        .toThrow("vello@0.12.1 정본 라이선스 메타데이터가 없습니다");
+    }
+  });
+
   it.each(["--refresh-vello-notices", "--refresh-shipped-engine-notices"])(
     "%s refreshes only the selected scope and still validates every shipped inventory",
     (mode) => {
@@ -137,7 +167,7 @@ describe("generated third-party notice inventory", () => {
 
   it.each(
     ["@remotion/player", "remotion"].flatMap((name) =>
-      ["4.0.545", "4.0.548"].map((version) => [name, version]),
+      ["4.0.545", "4.0.548", "4.0.549"].map((version) => [name, version]),
     ),
   )(
     "검토한 %s %s를 허용하고 미검토 버전·메타데이터는 거부한다",
@@ -156,7 +186,7 @@ describe("generated third-party notice inventory", () => {
         author: "",
         homepage: "",
       }]);
-      for (const unreviewedVersion of ["4.0.546", "4.0.549"]) {
+      for (const unreviewedVersion of ["4.0.546", "4.0.550"]) {
         expect(() => parsePnpmLicenseInventory(JSON.stringify({
           "SEE LICENSE IN LICENSE.md": [{ ...record, versions: [unreviewedVersion] }],
         }))).toThrow(/Reviewed license metadata changed/u);
@@ -287,8 +317,8 @@ describe("generated third-party notice inventory", () => {
   it("validates both Vello feature inventories and every opaque WASM provenance boundary", () => {
     const result = validateShippedEngineNotices();
 
-    expect(result.vello.cpuPackageCount).toBe(89);
-    expect(result.vello.gpuPackageCount).toBe(147);
+    expect(result.vello.cpuPackageCount).toBe(91);
+    expect(result.vello.gpuPackageCount).toBe(149);
     expect(result.opaque).toHaveLength(3);
     expect(
       result.vello.inventory.artifacts.find(({ id }) => id === "pkg-gpu"),
@@ -301,9 +331,15 @@ describe("generated third-party notice inventory", () => {
       ),
     ).toEqual(
       expect.arrayContaining([
-        "vello@0.12.0",
+        "vello@0.12.1",
         "vello_hybrid@0.2.0",
-        "vello_cpu@0.4.0",
+        "vello_cpu@0.5.0",
+        "vello_common@0.5.0",
+        "vello_encoding@0.12.1",
+        "vello_shaders@0.12.1",
+        "glifo@0.6.0",
+        "skrifa@0.50.0",
+        "read-fonts@0.47.0",
         "fearless_simd_macros@0.1.0",
         "velato@0.12.0",
         "vello_svg@0.11.0",
@@ -334,7 +370,7 @@ describe("generated third-party notice inventory", () => {
       ),
     );
     inventory.packages = inventory.packages.filter(
-      ({ name, version }) => `${name}@${version}` !== "vello@0.12.0",
+      ({ name, version }) => `${name}@${version}` !== "vello@0.12.1",
     );
 
     expect(() =>
@@ -343,14 +379,14 @@ describe("generated third-party notice inventory", () => {
         inventory,
         validateFiles: false,
       }),
-    ).toThrow("pkg-gpu references an unreviewed package: vello@0.12.0");
+    ).toThrow("pkg-gpu references an unreviewed package: vello@0.12.1");
   });
 
   it("패키지 개수를 유지해도 실제 CPU 빌드에 없던 GPU 전용 crate로 바꾼 inventory를 거부한다", () => {
     const inventory = JSON.parse(readFileSync(join(VELLO_DIRECTORY, "THIRD_PARTY_INVENTORY.json"), "utf8"));
     const cpu = inventory.artifacts.find(({ id }) => id === "pkg");
-    expect(cpu.packages).not.toContain("vello@0.12.0");
-    cpu.packages[0] = "vello@0.12.0";
+    expect(cpu.packages).not.toContain("vello@0.12.1");
+    cpu.packages[0] = "vello@0.12.1";
     expect(() => validateVelloThirdPartyInventory({ inventory, validateFiles: false }))
       .toThrow("pkg 실제 --locked 빌드 패키지 목록 changed");
   });
@@ -591,7 +627,7 @@ describe("generated third-party notice inventory", () => {
     );
 
     expect(output).toMatch(
-      /^License audit passed \(\d+ pnpm entries, 89\/147 Vello CPU\/GPU crates, 3 opaque WASM inventories, \d+ license texts, \d+ npm packages without a root license file\)\.\n$/u,
+      /^License audit passed \(\d+ pnpm entries, 91\/149 Vello CPU\/GPU crates, 3 opaque WASM inventories, \d+ license texts, \d+ npm packages without a root license file\)\.\n$/u,
     );
   });
 
@@ -647,7 +683,7 @@ describe("generated third-party notice inventory", () => {
         "6cc2f3fa1611d32ad7563f7092aa1bf58741124302630cef7d21561ecd7b7284",
       );
       expect(notice).toContain("## Pinned Vello CPU/GPU Rust/WASM inventories");
-      expect(notice).toContain("| `vello` | 0.12.0 | Apache-2.0 OR MIT | pkg-gpu |");
+      expect(notice).toContain("| `vello` | 0.12.1 | Apache-2.0 OR MIT | pkg-gpu |");
       expect(notice).toContain("| `velato` | 0.12.0 | Apache-2.0 OR MIT | pkg-gpu |");
       expect(notice).toContain("| `vello_svg` | 0.11.0 | Apache-2.0 OR MIT | pkg-gpu |");
       expect(notice).toContain("| `harfrust` | 0.16.2 | MIT | pkg, pkg-gpu |");

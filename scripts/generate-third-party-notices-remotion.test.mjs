@@ -12,9 +12,11 @@ function packageRecord(name, version = "4.0.536") {
 }
 
 describe("Remotion production license boundary", () => {
-  it.each(["4.0.536", "4.0.548"])("maps only the reviewed %s packages onto the custom license", (version) => {
+  it.each(["Unknown", "SEE LICENSE IN LICENSE.md"].flatMap((detectedLicense) =>
+    ["4.0.536", "4.0.548", "4.0.549"].map((version) => ({ detectedLicense, version })),
+  ))("검토한 $version의 $detectedLicense 메타데이터만 정본 라이선스로 분류한다", ({ detectedLicense, version }) => {
     const inventory = parsePnpmLicenseInventory(JSON.stringify({
-      Unknown: [
+      [detectedLicense]: [
         packageRecord("@remotion/player", version),
         packageRecord("remotion", version),
       ],
@@ -38,9 +40,9 @@ describe("Remotion production license boundary", () => {
     ]);
   });
 
-  it("rejects an unreviewed Remotion version", () => {
+  it.each(["4.0.515", "4.0.550"])("검토하지 않은 Remotion %s 버전을 거부한다", (version) => {
     expect(() => parsePnpmLicenseInventory(JSON.stringify({
-      Unknown: [packageRecord("@remotion/player", "4.0.515")],
+      Unknown: [packageRecord("@remotion/player", version)],
     }))).toThrow(/Reviewed license metadata changed/u);
   });
 
