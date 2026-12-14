@@ -23,6 +23,8 @@ import type {
 } from "./studio-extreme-canvas.worker";
 import type { RenderViewportRectPx, TargetRefreshHz } from "./studio-offscreen-wgsl-cow-render-loop";
 
+export const EXTREME_WORKER_DISPOSE_TIMEOUT_MS = 1_000;
+
 export interface ExtremeOffscreenHostBridgeOptions {
   readonly canvas: HTMLCanvasElement;
   readonly hudElement?: HTMLElement | null;
@@ -93,6 +95,8 @@ export class StudioExtremeOffscreenHostBridge {
   private lastHudSeq = 0;
   private hudRafId = 0;
   private disposed = false;
+  private workerFailed = false;
+  private disposePromise: Promise<number | null> | null = null;
 
   private readonly hudScratch: ZeroVdomHudSnapshot = {
     signalSeq: 0, cursorX: 0, cursorY: 0, pressure: 0, tiltAzimuthRad: 0,
@@ -139,7 +143,10 @@ export class StudioExtremeOffscreenHostBridge {
           else if (msg.type === "ready" && msg.gpu && msg.opfsBackendKind) {
             this.flushSharedPresentIfUpdated();
             entry.resolve({ gpu: msg.gpu, opfsBackendKind: msg.opfsBackendKind, sharedZeroCopy: Boolean(msg.sharedZeroCopy) } satisfies ExtremeBridgeReadySummary);
-          } else if (msg.type === "disposed") entry.resolve(msg.activeGpuResourceCount ?? 0);
+          } else if (msg.type === "disposed") {
+            const count = msg.activeGpuResourceCount;
+            entry.resolve(typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? count : null);
+          }
           else {
             this.flushSharedPresentIfUpdated();
             entry.resolve(msg.payload ?? true);
@@ -147,16 +154,17 @@ export class StudioExtremeOffscreenHostBridge {
         }
       }
     };
-    this.worker.onerror = (ev: ErrorEvent) => {
-      const err = new Error(ev.message || "offscreen-worker-uncaught-error");
-      for (const [, pending] of this.pendingRpc) pending.reject(err);
-      this.pendingRpc.clear();
-    };
+    this.worker.onerror = (ev: ErrorEvent) =>
+      this.handleWorkerFailure(new Error(ev.message || "offscreen-worker-uncaught-error"));
+    this.worker.onmessageerror = () =>
+      this.handleWorkerFailure(new Error("offscreen-worker-message-error"));
 
     const initReqId = this.allocReqId();
     this.readyPromise = new Promise<ExtremeBridgeReadySummary>((resolve, reject) => {
       this.pendingRpc.set(initReqId, { resolve: (v) => resolve(v as ExtremeBridgeReadySummary), reject });
     });
+    // waitReady() 호출 전 종료도 처리하되, 호출자에게는 원래 Promise의 거부 결과를 유지한다.
+    void this.readyPromise.catch(() => undefined);
 
     let offscreen: OffscreenCanvas | null = null;
     let sharedPresentBuffer: SharedArrayBuffer | null = null;
@@ -235,6 +243,7 @@ export class StudioExtremeOffscreenHostBridge {
   public waitReady(): Promise<ExtremeBridgeReadySummary> { return this.readyPromise; }
 
   public setActiveToolParams(brushId: number, layerSlot: number, rgba: number): void {
+    if (this.disposed) return;
     this.producer.setActiveToolParams(brushId, layerSlot, rgba);
     this.worker.postMessage({ type: "set-tool", brushId, layerSlot, rgba } satisfies ExtremeWorkerCommand);
   }
@@ -259,9 +268,11 @@ export class StudioExtremeOffscreenHostBridge {
     return this.sendRpc<ExtremeDeviceLossDrillResult>({ type: "simulate-device-loss", requestId: this.allocReqId(), sampleX, sampleY });
   }
 
-  public async dispose(): Promise<number> {
-    if (this.disposed) return 0;
+  /** 정상 응답은 남은 GPU 자원 수, 강제 종료·응답 오류는 확인 불가를 뜻하는 null을 반환한다. */
+  public dispose(): Promise<number | null> {
+    if (this.disposePromise) return this.disposePromise;
     this.disposed = true;
+    this.rejectPendingRpc(new Error("offscreen-worker-disposed"));
     if (this.hudRafId !== 0 && typeof cancelAnimationFrame === "function") {
       cancelAnimationFrame(this.hudRafId);
       this.hudRafId = 0;
@@ -270,13 +281,59 @@ export class StudioExtremeOffscreenHostBridge {
     this.canvas.removeEventListener("pointermove", this.onPointerMoveBound);
     this.canvas.removeEventListener("pointerup", this.onPointerUpBound);
     this.canvas.removeEventListener("pointercancel", this.onPointerCancelBound);
-    const activeGpu = await this.sendRpc<number>({ type: "dispose", requestId: this.allocReqId() }).catch(() => 0);
-    this.worker.terminate();
+    const pointerId = this.activePointerId;
+    this.activePointerId = null;
+    this.disposePromise = this.disposeWorker();
+    try {
+      if (pointerId !== null && this.canvas.hasPointerCapture(pointerId)) this.canvas.releasePointerCapture(pointerId);
+    } catch {
+      // 캔버스 제거로 포인터 해제가 실패해도 이미 시작한 워커 종료는 끝까지 기다린다.
+      return this.disposePromise;
+    }
+    return this.disposePromise;
+  }
+
+  private async disposeWorker(): Promise<number | null> {
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    try {
+      if (this.workerFailed) return null;
+      const deadline = new Promise<null>((resolve) => {
+        timeoutId = setTimeout(() => resolve(null), EXTREME_WORKER_DISPOSE_TIMEOUT_MS);
+      });
+      return await Promise.race([
+        this.sendRpc<number | null>({ type: "dispose", requestId: this.allocReqId() }),
+        deadline,
+      ]);
+    } catch {
+      // 워커 오류·송신 실패도 finally에서 강제 종료하며, 검증하지 못한 누수 수치는 보고하지 않는다.
+      return null;
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+      this.worker.onmessage = null;
+      this.worker.onerror = null;
+      this.worker.onmessageerror = null;
+      this.worker.terminate();
+      this.rejectPendingRpc(new Error("offscreen-worker-disposed"));
+      this.host2dCtx = null;
+      this.host2dImageData = null;
+      this.sharedPresentSeq = null;
+      this.sharedPresentBytes = null;
+    }
+  }
+
+  private rejectPendingRpc(error: Error): void {
+    for (const pending of this.pendingRpc.values()) pending.reject(error);
     this.pendingRpc.clear();
-    return activeGpu;
+  }
+
+  private handleWorkerFailure(error: Error): void {
+    this.workerFailed = true;
+    this.rejectPendingRpc(error);
+    void this.dispose();
   }
 
   private flushSharedPresentIfUpdated(): void {
+    if (this.disposed) return;
     if (!this.sharedPresentSeq || !this.sharedPresentBytes || !this.host2dCtx || !this.host2dImageData) return;
     const seq = Atomics.load(this.sharedPresentSeq, 0);
     if (seq === this.lastPresentSeq) return;
@@ -308,9 +365,15 @@ export class StudioExtremeOffscreenHostBridge {
   private allocReqId(): number { const id = this.nextReqId; this.nextReqId += 1; return id; }
 
   private sendRpc<T>(cmd: ExtremeWorkerCommand & { readonly requestId: number }): Promise<T> {
+    if (this.disposed && cmd.type !== "dispose") return Promise.reject(new Error("offscreen-worker-disposed"));
     return new Promise<T>((resolve, reject) => {
       this.pendingRpc.set(cmd.requestId, { resolve: (v) => resolve(v as T), reject });
-      this.worker.postMessage(cmd);
+      try {
+        this.worker.postMessage(cmd);
+      } catch (error) {
+        this.pendingRpc.delete(cmd.requestId);
+        reject(error);
+      }
     });
   }
 }

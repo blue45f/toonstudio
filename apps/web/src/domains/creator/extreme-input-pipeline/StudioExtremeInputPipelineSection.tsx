@@ -76,6 +76,8 @@ export default function StudioExtremeInputPipelineSection({
     let cancelled = false;
     setBootState("loading");
     setBootError(null);
+    setDrillPending(false);
+    setDrillStatus(null);
 
     let bridge: StudioExtremeOffscreenHostBridge;
     try {
@@ -108,6 +110,8 @@ export default function StudioExtremeInputPipelineSection({
         if (cancelled) return;
         setBootState("error");
         setBootError(err instanceof Error ? err.message : "WebGPU 오프스크린 준비 중 오류가 발생했어요.");
+        if (bridgeRef.current === bridge) bridgeRef.current = null;
+        void bridge.dispose();
       },
     );
 
@@ -125,14 +129,22 @@ export default function StudioExtremeInputPipelineSection({
     bridgeRef.current?.setActiveToolParams(1, 0, swatch.rgba);
   };
 
+  const handleBridgeError = (bridge: StudioExtremeOffscreenHostBridge, error: unknown): void => {
+    if (bridgeRef.current !== bridge) return;
+    setBootState("error");
+    setBootError(error instanceof Error ? error.message : String(error));
+  };
+
   const handleToggleHz = (hz: TargetRefreshHz): void => {
     setTargetHz(hz);
-    void bridgeRef.current?.setTargetRefreshHz(hz);
+    const bridge = bridgeRef.current;
+    if (bridge) void bridge.setTargetRefreshHz(hz).catch((err: unknown) => handleBridgeError(bridge, err));
   };
 
   const handleClear = (): void => {
     setDrillStatus(null);
-    void bridgeRef.current?.clearCanvas();
+    const bridge = bridgeRef.current;
+    if (bridge) void bridge.clearCanvas().catch((err: unknown) => handleBridgeError(bridge, err));
   };
 
   const handleDeviceLossDrill = async (): Promise<void> => {
@@ -142,15 +154,17 @@ export default function StudioExtremeInputPipelineSection({
     setDrillStatus(null);
     try {
       const res = await bridge.runDeviceLossDrill(64, 64);
+      if (bridgeRef.current !== bridge) return;
       setDrillStatus(
         res.crcParityMatched
           ? `GPU 복구 통과 · CRC32 일치 (${res.recoveryFrames}프레임 재수화 · 슬랩 누수 0건)`
           : "GPU 복구 완료 · 아틀라스 체크섬 재검증 필요",
       );
     } catch (err) {
+      if (bridgeRef.current !== bridge) return;
       setDrillStatus(err instanceof Error ? err.message : "GPU 복구 시험 중 오류가 발생했어요.");
     } finally {
-      setDrillPending(false);
+      if (bridgeRef.current === bridge) setDrillPending(false);
     }
   };
 

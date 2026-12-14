@@ -28,7 +28,7 @@ export interface StudioExtremeBrowserE2eHarnessApi {
   queryDiagnostics(sampleX: number, sampleY: number): Promise<ExtremeWorkerDiagnosticsPayload>;
   runDeviceLossDrill(sampleX: number, sampleY: number): Promise<ExtremeDeviceLossDrillResult>;
   dispatchCanvasStroke(points: readonly StrokeStepPoint[], cancelInsteadOfUp?: boolean): void;
-  disposeBridge(): Promise<number>;
+  disposeBridge(): Promise<number | null>;
 }
 
 declare global {
@@ -125,7 +125,7 @@ window.__studioExtremeBrowserE2e = {
   disposeBridge: async () => {
     const bridge = activeBridge;
     activeBridge = null;
-    if (!bridge) return 0;
+    if (!bridge) return null;
     return bridge.dispose();
   },
 };
