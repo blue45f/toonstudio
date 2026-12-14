@@ -6,10 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useUnderlineTrack } from "./segmented-underline-track";
 
 interface TrackLayout {
+  direction?: "ltr" | "rtl";
   width?: number;
   contentWidth?: number;
   activeOffset?: number;
-  direction?: "ltr" | "rtl";
   onRead?: () => void;
   onBoxRead?: () => void;
 }
@@ -134,30 +134,45 @@ describe("밑줄 탭 줄의 넘침 흐림", () => {
   });
 
   it.each([
-    { activeOffset: -150, expectedLeft: -175, fadeStart: "true" },
-    { activeOffset: -280, expectedLeft: -300, fadeStart: "false" },
-  ])("RTL 활성 항목($activeOffset)을 음수 범위로 드러내고 물리적 좌우 흐림을 유지한다", ({ activeOffset, expectedLeft, fadeStart }) => {
-    const frames = mockFrames();
+    { activeOffset: -200, left: -225, fadeStart: "true" },
+    { activeOffset: -280, left: -300, fadeStart: "false" },
+  ])("RTL에서 가려진 활성 항목을 음수 위치 $left 에 드러낸다", ({ activeOffset, left, fadeStart }) => {
+    const focused = document.activeElement;
     const onRead = vi.fn();
-    render(<Track initial="전체" layout={{ direction: "rtl", contentWidth: 400, activeOffset, onRead }} />);
+    render(<Track initial="현재 항목" layout={{ direction: "rtl", contentWidth: 400, activeOffset, onRead }} />);
     const track = screen.getByTestId("track");
-    expect(track.scrollLeft).toBe(expectedLeft);
-    expect(track.scrollTop).toBe(73);
+    expect(onRead).toHaveBeenCalledTimes(2);
+    const activeBox = screen.getByRole("tab").getBoundingClientRect();
+    const trackBox = track.getBoundingClientRect();
+    expect(track.scrollLeft).toBe(left);
+    expect(activeBox.left).toBeGreaterThanOrEqual(trackBox.left);
+    expect(activeBox.right).toBeLessThanOrEqual(trackBox.right);
     expect(track.dataset.fadeStart).toBe(fadeStart);
     expect(track.dataset.fadeEnd).toBe("true");
-    expect(onRead).toHaveBeenCalledTimes(2);
+    expect(track.scrollTop).toBe(73);
+    expect(document.activeElement).toBe(focused);
+  });
 
-    track.scrollLeft = 0;
-    fireEvent.scroll(track);
-    act(() => { frames.flush(); });
+  it("RTL 스크롤의 양 끝과 중간에서 잘린 물리적 좌우만 흐리게 한다", () => {
+    const frames = mockFrames();
+    const onRead = vi.fn();
+    render(<Track initial="현재 항목" layout={{ direction: "rtl", contentWidth: 400, activeOffset: 50, onRead }} />);
+    const track = screen.getByTestId("track");
+    expect(onRead).toHaveBeenCalledTimes(2);
     expect(track.scrollLeft).toBe(0);
     expect(track.dataset.fadeStart).toBe("true");
     expect(track.dataset.fadeEnd).toBe("false");
-
     track.scrollLeft = -300;
     fireEvent.scroll(track);
     act(() => { frames.flush(); });
+    expect(track.scrollLeft).toBe(-300);
     expect(track.dataset.fadeStart).toBe("false");
+    expect(track.dataset.fadeEnd).toBe("true");
+    track.scrollLeft = -150;
+    fireEvent.scroll(track);
+    act(() => { frames.flush(); });
+    expect(track.scrollLeft).toBe(-150);
+    expect(track.dataset.fadeStart).toBe("true");
     expect(track.dataset.fadeEnd).toBe("true");
     expect(onRead).toHaveBeenCalledTimes(6);
   });

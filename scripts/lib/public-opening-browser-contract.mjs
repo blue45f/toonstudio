@@ -129,12 +129,16 @@ async function checkResponsivePrimaryNavigation({ browser, origin, width, height
     await expect.poll(() => primary.locator(".site-header__ink").evaluate((ink) =>
       Number(ink.style.getPropertyValue("--ink-w")) > 0 && getComputedStyle(ink).opacity === "1"),
     { message: "PC 메뉴를 처음 마운트한 뒤 현재 구역의 밑줄을 측정함" }).toBe(true);
+    assert.deepEqual(await primary.locator("[data-navigation-entry]").evaluateAll((links) =>
+      links.map((link) => link.dataset.navigationEntry)), ["studio", "market", "explore", "community", "learn"]);
     const studio = primary.locator('[data-navigation-entry="studio"]');
     await studio.focus();
     await studio.press("ArrowDown");
-    await expect(primary.locator('.site-header__panel a[href="/create"]').first()).toBeFocused();
+    await expect(primary.locator('.site-header__panel a[href="/create"]')).toBeFocused();
+    await expect(primary.locator('.site-header__panel a[href="/production"]')).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(studio).toBeFocused();
+    await expect(studio).toHaveAttribute("aria-expanded", "false");
     await page.setViewportSize({ width, height });
     await expect(primary).toHaveCount(0);
     const menu = page.locator('.site-bottom-tabs [data-mobile-tab="all-menu"]');
