@@ -155,7 +155,7 @@ async function checkResponsivePrimaryNavigation({ browser, origin, width, height
   }
 }
 
-/** 공개 화면에서 마감표까지 클릭 한 번. 펼친 메뉴를 닫아도 그 링크로 돌아간다. */
+/** 공개 화면에서 연재 관리로 이동하고, 펼친 메뉴를 닫으면 원래 머리 링크로 돌아간다. */
 async function checkSeriesNavigation({ browser, origin, output, width, height }) {
   const context = await browser.newContext({
     viewport: { width, height }, deviceScaleFactor: width < 480 ? 3 : 1,

@@ -128,6 +128,22 @@ describe("모바일 헤더의 첫 진입", () => {
     expect(measurePrimary).toHaveBeenCalled();
   });
 
+  it.each(["/create", "/studio"])("%s에서도 PC 전환 후 5축 메뉴를 축소하지 않고 내 작업을 현재 구역으로 복원한다", (pathname) => {
+    const { container } = renderHeader(pathname);
+    expect(container.querySelector(".site-header__primary")).toBeNull();
+    resizeViewport(1180);
+    const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
+    const entries = Array.from(navigation.querySelectorAll<HTMLAnchorElement>("[data-navigation-entry]"));
+    expect(entries.map((link) => link.dataset.navigationEntry))
+      .toEqual(["studio", "market", "explore", "community", "learn"]);
+    expect(entries.filter((link) => link.hasAttribute("aria-current")).map((link) => link.dataset.navigationEntry))
+      .toEqual(["studio"]);
+    expect(container.querySelector("[data-site-creator-hub]")).toBeNull();
+    resizeViewport(1179);
+    expect(container.querySelector(".site-header__primary")).toBeNull();
+    expect(container.querySelector(".site-header__panel")).toBeNull();
+  });
+
   it("전체 메뉴를 연 채 폭이 바뀌어도 검색어·현재 초점과 배경 잠금을 유지한다", async () => {
     const { container } = renderHeader();
     const trigger = screen.getByRole("button", { name: /^전체 메뉴/u });
