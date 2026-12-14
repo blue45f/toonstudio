@@ -306,8 +306,8 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
         "Browser Canvas with MediaRecorder recording is real time and needs a visible tab, so the promo-video editor offers it alongside the Remotion ZIP.",
       ),
       cost: t(
-        "4.0.541은 개인·직원 3명 이하 영리 조직의 무료 상업 사용을 허용합니다. 설명된 개인 운영 전제로 유지하며, 실제 조직 전체 인원은 독립 검증하지 않았습니다.",
-        "4.0.541: free commercial use for individuals or for-profit entities with up to 3 employees. Retained on the stated individual premise; total headcount unverified.",
+        "4.0.549는 개인·직원 3명 이하 영리 조직의 무료 상업 사용을 허용합니다. 설명된 개인 운영 전제로 유지하며, 실제 조직 전체 인원은 독립 검증하지 않았습니다.",
+        "4.0.549: free commercial use for individuals or for-profit entities with up to 3 employees. Retained on the stated individual premise; total headcount unverified.",
       ),
       paths: [
         "apps/web/src/domains/marketing/ProductTourPlayer.tsx",

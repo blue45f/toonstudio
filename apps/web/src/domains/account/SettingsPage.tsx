@@ -16,7 +16,7 @@ import { SettingsAdvancedGroup } from "./SettingsAdvancedGroup";
 import { Choice, Row, SETTINGS_HASH_TABS, SETTINGS_TAB_PREFIX, SETTINGS_TABS, SavedToast, SettingsSearchAndRelatedPanel, useStateOnceHydrated } from "./SettingsPageSubSections";
 import { initialSettingsAdvancedOpen, saveSettingsAdvancedOpen, settingsAdvancedGroup, settingsDeepLinkGroup, toggleSettingsAdvancedGroup } from "./settings-surface-tiers";
 import { DeleteAccountSection } from "./DeleteAccountSection";
-import { NextgenLabSettingsSection } from "./NextgenLabSettingsSection";
+import { ExperimentalFeatureSettingsSection } from "./ExperimentalFeatureSettingsSection";
 import { LibraryBackupImport } from "./LibraryBackupImport";
 import { AccountDataPortabilityPanel } from "./AccountDataPortabilityPanel";
 import { buildSettingsLibrarySummaryCsv } from "./settings-library-csv";
@@ -451,7 +451,7 @@ export function SettingsPage() {
           </div>
 
           <div id="settings-nextgen" className="mt-2 scroll-mt-28">
-            <NextgenLabSettingsSection />
+            <ExperimentalFeatureSettingsSection />
           </div>
         </SettingsAdvancedGroup>
       ) : null}

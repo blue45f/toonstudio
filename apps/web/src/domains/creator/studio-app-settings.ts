@@ -15,11 +15,10 @@ import {
   type StudioToolHintMode,
 } from "./studio-tool-hint-preferences";
 import {
-  isLegacyStudioAppSettingsRecord,
   normalizeStudioInputGestureFields,
   normalizeStudioWheelAction,
   STUDIO_APP_SETTINGS_SCHEMA_VERSION,
-} from "./input-settings/studio-input-settings-migration";
+} from "./input-settings/studio-input-settings";
 import {
   DEFAULT_STUDIO_UI_DENSITY_MODE,
   normalizeStudioUiDensityMode,
@@ -184,7 +183,7 @@ export interface StudioToolbarPreferences {
 }
 
 export type StudioAppSettings = {
-  /** 저장 형식 판. 없으면 1판으로 보고 이행한다(`input-settings/studio-input-settings-migration`). */
+  /** 저장할 때 기록하는 현재 설정 형식 식별자. */
   schemaVersion?: typeof STUDIO_APP_SETTINGS_SCHEMA_VERSION;
   general: {
     densityMode: StudioUiDensityMode;
@@ -577,7 +576,6 @@ export function normalizeStudioAppSettings(value?: unknown): StudioAppSettings {
   const toolbar = (record.toolbar && typeof record.toolbar === "object" ? record.toolbar : {}) as Record<string, unknown>;
   const grids = (record.grids && typeof record.grids === "object" ? record.grids : {}) as Record<string, unknown>;
   const other = (record.other && typeof record.other === "object" ? record.other : {}) as Record<string, unknown>;
-  const legacy = isLegacyStudioAppSettingsRecord(record);
 
   const pixelSize = asNum(grids.pixelGridSize, defaults.grids.pixelGridSize, 10, 200);
   const nearest = PIXEL_GRID_SIZES.reduce((best, size) =>
@@ -605,7 +603,7 @@ export function normalizeStudioAppSettings(value?: unknown): StudioAppSettings {
     },
     shortcuts: normalizeStudioShortcuts(record.shortcuts),
     mouse: {
-      wheel: normalizeStudioWheelAction(mouse.wheel, legacy, defaults.mouse.wheel),
+      wheel: normalizeStudioWheelAction(mouse.wheel, defaults.mouse.wheel),
       reverseWheel: asBool(mouse.reverseWheel, defaults.mouse.reverseWheel),
       middleButton: asEnum(
         mouse.middleButton,
@@ -620,7 +618,7 @@ export function normalizeStudioAppSettings(value?: unknown): StudioAppSettings {
     },
     touch: {
       oneFingerDrag: asEnum(touch.oneFingerDrag, ["draw", "pan", "none"] as const, defaults.touch.oneFingerDrag),
-      ...normalizeStudioInputGestureFields(touch, legacy, {
+      ...normalizeStudioInputGestureFields(touch, {
         twoFinger: defaults.touch.twoFinger,
         twoFingerTap: defaults.touch.twoFingerTap ?? "undo",
         threeFinger: defaults.touch.threeFinger,

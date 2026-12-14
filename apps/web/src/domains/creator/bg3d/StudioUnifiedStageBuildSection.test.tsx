@@ -371,9 +371,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     expect(screen.getByTestId("unified-tripo-item-tripo-stage-pocha-street-tent").textContent).toContain(
       "심야 포장마차 천막 세트",
     );
-    expect(screen.getByTestId("unified-tripo-item-tripo-stage-supreme-courtroom").textContent).toContain(
-      "현대 법정 재판석·증인석",
-    );
+    expect(screen.queryByTestId("unified-tripo-item-tripo-stage-supreme-courtroom")).toBeNull();
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-hunter-dungeon-raid"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
@@ -466,9 +464,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     expect(screen.getByTestId("unified-tripo-item-tripo-stage-police-interrogation").textContent).toContain(
       "형사과 심야 취조실 세트",
     );
-    expect(screen.getByTestId("unified-tripo-item-tripo-stage-kpop-dance-studio").textContent).toContain(
-      "아이돌 안무 연습실 거울 세트",
-    );
+    expect(screen.queryByTestId("unified-tripo-item-tripo-stage-kpop-dance-studio")).toBeNull();
     expect(screen.getByTestId("unified-tripo-item-tripo-stage-murim-bamboo-courtyard").textContent).toContain(
       "무협 대나무 연무장·석등 세트",
     );

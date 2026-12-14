@@ -36,7 +36,7 @@
 루트 [`package.json`](../package.json)의 339개 스크립트는 12개 논리 도메인 순서(`dev → build → deploy → harness → check/validate → lint/typecheck/quality → test → studio → audit → db/seed → mobile → verify/ci`)로 정렬되어 있으며, `scripts/` 핵심 진입점은 아래 6개 기능 카테고리로 분류한다.
 
 ### 2.1 배포 · 인증 · 클라우드 인프라 (`deploy-auth`)
-- **주요 진입점**: `dispatch-cloud-deploy.mjs`, `deploy-cloudflare-static.mjs`, `setup-deploy-auth.mjs`, `deployment-preflight.mjs`, `verify-free-infrastructure-policy.mjs`, `verify-render-core-origin.mjs`, `verify-production-post-deploy-smoke.mjs`
+- **주요 진입점**: `dispatch-cloud-deploy.mjs`, `deploy-cloudflare-static.mjs`, `setup-deploy-auth.mjs`, `deployment-preflight.mjs`, `verify-free-infrastructure-policy.mjs`, `verify-core-api-origin.mjs`, `verify-production-post-deploy-smoke.mjs`
 - **추천 명령**:
   - `pnpm run deploy:doctor -- --json` / `pnpm run deploy:verify` / `pnpm run deploy:preflight`
   - `pnpm run deploy:web:dry-run` / `pnpm run deploy:web` / `pnpm run deploy:cloud`

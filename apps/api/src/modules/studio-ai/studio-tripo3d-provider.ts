@@ -29,6 +29,11 @@ import {
   type TripoJsonRecord,
 } from "./studio-tripo3d-http";
 import {
+  buildTripoGenerationBody,
+  tripoMultiviewViews,
+  tripoTextPrompt,
+} from "./studio-tripo3d-generation-request";
+import {
   TRIPO_STUDIO_ADVANCED_TASK_KINDS,
   TRIPO_STUDIO_CAPABILITY_DESCRIPTORS,
   TRIPO_STUDIO_MAX_SMART_LOW_POLY_PARTS,
@@ -45,6 +50,8 @@ import {
   type TripoStudioCapabilityCategory,
   type TripoStudioCapabilityDescriptor,
 } from "./studio-tripo3d-studio-protocol";
+
+export { selectTripo3dModelVersion, type Tripo3dModelVersion } from "./studio-tripo3d-generation-request";
 
 export {
   TRIPO_3D_CREDITS_EXHAUSTED_PROVIDER_CODE,
@@ -71,15 +78,9 @@ export {
 };
 
 export const TRIPO_3D_PROVIDER_ID = "tripo-3d" as const;
-export const TRIPO_3D_OPENAPI_DEFAULT_BASE_URL = "https://api.tripo3d.ai" as const;
-
-export type Tripo3dModelVersion =
-  | "H3.1-20260901"
-  | "v3.1-20260211"
-  | "P1-20260311"
-  | "P2-20260801"
-  | "v3.0-20250812"
-  | "v2.5-20250123";
+export const TRIPO_3D_OPENAPI_DEFAULT_BASE_URL = "https://openapi.tripo3d.ai" as const;
+const TRIPO_LEGACY_BASE_URL = "https://api.tripo3d.ai";
+const TRIPO_V3_SUBSCRIPTION_PREFIX = "tripo-v3:";
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_FIRST_POLL_DELAY_MS = 2_000;
@@ -87,9 +88,6 @@ const DEFAULT_MAX_POLL_DELAY_MS = 10_000;
 const DEFAULT_DEADLINE_MS = 15 * 60_000;
 const DEFAULT_MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_JSON_RESPONSE_BYTES = 5 * 1024 * 1024;
-
-const LOW_POLY_PROMPT_REGEX =
-  /\b(low[-_\s]?poly|lowpoly|stylized\s+game\s+prop|mobile\s+mesh)\b|로우\s*폴리|저폴리곤/iu;
 
 export type Tripo3dFetch = Tripo3dHttpFetch;
 
@@ -120,62 +118,12 @@ export function isTripo3dCreditsExhaustedError(error: unknown): boolean {
   );
 }
 
-export function selectTripo3dModelVersion(options: {
-  readonly requestedModel?: unknown;
-  readonly prompt?: string;
-  readonly quad?: boolean;
-  readonly smartLowPoly?: boolean;
-}): Tripo3dModelVersion {
-  if (
-    options.requestedModel === "H3.1-20260901" ||
-    options.requestedModel === "h3.1" ||
-    options.requestedModel === "tripo-h3.1"
-  ) {
-    return "H3.1-20260901";
-  }
-  if (
-    options.requestedModel === "v3.1-20260211" ||
-    options.requestedModel === "P1-20260311" ||
-    options.requestedModel === "P2-20260801" ||
-    options.requestedModel === "v3.0-20250812" ||
-    options.requestedModel === "v2.5-20250123"
-  ) {
-    return options.requestedModel;
-  }
-  const isLowPoly =
-    Boolean(options.smartLowPoly) ||
-    (typeof options.prompt === "string" && LOW_POLY_PROMPT_REGEX.test(options.prompt));
-  if (isLowPoly) {
-    return options.quad ? "P2-20260801" : "P1-20260311";
-  }
-  return "v3.1-20260211";
-}
-
-function clampFaceLimit(
-  requested: unknown,
-  modelVersion: Tripo3dModelVersion,
-  quad: boolean,
-): number | undefined {
-  if (typeof requested !== "number" || !Number.isFinite(requested) || requested <= 0) {
-    return undefined;
-  }
-  if (modelVersion === "P1-20260311") {
-    return Math.max(50, Math.min(20_000, Math.round(requested)));
-  }
-  if (modelVersion === "P2-20260801") {
-    const max = quad ? 25_000 : 50_000;
-    return Math.max(48, Math.min(max, Math.round(requested)));
-  }
-  const max = quad ? 150_000 : 2_000_000;
-  return Math.max(1_000, Math.min(max, Math.round(requested)));
-}
-
-
 export class Tripo3dProvider implements Studio3dGenerationProvider {
   readonly providerId = TRIPO_3D_PROVIDER_ID;
   readonly #apiKey: string;
   readonly #baseUrl: string;
   readonly #baseHost: string;
+  readonly #legacyBaseUrl: string;
   readonly #allowLocalhost: boolean;
   readonly #timeoutMs: number;
   readonly #maxImageBytes: number;
@@ -187,8 +135,10 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
     const rawKey = config.apiKey.trim();
     this.#apiKey = rawKey.startsWith("tripo:") ? rawKey.slice("tripo:".length).trim() : rawKey;
     const base = sanitizeTripoBaseUrl(config.baseUrl, TRIPO_3D_OPENAPI_DEFAULT_BASE_URL);
-    this.#baseUrl = base.baseUrl;
-    this.#baseHost = base.host;
+    const officialHost = base.host === "api.tripo3d.ai" || base.host === "openapi.tripo3d.ai";
+    this.#baseUrl = officialHost ? TRIPO_3D_OPENAPI_DEFAULT_BASE_URL : base.baseUrl;
+    this.#baseHost = new URL(this.#baseUrl).hostname;
+    this.#legacyBaseUrl = officialHost ? TRIPO_LEGACY_BASE_URL : base.baseUrl;
     this.#allowLocalhost = base.allowLocalhost;
     this.#timeoutMs =
       typeof config.timeoutMs === "number" &&
@@ -306,6 +256,7 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
     options: {
       readonly allowLocalhost: boolean;
       readonly restrictToApiHost: boolean;
+      readonly apiHost?: string;
       readonly stripAuthOnCrossOrigin: boolean;
       readonly errorCode: "invalid-request" | "invalid-response";
       readonly label: string;
@@ -319,7 +270,7 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
       init,
       signal,
       allowLocalhost: options.allowLocalhost,
-      allowedExactHost: options.restrictToApiHost ? this.#baseHost : undefined,
+      allowedExactHost: options.restrictToApiHost ? options.apiHost ?? this.#baseHost : undefined,
       stripAuthOnCrossOrigin: options.stripAuthOnCrossOrigin,
       errorCode: options.errorCode,
       label: options.label,
@@ -330,12 +281,14 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
     url: string,
     init: RequestInit,
     signal: AbortSignal,
+    apiHost = this.#baseHost,
   ): Promise<{ readonly response: Response; readonly payload: JsonRecord }> {
     const streamAbort = new AbortController();
     const requestSignal = AbortSignal.any([signal, streamAbort.signal]);
     const response = await this.#fetchWithSafeRedirects(url, init, requestSignal, {
       allowLocalhost: this.#allowLocalhost,
       restrictToApiHost: true,
+      apiHost,
       stripAuthOnCrossOrigin: true,
       errorCode: "invalid-request",
       label: "Tripo 3D request URL",
@@ -367,7 +320,7 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
   async #uploadImageToken(
     image: { readonly filename: string; readonly mimeType: string; readonly bytes: Uint8Array },
     signal: AbortSignal,
-  ): Promise<{ readonly fileToken: string; readonly fileType: string }> {
+  ): Promise<string> {
     const cleanFilename = boundedString(image.filename, 180);
     if (
       !cleanFilename ||
@@ -393,7 +346,7 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
       cleanFilename,
     );
     const { response, payload } = await this.#requestJson(
-      `${this.#baseUrl}/v2/openapi/upload/sts`,
+      `${this.#baseUrl}/v3/files`,
       {
         method: "POST",
         headers: this.#authHeaders(),
@@ -405,16 +358,15 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
       throw mapTripoFailure(response.status, payload, this.#apiKey);
     }
     const data = recordOf(payload.data);
-    const token = boundedString(data?.image_token) ?? boundedString(data?.file_token);
+    const token = boundedString(data?.file_token);
     if (!token) {
       throw new Studio3dGenerationProviderError({
         code: "invalid-response",
-        message: "Tripo 3D upload did not return an image_token.",
+        message: "Tripo 3D upload did not return a file_token.",
         responseStatus: response.status,
       });
     }
-    const ext = cleanFilename.split(".").pop()?.toLowerCase() || "png";
-    return { fileToken: token, fileType: ext === "jpeg" ? "jpg" : ext };
+    return token;
   }
 
   async submit(
@@ -423,90 +375,38 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
   ): Promise<Studio3dGenerationSubmission> {
     this.#assertConfigured();
     const extOpts = recordOf(request.options) ?? {};
-    const quad = request.options?.meshMode === "Quad" || extOpts.quad === true;
-    const modelVersion = selectTripo3dModelVersion({
-      requestedModel: extOpts.tripoModelVersion ?? request.options?.tier,
-      prompt: request.prompt,
-      quad,
-      smartLowPoly: Boolean(extOpts.smartLowPoly),
-    });
-    const effectiveQuad = modelVersion === "P1-20260311" ? false : quad;
-    const faceLimit = clampFaceLimit(request.options?.targetFaceCount, modelVersion, effectiveQuad);
-    const generateTexture = request.options?.material !== "None";
-    const pbr = request.options?.material !== "Shaded" && generateTexture;
-    const textureQuality =
-      request.options?.textureResolution === "High" ||
-      request.options?.highDefinitionTexture === true ||
-      extOpts.textureQuality === "detailed"
-        ? "detailed"
-        : "standard";
-
-    const baseGenBody: Record<string, unknown> = {
-      model_version: modelVersion,
-      texture: generateTexture,
-      pbr,
-      texture_quality: textureQuality,
-      auto_size: Boolean(extOpts.autoSize ?? true),
-      ...(effectiveQuad ? { quad: true } : {}),
-      ...(faceLimit !== undefined ? { face_limit: faceLimit } : {}),
-      ...(typeof request.options?.seed === "number" ? { model_seed: request.options.seed } : {}),
-    };
-    if (modelVersion !== "P1-20260311") {
-      if (extOpts.smartLowPoly) baseGenBody.smart_low_poly = true;
-      if (extOpts.generateParts) baseGenBody.generate_parts = true;
-      if (extOpts.geometryQuality === "detailed" || request.options?.quality === "high") {
-        baseGenBody.geometry_quality = "detailed";
-      }
-    }
+    const { model, body: baseGenBody, textureQuality } = buildTripoGenerationBody(request);
 
     let endpoint: string;
     let body: Record<string, unknown>;
 
     if (request.mode === "text-to-3d") {
-      const prompt = boundedString(request.prompt, 1024);
-      if (!prompt) {
-        throw new Studio3dGenerationProviderError({
-          code: "invalid-request",
-          message: "Tripo 3D text-to-3d requires a non-empty prompt.",
-        });
-      }
-      const poseSuffix =
-        extOpts.pose === "T-Pose" || request.options?.taPose === true
-          ? ", t-pose:1.0:1.0:1.0:1.0:9.0"
-          : extOpts.pose === "A-Pose"
-            ? ", a-pose:1.0:1.0:1.0:1.0:9.0"
-            : "";
       endpoint = `${this.#baseUrl}/v3/generation/text-to-model`;
-      body = { ...baseGenBody, prompt: `${prompt}${poseSuffix}` };
+      body = { ...baseGenBody, prompt: tripoTextPrompt(request) };
     } else if (request.mode === "image-to-3d") {
       const firstImage = request.images?.[0];
-      if (!firstImage) {
+      if (!firstImage || request.images?.length !== 1) {
         throw new Studio3dGenerationProviderError({
           code: "invalid-request",
-          message: "Tripo 3D image-to-3d requires at least one reference image.",
+          message: "Tripo 3D image-to-3d requires exactly one reference image.",
         });
       }
       const uploaded = await this.#uploadImageToken(firstImage, signal);
       endpoint = `${this.#baseUrl}/v3/generation/image-to-model`;
       body = {
         ...baseGenBody,
-        file: { type: uploaded.fileType, file_token: uploaded.fileToken },
+        input: uploaded,
       };
     } else if (request.mode === "multiview-to-3d") {
       const images = request.images ?? [];
-      if (images.length < 2) {
-        throw new Studio3dGenerationProviderError({
-          code: "invalid-request",
-          message: "Tripo 3D multiview-to-3d requires at least 2 view images.",
-        });
-      }
+      const views = tripoMultiviewViews(images);
       const uploadedTokens = await Promise.all(
-        images.slice(0, 4).map((img) => this.#uploadImageToken(img, signal)),
+        images.map((img) => this.#uploadImageToken(img, signal)),
       );
       endpoint = `${this.#baseUrl}/v3/generation/multiview-to-model`;
       body = {
         ...baseGenBody,
-        files: uploadedTokens.map((u) => ({ type: u.fileType, file_token: u.fileToken })),
+        inputs: uploadedTokens.map((token, index) => ({ [views[index]!]: token })),
       };
     } else if (request.mode === "texture-only") {
       const originalTaskId = boundedString(extOpts.originalModelTaskId, 128);
@@ -516,14 +416,13 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
           message: "Tripo 3D texture-only requires a valid options.originalModelTaskId.",
         });
       }
-      endpoint = `${this.#baseUrl}/v3/postprocess/texture`;
+      endpoint = `${this.#baseUrl}/v3/models/texture`;
       body = {
-        original_model_task_id: originalTaskId,
-        model_version: "v3.5-20260815",
-        texture: true,
+        input: originalTaskId,
+        model: "v3.5-20260815",
         pbr: true,
         texture_quality: textureQuality,
-        ...(request.prompt ? { text_prompt: request.prompt.trim() } : {}),
+        ...(request.prompt ? { texture_prompt: { text: request.prompt.trim() } } : {}),
         ...(extOpts.delight || request.options?.textureDelight ? { delight: true } : {}),
       };
     } else {
@@ -559,17 +458,17 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
       providerId: this.providerId,
       requestId: request.requestId,
       taskUuid,
-      subscriptionKey: modelVersion,
+      subscriptionKey: `${TRIPO_V3_SUBSCRIPTION_PREFIX}${model}`,
       jobUuids: [taskUuid],
       consumedCredits: null,
       submittedAt: new Date(this.#now()).toISOString(),
     };
   }
 
-  async poll(
+  async #readTask(
     job: Studio3dGenerationJobIdentity,
     signal: AbortSignal,
-  ): Promise<Studio3dGenerationProgress> {
+  ): Promise<JsonRecord> {
     this.#assertConfigured();
     if (!job.taskUuid || !TRIPO_TASK_ID_REGEX.test(job.taskUuid)) {
       throw new Studio3dGenerationProviderError({
@@ -577,26 +476,39 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
         message: "Tripo 3D taskUuid format is invalid.",
       });
     }
+    // 재시작 후 복구하는 기존 v2 작업은 원래 API에서 조회한다. 새 작업만 v3 표식을 갖는다.
+    const v3 = job.subscriptionKey.startsWith(TRIPO_V3_SUBSCRIPTION_PREFIX);
+    const baseUrl = v3 ? this.#baseUrl : this.#legacyBaseUrl;
+    const path = v3 ? "/v3/tasks/" : "/v2/openapi/task/";
     const { response, payload } = await this.#requestJson(
-      `${this.#baseUrl}/v2/openapi/task/${encodeURIComponent(job.taskUuid)}`,
+      `${baseUrl}${path}${encodeURIComponent(job.taskUuid)}`,
       { method: "GET", headers: this.#authHeaders() },
       signal,
+      new URL(baseUrl).hostname,
     );
     if (!response.ok || (typeof payload.code === "number" && payload.code !== 0)) {
       throw mapTripoFailure(response.status, payload, this.#apiKey);
     }
-    const data = recordOf(payload.data) ?? payload;
+    return recordOf(payload.data) ?? payload;
+  }
+
+  async poll(
+    job: Studio3dGenerationJobIdentity,
+    signal: AbortSignal,
+  ): Promise<Studio3dGenerationProgress> {
+    const data = await this.#readTask(job, signal);
     const rawStatus = boundedString(data.status, 64) ?? "running";
-    const modelUrl = extractTripoModelUrl(data);
-    const state = normalizeTripoState(rawStatus, Boolean(modelUrl));
+    const state = normalizeTripoState(rawStatus);
     if (state === "failed") {
       throw new Studio3dGenerationProviderError({
         code: "generation-failed",
         message: redactTripoSensitiveMessage(
-          boundedString(data.message, 240) ?? `Tripo 3D task ended with status: ${rawStatus}.`,
+          boundedString(data.error_message, 240) ?? boundedString(data.message, 240) ??
+            `Tripo 3D task ended with status: ${rawStatus}.`,
           this.#apiKey,
         ),
-        providerCode: redactTripoSensitiveMessage(rawStatus, this.#apiKey),
+        providerCode: typeof data.error_code === "number" ? String(data.error_code) :
+          redactTripoSensitiveMessage(rawStatus, this.#apiKey),
       });
     }
     const progressPercent =
@@ -626,22 +538,14 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
     job: Studio3dGenerationJobIdentity,
     signal: AbortSignal,
   ): Promise<Tripo3dArtifactsWithBinary> {
-    this.#assertConfigured();
-    if (!job.taskUuid || !TRIPO_TASK_ID_REGEX.test(job.taskUuid)) {
+    const data = await this.#readTask(job, signal);
+    if (data.files_expired === true || normalizeTripoState(String(data.status)) !== "succeeded") {
       throw new Studio3dGenerationProviderError({
-        code: "invalid-request",
-        message: "Tripo 3D taskUuid format is invalid.",
+        code: "invalid-response",
+        message: data.files_expired === true ? "Tripo 3D output files have expired." :
+          "Tripo 3D output is not ready for download.",
       });
     }
-    const { response, payload } = await this.#requestJson(
-      `${this.#baseUrl}/v2/openapi/task/${encodeURIComponent(job.taskUuid)}`,
-      { method: "GET", headers: this.#authHeaders() },
-      signal,
-    );
-    if (!response.ok || (typeof payload.code === "number" && payload.code !== 0)) {
-      throw mapTripoFailure(response.status, payload, this.#apiKey);
-    }
-    const data = recordOf(payload.data) ?? payload;
     const glbUrl = extractTripoModelUrl(data);
     if (!glbUrl) {
       throw new Studio3dGenerationProviderError({
@@ -684,6 +588,14 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
       this.#apiKey,
       "Tripo 3D GLB artifact",
     );
+    const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (bytes.byteLength < 12 || header.getUint32(0, true) !== 0x46546c67 ||
+      header.getUint32(4, true) !== 2 || header.getUint32(8, true) !== bytes.byteLength) {
+      throw new Studio3dGenerationProviderError({
+        code: "invalid-response",
+        message: "Tripo 3D output is not a valid GLB binary.",
+      });
+    }
     const filename = `${job.taskUuid}.glb`;
     return {
       schemaVersion: STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,

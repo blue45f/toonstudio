@@ -1,13 +1,15 @@
-import { BadRequestException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, HttpException, UnauthorizedException } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Studio3dGenerationController } from "./studio-3d-generation.controller";
 import {
   Studio3dGenerationService,
   computeServerStudio3dEstimatedCredits,
+  validateStudio3dGenerationCreateInput,
 } from "./studio-3d-generation.service";
 import { MESHY_3D_PROVIDER_ID, type Meshy3dFetch } from "./studio-meshy-provider";
 import { InMemoryStudio3dGenerationProviderIdentityStore } from "./studio-3d-generation-provider-identity-store";
+import { Studio3dGenerationProviderError } from "./studio-3d-generation-provider";
 import { TRIPO_3D_PROVIDER_ID } from "./studio-tripo3d-provider";
 import { VARCO_3D_PROVIDER_ID } from "./studio-varco3d-provider";
 
@@ -88,6 +90,46 @@ function meshStatusFixture(getTask: () => Response) {
 }
 
 describe("Studio3dGenerationService Meshy integration", () => {
+  it.each([[401, 400], [403, 400], [409, 409], [429, 429], [503, 503]] as const)(
+    "공급자 취소 HTTP %s를 안전한 HTTP %s로 매핑하고 비밀을 노출하지 않는다", async (upstreamStatus, expectedStatus) => {
+      delete process.env.DATABASE_URL;
+      const service = new Studio3dGenerationService();
+      vi.spyOn(service, "cancel").mockRejectedValue(new Studio3dGenerationProviderError({
+        code: "provider-rejected", responseStatus: upstreamStatus, retryAfterMs: 7_500,
+        message: "private-api-key https://assets.meshy.ai/model.glb?signature=private", providerCode: "private-provider-detail",
+      }));
+      const controller = new Studio3dGenerationController(service);
+      const response = { setHeader: vi.fn() };
+      const error: unknown = await controller.cancel("cancel-owner", statusTestKey, "job-1", response as never).catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(HttpException);
+      if (!(error instanceof HttpException)) throw new Error("HTTP 예외가 필요합니다.");
+      expect(error.getStatus()).toBe(expectedStatus);
+      const body = JSON.stringify(error.getResponse());
+      expect(body).toContain("기존 작업");
+      expect(body).not.toContain("private");
+      expect(body).not.toContain("https://");
+      expect(response.setHeader).toHaveBeenCalledWith("Retry-After", "8");
+    },
+  );
+
+  it.each(["create", "advance"] as const)("%s의 공급자 429와 대기 시간을 HTTP 경계에서 보존한다", async (operation) => {
+    delete process.env.DATABASE_URL;
+    const service = new Studio3dGenerationService();
+    vi.spyOn(service, operation).mockRejectedValue(new Studio3dGenerationProviderError({
+      code: "rate-limited", responseStatus: 429, retryable: true, retryAfterMs: 9_000_000, message: "private-api-key",
+    }));
+    const controller = new Studio3dGenerationController(service);
+    const request = { once: vi.fn(), off: vi.fn(), aborted: false };
+    const response = { once: vi.fn(), off: vi.fn(), setHeader: vi.fn(), destroyed: false, writableEnded: false };
+    const call = operation === "create"
+      ? controller.create("owner", "request-1", statusTestKey, statusTestInput, request as never, response as never)
+      : controller.advance("owner", statusTestKey, "job-1", request as never, response as never);
+    await expect(call).rejects.toMatchObject({ status: 429, response: { retryable: true, retryAfterSeconds: 3_600 } });
+    expect(response.setHeader).toHaveBeenCalledWith("Retry-After", "3600");
+    expect(request.off).toHaveBeenCalledWith("aborted", expect.any(Function));
+    expect(response.off).toHaveBeenCalledWith("close", expect.any(Function));
+  });
+
   it("exposes meshy-3d in supportedProviders and executes full BYOK lifecycle", async () => {
     delete process.env.DATABASE_URL;
     process.env.NODE_ENV = "test";
@@ -126,6 +168,52 @@ describe("Studio3dGenerationService Meshy integration", () => {
     expect(capturedAuth[0]).toBe("Bearer user-byok-fixture");
   });
 
+  it.each(["prompt", "image"] as const)("Meshy 재질 %s 입력이 HTTP 검증과 원장을 거쳐 GLB까지 완료된다", async (style) => {
+    delete process.env.DATABASE_URL;
+    process.env.NODE_ENV = "test";
+    process.env.STUDIO_3D_JOB_SECRET = "service-test-secret-for-meshy-retexture";
+    const glbBytes = createValidGlbBytes();
+    const normalFetch = makeMeshyMockFetch(glbBytes, []);
+    const fetchImpl = vi.fn<Meshy3dFetch>(async (input, init) => String(input).endsWith("/openapi/v2/retexture") && init?.method === "POST"
+      ? Response.json({ id: "svc-meshy-job-1", status: "PENDING", output: null }, { status: 202 }) : normalFetch(input, init));
+    const service = new Studio3dGenerationService();
+    service.setMeshy3dFetchForTesting(fetchImpl);
+    const controller = new Studio3dGenerationController(service);
+    const input = {
+      mode: "texture-only" as const,
+      model: { filename: "desk.glb", mimeType: "model/gltf-binary", dataBase64: Buffer.from(glbBytes).toString("base64") },
+      ...(style === "prompt" ? { prompt: "따뜻한 목재 무늬" }
+        : { images: [{ filename: "wood.png", mimeType: "image/png", dataBase64: Buffer.from("wood-reference").toString("base64") }] }),
+      options: { provider: MESHY_3D_PROVIDER_ID, textureModel: "meshy-7" },
+      transport: "byok" as const,
+    };
+    const request = { once: vi.fn(), off: vi.fn(), aborted: false };
+    const response = { once: vi.fn(), off: vi.fn(), setHeader: vi.fn(), destroyed: false, writableEnded: false };
+    const created = await controller.create("texture-owner", "texture-request", `meshy:${statusTestKey}`, input, request as never, response as never);
+    expect(created.state).toBe("generating-geometry");
+    const paidCalls = fetchImpl.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(paidCalls).toHaveLength(1);
+    expect(String(paidCalls[0]?.[0])).toBe("https://api.meshy.ai/openapi/v2/retexture");
+    const payload = JSON.parse(String(paidCalls[0]?.[1]?.body)) as Record<string, unknown>;
+    expect(payload.model_url).toBe(`data:model/gltf-binary;base64,${input.model.dataBase64}`);
+    expect(payload.texture_prompt).toBe(style === "prompt" ? "따뜻한 목재 무늬" : undefined);
+    expect(typeof payload.texture_image_url).toBe(style === "image" ? "string" : "undefined");
+    expect((await service.advance("texture-owner", created.id, `meshy:${statusTestKey}`)).state).toBe("ready");
+  });
+
+  it("Meshy 재질 입력의 배타성과 Rodin·VARCO의 이미지 필수 조건을 유지한다", () => {
+    const model = { filename: "desk.glb", mimeType: "model/gltf-binary", dataBase64: "Z2xi" };
+    const image = { filename: "wood.png", mimeType: "image/png", dataBase64: "aW1hZ2U=" };
+    const texture = { mode: "texture-only", model, options: { provider: MESHY_3D_PROVIDER_ID } };
+    expect(() => validateStudio3dGenerationCreateInput(texture)).toThrow(BadRequestException);
+    expect(() => validateStudio3dGenerationCreateInput({ ...texture, prompt: "wood", images: [image] })).toThrow(BadRequestException);
+    expect(() => validateStudio3dGenerationCreateInput({ ...texture, prompt: "wood", model: undefined })).toThrow(BadRequestException);
+    for (const provider of ["hyper3d-rodin", VARCO_3D_PROVIDER_ID]) {
+      expect(() => validateStudio3dGenerationCreateInput({ ...texture, prompt: "wood", options: { provider } })).toThrow(BadRequestException);
+      expect(validateStudio3dGenerationCreateInput({ ...texture, prompt: "wood", images: [image], options: { provider } }).images).toHaveLength(1);
+    }
+  });
+
   it("supports operator-funded server transport with MESHY_API_KEY and remote cancellation", async () => {
     delete process.env.DATABASE_URL;
     delete process.env.HYPER3D_API_KEY;
@@ -161,6 +249,59 @@ describe("Studio3dGenerationService Meshy integration", () => {
     const deletions = fetchImpl.mock.calls.filter(([, init]) => init?.method === "DELETE");
     expect(deletions.map(([url]) => String(url))).toEqual(["https://api.meshy.ai/openapi/v2/tasks/svc-meshy-job-1"]);
     expect(new Headers(deletions[0]?.[1]?.headers).get("authorization")).toBe("Bearer server-meshy-fixture");
+  });
+
+  it.each(["conflict", "network"] as const)("원격 취소 %s 오류 후 같은 유료 작업의 GLB를 회수할 수 있다", async (failure) => {
+    delete process.env.DATABASE_URL;
+    process.env.NODE_ENV = "test";
+    process.env.STUDIO_3D_JOB_SECRET = "service-test-secret-for-cancel-recovery";
+    const deleteIdentity = vi.spyOn(InMemoryStudio3dGenerationProviderIdentityStore.prototype, "delete");
+    const glbBytes = createValidGlbBytes();
+    const normalFetch = makeMeshyMockFetch(glbBytes, []);
+    const fetchImpl = vi.fn<Meshy3dFetch>(async (input, init) => {
+      if (init?.method === "DELETE") {
+        if (failure === "network") throw new TypeError("connection closed");
+        return Response.json({ type: "invalid_request_error", code: "task_not_cancellable", message: "생성이 진행 중이에요." }, { status: 409 });
+      }
+      return normalFetch(input, init);
+    });
+    const service = new Studio3dGenerationService();
+    service.setMeshy3dFetchForTesting(fetchImpl);
+    const created = await service.create("cancel-owner", "cancel-request", statusTestInput, `meshy:${statusTestKey}`);
+    await expect(service.cancel("cancel-owner", created.id, `meshy:${statusTestKey}`)).rejects.toMatchObject(failure === "conflict"
+      ? { code: "provider-rejected", responseStatus: 409, providerCode: "task_not_cancellable" }
+      : { code: "provider-unavailable", retryable: true });
+    const preserved = await service.get("cancel-owner", created.id);
+    expect(preserved).toEqual(created);
+    expect(preserved.cancellationRequestedAtMs).toBeUndefined();
+    expect(deleteIdentity).not.toHaveBeenCalled();
+    expect(await service.create("cancel-owner", "cancel-request", statusTestInput, `meshy:${statusTestKey}`)).toEqual(created);
+    const ready = await service.advance("cancel-owner", created.id, `meshy:${statusTestKey}`);
+    expect(ready.state).toBe("ready");
+    expect(ready.artifactRevision?.byteLength).toBe(glbBytes.byteLength);
+    expect(deleteIdentity).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+    expect(fetchImpl.mock.calls.filter(([, init]) => init?.method === "DELETE")).toHaveLength(1);
+  });
+
+  it("원격 취소 응답보다 결과 수집이 먼저 끝나면 준비된 GLB를 보존한다", async () => {
+    delete process.env.DATABASE_URL;
+    process.env.NODE_ENV = "test";
+    process.env.STUDIO_3D_JOB_SECRET = "service-test-secret-for-cancel-race";
+    let resolveDelete: ((value: Response) => void) | undefined;
+    const normalFetch = makeMeshyMockFetch(createValidGlbBytes(), []);
+    const fetchImpl = vi.fn<Meshy3dFetch>((input, init) => init?.method === "DELETE"
+      ? new Promise((resolve) => { resolveDelete = resolve; }) : normalFetch(input, init));
+    const service = new Studio3dGenerationService();
+    service.setMeshy3dFetchForTesting(fetchImpl);
+    const created = await service.create("cancel-owner", "cancel-request", statusTestInput, `meshy:${statusTestKey}`);
+    const cancelling = service.cancel("cancel-owner", created.id, `meshy:${statusTestKey}`);
+    await vi.waitFor(() => expect(resolveDelete).toBeTypeOf("function"));
+    const ready = await service.advance("cancel-owner", created.id, `meshy:${statusTestKey}`);
+    resolveDelete?.(new Response(null, { status: 200 }));
+    expect(await cancelling).toEqual(ready);
+    expect(ready.cancellationRequestedAtMs).toBeUndefined();
+    expect(ready.artifactRevision).toBeDefined();
   });
 
   it.each([

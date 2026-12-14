@@ -48,7 +48,7 @@ export const creatorWorks = pgTable(
     views: integer("views").notNull().default(0),
     // 편집 저장용 단조 증가 버전. 공개 작품 정렬/조회수와 무관하며, 소유자의 낙관적 충돌 방지에만 사용.
     revision: integer("revision").notNull().default(1),
-    // 연재 시리즈·챌린지 연동(FK는 의도적으로 생략, 런타임 ensure DDL/push 양쪽 호환)
+    // 연재 시리즈·챌린지의 선택 연결. 스키마는 마이그레이션과 부트스트랩에서 관리한다.
     seriesId: text("seriesId"),
     episodeNo: integer("episodeNo"),
     challengeId: text("challengeId"),

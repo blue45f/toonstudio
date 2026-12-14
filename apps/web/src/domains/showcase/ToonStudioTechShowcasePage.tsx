@@ -40,7 +40,7 @@ import {
   startSafeViewTransition,
   type SpeculationRulesInstallResult,
   type ViewTransitionResult,
-} from "./nextgen-web-platform-enhancer";
+} from "./web-platform-enhancer";
 import { TECH_SHOWCASE_PAGE_COPY } from "./showcase-ui-copy";
 import {
   buildTechShowcaseCsv,

@@ -199,7 +199,7 @@ test("Creative 화면은 실제 공간 배경 PNG만 최초 체크아웃하고 �
   const checkout = workflow.jobs["creative-workspace"].steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   assert.equal(checkout.with.filter, "blob:none");
   assert.equal(checkout.with["sparse-checkout-cone-mode"], false);
-  const css = await fs.readFile(path.join(root, "apps/web/src/shared/components/workspace/workspace-visual-v3.css"), "utf8");
+  const css = await fs.readFile(path.join(root, "apps/web/src/shared/components/workspace/workspace-appearance.css"), "utf8");
   const background = css.match(/:root\[data-campus-district="academy"\]\{[^\n]*--workspace-scene-art:url\('([^']+)'\)/u)?.[1];
   assert(background, "Creative 공간이 실제로 렌더링하는 배경 URL이 필요합니다.");
   const retained = ["scripts/creative-workspace-browser.mjs", `apps/web/public${background}`];
@@ -382,15 +382,24 @@ test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본�
   }
 });
 
-test("편집 하네스는 전체 타입 검사에서 import하는 환경 JSON을 보존하고 퇴역한 mcp-free-v1 의존이 없음을 확인한다", async () => {
+test("린트·타입·회귀 체크아웃은 정적 환경 JSON을 보존하고 퇴역한 mcp-free-v1 의존이 없음을 확인한다", async () => {
   const workflow = await fs.readFile(path.join(root, ".github/workflows/ci.yml"), "utf8");
-  const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
-  const patterns = sparsePatterns(block, { shard: "studio-editing" });
-  const imported = "apps/web/public/assets/3d/environments/authored-v1/manifest.json";
+  const sessionWorkflow = await fs.readFile(path.join(root, ".github/workflows/toonstudio-session-goals.yml"), "utf8");
+  const imported = [
+    "apps/web/public/assets/3d/environments/authored-v1/manifest.json",
+    "apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json",
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json",
+  ];
   const omitted = "apps/web/public/assets/3d/environments/authored-v1/models/fixture.glb";
   const catalogSource = await fs.readFile(path.join(root,
     "apps/web/src/domains/creator/bg3d/studio-bg3d-environment-catalog.ts"), "utf8");
   assert(catalogSource.includes("authored-v1/manifest.json"));
+  const repairSource = await fs.readFile(path.join(root,
+    "apps/web/src/domains/creator/bg3d/studio-bg3d-hero-material-repairs.ts"), "utf8");
+  assert(repairSource.includes("hero-v1/material-restored/manifest.json"));
+  const reviewedPropSource = await fs.readFile(path.join(root,
+    "apps/web/src/domains/creator/bg3d/studio-bg3d-reviewed-prop-catalog.ts"), "utf8");
+  assert(reviewedPropSource.includes("toonstudio-props/reviewed-v1/manifest.json"));
   const retiredTestSource = await fs.readFile(path.join(root,
     "apps/web/src/domains/creator/bg3d/studio-bg3d-environment-mcp-free-v1.test.ts"), "utf8");
   assert(!retiredTestSource.includes('import mcpManifest from "../../../../public/assets/3d/environments/mcp-free-v1/manifest.json"'));
@@ -401,7 +410,7 @@ test("편집 하네스는 전체 타입 검사에서 import하는 환경 JSON을
   }).trim();
   try {
     git("init", "--quiet");
-    for (const file of [imported, omitted]) {
+    for (const file of [...imported, omitted]) {
       await fs.mkdir(path.dirname(path.join(directory, file)), { recursive: true });
       await fs.writeFile(path.join(directory, file), "fixture\n");
     }
@@ -409,10 +418,21 @@ test("편집 하네스는 전체 타입 검사에서 import하는 환경 JSON을
     const tree = git("write-tree");
     git("config", "core.sparseCheckout", "true");
     git("config", "core.sparseCheckoutCone", "false");
-    await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), `${patterns.join("\n")}\n`);
-    git("read-tree", "-mu", tree);
-    assert((await fs.stat(path.join(directory, imported))).isFile(), imported);
-    await assert.rejects(fs.access(path.join(directory, omitted)), { code: "ENOENT" });
+    for (const [job, options, source = workflow] of [
+      ["lint"], ["typecheck"],
+      ["static", { shard: "studio-editing" }], ["static", { shard: "studio-foundation" }],
+      ["focused-validation", { eventName: "pull_request" }, sessionWorkflow],
+      ["focused-validation", { eventName: "workflow_dispatch" }, sessionWorkflow],
+    ]) {
+      const start = source.indexOf(`\n  ${job}:\n`);
+      assert(start >= 0, `${job}: 실제 검증 작업이 있어야 합니다.`);
+      const [block] = source.slice(start + 1).split(/\n {2}[\w-]+:\n/u, 1);
+      const patterns = sparsePatterns(block, options);
+      await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), `${patterns.join("\n")}\n`);
+      git("read-tree", "-mu", tree);
+      for (const file of imported) assert((await fs.stat(path.join(directory, file))).isFile(), `${job}: ${file}`);
+      await assert.rejects(fs.access(path.join(directory, omitted)), { code: "ENOENT" });
+    }
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }

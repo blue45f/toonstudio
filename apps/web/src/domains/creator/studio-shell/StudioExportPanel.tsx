@@ -43,8 +43,8 @@ import { StudioExportScopeSummaryCard } from "./StudioExportScopeSummaryCard";
 import { StudioExportPageMap } from "./StudioWorkflowExamples";
 import { useStudioExportPanelController } from "./useStudioExportPanelController";
 
-const StudioNextGenWebPlatformHub = lazy(
-  () => import("../nextgen-web-platform/StudioNextGenWebPlatformHub"),
+const StudioBrowserCreationToolsHub = lazy(
+  () => import("../browser-creation-tools/StudioBrowserCreationToolsHub"),
 );
 
 const StudioPublishMarketingPackPanel = lazy(() =>
@@ -664,7 +664,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
               </div>
             }
           >
-            <StudioNextGenWebPlatformHub
+            <StudioBrowserCreationToolsHub
               projectId={projectId}
               locale={locale}
               manuscriptWidth={draft.width}

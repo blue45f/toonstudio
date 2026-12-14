@@ -316,16 +316,22 @@ function exceedsMemoryThresholds(memoryUsage, thresholds) {
     && (memoryUsage.rss > thresholds.maxRssBytes || memoryUsage.heapUsed > thresholds.maxHeapUsedBytes));
 }
 
-function readMemoryResources() {
-  const heap = getHeapStatistics();
+export function readMemoryResources({
+  getHeapStatisticsFn = getHeapStatistics,
+  processMemory = process,
+  hostMemoryOptions,
+  totalmemFn = totalmem,
+} = {}) {
+  const heap = getHeapStatisticsFn();
   return {
     heapSizeLimitBytes: heap.heap_size_limit,
     heapAvailableBytes: heap.total_available_size,
     heapUsedBytes: heap.used_heap_size,
-    processAvailableBytes: process.availableMemory?.(),
-    hostAvailableBytes: readHostAvailableMemoryBytes(),
-    hostTotalBytes: totalmem(),
-    processLimitBytes: process.constrainedMemory?.(),
+    processAvailableBytes: processMemory.availableMemory?.(),
+    // 초기 예산과 같은 OS 가용량 정의를 GC 뒤 새로 읽는다. macOS의 free만으로 판정하지 않는다.
+    hostAvailableBytes: readHostAvailableMemoryBytes(hostMemoryOptions),
+    hostTotalBytes: totalmemFn(),
+    processLimitBytes: processMemory.constrainedMemory?.(),
   };
 }
 

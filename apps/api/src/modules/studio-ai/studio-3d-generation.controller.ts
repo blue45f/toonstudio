@@ -6,6 +6,7 @@ import {
   Header,
   Headers,
   HttpCode,
+  HttpException,
   HttpStatus,
   Inject,
   Param,
@@ -27,6 +28,7 @@ import type {
   RightsBom3dAttestationInput,
   Smart3dRouteInput,
 } from "./studio-3d-smart-broker";
+import { Studio3dGenerationProviderError } from "./studio-3d-generation-provider";
 
 import type { Request, Response } from "express";
 
@@ -40,7 +42,7 @@ function requireProviderApiKey(value: string | undefined): string {
   if (key.length < 12 || key.length > 4096) {
     throw new BadRequestException({
       code: "USER_PROVIDER_KEY_REQUIRED",
-      message: "통합 AI 설정에서 Hyper3D/Rodin 사용자 키를 등록하세요.",
+      message: "통합 AI 설정에서 선택한 3D 공급자의 사용자 키를 등록하세요.",
       settingsHref: "/settings/ai",
       operatorFunded: false,
     });
@@ -75,6 +77,33 @@ function clientSignal(request: Request, response: Response): {
       response.off("close", close);
     },
   });
+}
+
+async function providerCall<T>(operation: () => Promise<T>, response: Response): Promise<T> {
+  try { return await operation(); }
+  catch (error) {
+    if (!(error instanceof Studio3dGenerationProviderError)) throw error;
+    const authentication = error.responseStatus === 401 || error.responseStatus === 403 || error.code === "authentication";
+    const status = authentication ? HttpStatus.BAD_REQUEST
+      : error.responseStatus === 409 ? HttpStatus.CONFLICT
+      : error.responseStatus === 429 || error.code === "rate-limited" ? HttpStatus.TOO_MANY_REQUESTS
+      : error.responseStatus !== null && error.responseStatus >= 400 && error.responseStatus < 500 ? HttpStatus.BAD_REQUEST
+      : HttpStatus.SERVICE_UNAVAILABLE;
+    const retryAfterSeconds = error.retryAfterMs !== null && Number.isFinite(error.retryAfterMs) && error.retryAfterMs >= 0
+      ? Math.max(1, Math.min(3_600, Math.ceil(error.retryAfterMs / 1_000))) : undefined;
+    if (retryAfterSeconds !== undefined) response.setHeader("Retry-After", String(retryAfterSeconds));
+    throw new HttpException({
+      code: authentication ? "STUDIO_3D_PROVIDER_KEY_REQUIRED"
+        : status === HttpStatus.CONFLICT ? "STUDIO_3D_PROVIDER_CONFLICT"
+        : status === HttpStatus.TOO_MANY_REQUESTS ? "STUDIO_3D_PROVIDER_RATE_LIMITED" : "STUDIO_3D_PROVIDER_UNAVAILABLE",
+      message: authentication ? "선택한 3D 공급자의 개인 키와 이용 권한을 확인해 주세요. 기존 작업은 다시 조회할 수 있어요."
+        : status === HttpStatus.CONFLICT ? "공급자가 현재 요청을 처리할 수 없어요. 기존 작업 상태를 다시 확인해 주세요."
+        : status === HttpStatus.TOO_MANY_REQUESTS ? "공급자 요청이 많아요. 잠시 후 기존 작업 상태를 다시 확인해 주세요."
+        : "공급자 응답을 확인하지 못했어요. 기존 작업 상태를 다시 확인해 주세요.",
+      retryable: error.retryable,
+      ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
+    }, status);
+  }
 }
 
 @Controller("studio-ai/3d")
@@ -131,13 +160,13 @@ export class Studio3dGenerationController {
     const validatedInput = validateStudio3dGenerationCreateInput(input);
     const client = clientSignal(request, response);
     try {
-      return await this.service.create(
+      return await providerCall(() => this.service.create(
         authenticatedUserId,
         cleanIdempotencyKey,
         validatedInput,
         userKey,
         client.signal,
-      );
+      ), response);
     } finally {
       client.dispose();
     }
@@ -156,12 +185,12 @@ export class Studio3dGenerationController {
     const userKey = requireProviderApiKey(providerApiKey);
     const client = clientSignal(request, response);
     try {
-      return await this.service.advance(
+      return await providerCall(() => this.service.advance(
         authenticatedUserId,
         jobId,
         userKey,
         client.signal,
-      );
+      ), response);
     } finally {
       client.dispose();
     }
@@ -173,14 +202,15 @@ export class Studio3dGenerationController {
     @Headers("x-user-id") userId: string | undefined,
     @Headers("x-studio-3d-provider-key") providerApiKey: string | undefined,
     @Param("jobId") jobId: string,
+    @Res({ passthrough: true }) response: Response,
   ) {
     const authenticatedUserId = requireUserId(userId);
     const userKey = requireProviderApiKey(providerApiKey);
-    return this.service.cancel(
+    return providerCall(() => this.service.cancel(
       authenticatedUserId,
       jobId,
       userKey,
-    );
+    ), response);
   }
 
   @Get("artifacts/:revisionId")

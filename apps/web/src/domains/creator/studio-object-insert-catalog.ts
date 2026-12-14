@@ -274,14 +274,14 @@ function buildCatalog(): readonly StudioObjectInsertItem[] {
 
   const environments = WEBTOON_ENVIRONMENT_INDEX.map(({ version, slug, label, family, keywords }) => {
     const base = `/assets/3d/environments/hero-${version}`;
-    const modelId = `ts-bg3d-hero-${version}-${slug}-desktop`;
+    const modelId = `ts-bg3d-hero-${version}-${slug}-desktop${version === "v1" ? "-material-restored" : ""}`;
     return Object.freeze({
       id: `obj-environment-${slug}`, sourceId: modelId, bundledEnvironmentId: modelId,
       kind: "bg3d-scene-prop" as const, openTarget: "bg3d-editor" as const,
       label, family, familyLabel: SCENE_FAMILY_LABEL[family],
       keywords: Object.freeze([slug, ...keywords, "웹툰", "배경", "3d"]),
       hint: null, defaultWidth: 720, defaultHeight: 480, assetLicense: "CC0-1.0" as const,
-      assetUrl: version === "v1" ? `${base}/${slug}.glb` : `${base}/${slug}/desktop.glb`,
+      assetUrl: version === "v1" ? `${base}/material-restored/${slug}.glb` : `${base}/${slug}/desktop.glb`,
       thumbnailUrl: version === "v1" ? `${base}/thumbnails/${slug}.png` : `${base}/${slug}/thumbnail.png`,
     });
   });
@@ -482,8 +482,11 @@ export function findStudioObjectInsertItem(
 
 /** 클릭·드롭의 ID를 등록된 원본과 대조한다. 검색에서 숨긴 기존 에셋도 다시 열 수 있다. */
 export function findStudioBg3dModelInsertBySourceId(sourceId: string): StudioObjectInsertItem | null {
+  // 이전 메뉴 링크도 새 삽입은 복원본을 쓴다. 원고 복원은 BG3D 원본 resolver가 담당한다.
+  const insertId = sourceId.startsWith("ts-bg3d-hero-v1-") && sourceId.endsWith("-desktop")
+    ? `${sourceId}-material-restored` : sourceId;
   return registeredObjectInsertItems().find((item) => item.kind === "bg3d-scene-prop"
-    && item.openTarget === "bg3d-editor" && item.sourceId === sourceId) ?? null;
+    && item.openTarget === "bg3d-editor" && item.sourceId === insertId) ?? null;
 }
 
 export function filterStudioObjectInsertItems(input: {

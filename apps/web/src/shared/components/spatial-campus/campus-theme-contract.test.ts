@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const campusCss = readFileSync(new URL("./campus.css", import.meta.url), "utf8");
-const workspaceCss = readFileSync(new URL("../workspace/workspace-visual-v3.css", import.meta.url), "utf8");
+const workspaceCss = readFileSync(new URL("../workspace/workspace-appearance.css", import.meta.url), "utf8");
 const fortuneCss = ["fortune-observatory.css", "fortune-cinematic.css"]
   .map((file) => readFileSync(new URL(`../../../domains/fortune/${file}`, import.meta.url), "utf8"))
   .join("\n");

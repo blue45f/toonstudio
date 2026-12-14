@@ -58,7 +58,7 @@ describe("mobile route density contract", () => {
     const menuDestinations = source("./SiteMenuDestinations.tsx");
     const menuStyles = source("./site-menu.css");
     const scene = source("./route-purpose-scene.css");
-    const workspace = source("./workspace/workspace-visual-v3.css");
+    const workspace = source("./workspace/workspace-appearance.css");
     const workspaceNavigation = source("./workspace/WorkspaceNavigation.tsx");
 
     // 휴대폰 ⚙ 묶음은 고정 9rem 대신 실제 하단 탭 높이에서 계산한 기준선 위에 놓인다.
@@ -85,7 +85,7 @@ describe("mobile route density contract", () => {
     // 잉크 등장 순서용 index를 함께 받아도 목적별 정본 그룹과 링크를 그대로 순회해야 한다.
     expect(menuDestinations).toMatch(/resolveNavigationGroupsFor\(\)\.map\(\(group(?:,\s*index)?\)\s*=>/u);
     expect(menuDestinations).toContain('href={`/sitemap/${group.id}`}');
-    expect(menuDestinations).toContain("const results = searchSiteMenu(query)");
+    expect(menuDestinations).toContain("const results = useMemo(() => searchSiteMenu(query), [query]);");
     expect(menuDestinations).toContain('type="search"');
     expect(source("./site-header-mobile-tabs.ts")).toContain("SITE_NAVIGATION_ITEMS.allMenu");
     expect(SITE_NAVIGATION_ITEMS.allMenu.href).toBe("/sitemap");

@@ -285,7 +285,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     toonStudioMaturity: "current",
     evidencePaths: [
       "apps/web/src/domains/creator/studio-workspace-device-signals.ts",
-      "apps/web/src/domains/showcase/nextgen-web-platform-enhancer.ts",
+      "apps/web/src/domains/showcase/web-platform-enhancer.ts",
     ],
     cells: {
       toonstudio: cell("current", "설치 0초 · 크로스 OS 웹", "0-sec cross-OS web", "브라우저 즉시 진입 · 게스트 비차단 · 워치/TV 컴패니언 확장 중", "Instant browser entry, guest-first flow; watch/TV companion expanding"),

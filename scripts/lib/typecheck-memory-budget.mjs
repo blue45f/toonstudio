@@ -172,8 +172,10 @@ export function evaluateWorkerMemoryHeadroom({ memoryUsage, resources, collectio
   const { heapSizeLimitBytes, heapAvailableBytes, processAvailableBytes, hostAvailableBytes, hostTotalBytes } = resources;
   const memoryLimitBytes = processLimitBytes === 0 ? hostTotalBytes : Math.min(hostTotalBytes, processLimitBytes);
   const heapUsedBytes = Math.max(memoryUsage.heapUsed, resources.heapUsedBytes);
+  // RSS는 RAM 상주량이며 V8 힙 페이지는 비상주일 수 있다. 두 측정값의 대소는 불변식이 아니다.
+  // 힙은 V8 한도·여유로, RSS는 아래의 프로세스·호스트 상한으로 각각 검증한다.
   if (memoryUsage.rss === 0 || heapSizeLimitBytes === 0 || memoryLimitBytes === 0
-    || heapUsedBytes > heapSizeLimitBytes || heapUsedBytes > memoryUsage.rss
+    || heapUsedBytes > heapSizeLimitBytes
     || heapAvailableBytes > heapSizeLimitBytes || hostAvailableBytes > hostTotalBytes
     || processAvailableBytes > memoryLimitBytes) return reject("메모리 통계 상호 모순");
   // 관측된 GC 직전 heap 증가 최대 369MiB의 두 배보다 큰 시작 여유다.

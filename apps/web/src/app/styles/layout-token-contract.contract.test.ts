@@ -31,7 +31,7 @@ const workspaceRedesign = readFileSync(
   "utf8",
 );
 const workspaceV3 = readFileSync(
-  new URL("../../shared/components/workspace/workspace-visual-v3.css", import.meta.url),
+  new URL("../../shared/components/workspace/workspace-appearance.css", import.meta.url),
   "utf8",
 );
 const workspaceTaskFrame = readFileSync(
@@ -609,7 +609,7 @@ describe("브레이크포인트 표준 경계 계약 (BP)", () => {
     "globals.css": globalsCss,
     "workspace.css": workspaceBase,
     "workspace-redesign.css": workspaceRedesign,
-    "workspace-visual-v3.css": workspaceV3,
+    "workspace-appearance.css": workspaceV3,
     "workspace-task-frame.css": workspaceTaskFrame,
     "studio-manual.css": studioManualCss,
     "learning-hub.css": learningHubCss,
@@ -630,7 +630,7 @@ describe("브레이크포인트 표준 경계 계약 (BP)", () => {
     "globals.css": [],
     "workspace.css": [380],
     "workspace-redesign.css": [960, 1700],
-    "workspace-visual-v3.css": [],
+    "workspace-appearance.css": [],
     "workspace-task-frame.css": [600],
     "studio-manual.css": [1100],
     "learning-hub.css": [],

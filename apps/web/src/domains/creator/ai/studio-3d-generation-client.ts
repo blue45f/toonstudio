@@ -1,7 +1,7 @@
 import { aiErrorText } from "./studio-ai-error-i18n";
 
 export type Studio3dGenerationMode = "text-to-3d" | "image-to-3d" | "multiview-to-3d" | "texture-only";
-export type Studio3dGenerationProviderId = "hyper3d-rodin" | "varco-3d";
+export type Studio3dGenerationProviderId = "hyper3d-rodin" | "varco-3d" | "tripo-3d" | "meshy-3d";
 export type Studio3dGenerationJobState = "queued" | "uploading" | "generating-geometry" | "generating-texture" | "downloading" | "validating" | "importing" | "ready" | "failed" | "cancelled" | "expired";
 export interface Studio3dGenerationArtifactRevision {
   readonly id: string;
@@ -62,6 +62,7 @@ export interface Studio3dGenerationClientOptions {
   readonly userId: string;
   readonly fetchImpl?: typeof fetch;
   readonly providerApiKey?: () => string | undefined;
+  readonly providerApiKeyFor?: (provider: string) => string | undefined;
 }
 export const STUDIO_3D_INLINE_INPUT_MAX_BYTES = 10 * 1024 * 1024;
 const MAX_ARTIFACT_BYTES = 200 * 1024 * 1024;
@@ -187,7 +188,8 @@ async function responseJson(response: Response, signal?: AbortSignal): Promise<u
       : defaultCode === "server_unavailable" ? aiErrorText("studio.aiError.threed.serverUnavailable", "3D 생성 서버가 응답하지 못했어요. 원본을 유지한 채 다시 시도할 수 있어요.")
       : aiErrorText("studio.aiError.threed.requestRejected", { status: response.status }, "3D 생성 요청에 실패했어요. (HTTP {status})");
     // 서버 메시지는 <> 검사·500자 절단을 통과한 경우에만 본문으로 채택한다(설계 §3.4-②).
-    const serverMessage = object(payload) && typeof payload.message === "string" && !/[<>]/u.test(payload.message)
+    const serverMessage = object(payload) && payload.code !== "STUDIO_3D_PROVIDER_UNAVAILABLE"
+      && typeof payload.message === "string" && !/[<>]/u.test(payload.message)
       ? payload.message.slice(0, 500) : null;
     const raw = response.headers.get("retry-after");
     const seconds = raw && /^\d+$/u.test(raw) ? Number(raw) : NaN;
@@ -200,10 +202,15 @@ function normalizedBaseUrl(value: string | undefined): string {
   const raw = value?.trim() || "/api/studio-ai/3d";
   return raw.replace(/\/$/u, "");
 }
-function requestHeaders(options: Studio3dGenerationClientOptions, idempotencyKey?: string): Headers {
+function requestHeaders(options: Studio3dGenerationClientOptions, idempotencyKey?: string, provider?: string): Headers {
   const headers = new Headers({ Accept: "application/json", "Content-Type": "application/json", "X-User-Id": options.userId });
   if (idempotencyKey) headers.set("Idempotency-Key", idempotencyKey);
-  const providerKey = options.providerApiKey?.()?.trim();
+  const providerKey = (options.providerApiKeyFor
+    ? provider ? options.providerApiKeyFor(provider) : undefined
+    : options.providerApiKey?.())?.trim();
+  if (provider && options.providerApiKeyFor && !providerKey) {
+    throw new Studio3dGenerationRequestError(aiErrorText("studio.aiError.threed.providerKeyRequired", "이 작업에 사용한 3D 공급자의 개인 키를 통합 AI 설정에서 연결해 주세요."), 0, null, "auth_required");
+  }
   if (providerKey) headers.set("X-Studio-3D-Provider-Key", providerKey);
   return headers;
 }
@@ -211,6 +218,7 @@ export class Studio3dGenerationHttpClient {
   readonly #baseUrl: string;
   readonly #fetch: typeof fetch;
   readonly #revisions = new Map<string, Studio3dGenerationArtifactRevision>();
+  readonly #jobProviders = new Map<string, string>();
   constructor(private readonly options: Studio3dGenerationClientOptions) {
     if (!options.userId.trim()) throw new Studio3dGenerationRequestError(aiErrorText("studio.aiError.threed.userIdentityRequired", "Studio 3D generation client requires a user identity."), 0, null, "user_identity_required");
     this.#baseUrl = normalizedBaseUrl(options.baseUrl);
@@ -218,6 +226,11 @@ export class Studio3dGenerationHttpClient {
   }
   #remember(value: unknown): Studio3dGenerationJob {
     const job = validateStudio3dGenerationJob(value);
+    this.#jobProviders.set(job.id, job.request.provider);
+    if (this.#jobProviders.size > 1000) {
+      const oldest = this.#jobProviders.keys().next().value;
+      if (oldest !== undefined) this.#jobProviders.delete(oldest);
+    }
     if (job.artifactRevision) {
       this.#revisions.set(job.artifactRevision.id, Object.freeze({ ...job.artifactRevision }));
       if (this.#revisions.size > 1000) {
@@ -246,7 +259,8 @@ export class Studio3dGenerationHttpClient {
     if (encodedCharacters > Math.ceil(STUDIO_3D_INLINE_INPUT_MAX_BYTES * 4 / 3) + 128) {
       throw new Studio3dGenerationRequestError(aiErrorText("studio.aiError.threed.inlineInputTooLarge", "현재 3D 요청은 입력 파일 합계 10MB까지 지원해요. 더 큰 자산은 객체 저장소 업로드가 필요해요."), 0, null, "inline_input_too_large");
     }
-    const response = await this.#fetch(`${this.#baseUrl}/jobs`, { method: "POST", headers: requestHeaders(this.options, idempotencyKey), credentials: "include", body: JSON.stringify(input), signal });
+    const provider = typeof input.options?.provider === "string" ? input.options.provider : "hyper3d-rodin";
+    const response = await this.#fetch(`${this.#baseUrl}/jobs`, { method: "POST", headers: requestHeaders(this.options, idempotencyKey, provider), credentials: "include", body: JSON.stringify(input), signal });
     return this.#remember(await responseJson(response, signal));
   }
   async advance(jobId: string, signal?: AbortSignal): Promise<Studio3dGenerationJob> {
@@ -260,7 +274,11 @@ export class Studio3dGenerationHttpClient {
   }
   async #jobRequest(jobId: string, suffix: string, method: "GET" | "POST", signal?: AbortSignal): Promise<Studio3dGenerationJob> {
     if (!jobId.trim()) throw new Studio3dGenerationRequestError(aiErrorText("studio.aiError.threed.jobIdRequired", "3D 생성 작업 ID가 필요해요."), 0, null, "job_id_required");
-    const response = await this.#fetch(`${this.#baseUrl}/jobs/${encodeURIComponent(jobId)}${suffix}`, { method, headers: requestHeaders(this.options), credentials: "include", signal });
+    if (method === "POST" && this.options.providerApiKeyFor && !this.#jobProviders.has(jobId)) {
+      await this.get(jobId, signal);
+    }
+    const provider = method === "POST" ? this.#jobProviders.get(jobId) : undefined;
+    const response = await this.#fetch(`${this.#baseUrl}/jobs/${encodeURIComponent(jobId)}${suffix}`, { method, headers: requestHeaders(this.options, undefined, provider), credentials: "include", signal });
     return this.#remember(await responseJson(response, signal));
   }
   async list(signal?: AbortSignal): Promise<readonly Studio3dGenerationJob[]> {

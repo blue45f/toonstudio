@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -183,11 +183,16 @@ describe("탐색 · 작품 상세 · 통합 랭킹 비비드 & 초직관 UX 계�
     expect(article?.textContent).not.toContain(sample.synopsis);
   });
 
-  it("Carousel 뷰포트는 틸트 클리핑 방지 여백(py-2 -my-2)을 확보하고 DiscoverShelves는 초기 8장 선반을 렌더링한다", () => {
+  it("Carousel 뷰포트는 틸트 클리핑 방지 여백(py-2 -my-2)을 확보하고 DiscoverShelves는 노출 시 첫 8장을 렌더링한다", () => {
+    const shelfObservers = new Map<Element, IntersectionObserverCallback>();
     vi.stubGlobal(
       "IntersectionObserver",
       class {
-        observe = vi.fn();
+        constructor(private readonly callback: IntersectionObserverCallback) {}
+        observe(node: Element) {
+          const shelf = node.closest(".discover-shelf-section");
+          if (shelf) shelfObservers.set(shelf, this.callback);
+        }
         disconnect = vi.fn();
       },
     );
@@ -224,8 +229,16 @@ describe("탐색 · 작품 상세 · 통합 랭킹 비비드 & 초직관 UX 계�
         />
       </MemoryRouter>,
     );
-    const firstShelfList = shelvesView.container.querySelectorAll(".discover-shelf-section")[0];
-    const cardsInFirstShelf = firstShelfList?.querySelectorAll('article[data-art-first="true"]') ?? [];
+    const firstShelfList = shelvesView.container.querySelector(".discover-shelf-section");
+    if (!firstShelfList) throw new Error("첫 추천 선반이 없습니다.");
+    expect(firstShelfList.querySelectorAll('article[data-art-first="true"]')).toHaveLength(0);
+    const revealFirstShelf = shelfObservers.get(firstShelfList);
+    if (!revealFirstShelf) throw new Error("첫 추천 선반의 노출 관찰자가 없습니다.");
+    // 첫 선반만 화면에 들어오게 해 초기 8장 제한을 검증한다.
+    act(() => {
+      revealFirstShelf([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+    });
+    const cardsInFirstShelf = firstShelfList.querySelectorAll('article[data-art-first="true"]');
     expect(cardsInFirstShelf).toHaveLength(8);
   });
 

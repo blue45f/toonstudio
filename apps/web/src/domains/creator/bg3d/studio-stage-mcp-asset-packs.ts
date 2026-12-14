@@ -2,8 +2,8 @@
  * 통합 3D 스테이지용 Tripo Studio H3.1/P2.0 · Meshy AI MCP 검증 실물 에셋 팩,
  * 휴머노이드 장착 소켓 규격 및 한국 웹툰 장르 원클릭 스타터 번들 카탈로그.
  *
- * 모든 에셋은 Meshopt + WebP 압축과 GLBForge(mobile-hero / desktop-hero 100점) 무결성 검증을 통과했으며,
- * 클릭 즉시 현재 3D 스테이지 바닥(Y=0)에 스폰된다.
+ * 원본 메타데이터는 저장 문서 복원과 예산 계산에 유지한다.
+ * 신규 선택과 배치 계획은 실제 파일별 검사 기록을 별도로 적용한다.
  */
 import {
   STUDIO_STAGE_MESHY_PROP_PACK,
@@ -12,6 +12,7 @@ import {
   type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-prop-catalog";
 import { STUDIO_STAGE_TRIPO_SET_EXTRAS } from "./studio-stage-mcp-tripo-set-catalog-extra";
+import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 
 export {
   STUDIO_STAGE_MESHY_PROP_PACK,
@@ -144,6 +145,10 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
   }),
   ...STUDIO_STAGE_TRIPO_SET_EXTRAS,
 ]);
+
+export const STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK = Object.freeze(
+  STUDIO_STAGE_TRIPO_SET_PACK.filter(canSelectStudioStageCatalogEntry),
+);
 
 export interface StudioStageGenreStarterBundle {
   readonly id: string;
@@ -520,12 +525,20 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
   }),
 ]);
 
-/** 장르 스타터 번들 클릭 시 아직 배치되지 않은 검증 에셋만 추려 중복 없는 스폰 계획을 반환한다. */
+const unavailableStageAssetIds = new Set(
+  [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK]
+    .filter((entry) => !canSelectStudioStageCatalogEntry(entry)).map((entry) => entry.id),
+);
+export const STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES = Object.freeze(
+  STUDIO_STAGE_GENRE_STARTER_BUNDLES.filter((bundle) => !bundle.assetIds.some((id) => unavailableStageAssetIds.has(id))),
+);
+
+/** 보류된 배경이 없는 번들에서 아직 배치하지 않은 에셋만 반환한다. */
 export function resolveGenreStarterBundleSpawnPlan(
   bundleId: string,
   alreadySpawnedIds: readonly string[],
 ): readonly StudioStageVerifiedMcpAssetEntry[] {
-  const bundle = STUDIO_STAGE_GENRE_STARTER_BUNDLES.find((entry) => entry.id === bundleId);
+  const bundle = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.find((entry) => entry.id === bundleId);
   if (!bundle) return [];
   const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK];
   const byId = new Map(catalog.map((entry) => [entry.id, entry]));

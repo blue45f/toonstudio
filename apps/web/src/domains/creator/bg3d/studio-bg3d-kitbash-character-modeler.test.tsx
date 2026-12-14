@@ -61,7 +61,10 @@ describe("studio-bg3d-kitbash-character-modeler & high-density background preset
 
       expect(cleanRes.primitives.length).toBeGreaterThanOrEqual(8);
       expect(clutteredRes.primitives.length).toBeGreaterThan(cleanRes.primitives.length);
-      expect(clutteredRes.silhouetteContrastScore).toBeGreaterThanOrEqual(cleanRes.silhouetteContrastScore);
+      expect(clutteredRes.estimatedTriangles).toBeGreaterThan(cleanRes.estimatedTriangles);
+      expect(clutteredRes.estimatedDrawCalls).toBe(clutteredRes.primitives.length * 2);
+      expect(clutteredRes).not.toHaveProperty("silhouetteContrastScore");
+      expect(clutteredRes.summaryKo).toContain("블록아웃");
     }
   });
 

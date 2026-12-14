@@ -6,7 +6,7 @@
  * 벽시계(Date/performance)와 난수(Math.random)를 쓰지 않아 같은 입력이면 항상 같은 타임라인이 나온다.
  */
 
-import type { CutsMotionPreset, CutsPanelInput } from "../../nextgen-web-platform/webcodecs-cuts-exporter";
+import type { CutsMotionPreset, CutsPanelInput } from "../../browser-creation-tools/webcodecs-cuts-exporter";
 import type { StudioVideoTimeline, StudioVideoTimelineFrame } from "../../studio-webcodecs-timeline";
 
 import {

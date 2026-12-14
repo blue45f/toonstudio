@@ -30,6 +30,7 @@ import type { Object3D } from "three";
 import type { StudioBg3dImportPlacement } from "./studio-bg3d-import-placement";
 import type { StudioBg3dCatalogMount } from "./studio-bg3d-model-metric-placement";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
+import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 
 import type { AssetShelfEntry } from "./StudioBg3dAssetShelf";
 import type { StudioShared3dCharacterTransformCommitHandler } from "../studio-shared-3d-scene-bridge";
@@ -318,6 +319,7 @@ export async function importStageActors(
   const first = actors[0];
   const licenseName = first?.entry.rightsLicenseTier;
   if (!host.importMarketplaceModelFiles || !first || !licenseName
+    || actors.some(({ entry }) => !canSelectStudioStageCatalogEntry(entry))
     || actors.some(({ entry }) => entry.rightsLicenseTier !== licenseName)
     || new Set(actors.map(({ entry }) => entry.sha256)).size !== actors.length) return false;
   if (actors.some(item => item.additionalPlacements && (

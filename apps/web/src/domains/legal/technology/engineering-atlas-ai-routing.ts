@@ -406,7 +406,7 @@ const AMBIGUOUS_FAILURE_NO_RETRY: EngineeringAtlasEntry = {
         "접수된 뒤의 시간 초과, 5xx, 네트워크 오류는 자동 재시도하지 않습니다. 영수증이 남아 같은 요청 ID는 다시 과금되지 않습니다.",
         "After a request is accepted, timeouts, 5xx and network errors are not retried. The receipt remains, so the same request ID is never billed again.",
       ),
-      paths: ["apps/api/src/server/studio-music-core.ts#composeMusic"],
+      paths: ["apps/api/src/modules/studio-music/music-composition.ts#composeMusic"],
       route: "/studio/assets/audio",
     },
     {
@@ -707,7 +707,7 @@ const QUOTA_LEDGER_BUDGET: EngineeringAtlasEntry = {
         "Redis Lua 한 번으로 중복 영수증과 사용자·전체 일일 '초' 예산을 확인한 뒤에만 공급자를 부릅니다.",
         "A single Redis Lua call checks the duplicate receipt and the per-user and global daily 'seconds' budgets before the provider is called.",
       ),
-      paths: ["apps/api/src/server/studio-music-core.ts#MUSIC_ADMISSION_LUA"],
+      paths: ["apps/api/src/modules/studio-music/music-composition.ts#MUSIC_ADMISSION_LUA"],
       route: "/studio/assets/audio",
     },
     {
@@ -891,7 +891,7 @@ const QUOTA_LEDGER_BUDGET: EngineeringAtlasEntry = {
     {
       value: "180 s / 1,200 s",
       label: t("음악 사용자당 / 전체 하루 예산(코드 기본값)", "Music per-user / global daily budget (code default)"),
-      source: "apps/api/src/server/studio-music-core.ts",
+      source: "apps/api/src/modules/studio-music/music-composition.ts",
     },
   ],
   reviewedAt: "2026-10-07",

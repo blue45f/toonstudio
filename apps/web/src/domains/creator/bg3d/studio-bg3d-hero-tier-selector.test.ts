@@ -27,6 +27,24 @@ import {
 } from "./studio-bg3d-hero-tier-selector";
 
 describe("studio-bg3d-hero-tier-selector", () => {
+  it("원본 desktop ID·URL·SHA는 기본 항목 교체 후에도 원래 바이트와 컷어웨이를 유지한다", () => {
+    for (const entry of STUDIO_BG3D_HERO_V1_ENTRIES) {
+      const original = getStudioBg3dEnvironmentAsset(`ts-bg3d-hero-v1-${entry.slug}-desktop`)!;
+      expect(original).not.toBeNull();
+      expect(original.url).toBe(`/assets/3d/environments/hero-v1/${entry.slug}.glb`);
+      for (const key of [original.id, original.url, original.sha256]) {
+        const restored = resolveHeroBg3dDeliveryAsset(key, { viewportWidthPx: 1440, deviceMemoryGb: 16 });
+        expect(restored.asset).toBe(original);
+        expect(restored.requestedAsset).toBe(original);
+        expect(restored.desktopByteSize).toBe(original.byteSize);
+        expect(restored.cutawayCapable).toBe(true);
+        expect(isHeroCutawayCapableAsset(key)).toBe(true);
+      }
+      expect(resolveHeroBg3dDeliveryAsset(entry.desktopAsset.id, { viewportWidthPx: 1440 }).asset).toBe(entry.desktopAsset);
+      expect(resolveHeroBg3dDeliveryAsset(entry.desktopAsset.id, { viewportWidthPx: 390 }).asset).toBe(entry.mobileAsset);
+    }
+  });
+
   it("resolves all 6 hero-v1 scenes to verified -mobile.glb on mobile viewport with real byte savings", () => {
     const mobileById = new Map(
       STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE.map((asset) => [asset.id, asset] as const),
@@ -94,7 +112,7 @@ describe("studio-bg3d-hero-tier-selector", () => {
     expect(resolved.isHeroV1).toBe(true);
     expect(resolved.switchedToMobile).toBe(false);
     expect(resolved.asset).toBe(apartmentDesktop);
-    expect(resolved.asset.url).toBe("/assets/3d/environments/hero-v1/kr_modern_apartment_living.glb");
+    expect(resolved.asset.url).toBe(apartmentDesktop.url);
     expect(resolved.savedBytes).toBe(0);
     expect(resolved.savedPercent).toBe(0);
     expect(formatHeroBg3dDeliveryBadgeKo(resolved)).toContain("데스크톱 8노드");

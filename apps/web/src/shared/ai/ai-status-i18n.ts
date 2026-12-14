@@ -16,6 +16,8 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
+  "shared.aiStatus.settings.threeDMemory": "3D 개인 키는 현재 탭 메모리에서만 사용해요. 탭을 닫거나 로그아웃하면 잠겨요.",
+  "shared.aiStatus.settings.tripoCreditChannel": "Tripo API는 개발자 잔액을 사용해요. Studio 구독 크레딧은 Tripo Studio MCP에서 사용하세요. Meshy Agent 전용 크레딧은 Meshy Agent나 Desktop에서 사용하고, 완성된 GLB를 가져오세요.",
   "shared.aiStatus.privacy.connectionSaved": "연결 정보를 저장했어요. 데이터 처리 확인이 필요해요.",
   "shared.aiStatus.privacy.keySaved": "키 저장 완료",
   "shared.aiStatus.privacy.invalidEndpoint": "OpenRouter 공식 지역 API 주소를 확인해 주세요.",
@@ -49,6 +51,8 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nLocaleEntries("en", {
+  "shared.aiStatus.settings.threeDMemory": "3D personal keys stay in memory in this tab. Closing the tab or signing out locks them.",
+  "shared.aiStatus.settings.tripoCreditChannel": "Tripo API uses the Developer balance; Studio subscription credits work in Tripo Studio MCP. Use Meshy Agent credits in Meshy Agent or Desktop, then import the completed GLB.",
   "shared.aiStatus.privacy.connectionSaved": "Connection saved. Data handling settings still need review.",
   "shared.aiStatus.privacy.keySaved": "key saved",
   "shared.aiStatus.privacy.invalidEndpoint": "Check the official OpenRouter regional API URL.",

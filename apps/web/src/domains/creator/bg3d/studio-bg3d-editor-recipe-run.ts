@@ -1,5 +1,7 @@
 "use no memo";
 
+import { bg3dPanelStatusText } from "../studio-bg3d-panel-status-i18n";
+
 /**
  * 소재 카드의 배치 방식 한 번 실행하기 — 실제 본문.
  *
@@ -27,7 +29,7 @@ import {
 } from "./studio-bg3d-asset-placement-catalog";
 import { createStudioBg3dAssetPlacementPlanner } from "./studio-bg3d-asset-placement-recipes";
 import { readStudioBg3dObjectWorldBounds, type BgViewportApi } from "./studio-bg3d-camera-application";
-import { getStudioBg3dEnvironmentAsset, isStudioBg3dEnvironmentAssetId } from "./studio-bg3d-environment-catalog";
+import { canSelectStudioBg3dBundledAsset, getStudioBg3dEnvironmentAsset, getStudioBg3dBundledAssetKind } from "./studio-bg3d-environment-catalog";
 import { probeStudioBg3dNearestWall } from "./studio-bg3d-wall-probe";
 import { readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
@@ -150,6 +152,8 @@ export const STUDIO_BG3D_RECIPE_BUSY_MESSAGES = Object.freeze({
 
 export const STUDIO_BG3D_RECIPE_ENVIRONMENT_UNSUPPORTED_MESSAGE =
   "이 소재에는 쓸 수 없는 배치 방식이에요. 다른 배치 방식을 골라 주세요.";
+export const STUDIO_BG3D_RECIPE_QUARANTINED_MESSAGE =
+  bg3dPanelStatusText("studio.bg3dPanelStatus.bundled.quarantined", "이 번들 소재는 추가 검토가 필요해 배치하지 않았어요. 다른 소재를 골라 주세요.");
 export const STUDIO_BG3D_RECIPE_ATTACHMENT_MISSING_MESSAGE =
   "배치할 3D 모델의 장면 연결 정보를 확인하지 못해서 장면을 바꾸지 않았어요. 모델을 라이브러리에서 다시 골라 주세요.";
 export const STUDIO_BG3D_RECIPE_BOUNDS_UNAVAILABLE_MESSAGE =
@@ -239,8 +243,14 @@ export async function placeStudioBg3dModelWithRecipe(
     return false;
   }
   const recipeId = recipe;
+  const catalogAsset = getStudioBg3dEnvironmentAsset(modelId);
+  if (catalogAsset && !canSelectStudioBg3dBundledAsset(modelId)) {
+    notify("error", STUDIO_BG3D_RECIPE_QUARANTINED_MESSAGE);
+    return false;
+  }
   const definition = STUDIO_BG3D_ASSET_PLACEMENT_RECIPES.find(({ id }) => id === recipeId);
-  if (!definition || (isStudioBg3dEnvironmentAssetId(modelId) && !definition.appliesToEnvironment)) {
+  const isEnvironment = getStudioBg3dBundledAssetKind(modelId) === "environment";
+  if (!definition || (isEnvironment && !definition.appliesToEnvironment)) {
     notify("error", STUDIO_BG3D_RECIPE_ENVIRONMENT_UNSUPPORTED_MESSAGE);
     return false;
   }
@@ -261,7 +271,7 @@ export async function placeStudioBg3dModelWithRecipe(
   }
   h.setError(null);
 
-  const environment = options?.frameEmptyScene ? getStudioBg3dEnvironmentAsset(modelId) : null;
+  const environment = options?.frameEmptyScene && isEnvironment ? catalogAsset : null;
   const mayFrameEnvironment = () => {
     const scene = h.physicsRuntimeSourceRef.current;
     return !scene.primitives.length && !scene.customModels.length && !scene.document.nodes.length

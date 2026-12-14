@@ -32,7 +32,7 @@ test("package.json은 단순화된 정본 deploy:* 진입점을 제공하고 기
   );
   assert.equal(
     scripts["deploy:status:origin"],
-    "node scripts/verify-render-core-origin.mjs --origin=https://toonstudio-api.onpod.ai",
+    "node scripts/verify-core-api-origin.mjs --origin=https://toonstudio-api.onpod.ai",
   );
 
   for (const preserved of [
@@ -51,7 +51,7 @@ test("package.json은 단순화된 정본 deploy:* 진입점을 제공하고 기
     "verify:cloudflare-apex-redirect",
     "verify:cloudflare-realtime",
     "verify:cloudflare-analytics",
-    "verify:render-core-origin",
+    "verify:core-api-origin",
     "cloudflare:static:dry-run",
     "cloudflare:static:deploy",
     "cloudflare:analytics:dry-run",
@@ -123,6 +123,21 @@ test("CI 퍼블리셔 정책은 새 deploy:web 진입점을 차단하고 검증�
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("운영 준비 감사는 현재 매니페스트 원점과 실제 엣지 API 경로를 확인한다", async () => {
+  const manifest = JSON.parse(read("deploy/DEPLOY_MANIFEST.json"));
+  const workflow = read(".github/workflows/production-readiness.yml");
+  const { API_LANE_HEADER, classifyApiLane } = await import("../deploy/cloudflare-static/edge-api-lane-router.mjs");
+  const webOrigin = manifest.activeInfra["cloudflare-static"].url;
+  const lane = classifyApiLane(new Request(`${webOrigin}/api/auth/providers`));
+
+  assert.ok(workflow.includes(`CORE_API_ORIGIN: ${manifest.activeInfra["onpod-seoul-api"].url}`));
+  assert.ok(workflow.includes(`PUBLIC_APP_ORIGIN: ${webOrigin}`));
+  assert.ok(workflow.includes(`^${API_LANE_HEADER.toLowerCase()}:`));
+  assert.ok(workflow.includes(lane.lane));
+  assert.doesNotMatch(workflow, /onrender\.com|RENDER_CORE_API_ORIGIN|x-render-origin-server/u);
+  assert.ok(workflow.includes("pnpm run verify:core-api-origin"));
 });
 
 test("정본 AI 배포 안내서가 문서 원장·주요 진입 문서·인프라 지도와 모순 없이 연결된다", () => {

@@ -12,6 +12,7 @@ import {
   STUDIO_BG3D_RECIPE_BOUNDS_UNAVAILABLE_MESSAGE,
   STUDIO_BG3D_RECIPE_BUSY_MESSAGES,
   STUDIO_BG3D_RECIPE_ENVIRONMENT_UNSUPPORTED_MESSAGE,
+  STUDIO_BG3D_RECIPE_QUARANTINED_MESSAGE,
   STUDIO_BG3D_RECIPE_VERIFY_FAILED_MESSAGE,
   type StudioBg3dEditorRecipeHost,
 } from "./studio-bg3d-editor-recipe-run";
@@ -27,8 +28,10 @@ import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
 // 번들 환경 판정은 카탈로그(정적 자산 매니페스트)에 기대므로, 호스트 시험은 같은 규칙의 가짜로 대체한다.
 vi.mock("./studio-bg3d-environment-catalog", () => ({
   isStudioBg3dEnvironmentAssetId: (id: string) => id.startsWith("ts-bg3d-"),
-  getStudioBg3dEnvironmentAsset: (id: string) => id === "ts-bg3d-office"
-    ? { name: "현대 오피스", camera: { position: [1, 1.5, 2], target: [0, 1, 0], fovDegrees: 64 } } : null,
+  canSelectStudioBg3dBundledAsset: (id: string) => id !== "ts-bg3d-quarantined",
+  getStudioBg3dBundledAssetKind: (id: string) => id === "ts-bg3d-reviewed-prop" ? "prop" : id.startsWith("ts-bg3d-") ? "environment" : null,
+  getStudioBg3dEnvironmentAsset: (id: string) => id.startsWith("ts-bg3d-")
+    ? { kind: id === "ts-bg3d-reviewed-prop" ? "prop" : "environment", name: "현대 오피스", camera: { position: [1, 1.5, 2], target: [0, 1, 0], fovDegrees: 64 } } : null,
 }));
 
 const MATERIAL = new THREE.MeshBasicMaterial();
@@ -167,6 +170,26 @@ describe("배치 방식의 renderer variant cache 경계", () => {
 });
 
 describe("attachStudioBg3dEditorRecipeHost — 성공 경로", () => {
+  it("번들 소품은 일반 모델 배치 방식을 쓸 수 있다", async () => {
+    const context = createHost({ modelId: "ts-bg3d-reviewed-prop" });
+    await expect(context.host.placeCustomModelWithRecipe(context.modelId, "human-scale")).resolves.toBe(true);
+    expect(context.host.ensureModelRootCached).toHaveBeenCalledOnce();
+    expect(context.live.customModels).toHaveLength(1);
+  });
+
+  it("빈 장면의 소품 배치는 배경 카메라·실내 조명 설정을 덮어쓰지 않는다", async () => {
+    const { host, live, modelId } = createHost({ modelId: "ts-bg3d-reviewed-prop" });
+    const originalDocument = live.document;
+    const readPreset = vi.spyOn(await import("./studio-bg3d-hdri-lighting-presets"), "getStudioBg3dHdriLightingPreset");
+    await expect(host.placeCustomModelWithRecipe(modelId, "floor", { frameEmptyScene: true, indoorLighting: true })).resolves.toBe(true);
+    expect(live.customModels).toHaveLength(1);
+    expect(live.document.camera).toEqual(originalDocument.camera);
+    expect(live.document.lighting).toEqual(originalDocument.lighting);
+    expect(live.document.render.exposure).toBe(originalDocument.render.exposure);
+    expect(host.viewportApiRef.current?.applyView).not.toHaveBeenCalled();
+    expect(readPreset).not.toHaveBeenCalled();
+  });
+
   it("바닥에 놓기: 피벗이 모서리인 모델도 경계 아래면이 바닥에, 경계 중심이 카메라 대상 X/Z 에 놓이고 선택된다", async () => {
     const { host, live, calls, modelId } = createHost();
     await expect(host.placeCustomModelWithRecipe(modelId, "floor")).resolves.toBe(true);
@@ -335,6 +358,13 @@ describe("attachStudioBg3dEditorRecipeHost — 실패해도 장면을 망가뜨�
     if (typeof expected.message === "string") expect(status.message).toBe(expected.message);
     else expect(status.message).toMatch(expected.message);
   }
+
+  it("검사에 실패한 번들은 원본 ID를 직접 넘겨도 새 배치와 모델 다운로드를 시작하지 않는다", async () => {
+    const context = createHost({ modelId: "ts-bg3d-quarantined" });
+    await expect(context.host.placeCustomModelWithRecipe(context.modelId, "floor")).resolves.toBe(false);
+    expect(context.host.ensureModelRootCached).not.toHaveBeenCalled();
+    expectUntouched(context, { tone: "error", message: STUDIO_BG3D_RECIPE_QUARANTINED_MESSAGE });
+  });
 
   it("경계가 비어 있는 모델(크기 0)은 배치하지 않고 이유를 알린다", async () => {
     const context = createHost({ root: new THREE.Group() });

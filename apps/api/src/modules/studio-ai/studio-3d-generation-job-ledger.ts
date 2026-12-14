@@ -202,8 +202,14 @@ function validateRequest(request: Studio3dGenerationJobRequestSummary): Studio3d
   if (request.mode === "multiview-to-3d" && (request.inputContentHashes.length < 2 || request.inputContentHashes.length > 5)) {
     throw new TypeError("multiview-to-3D requires two to five image hashes.");
   }
-  if (request.mode === "texture-only" && (request.inputContentHashes.length !== 1 || !request.sourceAssetRevisionId)) {
-    throw new TypeError("texture-only generation requires one reference image and a source asset revision.");
+  if (request.mode === "texture-only") {
+    const imageCount = request.inputContentHashes.length;
+    const validStyle = request.provider === "meshy-3d"
+      ? (Boolean(request.promptHash) && imageCount === 0) || (!request.promptHash && imageCount === 1)
+      : imageCount === 1;
+    if (!request.sourceAssetRevisionId || !validStyle) {
+      throw new TypeError("texture-only generation requires a source asset and a valid provider-specific style input.");
+    }
   }
   if (request.seed !== undefined && (!Number.isSafeInteger(request.seed) || request.seed < 0 || request.seed > 65_535)) {
     throw new RangeError("3D generation seed must be 0-65535.");

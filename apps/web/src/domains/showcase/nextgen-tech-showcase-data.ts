@@ -283,7 +283,7 @@ export const TECH_ARCHITECTURE_CARDS: readonly TechArchitectureCard[] = [
     status: "current",
     stackTags: ["View Transitions", "Speculation Rules", "Scroll-Driven CSS", "Anchor + Popover"],
     repoPaths: [
-      "apps/web/src/domains/showcase/nextgen-web-platform-enhancer.ts",
+      "apps/web/src/domains/showcase/web-platform-enhancer.ts",
       "apps/web/src/domains/showcase/showcase-nextgen-motion.css",
     ],
   },

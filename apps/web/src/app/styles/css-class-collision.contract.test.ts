@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  * - `.comic-bubble`: 마케팅 인트로의 절대 위치 말풍선 규칙이 운세 만화 대화에 적용됐다.
  *
  * 기능 영역(domains/<이름>, shared/<묶음>)이 다른 두 CSS가 같은 최상위 클래스 선택자에 배치·표시 속성을 두면 실패한다.
- * 같은 영역 안의 단계적 덮어쓰기(workspace-visual-v3 등)와 app/styles의 전역 테마 계층은 의도된 구조라 대상에서 뺀다.
+ * 같은 영역 안의 스타일 재정의(workspace-appearance 등)와 app/styles의 전역 테마 계층은 의도된 구조라 대상에서 뺀다.
  */
 const SRC_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const LAYOUT_PROPERTY = /(?:^|[;\s])(?:position|display|animation(?:-name)?|opacity|transform|top|left|right|bottom|inset|width|height|min-height|overflow|z-index)\s*:/u;

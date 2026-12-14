@@ -388,8 +388,8 @@ export const STUDIO_CREATOR_PACK_CATALOG = Object.freeze([
   }),
   definePack({
     id: "ts-creator-pack-bg3d-procedural",
-    name: "절차형 3D 무료 스타터",
-    summary: "외부 파일 없이 만들어지는 내장 3D 팩을 참조하고, WebGL2/WebGPU 호환성과 예산을 먼저 검사해요.",
+    name: "절차형 3D 구도용 블록아웃",
+    summary: "장면 구도를 잡는 내장 도형 조합이에요. 배치 전 WebGL2/WebGPU 호환성과 예산을 검사해요.",
     category: "3D 프리셋",
     kind: "3d-preset",
     tags: ["3D", "배경", "절차형"],

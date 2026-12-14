@@ -119,7 +119,7 @@ export const DEFAULT_BG3D_MODEL_RIGHTS: StudioBg3dAttachmentRights = Object.free
 });
 
 export type Bg3dModelFormat = "glb" | "gltf" | "obj";
-export type Bg3dModelLibraryStatus = "verified" | "legacy-reimport-required";
+export type Bg3dModelLibraryStatus = "verified" | "catalog-ready" | "legacy-reimport-required";
 
 /** V1 records remain readable and are never deleted during the V2 database upgrade. */
 export interface Bg3dLegacyStoredRecord {

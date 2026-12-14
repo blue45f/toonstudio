@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import { checkProductionCiTargetCount } from "../../../../config/engineering-talk-ci-target-count-test-kit";
 
-import { NEXTGEN_LAB_DEFAULTS } from "@/shared/lib/nextgen-lab-settings";
-import { NEXTGEN_CAPABILITY_IDS } from "@/shared/lib/nextgen-web-capabilities";
+import { EXPERIMENTAL_FEATURE_DEFAULTS } from "@/shared/lib/experimental-feature-settings";
+import { WEB_PLATFORM_CAPABILITY_IDS } from "@/shared/lib/web-platform-capabilities";
 
 import { findAtlasEntry } from "./engineering-atlas-content";
 import { DECK_TABLE_MAX_COLUMNS, DECK_TABLE_MAX_ROWS, buildDeckTrack, deckSlideProblems } from "./engineering-deck-model";
@@ -580,8 +580,8 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     expect(koTextOf(slideOf("talk-3d"))).toContain("169/255");
 
     // 차세대 웹: 능력 감지 27종, 사용자가 끌 수 있는 것 3개.
-    expect(NEXTGEN_CAPABILITY_IDS).toHaveLength(27);
-    expect(Object.keys(NEXTGEN_LAB_DEFAULTS)).toHaveLength(3);
+    expect(WEB_PLATFORM_CAPABILITY_IDS).toHaveLength(27);
+    expect(Object.keys(EXPERIMENTAL_FEATURE_DEFAULTS)).toHaveLength(3);
     const nextgen = koTextOf(slideOf("talk-nextgen-web"));
     expect(nextgen).toContain("27종");
     expect(nextgen).toContain("3개");

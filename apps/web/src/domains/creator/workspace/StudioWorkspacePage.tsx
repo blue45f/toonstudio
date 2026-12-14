@@ -43,7 +43,7 @@ import { StudioWorkspaceActivityRail } from "./StudioWorkspaceActivityRail";
 import { StudioWorkspaceRecentWorks } from "./StudioWorkspaceRecentWorks";
 import "@/shared/components/workspace/workspace.css";
 import "@/shared/components/workspace/workspace-redesign.css";
-import "@/shared/components/workspace/workspace-visual-v3.css";
+import "@/shared/components/workspace/workspace-appearance.css";
 import "./studio-workspace-illustrated.css";
 import "./studio-workspace-home-first.css";
 import "./studio-workspace-polish.css";

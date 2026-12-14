@@ -1,0 +1,118 @@
+{
+  "schema": "toonstudio.hero-material-repair/1",
+  "sourceFixSha256": "0407ddfc1d0ead4b482c3fbc06e7276406a965c2f5234310d672f067e6701f72",
+  "noiseKey": "hero-atlas-data-repair-20261214",
+  "models": [
+    {
+      "sceneSlug": "kr_atelier_cafe_interior",
+      "sourceSha256": "751beefe2082bb2a09bcf856b4fab0a2882a44248c0059bc6448fe5c82464fc8",
+      "sha256": "e49af589ee6412a0aa7ef3b0a40cd37c711779f4805b895e253838877f3f10fe",
+      "byteSize": 6261344,
+      "url": "/assets/3d/environments/hero-v1/material-restored/kr_atelier_cafe_interior.glb",
+      "fileName": "kr_atelier_cafe_interior.glb",
+      "inspection": {
+        "executed": true,
+        "tool": "glbforge",
+        "version": "0.10.0",
+        "exitCode": 0,
+        "analysisSha256": "39257773b9935ee6c67ba95c682398f455a3476296d1d918d06da5fba6eff870"
+      },
+      "sourceBinPrefixPreserved": true,
+      "normalAndOrmMapsReplaced": 4,
+      "noisePolicy": "new-noise; original stochastic phase cannot be reconstructed"
+    },
+    {
+      "sceneSlug": "kr_highschool_classroom_corridor",
+      "sourceSha256": "2ebe4885f5215636575a1513e588481fac003669a2b31e018b04b72641021dd3",
+      "sha256": "8f896d3eb6946bd27add41f135fc1eb2e955574414f150a2e384e81317b3b895",
+      "byteSize": 5495488,
+      "url": "/assets/3d/environments/hero-v1/material-restored/kr_highschool_classroom_corridor.glb",
+      "fileName": "kr_highschool_classroom_corridor.glb",
+      "inspection": {
+        "executed": true,
+        "tool": "glbforge",
+        "version": "0.10.0",
+        "exitCode": 0,
+        "analysisSha256": "4bbb7af6528e7de9b1aadc99bd1cd89bc805ae8326bc2d682f8a35368fe83156"
+      },
+      "sourceBinPrefixPreserved": true,
+      "normalAndOrmMapsReplaced": 4,
+      "noisePolicy": "new-noise; original stochastic phase cannot be reconstructed"
+    },
+    {
+      "sceneSlug": "kr_modern_apartment_living",
+      "sourceSha256": "ffce62b057ac90365057b6fdcb0641f38ee83cda7662866ec1100b1ba152c803",
+      "sha256": "b08077b8a671a87d6a9dcef52836c9eea4897ad3a71392f306c5f8e34b6daaf4",
+      "byteSize": 5759080,
+      "url": "/assets/3d/environments/hero-v1/material-restored/kr_modern_apartment_living.glb",
+      "fileName": "kr_modern_apartment_living.glb",
+      "inspection": {
+        "executed": true,
+        "tool": "glbforge",
+        "version": "0.10.0",
+        "exitCode": 0,
+        "analysisSha256": "7a4357d3e6079b7249cb250e9cf4fe884b78e628cb42e70c3218b942ddf1cf3b"
+      },
+      "sourceBinPrefixPreserved": true,
+      "normalAndOrmMapsReplaced": 4,
+      "noisePolicy": "new-noise; original stochastic phase cannot be reconstructed"
+    },
+    {
+      "sceneSlug": "kr_school_rooftop_hero",
+      "sourceSha256": "4f0b25ae22ce60df4b67c8971a41c8ce852793c799278269f54e57eb93678658",
+      "sha256": "60e4c140ea2252ebe5302595dc1c916ee91fb4a7f71d9aee00b773d62261013f",
+      "byteSize": 5303836,
+      "url": "/assets/3d/environments/hero-v1/material-restored/kr_school_rooftop_hero.glb",
+      "fileName": "kr_school_rooftop_hero.glb",
+      "inspection": {
+        "executed": true,
+        "tool": "glbforge",
+        "version": "0.10.0",
+        "exitCode": 0,
+        "analysisSha256": "730d08b40d5fa1f149ba2c0e8e7075522c38ec23065308e8fafeb9e2199823d2"
+      },
+      "sourceBinPrefixPreserved": true,
+      "normalAndOrmMapsReplaced": 4,
+      "noisePolicy": "new-noise; original stochastic phase cannot be reconstructed"
+    },
+    {
+      "sceneSlug": "kr_seoul_alley_street_hero",
+      "sourceSha256": "c70b0ca0804cb49a8ff9717a58852864a04e876b03aff418332fa56019766f3f",
+      "sha256": "b976f8bb1320fef0bac09b36dcebb296ea4675baddea76bc0842dbd60b0522ac",
+      "byteSize": 5509820,
+      "url": "/assets/3d/environments/hero-v1/material-restored/kr_seoul_alley_street_hero.glb",
+      "fileName": "kr_seoul_alley_street_hero.glb",
+      "inspection": {
+        "executed": true,
+        "tool": "glbforge",
+        "version": "0.10.0",
+        "exitCode": 0,
+        "analysisSha256": "4859892d8e7af796222b8ef754398a85c1e6cc0b8a85c205800c18c7e79bee81"
+      },
+      "sourceBinPrefixPreserved": true,
+      "normalAndOrmMapsReplaced": 4,
+      "noisePolicy": "new-noise; original stochastic phase cannot be reconstructed"
+    },
+    {
+      "sceneSlug": "rofan_imperial_palace_hall_balcony",
+      "sourceSha256": "94a33abbfbf7b5efe87fa8deec16754b73dc0e750f46e139f84edd230c63f324",
+      "sha256": "ff75102c8d7c9a53aa91ef39afd5c25508e8215f9ddcc4573575105d297db245",
+      "byteSize": 7268424,
+      "url": "/assets/3d/environments/hero-v1/material-restored/rofan_imperial_palace_hall_balcony.glb",
+      "fileName": "rofan_imperial_palace_hall_balcony.glb",
+      "inspection": {
+        "executed": true,
+        "tool": "glbforge",
+        "version": "0.10.0",
+        "exitCode": 0,
+        "analysisSha256": "f9eab09b53c0c6905f1b7a7968803af2a842c8b4777b49c6921e72d1488b9946"
+      },
+      "sourceBinPrefixPreserved": true,
+      "normalAndOrmMapsReplaced": 4,
+      "noisePolicy": "new-noise; original stochastic phase cannot be reconstructed"
+    }
+  ],
+  "originalFilesPreserved": true,
+  "visualReview": "pending",
+  "runtimeReview": "pending"
+}

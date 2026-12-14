@@ -11,7 +11,7 @@ function withJobDirectory(callback) {
   const directory = mkdtempSync(join(tmpdir(), "toonbridge-plan-"));
   mkdirSync(join(directory, "inputs"));
   mkdirSync(join(directory, "outputs"));
-  const input = join(directory, "inputs", "input.dat");
+  const input = join(directory, "inputs", "input.blend");
   writeFileSync(input, "fixture");
   try {
     return callback(directory, input);
@@ -106,6 +106,53 @@ test("Blender 장면 렌더는 프레임 1로 변경하지 않고 PNG 어댑터�
     assert.equal(command.args.includes("--render-frame"), false);
     assert.equal(command.outputs[0].name, "blender.png");
     assert.equal(command.outputs[0].mime, "image/png");
+  });
+});
+
+test("Blender는 GLB를 검증된 어댑터로 가져오고 편집본을 별도 결과로 제공한다", () => {
+  withJobDirectory((directory) => {
+    const input = join(directory, "inputs", "generated model.GLB");
+    for (const operationId of ["render-scene", "line-art", "export-glb"]) {
+      const command = buildCommandPlan(job("blender", operationId, input), directory);
+      const separator = command.args.indexOf("--");
+      assert.equal(command.args.slice(0, separator).includes(input), false);
+      assert.deepEqual(command.args.slice(0, 6), [
+        "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "42", "--python",
+      ]);
+      assert.match(command.args[6], /blender-model\.py$/u);
+      assert.deepEqual(command.args.slice(separator + 1, separator + 3), [input, operationId]);
+      assert.equal(command.args[separator + 3], command.outputs[0].localPath);
+      if (operationId === "export-glb") {
+        assert.equal(command.outputs.length, 2);
+        assert.equal(command.outputs[1].id, "editable");
+        assert.equal(command.outputs[1].name, "model.blend");
+        assert.equal(command.outputs[1].mime, "application/x-blender");
+        assert.equal(command.args.at(-1), command.outputs[1].localPath);
+        assert.notEqual(command.outputs[0].localPath, input);
+      } else {
+        assert.equal(command.outputs.length, 1);
+        assert.equal(command.outputs[0].mime, "image/png");
+      }
+    }
+  });
+});
+
+test("Blender는 분리된 외부 파일이 필요한 포맷을 자동으로 열지 않는다", () => {
+  withJobDirectory((directory) => {
+    for (const name of ["model.gltf", "model.obj", "model.fbx", "script.py", "file.blend.py"]) {
+      assert.throws(
+        () => buildCommandPlan(job("blender", "export-glb", join(directory, name)), directory),
+        /\.blend.*\.glb/u,
+      );
+    }
+  });
+});
+
+test("Blender는 여러 입력 중 첫 모델만 처리해 나머지를 잃지 않는다", () => {
+  withJobDirectory((directory, input) => {
+    const request = job("blender", "export-glb", input);
+    request.inputs.push({ id: "input_2", uploaded: true, localPath: join(directory, "second.glb") });
+    assert.throws(() => buildCommandPlan(request, directory), /하나씩/u);
   });
 });
 

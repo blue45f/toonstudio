@@ -93,17 +93,19 @@ function collectCalls(): Array<{ key: string; fallback: string; file: string }> 
 }
 
 describe("studio.aiError 사전 (T1~T3 등록 모듈)", () => {
-  it("ko/en 키 집합이 일치하고 무료 이미지 한도 오류를 포함해 134키다", () => {
+  it("ko/en 키 집합이 일치하고 3D 공급자 키 안내를 포함해 135키다", () => {
     expect(Object.keys(DICTS.en).sort()).toEqual(AI_ERROR_KEYS);
-    expect(AI_ERROR_KEYS).toHaveLength(134);
+    expect(AI_ERROR_KEYS).toHaveLength(135);
     expect(AI_ERROR_KEYS.every((key) => key.startsWith("studio.aiError."))).toBe(true);
     expect(DICTS.ko).toMatchObject({
       "studio.aiError.client.colorizeReferenceInvalid": "채색 지시의 색상 조건이 손상됐어요. 배색을 초기화하고 다시 적용해 주세요.",
       "studio.aiError.personal.runtimeChanged": "계정 또는 추론 설정이 바뀌어 요청을 중단했어요.",
+      "studio.aiError.threed.providerKeyRequired": "이 작업에 사용한 3D 공급자의 개인 키를 통합 AI 설정에서 연결해 주세요.",
     });
     expect(DICTS.en).toMatchObject({
       "studio.aiError.client.colorizeReferenceInvalid": "The prompt color conditions are damaged. Reset the reference colors and apply them again.",
       "studio.aiError.personal.runtimeChanged": "The request was cancelled because your account or inference settings changed.",
+      "studio.aiError.threed.providerKeyRequired": "Connect the personal key for this job’s 3D provider in unified AI settings.",
     });
   });
 
@@ -115,7 +117,7 @@ describe("studio.aiError 사전 (T1~T3 등록 모듈)", () => {
     }
   });
 
-  it("네임스페이스 구간이 트랜치 파일과 대응한다 (client 45·reference 13·wizard 2·server 15·fal 22·personal 18·threed 19)", () => {
+  it("네임스페이스 구간이 트랜치 파일과 대응한다 (client 45·reference 13·wizard 2·server 15·fal 22·personal 18·threed 20)", () => {
     const count = (prefix: string) => AI_ERROR_KEYS.filter((key) => key.startsWith(prefix)).length;
     expect(count("studio.aiError.client.")).toBe(45);
     expect(count("studio.aiError.reference.")).toBe(13);
@@ -123,7 +125,7 @@ describe("studio.aiError 사전 (T1~T3 등록 모듈)", () => {
     expect(count("studio.aiError.server.")).toBe(15);
     expect(count("studio.aiError.fal.")).toBe(22);
     expect(count("studio.aiError.personal.")).toBe(18);
-    expect(count("studio.aiError.threed.")).toBe(19);
+    expect(count("studio.aiError.threed.")).toBe(20);
   });
 });
 

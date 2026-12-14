@@ -384,7 +384,7 @@
       "maturity": "production-candidate",
       "commercialUse": "allowed-with-obligations",
       "source": "https://www.blender.org/",
-      "description": "3D 장면·Grease Pencil·Line Art·GLB 결과를 생성합니다.",
+      "description": "GLB·Blender 장면을 렌더·선화로 만들고, GLB 입력은 편집 가능한 Blender 파일과 함께 내보냅니다.",
       "operations": [
         {
           "id": "render-scene",

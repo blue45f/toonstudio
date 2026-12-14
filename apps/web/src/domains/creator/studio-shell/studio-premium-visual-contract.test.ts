@@ -25,7 +25,7 @@ const workspaceNavigation = readFileSync(
   "utf8",
 );
 const workspaceCss = readFileSync(
-  new URL("../../../shared/components/workspace/workspace-visual-v3.css", import.meta.url),
+  new URL("../../../shared/components/workspace/workspace-appearance.css", import.meta.url),
   "utf8",
 );
 const iconDirectory = new URL(

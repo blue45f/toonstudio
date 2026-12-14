@@ -1,13 +1,15 @@
 /**
- * Wave 4 Blender 5.3 5대 웹툰 히어로 배경(6개 씬) Desktop(8노드 컷어웨이) · Mobile(4노드)
+ * Blender 히어로 배경 6종의 원본과 재질 복원본을 구분하는 Desktop·Mobile 카탈로그.
  * 듀얼 에셋 카탈로그 및 Rights BOM 메타데이터 레지스트리.
  *
  * - 기존 `studio-bg3d-environment-definition.ts`의 `StudioBg3dEnvironmentAsset` 계약을 100% 준수한다.
  * - `tools/blender/webtoon_hero_bg/cutaway_assembly.py`의 정규 Desktop 8노드 / Mobile 4노드 및
- *   `glbforge` (`desktop-hero` / `mobile-hero` 100/100 실측 검증) 예산·코덱 규칙(meshopt 허용, Draco 금지)을 고정한다.
+ *   `desktop-hero` / `mobile-hero` 예산·코덱 규칙을 유지한다. 미술·제품 배치 승인은 별도다.
  * - 12개 GLB(`apps/web/public/assets/3d/environments/hero-v1/*.glb`) 및 6개 512×512 썸네일의
  *   실측 바이트 크기와 SHA-256 해시를 핀 고정한다.
  */
+
+import { applyStudioBg3dHeroMaterialRepair } from "./studio-bg3d-hero-material-repairs";
 
 import {
   defineEnvironment,
@@ -117,7 +119,7 @@ export interface StudioBg3dHeroV1SceneEntry {
   readonly cutawayEnabledWalls: readonly ("north" | "south" | "west" | "east" | "ceiling")[];
   readonly cameraPresets: readonly [Bg3dHeroCameraPreset, Bg3dHeroCameraPreset, Bg3dHeroCameraPreset];
   readonly rightsBom: Bg3dHeroRightsBom;
-  readonly deliveryStatus: "staged-contract" | "verified-on-disk";
+  readonly deliveryStatus: "staged-contract" | "verified-on-disk" | "catalog-ready";
 }
 
 export interface Bg3dHeroManifestHydrationRecord {
@@ -226,7 +228,7 @@ function buildHeroSceneEntry(spec: {
   });
 }
 
-export const STUDIO_BG3D_HERO_V1_ENTRIES: readonly StudioBg3dHeroV1SceneEntry[] = Object.freeze([
+export const STUDIO_BG3D_HERO_V1_ORIGINAL_ENTRIES: readonly StudioBg3dHeroV1SceneEntry[] = Object.freeze([
   buildHeroSceneEntry({
     slug: "kr_modern_apartment_living",
     labelKo: "한국 현대 원룸·아파트 거실",
@@ -337,11 +339,24 @@ export const STUDIO_BG3D_HERO_V1_ENTRIES: readonly StudioBg3dHeroV1SceneEntry[] 
     cutawayEnabledWalls: ["north", "south", "west", "east", "ceiling"],
     cameraPresets: [
       { id: "establishing", labelKo: "대연회장 전경 24mm", camera: { position: [3.67, 1.95, 7.2], target: [1.27, 2.75, -4.8], fovDegrees: 65 } },
-      { id: "dialogue-ots", labelKo: "발코니 달빛 독대 35mm", camera: { position: [-5.65, 1.65, 5.2], target: [-5.85, 1.55, -0.2], fovDegrees: 45 } },
+      { id: "dialogue-ots", labelKo: "발코니 대화 구도", camera: { position: [-6.65, 1.6, 4.8], target: [-5.5, 1.4, 1.5], fovDegrees: 60 } },
       { id: "dramatic-low", labelKo: "대계단 등장 로우앵글 50mm", camera: { position: [2.07, 1.25, -0.6], target: [1.27, 2.35, -6.8], fovDegrees: 32 } },
     ],
   }),
 ]);
+
+/** 저장 문서의 원래 ID·해시·URL 복원 전용이다. 신규 선택 목록에는 넣지 않는다. */
+export const STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_ORIGINAL: readonly StudioBg3dEnvironmentAsset[] = Object.freeze(
+  STUDIO_BG3D_HERO_V1_ORIGINAL_ENTRIES.map((entry) => entry.desktopAsset),
+);
+
+/** 파일/실행 증거가 묶인 복원본만 현재 항목으로 등록한다. 누락·불일치 시 원본으로 대체하지 않는다. */
+export const STUDIO_BG3D_HERO_V1_ENTRIES: readonly StudioBg3dHeroV1SceneEntry[] = Object.freeze(
+  STUDIO_BG3D_HERO_V1_ORIGINAL_ENTRIES.flatMap((entry) => {
+    const desktopAsset = applyStudioBg3dHeroMaterialRepair(entry.slug, entry.desktopAsset);
+    return desktopAsset ? [Object.freeze({ ...entry, desktopAsset, deliveryStatus: "catalog-ready" as const })] : [];
+  }),
+);
 
 /** 라이브 BG3D 카탈로그 최상단에 노출되는 Blender 5.3 히어로 배경 6종 (Desktop 8노드). */
 export const STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1: readonly StudioBg3dEnvironmentAsset[] = Object.freeze(
@@ -350,7 +365,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1: readonly StudioBg3dEnvironm
 
 /** 모바일·경량 디바이스 런타임 해석용 히어로 배경 6종 (Mobile 4노드·2재질 아틀라스). */
 export const STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE: readonly StudioBg3dEnvironmentAsset[] = Object.freeze(
-  STUDIO_BG3D_HERO_V1_ENTRIES.map((entry) => entry.mobileAsset),
+  STUDIO_BG3D_HERO_V1_ORIGINAL_ENTRIES.map((entry) => entry.mobileAsset),
 );
 
 export function getBg3dHeroV1EntryBySlug(slug: Bg3dHeroV1Slug): StudioBg3dHeroV1SceneEntry | undefined {
@@ -366,7 +381,7 @@ export function selectBg3dHeroV1AssetForTier(
   return tier === "desktop" ? entry.desktopAsset : entry.mobileAsset;
 }
 
-/** Wave 4 Blender export 실측 매니페스트로 바이트 크기와 SHA-256을 검증 주입한다. */
+/** 공급된 바이트 메타데이터를 투영한다. 이 함수만으로 검수 상태를 승격하지 않는다. */
 export function hydrateBg3dHeroV1FromManifest(
   records: readonly Bg3dHeroManifestHydrationRecord[],
 ): StudioBg3dHeroV1SceneEntry[] {
@@ -386,7 +401,6 @@ export function hydrateBg3dHeroV1FromManifest(
         byteSize: rec.mobileByteSize,
         sha256: rec.mobileSha256,
       }),
-      deliveryStatus: "verified-on-disk",
     });
   });
 }
@@ -397,6 +411,7 @@ export function validateBg3dHeroV1CatalogContracts(): {
   readonly issues: readonly string[];
 } {
   const issues: string[] = [];
+  if (STUDIO_BG3D_HERO_V1_ENTRIES.length !== BG3D_HERO_V1_SLUGS.length) issues.push("재질 복원 배경의 증거 누락 또는 불일치");
   const ids = new Set<string>();
   const hashes = new Set<string>();
   for (const entry of STUDIO_BG3D_HERO_V1_ENTRIES) {
@@ -405,7 +420,7 @@ export function validateBg3dHeroV1CatalogContracts(): {
       ids.add(asset.id);
       if (hashes.has(asset.sha256)) issues.push(`중복 SHA-256: ${asset.id}`);
       hashes.add(asset.sha256);
-      if (entry.deliveryStatus === "verified-on-disk") {
+      if (entry.deliveryStatus !== "staged-contract") {
         if (asset.byteSize <= 0) issues.push(`실측 바이트 누락: ${asset.id}`);
         if (!SHA256_DIGEST_PATTERN.test(asset.sha256)) issues.push(`유효하지 않은 SHA-256: ${asset.id}`);
       }

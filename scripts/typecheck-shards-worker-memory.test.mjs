@@ -15,7 +15,7 @@ import { createPersistentWorkerSession, loadFullProgram, runWorker, serializeDia
 import { evaluateWorkerMemoryHeadroom } from "./lib/typecheck-memory-budget.mjs";
 import "./typecheck-shards-jsdoc.test.mjs";
 import "./typecheck-worker-host-memory.test.mjs";
-
+import "./typecheck-worker-residency.test.mjs";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const MIB = 1024 ** 2;
 const GIB = 1024 ** 3;
@@ -304,7 +304,7 @@ test("GC 후 실제 여유: 누락·비정상·모순·GC 미완료·다중 워�
     { processAvailableBytes: 16 * GIB + 1 }, { processLimitBytes: 2 * GIB },
   ]) assert.equal(headroomDecision({ resources: { ...BOUND_RESOURCES, ...patch } }).reuse, false);
   assert.equal(headroomDecision({ resources: null }).reuse, false);
-  assert.equal(headroomDecision({ usage: { ...BOUND_USAGE, rss: BOUND_USAGE.heapUsed - 1 } }).reuse, false);
+  assert.equal(headroomDecision({ usage: { ...BOUND_USAGE, rss: 0 } }).reuse, false);
   for (const status of [undefined, "failed", "unsupported-async", "invalid-measurement"]) {
     assert.equal(headroomDecision({ collection: { attempted: true, status, after: BOUND_USAGE } }).reuse, false);
   }
@@ -635,7 +635,7 @@ function memoryFixture({ before, after = before, collect, failRead = false }) {
       if (failRead && reads > 1) throw new Error("재측정 실패");
       return current;
     },
-    getPeakRssBytes: () => 999,
+    getPeakRssBytes: () => 999, getMemoryResources: () => null,
     collectGarbage: collect === null ? null : () => {
       collections += 1;
       current = after;
@@ -707,7 +707,7 @@ for (const [name, after] of [
   ["heap만 남음", { rss: 50, heapUsed: 81 }],
   ["양쪽 남음", { rss: 101, heapUsed: 81 }],
 ]) {
-  test("조건부 GC: 수거 후 " + name + "이면 기존 한도로 폐기한다", async () => {
+  test("조건부 GC: 수거 후 " + name + "이며 추가 여유 증빙이 없으면 기존 한도로 폐기한다", async () => {
     const context = memoryFixture({ before: { rss: 150, heapUsed: 90 }, after });
     try {
       const result = await context.pool.run(INVENTORY_JOB);

@@ -2216,14 +2216,14 @@ def build_atlas_material(
     if alpha_mode == "BLEND" and hasattr(mat, "blend_method"):
         mat.blend_method = "BLEND"
 
-    def _downsample_2x(img_u8: np.ndarray) -> np.ndarray:
-        h, w = img_u8.shape[:2]
+    def _downsample_2x(image: np.ndarray) -> np.ndarray:
+        h, w = image.shape[:2]
         if h <= 1024 and w <= 1024:
-            return img_u8
-        if img_u8.ndim == 3:
-            c = img_u8.shape[2]
-            return img_u8[: (h // 2) * 2, : (w // 2) * 2].reshape(h // 2, 2, w // 2, 2, c).mean(axis=(1, 3)).astype(np.uint8)
-        return img_u8[: (h // 2) * 2, : (w // 2) * 2].reshape(h // 2, 2, w // 2, 2).mean(axis=(1, 3)).astype(np.uint8)
+            return image
+        if image.ndim == 3:
+            c = image.shape[2]
+            return image[: (h // 2) * 2, : (w // 2) * 2].reshape(h // 2, 2, w // 2, 2, c).mean(axis=(1, 3)).astype(image.dtype)
+        return image[: (h // 2) * 2, : (w // 2) * 2].reshape(h // 2, 2, w // 2, 2).mean(axis=(1, 3)).astype(image.dtype)
 
     def _wire_maps(work_dir: Path) -> None:
         albedo_path = work_dir / f"{atlas_name}_albedo.png"

@@ -65,15 +65,24 @@ const MOBILE_ASSET_BY_ID = new Map<string, StudioBg3dEnvironmentAsset>(
 );
 
 const HERO_ENTRY_BY_KEY = new Map<string, StudioBg3dHeroSceneEntry>(
-  STUDIO_BG3D_HERO_ALL_ENTRIES.flatMap((entry) => [
-    [entry.slug, entry] as const,
-    [entry.desktopAsset.id, entry] as const,
-    [entry.mobileAsset.id, entry] as const,
-    [entry.desktopAsset.url, entry] as const,
-    [entry.mobileAsset.url, entry] as const,
-    [entry.desktopAsset.sha256, entry] as const,
-    [entry.mobileAsset.sha256, entry] as const,
-  ]),
+  [
+    ...STUDIO_BG3D_HERO_ALL_ENTRIES.flatMap((entry) => [
+      [entry.slug, entry] as const,
+      [entry.desktopAsset.id, entry] as const,
+      [entry.mobileAsset.id, entry] as const,
+      [entry.desktopAsset.url, entry] as const,
+      [entry.mobileAsset.url, entry] as const,
+      [entry.desktopAsset.sha256, entry] as const,
+      [entry.mobileAsset.sha256, entry] as const,
+    ]),
+    // 기본 재질 복원본과 원본 문서의 desktop 바이트·컷어웨이 정보를 함께 보존한다.
+    ...STUDIO_BG3D_HERO_V1_ENTRIES.flatMap((entry) => {
+      const original = getStudioBg3dEnvironmentAsset(`ts-bg3d-hero-v1-${entry.slug}-desktop`);
+      if (!original) return [];
+      const originalEntry = original === entry.desktopAsset ? entry : Object.freeze({ ...entry, desktopAsset: original });
+      return [original.id, original.url, original.sha256].map((key) => [key, originalEntry] as const);
+    }),
+  ],
 );
 
 /** 뷰포트 폭·기기 메모리·사용자 설정을 기준으로 모바일 경량 GLB 티어 사용 여부를 판별한다. */

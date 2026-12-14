@@ -23,7 +23,7 @@ import {
   validateOnpodApiEnvMap,
 } from "./lib/deploy-auth-env.mjs";
 import { inspectAndApplyOnpodAdditiveMigrations } from "./onpod-additive-migrations.mjs";
-import { parseRenderCoreOrigin, verifyRenderCoreOrigin } from "./verify-render-core-origin.mjs";
+import { parseCoreApiOrigin, verifyCoreApiOrigin } from "./verify-core-api-origin.mjs";
 
 const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
 export const ROOT = resolve(dirname(MODULE_PATH), "..");
@@ -161,9 +161,9 @@ export function applyOnpodEnvJson(appName, rawJson, childEnv, execFileImpl = exe
 export async function verifyLiveOnpodOrigin(
   originUrl = ONPOD_CANONICAL_ORIGIN,
   fetchImpl = fetch,
-  { onAttempt, verifyHealthImpl = verifyRenderCoreOrigin } = {},
+  { onAttempt, verifyHealthImpl = verifyCoreApiOrigin } = {},
 ) {
-  const origin = parseRenderCoreOrigin(originUrl).origin;
+  const origin = parseCoreApiOrigin(originUrl).origin;
   const health = await verifyHealthImpl({ origin, fetchImpl, onAttempt });
   let directRes;
   try {
@@ -212,7 +212,7 @@ export async function verifyOnpodDeployment({
 }) {
   const evidence = {
     app: appName,
-    origin: parseRenderCoreOrigin(originUrl).origin,
+    origin: parseCoreApiOrigin(originUrl).origin,
     targetImage,
     recordedAt: new Date().toISOString(),
     result: "pending",
@@ -308,7 +308,7 @@ async function main() {
   const options = parseOnpodDeployArgs(process.argv.slice(2));
   const releaseSha = (process.env.RELEASE_SHA || "").trim();
   const appName = (process.env.ONPOD_APP_NAME || ONPOD_CANONICAL_APP).trim();
-  const originUrl = parseRenderCoreOrigin(process.env.CORE_API_ORIGIN || ONPOD_CANONICAL_ORIGIN).origin;
+  const originUrl = parseCoreApiOrigin(process.env.CORE_API_ORIGIN || ONPOD_CANONICAL_ORIGIN).origin;
   const targetImage = `${IMAGE_REPO}:${releaseSha}`;
 
   if (options.dryRun) {

@@ -91,10 +91,9 @@ export function mapTripoFailure(
 
 export function normalizeTripoState(
   rawStatus: string,
-  hasModelUrl: boolean,
 ): Studio3dGenerationJobState {
   const lower = rawStatus.toLowerCase();
-  if (hasModelUrl || lower === "success" || lower === "succeeded" || lower === "completed") {
+  if (lower === "success" || lower === "succeeded" || lower === "completed") {
     return "succeeded";
   }
   if (
@@ -116,6 +115,7 @@ export function extractTripoModelUrl(data: TripoJsonRecord): string | null {
   const output = recordOf(data.output);
   const result = recordOf(data.result);
   const candidates: unknown[] = [
+    output?.model_url,
     output?.pbr_model,
     output?.model,
     output?.base_model,
@@ -419,6 +419,16 @@ export async function fetchTripoWithSafeRedirects(params: {
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get("location");
         await response.body?.cancel().catch(() => undefined);
+        // 이미 접수된 유료 요청일 수 있으므로 쓰기 요청의 본문은 재전송하지 않는다.
+        const method = (currentInit.method ?? "GET").toUpperCase();
+        if (method !== "GET" && method !== "HEAD") {
+          throw new Studio3dGenerationProviderError({
+            code: "invalid-response",
+            message: "Tripo 3D write request redirects are not followed to avoid duplicate billing.",
+            retryable: false,
+            responseStatus: response.status,
+          });
+        }
         if (!location || hop === TRIPO_MAX_REDIRECTS) {
           throw new Studio3dGenerationProviderError({
             code: "invalid-response",

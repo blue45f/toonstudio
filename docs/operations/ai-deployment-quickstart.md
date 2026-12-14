@@ -53,7 +53,7 @@ CI runner·아티팩트 보관·R2 작업량 등의 비용 가능성이 미확�
 | 현재 SHA·필수 CI·GitHub 환경·로컬 Wrangler 인증 한 번에 점검 | `pnpm run deploy:doctor` | Worker 버전과 R2 객체 각각의 HTTP 상태를 표시한다. 로컬 로그인은 `pnpm run deploy:web -- --wrangler-oauth`에서 사용한다. |
 | 로컬 env ↔ GitHub `production-deploy` 동기화 | `pnpm run deploy:auth:sync` | `deploy:auth`, `deploy:auth:check`, `deploy:info` (`scripts/setup-deploy-auth.mjs`) |
 | 로컬 env 없는 클라우드 수동 배포 디스패치 | `pnpm run deploy:cloud` (`--smart --watch` 지원) | `node scripts/dispatch-cloud-deploy.mjs` (`scripts/lib/deploy-change-scope.mjs`, `.github/workflows/cloud-production-deploy.yml`) |
-| 서울 onpod 원점 상태 확인 및 배포 직후 스모크 | `pnpm run deploy:status:origin` · `node scripts/verify-production-post-deploy-smoke.mjs` | `verify:render-core-origin` (`--origin=https://toonstudio-api.onpod.ai`), `verify:product-tour-live`, `scripts/lib/deploy-preflight-drift.mjs` |
+| 서울 onpod 원점 상태 확인 및 배포 직후 스모크 | `pnpm run deploy:status:origin` · `node scripts/verify-production-post-deploy-smoke.mjs` | `verify:core-api-origin` (`--origin=https://toonstudio-api.onpod.ai`), `verify:product-tour-live`, `scripts/lib/deploy-preflight-drift.mjs` |
 
 ## 4. AI·운영자 완료 보고 원칙
 

@@ -55,7 +55,7 @@ const EDGES: readonly PanelEdge[] = ["left", "right", "top", "bottom"];
 
 /**
  * 이미지 위에 겹쳐 놓는 상자는 위치가 곧 값이다. 작업 화면 틀 안의 단추에 일괄로 걸린 마우스를 올렸을 때 1px 떠오르는 효과
- * (workspace-visual-v3.css 의 `.workspace-task-route-content :where(button, [role="button"]):not(:disabled):hover
+ * (workspace-appearance.css 의 `.workspace-task-route-content :where(button, [role="button"]):not(:disabled):hover
  * { transform: translateY(-1px) }`)가 상자를 이미지에서 어긋나 보이게 하므로, 인라인으로 막는다(인라인은 그 규칙보다 앞선다).
  */
 const OVERLAY_STILL = { transform: "none" } as const;

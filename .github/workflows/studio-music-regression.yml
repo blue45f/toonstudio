@@ -6,7 +6,6 @@ on:
     paths:
       - "apps/web/src/domains/creator/music/**"
       - "packages/core/src/studio-music*"
-      - "apps/web/src/shared/lib/server/studio-music*"
       - "apps/api/src/modules/studio-music/**"
       - ".github/workflows/studio-music-regression.yml"
 
@@ -41,7 +40,8 @@ jobs:
           git rev-parse HEAD > artifacts/music-tested-sha.txt
           pnpm exec vitest run \
             packages/core/src/studio-music.test.ts \
-            apps/web/src/shared/lib/server/studio-music-core.test.ts \
+            apps/api/src/modules/studio-music/music-composition.test.ts \
+            apps/api/src/modules/studio-music/studio-music-packaging.test.ts \
             apps/web/src/domains/creator/music/studio-music-library.test.ts \
             apps/web/src/domains/creator/music/studio-music-recovery.test.ts \
             apps/web/src/domains/creator/music/studio-music-work-scope.test.ts \

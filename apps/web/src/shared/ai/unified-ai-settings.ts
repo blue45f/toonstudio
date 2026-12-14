@@ -26,6 +26,9 @@ export interface OpenAiCompatibleSettings {
 export interface UnifiedAiAuxSettings {
   version: 1;
   hyper3dApiKey: string;
+  tripoApiKey: string;
+  meshyApiKey: string;
+  varcoApiKey: string;
   creatorRuntimeBaseUrl: string;
   creatorRuntimeToken: string;
   creatorRuntimeOwner: string;
@@ -34,6 +37,9 @@ export interface UnifiedAiAuxSettings {
 export const DEFAULT_UNIFIED_AI_AUX_SETTINGS: UnifiedAiAuxSettings = Object.freeze({
   version: 1,
   hyper3dApiKey: "",
+  tripoApiKey: "",
+  meshyApiKey: "",
+  varcoApiKey: "",
   creatorRuntimeBaseUrl: "",
   creatorRuntimeToken: "",
   creatorRuntimeOwner: "toonstudio-browser",
@@ -42,6 +48,9 @@ export const DEFAULT_UNIFIED_AI_AUX_SETTINGS: UnifiedAiAuxSettings = Object.free
 let volatileLegacyApiKey = "";
 const volatileAuxSecrets = Object.seal({
   hyper3dApiKey: "",
+  tripoApiKey: "",
+  meshyApiKey: "",
+  varcoApiKey: "",
   creatorRuntimeToken: "",
 });
 
@@ -168,6 +177,9 @@ function readAux(): UnifiedAiAuxSettings {
       };
     }
     volatileAuxSecrets.hyper3dApiKey ||= cleanSecret(value.hyper3dApiKey);
+    volatileAuxSecrets.tripoApiKey ||= cleanSecret(value.tripoApiKey);
+    volatileAuxSecrets.meshyApiKey ||= cleanSecret(value.meshyApiKey);
+    volatileAuxSecrets.varcoApiKey ||= cleanSecret(value.varcoApiKey);
     volatileAuxSecrets.creatorRuntimeToken ||= cleanSecret(value.creatorRuntimeToken);
     const creatorRuntimeBaseUrl = typeof value.creatorRuntimeBaseUrl === "string"
       ? value.creatorRuntimeBaseUrl.slice(0, 300)
@@ -232,6 +244,9 @@ function publishAux(settings: UnifiedAiAuxSettings): void {
 
 export function saveUnifiedAiAuxSettings(value: UnifiedAiAuxSettings): void {
   volatileAuxSecrets.hyper3dApiKey = cleanSecret(value.hyper3dApiKey);
+  volatileAuxSecrets.tripoApiKey = cleanSecret(value.tripoApiKey);
+  volatileAuxSecrets.meshyApiKey = cleanSecret(value.meshyApiKey);
+  volatileAuxSecrets.varcoApiKey = cleanSecret(value.varcoApiKey);
   volatileAuxSecrets.creatorRuntimeToken = cleanSecret(value.creatorRuntimeToken);
   const next: UnifiedAiAuxSettings = {
     version: 1,
@@ -256,6 +271,9 @@ export function saveUnifiedAiAuxSettings(value: UnifiedAiAuxSettings): void {
 export function lockUnifiedAiAuxSecrets(): void {
   volatileLegacyApiKey = "";
   volatileAuxSecrets.hyper3dApiKey = "";
+  volatileAuxSecrets.tripoApiKey = "";
+  volatileAuxSecrets.meshyApiKey = "";
+  volatileAuxSecrets.varcoApiKey = "";
   volatileAuxSecrets.creatorRuntimeToken = "";
   const current = snapshot.settings;
   sessionStorageOrNull()?.setItem(STUDIO_AI_SETTINGS_STORAGE_KEY, JSON.stringify({
@@ -265,6 +283,9 @@ export function lockUnifiedAiAuxSecrets(): void {
   publishAux({
     ...current,
     hyper3dApiKey: "",
+    tripoApiKey: "",
+    meshyApiKey: "",
+    varcoApiKey: "",
     creatorRuntimeToken: "",
   });
 }
@@ -272,6 +293,9 @@ export function lockUnifiedAiAuxSecrets(): void {
 export function clearUnifiedAiSecrets(): void {
   volatileLegacyApiKey = "";
   volatileAuxSecrets.hyper3dApiKey = "";
+  volatileAuxSecrets.tripoApiKey = "";
+  volatileAuxSecrets.meshyApiKey = "";
+  volatileAuxSecrets.varcoApiKey = "";
   volatileAuxSecrets.creatorRuntimeToken = "";
   sessionStorageOrNull()?.removeItem(STUDIO_AI_SETTINGS_STORAGE_KEY);
   sessionStorageOrNull()?.removeItem(UNIFIED_AI_AUX_STORAGE_KEY);
