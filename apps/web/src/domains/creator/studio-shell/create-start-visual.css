@@ -7,18 +7,46 @@
 
 :root[data-design-theme] .route-stage .create-start-choice,
 .create-start-choice {
+  --choice-pigment: var(--spectrum-domain-pigment, var(--color-accent));
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
   padding: 0;
-  border: 1px solid var(--color-line);
-  border-radius: 0.5rem;
+  border: 1px solid color-mix(in oklch, var(--choice-pigment) 34%, var(--color-line));
+  border-radius: 0.875rem;
   background: var(--color-panel);
-  box-shadow: none;
-  transform: none;
+  box-shadow:
+    var(--atelier-specular-top, inset 0 1px 0 oklch(0.98 0.006 82 / 0.12)),
+    var(--elevation-2, 0 0.75rem 2rem color-mix(in oklch, var(--color-fg) 9%, transparent));
+  transform-style: preserve-3d;
+  transform: perspective(var(--stage-perspective, 960px)) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+  transition:
+    transform var(--motion-base, 220ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color var(--motion-fast, 160ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow var(--motion-base, 220ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
   overflow: visible;
+  will-change: transform;
+}
+
+.create-start-choice::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.75rem;
+  inset-block-start: 0;
+  block-size: 2px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklch, var(--choice-pigment) 78%, transparent) 24%,
+    color-mix(in oklch, var(--choice-pigment) 78%, transparent) 76%,
+    transparent
+  );
+  opacity: 0.72;
+  transition: opacity var(--motion-fast, 160ms) ease;
 }
 
 /* 두 카드 이름의 줄 수가 달라도(폰의 "이야기부터 쓰기") 카드와 이름 띠가 같은 높이로 끝난다. */
@@ -45,7 +73,18 @@
 .create-start-choice-select:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
 .create-start-choice-select:hover:not(:disabled) { background: var(--color-raised); }
 .create-start-choice:has(.create-start-choice-select:focus-visible),
-.create-start-choice:has(.create-start-choice-select:hover:not(:disabled)) { border-color: var(--choice-pigment); }
+.create-start-choice:has(.create-start-choice-select:hover:not(:disabled)),
+.create-start-choice[data-tilt-active="true"] {
+  border-color: var(--choice-pigment);
+  box-shadow:
+    var(--atelier-specular-top, inset 0 1px 0 oklch(0.98 0.006 82 / 0.16)),
+    0 0 0 1px color-mix(in oklch, var(--choice-pigment) 26%, transparent),
+    var(--elevation-3, 0 1.5rem 3.5rem color-mix(in oklch, var(--color-fg) 14%, transparent));
+}
+.create-start-choice:has(.create-start-choice-select:hover:not(:disabled))::after,
+.create-start-choice[data-tilt-active="true"]::after {
+  opacity: 1;
+}
 
 .create-start-choice-media {
   display: block;
@@ -62,6 +101,25 @@
   outline: 0;
   box-shadow: none;
 }
+.create-start-choice-media::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--sheen-x, 50%) var(--sheen-y, 35%),
+    oklch(0.99 0.006 84 / 0.22),
+    color-mix(in oklch, var(--choice-pigment) 16%, transparent) 42%,
+    transparent 74%
+  );
+  transition: opacity var(--motion-base, 200ms) ease;
+}
+.create-start-choice[data-tilt-active="true"] .create-start-choice-media::before,
+.create-start-choice:has(.create-start-choice-select:hover:not(:disabled)) .create-start-choice-media::before {
+  opacity: 0.9;
+}
 .create-start-choice-media > .create-start-choice-print {
   width: 100%;
   height: 100%;
@@ -74,6 +132,7 @@
   content: "";
   position: absolute;
   inset: auto 0 0;
+  z-index: 2;
   height: 4px;
   background: var(--choice-pigment);
 }
@@ -85,8 +144,10 @@
   @keyframes start-page-opening { from { transform: scaleX(0); } }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .create-start-choice-print { transition: transform 480ms var(--folio-ease); }
-  .create-start-choice-select:is(:hover, :focus-visible) .create-start-choice-print { transform: scale(1.044); }
+  .create-start-choice-print { transition: transform 360ms var(--folio-ease); }
+  .create-start-choice:is([data-tilt-active="true"], :has(.create-start-choice-select:is(:hover, :focus-visible))) .create-start-choice-print {
+    transform: translate3d(calc(var(--stage-px, 0) * -8px), calc(var(--stage-py, 0) * -6px), 0) scale(1.045);
+  }
   .create-start-choice-label > svg { transition: translate 220ms var(--folio-ease); }
   .create-start-choice-select:is(:hover, :focus-visible) .create-start-choice-label > svg { translate: 0.25rem 0; }
 }
@@ -297,11 +358,41 @@
   .create-start-page .create-start-toolbox summary { scroll-margin-block-end: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .create-start-choice,
+  .create-start-choice-print,
+  .create-start-choice-label > svg,
   .create-start-tool-pickers > .create-start-tool-section > summary,
-  .create-start-format-select { transition: none; }
+  .create-start-format-select {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+    translate: none !important;
+    will-change: auto;
+  }
+  .create-start-choice-media::before { display: none !important; }
+}
+:root[data-design-theme="contrast"] :is(.create-start-choice, .create-start-format-select) {
+  background: var(--color-card);
+  border: 2px solid var(--color-line-strong);
+  box-shadow: none !important;
+  transform: none !important;
+  transition: none !important;
+  will-change: auto;
+}
+:root[data-design-theme="contrast"] :is(.create-start-choice::after, .create-start-choice-media::before) {
+  display: none !important;
 }
 @media (forced-colors: active) {
-  .create-start-format-select { border-color: CanvasText; background: Canvas; color: CanvasText; }
+  .create-start-choice,
+  .create-start-format-select {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  .create-start-choice::after,
+  .create-start-choice-media::before { display: none !important; }
   .create-start-size-paper { fill: Canvas; stroke: CanvasText; }
   .create-start-size-measure { stroke: Highlight; }
   .create-start-format-copy { border-color: CanvasText; }

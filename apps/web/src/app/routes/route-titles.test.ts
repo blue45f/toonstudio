@@ -19,17 +19,26 @@ describe("route title resolution", () => {
 
   it("gives the start sheet and the showcase their own browser titles", () => {
     expect(resolveRouteTitle("/create", translate)).toBe("route.createStart");
-    expect(resolveRouteTitle("/showcase", translate)).toBe("route.create");
+    expect(resolveRouteTitle("/showcase", translate, "ko")).toBe("창작 쇼케이스");
+    expect(resolveRouteTitle("/showcase", translate, "en")).toBe("Showcase");
+    expect(resolveRouteTitle("/showcase/work/1", translate, "ko")).toBe("창작 쇼케이스");
   });
 
   it("normalizes redirected creation tools before resolving their title", () => {
     expect(resolveRouteTitle("/publishing", translate)).toBe("route.studioPublish");
+    expect(resolveRouteTitle("/shaper", translate)).toBe("route.shaper");
     expect(resolveRouteTitle("/music", translate)).toBe("route.studio");
     expect(resolveRouteTitle("/brush-lab", translate)).toBe("route.studio");
   });
 
   it("uses the primary route authority for Production and Studio front doors", () => {
     expect(resolveRouteTitle("/home", translate)).toBe("작업 홈");
+    expect(resolveRouteTitle("/my", translate, "ko")).toBe("내 공간");
+    expect(resolveRouteTitle("/my", translate, "en")).toBe("My Space");
+    expect(resolveRouteTitle("/me", translate, "ko")).toBe("공개 프로필");
+    expect(resolveRouteTitle("/me", translate, "en")).toBe("Public profile");
+    expect(resolveRouteTitle("/discover", translate, "ko")).toBe("작품 발견");
+    expect(resolveRouteTitle("/learn", translate, "ko")).toBe("배우기");
     expect(resolveRouteTitle("/production", translate)).toBe("route.production");
     expect(resolveRouteTitle("/production/projects", translate)).toBe("제작 프로젝트");
     expect(resolveRouteTitle("/production/projects/sample-project/review", translate)).toBe("route.production");
@@ -46,7 +55,7 @@ describe("route title resolution", () => {
   });
 
   it("uses specific titles for the unified team surfaces", () => {
-    expect(resolveRouteTitle("/team", translate)).toBe("협업 홈");
+    expect(resolveRouteTitle("/team", translate)).toBe("팀");
     expect(resolveRouteTitle("/team/people", translate)).toBe("사람·권한 관리");
     expect(resolveRouteTitle("/team/people/workspace-a", translate)).toBe("사람·권한 관리");
     // 합류 시트만은 초대받은 사람의 화면이라 전용 제목을 쓴다.
@@ -62,7 +71,7 @@ describe("route title resolution", () => {
     expect(resolveRouteTitle("/team/recruiting", translate, "en")).toBe("Applications");
     expect(resolveRouteTitle("/team/recruiting/role-1", translate, "en")).toBe("Applications");
     expect(resolveRouteTitle("/collaborate/post-1", translate, "en")).toBe("Jobs and commissions");
-    for (const path of ["/home", "/team", "/team/people/a", "/team/people/join", "/team/recruiting", "/collaborate", "/collaborate/x",
+    for (const path of ["/home", "/my", "/me", "/showcase", "/discover", "/learn", "/team", "/team/people/a", "/team/people/join", "/team/recruiting", "/collaborate", "/collaborate/x",
       "/messages/thread", "/auth/callback", "/discover/works", "/watch", "/research/open-data/nasa"]) {
       expect(resolveRouteTitle(path, translate, "en"), path).not.toMatch(/[가-힣]/u);
     }

@@ -102,18 +102,25 @@ describe("통합 랭킹 페이지", () => {
     expect(screen.queryByTestId("ranking-rea-formula-simulator-bar")).toBeNull();
     expect(screen.queryByTestId("ranking-rea-stream-modes")).toBeNull();
     expect(screen.queryByTestId("ranking-quick-axes")).toBeNull();
-    // 장식 엠블럼과 숫자 머리말 안내는 걷어 냈다.
+    // 장식 엠블럼은 두지 않고 컴팩트 차트 모션 가이드를 보드 뒤에 배치한다.
     expect(screen.queryByTestId("ranking-hero-emblem-strip")).toBeNull();
+    const guide = screen.getByTestId("ranking-visual-guide");
+    expect(board.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const video = guide.querySelector("video");
+    expect(video?.getAttribute("src")).toBe("/brand/page-guides/ranking-charts.mp4");
+    expect(video?.getAttribute("preload")).toBe("metadata");
+    expect(document.getElementById("ranking-board")?.getAttribute("data-spectrum-domain")).toBe("market");
     expect(document.body.textContent).not.toMatch(/4초|4s Ranking/u);
   });
 
-  it("영어 로케일(en)에서 보조 메뉴에 한글이 누수되지 않고 44px 최소 높이를 지킨다", () => {
+  it("영어 로케일(en)에서 보조 메뉴와 시각 가이드에 한글이 누수되지 않고 44px 최소 높이를 지킨다", () => {
     useI18n.setState({ lang: "en" });
     renderPage();
 
     const createBridge = screen.getByTestId("ranking-create-bridge");
     expect(createBridge.textContent).not.toMatch(/[가-힣]/u);
     expect(createBridge.className).toContain("min-h-11");
+    expect(screen.getByTestId("ranking-visual-guide").textContent).not.toMatch(/[가-힣]/u);
     const disclosures = Array.from(document.querySelectorAll<HTMLDetailsElement>("details[data-site-disclosure]"));
     for (const disclosure of disclosures) {
       expect(disclosure.querySelector("summary")?.textContent ?? "").not.toMatch(/[가-힣]/u);

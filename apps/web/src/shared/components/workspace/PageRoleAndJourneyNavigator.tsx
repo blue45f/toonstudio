@@ -1,5 +1,5 @@
 import {
-  ArrowRight, CalendarDays, ChevronDown, Compass, FolderOpen, House, MessagesSquare, Search, Store,
+  ArrowRight, Brush, CalendarDays, ChevronDown, Compass, FolderOpen, House, MessagesSquare, Search, Store,
 } from "lucide-react";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -17,7 +17,7 @@ import {
   accentToneChipClasses,
   resolvePageRoleJourney,
 } from "./page-role-journey-map";
-import { inWorkspaceArea, journeyTonePigment } from "./page-role-journey-shell-lite";
+import { journeyTonePigment } from "./page-role-journey-shell-lite";
 import {
   workspaceNavigationHref,
   type WorkspaceNavigationContext,
@@ -48,7 +48,7 @@ function readNarrowOrTabletViewport(): boolean {
   return window.matchMedia("(max-width: 1279px)").matches;
 }
 
-/** 주요 공간으로 가는 바로가기와 이 화면에서 이어갈 일을 보여 준다. */
+/** 단일 5단계 제작 여정 바로가기와 이 화면에서 이어갈 일을 보여 준다. */
 export function PageRoleAndJourneyNavigator({
   pathname,
   context = {},
@@ -64,13 +64,13 @@ export function PageRoleAndJourneyNavigator({
   const entry = resolvePageRoleJourney(pathname);
   const { search } = useLocation();
   const campus = useCampus();
-  // 위치 이름은 머리 경로(AppShell: 작업 경로표 → 캠퍼스 방)와 같은 순서로 고른 한 이름이다.
   const taskRoute = workspaceTaskRoute(pathname, search);
   const locationName = taskRoute
     ? (isKo ? taskRoute.titleKo : taskRoute.titleEn)
     : campus?.binding.surface === "room"
       ? campus.district.label[isKo ? "ko" : "en"]
       : isKo ? entry.pageLabelKo : entry.pageLabelEn;
+  const stageBadge = isKo ? entry.stageBadgeKo : entry.stageBadgeEn;
   const guideRef = useRef<HTMLDetailsElement>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [narrowOrTablet, setNarrowOrTablet] = useState<boolean>(readNarrowOrTabletViewport);
@@ -95,25 +95,22 @@ export function PageRoleAndJourneyNavigator({
   useEffect(() => {
     const guide = guideRef.current;
     if (!guide || typeof document === "undefined") return undefined;
-    // 떠서 열리는 공간 안내는 바깥을 누르면 닫힌다.
     const onPointerDown = (event: PointerEvent) => {
       if (guide.open && event.target instanceof Node && !guide.contains(event.target)) guide.open = false;
     };
-    // Esc는 펼친 면 안 어디에 초점이 있든 닫고 여는 단추로 초점을 돌려준다.
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.isComposing || !guide.open) return;
       guide.open = false;
       guide.querySelector("summary")?.focus();
       event.stopPropagation();
     };
-    // 화면 밖으로 밀리지 않게 폭을 맞춘다. 가로로 넘치면 현재 위치를 먼저 보여 준다.
     const onOpen = () => {
       if (!guide.open) return;
       const area = guide.closest<HTMLElement>(".workspace-task-content") ?? document.documentElement;
       const room = area.getBoundingClientRect().left + area.clientWidth - guide.getBoundingClientRect().left - 12;
       guide.style.setProperty("--journey-panel-room", `${Math.max(0, Math.floor(room))}px`);
       const list = guide.querySelector<HTMLElement>("[data-journey-stage-list]");
-      const current = list?.querySelector<HTMLElement>('[aria-current="location"]');
+      const current = list?.querySelector<HTMLElement>('[aria-current="step"]');
       if (!list || !current || list.scrollWidth <= list.clientWidth) return;
       const listBox = list.getBoundingClientRect();
       const currentBox = current.getBoundingClientRect();
@@ -154,7 +151,6 @@ export function PageRoleAndJourneyNavigator({
         });
         return;
       }
-      // 전역 CommandPaletteHost(⌘K)가 열릴 때 소재 검색 팔레트가 겹쳐 남지 않도록 즉시 닫는다.
       if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && isK) {
         setPaletteOpen(false);
       }
@@ -165,30 +161,37 @@ export function PageRoleAndJourneyNavigator({
 
   const body = (
     <>
-      {/* 넓은 화면의 5칸 격자는 workspace-task-frame.css가 맡는다(공통 여정 규칙의 display:flex가 유틸리티 층을 이기기 때문). */}
       <ol
         aria-label={bt("주요 공간", "Workspace destinations")}
         data-journey-stage-list="true"
         className="flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1 snap-x"
       >
         {CREATOR_JOURNEY_STAGES.map((stage) => {
-          const isCurrent = stage.stageNumber === entry.stageNumber && inWorkspaceArea(pathname, stage.primaryHref);
+          const isCurrent = stage.stageNumber === entry.stageNumber;
+          const stageState = isCurrent
+            ? "current"
+            : stage.stageNumber < entry.stageNumber
+              ? "completed"
+              : "upcoming";
           const Icon = DESTINATION_ICONS[stage.stageId];
-          const stageHref = stage.stageId === "start" && homeHref
+          const isHomeOverride = stage.stageId === "start" && Boolean(homeHref);
+          const stageHref = isHomeOverride && homeHref
             ? homeHref
             : workspaceNavigationHref(stage.primaryHref, context);
-          const stageLabel = isKo ? stage.shortLabelKo : stage.shortLabelEn;
+          const stageLabel = isHomeOverride
+            ? bt("작업 홈", "Work home")
+            : isKo ? stage.shortLabelKo : stage.shortLabelEn;
           const stageSub = isKo ? stage.subtitleKo : stage.subtitleEn;
 
           return (
             <li key={stage.stageId} className="shrink-0 snap-start">
               <Link
                 href={stageHref}
-                aria-current={isCurrent ? "location" : undefined}
+                aria-current={isCurrent ? "step" : undefined}
                 aria-label={stageLabel}
                 data-journey-stage={stage.stageNumber}
                 data-accent-tone={stage.accentTone}
-                data-stage-state={isCurrent ? "current" : "link"}
+                data-stage-state={stageState}
                 title={stageSub}
                 className={cx(
                   "flex min-h-11 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]",
@@ -291,12 +294,13 @@ export function PageRoleAndJourneyNavigator({
         className="group mb-2.5 rounded-xl border border-line bg-panel text-fg"
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-2.5 text-sm text-fg-2 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-          {/* 위치 이름은 머리 경로와 같은 이름 하나. 머리 경로가 보이는 넓은 화면에서는 되풀이하지 않는다. */}
           <span data-journey-location="true" className="min-w-0 truncate font-semibold text-fg md:sr-only [word-break:keep-all]">
             {locationName}
           </span>
           <Compass aria-hidden="true" size={16} className="shrink-0" />
-          <span className="sr-only md:not-sr-only md:text-xs md:font-semibold md:text-fg-2">{bt("작업실 바로가기", "Workspace shortcuts")}</span>
+          <span className="sr-only md:not-sr-only md:text-xs md:font-semibold md:text-fg-2">
+            {bt("작업실 바로가기", "Workspace shortcuts")}
+          </span>
           <ChevronDown
             size={14}
             strokeWidth={1.8}
@@ -315,13 +319,16 @@ export function PageRoleAndJourneyNavigator({
       data-role-journey-bar="true"
       data-journey-stage={entry.stageNumber}
       data-accent-tone={entry.accentTone}
-        aria-label={bt("작업실 바로가기", "Workspace shortcuts")}
+      aria-label={bt("작업실 바로가기", "Workspace shortcuts")}
       className={cx(
         "mb-3 rounded-xl border border-line bg-panel text-fg",
         compact ? "p-2.5 sm:p-3" : "p-3 sm:p-3.5",
       )}
     >
-      <p className="mb-2 text-sm font-semibold text-fg [word-break:keep-all]">{locationName}</p>
+      <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-fg [word-break:keep-all]">
+        <span>{locationName}</span>
+        <span className="text-xs font-medium text-fg-2">{stageBadge}</span>
+      </p>
       {body}
       {palette}
     </section>
@@ -331,6 +338,7 @@ export function PageRoleAndJourneyNavigator({
 const DESTINATION_ICONS = {
   start: House,
   create: FolderOpen,
+  draw: Brush,
   collaborate: CalendarDays,
   "discover-market": Store,
   "support-account": MessagesSquare,

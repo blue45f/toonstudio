@@ -56,12 +56,14 @@ const DOC_ROUTES = [
 const STUDIO_PUBLIC_ROUTES = [
   "/",
   "/brand-film",
+  "/create",
   "/product-tour",
   "/collaborate",
   "/learn",
   "/market",
   "/now",
   "/opportunities",
+  "/production",
   "/references",
   "/research",
   "/showcase",
@@ -71,9 +73,9 @@ const STUDIO_PUBLIC_ROUTES = [
 
 const LEARNING_ROUTES = ["/about/workflow", "/learn", "/references", "/research"] as const;
 const CONNECT_ROUTES = ["/business", "/collaborate", "/community", "/contact", "/feedback", "/messages", "/showcase", "/support", "/support-us", "/support-creators"] as const;
-const MANAGE_ROUTES = ["/library", "/me", "/my", "/settings"] as const;
+const MANAGE_ROUTES = ["/library", "/me", "/my", "/production", "/settings"] as const;
 const TRUST_ROUTES = ["/about", "/about/principles", "/accessibility", "/copyright", "/design", "/guide", "/help", "/privacy", "/sitemap", "/terms"] as const;
-const CREATE_ROUTES = ["/market", "/now", "/opportunities", "/story-lab", "/studio"] as const;
+const CREATE_ROUTES = ["/create", "/market", "/now", "/opportunities", "/story-lab", "/studio"] as const;
 
 const EXPERIMENTAL_ROUTES = [
   "/read/spatial",
@@ -128,6 +130,8 @@ const PROJECT_ROUTES = [
 const OPTIONAL_PROJECT_ROUTES = [
   "/market/compare",
   "/market/fit",
+  "/production/pinned-review",
+  "/production/workspaces",
   "/research",
   "/studio/assets",
   "/studio/manual",
@@ -167,6 +171,7 @@ const LABS_ROUTES = [
 
 const CORE_EXACT_ROUTES = [
   "/",
+  "/create",
   "/help",
   "/my",
   "/production",
@@ -187,7 +192,7 @@ const CORE_EXACT_ROUTES = [
 ] as const;
 
 const CORE_FAMILY_ROUTES = [
-  "/production/projects",
+  "/production",
   "/studio/p",
   "/studio/remix",
   "/studio/work",

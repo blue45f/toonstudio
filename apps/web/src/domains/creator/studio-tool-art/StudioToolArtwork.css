@@ -1,8 +1,12 @@
 /*
- * 도구 아이콘은 선 글리프 하나다(lucide, 굵기 1.75). 색은 버튼 글자색을 따라가
- * 쉼·선택 상태의 대비를 버튼이 정한다. 크기는 표면이 --studio-tool-art-size로 정한다.
+ * 스튜디오 도구 3계층 다층 컬러 듀오톤 SVG 스타일 (Zero-Violet · 7대 도구군 OKLCH 안료).
+ * 원시 hex/rgb/보라(hue 270~320deg)·전속성 전환·backdrop-filter 없이 의미 토큰만 사용한다.
  */
+
 .studio-tool-art {
+  --tool-primary: var(--spectrum-pigment-draw, var(--color-accent));
+  --tool-secondary: var(--spectrum-pigment-character, var(--color-warn));
+  --tool-wash: var(--spectrum-pigment-draw-soft, var(--color-accent-soft));
   position: relative;
   isolation: isolate;
   display: inline-flex;
@@ -13,7 +17,65 @@
   flex-shrink: 0;
   width: var(--studio-tool-art-size, 24px);
   height: var(--studio-tool-art-size, 24px);
+  border-radius: 0.375rem;
   pointer-events: none;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 7대 도구군 안료 매핑 (5대 도메인 OKLCH 시그니처 조합) */
+.studio-tool-art[data-tool-family="ink"] {
+  --tool-primary: var(--spectrum-pigment-draw, var(--color-accent));
+  --tool-secondary: var(--spectrum-pigment-character, var(--color-warn));
+  --tool-wash: var(--spectrum-pigment-draw-soft, var(--color-accent-soft));
+}
+
+.studio-tool-art[data-tool-family="erase"] {
+  --tool-primary: var(--spectrum-pigment-collab, var(--color-cool));
+  --tool-secondary: var(--spectrum-pigment-draw, var(--color-accent));
+  --tool-wash: var(--spectrum-pigment-collab-soft, var(--color-accent-soft));
+}
+
+.studio-tool-art[data-tool-family="color"] {
+  --tool-primary: var(--spectrum-pigment-character, var(--color-warn));
+  --tool-secondary: var(--spectrum-pigment-draw, var(--color-accent));
+  --tool-wash: var(--spectrum-pigment-character-soft, var(--color-warning-soft));
+}
+
+.studio-tool-art[data-tool-family="select"] {
+  --tool-primary: var(--spectrum-pigment-3d, var(--color-cool));
+  --tool-secondary: var(--spectrum-pigment-collab, var(--color-cool));
+  --tool-wash: var(--spectrum-pigment-3d-soft, var(--color-accent-soft));
+}
+
+.studio-tool-art[data-tool-family="comic"] {
+  --tool-primary: var(--spectrum-pigment-market, var(--color-good));
+  --tool-secondary: var(--spectrum-pigment-character, var(--color-warn));
+  --tool-wash: var(--spectrum-pigment-market-soft, var(--color-accent-soft));
+}
+
+.studio-tool-art[data-tool-family="spatial"] {
+  --tool-primary: var(--spectrum-pigment-3d, var(--color-cool));
+  --tool-secondary: var(--spectrum-pigment-market, var(--color-good));
+  --tool-wash: var(--spectrum-pigment-3d-soft, var(--color-accent-soft));
+}
+
+.studio-tool-art[data-tool-family="utility"] {
+  --tool-primary: var(--spectrum-pigment-collab, var(--color-cool));
+  --tool-secondary: var(--spectrum-pigment-3d, var(--color-cool));
+  --tool-wash: var(--spectrum-pigment-collab-soft, var(--color-accent-soft));
+}
+
+/* Lucide 폴백 도구에는 7색 안료 듀오톤 칩 백킹으로 통일된 입체감을 부여한다. */
+.studio-tool-art[data-studio-tool-art-layer="chip"] {
+  padding: 2px;
+  background:
+    radial-gradient(
+      circle at 76% 24%,
+      color-mix(in oklch, var(--tool-secondary) 22%, transparent) 0%,
+      transparent 60%
+    ),
+    var(--tool-wash);
+  box-shadow: var(--atelier-specular-top, none);
 }
 
 .studio-tool-art > svg {
@@ -21,19 +83,84 @@
   flex-shrink: 0;
   width: 100%;
   height: 100%;
-  color: currentColor;
+  color: var(--tool-primary, currentColor);
+}
+
+.studio-tool-art [data-tool-layer="wash"] {
+  fill: var(--tool-wash);
+  stroke: none;
+}
+
+.studio-tool-art [data-tool-layer="secondary"] {
+  fill: var(--tool-secondary);
+  fill-opacity: 0.72;
+  stroke: none;
+}
+
+.studio-tool-art [data-tool-layer="primary"] {
+  fill: none;
+  stroke: var(--tool-primary);
+}
+
+/* 채움 버튼(활성 도구·출고 CTA) 위에서는 전경색(on-accent) 대비 >= 4.5:1을 자동 보존한다. */
+:is(
+  [data-studio-rail-tool-id][aria-pressed="true"],
+  .studio-drawing-clarity-export,
+  .studio-drawing-clarity-mobile-export,
+  [data-studio-mobile-primary-actions] button[aria-pressed="true"]
+) .studio-tool-art {
+  --tool-primary: currentColor;
+  --tool-secondary: color-mix(in oklch, currentColor 74%, transparent);
+  --tool-wash: color-mix(in oklch, currentColor 22%, transparent);
 }
 
 .studio-catalog-category-art { --studio-tool-art-size: 22px; }
 .studio-catalog-row-art { --studio-tool-art-size: 20px; }
 
-/* 고대비 테마·prefers-contrast: more·강제 색상에서도 같은 선 글리프를 시스템 글자색으로 그린다. */
-:root[data-design-theme="contrast"] .studio-tool-art > svg {
+/* 브러시 프리셋 6계열 OKLCH 안료 컬러링 (StudioBrushPresetIcon 공용) */
+.studio-brush-preset-icon[data-brush-family="ink"] { color: var(--spectrum-pigment-draw, var(--color-accent)); }
+.studio-brush-preset-icon[data-brush-family="paint"] { color: var(--spectrum-pigment-character, var(--color-warn)); }
+.studio-brush-preset-icon[data-brush-family="wet"] { color: var(--spectrum-pigment-collab, var(--color-cool)); }
+.studio-brush-preset-icon[data-brush-family="dry"] { color: var(--spectrum-pigment-market, var(--color-good)); }
+.studio-brush-preset-icon[data-brush-family="pattern"] { color: var(--spectrum-pigment-3d, var(--color-cool)); }
+.studio-brush-preset-icon[data-brush-family="fx"] { color: var(--spectrum-pigment-draw, var(--color-accent)); }
+
+:is(button[aria-pressed="true"], button[aria-selected="true"], [data-active="true"]) .studio-brush-preset-icon {
+  color: currentColor;
+}
+
+/* 3중 접근성 해제: 고대비(contrast) · 축소 모션 · OS 강제 색상 */
+:root[data-design-theme="contrast"] .studio-tool-art {
+  --tool-primary: currentColor;
+  --tool-secondary: currentColor;
+  --tool-wash: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-design-theme="contrast"] .studio-tool-art > svg,
+:root[data-design-theme="contrast"] .studio-brush-preset-icon {
   color: currentColor !important;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .studio-tool-art {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
 @media (prefers-contrast: more), (forced-colors: active) {
-  .studio-tool-art > svg {
+  .studio-tool-art {
+    --tool-primary: currentColor;
+    --tool-secondary: currentColor;
+    --tool-wash: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .studio-tool-art > svg,
+  .studio-brush-preset-icon {
     color: currentColor !important;
   }
 }

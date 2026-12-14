@@ -103,33 +103,55 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
           </ul>
           <div
             aria-label={bt("3D 캐릭터 도구 역할 구분", "3D character tool roles")}
-            className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3"
+            className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3"
           >
             <a
               href="#how-to"
-              className="flex min-h-11 flex-col justify-center rounded-xl border border-line bg-card px-3 py-2.5 transition-colors hover:border-accent/55 hover:bg-raised"
+              data-spectrum-domain="draw"
+              className="atelier-chromatic-card flex min-h-14 items-center gap-2.5 px-3 py-2.5"
             >
-              <span className="text-xs font-bold text-fg">{bt("2D 설정표 · 가이드", "2D Sheet & Guide")}</span>
-              <span className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-                {bt("시트 비율과 내보내기 순서 정리", "Sheet ratios & export guide")}
+              <span className="atelier-emblem-stage size-10 shrink-0 rounded-xl p-1" aria-hidden="true">
+                <img src="/brand/toonstudio-premium-icons/story.webp" alt="" width={28} height={28} loading="lazy" decoding="async" className="size-7 object-contain" />
+              </span>
+              <span className="min-w-0 flex-1 [word-break:keep-all]">
+                <span className="block text-xs font-bold text-fg">{bt("2D 설정표 · 가이드", "2D Sheet & Guide")}</span>
+                {" "}
+                <span className="mt-0.5 block text-xs text-fg-2">
+                  {bt("시트 비율과 내보내기 순서 정리", "Sheet ratios & export guide")}
+                </span>
               </span>
             </a>
             <RouterLink
               {...editor.openLink}
-              className="flex min-h-11 flex-col justify-center rounded-xl border border-accent/45 bg-accent-soft/45 px-3 py-2.5 transition-colors hover:border-accent"
+              data-spectrum-domain="character"
+              className="atelier-chromatic-card flex min-h-14 items-center gap-2.5 px-3 py-2.5"
+              style={{ borderColor: "var(--spectrum-domain-pigment-border)", backgroundColor: "var(--spectrum-domain-pigment-soft)" }}
             >
-              <span className="text-xs font-bold text-accent">{bt("3D 캐릭터", "3D Character")}</span>{" "}
-              <span className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-                {bt("얼굴·헤어·의상을 꾸미고 배경에 배치", "Style a character and place them in a scene")}
+              <span className="atelier-emblem-stage size-10 shrink-0 rounded-xl p-1" aria-hidden="true">
+                <img src="/brand/toonstudio-premium-icons/character.webp" alt="" width={28} height={28} loading="lazy" decoding="async" className="size-7 object-contain" />
+              </span>
+              <span className="min-w-0 flex-1 [word-break:keep-all]">
+                <span className="block text-xs font-bold text-fg">{bt("3D 캐릭터", "3D Character")}</span>
+                {" "}
+                <span className="mt-0.5 block text-xs text-fg-2">
+                  {bt("얼굴·헤어·의상을 꾸미고 배경에 배치", "Style a character and place them in a scene")}
+                </span>
               </span>
             </RouterLink>
             <RouterLink
               to={{ ...editor.canvas, pathname: "/studio/poser" }}
-              className="flex min-h-11 flex-col justify-center rounded-xl border border-line bg-card px-3 py-2.5 transition-colors hover:border-accent/55 hover:bg-raised"
+              data-spectrum-domain="3d"
+              className="atelier-chromatic-card flex min-h-14 items-center gap-2.5 px-3 py-2.5"
             >
-              <span className="text-xs font-bold text-fg">{bt("관절 포저", "Joint Poser")}</span>
-              <span className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-                {bt("등신 비율·관절·손 포즈 빠르게 잡기", "Pose joints & hands cleanly")}
+              <span className="atelier-emblem-stage size-10 shrink-0 rounded-xl p-1" aria-hidden="true">
+                <img src="/brand/luminous-atelier-20261114/icon-studio-3d-pose.webp" alt="" width={28} height={28} loading="lazy" decoding="async" className="size-7 object-contain" />
+              </span>
+              <span className="min-w-0 flex-1 [word-break:keep-all]">
+                <span className="block text-xs font-bold text-fg">{bt("관절 포저", "Joint Poser")}</span>
+                {" "}
+                <span className="mt-0.5 block text-xs text-fg-2">
+                  {bt("등신 비율·관절·손 포즈 빠르게 잡기", "Pose joints & hands cleanly")}
+                </span>
               </span>
             </RouterLink>
           </div>

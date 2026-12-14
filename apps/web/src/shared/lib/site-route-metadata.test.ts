@@ -141,4 +141,22 @@ describe("site route metadata", () => {
     expect(resolveSiteRouteMetadata("/ranking")).toMatchObject({ tier: "ecosystem" });
     expect(resolveSiteRouteMetadata("/studio/ai-lab")).toMatchObject({ tier: "labs" });
   });
+
+  it("classifies /create and /production/workspaces as studio core routes instead of spectrum discovery", () => {
+    expect(resolveSiteRouteMetadata("/create")).toMatchObject({
+      canonicalPath: "/create", product: "studio", purpose: "create", tier: "core", access: "public",
+    });
+    expect(resolveSiteRouteMetadata("/make")).toMatchObject({
+      canonicalPath: "/create", product: "studio", purpose: "create", tier: "core",
+    });
+    expect(resolveSiteRouteMetadata("/production/workspaces")).toMatchObject({
+      canonicalPath: "/production/workspaces", product: "studio", purpose: "manage", tier: "core", projectContext: "optional",
+    });
+    expect(resolveSiteRouteMetadata("/production/workspaces/join")).toMatchObject({
+      product: "studio", purpose: "manage", tier: "core", projectContext: "optional",
+    });
+    expect(resolveSiteRouteMetadata("/my")).toMatchObject({
+      canonicalPath: "/my", product: "studio", purpose: "manage", tier: "core", access: "sign-in",
+    });
+  });
 });

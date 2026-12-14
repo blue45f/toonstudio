@@ -12,6 +12,8 @@ describe("market editor entry", () => {
     "?assetMarket=community&installMarketResource=release-2",
     "?assetMarket=community&communityView=share",
     "?tool=draw", "?id=existing-work&mode=edit",
+    "?uiMode=simple",
+    "?uiMode=focus&preset=webtoon-standard",
   ])("preserves the complete editor query: %s", search => {
     expect(legacyStudioEditorHref("/studio", search)).toBe(`${STUDIO_DRAFT_CANVAS_PATHNAME}${search}`);
   });

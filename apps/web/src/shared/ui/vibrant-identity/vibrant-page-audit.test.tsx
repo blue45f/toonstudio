@@ -148,6 +148,26 @@ describe("VibrantPageIdentityBanner 전 페이지 렌더링 & 인터랙션 회�
     expect(screen.getByTestId("vibrant-emblem-fallback-studio")).toBeTruthy();
   });
 
+  it("ctaVariant 기본값은 solid(vp-cta-primary)이고 outline 지정 시 vp-cta-secondary로 전환한다", () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <VibrantPageIdentityBanner pageId="discover" density="compact" />
+      </MemoryRouter>,
+    );
+    const defaultBanner = screen.getByTestId("vibrant-page-banner-discover");
+    expect(defaultBanner.getAttribute("data-vibrant-cta-variant")).toBe("solid");
+    expect(defaultBanner.querySelector("a.vp-cta-primary")).toBeTruthy();
+
+    rerender(
+      <MemoryRouter>
+        <VibrantPageIdentityBanner pageId="discover" density="compact" ctaVariant="outline" />
+      </MemoryRouter>,
+    );
+    expect(defaultBanner.getAttribute("data-vibrant-cta-variant")).toBe("outline");
+    expect(defaultBanner.querySelector("a.vp-cta-secondary")).toBeTruthy();
+    expect(defaultBanner.querySelector("a.vp-cta-primary")).toBeNull();
+  });
+
   it("데스크톱 포인터 이동 시 엠블럼 스테이지 틸트 변수를 갱신하고 이탈 시 0deg로 복원한다", () => {
     render(
       <MemoryRouter>

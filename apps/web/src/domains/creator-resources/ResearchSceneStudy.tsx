@@ -3,11 +3,14 @@ import type { LucideIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 interface SceneStudy {
   readonly id: "space" | "light" | "object";
+  readonly domain: "3d" | "character" | "draw";
   readonly label: readonly [ko: string, en: string];
+  readonly cue: readonly [ko: string, en: string];
   readonly icon: LucideIcon;
   readonly query: string;
   readonly detail: readonly [ko: string, en: string];
@@ -16,32 +19,38 @@ interface SceneStudy {
 const STUDIES: readonly [SceneStudy, ...SceneStudy[]] = [
   {
     id: "space",
+    domain: "3d",
     label: ["공간과 구도", "Space and framing"],
+    cue: ["소실점 · 눈높이", "Vanishing point · Eye level"],
     icon: Focus,
     query: "architecture",
     detail: [
-      "난간과 길의 선이 만나는 곳을 보세요. 건축 자료에서 비슷한 눈높이의 구도를 찾아보세요.",
-      "Follow the railing and road to their vanishing point. Find architecture shot at the same eye level.",
+      "난간과 길의 소실점을 따라 비슷한 눈높이의 건축 자료를 찾아보세요.",
+      "Follow the railing vanishing point to find architecture at the same eye level.",
     ],
   },
   {
     id: "light",
+    domain: "character",
     label: ["빛과 색", "Light and color"],
+    cue: ["광원 각도 · 그림자 색", "Sun angle · Shadow hue"],
     icon: Lightbulb,
     query: "landscape painting",
     detail: [
-      "낮은 해와 길게 드리운 그림자를 비교해 보세요. 풍경화에서 빛과 그늘의 색을 골라 보세요.",
-      "Compare the low sun with the long shadow. Pick out the colors of light and shade in a landscape.",
+      "낮은 해와 긴 그림자를 비교해 풍경화에서 빛·그늘 색을 골라 보세요.",
+      "Compare the low sun and long shadow to pick light and shade tones.",
     ],
   },
   {
     id: "object",
+    domain: "draw",
     label: ["복식과 소품", "Costume and props"],
+    cue: ["무게 중심 · 옷주름", "Weight pull · Fabric folds"],
     icon: Shapes,
     query: "costume",
     detail: [
-      "어깨끈이 당겨지는 방향과 가방의 무게를 보세요. 복식 자료에서 옷 주름과 소재를 살펴보세요.",
-      "See how the weight of the bag pulls on its strap. Study fabric and folds in costume references.",
+      "어깨끈의 장력과 가방 무게를 보고 복식 자료에서 주름·소재를 확인하세요.",
+      "Study strap tension and bag weight alongside real costume folds.",
     ],
   },
 ];
@@ -49,7 +58,7 @@ const STUDIES: readonly [SceneStudy, ...SceneStudy[]] = [
 /** 같은 장면에 소실점·명암·소품을 짚고, 각 관점에 맞는 공개 자료로 잇는다. */
 function HarborStudy({ lens }: { lens: SceneStudy["id"] }) {
   return (
-    <svg className="research-harbor" viewBox="0 0 480 210" data-study-lens={lens} aria-hidden="true">
+    <svg className="research-harbor rounded-lg" viewBox="0 0 480 210" data-study-lens={lens} aria-hidden="true">
       <rect width="480" height="210" fill="var(--study-air)" />
       <circle cx="87" cy="68" r="32" fill="var(--study-sun)" />
       <path fill="var(--study-mist)" d="M0 73l45 6 27 14 34-6 45 14 47-10 26 5 56-25 30 1 55-23 115-7v76H0Z" />
@@ -104,9 +113,15 @@ export function ResearchSceneStudy() {
   const [study, setStudy] = useState<SceneStudy>(STUDIES[0]);
   const [expanded, setExpanded] = useState(false);
   const bodyId = useId();
+  const stageTilt = usePointerTilt<HTMLDivElement>({ maxTilt: 3.5, perspectivePx: 900 });
+  const ActiveIcon = study.icon;
 
   return (
-    <section className="research-scene-study" aria-labelledby="research-scene-study-title">
+    <section
+      className="research-scene-study"
+      data-spectrum-domain={study.domain}
+      aria-labelledby="research-scene-study-title"
+    >
       <h2 id="research-scene-study-title">{bt("장면을 어떻게 볼까요", "How to look at a scene")}</h2>
       <button
         className="research-study-toggle"
@@ -119,35 +134,70 @@ export function ResearchSceneStudy() {
         <ChevronDown size={16} aria-hidden="true" />
       </button>
       <div id={bodyId} className="research-study-body">
-        <HarborStudy lens={study.id} />
         <div
-          className="research-study-lenses"
-          role="group"
-          aria-label={bt("장면 관찰 관점", "Ways to look at a scene")}
+          data-testid="research-scene-study-stage"
+          data-spectrum-domain={study.domain}
+          className="atelier-chromatic-card overflow-hidden"
         >
-          {STUDIES.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={item.id === study.id}
-                onClick={() => setStudy(item)}
-              >
-                <Icon size={14} aria-hidden="true" />
-                {bt(...item.label)}
-              </button>
-            );
-          })}
+          <div
+            aria-hidden="true"
+            className="h-1 w-full"
+            style={{ background: "var(--spectrum-hairline-gradient)" }}
+          />
+          <div className="space-y-3 p-3.5 sm:p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
+                <ActiveIcon size={14} aria-hidden="true" className="text-[var(--spectrum-domain-pigment,var(--color-accent))]" />
+                <span>{bt(...study.label)}</span>
+              </span>
+              <span className="rounded-full bg-panel px-2.5 py-0.5 text-xs font-medium text-fg-2 [word-break:keep-all]">
+                {bt(...study.cue)}
+              </span>
+            </div>
+
+            <div
+              ref={stageTilt.ref}
+              {...stageTilt.handlers}
+              className="atelier-emblem-stage w-full p-1"
+            >
+              <HarborStudy lens={study.id} />
+            </div>
+
+            <div
+              className="research-study-lenses"
+              role="group"
+              aria-label={bt("장면 관찰 관점", "Ways to look at a scene")}
+            >
+              {STUDIES.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={item.id === study.id}
+                    onClick={() => setStudy(item)}
+                    className="min-h-11 [word-break:keep-all]"
+                  >
+                    <Icon size={14} aria-hidden="true" />
+                    {bt(...item.label)}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p aria-live="polite" className="text-xs leading-5 text-fg-2 [word-break:keep-all] sm:text-sm">
+              {bt(...study.detail)}
+            </p>
+
+            <Link
+              className="atelier-kinetic-pill ink-arrow min-h-11 w-full justify-between px-3.5 text-xs font-semibold [word-break:keep-all] sm:w-auto sm:text-sm"
+              to={`/research/assets?q=${encodeURIComponent(study.query)}&page=1`}
+            >
+              <span>{bt(`${study.label[0]} 레퍼런스 찾기`, `Find ${study.label[1].toLowerCase()} references`)}</span>
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
-        <p aria-live="polite">{bt(...study.detail)}</p>
-        <Link
-          className="ink-arrow"
-          to={`/research/assets?q=${encodeURIComponent(study.query)}&page=1`}
-        >
-          {bt(`${study.label[0]} 레퍼런스 찾기`, `Find ${study.label[1].toLowerCase()} references`)}{" "}
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </Link>
       </div>
     </section>
   );

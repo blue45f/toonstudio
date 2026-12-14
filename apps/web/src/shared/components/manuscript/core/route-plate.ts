@@ -12,18 +12,16 @@ import type { PlateId, SpectrumDomain } from "./print-types";
  * (원본은 내보내지 않는다). route-plate.test.ts 가 원본 소스를 읽어 같은지 확인한다.
  */
 export const GROUP_PLATE_DOMAIN: Readonly<Record<string, SpectrumDomain>> = {
-  discover: "3d",
   create: "draw",
+  stage3d: "3d",
+  publish: "collab",
   grow: "market",
-  publish: "character",
+  discover: "character",
   connect: "collab",
-  rest: "character",
-  personal: "3d",
 };
 
 /**
  * 그룹 밖 화면(또는 그룹과 다른 판을 쓰기로 한 화면)의 구역. 접두가 같거나 더 길면 그룹보다 먼저다.
- * 예: `/studio/manual` 은 만들기 그룹의 `/studio` 보다 길어 초록, `/production` 은 청록(리드 결정).
  */
 export const OUTSIDE_GROUP_PLATES: Readonly<Record<string, SpectrumDomain>> = {
   "/features": "draw",
@@ -32,15 +30,19 @@ export const OUTSIDE_GROUP_PLATES: Readonly<Record<string, SpectrumDomain>> = {
   "/login": "draw",
   "/signup": "draw",
   "/home": "draw",
+  "/studio/assets": "draw",
   "/pricing": "3d",
-  "/explore": "3d",
-  "/search": "3d",
-  "/title": "3d",
-  "/my": "3d",
-  "/settings": "3d",
-  "/help": "market",
-  "/studio/manual": "market",
+  "/learn": "3d",
+  "/help": "3d",
+  "/studio/manual": "3d",
+  "/explore": "character",
+  "/search": "character",
+  "/title": "character",
+  "/library": "character",
+  "/my": "collab",
+  "/settings": "collab",
   "/production": "collab",
+  "/showcase": "collab",
 };
 
 const FALLBACK_PLATE: PlateId = "vermilion";

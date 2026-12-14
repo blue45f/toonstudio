@@ -42,6 +42,7 @@ import {
   startSafeViewTransition,
 } from "./nextgen-web-platform-enhancer";
 import { StudioCompetitorBenchmarkPage } from "./StudioCompetitorBenchmarkPage";
+import { MARKET_UPDATE_PRODUCTS } from "./studio-market-update-brief";
 import { ToonStudioTechShowcasePage } from "./ToonStudioTechShowcasePage";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -94,6 +95,36 @@ describe("Showcase data contracts & sprite assets", () => {
       for (const tool of BENCHMARK_TOOLS) {
         expect(axis.cells[tool.id].badge.ko.length).toBeGreaterThan(0);
         expect(axis.cells[tool.id].badge.en.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("keeps market update brief honest with live:false proposals, consistent 해요체 Korean copy, and zero EN Hangul", () => {
+    const csp = MARKET_UPDATE_PRODUCTS.find((product) => product.id === "clip-studio-paint");
+    const legacyHead = csp?.responses.find((item) => item.id === "legacy-head-scale");
+    const headPaint = csp?.responses.find((item) => item.id === "head-paint-guides");
+    expect(legacyHead?.live).toBe(true);
+    expect(headPaint?.live).toBe(true);
+    expect(legacyHead?.detail.ko).not.toContain("아직 제안");
+    expect(legacyHead?.detail.en).not.toContain("stays a proposal");
+
+    const proposals = MARKET_UPDATE_PRODUCTS.flatMap((product) =>
+      product.responses.filter((item) => item.live !== true),
+    );
+    expect(proposals.length).toBeGreaterThanOrEqual(4);
+
+    for (const product of MARKET_UPDATE_PRODUCTS) {
+      for (const note of product.notes) {
+        expect(note.sourceLabel.en, note.id).not.toMatch(/[\uAC00-\uD7A3]/u);
+        for (const highlight of note.highlights) {
+          expect(highlight.en, `${note.id}:en`).not.toMatch(/[\uAC00-\uD7A3]/u);
+          expect(highlight.ko, `${note.id}:ko`).not.toMatch(/(?:합니다|됩니다|다)\.(?:\s|$)/u);
+        }
+      }
+      for (const response of product.responses) {
+        expect(response.title.en, `${response.id}:title:en`).not.toMatch(/[\uAC00-\uD7A3]/u);
+        expect(response.detail.en, `${response.id}:detail:en`).not.toMatch(/[\uAC00-\uD7A3]/u);
+        expect(response.detail.ko, `${response.id}:detail:ko`).not.toMatch(/(?:합니다|됩니다|다)\.(?:\s|$)/u);
       }
     }
   });
@@ -242,8 +273,10 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
     const updateBrief = screen.getByTestId("market-update-detail");
     expect(updateBrief.textContent).toContain("5.2.1");
     expect(updateBrief.textContent).toContain("적용됨");
+    expect(updateBrief.textContent).toContain("제안");
     fireEvent.click(screen.getByTestId("market-update-product-krita"));
     expect(screen.getByTestId("market-update-detail").textContent).toContain("5.3.5");
+    expect(screen.getByTestId("market-update-detail").textContent).toContain("제안");
     expect(screen.getByTestId("market-update-detail").textContent).not.toContain("5.2.1");
     expect(screen.getByTestId("benchmark-live-probe")).toBeTruthy();
 

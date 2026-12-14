@@ -165,4 +165,32 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
     expect(onActivateStage).toHaveBeenCalledTimes(1);
     expect(onActivateStage.mock.calls[0]?.[0]).toBe("draw");
   });
+
+  it.each([
+    ["story", [["storyworld", "/studio/storyworld", "stage-handoff"]]],
+    ["bg3d", [["poser", "/studio/poser", "stage-handoff"], ["character", "/studio/character", "stage-handoff"], ["market", "/market", "stage-handoff"]]],
+    ["draw", [["brushes", "/studio/assets/brushes/new", "stage-handoff"], ["research", "/research", "research-reference"]]],
+    ["lettering", [["motion-webtoon", "/studio/motion-webtoon", "stage-handoff"]]],
+    ["export", [["publish", "/studio/publish", "stage-handoff"], ["production", "/production", "stage-handoff"]]],
+  ] as const)("renders %s specialist studio jumps with projectId and returnTo context", (stageKey, expectedJumps) => {
+    render(
+      <StudioWorkflowStageCompassPopover
+        activeStageKey={stageKey}
+        projectId="proj-7"
+        currentReturnTo="/studio/p/proj-7/d/doc-2"
+        onActivateStage={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /현재 공정 가이드 열기/u }));
+    const jumpGroup = screen.getByTestId("studio-workflow-compass-specialist-jumps");
+    for (const [id, pathname, intent] of expectedJumps) {
+      const link = within(jumpGroup).getByTestId(`compass-specialist-jump-${id}`);
+      const url = new URL(link.getAttribute("href") ?? "", "https://example.test");
+      expect(url.pathname).toBe(pathname);
+      expect(url.searchParams.get("project")).toBe("proj-7");
+      expect(url.searchParams.get("returnTo")).toBe("/studio/p/proj-7/d/doc-2");
+      expect(url.searchParams.get("intent")).toBe(intent);
+      expect(url.searchParams.get("projectId")).toBe("proj-7");
+    }
+  });
 });

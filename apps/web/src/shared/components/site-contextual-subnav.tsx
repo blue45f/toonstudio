@@ -26,6 +26,7 @@ import {
   type ContextualSubNavItem,
 } from "@/shared/navigation/webtoon-platform-router-ux-model";
 import { resolveSiteArtCardMetaForSubNavGroup } from "./site-experience/site-art-card-meta";
+import { SpectrumNavIcon, type SpectrumNavDomain } from "./icons/SpectrumNavIcon";
 import { useUnderlineTrack } from "./ui/segmented-underline-track";
 
 import "./site-contextual-subnav.css";
@@ -35,11 +36,20 @@ export const MAX_PRIMARY_RIBBON_ITEMS = 5;
 
 const SUBNAV_GROUP_ACCENT_VARS: Readonly<Record<ContextualHubGroupId, string>> = {
   "promo-cuts-hub": "var(--spectrum-pigment-draw, var(--color-accent))",
-  "discover-hub": "var(--spectrum-pigment-3d, var(--color-accent))",
-  "community-hub": "var(--spectrum-pigment-character, var(--color-accent))",
+  "discover-hub": "var(--spectrum-pigment-character, var(--color-accent))",
+  "community-hub": "var(--spectrum-pigment-collab, var(--color-accent))",
   "studio-hub": "var(--spectrum-pigment-draw, var(--color-accent))",
   "market-hub": "var(--spectrum-pigment-market, var(--color-accent))",
   "personal-library-hub": "var(--spectrum-pigment-collab, var(--color-accent))",
+};
+
+const SUBNAV_GROUP_DOMAINS: Readonly<Record<ContextualHubGroupId, SpectrumNavDomain>> = {
+  "promo-cuts-hub": "draw",
+  "discover-hub": "character",
+  "community-hub": "collab",
+  "studio-hub": "draw",
+  "market-hub": "market",
+  "personal-library-hub": "collab",
 };
 
 const SUBNAV_GROUP_ICONS: Readonly<Record<ContextualHubGroupId, LucideIcon>> = {
@@ -135,6 +145,7 @@ export function SiteContextualSubNav({
   const goalCopy = isKo ? simplicity.koPrimaryGoal : simplicity.enPrimaryGoal;
   const simplicityBadge = isKo ? "이곳에서 할 수 있는 일" : "What you can do here";
   const HubIcon = SUBNAV_GROUP_ICONS[group.id];
+  const hubDomain = SUBNAV_GROUP_DOMAINS[group.id];
   const search = new URLSearchParams(currentSearchString);
   // 같은 경로의 서재 탭은 쿼리까지 비교하고, 가장 구체적인 목적지 하나만 현재 위치로 표시한다.
   const currentItem = group.items.filter((item) => {
@@ -174,8 +185,17 @@ export function SiteContextualSubNav({
       style={style}
     >
       <div className="site-contextual-subnav__ribbon">
-        <span className="site-contextual-subnav__hub-chip" aria-hidden="true" title={title}>
-          <HubIcon size={16} strokeWidth={1.75} className="site-contextual-subnav__icon" />
+        <span className="site-contextual-subnav__hub-chip" data-spectrum-domain={hubDomain} aria-hidden="true" title={title}>
+          <SpectrumNavIcon
+            id={group.id}
+            domain={hubDomain}
+            fallbackIcon={HubIcon}
+            size={16}
+            strokeWidth={1.75}
+            badge
+            scale="sm"
+            badgeClassName="site-contextual-subnav__icon"
+          />
           <span className="site-contextual-subnav__hub-title">{shortTitle}</span>
         </span>
         <ul

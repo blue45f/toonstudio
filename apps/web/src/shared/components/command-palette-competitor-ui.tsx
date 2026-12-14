@@ -4,6 +4,7 @@ import { Compass, CornerDownLeft } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { COMPETITOR_VENDOR_LABELS } from "./command-palette-competitor-aliases";
+import { SpectrumNavIcon, type SpectrumNavDomain } from "./icons/SpectrumNavIcon";
 
 import type {
   PaletteCommand,
@@ -30,6 +31,21 @@ const BEGINNER_QUICK_ACTIONS = [
   { toolId: "tool-streamline", label: "펜선 손떨림 줄이기", hint: "스트림라인", dot: "bg-cool" },
   { toolId: "tool-export-psd", label: "PSD로 내보내기", hint: "Photoshop", dot: "bg-accent-2" },
 ] as const;
+
+function commandDomain(cmd: PaletteCommand): SpectrumNavDomain {
+  if (cmd.id === "cmd-open-market" || cmd.id === "cmd-open-fit-lab") return "market";
+  if (cmd.category === "studio") return "draw";
+  if (cmd.category === "navigation") return "character";
+  if (cmd.category === "audio") return "3d";
+  return "collab";
+}
+
+function studioToolDomain(tool: PaletteStudioTool): SpectrumNavDomain {
+  if (tool.actionPath?.includes("bg3d") || tool.actionPath?.includes("/3d")) return "3d";
+  if (tool.actionPath?.includes("characters") || tool.actionPath?.includes("poser")) return "character";
+  if (tool.actionPath?.includes("/market")) return "market";
+  return "draw";
+}
 
 export function CommandPaletteBeginnerQuickStart({
   onRunTool,
@@ -106,9 +122,7 @@ export function CommandPaletteCommandsGroup({
             onSelect={() => onSelectCommand(cmd.id)}
             className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
           >
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-accent">
-              <Icon size={15} />
-            </div>
+            <SpectrumNavIcon id={cmd.id} domain={commandDomain(cmd)} fallbackIcon={Icon} size={15} strokeWidth={1.7} badge scale="sm" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="font-medium text-fg break-keep">{cmd.title}</span>
@@ -175,9 +189,7 @@ export function CommandPaletteStudioToolsGroup({
               matchedAlias ? "command-palette-alias-hit" : ""
             }`}
           >
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-accent">
-              <Icon size={15} />
-            </div>
+            <SpectrumNavIcon id={tool.id} href={tool.actionPath} domain={studioToolDomain(tool)} fallbackIcon={Icon} size={15} strokeWidth={1.7} badge scale="sm" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-medium text-fg break-keep">{tool.name}</span>

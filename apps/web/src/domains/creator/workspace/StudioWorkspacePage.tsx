@@ -83,7 +83,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
     projectId: params.get("project") || project?.id,
     personal: params.get("scope") === "personal",
   };
-  const homeHref = workspaceNavigationHref("/", navigationContext);
+  const homeHref = workspaceNavigationHref("/home", navigationContext);
 
   // Freeze the resolved default in this history entry, without marking artwork as opened.
   useEffect(() => {

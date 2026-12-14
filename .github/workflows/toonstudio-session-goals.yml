@@ -164,6 +164,8 @@ jobs:
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/studio/scene-template-previews/*.webp' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/LICENSES.md' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/hdri/*.hdr' || '' }}
+            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/site-experience/site-art-v1/' || '' }}
+            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/virtual-studio/studio-art-*.webp' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/virtual-studio/office-themes-v1/' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/virtual-studio/office-cast-v2/' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/virtual-studio/toon-office-v1/characters/' || '' }}

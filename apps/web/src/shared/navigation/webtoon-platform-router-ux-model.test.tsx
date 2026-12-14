@@ -303,7 +303,7 @@ describe("글로벌 웹툰·창작·에셋·교육·협업 플랫폼 28종 REA �
     );
     expect(resolveContextualSubNavForPath("/studio")?.id).toBe("studio-hub");
     expect(resolveContextualSubNavForPath("/story-lab")?.id).toBe("studio-hub");
-    expect(resolveContextualSubNavForPath("/learn")?.id).toBe("studio-hub");
+    expect(resolveContextualSubNavForPath("/learn")).toBeNull();
     expect(resolveContextualSubNavForPath("/reviews")?.id).toBe("community-hub");
     expect(resolveContextualSubNavForPath("/collaborate")?.id).toBe("community-hub");
     expect(resolveContextualSubNavForPath("/recommend")?.id).toBe("discover-hub");
@@ -325,9 +325,13 @@ describe("글로벌 웹툰·창작·에셋·교육·협업 플랫폼 28종 REA �
     expect(resolveContextualSubNavForPath("/research/scene-3d")?.id).toBe(
       "market-hub",
     );
-    expect(resolveContextualSubNavForPath("/sitemap")?.id).toBe(
-      "discover-hub",
-    );
+    expect(resolveContextualSubNavForPath("/sitemap")).toBeNull();
+    for (const group of CONTEXTUAL_SUBNAV_GROUPS) {
+      const hueMatch = /oklch\([^)]+\s+(\d+(?:\.\d+)?)\)/u.exec(group.accentToken);
+      const hue = hueMatch ? Number(hueMatch[1]) : -1;
+      expect(hue, `${group.id} hue`).toBeGreaterThanOrEqual(0);
+      expect(hue >= 270 && hue <= 335, `${group.id} violet/magenta forbidden (${hue})`).toBe(false);
+    }
     expect(resolveContextualSubNavForPath("/library")?.id).toBe(
       "personal-library-hub",
     );

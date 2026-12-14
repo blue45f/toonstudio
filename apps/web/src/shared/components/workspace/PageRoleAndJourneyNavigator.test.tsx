@@ -59,12 +59,19 @@ describe("페이지 역할 · 작업실 위치와 바로가기", () => {
     expect(CREATOR_JOURNEY_STAGES).toHaveLength(5);
     expect(CREATOR_JOURNEY_STAGES.map((stage) => stage.stageNumber)).toEqual([1, 2, 3, 4, 5]);
     expect(CREATOR_JOURNEY_STAGES.map((stage) => stage.stepCode)).toEqual(["01", "02", "03", "04", "05"]);
+    expect(CREATOR_JOURNEY_STAGES.map((stage) => stage.badgeKo)).toEqual([
+      "기획·콘티",
+      "3D·소재·리서치",
+      "작화·채색·식자",
+      "검수·연재 협업",
+      "출고·독자 발견",
+    ]);
     expect(CREATOR_JOURNEY_STAGES.map((stage) => stage.primaryHref)).toEqual([
-      "/home",
+      "/create",
+      "/studio/bg3d",
       "/studio",
       "/production",
-      "/market",
-      "/studio/support",
+      "/studio/publish",
     ]);
     for (const stage of CREATOR_JOURNEY_STAGES) {
       expect(journeyStageForNumber(stage.stageNumber)).toBe(stage);
@@ -81,15 +88,15 @@ describe("페이지 역할 · 작업실 위치와 바로가기", () => {
     const studioSupport = resolvePageRoleJourney("/studio/support");
     const creatorSupport = resolvePageRoleJourney("/creator-support");
 
-    expect(studio.stageNumber).toBe(2);
+    expect(studio.stageNumber).toBe(3);
     expect(studio.accentTone).toBe("creation");
     expect(studio.roleHeadlineKo).toContain("그리던 원고");
 
-    expect(production.stageNumber).toBe(3);
+    expect(production.stageNumber).toBe(4);
     expect(production.accentTone).toBe("collab");
     expect(production.roleHeadlineKo).toContain("다음 화 마감");
 
-    expect(market.stageNumber).toBe(4);
+    expect(market.stageNumber).toBe(2);
     expect(market.accentTone).toBe("market");
     expect(market.roleHeadlineKo).toContain("가격과 사용 조건");
 
@@ -115,12 +122,12 @@ describe("페이지 역할 · 작업실 위치와 바로가기", () => {
   });
 
   it("하위 경로·프로젝트 경로·미지정 경로를 일관되게 해석하고 2~3개의 다음 동선을 제공한다", () => {
-    expect(resolvePageRoleJourney("/production/projects/demo/overview").stageNumber).toBe(3);
-    expect(resolvePageRoleJourney("/market/resource/brush-pack").stageNumber).toBe(4);
+    expect(resolvePageRoleJourney("/production/projects/demo/overview").stageNumber).toBe(4);
+    expect(resolvePageRoleJourney("/market/resource/brush-pack").stageNumber).toBe(2);
     expect(resolvePageRoleJourney("/studio/bg3d/scene-1").accentTone).toBe("three-d");
-    expect(resolvePageRoleJourney("/studio/p/project-1/overview").stageNumber).toBe(2);
-    expect(resolvePageRoleJourney("/studio/p/project-1/space").stageNumber).toBe(3);
-    expect(resolvePageRoleJourney("/studio/work/w-1/review").stageNumber).toBe(3);
+    expect(resolvePageRoleJourney("/studio/p/project-1/overview").stageNumber).toBe(3);
+    expect(resolvePageRoleJourney("/studio/p/project-1/space").stageNumber).toBe(4);
+    expect(resolvePageRoleJourney("/studio/work/w-1/review").stageNumber).toBe(4);
     expect(resolvePageRoleJourney("/studio/work/w-1/versions").stageNumber).toBe(5);
     expect(resolvePageRoleJourney("/unknown-future-route").stageNumber).toBe(1);
 
@@ -145,9 +152,10 @@ describe("페이지 역할 · 작업실 위치와 바로가기", () => {
     }
 
     expect(journeyStageForNavigationGroupId("personal").stageNumber).toBe(1);
-    expect(journeyStageForNavigationGroupId("create").stageNumber).toBe(2);
-    expect(journeyStageForNavigationGroupId("connect").stageNumber).toBe(3);
-    expect(journeyStageForNavigationGroupId("discover").stageNumber).toBe(4);
+    expect(journeyStageForNavigationGroupId("stage3d").stageNumber).toBe(2);
+    expect(journeyStageForNavigationGroupId("create").stageNumber).toBe(3);
+    expect(journeyStageForNavigationGroupId("connect").stageNumber).toBe(4);
+    expect(journeyStageForNavigationGroupId("discover").stageNumber).toBe(5);
     expect(CORE_SURFACE_QUICK_LINKS.map((item) => item.href)).toEqual([
       "/research/materials",
       "/studio/bg3d",
@@ -156,14 +164,14 @@ describe("페이지 역할 · 작업실 위치와 바로가기", () => {
       "/studio/support",
       "/creator-support",
     ]);
-    expect(resolvePageRoleJourney("/research/materials").stageNumber).toBe(4);
+    expect(resolvePageRoleJourney("/research/materials").stageNumber).toBe(2);
     expect(resolvePageRoleJourney("/research/materials").accentTone).toBe("market");
   });
 
   it("/studio/ai-lab을 Stage 2 AI 창작 실험실(three-d)로 정확히 분류하고 사이트 홈으로 오분류하지 않는다", () => {
     const aiLab = resolvePageRoleJourney("/studio/ai-lab");
     expect(aiLab.stageNumber).toBe(2);
-    expect(aiLab.stageBadgeKo).toContain("작품 제작");
+    expect(aiLab.stageBadgeKo).toContain("3D·소재·리서치");
     expect(aiLab.accentTone).toBe("three-d");
     expect(aiLab.pageLabelKo).toBe("AI 창작 실험실");
     expect(aiLab.pageLabelEn).toBe("AI Creative Lab");
@@ -171,8 +179,8 @@ describe("페이지 역할 · 작업실 위치와 바로가기", () => {
     expect(aiLab.clearDistinctionKo).toBe("도구를 쓰기 전에 요금과 전송할 자료, 결과물의 사용 조건을 확인하세요.");
     expect(aiLab.recommendedNextSteps.map((step) => step.href)).toEqual([
       "/studio/canvas",
-      "/studio/bg3d",
       "/studio/character",
+      "/studio/assets",
     ]);
 
     expect(resolvePageRoleJourney("/studio/ai-lab/director").pageLabelKo).toBe("AI 창작 실험실");
@@ -208,7 +216,7 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
 
     const bar = container.querySelector('[data-role-journey-bar="true"]');
     expect(bar).not.toBeNull();
-    expect(bar?.getAttribute("data-journey-stage")).toBe("3");
+    expect(bar?.getAttribute("data-journey-stage")).toBe("4");
     expect(bar?.getAttribute("data-accent-tone")).toBe("collab");
 
     const stepList = screen.getByRole("list", {
@@ -216,16 +224,16 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     });
     const steps = within(stepList).getAllByRole("link");
     expect(steps).toHaveLength(5);
-    expect(stepList.querySelectorAll('[aria-current="location"]')).toHaveLength(1);
-    expect(stepList.querySelector('[aria-current="location"]')?.getAttribute("data-journey-stage")).toBe("3");
-    expect(steps.map((link) => link.getAttribute("data-stage-state"))).toEqual(["link", "link", "current", "link", "link"]);
-    expect(steps.map((link) => link.getAttribute("aria-label"))).toEqual(locale === "ko"
-      ? ["작업 홈", "내 작업", "연재 관리", "소재 마켓", "AI 상담"]
-      : ["Work home", "My work", "Manage series", "Asset market", "AI help"]);
-    expect(stepList.querySelectorAll("[data-area-icon] svg")).toHaveLength(5);
-    expect(stepList.querySelectorAll('[aria-current="step"], [data-stage-state="completed"]')).toHaveLength(0);
-    // 프로젝트 맥락이 /home · /team 이동에도 보존된다.
-    expect(steps[0]?.getAttribute("href")).toBe("/home?project=alpha");
+    expect(stepList.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+    expect(stepList.querySelector('[aria-current="step"]')?.getAttribute("data-journey-stage")).toBe("4");
+    expect(steps[0]?.getAttribute("data-stage-state")).toBe("completed");
+    expect(steps[1]?.getAttribute("data-stage-state")).toBe("completed");
+    expect(steps[2]?.getAttribute("data-stage-state")).toBe("completed");
+    expect(steps[3]?.getAttribute("data-stage-state")).toBe("current");
+    expect(steps[4]?.getAttribute("data-stage-state")).toBe("upcoming");
+    // 프로젝트 맥락이 3D·연재 관리·출고·팀 이동에도 보존된다.
+    expect(steps[1]?.getAttribute("href")).toBe("/studio/bg3d?project=alpha");
+    expect(steps[3]?.getAttribute("href")).toBe("/production?project=alpha");
 
     const nextNav = screen.getByRole("navigation", {
       name: locale === "ko" ? "이어서 할 일" : "Related actions",
@@ -238,16 +246,16 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(bar?.querySelector(".rounded-full")).toBeNull();
     expect(bar?.textContent).not.toMatch(/분업 OS|Production OS|AI 고객센터 ·/u);
     // 단계마다 다른 색 대신 중립 칩: 현재 칩도 강조색·단계 색을 쓰지 않는다.
-    const current = stepList.querySelector('[aria-current="location"]');
+    const current = stepList.querySelector('[aria-current="step"]');
     expect(current?.className).toContain("border-line-strong");
     expect(current?.className).not.toMatch(/(?:bg|border|text)-(?:accent|info|warning|success)/u);
   });
 
   it("WorkspaceTaskFrame 작업 화면에서 지연 마운트되고 집중 셸에서는 노출하지 않는다", async () => {
     const taskView = render(
-      <MemoryRouter initialEntries={["/market"]}>
-        <WorkspaceTaskFrame route={workspaceTaskRoute("/market")}>
-          <div>Market content</div>
+      <MemoryRouter initialEntries={["/production"]}>
+        <WorkspaceTaskFrame route={workspaceTaskRoute("/production")}>
+          <div>Production content</div>
         </WorkspaceTaskFrame>
       </MemoryRouter>,
     );
@@ -256,7 +264,7 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
       const bar = taskView.container.querySelector('[data-role-journey-bar="true"]');
       expect(bar).not.toBeNull();
       expect(bar?.getAttribute("data-journey-stage")).toBe("4");
-      expect(bar?.getAttribute("data-accent-tone")).toBe("market");
+      expect(bar?.getAttribute("data-accent-tone")).toBe("collab");
     });
 
     taskView.unmount();
@@ -271,8 +279,8 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(focusedView.container.querySelector('[data-role-journey-bar="true"]')).toBeNull();
   });
 
-  it("전체 메뉴는 목적별로 찾고, 작업실의 두 바로가기 목록에는 같은 다섯 곳을 둔다", () => {
-    const stageHrefs = ["/home", "/studio", "/production", "/market", "/studio/support"];
+  it("전체 메뉴는 목적별 펼침·검색으로 모든 동선을 보존하고 역할 바는 단일 5단계 제작 순서를 유지한다", () => {
+    const stageHrefs = ["/create", "/studio/bg3d", "/studio", "/production", "/studio/publish"];
     const menuHrefs = new Set([
       ...stageHrefs,
       ...CORE_SURFACE_QUICK_LINKS.map((item) => item.href),
@@ -302,7 +310,7 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     // 접힌 DOM의 존재만 세지 않고 각 목적을 펼친 뒤 실제 접근 가능한 링크를 모은다.
     const reachableHrefs = new Set(menu.getAllByRole("link").map((link) => link.getAttribute("href")));
     const groups = menuView.container.querySelectorAll<HTMLDetailsElement>("details[data-menu-group]");
-    expect(groups).toHaveLength(7);
+    expect(groups).toHaveLength(6);
     for (const group of groups) {
       const summary = group.querySelector("summary");
       if (!summary) throw new Error("목적별 메뉴의 펼침 버튼이 필요합니다.");
@@ -336,18 +344,8 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
         <WorkspaceNavigation />
       </MemoryRouter>,
     );
-    const hub = within(lnbView.container).getByRole("region", { name: "작업실 바로가기" });
-    const lnbSteps = within(hub).getByRole("list", { name: "주요 공간" });
-    const lnbStageHrefs = within(lnbSteps).getAllByRole("link").map(
-      (link) => link.getAttribute("href"),
-    );
-    expect(lnbStageHrefs).toEqual(stageHrefs);
-    expect(hub.querySelector('a[href="/creator-support"]')).not.toBeNull();
-    expect(lnbSteps.querySelectorAll('[data-current-stage="true"]')).toHaveLength(1);
-    expect(lnbSteps.querySelector('[data-current-stage="true"]')?.getAttribute("data-journey-stage")).toBe("3");
-    // 레일 아래 여정 묶음에도 단계 배지·색 칸을 두지 않는다.
-    expect(hub.querySelector(".rounded-full")).toBeNull();
-    expect(hub.innerHTML).not.toMatch(/success-soft|accent-soft/u);
+    // 좌측 LNB는 중복 5단계 여정 블록을 그리지 않고 단일 역할 바에 위임한다.
+    expect(lnbView.container.querySelector('[data-workspace-journey-hub="true"]')).toBeNull();
     lnbView.unmount();
 
     render(
@@ -357,9 +355,9 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     );
     const roleSteps = screen.getByRole("list", { name: "주요 공간" });
     expect(within(roleSteps).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(stageHrefs);
-    expect(roleSteps.querySelectorAll('[aria-current="location"]')).toHaveLength(1);
-    expect(roleSteps.querySelector('[aria-current="location"]')?.getAttribute("href")).toBe("/production");
-    expect(roleSteps.querySelector('[aria-current="location"]')?.getAttribute("data-journey-stage")).toBe("3");
+    expect(roleSteps.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+    expect(roleSteps.querySelector('[aria-current="step"]')?.getAttribute("href")).toBe("/production");
+    expect(roleSteps.querySelector('[aria-current="step"]')?.getAttribute("data-journey-stage")).toBe("4");
   });
 
   it("원시 HEX·transition-all·any 없이 시맨틱 OKLCH 토큰과 모션 감소 가드를 준수한다", () => {
@@ -529,11 +527,11 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(entry.accentTone).toBe("support");
     expect(resolvePageRoleJourney("/watch").stageNumber).toBe(5);
     expect(resolvePageRoleJourney("/integrations").stageNumber).toBe(5);
-    expect(resolvePageRoleJourney("/guide").stageNumber).toBe(4);
+    expect(resolvePageRoleJourney("/guide").stageNumber).toBe(5);
     expect(resolveShellJourneySummary("/devices").stageNumber).toBe(5);
     expect(resolveShellJourneySummary("/integrations").stageNumber).toBe(5);
     expect(resolveShellJourneySummary("/watch").stageNumber).toBe(5);
-    expect(resolveShellJourneySummary("/guide").stageNumber).toBe(4);
+    expect(resolveShellJourneySummary("/guide").stageNumber).toBe(5);
     const { container } = render(
       <MemoryRouter initialEntries={["/devices"]}>
         <PageRoleAndJourneyNavigator pathname="/devices" />
@@ -547,18 +545,18 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     useI18n.getState().setLang("ko");
     const characterChat = resolvePageRoleJourney("/character-chat");
     expect(characterChat.pageLabelKo).toBe("캐릭터 토크");
-    expect(characterChat.stageNumber).toBe(3);
-    expect(resolveShellJourneySummary("/character-chat").stageNumber).toBe(3);
+    expect(characterChat.stageNumber).toBe(4);
+    expect(resolveShellJourneySummary("/character-chat").stageNumber).toBe(4);
 
     const cuts = resolvePageRoleJourney("/cuts");
     expect(cuts.pageLabelKo).toBe("컷츠");
-    expect(cuts.stageNumber).toBe(4);
-    expect(resolveShellJourneySummary("/cuts").stageNumber).toBe(4);
+    expect(cuts.stageNumber).toBe(5);
+    expect(resolveShellJourneySummary("/cuts").stageNumber).toBe(5);
 
     const motionWebtoon = resolvePageRoleJourney("/studio/motion-webtoon");
     expect(motionWebtoon.pageLabelKo).toBe("모션 웹툰");
-    expect(motionWebtoon.stageNumber).toBe(2);
-    expect(resolveShellJourneySummary("/studio/motion-webtoon").stageNumber).toBe(2);
+    expect(motionWebtoon.stageNumber).toBe(3);
+    expect(resolveShellJourneySummary("/studio/motion-webtoon").stageNumber).toBe(3);
 
     const navSource = readFileSync(
       path.resolve(process.cwd(), "apps/web/src/shared/components/workspace/PageRoleAndJourneyNavigator.tsx"),
@@ -584,7 +582,7 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(details.querySelector("[data-role-journey-body]")).not.toBeNull();
     expect(details.querySelectorAll("[data-area-icon]")).toHaveLength(5);
     expect(details.querySelector("[data-journey-progress-rail]")).toBeNull();
-    expect(details.querySelector("[data-journey-stage-list] [aria-current]")).toBeNull();
+    expect(details.querySelector('[data-journey-stage-list] [aria-current="step"]')?.getAttribute("data-journey-stage")).toBe("5");
     expect(details.querySelector("[data-stage-step-code]")).toBeNull();
     fireEvent.click(summary);
     expect(details.open).toBe(true);
@@ -604,7 +602,7 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     );
     const details = container.querySelector<HTMLDetailsElement>('details[data-role-journey-bar="true"]')!;
     const list = details.querySelector<HTMLElement>("[data-journey-stage-list]")!;
-    const current = list.querySelector<HTMLElement>('[aria-current="location"]')!;
+    const current = list.querySelector<HTMLElement>('[aria-current="step"]')!;
     expect(current.getAttribute("data-journey-stage")).toBe("5");
     // 375 폭: 면 왼쪽 12px, 목록 325px 안에 556px가 들어 있고 지금 단계(5번째)는 오른쪽 밖에 있다.
     const box = (left: number, width: number) => ({ left, width, right: left + width, top: 0, bottom: 44, height: 44, x: left, y: 0, toJSON: () => ({}) }) as DOMRect;

@@ -26,7 +26,7 @@ const CATALOG_HUB_TABS: readonly CatalogHubTabSpec[] = [
     id: "discover",
     href: "/discover",
     icon: Compass,
-    label: ["추천", "Discover"],
+    label: ["발견 홈", "Discover"],
   },
   {
     id: "explore",

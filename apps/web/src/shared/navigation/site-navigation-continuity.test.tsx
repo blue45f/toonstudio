@@ -58,8 +58,8 @@ function LocationEcho({ testId = "route-location" }: { readonly testId?: string 
 
 describe("전역 탐색 연속성 및 경로 이탈 방지 (shared)", () => {
   it("작품 찾기·검색·상세·요금제 경로에서 5단계 여정 셸과 헤더 활성 표시가 홈으로 무너지지 않는다", () => {
-    expect(resolveShellJourneySummary("/search")).toMatchObject({ stageNumber: 4, accentTone: "market" });
-    expect(resolveShellJourneySummary("/title/tower-of-god")).toMatchObject({ stageNumber: 4, accentTone: "market" });
+    expect(resolveShellJourneySummary("/search")).toMatchObject({ stageNumber: 5, accentTone: "market" });
+    expect(resolveShellJourneySummary("/title/tower-of-god")).toMatchObject({ stageNumber: 5, accentTone: "market" });
     expect(resolveShellJourneySummary("/pricing")).toMatchObject({ stageNumber: 5, accentTone: "support" });
     expect(resolveShellJourneySummary("/library")).toMatchObject({ stageNumber: 5, accentTone: "support" });
 
@@ -85,15 +85,15 @@ describe("전역 탐색 연속성 및 경로 이탈 방지 (shared)", () => {
     expect(workspaceNavigationActiveId("/pricing")).toBe("all-menu");
     expect(workspaceNavigationActiveId("/memberships")).toBe("all-menu");
 
-    // Stage 4/5 이름 불일치(/library에 'AI 고객센터' 표기) 해소 확인.
-    expect(CREATOR_JOURNEY_STAGES[3]?.shortLabelKo).toBe("소재 마켓");
-    expect(CREATOR_JOURNEY_STAGES[4]?.badgeKo).toBe("내 공간·보관·지원");
-    expect(CREATOR_JOURNEY_STAGES[4]?.shortLabelKo).toBe("AI 상담");
-    expect(resolveShellJourneySummary("/library").stageBadgeKo).toBe("내 공간·보관·지원");
+    // 단일 5단계 제작 여정 정본 라벨 확인(기획·콘티 → 3D·소재·리서치 → 작화·채색·식자 → 검수·연재 협업 → 출고·독자 발견).
+    expect(CREATOR_JOURNEY_STAGES[3]?.shortLabelKo).toBe("검수·연재 협업");
+    expect(CREATOR_JOURNEY_STAGES[4]?.badgeKo).toBe("출고·독자 발견");
+    expect(CREATOR_JOURNEY_STAGES[4]?.shortLabelKo).toBe("출고·독자 발견");
+    expect(resolveShellJourneySummary("/library").stageBadgeKo).toBe("출고·독자 발견");
     expect(resolveShellJourneySummary("/library").stageBadgeKo).not.toContain("AI 고객센터");
   });
 
-  it("내 서재에는 서재 이름을 표시하고 AI 상담 바로가기는 현재 위치로 표시하지 않는다", () => {
+  it("/library 여정 내비게이션의 5단계 표시가 'AI 고객센터' 대신 '출고·독자 발견'과 다음 액션을 일관되게 보여준다", () => {
     render(
       <MemoryRouter initialEntries={["/library"]}>
         <PageRoleAndJourneyNavigator pathname="/library" compact defaultCollapsed />
@@ -101,13 +101,12 @@ describe("전역 탐색 연속성 및 경로 이탈 방지 (shared)", () => {
     );
     const bar = document.querySelector('[data-role-journey-bar="true"]');
     expect(bar).not.toBeNull();
+    expect(bar?.textContent).toContain("출고·독자 발견");
     expect(bar?.querySelector("[data-journey-location]")?.textContent).toBe("내 서재");
     expect(bar?.textContent).toContain("내 서재");
-    expect(bar?.textContent).not.toMatch(/내 공간·지원.*AI 고객센터|AI 고객센터 ·/u);
+    expect(bar?.textContent).not.toMatch(/AI 고객센터 ·/u);
     const stageFive = bar?.querySelector('[data-journey-stage="5"]');
-    expect(stageFive?.textContent).toContain("AI 상담");
-    expect(stageFive?.getAttribute("href")).toBe("/studio/support");
-    expect(stageFive?.hasAttribute("aria-current")).toBe(false);
+    expect(stageFive?.textContent).toContain("출고·독자 발견");
     expect(stageFive?.textContent).not.toContain("AI 고객센터");
   });
 

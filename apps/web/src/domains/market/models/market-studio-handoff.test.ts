@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildCreatorMarketplaceProceduralRecord, CREATOR_MARKETPLACE_PROCEDURAL_RECIPES } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 
 import {
+  marketProjectAssetShelfHref,
   marketStudioHandoff,
   marketStudioResourceHref,
 } from "./market-studio-handoff";
@@ -99,4 +100,28 @@ describe("market Studio handoff", () => {
       .toBe("Studio에서 v2.0.0 업데이트");
   });
 
+  it("prioritizes activeProjectId over anonymous draft and builds project-aware shelf links", () => {
+    const withProject = new URL(
+      marketStudioResourceHref(RESOURCE_ID, null, {
+        activeProjectId: "proj-99",
+        returnTo: "/market/fit?slug=pkg-1",
+      }),
+      "https://example.test",
+    );
+    expect(withProject.pathname).toBe("/studio");
+    expect(withProject.searchParams.get("project")).toBe("proj-99");
+    expect(withProject.searchParams.get("installMarketResource")).toBe(RESOURCE_ID);
+    expect(parseReturnContext(withProject.searchParams)).toEqual({
+      returnTo: "/market/fit?slug=pkg-1",
+      intent: "apply-market-resource",
+      projectId: "proj-99",
+    });
+
+    expect(marketProjectAssetShelfHref(RESOURCE_ID, "proj-99")).toBe(
+      `/studio/assets?project=proj-99&view=market&resource=${RESOURCE_ID}`,
+    );
+    expect(marketProjectAssetShelfHref(RESOURCE_ID, null)).toBe(
+      `/market/library?resource=${RESOURCE_ID}`,
+    );
+  });
 });

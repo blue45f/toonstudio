@@ -247,12 +247,42 @@ it("고정 알림의 높이 변경에 맞춰 조작부 공간을 확보하고 �
   document.documentElement.style.removeProperty(property);
 });
 
-it("일반 문서 흐름의 알림은 고정 조작부의 공간을 변경하지 않는다", () => {
+it("학습 본문 흐름(page-inline) 알림은 고정 조작부의 공간을 변경하지 않는다", () => {
   const property = "--service-status-overlay-clearance";
-  const view = renderBanner(false);
+  const view = renderBanner(false, "/learn/direction");
   fireEvent(window, new Event("resize"));
   expect(document.documentElement.style.getPropertyValue(property)).toBe("");
   view.unmount();
+});
+
+it("일반 화면의 좌하단 고정 알림도 useOverlayClearance를 등록해 겹침 0px를 유지한다", () => {
+  const property = "--service-status-overlay-clearance";
+  const view = renderBanner(false, "/");
+  const banner = screen.getByRole("status");
+  banner.style.position = "fixed";
+  const bounds = vi.spyOn(banner, "getBoundingClientRect");
+  bounds.mockReturnValue(new DOMRect(12, 680, 340, 56));
+  fireEvent(window, new Event("resize"));
+  expect(document.documentElement.style.getPropertyValue(property)).toBe(`${window.innerHeight - 680 + 12}px`);
+  bounds.mockReturnValue(new DOMRect(12, 560, 340, 176));
+  expandFloating();
+  expect(document.documentElement.style.getPropertyValue(property)).toBe(`${window.innerHeight - 560 + 12}px`);
+  view.unmount();
+  expect(document.documentElement.style.getPropertyValue(property)).toBe("");
+  bounds.mockRestore();
+});
+
+it("오프라인에서는 좌하단 플로팅 배너가 PwaConnectionPulse에 양보하고 온라인 복귀 시 다시 노출된다", () => {
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  try {
+    renderBanner(false, "/");
+    expect(screen.queryByRole("status")).toBeNull();
+    online.mockReturnValue(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(screen.getByRole("status").getAttribute("data-service-degraded-banner")).toBe("degraded");
+  } finally {
+    online.mockRestore();
+  }
 });
 
 it("웜업 안내에서 고정 배너로 바뀌는 전이에서도 배너의 점유 높이를 이어서 게시한다", () => {

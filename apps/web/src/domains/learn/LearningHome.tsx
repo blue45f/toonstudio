@@ -34,6 +34,7 @@ import { LearningFeaturedLesson } from "./LearningFeaturedLesson";
 import { LEVEL_LABELS, STATUS_LABELS } from "./learning-home-constants";
 import { LearningLibrarySection, LearningPlanDisclosure } from "./LearningHomePanels";
 import { LearningProcessStudy } from "./LearningProcessStudy";
+import { LearningRoadmapVisualGrid, LearningVisualProgressHeader } from "./LearningVisualProgressHeader";
 import { LearnUnderlineTabs, type LearnUnderlineTabItem } from "./LearnUnderlineTabs";
 import { learnStatusText } from "./learn-status-i18n";
 import { matchesSearch } from "./learning-model";
@@ -127,8 +128,6 @@ const LEARN_PATH_DOMAIN_MAP: Readonly<Record<string, LearnDomainPigment>> = {
   "classroom-teaching": "3d",
   "advanced-craft": "3d",
 };
-
-const LEARN_ROADMAP_DOMAINS: readonly LearnDomainPigment[] = ["character", "draw", "3d", "market"];
 
 function learnPathDomain(pathId: string): LearnDomainPigment {
   return LEARN_PATH_DOMAIN_MAP[pathId] ?? "draw";
@@ -276,21 +275,14 @@ export function LearningHome() {
                 <LearningBottleneckSprintBar profile={profile} progress={store.progress} onUpdateProfile={updateProfile} />
               </details>
 
-              <aside className="learn-dashboard-card learn-dashboard-overview" aria-label="내 학습 현황">
-                <div className="learn-dashboard-heading">
-                  <span className="learn-kicker">내 학습 현황</span>
-                  <strong className="tabular-nums"><span className="sr-only">전체 강좌 </span>{overallPercent}%<span className="sr-only"> 완료</span></strong>
-                </div>
-                <progress className="sr-only" value={completedCount} max={Math.max(LESSONS.length, 1)} aria-label="전체 강좌 완료율" />
-                <div className="learn-overview-meter" aria-hidden="true">
-                  <span className="learn-overview-meter__fill ink-bar-fill" style={{ width: `${overallPercent}%` }} />
-                </div>
-                <dl className="learn-dashboard-stats">
-                  <div><dt>완료 강좌</dt><dd className="tabular-nums">{completedCount}/{LESSONS.length}</dd></div>
-                  <div><dt>저장한 용어</dt><dd className="tabular-nums">{store.progress.bookmarks.length}</dd></div>
-                  <div><dt>다음 세션</dt><dd className="tabular-nums">{sessionLessons.reduce((sum, lesson) => sum + lesson.minutes, 0)}분</dd></div>
-                </dl>
-              </aside>
+              <LearningVisualProgressHeader
+                overallPercent={overallPercent}
+                completedCount={completedCount}
+                totalLessons={LESSONS.length}
+                bookmarkCount={store.progress.bookmarks.length}
+                sessionMinutes={sessionLessons.reduce((sum, lesson) => sum + lesson.minutes, 0)}
+                roadmapTracks={LEARN_CURRICULUM_ROADMAP_TRACKS}
+              />
 
               <div className="learn-session-heading">
                 <div>
@@ -400,30 +392,11 @@ export function LearningHome() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="learn-kicker">직무별 실전 스킬트리</p>
-              <h2 className="mt-1 text-base font-semibold text-fg">스토리 각색 · 작화 · 3D 연출 · 데뷔 수익화 4대 실전 스킬트리 로드맵</h2>
+              <h2 className="mt-1 text-base font-semibold text-fg [word-break:keep-all]">4대 실전 스킬트리 로드맵</h2>
             </div>
-            <span className="rounded-md border border-line bg-canvas px-2.5 py-1 text-xs font-medium text-fg-2">학습 후 즉시 실습 스튜디오 연동</span>
+            <span className="rounded-full border border-line bg-canvas px-3 py-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">스튜디오 즉시 실습 연동</span>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {LEARN_CURRICULUM_ROADMAP_TRACKS.map((trackItem, index) => (
-              <div
-                key={trackItem.id}
-                data-learn-domain={LEARN_ROADMAP_DOMAINS[index % LEARN_ROADMAP_DOMAINS.length]}
-                className="learn-roadmap-card flex flex-col justify-between rounded-xl border border-line bg-panel p-4 transition-colors"
-              >
-                <div>
-                  <span className="learn-roadmap-card__badge inline-block rounded px-2 py-0.5 text-xs font-semibold">{trackItem.badge}</span>
-                  <h3 className="mt-2.5 text-sm font-semibold text-fg">{trackItem.label}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-fg-2">{trackItem.description}</p>
-                </div>
-                <div className="mt-3 border-t border-line pt-2.5">
-                  <Link to={trackItem.practiceHref} className="learn-roadmap-card__link ink-arrow inline-flex min-h-11 items-center gap-1 text-xs font-medium hover:underline">
-                    {trackItem.practiceLabel}<ArrowRight size={13} aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
+          <LearningRoadmapVisualGrid tracks={LEARN_CURRICULUM_ROADMAP_TRACKS} />
         </section>
         <SiteArtSurfaceSpotlight cardId="nb-learn-academy" compact className="mt-6 pb-4" />
       </details>
@@ -483,8 +456,10 @@ export function LearningHome() {
       </details>
 
       <footer className="learn-local-footer">
-        <p>한국어 학습 콘텐츠 · 로그인 없이 이용 가능 · 학습 기록과 목표 설정은 현재 브라우저에만 저장돼요.</p>
-        <p>완료 표시는 자기주도 점검 기록이며 공인 수료증, 작품 심사 또는 자동 품질 평가가 아니에요.</p>
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="학습 기록 보관 안내">
+          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-medium text-fg-2 [word-break:keep-all]">무로그인 · 브라우저 로컬 저장</span>
+          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-medium text-fg-2 [word-break:keep-all]">자기주도 점검 기록(비공인)</span>
+        </div>
         {confirmReset ? (
           <div className="learn-actions" role="group" aria-label="학습 기록 초기화 확인">
             <p>이 브라우저의 학습 완료 기록·메모·저장한 용어를 모두 지울까요?</p>

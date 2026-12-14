@@ -4,14 +4,17 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { HOME_FINALE_ART, HOME_START_PATHS, manuscriptCardArt } from "../apps/web/src/domains/marketing/home-bands/home-bands-content.ts";
+import { HOME_START_PATHS, manuscriptCardArt } from "../apps/web/src/domains/marketing/home-bands/home-bands-content.ts";
 import { HOME_SCENE_STAGE_BUDGET, buildHomeSceneStage, checkHomeSceneStage, writeHomeSceneStage } from "./generate-home-scene-stage.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FIRST = "apps/web/src/domains/marketing/home-scene-reel/stage/home-scene-stage-first.generated.ts";
 const LATE = "apps/web/src/domains/marketing/home-scene-reel/stage/home-scene-stage-late.generated.ts";
 const START_CARDS = HOME_START_PATHS.flatMap(({ art }) => Object.values(manuscriptCardArt(art))).map((url) => "apps/web/public" + url);
-const FINALE = Object.values(HOME_FINALE_ART).map((url) => "apps/web/public" + url);
+const FINALE = [
+  "apps/web/public/brand/home/finale-tall.svg",
+  "apps/web/public/brand/home/finale-wide.svg",
+];
 
 function generateStage({ onTestFinished }) {
   const root = mkdtempSync(join(tmpdir(), "home-scene-stage-"));

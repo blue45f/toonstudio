@@ -71,9 +71,9 @@ describe("모바일 목적별 메뉴", () => {
   it("목적을 고르면 해당 목적지만 보여주고 전체 메뉴로 돌아올 수 있다", () => {
     renderMenu();
     const sections = screen.getByRole("navigation", { name: "목적별 메뉴" });
-    fireEvent.click(within(sections).getByRole("link", { name: /만들기/u }));
-    expect(screen.getByRole("heading", { level: 1, name: "만들기" })).toBeTruthy();
-    const destinations = screen.getByRole("navigation", { name: "만들기" });
+    fireEvent.click(within(sections).getByRole("link", { name: /원고 제작/u }));
+    expect(screen.getByRole("heading", { level: 1, name: "원고 제작" })).toBeTruthy();
+    const destinations = screen.getByRole("navigation", { name: "원고 제작" });
     expect(within(destinations).getAllByRole("link").map((link) => link.getAttribute("href")))
       .toEqual(SITE_NAVIGATION_GROUPS.find((group) => group.id === "create")?.items.map((item) => item.href));
     expect(document.querySelector('a[href="/ranking"]')).toBeNull();
@@ -88,6 +88,20 @@ describe("모바일 목적별 메뉴", () => {
     },
   );
 
+  it("구 섹션 별칭 /sitemap/rest와 /sitemap/personal도 404 없이 하위 호환으로 연다", () => {
+    const restView = renderMenu("/sitemap/rest");
+    expect(screen.getByRole("heading", { level: 1, name: "커뮤니티 · 쉬어가기" })).toBeTruthy();
+    expect(document.querySelector('a[href="/fortune"]')).not.toBeNull();
+    restView.unmount();
+
+    renderMenu("/sitemap/personal");
+    expect(screen.getByRole("heading", { level: 1, name: "내 공간" })).toBeTruthy();
+    expect(document.querySelector('a[href="/home"]')).not.toBeNull();
+    expect(document.querySelector('a[href="/library"]')).not.toBeNull();
+    expect(document.querySelector('a[href="/my"]')).not.toBeNull();
+    expect(document.querySelector('a[href="/studio/support"]')).not.toBeNull();
+  });
+
   it("알 수 없는 목적은 오류 안내와 복귀 링크를 제공한다", () => {
     renderMenu("/sitemap/missing");
     expect(screen.getByRole("heading", { name: "메뉴를 찾을 수 없어요" })).toBeTruthy();
@@ -97,7 +111,7 @@ describe("모바일 목적별 메뉴", () => {
 
   it("라우터와 같은 대소문자 규칙으로 목적별 메뉴를 연다", () => {
     renderMenu("/SITEMAP/CREATE/");
-    expect(screen.getByRole("heading", { level: 1, name: "만들기" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "원고 제작" })).toBeTruthy();
   });
 
   it.each([
@@ -134,7 +148,7 @@ describe("모바일 목적별 메뉴", () => {
   it("영문에서도 같은 목적 경로와 시작 행동을 제공한다", () => {
     useI18n.getState().setLang("en");
     renderMenu("/sitemap/publish");
-    expect(screen.getByRole("heading", { level: 1, name: "Publish" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Publish & Team" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "All menus" }).getAttribute("href")).toBe("/sitemap");
   });
 });

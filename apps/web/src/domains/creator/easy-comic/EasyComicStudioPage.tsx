@@ -541,23 +541,71 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
           </button>
         </form>
 
-        {/* 포맷 4종 전환 탭 */}
-        <div className="fx-swipe-snap-rail mt-3.5 min-w-0 max-w-full items-center gap-2 pb-0.5 pr-6" role="group" aria-label="웹툰 포맷 선택">
-          {EASY_COMIC_FORMATS.map((item) => {
-            const active = project.formatId === item.id;
+        {/* 장르 안료 빠른 선택 칩 */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="빠른 장르 분위기 선택">
+          {EASY_COMIC_GENRES.map((item) => {
+            const selected = genre === item.id;
+            const domain = item.id === "daily" ? "3d" : item.id === "romance" ? "draw" : item.id === "comedy" ? "character" : item.id === "fantasy" ? "collab" : "market";
             return (
               <button
                 key={item.id}
                 type="button"
+                data-spectrum-domain={domain}
+                aria-pressed={selected}
+                onClick={() => setProject(previous => ({ ...previous, genre: item.id }))}
+                className="atelier-kinetic-pill px-3 py-1.5 text-xs"
+              >
+                <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: "var(--spectrum-domain-pigment)" }} />
+                <span>{item.labelKo}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 포맷 4종 전환 탭 + 컬러 미니 컷 다이어그램 */}
+        <div className="fx-swipe-snap-rail mt-3 min-w-0 max-w-full items-center gap-2 pb-0.5 pr-6" role="group" aria-label="웹툰 포맷 선택">
+          {EASY_COMIC_FORMATS.map((item) => {
+            const active = project.formatId === item.id;
+            const domain = item.id === "four-cut-grid" ? "draw" : item.id === "vertical-scroll" ? "3d" : item.id === "insta-square" ? "character" : "market";
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-spectrum-domain={domain}
                 aria-pressed={active}
                 data-testid={`easy-comic-format-${item.id}`}
                 onClick={() => handleSelectFormat(item.id)}
-                className={`ink-frame inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] ${
-                  active
-                    ? "!border-accent bg-accent text-on-accent"
-                    : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg"
+                className={`ink-frame atelier-chromatic-card inline-flex min-h-11 shrink-0 items-center gap-2.5 px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+                  active ? "!border-accent bg-accent text-on-accent" : "text-fg-2 hover:text-fg"
                 }`}
               >
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" className="size-5 shrink-0">
+                  {item.id === "four-cut-grid" ? (
+                    <>
+                      <rect x="2" y="2" width="9" height="9" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-draw)"} fillOpacity={active ? 0.9 : 0.78} />
+                      <rect x="13" y="2" width="9" height="9" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-3d)"} fillOpacity={active ? 0.7 : 0.72} />
+                      <rect x="2" y="13" width="9" height="9" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-character)"} fillOpacity={active ? 0.7 : 0.78} />
+                      <rect x="13" y="13" width="9" height="9" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-market)"} fillOpacity={active ? 0.9 : 0.75} />
+                    </>
+                  ) : item.id === "vertical-scroll" ? (
+                    <>
+                      <rect x="6" y="1.5" width="12" height="5.5" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-3d)"} fillOpacity={active ? 0.9 : 0.82} />
+                      <rect x="6" y="9" width="12" height="6" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-draw)"} fillOpacity={active ? 0.72 : 0.75} />
+                      <rect x="6" y="17" width="12" height="5.5" rx="1.5" fill={active ? "currentColor" : "var(--spectrum-pigment-character)"} fillOpacity={active ? 0.9 : 0.78} />
+                    </>
+                  ) : item.id === "insta-square" ? (
+                    <>
+                      <rect x="3" y="3" width="18" height="18" rx="2.5" fill="none" stroke={active ? "currentColor" : "var(--spectrum-pigment-character)"} strokeWidth="2" />
+                      <rect x="6" y="6" width="12" height="7" rx="1.2" fill={active ? "currentColor" : "var(--spectrum-pigment-character)"} fillOpacity={active ? 0.85 : 0.65} />
+                      <rect x="6" y="15" width="8" height="3" rx="1" fill={active ? "currentColor" : "var(--spectrum-pigment-draw)"} fillOpacity={active ? 0.75 : 0.75} />
+                    </>
+                  ) : (
+                    <>
+                      <rect x="2.5" y="3" width="19" height="8" rx="1.8" fill={active ? "currentColor" : "var(--spectrum-pigment-market)"} fillOpacity={active ? 0.88 : 0.78} />
+                      <rect x="2.5" y="13" width="19" height="8" rx="1.8" fill={active ? "currentColor" : "var(--spectrum-pigment-3d)"} fillOpacity={active ? 0.68 : 0.72} />
+                    </>
+                  )}
+                </svg>
                 <span>{item.labelKo}</span>
                 <span className={active ? "text-on-accent tabular-nums" : "text-fg-3 tabular-nums"}>{item.aspectLabel}</span>
               </button>

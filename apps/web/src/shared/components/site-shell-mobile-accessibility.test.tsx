@@ -28,8 +28,8 @@ vi.mock("@/shared/lib/i18n-runtime-translation", async (importOriginal) => {
   return { ...actual, loadRuntimeTranslationBundle: vi.fn(async () => undefined) };
 });
 
-// 첫 줄에서 개인 원고와 연재 관리, 가상 스튜디오를 따로 연다.
-const PRIMARY_ENTRY_HREFS = ["/studio", "/production", "/studio/space", "/discover", "/learn"];
+// 데스크톱 헤더 1차 링크는 5축(내 작업 · 소재 마켓 · 작품 찾기 · 커뮤니티 · 배우기) 상시 고정이다.
+const PRIMARY_ENTRY_HREFS = ["/studio", "/market", "/discover", "/community", "/learn"];
 
 const mediaMatches = new Map<string, boolean>();
 const mediaListeners = new Map<string, Set<(event: MediaQueryListEvent) => void>>();
@@ -134,7 +134,7 @@ describe("mobile site shell accessibility", () => {
     const close = within(dialog).getByRole("button", { name: "전체 메뉴 닫기" });
     await waitFor(() => expect(document.activeElement).toBe(close));
     expect(menuDestination(dialog, "/research", "리서치 데스크").getAttribute("href")).toBe("/research");
-    expect(menuDestination(dialog, "/market", "소재 찾기").getAttribute("href")).toBe("/market");
+    expect(menuDestination(dialog, "/market", "소재 마켓").getAttribute("href")).toBe("/market");
     const technologyEntry = menuDestination(dialog, "/about/technology", "제작 기술");
     expect(technologyEntry.getAttribute("href")).toBe("/about/technology");
 
@@ -327,7 +327,7 @@ describe("mobile site shell accessibility", () => {
 
     fireEvent.click(fullMenuTrigger());
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
-    const currentLink = menuDestination(dialog, "/market", "소재 찾기");
+    const currentLink = menuDestination(dialog, "/market", "소재 마켓");
     expect(currentLink.getAttribute("aria-current")).toBe("page");
 
     fireEvent.click(currentLink);
