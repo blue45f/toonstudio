@@ -39,14 +39,17 @@ export function HomeSceneReelHero() {
   const quickDraw = useStudioQuickStartLink("webtoon");
   const quickDrawNoticeId = useId();
   const sceneDescriptionId = useId();
-  const { hostRef, running, motionAllowed, saveData } = useAtelierMotion({ honorDefaultCalm: false });
+  const [playback, setPlayback] = useState<ReelPlayback>("still");
+  const { hostRef, running, motionAllowed, saveData } = useAtelierMotion({
+    honorDefaultCalm: false,
+    observeVisibility: playback === "once" || playback === "playing",
+  });
   const stageTilt = usePointerTilt<HTMLElement>({
     maxTilt: 4.5,
     disabled: !motionAllowed || saveData,
     perspectivePx: 1120,
     enableSpecularRim: false,
   });
-  const [playback, setPlayback] = useState<ReelPlayback>("still");
   const reelAuto = motionAllowed && playback !== "still";
   const reelRunning = running && (playback === "playing" || playback === "once");
   const [index, setIndex] = useState(0);
