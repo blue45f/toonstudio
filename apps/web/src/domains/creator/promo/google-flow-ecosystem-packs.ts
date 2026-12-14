@@ -1,98 +1,41 @@
-import {
-  ATELIER_ART_DIRECTION_LOCK, GOOGLE_FLOW_CLI_AUTH_COMMAND, GOOGLE_FLOW_CLI_BUDGET_POLICY_KO, GOOGLE_FLOW_CLI_CREDITS_COMMAND,
-  GOOGLE_FLOW_DAILY_FREE_CREDITS, GOOGLE_FLOW_PRO_MONTHLY_CREDITS, GOOGLE_FLOW_URL,
-} from "./google-flow-bridge";
+import { ATELIER_ART_DIRECTION_LOCK, GOOGLE_FLOW_URL } from "./google-flow-bridge";
+import type { FlowBudgetPlan } from "./video-credit-budget";
 import {
   PROMO_ENDING_SECONDS, PROMO_STYLE_LABELS,
   type PromoProject, type PromoRatio, type PromoSeconds, type PromoStyle,
 } from "./promo-model";
 import type { PromoHookArchetypeId } from "./studio-promo-csv";
 
-export const GOOGLE_WHISK_URL = "https://labs.google/fx/tools/whisk";
-export const GOOGLE_WHISK_PACK_FILENAME = "toonstudio-google-whisk-pack.json";
-export const GOOGLE_FLOW_MUSIC_CREDITS_PER_TRACK = 5;
+export const GOOGLE_FLOW_REFERENCE_PACK_FILENAME = "toonstudio-flow-references.json";
+export const GOOGLE_FLOW_MUSIC_URL = "https://www.flowmusic.app/";
 
-export type GoogleFlowBudgetPool = "pro-monthly" | "free-daily";
-export type GoogleFlowBudgetPresetId = "balanced-zero-waste" | "trailer-sprint" | "motion-webtoon-cuts" | "cover-style-explore";
-export type GoogleFlowBudgetItemId = "veo-3-1-fast" | "veo-3-1-quality" | "flow-cover-still" | "whisk-animate" | "flow-music-bgm";
-
-export interface GoogleFlowBudgetUnitSpec {
-  readonly id: GoogleFlowBudgetItemId; readonly unitCredits: number; readonly unitLabelKo: string; readonly unitLabelEn: string;
-  readonly labelKo: string; readonly labelEn: string; readonly cliModel: string; readonly colorToken: string;
+export function buildFlowBudgetText(plan: FlowBudgetPlan, projectTitle: string): string {
+  const display = (value: number | null) => value === null ? "확인 필요" : String(value);
+  return [
+    `ToonStudio 제작 계획 · ${cleanLine(projectTitle || "나의 웹툰", 60)}`,
+    "무료·구독 혜택만 사용 · 이 계획은 생성·결제·계정 인증을 실행하지 않습니다.",
+    `계정 요금제(직접 선택): ${plan.account.plan}`,
+    `영상 잔여 크레딧(직접 입력): ${display(plan.availableVideoCredits)}`,
+    `8초·표준 우선순위·출력 1개 기준: 배분 ${display(plan.allocatedVideoCredits)}cr / 미배분 ${display(plan.remainingVideoCredits)}cr`,
+    ...plan.items.map((item) => `- ${item.label}: ${display(item.units)}회 · ${display(item.allocatedCredits)}cr`),
+    `Nano Banana 3 이미지: 영상 크레딧 0 · 입력한 일일 잔여 횟수 ${display(plan.images.remainingGenerations)}`,
+    `Flow Music: 별도 잔여 크레딧 ${display(plan.music.remainingCredits)} · 트랙별 비용은 서비스에서 확인`,
+    "영상·이미지·음악의 잔액은 서로 합산하지 않습니다. 실제 설정 비용이 잔액을 넘으면 생성을 멈추세요.",
+  ].join("\n");
 }
 
-export const GOOGLE_FLOW_BUDGET_UNIT_SPECS: readonly GoogleFlowBudgetUnitSpec[] = [
-  { id: "veo-3-1-fast", unitCredits: 10, unitLabelKo: "샷", unitLabelEn: "shots", labelKo: "Veo 3.1 Fast 영상 샷", labelEn: "Veo 3.1 Fast video shots", cliModel: "veo-3.1-fast", colorToken: "var(--color-accent)" },
-  { id: "veo-3-1-quality", unitCredits: 20, unitLabelKo: "샷", unitLabelEn: "shots", labelKo: "Veo 3.1 Quality 시네마틱 샷", labelEn: "Veo 3.1 Quality cinematic shots", cliModel: "veo-3.1-quality", colorToken: "var(--color-accent-2, var(--color-accent))" },
-  { id: "flow-cover-still", unitCredits: 2, unitLabelKo: "장", unitLabelEn: "stills", labelKo: "Nano Banana 표지·키비주얼", labelEn: "Nano Banana cover stills", cliModel: "nano2", colorToken: "var(--color-good)" },
-  { id: "whisk-animate", unitCredits: 10, unitLabelKo: "클립", unitLabelEn: "clips", labelKo: "Whisk Animate 컷 모션", labelEn: "Whisk Animate motion clips", cliModel: "whisk-animate", colorToken: "var(--color-cool)" },
-  { id: "flow-music-bgm", unitCredits: 5, unitLabelKo: "트랙", unitLabelEn: "tracks", labelKo: "Flow Music 배경음악(BGM)", labelEn: "Flow Music BGM tracks", cliModel: "flow-music", colorToken: "var(--color-warn)" },
-] as const;
-
-export interface GoogleFlowBudgetPresetSpec {
-  readonly id: GoogleFlowBudgetPresetId; readonly labelKo: string; readonly labelEn: string;
-  readonly summaryKo: string; readonly summaryEn: string; readonly weights: Readonly<Record<GoogleFlowBudgetItemId, number>>;
-}
-
-const DEFAULT_BUDGET_PRESET: GoogleFlowBudgetPresetSpec = {
-  id: "balanced-zero-waste", labelKo: "골고루 나누기", labelEn: "Even mix",
-  summaryKo: "예고편, 움직이는 컷, 표지, 배경 음악에 골고루 나눠요.",
-  summaryEn: "Allocate credits across trailer shots, Whisk clips, cover stills and music.",
-  weights: { "veo-3-1-fast": 30, "veo-3-1-quality": 20, "flow-cover-still": 10, "whisk-animate": 30, "flow-music-bgm": 10 },
-};
-
-export const GOOGLE_FLOW_BUDGET_PRESETS: readonly GoogleFlowBudgetPresetSpec[] = [
-  DEFAULT_BUDGET_PRESET,
-  {
-    id: "trailer-sprint", labelKo: "예고편 집중", labelEn: "Trailer sprint",
-    summaryKo: "Veo 3.1 Fast·Quality 시네마틱 샷에 80%를 집중해 신작 론칭 예고편을 빠르게 완성해요.",
-    summaryEn: "Dedicates 80% of credits to Veo 3.1 Fast & Quality shots for a launch trailer sprint.",
-    weights: { "veo-3-1-fast": 40, "veo-3-1-quality": 40, "flow-cover-still": 4, "whisk-animate": 10, "flow-music-bgm": 6 },
-  },
-  {
-    id: "motion-webtoon-cuts", labelKo: "모션 웹툰 컷 집중", labelEn: "Motion webtoon cuts",
-    summaryKo: "Whisk Animate와 Veo Fast 비중을 높여 주간 연재 주요 컷을 짧은 움직임 클립으로 바꿔요.",
-    summaryEn: "Focuses on Whisk Animate and Veo Fast to turn weekly episode highlights into motion clips.",
-    weights: { "veo-3-1-fast": 30, "veo-3-1-quality": 10, "flow-cover-still": 8, "whisk-animate": 44, "flow-music-bgm": 8 },
-  },
-  {
-    id: "cover-style-explore", labelKo: "표지·화풍 집중", labelEn: "Cover & style exploration",
-    summaryKo: "표지 시안을 여러 장 비교하고 중요한 장면만 영상으로 만들 때 어울려요.",
-    summaryEn: "Prioritizes 2-credit cover stills for rapid art direction tests before animating key cuts.",
-    weights: { "veo-3-1-fast": 14, "veo-3-1-quality": 6, "flow-cover-still": 50, "whisk-animate": 20, "flow-music-bgm": 10 },
-  },
-] as const;
-
-export interface GoogleFlowBudgetAllocationItem extends GoogleFlowBudgetUnitSpec {
-  readonly units: number; readonly allocatedCredits: number; readonly sharePct: number;
-}
-
-export interface GoogleFlowMonthlyBudgetOptions {
-  readonly pool?: GoogleFlowBudgetPool; readonly presetId?: GoogleFlowBudgetPresetId; readonly totalCreditsOverride?: number;
-  readonly customWeights?: Partial<Record<GoogleFlowBudgetItemId, number>>; readonly projectTitle?: string; readonly aspectRatio?: PromoRatio;
-}
-
-export interface GoogleFlowMonthlyBudgetPlan {
-  readonly pool: GoogleFlowBudgetPool; readonly poolLabelKo: string; readonly poolLabelEn: string;
-  readonly presetId: GoogleFlowBudgetPresetId; readonly presetLabelKo: string; readonly presetLabelEn: string;
-  readonly presetSummaryKo: string; readonly presetSummaryEn: string;
-  readonly totalCredits: number; readonly allocatedCredits: number; readonly remainingCredits: number; readonly utilizationPct: number;
-  readonly paidOverageBlocked: true; readonly expiryPolicyNoteKo: string; readonly expiryPolicyNoteEn: string;
-  readonly items: readonly GoogleFlowBudgetAllocationItem[]; readonly gflowBatchScript: string;
-}
-
-export type GoogleWhiskSlotKind = "subject" | "scene" | "style";
-export interface GoogleWhiskSlot {
-  readonly kind: GoogleWhiskSlotKind; readonly labelKo: string; readonly labelEn: string;
+export type GoogleFlowReferenceSlotKind = "subject" | "scene" | "style";
+export interface GoogleFlowReferenceSlot {
+  readonly kind: GoogleFlowReferenceSlotKind; readonly labelKo: string; readonly labelEn: string;
   readonly sourcePanelId: string | null; readonly hasReferenceImage: boolean;
   readonly prompt: string; readonly usageHintKo: string; readonly usageHintEn: string;
 }
 
-export interface GoogleWhiskThreeSlotPack {
-  readonly version: 1; readonly targetTool: "google-whisk"; readonly whiskUrl: typeof GOOGLE_WHISK_URL;
-  readonly exportFilename: typeof GOOGLE_WHISK_PACK_FILENAME; readonly generatedFromTitle: string;
+export interface GoogleFlowReferencePack {
+  readonly version: 1; readonly targetTool: "google-flow"; readonly flowUrl: typeof GOOGLE_FLOW_URL;
+  readonly exportFilename: typeof GOOGLE_FLOW_REFERENCE_PACK_FILENAME; readonly generatedFromTitle: string;
   readonly aspectRatio: PromoRatio; readonly style: PromoStyle; readonly atelierArtDirectionLocked: boolean;
-  readonly paidOverageBlocked: true; readonly slots: readonly [GoogleWhiskSlot, GoogleWhiskSlot, GoogleWhiskSlot];
+  readonly executionMode: "plan-only"; readonly slots: readonly [GoogleFlowReferenceSlot, GoogleFlowReferenceSlot, GoogleFlowReferenceSlot];
   readonly clipboardText: string; readonly exportJson: string;
 }
 
@@ -102,16 +45,16 @@ export interface GoogleFlowMusicArcSegment {
 }
 
 export interface GoogleFlowMusicPack {
-  readonly version: 1; readonly targetTool: "google-flow-music"; readonly flowUrl: string; readonly generatedFromTitle: string;
+  readonly version: 1; readonly targetTool: "google-flow-music"; readonly musicUrl: string; readonly generatedFromTitle: string;
   readonly style: PromoStyle; readonly styleLabelKo: string; readonly durationSeconds: PromoSeconds; readonly panelCount: number;
   readonly bpmRange: { readonly min: number; readonly max: number; readonly label: string };
   readonly instrumentsKo: readonly string[]; readonly instrumentsEn: readonly string[];
   readonly arcSegments: readonly [GoogleFlowMusicArcSegment, GoogleFlowMusicArcSegment, GoogleFlowMusicArcSegment];
-  readonly hasVoiceoverHeadroom: boolean; readonly estimatedCredits: number; readonly paidOverageBlocked: true;
+  readonly hasVoiceoverHeadroom: boolean; readonly estimatedCredits: null; readonly creditPool: "flow-music"; readonly executionMode: "plan-only";
   readonly musicPrompt: string; readonly clipboardText: string;
 }
 
-const STYLE_WHISK_DIRECTIVES: Record<PromoStyle, { sceneTone: string; styleTone: string }> = {
+const REFERENCE_STYLE_DIRECTIVES: Record<PromoStyle, { sceneTone: string; styleTone: string }> = {
   cinematic: { sceneTone: "dramatic sunlit architectural framing with deep atmospheric depth", styleTone: "Korean webtoon cinema cel-shading, crisp ink linework, warm rim light" },
   romance: { sceneTone: "soft golden-hour window light with gentle bokeh and serene interiors", styleTone: "Korean romance manhwa illustration, delicate ink strokes, pastel daylight bloom" },
   action: { sceneTone: "high-contrast kinetic stage with bold directional key lighting and clear silhouette", styleTone: "Korean action webtoon ink style, sharp dynamic line weight, crisp shadows" },
@@ -132,187 +75,13 @@ function cleanLine(value: string, maxChars: number): string {
   return collapsed.length <= maxChars ? collapsed : `${collapsed.slice(0, Math.max(1, maxChars - 1)).trimEnd()}…`;
 }
 
-function shellQuote(value: string): string {
-  let clean = "";
-  for (const ch of value) {
-    const code = ch.codePointAt(0) ?? 0;
-    if (code >= 0x20 && code !== 0x7f) clean += ch;
-  }
-  return `'${clean.replace(/\s+/gu, " ").trim().replaceAll("'", "'\\''")}'`;
-}
-
-const MAX_SAFE_WEIGHT = 1_000_000;
-const MAX_SAFE_TOTAL_CREDITS = 1_000_000;
-const MAX_DP_TARGET = 2_000;
-
-function gcdPair(a: number, b: number): number {
-  let left = Math.abs(Math.trunc(a));
-  let right = Math.abs(Math.trunc(b));
-  while (right !== 0) {
-    const mod = left % right;
-    left = right;
-    right = mod;
-  }
-  return left;
-}
-
-function canReachZero(target: number, unitCosts: readonly number[]): boolean {
-  if (target === 0) return true;
-  if (target < 0) return false;
-  const positiveCosts = unitCosts.filter((cost) => Number.isFinite(cost) && cost > 0).map((cost) => Math.trunc(cost));
-  if (positiveCosts.length === 0) return false;
-  const divisor = positiveCosts.reduce((acc, cost) => gcdPair(acc, cost));
-  if (divisor > 0 && target % divisor !== 0) return false;
-  if (target > MAX_DP_TARGET) return true;
-  const dp = new Uint8Array(target + 1);
-  dp[0] = 1;
-  for (let amount = 1; amount <= target; amount += 1) {
-    for (const cost of positiveCosts) {
-      if (cost <= amount && dp[amount - cost] === 1) { dp[amount] = 1; break; }
-    }
-  }
-  return dp[target] === 1;
-}
-
-function buildBudgetBatchScript(
-  poolLabelKo: string, presetLabelKo: string, totalCredits: number, allocatedCredits: number,
-  remainingCredits: number, items: readonly GoogleFlowBudgetAllocationItem[], projectTitle: string, aspectRatio: PromoRatio,
-): string {
-  const safeTitle = cleanLine(projectTitle || "나의 웹툰", 60);
-  const countOf = (id: GoogleFlowBudgetItemId) => items.find((item) => item.id === id)?.units ?? 0;
-  const creditsOf = (id: GoogleFlowBudgetItemId) => items.find((item) => item.id === id)?.allocatedCredits ?? 0;
-  const coverCount = countOf("flow-cover-still");
-  const fastCount = countOf("veo-3-1-fast");
-  const qualityCount = countOf("veo-3-1-quality");
-  const whiskCount = countOf("whisk-animate");
-  const musicCount = countOf("flow-music-bgm");
-  const coverSample = Math.min(3, coverCount);
-  const lines = [
-    `# ${GOOGLE_FLOW_CLI_BUDGET_POLICY_KO}`,
-    `# 풀: ${poolLabelKo} (${totalCredits}cr) · 프리셋: ${presetLabelKo} · 배분 ${allocatedCredits}cr / 잔여 ${remainingCredits}cr`,
-    `# ${GOOGLE_FLOW_CLI_AUTH_COMMAND} (로컬 인증 완료 후 실행)`,
-    GOOGLE_FLOW_CLI_CREDITS_COMMAND,
-  ];
-  if (coverSample > 0) {
-    lines.push(
-      `# 표지·키비주얼 ${coverCount}장 예산 (샘플 ${coverSample}장 실행 예)`,
-      ...Array.from({ length: coverSample }, (_, index) =>
-        `# gflow image gen --model 'nano2' --aspect ${shellQuote(aspectRatio)} --out './flow-renders/covers-${index + 1}' ${shellQuote(`${safeTitle} webtoon cover still, warm sunlit atelier ink style`)}`,
-      ),
-    );
-  }
-  if (fastCount > 0 || qualityCount > 0) {
-    lines.push(`# Google Flow 장면 빌더: Veo 3.1 Fast ${fastCount}샷(${creditsOf("veo-3-1-fast")}cr) · Quality ${qualityCount}샷(${creditsOf("veo-3-1-quality")}cr) -> ${GOOGLE_FLOW_URL}`);
-  }
-  if (whiskCount > 0) lines.push(`# Google Whisk Animate 컷 모션 ${whiskCount}클립(${creditsOf("whisk-animate")}cr) -> ${GOOGLE_WHISK_URL}`);
-  if (musicCount > 0) lines.push(`# Google Flow Music BGM ${musicCount}트랙(${creditsOf("flow-music-bgm")}cr) -> ${GOOGLE_FLOW_URL}`);
-  lines.push("# gflow data download '<MEDIA_ID>' --out './flow-renders'");
-  return lines.join("\n").split(/\r\n|[\r\n\u2028\u2029]/u)
-    .map((line) => line === GOOGLE_FLOW_CLI_CREDITS_COMMAND || line.startsWith("#") ? line : `# ${line}`)
-    .join("\n");
-}
-
-export function planGoogleAiProMonthlyFlowBudget(options: GoogleFlowMonthlyBudgetOptions = {}): GoogleFlowMonthlyBudgetPlan {
-  const pool: GoogleFlowBudgetPool = options.pool ?? "pro-monthly";
-  const preset = GOOGLE_FLOW_BUDGET_PRESETS.find((item) => item.id === options.presetId) ?? DEFAULT_BUDGET_PRESET;
-  const defaultCredits = pool === "pro-monthly" ? GOOGLE_FLOW_PRO_MONTHLY_CREDITS : GOOGLE_FLOW_DAILY_FREE_CREDITS;
-  const totalCredits = typeof options.totalCreditsOverride === "number" && Number.isFinite(options.totalCreditsOverride)
-    ? Math.min(MAX_SAFE_TOTAL_CREDITS, Math.max(0, Math.floor(options.totalCreditsOverride))) : defaultCredits;
-
-  const rawWeights: Record<GoogleFlowBudgetItemId, number> = { ...preset.weights };
-  if (options.customWeights) {
-    for (const spec of GOOGLE_FLOW_BUDGET_UNIT_SPECS) {
-      const override = options.customWeights[spec.id];
-      if (typeof override === "number" && Number.isFinite(override)) {
-        rawWeights[spec.id] = Math.min(MAX_SAFE_WEIGHT, Math.max(0, override));
-      }
-    }
-  }
-  const rawSum = GOOGLE_FLOW_BUDGET_UNIT_SPECS.reduce((acc, spec) => acc + rawWeights[spec.id], 0);
-  const weights = Number.isFinite(rawSum) && rawSum > 0 ? rawWeights : preset.weights;
-  const weightSum = GOOGLE_FLOW_BUDGET_UNIT_SPECS.reduce((acc, spec) => acc + weights[spec.id], 0);
-
-  const targets = new Map<GoogleFlowBudgetItemId, number>();
-  const unitsById = new Map<GoogleFlowBudgetItemId, number>();
-  let remaining = totalCredits;
-  for (const spec of GOOGLE_FLOW_BUDGET_UNIT_SPECS) {
-    const share = weightSum > 0 ? weights[spec.id] / weightSum : 0;
-    const target = totalCredits * share;
-    targets.set(spec.id, target);
-    const initialUnits = share > 0 ? Math.floor(target / spec.unitCredits) : 0;
-    unitsById.set(spec.id, initialUnits);
-    remaining -= initialUnits * spec.unitCredits;
-  }
-
-  const activeSpecs = GOOGLE_FLOW_BUDGET_UNIT_SPECS.filter((spec) => weights[spec.id] > 0);
-  const activeCosts = activeSpecs.map((spec) => spec.unitCredits);
-  const minActiveCost = activeCosts.length > 0 ? Math.min(...activeCosts) : Infinity;
-
-  while (remaining >= minActiveCost) {
-    const fitting = activeSpecs.filter((spec) => spec.unitCredits <= remaining);
-    if (fitting.length === 0) break;
-    const zeroSafe = fitting.filter((spec) => canReachZero(remaining - spec.unitCredits, activeCosts));
-    const candidates = zeroSafe.length > 0 ? zeroSafe : fitting;
-    candidates.sort((left, right) => {
-      const leftDeficit = ((targets.get(left.id) ?? 0) - (unitsById.get(left.id) ?? 0) * left.unitCredits) / left.unitCredits;
-      const rightDeficit = ((targets.get(right.id) ?? 0) - (unitsById.get(right.id) ?? 0) * right.unitCredits) / right.unitCredits;
-      if (Math.abs(rightDeficit - leftDeficit) > 1e-6) return rightDeficit - leftDeficit;
-      if (weights[right.id] !== weights[left.id]) return weights[right.id] - weights[left.id];
-      return left.unitCredits - right.unitCredits;
-    });
-    const chosen = candidates[0];
-    if (!chosen) break;
-    unitsById.set(chosen.id, (unitsById.get(chosen.id) ?? 0) + 1);
-    remaining -= chosen.unitCredits;
-  }
-
-  const allocatedCredits = totalCredits - remaining;
-  const utilizationTenths = totalCredits > 0 ? Math.round((allocatedCredits / totalCredits) * 1000) : 0;
-  const exactTenths = GOOGLE_FLOW_BUDGET_UNIT_SPECS.map((spec) => {
-    const units = unitsById.get(spec.id) ?? 0;
-    const itemCredits = units * spec.unitCredits;
-    return totalCredits > 0 ? (itemCredits / totalCredits) * 1000 : 0;
-  });
-  const tenthFloors = exactTenths.map((value) => Math.floor(value));
-  let tenthRemainder = utilizationTenths - tenthFloors.reduce((acc, value) => acc + value, 0);
-  const rankedIndices = exactTenths
-    .map((value, index) => ({ index, frac: value - tenthFloors[index]! }))
-    .sort((left, right) => right.frac - left.frac || left.index - right.index);
-  while (tenthRemainder > 0 && rankedIndices.length > 0) {
-    for (const entry of rankedIndices) {
-      if (tenthRemainder <= 0) break;
-      tenthFloors[entry.index] = (tenthFloors[entry.index] ?? 0) + 1;
-      tenthRemainder -= 1;
-    }
-  }
-
-  const items: GoogleFlowBudgetAllocationItem[] = GOOGLE_FLOW_BUDGET_UNIT_SPECS.map((spec, index) => {
-    const units = unitsById.get(spec.id) ?? 0;
-    const itemCredits = units * spec.unitCredits;
-    return { ...spec, units, allocatedCredits: itemCredits, sharePct: (tenthFloors[index] ?? 0) / 10 };
-  });
-  const poolLabelKo = pool === "pro-monthly" ? "Google AI Pro 월간 1,000크레딧" : "Google Flow 일일 무료 50크레딧";
-  const poolLabelEn = pool === "pro-monthly" ? "Google AI Pro 1,000 cr/mo" : "Google Flow 50 cr/day free";
-
-  return {
-    pool, poolLabelKo, poolLabelEn, presetId: preset.id, presetLabelKo: preset.labelKo, presetLabelEn: preset.labelEn,
-    presetSummaryKo: preset.summaryKo, presetSummaryEn: preset.summaryEn, totalCredits, allocatedCredits,
-    remainingCredits: remaining, utilizationPct: utilizationTenths / 10,
-    paidOverageBlocked: true,
-    expiryPolicyNoteKo: "배분 예시예요. 표지 한 장에 2크레딧을 따로 잡았어요. 모델마다 이미지 한도와 실제 비용이 다르니 실행 전에 Flow에서 확인하세요.",
-    expiryPolicyNoteEn: "This example reserves two credits per cover. Confirm the current cost and separate image quotas in Flow.",
-    items,
-    gflowBatchScript: buildBudgetBatchScript(poolLabelKo, preset.labelKo, totalCredits, allocatedCredits, remaining, items, options.projectTitle ?? "", options.aspectRatio ?? "9:16"),
-  };
-}
-
-export function buildGoogleWhiskThreeSlotPack(
+export function buildGoogleFlowReferencePack(
   project: PromoProject, options: { readonly applyAtelierArtDirectionLock?: boolean } = {},
-): GoogleWhiskThreeSlotPack {
+): GoogleFlowReferencePack {
   const applyLock = options.applyAtelierArtDirectionLock ?? true;
   const title = cleanLine(project.title || "나의 웹툰", 80);
   const styleLabel = PROMO_STYLE_LABELS[project.style];
-  const styleProfile = STYLE_WHISK_DIRECTIVES[project.style];
+  const styleProfile = REFERENCE_STYLE_DIRECTIVES[project.style];
   const subjectPanel = project.panels.find((panel) => Boolean(panel.foregroundSrc)) ?? project.panels[0];
   const scenePanel = project.panels[1] ?? project.panels[0];
   const subjectName = cleanLine(project.voiceStudio?.speakers[0]?.name || `${title} protagonist`, 40);
@@ -323,49 +92,49 @@ export function buildGoogleWhiskThreeSlotPack(
   const brandText = cleanLine(project.presentation?.brandText ?? "", 40);
   const lockText = applyLock ? `; ${ATELIER_ART_DIRECTION_LOCK}` : "";
 
-  const slots: readonly [GoogleWhiskSlot, GoogleWhiskSlot, GoogleWhiskSlot] = [
+  const slots: readonly [GoogleFlowReferenceSlot, GoogleFlowReferenceSlot, GoogleFlowReferenceSlot] = [
     {
       kind: "subject", labelKo: "1. 주인공 (Subject)", labelEn: "1. Subject",
       sourcePanelId: subjectPanel?.id ?? null, hasReferenceImage: Boolean(subjectPanel?.foregroundSrc || subjectPanel?.src),
       prompt: `Lead character "${subjectName}" (${subjectDetail}); keep consistent facial proportion, hairstyle silhouette, and outfit details, clean background separation.`,
       usageHintKo: subjectPanel?.foregroundSrc
-        ? "투명 전경 캐릭터 컷을 Whisk Subject 슬롯에 올리면 얼굴·복장 일관성이 높아져요."
-        : "주인공이 선명한 대표 컷을 크롭해 Whisk Subject 슬롯에 넣어 주세요.",
-      usageHintEn: "Upload the clearest character cut into the Whisk Subject slot.",
+        ? "투명 전경 캐릭터 컷을 Flow의 인물 참고 이미지에 올리면 얼굴·복장 일관성이 높아져요."
+        : "주인공이 선명한 대표 컷을 크롭해 Flow의 인물 참고 이미지에 넣어 주세요.",
+      usageHintEn: "Use the clearest character cut as a reference in Flow.",
     },
     {
       kind: "scene", labelKo: "2. 배경·조명 (Scene)", labelEn: "2. Scene",
       sourcePanelId: scenePanel?.id ?? null, hasReferenceImage: Boolean(scenePanel?.src),
       prompt: `Story setting for "${title}": ${sceneDetail}; ${styleProfile.sceneTone}${effectCue}; framed cleanly for ${project.ratio} webtoon composition.`,
-      usageHintKo: "작품 공간과 시간대가 잘 드러나는 배경 컷을 Whisk Scene 슬롯에 넣으세요.",
-      usageHintEn: "Drop an establishing background panel into the Whisk Scene slot.",
+      usageHintKo: "작품 공간과 시간대가 잘 드러나는 배경 컷을 Flow의 배경 참고 이미지에 넣으세요.",
+      usageHintEn: "Use an establishing background panel as a reference in Flow.",
     },
     {
       kind: "style", labelKo: `3. 화풍·아틀리에 톤 (Style · ${styleLabel})`, labelEn: `3. Style (${project.style})`,
       sourcePanelId: project.panels[0]?.id ?? null, hasReferenceImage: Boolean(project.panels[0]?.src),
       prompt: `${styleProfile.styleTone}; accent palette ${brandColor}${brandText ? `, editorial mood "${brandText}"` : ""}; zero burned-in text or watermarks${lockText}.`,
-      usageHintKo: "대표 채색 컷 1장을 Whisk Style 슬롯에 고정하면 표지·변주 컷의 색감이 일정하게 유지돼요.",
-      usageHintEn: "Anchor one colored key panel in the Whisk Style slot to lock palette and ink tone.",
+      usageHintKo: "대표 채색 컷 1장을 Flow의 화풍 참고 이미지에 고정하면 표지·변주 컷의 색감이 일정하게 유지돼요.",
+      usageHintEn: "Use one colored key panel as a style reference in Flow to keep the palette and ink tone consistent.",
     },
   ];
 
   const clipboardText = [
-    `=== TOONSTUDIO -> GOOGLE WHISK 3-SLOT PACK ===`,
+    `=== TOONSTUDIO -> GOOGLE FLOW REFERENCE PACK ===`,
     `Project: ${title} | Aspect: ${project.ratio} | Style: ${styleLabel} (${project.style})`,
-    `Whisk URL: ${GOOGLE_WHISK_URL} | Preview only. Confirm the actual cost in the service.`,
+    `Flow URL: ${GOOGLE_FLOW_URL} | Reference prompts only. Image daily quotas are separate from video credits.`,
     "", ...slots.map((slot) => `[${slot.kind.toUpperCase()}] ${slot.labelKo}\n${slot.prompt}`),
   ].join("\n");
 
   const exportJson = JSON.stringify({
-    version: 1, targetTool: "google-whisk", whiskUrl: GOOGLE_WHISK_URL, generatedFromTitle: title,
-    aspectRatio: project.ratio, style: project.style, atelierArtDirectionLocked: applyLock, paidOverageBlocked: true,
+    version: 1, targetTool: "google-flow", flowUrl: GOOGLE_FLOW_URL, generatedFromTitle: title,
+    aspectRatio: project.ratio, style: project.style, atelierArtDirectionLocked: applyLock, executionMode: "plan-only",
     slots: slots.map(({ kind, labelKo, sourcePanelId, hasReferenceImage, prompt }) => ({ kind, labelKo, sourcePanelId, hasReferenceImage, prompt })),
   }, null, 2);
 
   return {
-    version: 1, targetTool: "google-whisk", whiskUrl: GOOGLE_WHISK_URL, exportFilename: GOOGLE_WHISK_PACK_FILENAME,
+    version: 1, targetTool: "google-flow", flowUrl: GOOGLE_FLOW_URL, exportFilename: GOOGLE_FLOW_REFERENCE_PACK_FILENAME,
     generatedFromTitle: title, aspectRatio: project.ratio, style: project.style, atelierArtDirectionLocked: applyLock,
-    paidOverageBlocked: true, slots, clipboardText, exportJson,
+    executionMode: "plan-only", slots, clipboardText, exportJson,
   };
 }
 
@@ -400,18 +169,18 @@ export function buildGoogleFlowMusicPack(
   const clipboardText = [
     `=== TOONSTUDIO -> GOOGLE FLOW MUSIC BGM PACK ===`,
     `Project: ${title} | Style: ${styleLabelKo} (${project.style}) | Duration: ${project.seconds}s | Cuts: ${project.panels.length}`,
-    `Tempo: ${bpmMin}-${bpmMax} BPM | Est. Credits: ${GOOGLE_FLOW_MUSIC_CREDITS_PER_TRACK} cr/track | Preview only. Confirm the actual cost in the service.`,
+    `Tempo: ${bpmMin}-${bpmMax} BPM | Separate Flow Music credits; track cost unconfirmed. ${GOOGLE_FLOW_MUSIC_URL}`,
     `Instruments: ${profile.instrumentsKo.join(", ")}`,
     `Arc: ${arcSegments.map((seg) => `${seg.labelKo}(${seg.startSec.toFixed(1)}-${seg.endSec.toFixed(1)}s)`).join(" -> ")}`,
     "", musicPrompt,
   ].join("\n");
 
   return {
-    version: 1, targetTool: "google-flow-music", flowUrl: GOOGLE_FLOW_URL, generatedFromTitle: title,
+    version: 1, targetTool: "google-flow-music", musicUrl: GOOGLE_FLOW_MUSIC_URL, generatedFromTitle: title,
     style: project.style, styleLabelKo, durationSeconds: project.seconds, panelCount: project.panels.length,
     bpmRange: { min: bpmMin, max: bpmMax, label: `${bpmMin}–${bpmMax} BPM` },
     instrumentsKo: profile.instrumentsKo, instrumentsEn: profile.instrumentsEn, arcSegments,
-    hasVoiceoverHeadroom, estimatedCredits: GOOGLE_FLOW_MUSIC_CREDITS_PER_TRACK, paidOverageBlocked: true,
+    hasVoiceoverHeadroom, estimatedCredits: null, creditPool: "flow-music", executionMode: "plan-only",
     musicPrompt, clipboardText,
   };
 }
