@@ -7,6 +7,7 @@ import {
   EDGE_CACHE_HEADER,
   EDGE_FALLBACK_HEADER,
   classifyApiLane,
+  hasAuthOrSessionHeaders,
 } from "../edge-api-lane-router.mjs";
 import {
   createEdgeApiCacheCoalescer,
@@ -24,6 +25,12 @@ import {
 
 import { CORE_CLIENT_IP_HEADER, trustedConnectingIp } from "./core-client-ip";
 import {
+  createEdgeAiFreeAssistHandler,
+  isEdgeAiDirectPath,
+  isStatelessCreativeAssistOutageFallbackEligible,
+  type EdgeAiEnv,
+} from "./edge-ai-free-assist";
+import {
   composeAbortSignal,
   EDGE_COVER_TIMEOUT_MS,
   fetchEdgeCoverFallback,
@@ -37,6 +44,7 @@ import {
 import {
   isPublicReadPath,
   runWithStaticPublicReadFallback,
+  tryServeStaticPublicReadFallback,
 } from "./edge-public-read-fallback";
 import {
   cloudflareLargeAssetDescriptor,
@@ -48,24 +56,34 @@ import {
   type R2BucketBinding,
 } from "./large-static-assets";
 import { createNeisCreatorResourceEdge } from "./neis-creator-resource-edge";
+import { createOgCrawlerShield } from "./og-crawler-cache";
 import { isCrawlerRequest, withCrawlerVary } from "./og-crawler-response";
 import { isOgPagePath, mapDynamicPath } from "./og-share-routes";
 import {
+  createPublicReadCircuitBreaker,
+  orderedReadOrigins,
+  resolveCircuitBreakerConfig,
+  resolvePublicReadTimeoutMs,
+  UpstreamExhaustedError,
+} from "./public-read-circuit-breaker";
+import {
   readR2ObjectResponse,
-  scheduleEdgeCacheWrite,
   serveR2LargeAsset,
 } from "./r2-edge-cache";
 import { serveStaticNavigation } from "./static-navigation";
 
 export type { AssetsBinding, R2BucketBinding, R2ObjectBinding, R2ObjectBodyBinding } from "./large-static-assets";
 
-export interface CloudflareStaticEnv extends EdgeErrorDiagnosticsEnv {
+export interface CloudflareStaticEnv extends EdgeErrorDiagnosticsEnv, EdgeAiEnv {
   readonly ASSETS: AssetsBinding;
   readonly LARGE_ASSETS?: R2BucketBinding;
   readonly CORE_API_ORIGIN?: string;
   readonly CORE_ORIGIN_SECRET?: string;
   /** Comma-separated stateless read replicas for public/catalog/search traffic. */
   readonly PUBLIC_READ_API_ORIGINS?: string;
+  readonly PUBLIC_READ_UPSTREAM_TIMEOUT_MS?: string;
+  readonly PUBLIC_READ_CIRCUIT_BREAKER_THRESHOLD?: string;
+  readonly PUBLIC_READ_CIRCUIT_BREAKER_COOLDOWN_MS?: string;
   readonly SOCIAL_API_ORIGIN?: string;
   readonly PLAYGROUND_API_ORIGIN?: string;
   readonly ADMIN_API_ORIGIN?: string;
@@ -102,7 +120,7 @@ const DEFAULT_RUNTIME: GatewayRuntime = {
 };
 
 const RETRYABLE_READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-const RETRYABLE_UPSTREAM_STATUSES = new Set([502, 503, 504]);
+const RETRYABLE_UPSTREAM_STATUSES = new Set([429, 502, 503, 504]);
 const PUBLIC_READ_UPSTREAM_TIMEOUT_MS = 7_000;
 const MAX_PUBLIC_READ_ORIGINS = 8;
 const CORE_ORIGIN_AUTH_HEADER = "x-toonstudio-origin-secret";
@@ -335,38 +353,6 @@ function resolveOrigins(
   }
 }
 
-function cyrb53(value: string): number {
-  let high = 0xdeadbeef;
-  let low = 0x41c6ce57;
-  for (let index = 0; index < value.length; index += 1) {
-    const code = value.charCodeAt(index);
-    high = Math.imul(high ^ code, 2_654_435_761);
-    low = Math.imul(low ^ code, 1_597_334_677);
-  }
-  high = Math.imul(high ^ (high >>> 16), 2_246_822_507)
-    ^ Math.imul(low ^ (low >>> 13), 3_266_489_909);
-  low = Math.imul(low ^ (low >>> 16), 2_246_822_507)
-    ^ Math.imul(high ^ (high >>> 13), 3_266_489_909);
-  return 4_294_967_296 * (2_097_151 & low) + (high >>> 0);
-}
-
-function orderedReadOrigins(
-  request: Request,
-  origins: readonly URL[],
-): readonly URL[] {
-  if (origins.length <= 1) return origins;
-  const url = new URL(request.url);
-  const edgeRequestId = request.headers.get("cf-ray")?.trim();
-  const routingKey = edgeRequestId
-    ? `${edgeRequestId}:${url.pathname}:${url.search}`
-    : `${request.method}:${url.pathname}:${url.search}`;
-  return [...origins].sort((left, right) => {
-    const rightScore = cyrb53(`${routingKey}\u0000${right.origin}`);
-    const leftScore = cyrb53(`${routingKey}\u0000${left.origin}`);
-    return rightScore - leftScore || left.origin.localeCompare(right.origin);
-  });
-}
-
 function removePublicReadCredentials(headers: Headers): void {
   headers.delete("authorization");
   headers.delete("proxy-authorization");
@@ -397,6 +383,7 @@ export function createUpstreamApiRequest(
   route: DynamicRoute,
   attempt: number,
   coreOriginSecret?: string,
+  publicReadTimeoutMs = PUBLIC_READ_UPSTREAM_TIMEOUT_MS,
 ): Request {
   const incoming = new URL(request.url);
   const upstream = new URL(incoming.pathname + incoming.search, origin);
@@ -442,7 +429,7 @@ export function createUpstreamApiRequest(
 
   const timeoutMs = incoming.pathname === "/api/cover"
     ? EDGE_COVER_TIMEOUT_MS
-    : (route === "public-read" || ogQuery !== null ? PUBLIC_READ_UPSTREAM_TIMEOUT_MS : undefined);
+    : (route === "public-read" || ogQuery !== null ? publicReadTimeoutMs : undefined);
   const upstreamRequest = new Request(upstream, request);
   return new Request(upstreamRequest, {
     headers,
@@ -480,8 +467,6 @@ function isNegotiableImageRequest(request: Request, url: URL): boolean {
   return (method === "GET" || method === "HEAD") && NEGOTIABLE_IMAGE_PATH_PATTERN.test(url.pathname);
 }
 
-const OG_CRAWLER_CACHE_CONTROL =
-  "public, max-age=300, s-maxage=900, stale-while-revalidate=86400, stale-if-error=604800";
 const R2_DECORATORS = { withSecurityHeaders, jsonError } as const;
 
 async function serveNegotiatedR2MediaImage(
@@ -526,22 +511,23 @@ async function serveNegotiatedR2MediaImage(
   ));
 }
 
-class UpstreamExhaustedError extends Error {
-  readonly attempted: number;
-
-  constructor(attempted: number) {
-    super("UPSTREAM_EXHAUSTED");
-    this.attempted = attempted;
-  }
-}
-
 export function createCloudflareStaticGateway(
   runtime: GatewayRuntime = DEFAULT_RUNTIME,
 ) {
   const neisCreatorResources = createNeisCreatorResourceEdge(runtime);
+  const edgeAiFreeAssist = createEdgeAiFreeAssistHandler({
+    fetch: runtime.fetch,
+    now: runtime.now,
+  });
+  const circuitBreaker = createPublicReadCircuitBreaker({ now: runtime.now });
   const reportError = createEdgeErrorDiagnostics();
   const edgeCacheStore = resolveEdgeCacheStore(runtime.cache);
   const ogInFlight = new Map<string, Promise<Response>>();
+  const fetchWithCrawlerShield = createOgCrawlerShield({
+    edgeCacheStore,
+    ogInFlight,
+    withSecurityHeaders,
+  });
   const apiCacheCoalescer = createEdgeApiCacheCoalescer({
     cache: runtime.cache,
     now: runtime.now,
@@ -583,6 +569,12 @@ export function createCloudflareStaticGateway(
 
     const neisResponse = await neisCreatorResources.search(request, env);
     if (neisResponse) return withSecurityHeaders(neisResponse);
+
+    if (isEdgeAiDirectPath(requestUrl.pathname)) {
+      return withSecurityHeaders(await edgeAiFreeAssist.handle(request, requestUrl, env, {
+        clientIp: trustedConnectingIp(request) ?? "anonymous",
+      }));
+    }
 
     const route = classifyDynamicRoute(request, requestUrl);
     if (route === "large-asset") {
@@ -632,12 +624,34 @@ export function createCloudflareStaticGateway(
       );
     }
 
+    const cbConfig = resolveCircuitBreakerConfig(env);
+    const publicReadTimeoutMs = resolvePublicReadTimeoutMs(env.PUBLIC_READ_UPSTREAM_TIMEOUT_MS);
+
     async function proxyToOrderedOrigins(targetRequest: Request): Promise<Response> {
       const targetUrl = new URL(targetRequest.url);
+      if (
+        route === "public-read"
+        && retryableRead(targetRequest, route)
+        && circuitBreaker.areAllOriginsOpen(origins)
+        && !hasAuthOrSessionHeaders(targetRequest)
+      ) {
+        const verifiedSnapshot = await tryServeStaticPublicReadFallback(
+          targetRequest,
+          targetUrl,
+          env.ASSETS,
+        );
+        if (verifiedSnapshot) {
+          await cancelRetryResponse(verifiedSnapshot);
+          return new Response(null, {
+            status: 503,
+            headers: { "x-toonstudio-edge-circuit": "open" },
+          });
+        }
+      }
       const coverPolicyOff = env.COVER_IMAGE_POLICY?.trim().toLowerCase() === "off";
       const coverFallbackEligible = !coverPolicyOff && isEdgeCoverRequest(targetRequest, targetUrl);
       const orderedOrigins = retryableRead(targetRequest, route)
-        ? orderedReadOrigins(targetRequest, origins)
+        ? circuitBreaker.orderOriginsByHealth(orderedReadOrigins(targetRequest, origins))
         : origins.slice(0, 1);
       let attempted = 0;
       for (const [index, origin] of orderedOrigins.entries()) {
@@ -653,14 +667,16 @@ export function createCloudflareStaticGateway(
               coreOrigin?.origin === origin.origin
                 ? coreOriginSecret ?? undefined
                 : undefined,
+              publicReadTimeoutMs,
             ),
           );
           operation = "upstream_response";
-          // Reconstructing a WebSocket upgrade response drops the runtime-specific
-          // WebSocket handle. Security headers apply to HTTP responses; the upgrade
-          // handshake must pass through unchanged.
           if (isWebSocketUpgrade(targetRequest) || response.status === 101) return response;
           const isRetryableStatus = RETRYABLE_UPSTREAM_STATUSES.has(response.status);
+          if (route === "public-read") {
+            if (isRetryableStatus) circuitBreaker.recordFailure(origin.origin, cbConfig);
+            else circuitBreaker.recordSuccess(origin.origin);
+          }
           const shouldRetry = retryableRead(targetRequest, route)
             && isRetryableStatus
             && index + 1 < orderedOrigins.length;
@@ -685,6 +701,9 @@ export function createCloudflareStaticGateway(
           );
           return withSecurityHeaders(patchedResponse);
         } catch (cause) {
+          if (route === "public-read" && !targetRequest.signal?.aborted) {
+            circuitBreaker.recordFailure(origin.origin, cbConfig);
+          }
           const retrying = retryableRead(targetRequest, route) && index + 1 < orderedOrigins.length;
           reportError(env, targetRequest, { route, operation, attempt: attempted, retrying }, cause);
           if (retrying) {
@@ -701,56 +720,14 @@ export function createCloudflareStaticGateway(
 
     const ogCrawlerPath = isOgPagePath(requestUrl.pathname);
     const useEdgeApiShield = !isWebSocketUpgrade(request) && !ogCrawlerPath && route !== "large-asset";
-    const fetchWithCrawlerShield = async (req: Request): Promise<Response> => {
-      const reqMethod = req.method.toUpperCase();
-      if (!ogCrawlerPath || !edgeCacheStore || reqMethod !== "GET") {
-        return proxyToOrderedOrigins(req);
-      }
-      const cacheReq = new Request(`${requestUrl.origin}/__og-document-cache${requestUrl.pathname}${requestUrl.search}`);
-      const key = cacheReq.url;
-      if (edgeCacheStore) {
-        try {
-          const hit = await edgeCacheStore.match(cacheReq);
-          if (hit) {
-            const hitHeaders = new Headers(hit.headers);
-            hitHeaders.set(EDGE_CACHE_HEADER, "HIT");
-            return withSecurityHeaders(new Response(hit.body, {
-              status: hit.status,
-              statusText: hit.statusText,
-              headers: hitHeaders,
-            }));
-          }
-        } catch {
-          // Cache lookup failure falls back cleanly to origin.
-        }
-      }
-      let inflight = ogInFlight.get(key);
-      if (!inflight) {
-        inflight = proxyToOrderedOrigins(req).finally(() => {
-          ogInFlight.delete(key);
-        });
-        ogInFlight.set(key, inflight);
-      }
-      const originRes = (await inflight).clone();
-      const ccRaw = originRes.headers.get("cache-control")?.toLowerCase() ?? "";
-      const safeToCache =
-        edgeCacheStore
-        && originRes.status === 200
-        && !originRes.headers.has("set-cookie")
-        && !ccRaw.includes("private")
-        && !ccRaw.includes("no-store");
-      if (safeToCache) {
-        const cacheHeaders = new Headers(originRes.headers);
-        if (!ccRaw) cacheHeaders.set("cache-control", OG_CRAWLER_CACHE_CONTROL);
-        const cacheable = withSecurityHeaders(new Response(
-          originRes.body,
-          { status: originRes.status, statusText: originRes.statusText, headers: cacheHeaders },
-        ));
-        await scheduleEdgeCacheWrite(ctx, edgeCacheStore.put(cacheReq, cacheable.clone()));
-        return cacheable;
-      }
-      return originRes;
-    };
+    const creativeFallbackClone = isStatelessCreativeAssistOutageFallbackEligible(
+      request,
+      requestUrl.pathname,
+      env,
+    )
+      ? request.clone()
+      : null;
+
     try {
       const response = await runWithStaticPublicReadFallback({
         request,
@@ -760,11 +737,28 @@ export function createCloudflareStaticGateway(
         retryableStatuses: RETRYABLE_UPSTREAM_STATUSES,
         execute: () => (useEdgeApiShield
           ? apiCacheCoalescer.handle(request, proxyToOrderedOrigins, ctx)
-          : fetchWithCrawlerShield(request)),
+          : fetchWithCrawlerShield(request, requestUrl, ogCrawlerPath, ctx, proxyToOrderedOrigins)),
         withSecurityHeaders,
       });
+      if (
+        creativeFallbackClone
+        && RETRYABLE_UPSTREAM_STATUSES.has(response.status)
+        && !request.signal?.aborted
+      ) {
+        await cancelRetryResponse(response);
+        return withSecurityHeaders(await edgeAiFreeAssist.handle(creativeFallbackClone, requestUrl, env, {
+          clientIp: trustedConnectingIp(request) ?? "anonymous",
+          fallbackReason: `upstream_status_${response.status}`,
+        }));
+      }
       return response;
     } catch (cause) {
+      if (creativeFallbackClone && !request.signal?.aborted) {
+        return withSecurityHeaders(await edgeAiFreeAssist.handle(creativeFallbackClone, requestUrl, env, {
+          clientIp: trustedConnectingIp(request) ?? "anonymous",
+          fallbackReason: "upstream_unavailable",
+        }));
+      }
       const code = cause instanceof UpstreamExhaustedError && cause.attempted === 0
         ? "CORE_API_UNAVAILABLE"
         : "CORE_API_UPSTREAM_FAILED";

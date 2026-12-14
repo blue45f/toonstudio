@@ -4,6 +4,8 @@ import { Controller, Get, Headers, Inject, Query, Res } from "@nestjs/common";
 
 
 
+import { loadBundledCatalog } from "../../server/catalog-loader";
+import { ensureLazyCatalogLoaded } from "../catalog/catalog-load-mode";
 import { CollaborationRepository } from "../collaboration/collaboration.repository";
 import { CreatorMarketplaceService } from "../creator-marketplace/creator-marketplace.service";
 import { PromotionService } from "../promotion/promotion.service";
@@ -28,6 +30,7 @@ export class OgController {
     @Headers("user-agent") userAgent: string | undefined,
     @Res() response: Response,
   ): Promise<void> {
+    ensureLazyCatalogLoaded(() => loadBundledCatalog());
     const page = await renderOgPage({
       query,
       userAgent,

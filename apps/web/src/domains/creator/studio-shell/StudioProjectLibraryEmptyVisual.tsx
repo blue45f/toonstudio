@@ -79,7 +79,7 @@ export function StudioProjectLibraryEmptyVisual({ locale }: { readonly locale: s
           </div>
         ) : (
           <img
-            src="/brand/theme-scenes/aurora-studio.svg"
+            src="/brand/atelier-editorial/hero-editorial-film-opener.webp"
             alt={copy.visualAlt}
             width={800}
             height={500}

@@ -32,7 +32,7 @@ export const GOOGLE_FLOW_FALLBACK_KEYFRAME_PNG =
 
 export type GoogleFlowModelName = (typeof GOOGLE_FLOW_MODELS)[number];
 export type GoogleFlowVideoMime = (typeof GOOGLE_FLOW_ALLOWED_VIDEO_MIMES)[number];
-export type GoogleFlowModelPreset = "veo-3-1-fast" | "veo-3-1-quality";
+export type GoogleFlowModelPreset = "veo-lite" | "omni-1-2-flash";
 export type GoogleFlowCreditTier = "free-daily" | "pro-monthly" | "ultra-monthly";
 export type GoogleFlowIngredientKind = "style" | "character" | "environment";
 export type GoogleFlowShotRole = "opening-hook" | "development" | "climax" | "closing-beat";
@@ -152,21 +152,28 @@ export interface GoogleFlowCaptionPairingSummary {
 
 const MODEL_PRESET_META: Record<
   GoogleFlowModelPreset,
-  { creditsPerShot: number; label: string; promptEngineLabel: string; cliImageModel: string }
+  { creditsPerShot: number; label: string; promptEngineLabel: string; cliImageModel: string; cliVideoModel: string }
 > = {
-  "veo-3-1-fast": {
-    creditsPerShot: 10,
-    label: "Veo 3.1 Fast",
-    promptEngineLabel: "Veo 3.1 Fast (Scene Builder)",
+  "veo-lite": {
+    creditsPerShot: 5,
+    label: "Veo 3.1 Lite (6s)",
+    promptEngineLabel: "Veo 3.1 Lite (6s · 5 cr/shot)",
     cliImageModel: "nano2",
+    cliVideoModel: "veo-lite",
   },
-  "veo-3-1-quality": {
-    creditsPerShot: 20,
-    label: "Veo 3.1 Quality",
-    promptEngineLabel: "Veo 3.1 Quality (Cinematic)",
-    cliImageModel: "imagen4",
+  "omni-1-2-flash": {
+    creditsPerShot: 18,
+    label: "Omni 1.2 Flash 720p (6s)",
+    promptEngineLabel: "Omni 1.2 Flash 720p (6s · 18 cr/shot)",
+    cliImageModel: "nano-pro",
+    cliVideoModel: "omni-1.2-flash",
   },
 };
+
+function resolveModelPreset(preset?: string): GoogleFlowModelPreset {
+  if (preset === "omni-1-2-flash" || preset === "veo-3-1-quality") return "omni-1-2-flash";
+  return "veo-lite";
+}
 
 const STYLE_VISUAL_DIRECTIVES: Record<PromoStyle, string> = {
   cinematic:
@@ -449,7 +456,7 @@ export function formatGoogleFlowClipboardScript(
 ): string {
   const styleLabel = PROMO_STYLE_LABELS[pack.style];
   const hookInfo = HOOK_DIRECTIVES[pack.hookArchetype];
-  const presetMeta = MODEL_PRESET_META[pack.modelPreset];
+  const presetMeta = MODEL_PRESET_META[resolveModelPreset(pack.modelPreset)];
   const lines: string[] = [
     `=== TOONSTUDIO -> GOOGLE FLOW SCENE BUILDER PACK ===`,
     `Project: ${pack.generatedFromTitle}`,
@@ -459,7 +466,7 @@ export function formatGoogleFlowClipboardScript(
     `Atelier Art Direction Lock: ${pack.atelierArtDirectionLocked ? "ON (Warm sunlit paper light, pine green, oak wood, clean ink; zero purple/cyan neon or watermark)" : "OFF (Project style only)"}`,
     `Hook Archetype: ${hookInfo.labelKo}`,
     `Credit Estimate: ~${pack.estimatedCredits} credits (${pack.creditTierGuidance.summaryKo}) | ToonStudio preview only. Check the Flow balance and cost before generating.`,
-    `Workflow: Lock stills/characters in Ingredients (Nano Banana) -> Generate motion shots (Veo 3.1) -> Align pacing & tone (Gemini Omni)`,
+    `Workflow: Lock stills/characters in Ingredients (Nano Banana 2.1/Pro daily quota) -> Generate motion shots (Veo 3.1 Lite 5cr/6s · Omni 1.2 Flash 18cr/6s 720p) -> Optional Ultra 4K upscale (50cr)`,
     "",
     `[INGREDIENTS ANCHORS (${pack.ingredients.length})]`,
     ...pack.ingredients.map(
@@ -472,7 +479,7 @@ export function formatGoogleFlowClipboardScript(
   if (pack.shots.length === 0) {
     lines.push(
       `[SHOTS (0)]`,
-      `아직 추가된 웹툰 컷이 없어요. 툰스튜디오에서 컷을 1개 이상 추가하면 컷별 Veo 3.1 프롬프트가 자동으로 생성돼요.`,
+      `아직 추가된 웹툰 컷이 없어요. 툰스튜디오에서 컷을 1개 이상 추가하면 컷별 ${presetMeta.label} 프롬프트가 자동으로 생성돼요.`,
       `Ending Card CTA (last ${PROMO_ENDING_SECONDS}s in ToonStudio): ${pack.endingCta || "(미입력)"}`,
     );
     return lines.join("\n");
@@ -484,7 +491,7 @@ export function formatGoogleFlowClipboardScript(
       `Shot ${shot.shotNumber} (${shot.startSec.toFixed(2)}s - ${(shot.startSec + shot.durationSec).toFixed(2)}s | ${shot.durationSec.toFixed(2)}s | ~${shot.estimatedCredits} credits)`,
       `- Role: ${shot.hookRole} | Ingredients: ${shot.ingredientIds.join(", ")}`,
       `- Camera: ${shot.cameraDirection}`,
-      `- Veo 3.1 Prompt: ${shot.veoPrompt}`,
+      `- Flow Prompt (${presetMeta.label}): ${shot.veoPrompt}`,
       `- ToonStudio Subtitle Overlay (do not burn into video): ${shot.caption || "(자막 없음)"}`,
       "",
     );
@@ -504,7 +511,7 @@ export function buildGoogleFlowProductionPack(
   options: GoogleFlowProductionPackOptions = {},
 ): GoogleFlowProductionPack {
   const hookArchetype: PromoHookArchetypeId = options.hookArchetype ?? "cliffhanger-0to3s";
-  const modelPreset: GoogleFlowModelPreset = options.modelPreset ?? "veo-3-1-fast";
+  const modelPreset = resolveModelPreset(options.modelPreset);
   const applyAtelierArtDirectionLock = options.applyAtelierArtDirectionLock ?? true;
   const generatedFromTitle = cleanSingleLine(project.title || "나의 웹툰", 80);
   const endingCta = cleanSingleLine(project.cta || "", 80);
@@ -573,8 +580,9 @@ function shellQuoteArg(value: string): string {
 
 export function buildGoogleFlowCliCommandPlan(
   pack: GoogleFlowProductionPack,
-  modelPreset: GoogleFlowModelPreset = pack.modelPreset,
+  requestedPreset: GoogleFlowModelPreset = pack.modelPreset,
 ): GoogleFlowCliCommandPlan {
+  const modelPreset = resolveModelPreset(requestedPreset);
   const presetMeta = MODEL_PRESET_META[modelPreset];
   const { guidance } = buildCreditTierGuidance(pack.shots.length, modelPreset);
   const characterAnchor = pack.ingredients.find((item) => item.kind === "character");
@@ -603,6 +611,9 @@ export function buildGoogleFlowCliCommandPlan(
   const creditsCheckCommand = GOOGLE_FLOW_CLI_CREDITS_COMMAND;
   const characterCommand = `gflow character create --project 'FLOW_PROJECT_ID' --name ${shellQuoteArg(leadCharacterName)} --face-prompt ${shellQuoteArg(characterPrompt)}`;
   const imageCommand = storyboardBatchCommands[0] ?? `gflow image gen --model ${shellQuoteArg(presetMeta.cliImageModel)} --aspect ${shellQuoteArg(pack.aspectRatio)} --out './flow-renders' ${shellQuoteArg(fallbackPrompt)}`;
+  const videoAspect = pack.aspectRatio === "1:1" ? "9:16" : pack.aspectRatio;
+  const resolutionFlag = modelPreset === "omni-1-2-flash" ? " --resolution '720p'" : "";
+  const videoSampleCommand = `gflow video r2v --model ${shellQuoteArg(presetMeta.cliVideoModel)} --duration 6${resolutionFlag} --aspect ${shellQuoteArg(videoAspect)} --ref './flow-renders/cut-1.png' ${shellQuoteArg(fallbackPrompt)}`;
   const downloadCommand = "gflow data download '<MEDIA_ID>' --out './flow-renders'";
   const budgetPolicyNoteKo = `${GOOGLE_FLOW_CLI_BUDGET_POLICY_KO} · 기준 ${presetMeta.label} (${guidance.summaryKo})`;
 
@@ -623,13 +634,13 @@ export function buildGoogleFlowCliCommandPlan(
       id: "image",
       labelKo: `3. 장면별 기준 그림 만들기 (${storyboardBatchCommands.length}장)`,
       command: storyboardBatchCommands.join("\n"),
-      descriptionKo: `${presetMeta.cliImageModel} 모델로 한 장씩 만들어요. 실행할 때마다 이미지 한도가 줄어들 수 있어요.`,
+      descriptionKo: `${presetMeta.cliImageModel} 모델로 한 장씩 만들어요. 이미지는 영상 크레딧이 아니라 모델별 일일 한도(daily quota)로 차감돼요.`,
     },
     {
       id: "download",
       labelKo: "4. 완성 영상 받기",
       command: downloadCommand,
-      descriptionKo: "영상의 미디어 ID를 넣어 파일을 받은 뒤 이 화면에서 불러오면 자막을 맞출 수 있어요.",
+      descriptionKo: "1080p·720p 내려받기는 0cr 무료이며, Ultra 4K 업스케일(--scale 4k)은 50cr가 차감돼요. 받은 영상으로 이 화면에서 자막을 맞출 수 있어요.",
     },
   ];
 
@@ -639,7 +650,7 @@ export function buildGoogleFlowCliCommandPlan(
     `# ${GOOGLE_FLOW_CLI_AUTH_COMMAND}`,
     creditsCheckCommand,
     // 한 번에 붙여 넣어도 잔액 조회만 실행한다. 생성·다운로드 예시는 모든 줄을 주석으로 남긴다.
-    ...[characterCommand, ...storyboardBatchCommands, downloadCommand].map(
+    ...[characterCommand, ...storyboardBatchCommands, videoSampleCommand, downloadCommand, "gflow video upscale '<MEDIA_ID>' --scale 4k # Ultra 전용 50cr (1080p 0cr)"].map(
       (command) => command.replace(/^/gmu, "# "),
     ),
   ].join("\n");

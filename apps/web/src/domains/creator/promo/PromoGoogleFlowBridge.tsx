@@ -76,7 +76,7 @@ export function PromoGoogleFlowBridge({
   const bt = useBilingual("PromoGoogleFlowBridge");
   const idPrefix = useId();
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [modelPreset, setModelPreset] = useState<GoogleFlowModelPreset>("veo-3-1-fast");
+  const [modelPreset, setModelPreset] = useState<GoogleFlowModelPreset>("veo-lite");
   const [applyAtelierArtDirectionLock, setApplyAtelierArtDirectionLock] = useState(true);
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [bridgeNotice, setBridgeNotice] = useState("");
@@ -146,8 +146,8 @@ export function PromoGoogleFlowBridge({
     setCopiedText(ok ? pack.clipboardPromptText : null);
     const nextMessage = ok
       ? bt(
-          "Google Flow용 Veo 3.1 프롬프트와 Ingredients 안내를 복사했어요. Flow 장면 빌더에 붙여 넣어 바로 생성하세요.",
-          "Copied Google Flow Veo 3.1 prompts and Ingredients guide.",
+          "Google Flow용 영상 프롬프트와 Ingredients 안내를 복사했어요. Flow 장면 빌더에 붙여 넣어 바로 생성하세요.",
+          "Copied Google Flow video prompts and Ingredients guide.",
         )
       : bt(
           "클립보드에 복사하지 못했어요. 아래 JSON 저장을 이용해 주세요.",
@@ -412,7 +412,7 @@ export function PromoGoogleFlowBridge({
       </p>
 
       <label htmlFor={modelId} className="[word-break:keep-all]">
-        {bt("Veo 3.1 크레딧 계산 기준", "Veo 3.1 credit estimation preset")}
+        {bt("Flow 영상 크레딧 계산 기준", "Flow video credit estimation preset")}
         <select
           id={modelId}
           value={modelPreset}
@@ -421,11 +421,11 @@ export function PromoGoogleFlowBridge({
             setModelPreset(event.target.value as GoogleFlowModelPreset);
           }}
         >
-          <option value="veo-3-1-fast">
-            {bt("Veo 3.1 Fast · 장면당 약 10크레딧", "Veo 3.1 Fast · 10 credits/shot")}
+          <option value="veo-lite">
+            {bt("Veo 3.1 Lite · 6초 장면당 약 5크레딧", "Veo 3.1 Lite · 5 credits/6s shot")}
           </option>
-          <option value="veo-3-1-quality">
-            {bt("Veo 3.1 Quality · 장면당 약 20크레딧", "Veo 3.1 Quality · 20 credits/shot")}
+          <option value="omni-1-2-flash">
+            {bt("Omni 1.2 Flash 720p · 6초 장면당 약 18크레딧", "Omni 1.2 Flash 720p · 18 credits/6s shot")}
           </option>
         </select>
       </label>
@@ -487,7 +487,7 @@ export function PromoGoogleFlowBridge({
         <summary className="min-h-11 py-2.5 leading-6 font-semibold [word-break:keep-all]">
           {bt(
             `샷별 프롬프트 · Ingredients 앵커 미리보기 (${pack.shots.length}샷 · ${pack.ingredients.length}재료)`,
-            `Preview Veo 3.1 shots & Ingredients (${pack.shots.length} shots · ${pack.ingredients.length} anchors)`,
+            `Preview Flow shots & Ingredients (${pack.shots.length} shots · ${pack.ingredients.length} anchors)`,
           )}
         </summary>
         <div className="mt-3 grid gap-3">
@@ -498,8 +498,8 @@ export function PromoGoogleFlowBridge({
             <p className="mt-1 mb-0 text-fg-2 [word-break:keep-all]" data-testid="flow-bridge-models">
               {pack.models.join(" · ")} —{" "}
               {bt(
-                "Nano Banana로 인물·배경 기준 컷을 고정하고, Veo 3.1로 샷 모션을 만든 뒤, Gemini Omni 흐름 메모로 톤을 맞춰요.",
-                "Lock character & backdrop stills with Nano Banana, animate shots with Veo 3.1, and keep tone consistent with Gemini Omni notes.",
+                "Nano Banana(일일 한도)로 인물·배경 기준 컷을 고정하고, Veo 3.1 Lite(5cr/6s) 또는 Omni 1.2 Flash(18cr/6s 720p)로 샷 모션을 만들어요.",
+                "Lock character & backdrop stills with Nano Banana (daily quota), and animate shots with Veo 3.1 Lite (5 cr/6s) or Omni 1.2 Flash (18 cr/6s 720p).",
               )}
             </p>
           </div>
@@ -524,13 +524,13 @@ export function PromoGoogleFlowBridge({
 
           <div>
             <h3 className="m-0 text-xs font-bold text-accent [word-break:keep-all]">
-              {bt("샷별 Veo 3.1 시네마틱 프롬프트", "Per-shot Veo 3.1 prompts")}
+              {bt("샷별 Flow 영상 프롬프트", "Per-shot Flow video prompts")}
             </h3>
             {pack.shots.length === 0 ? (
               <p className="promo-muted [word-break:keep-all]">
                 {bt(
-                  "컷을 1개 이상 추가하면 각 장면의 카메라 방향·분위기·자막을 반영한 Veo 3.1 샷 목록이 채워져요.",
-                  "Add at least one cut to populate per-shot Veo 3.1 prompts.",
+                  "컷을 1개 이상 추가하면 각 장면의 카메라 방향·분위기·자막을 반영한 Flow 샷 목록이 채워져요.",
+                  "Add at least one cut to populate per-shot Flow prompts.",
                 )}
               </p>
             ) : (

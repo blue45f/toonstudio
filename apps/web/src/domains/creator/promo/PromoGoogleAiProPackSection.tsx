@@ -6,7 +6,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   buildGoogleFlowMusicPack, buildGoogleWhiskThreeSlotPack, GOOGLE_FLOW_BUDGET_PRESETS,
-  planGoogleAiProMonthlyFlowBudget, type GoogleFlowBudgetPool, type GoogleFlowBudgetPresetId,
+  GOOGLE_FLOW_MCP_STDIO_SNIPPET, planGoogleAiProMonthlyFlowBudget, type GoogleFlowBudgetPool,
+  type GoogleFlowBudgetPresetId,
 } from "./google-flow-ecosystem-packs";
 import { downloadPromoBlob } from "./promo-media";
 import type { PromoProject } from "./promo-model";
@@ -88,6 +89,7 @@ export function PromoGoogleAiProPackSection({
   const copiedBatch = copiedPayload !== null && copiedPayload === budgetPlan.gflowBatchScript;
   const copiedWhisk = copiedPayload !== null && copiedPayload === whiskPack.clipboardText;
   const copiedMusic = copiedPayload !== null && copiedPayload === musicPack.clipboardText;
+  const copiedMcp = copiedPayload !== null && copiedPayload === GOOGLE_FLOW_MCP_STDIO_SNIPPET;
 
   return (
     <details className="promo-shot-direction" data-testid="flow-ai-pro-ecosystem-disclosure">
@@ -119,7 +121,7 @@ export function PromoGoogleAiProPackSection({
           </div>
 
           <div className="flex flex-wrap gap-2" role="group" aria-label={bt("크레딧 풀 선택", "Select credit pool")}>
-            {(["pro-monthly", "free-daily"] as const).map((optionPool) => (
+            {(["free-daily", "pro-monthly", "ultra-monthly"] as const).map((optionPool) => (
               <button
                 key={optionPool}
                 type="button"
@@ -128,7 +130,11 @@ export function PromoGoogleAiProPackSection({
                 onClick={() => setPool(optionPool)}
                 className={`${ACTION_BTN_CLASS} tabular-nums ${pool === optionPool ? "promo-primary" : ""}`}
               >
-                {optionPool === "pro-monthly" ? bt("Google AI Pro 월 1,000cr", "AI Pro 1,000 cr/mo") : bt("일일 무료 50cr", "Free 50 cr/day")}
+                {optionPool === "ultra-monthly"
+                  ? bt("Google AI Ultra 월 25,000cr", "AI Ultra 25,000 cr/mo")
+                  : optionPool === "pro-monthly"
+                    ? bt("Google AI Pro 월 1,000cr", "AI Pro 1,000 cr/mo")
+                    : bt("일일 무료 50cr", "Free 50 cr/day")}
               </button>
             ))}
           </div>
@@ -325,6 +331,48 @@ export function PromoGoogleAiProPackSection({
             >
               {copiedMusic ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
               <span>{copiedMusic ? bt("BGM 프롬프트 복사됨", "BGM prompt copied") : bt("BGM 프롬프트 복사", "Copy BGM prompt")}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-2.5 border-t border-line pt-3.5" data-testid="flow-mcp-setup-section">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="m-0 flex items-center gap-1.5 text-xs font-bold text-accent [word-break:keep-all]">
+              <Terminal size={14} className="shrink-0" aria-hidden="true" />
+              <span>{bt("gflow 전역 MCP 연결 (stdio)", "Global gflow MCP setup (stdio)")}</span>
+            </h3>
+            <span className="promo-chip tabular-nums">gflow mcp run</span>
+          </div>
+
+          <p className="m-0 leading-relaxed text-fg-2 [word-break:keep-all]">
+            {bt(
+              'Claude Desktop, Cursor, VS Code, Codex 등 작업 도구의 전역 MCP 설정에 아래 JSON을 넣으면 에이전트가 gflow mcp run으로 잔액 조회와 생성 작업을 연결해요. 조회와 내려받기만 허용하려면 args에 "--no-spend"를 넣고, 자동 등록은 gflow mcp setup을 실행하세요.',
+              'Add this JSON to your client global MCP config to run gflow mcp run over stdio. Append "--no-spend" to args to disable credit-spending tools, or run gflow mcp setup.',
+            )}
+          </p>
+
+          <pre
+            className="m-0 overflow-x-auto rounded-lg border border-line bg-canvas p-2.5 font-mono text-[11px] leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]"
+            data-testid="flow-mcp-setup-snippet"
+          >
+            <code>{GOOGLE_FLOW_MCP_STDIO_SNIPPET}</code>
+          </pre>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={disabled}
+              className={ACTION_BTN_CLASS}
+              onClick={() =>
+                void handleCopy(
+                  GOOGLE_FLOW_MCP_STDIO_SNIPPET,
+                  "gflow MCP stdio 설정(JSON)을 복사했어요. 사용 중인 도구의 전역 MCP 설정에 붙여 넣으세요.",
+                  "Copied gflow MCP stdio config JSON.",
+                )
+              }
+            >
+              {copiedMcp ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              <span>{copiedMcp ? bt("MCP stdio 설정 복사됨", "MCP stdio config copied") : bt("MCP stdio 설정 복사", "Copy MCP stdio config")}</span>
             </button>
           </div>
         </div>

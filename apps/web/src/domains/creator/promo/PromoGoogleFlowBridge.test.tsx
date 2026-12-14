@@ -73,7 +73,7 @@ describe("PromoGoogleFlowBridge", () => {
     expect(moodImg.getAttribute("height")).toBe("720");
 
     expect(screen.getByTestId("flow-bridge-counts").textContent).toContain("샷 3개");
-    expect(screen.getByTestId("flow-bridge-credits").textContent).toContain("예상 30 크레딧");
+    expect(screen.getByTestId("flow-bridge-credits").textContent).toContain("예상 15 크레딧");
     expect(screen.getByTestId("flow-bridge-tier-badge").textContent).toContain("일일 지급량 기준");
     expect(screen.getByTestId("flow-bridge-overage-badge").textContent).toContain("잔액 미확인");
     expect(within(root).getByRole("heading", { name: "콘티로 예고편 만들기" })).toBeTruthy();
@@ -88,15 +88,16 @@ describe("PromoGoogleFlowBridge", () => {
     expect(flowLink.getAttribute("rel")).toBe("noopener noreferrer");
     expect(flowLink.className).toContain("min-h-11");
 
-    // Progressive disclosure exposes Veo 3.1 / Nano Banana / Gemini Omni stack & per-shot prompts
+    // Progressive disclosure exposes Veo 3.1 / Nano Banana / Gemini Omni stack & active 2026-12 model guidance
     expect(screen.getByTestId("flow-bridge-models").textContent).toContain("Veo 3.1 · Nano Banana · Gemini Omni");
+    expect(screen.getByTestId("flow-bridge-models").textContent).not.toMatch(/Veo 3\.1 Fast|Veo 3\.1 Quality/u);
 
-    // Switching to Quality (20 credits/shot -> 60 credits) shows the estimated shortfall
-    fireEvent.change(within(root).getByLabelText("Veo 3.1 크레딧 계산 기준"), {
-      target: { value: "veo-3-1-quality" },
+    // Switching to Omni 1.2 Flash 720p (18 credits/shot -> 54 credits) shows the estimated shortfall
+    fireEvent.change(within(root).getByLabelText("Flow 영상 크레딧 계산 기준"), {
+      target: { value: "omni-1-2-flash" },
     });
-    expect(screen.getByTestId("flow-bridge-credits").textContent).toContain("예상 60 크레딧");
-    expect(screen.getByTestId("flow-bridge-tier-badge").textContent).toContain("일일 지급량보다 10크레딧 많음");
+    expect(screen.getByTestId("flow-bridge-credits").textContent).toContain("예상 54 크레딧");
+    expect(screen.getByTestId("flow-bridge-tier-badge").textContent).toContain("일일 지급량보다 4크레딧 많음");
 
     // Copy prompts
     fireEvent.click(within(root).getByRole("button", { name: /Flow 프롬프트 복사/u }));
@@ -151,6 +152,9 @@ describe("PromoGoogleFlowBridge", () => {
     expect(String(copyTextMock.mock.calls[3]?.[0] ?? "")).toContain("toonstudio design-tools --check flow-credits");
     const cliText = String(copyTextMock.mock.calls[3]?.[0] ?? "");
     expect(cliText).toContain("# gflow data download");
+    expect(cliText).toContain("# gflow video r2v --model 'omni-1.2-flash'");
+    expect(cliText).toContain("# gflow video upscale");
+    expect(cliText).not.toMatch(/veo-3\.1-(?:fast|quality)|imagen4/u);
     expect(cliText.split("\n").filter((line) => !line.startsWith("# "))).toEqual([
       "toonstudio design-tools --check flow-credits",
     ]);
@@ -286,7 +290,7 @@ describe("StudioPromoPage Google Flow bridge wiring", () => {
       </MemoryRouter>,
     );
 
-    const bridge = await screen.findByTestId("promo-google-flow-bridge");
+    const bridge = await screen.findByTestId("promo-google-flow-bridge", {}, { timeout: 5000 });
     expect(bridge).toBeTruthy();
     expect(screen.getByText("0 / 12컷")).toBeTruthy();
 

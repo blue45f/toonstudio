@@ -25,7 +25,9 @@ function buildByIdIndex(titles: readonly Title[]) {
   for (let i = 0; i < len; i++) {
     const title = titles[i];
     byId.set(title.id, title);
-    byId.set(title.slug, title);
+    if (title.slug !== title.id) {
+      byId.set(title.slug, title);
+    }
   }
   return byId;
 }
@@ -78,29 +80,38 @@ function buildActiveTagsIndex(titles: readonly Title[]) {
     .sort((a, b) => b.count - a.count);
 }
 
-function normalizeCatalog(titles: unknown): Title[] {
-  if (!Array.isArray(titles)) return [];
-  return titles.filter((item): item is Title => {
-    if (!item || typeof item !== "object") return false;
+function isValidCatalogTitle(item: unknown): item is Title {
+  if (!item || typeof item !== "object") return false;
 
-    const candidate = item as Partial<Title>;
-    return (
-      typeof candidate.id === "string" &&
-      candidate.id.trim().length > 0 &&
-      typeof candidate.slug === "string" &&
-      candidate.slug.trim().length > 0 &&
-      typeof candidate.title === "string" &&
-      candidate.title.trim().length > 0 &&
-      Array.isArray(candidate.availability)
-    );
-  });
+  const candidate = item as Partial<Title>;
+  return (
+    typeof candidate.id === "string" &&
+    candidate.id.trim().length > 0 &&
+    typeof candidate.slug === "string" &&
+    candidate.slug.trim().length > 0 &&
+    typeof candidate.title === "string" &&
+    candidate.title.trim().length > 0 &&
+    Array.isArray(candidate.availability)
+  );
+}
+
+// 512 MiB 런타임에서 60k+ 작품 배열을 두 번 복사하지 않도록 검증과 판본 보정을 단일 패스로 수행한다.
+function normalizeAndRestoreCatalog(titles: unknown): Title[] {
+  if (!Array.isArray(titles)) return [];
+  const normalized: Title[] = [];
+  for (let i = 0; i < titles.length; i++) {
+    const item = titles[i];
+    if (!isValidCatalogTitle(item)) continue;
+    normalized.push(restoreCatalogEdition(item));
+  }
+  return normalized;
 }
 
 let TITLE_REVISION_COUNTER = 1;
-let BY_ID = buildByIdIndex([]);
-let ADAPTATIONS_BY_ORIGINAL = buildAdaptationsIndex([]);
-let AUTHOR_WORKS_INDEX = buildAuthorIndex([]);
-let ACTIVE_TAGS_INDEX = buildActiveTagsIndex([]);
+let BY_ID: Map<string, Title> | null = null;
+let ADAPTATIONS_BY_ORIGINAL: Map<string, Title[]> | null = null;
+let AUTHOR_WORKS_INDEX: Map<string, Title[]> | null = null;
+let ACTIVE_TAGS_INDEX: { tag: string; count: number }[] | null = null;
 let TITLES_INTERNAL: Title[] = [];
 
 let TITLES_META: CatalogState = {
@@ -113,11 +124,31 @@ let TITLES_META: CatalogState = {
   seedFallback: false,
 };
 
-function rebuildIndexes(nextTitles: readonly Title[]) {
-  BY_ID = buildByIdIndex(nextTitles);
-  ADAPTATIONS_BY_ORIGINAL = buildAdaptationsIndex(nextTitles);
-  AUTHOR_WORKS_INDEX = buildAuthorIndex(nextTitles);
-  ACTIVE_TAGS_INDEX = buildActiveTagsIndex(nextTitles);
+function invalidateIndexes() {
+  BY_ID = null;
+  ADAPTATIONS_BY_ORIGINAL = null;
+  AUTHOR_WORKS_INDEX = null;
+  ACTIVE_TAGS_INDEX = null;
+}
+
+function ensureByIdIndex(): Map<string, Title> {
+  if (!BY_ID) BY_ID = buildByIdIndex(TITLES_INTERNAL);
+  return BY_ID;
+}
+
+function ensureAdaptationsIndex(): Map<string, Title[]> {
+  if (!ADAPTATIONS_BY_ORIGINAL) ADAPTATIONS_BY_ORIGINAL = buildAdaptationsIndex(TITLES_INTERNAL);
+  return ADAPTATIONS_BY_ORIGINAL;
+}
+
+function ensureAuthorIndex(): Map<string, Title[]> {
+  if (!AUTHOR_WORKS_INDEX) AUTHOR_WORKS_INDEX = buildAuthorIndex(TITLES_INTERNAL);
+  return AUTHOR_WORKS_INDEX;
+}
+
+function ensureActiveTagsIndex(): { tag: string; count: number }[] {
+  if (!ACTIVE_TAGS_INDEX) ACTIVE_TAGS_INDEX = buildActiveTagsIndex(TITLES_INTERNAL);
+  return ACTIVE_TAGS_INDEX;
 }
 
 export let TITLES: Title[] = TITLES_INTERNAL;
@@ -151,10 +182,10 @@ function computeCrossPlatformPopularity(titles: Title[]): void {
     else byPlatform.set(pid, [t]);
   }
   for (const group of byPlatform.values()) {
-    const sorted = [...group].sort((a, b) => platformPopSignal(b) - platformPopSignal(a));
-    const n = sorted.length;
+    group.sort((a, b) => platformPopSignal(b) - platformPopSignal(a));
+    const n = group.length;
     for (let i = 0; i < n; i++) {
-      sorted[i].stats.popularityPercentile = n <= 1 ? 100 : Math.round(((n - 1 - i) / (n - 1)) * 1000) / 10;
+      group[i].stats.popularityPercentile = n <= 1 ? 100 : Math.round(((n - 1 - i) / (n - 1)) * 1000) / 10;
     }
   }
 }
@@ -185,12 +216,12 @@ export function replaceCatalogData(
     seedFallback?: boolean;
   } = {}
 ): Title[] {
-  const normalized = normalizeCatalog(incoming).map(restoreCatalogEdition);
+  const normalized = normalizeAndRestoreCatalog(incoming);
   applyCoverPolicy(normalized);
   computeCrossPlatformPopularity(normalized);
   TITLES_INTERNAL = normalized;
   TITLES = TITLES_INTERNAL;
-  rebuildIndexes(TITLES_INTERNAL);
+  invalidateIndexes();
 
   TITLE_REVISION_COUNTER += 1;
   TITLES_META = {
@@ -219,7 +250,7 @@ export function loadCatalogSnapshot(titles: unknown, sourceVersion = "db-snapsho
 }
 
 export function getTitle(idOrSlug: string): Title | undefined {
-  return BY_ID.get(idOrSlug);
+  return ensureByIdIndex().get(idOrSlug);
 }
 
 export function allTitles(): Title[] {
@@ -249,12 +280,12 @@ export function namesOf(t: Title): string[] {
 }
 
 export function authorWorks(name: string): Title[] {
-  const arr = AUTHOR_WORKS_INDEX.get(name);
+  const arr = ensureAuthorIndex().get(name);
   return arr ? [...arr] : [];
 }
 
 export function allAuthorNames(): string[] {
-  return Array.from(AUTHOR_WORKS_INDEX.keys());
+  return Array.from(ensureAuthorIndex().keys());
 }
 
 export function getAuthorDirectory(limit = 240): {
@@ -281,7 +312,8 @@ export function getAuthorDirectory(limit = 240): {
     coverImage?: string;
   }> = [];
 
-  for (const [name, works] of AUTHOR_WORKS_INDEX) {
+  const authorIndex = ensureAuthorIndex();
+  for (const [name, works] of authorIndex) {
     if (/\s(작가|오리지널)$/.test(name)) continue;
     let totalViews = 0;
     let ratedSum = 0;
@@ -334,7 +366,7 @@ export function getAuthorDirectory(limit = 240): {
   }
 
   authors.sort((a, b) => b.workCount - a.workCount || b.totalViews - a.totalViews);
-  return { total: AUTHOR_WORKS_INDEX.size, authors: authors.slice(0, limit) };
+  return { total: authorIndex.size, authors: authors.slice(0, limit) };
 }
 
 export function titlesByType(type: WorkType): Title[] {
@@ -347,14 +379,14 @@ export function titlesByType(type: WorkType): Title[] {
 }
 
 export function originalOf(t: Title): Title | undefined {
-  return t.adaptedFrom ? BY_ID.get(t.adaptedFrom) : undefined;
+  return t.adaptedFrom ? ensureByIdIndex().get(t.adaptedFrom) : undefined;
 }
 
 export function adaptationsOf(t: Title): Title[] {
-  const adaptations = ADAPTATIONS_BY_ORIGINAL.get(t.id);
+  const adaptations = ensureAdaptationsIndex().get(t.id);
   return adaptations ? [...adaptations] : [];
 }
 
 export function activeTags(): { tag: string; count: number }[] {
-  return [...ACTIVE_TAGS_INDEX];
+  return [...ensureActiveTagsIndex()];
 }

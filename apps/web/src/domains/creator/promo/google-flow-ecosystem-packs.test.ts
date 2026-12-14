@@ -4,12 +4,18 @@ import { createElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ATELIER_ART_DIRECTION_LOCK, GOOGLE_FLOW_DAILY_FREE_CREDITS, GOOGLE_FLOW_PRO_MONTHLY_CREDITS } from "./google-flow-bridge";
+import {
+  ATELIER_ART_DIRECTION_LOCK,
+  GOOGLE_FLOW_DAILY_FREE_CREDITS,
+  GOOGLE_FLOW_PRO_MONTHLY_CREDITS,
+  GOOGLE_FLOW_ULTRA_MONTHLY_CREDITS,
+} from "./google-flow-bridge";
 import {
   buildGoogleFlowMusicPack,
   buildGoogleWhiskThreeSlotPack,
   GOOGLE_FLOW_BUDGET_PRESETS,
   GOOGLE_FLOW_BUDGET_UNIT_SPECS,
+  GOOGLE_FLOW_MCP_STDIO_SNIPPET,
   GOOGLE_FLOW_MUSIC_CREDITS_PER_TRACK,
   GOOGLE_WHISK_PACK_FILENAME,
   GOOGLE_WHISK_URL,
@@ -82,17 +88,23 @@ afterEach(() => {
 });
 
 describe("planGoogleAiProMonthlyFlowBudget", () => {
-  it("exposes illustrative unit credit costs and allocates all 4 presets with zero rollover waste on 1,000cr and 50cr pools", () => {
-    expect(GOOGLE_FLOW_BUDGET_UNIT_SPECS.map((spec) => [spec.id, spec.unitCredits])).toEqual([
-      ["veo-3-1-fast", 10],
-      ["veo-3-1-quality", 20],
-      ["flow-cover-still", 2],
-      ["whisk-animate", 10],
-      ["flow-music-bgm", 5],
+  it("exposes active Flow unit specs and allocates all 4 presets with zero rollover waste on 25,000cr, 1,000cr, and 50cr pools", () => {
+    expect(GOOGLE_FLOW_BUDGET_UNIT_SPECS.map((spec) => [spec.id, spec.unitCredits, spec.cliModel])).toEqual([
+      ["veo-lite", 5, "veo-lite"],
+      ["omni-1-2-flash", 18, "omni-1.2-flash"],
+      ["4k-upscale", 50, "4k-upscale"],
+      ["flow-cover-still", 2, "nano-pro"],
+      ["whisk-animate", 10, "whisk-animate"],
+      ["flow-music-bgm", 5, "flow-music"],
     ]);
 
-    for (const pool of ["pro-monthly", "free-daily"] as const) {
-      const expectedTotal = pool === "pro-monthly" ? GOOGLE_FLOW_PRO_MONTHLY_CREDITS : GOOGLE_FLOW_DAILY_FREE_CREDITS;
+    for (const pool of ["ultra-monthly", "pro-monthly", "free-daily"] as const) {
+      const expectedTotal =
+        pool === "ultra-monthly"
+          ? GOOGLE_FLOW_ULTRA_MONTHLY_CREDITS
+          : pool === "pro-monthly"
+            ? GOOGLE_FLOW_PRO_MONTHLY_CREDITS
+            : GOOGLE_FLOW_DAILY_FREE_CREDITS;
       for (const preset of GOOGLE_FLOW_BUDGET_PRESETS) {
         const plan = planGoogleAiProMonthlyFlowBudget({
           pool,
@@ -109,8 +121,12 @@ describe("planGoogleAiProMonthlyFlowBudget", () => {
         const sumFromItems = plan.items.reduce((acc, item) => acc + item.allocatedCredits, 0);
         expect(sumFromItems).toBe(plan.allocatedCredits);
         expect(plan.items.every((item) => item.allocatedCredits === item.units * item.unitCredits)).toBe(true);
+        const upscaleUnits = plan.items.find((item) => item.id === "4k-upscale")?.units ?? 0;
+        if (pool === "ultra-monthly") expect(upscaleUnits).toBeGreaterThan(0);
+        else expect(upscaleUnits).toBe(0);
         expect(plan.gflowBatchScript).toContain("toonstudio design-tools --check flow-credits");
         expect(plan.gflowBatchScript).toContain("# gflow data download");
+        expect(plan.gflowBatchScript).not.toMatch(/veo-3\.1-(?:fast|quality)|imagen4/u);
         expect(plan.gflowBatchScript.split("\n").filter((line) => !line.startsWith("# "))).toEqual([
           "toonstudio design-tools --check flow-credits",
         ]);
@@ -118,9 +134,21 @@ describe("planGoogleAiProMonthlyFlowBudget", () => {
       }
     }
 
+    const ultraBalanced = planGoogleAiProMonthlyFlowBudget({ pool: "ultra-monthly", presetId: "balanced-zero-waste" });
+    expect(ultraBalanced.totalCredits).toBe(25000);
+    expect(ultraBalanced.items.find((item) => item.id === "veo-lite")?.units).toBe(1600);
+    expect(ultraBalanced.items.find((item) => item.id === "omni-1-2-flash")?.units).toBe(250);
+    expect(ultraBalanced.items.find((item) => item.id === "4k-upscale")?.units).toBe(50);
+    expect(ultraBalanced.items.find((item) => item.id === "flow-cover-still")?.units).toBe(1250);
+    expect(ultraBalanced.items.find((item) => item.id === "whisk-animate")?.units).toBe(500);
+    expect(ultraBalanced.items.find((item) => item.id === "flow-music-bgm")?.units).toBe(500);
+    expect(ultraBalanced.gflowBatchScript).toContain("25000cr");
+    expect(ultraBalanced.gflowBatchScript).toContain("gflow video upscale '<MEDIA_ID>' --scale 4k");
+    expect(ultraBalanced.gflowBatchScript).toContain("nano-pro");
+
     const trailer = planGoogleAiProMonthlyFlowBudget({ pool: "pro-monthly", presetId: "trailer-sprint" });
     const veoSum = trailer.items
-      .filter((item) => item.id === "veo-3-1-fast" || item.id === "veo-3-1-quality")
+      .filter((item) => item.id === "veo-lite" || item.id === "omni-1-2-flash")
       .reduce((acc, item) => acc + item.allocatedCredits, 0);
     expect(veoSum).toBe(800);
 
@@ -147,23 +175,40 @@ describe("planGoogleAiProMonthlyFlowBudget", () => {
     expect(oddPool.gflowBatchScript).toContain("별빛'\\''s");
     expect(oddPool.gflowBatchScript).not.toContain("\n웹툰");
 
-    const qualityOnly = planGoogleAiProMonthlyFlowBudget({
+    const omniOnly = planGoogleAiProMonthlyFlowBudget({
       pool: "free-daily",
       customWeights: {
-        "veo-3-1-fast": 0,
-        "veo-3-1-quality": 100,
+        "veo-lite": 0,
+        "omni-1-2-flash": 100,
+        "4k-upscale": 0,
         "flow-cover-still": 0,
         "whisk-animate": 0,
         "flow-music-bgm": 0,
       },
     });
-    expect(qualityOnly.items.find((item) => item.id === "veo-3-1-quality")?.units).toBe(2);
-    expect(qualityOnly.allocatedCredits).toBe(40);
-    expect(qualityOnly.remainingCredits).toBe(10);
+    expect(omniOnly.items.find((item) => item.id === "omni-1-2-flash")?.units).toBe(2);
+    expect(omniOnly.allocatedCredits).toBe(36);
+    expect(omniOnly.remainingCredits).toBe(14);
+
+    const upscaleOnly = planGoogleAiProMonthlyFlowBudget({
+      pool: "ultra-monthly",
+      totalCreditsOverride: 120,
+      customWeights: {
+        "veo-lite": 0,
+        "omni-1-2-flash": 0,
+        "4k-upscale": 100,
+        "flow-cover-still": 0,
+        "whisk-animate": 0,
+        "flow-music-bgm": 0,
+      },
+    });
+    expect(upscaleOnly.items.find((item) => item.id === "4k-upscale")?.units).toBe(2);
+    expect(upscaleOnly.allocatedCredits).toBe(100);
+    expect(upscaleOnly.remainingCredits).toBe(20);
 
     const invalidFallback = planGoogleAiProMonthlyFlowBudget({
       totalCreditsOverride: 0,
-      customWeights: { "veo-3-1-fast": -5, "veo-3-1-quality": Number.NaN },
+      customWeights: { "veo-lite": -5, "omni-1-2-flash": Number.NaN },
     });
     expect(invalidFallback.allocatedCredits).toBe(0);
     expect(invalidFallback.remainingCredits).toBe(0);
@@ -171,8 +216,9 @@ describe("planGoogleAiProMonthlyFlowBudget", () => {
     const overflowWeights = planGoogleAiProMonthlyFlowBudget({
       pool: "pro-monthly",
       customWeights: {
-        "veo-3-1-fast": 1e308,
-        "veo-3-1-quality": 1e308,
+        "veo-lite": 1e308,
+        "omni-1-2-flash": 1e308,
+        "4k-upscale": 1e308,
         "flow-cover-still": 1e308,
         "whisk-animate": 1e308,
         "flow-music-bgm": 1e308,
@@ -184,17 +230,18 @@ describe("planGoogleAiProMonthlyFlowBudget", () => {
     expect(overflowWeights.items.reduce((acc, item) => acc + item.sharePct, 0)).toBeCloseTo(100, 1);
 
     const unreachableMod5 = planGoogleAiProMonthlyFlowBudget({
-      totalCreditsOverride: 65,
+      totalCreditsOverride: 63,
       customWeights: {
-        "veo-3-1-fast": 50,
-        "veo-3-1-quality": 50,
+        "veo-lite": 50,
+        "omni-1-2-flash": 0,
+        "4k-upscale": 0,
         "flow-cover-still": 0,
-        "whisk-animate": 0,
+        "whisk-animate": 50,
         "flow-music-bgm": 0,
       },
     });
     expect(unreachableMod5.allocatedCredits).toBe(60);
-    expect(unreachableMod5.remainingCredits).toBe(5);
+    expect(unreachableMod5.remainingCredits).toBe(3);
     expect(setItemSpy).not.toHaveBeenCalled();
 
     setItemSpy.mockRestore();
@@ -293,11 +340,18 @@ describe("PromoGoogleAiProPackSection mounted in PromoGoogleFlowBridge", () => {
     const estimate = planGoogleAiProMonthlyFlowBudget({ pool: "free-daily" });
     expect(meter.children.length).toBe(estimate.items.filter((item) => item.sharePct > 0).length);
 
-    // Default to the daily allowance and keep the full Pro budget optional
+    // Default to the daily allowance and keep Pro / Ultra budgets optional
     expect(within(disclosure).getByRole("button", { name: "일일 무료 50cr" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(within(disclosure).getByRole("button", { name: "Google AI Pro 월 1,000cr" }));
     expect(within(disclosure).getByTestId("flow-budget-summary").textContent).toContain("예산 1000 · 배분 1000 · 미배분 0");
     expect(meter.children.length).toBe(5);
+
+    fireEvent.click(within(disclosure).getByRole("button", { name: "Google AI Ultra 월 25,000cr" }));
+    expect(within(disclosure).getByRole("button", { name: "Google AI Ultra 월 25,000cr" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(disclosure).getByTestId("flow-budget-summary").textContent).toContain("예산 25000 · 배분 25000 · 미배분 0");
+    expect(meter.children.length).toBe(6);
+    expect(within(disclosure).getByTestId("flow-budget-items").textContent).toContain("50편");
+
     fireEvent.click(within(disclosure).getByRole("button", { name: "일일 무료 50cr" }));
     expect(within(disclosure).getByTestId("flow-budget-summary").textContent).toContain("예산 50 · 배분 50 · 미배분 0");
 
@@ -305,7 +359,7 @@ describe("PromoGoogleAiProPackSection mounted in PromoGoogleFlowBridge", () => {
     fireEvent.click(within(disclosure).getByRole("button", { name: "표지·화풍 집중" }));
     expect(within(disclosure).getByTestId("flow-budget-items").textContent).toContain("250장");
 
-    // Copy monthly CLI, copy Whisk 3-slot, export Whisk JSON, verify Whisk link, copy Music BGM
+    // Copy monthly CLI, copy Whisk 3-slot, export Whisk JSON, verify Whisk link, copy Music BGM, copy MCP stdio config
     fireEvent.click(within(disclosure).getByRole("button", { name: /예산과 명령 예시 복사/u }));
     await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(1));
     expect(String(copyTextMock.mock.calls[0]?.[0] ?? "")).toContain("toonstudio design-tools --check flow-credits");
@@ -327,15 +381,34 @@ describe("PromoGoogleAiProPackSection mounted in PromoGoogleFlowBridge", () => {
     await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(3));
     expect(String(copyTextMock.mock.calls[2]?.[0] ?? "")).toContain("BPM");
 
-    // All buttons & links enforce >= 44px touch target (min-h-11)
+    const mcpSection = within(disclosure).getByTestId("flow-mcp-setup-section");
+    expect(mcpSection.textContent).toContain("gflow mcp run");
+    expect(mcpSection.textContent).toContain("--no-spend");
+    const mcpSnippetEl = within(mcpSection).getByTestId("flow-mcp-setup-snippet");
+    expect(JSON.parse(mcpSnippetEl.textContent ?? "")).toEqual({
+      mcpServers: {
+        gflow: {
+          command: "gflow",
+          args: ["mcp", "run"],
+        },
+      },
+    });
+    fireEvent.click(within(mcpSection).getByRole("button", { name: /MCP stdio 설정 복사/u }));
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledTimes(4));
+    expect(copyTextMock.mock.calls[3]?.[0]).toBe(GOOGLE_FLOW_MCP_STDIO_SNIPPET);
+    expect(within(mcpSection).getByRole("button", { name: /MCP stdio 설정 복사됨/u })).toBeTruthy();
+
+    // All buttons & links enforce >= 44px touch target (min-h-11 min-w-11)
     for (const control of [...within(disclosure).getAllByRole("button"), ...within(disclosure).getAllByRole("link")]) {
       expect(control.className).toContain("min-h-11");
+      expect(control.className).toContain("min-w-11");
     }
 
-    // Zero banned AI hype words or fabricated dollar figures
+    // Zero banned AI hype words, retired model names, or fabricated dollar figures
     const renderedText = disclosure.textContent ?? "";
-    expect(renderedText).not.toMatch(/극대화|압도적|혁신적|차세대|초격차|독보적|패러다임|원활한\s+워크플로우/u);
+    expect(renderedText).not.toMatch(/극대화|압도적|혁신적|차세대|초격차|독보적|패러다임|원활한/u);
     expect(renderedText).not.toMatch(/\$\s?\d+/u);
+    expect(renderedText).not.toMatch(/veo-3\.1-(?:fast|quality)|Veo 3\.1 (?:Fast|Quality)|imagen4/u);
 
     createObjectUrlSpy.mockRestore();
     revokeObjectUrlSpy.mockRestore();

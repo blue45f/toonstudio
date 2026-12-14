@@ -55,7 +55,7 @@ function makeProject(panelCount: number, extra: Partial<PromoProject> = {}): Pro
 }
 
 describe("buildGoogleFlowProductionPack", () => {
-  it("builds Veo 3.1 shots, Ingredients anchors, and free-daily credit guidance for a 3-shot trailer", () => {
+  it("builds Veo 3.1 Lite shots, Ingredients anchors, and free-daily credit guidance for a 3-shot trailer", () => {
     const project = makeProject(3, {
       panels: [
         makePanel(0, { foregroundSrc: SAMPLE_PNG, description: "붉은 달 아래 주인공 클로즈업" }),
@@ -84,7 +84,7 @@ describe("buildGoogleFlowProductionPack", () => {
 
     const pack = buildGoogleFlowProductionPack(project, {
       hookArchetype: "cliffhanger-0to3s",
-      modelPreset: "veo-3-1-fast",
+      modelPreset: "veo-lite",
     });
 
     expect(pack.version).toBe(1);
@@ -97,12 +97,12 @@ describe("buildGoogleFlowProductionPack", () => {
     expect(pack.aspectRatio).toBe("9:16");
     expect(pack.totalSeconds).toBe(15);
     expect(pack.shots).toHaveLength(3);
-    expect(pack.estimatedCredits).toBe(30);
+    expect(pack.estimatedCredits).toBe(15);
     expect(pack.paidOverageBlocked).toBe(true);
     expect(pack.creditTierGuidance.paidOverageBlocked).toBe(true);
     expect(pack.creditTierGuidance.withinDailyFreeLimit).toBe(true);
     expect(pack.creditTierGuidance.tier).toBe("free-daily");
-    expect(pack.creditTierGuidance.remainingDailyFreeCredits).toBe(GOOGLE_FLOW_DAILY_FREE_CREDITS - 30);
+    expect(pack.creditTierGuidance.remainingDailyFreeCredits).toBe(GOOGLE_FLOW_DAILY_FREE_CREDITS - 15);
     expect(pack.creditTierGuidance.summaryKo).toContain("일일 지급량 기준");
 
     // Ingredients include style, character, and environment anchors
@@ -149,24 +149,25 @@ describe("buildGoogleFlowProductionPack", () => {
   });
 
   it("shows the budget difference when estimated credits exceed 50 daily free credits", () => {
-    const sixCutFast = buildGoogleFlowProductionPack(makeProject(6), {
-      modelPreset: "veo-3-1-fast",
+    const elevenCutLite = buildGoogleFlowProductionPack(makeProject(11), {
+      modelPreset: "veo-lite",
     });
-    expect(sixCutFast.estimatedCredits).toBe(60);
-    expect(sixCutFast.creditTierGuidance.withinDailyFreeLimit).toBe(false);
-    expect(sixCutFast.creditTierGuidance.tier).toBe("pro-monthly");
-    expect(sixCutFast.creditTierGuidance.remainingDailyFreeCredits).toBe(0);
-    expect(sixCutFast.creditTierGuidance.summaryKo).toContain("일일 지급량보다 10크레딧 많음");
-    expect(sixCutFast.creditTierGuidance.paidOverageBlocked).toBe(true);
-    expect(sixCutFast.creditTierGuidance.recommendationKo).toContain("잔액과 차감량");
-    expect(sixCutFast.creditTierGuidance.recommendationKo).not.toContain("바로 생성");
+    expect(elevenCutLite.estimatedCredits).toBe(55);
+    expect(elevenCutLite.creditTierGuidance.withinDailyFreeLimit).toBe(false);
+    expect(elevenCutLite.creditTierGuidance.tier).toBe("pro-monthly");
+    expect(elevenCutLite.creditTierGuidance.remainingDailyFreeCredits).toBe(0);
+    expect(elevenCutLite.creditTierGuidance.summaryKo).toContain("일일 지급량보다 5크레딧 많음");
+    expect(elevenCutLite.creditTierGuidance.paidOverageBlocked).toBe(true);
+    expect(elevenCutLite.creditTierGuidance.recommendationKo).toContain("잔액과 차감량");
+    expect(elevenCutLite.creditTierGuidance.recommendationKo).not.toContain("바로 생성");
 
-    const threeCutQuality = buildGoogleFlowProductionPack(makeProject(3), {
-      modelPreset: "veo-3-1-quality",
+    const threeCutOmni = buildGoogleFlowProductionPack(makeProject(3), {
+      modelPreset: "omni-1-2-flash",
     });
-    expect(threeCutQuality.estimatedCredits).toBe(60);
-    expect(threeCutQuality.creditTierGuidance.withinDailyFreeLimit).toBe(false);
-    expect(threeCutQuality.creditTierGuidance.creditsPerShot).toBe(20);
+    expect(threeCutOmni.estimatedCredits).toBe(54);
+    expect(threeCutOmni.creditTierGuidance.withinDailyFreeLimit).toBe(false);
+    expect(threeCutOmni.creditTierGuidance.creditsPerShot).toBe(18);
+    expect(threeCutOmni.creditTierGuidance.summaryKo).toContain("일일 지급량보다 4크레딧 많음");
   });
 
   it("handles empty projects cleanly without fabricating shots", () => {
@@ -216,39 +217,47 @@ describe("buildGoogleFlowProductionPack", () => {
         pronunciations: [],
       },
     });
-    const pack = buildGoogleFlowProductionPack(trickyProject, { modelPreset: "veo-3-1-fast" });
-    const fastPlan = buildGoogleFlowCliCommandPlan(pack, "veo-3-1-fast");
+    const pack = buildGoogleFlowProductionPack(trickyProject, { modelPreset: "veo-lite" });
+    const litePlan = buildGoogleFlowCliCommandPlan(pack, "veo-lite");
 
     expect(GOOGLE_FLOW_STAGE_MOOD_IMAGE).toBe("/images/atelier-flow-promo-stage.webp");
-    expect(fastPlan.cliVersion).toBe(GOOGLE_FLOW_CLI_VERSION);
-    expect(fastPlan.authProfileCount).toBeNull();
-    expect(fastPlan.authLoginCommand).toBe(GOOGLE_FLOW_CLI_AUTH_COMMAND);
-    expect(fastPlan.authNoticeKo).toContain("gflow auth login");
-    expect(fastPlan.paidOverageBlocked).toBe(true);
-    expect(fastPlan.budgetPolicyNoteKo).toContain("복사한 예시는 잔액만 조회해요.");
-    expect(fastPlan.budgetPolicyNoteKo).toContain(GOOGLE_FLOW_CLI_BUDGET_POLICY_KO);
-    expect(fastPlan.budgetPolicyNoteKo).toContain("일일 지급량 기준");
-    expect(fastPlan.budgetPolicyNoteKo).not.toContain("undefined");
-    expect(fastPlan.creditsCheckCommand).toBe("toonstudio design-tools --check flow-credits");
-    expect(fastPlan.characterCommand).toMatch(/^gflow character create --project 'FLOW_PROJECT_ID' --name /u);
-    expect(fastPlan.characterCommand).toContain("카엘'\\''s");
-    expect(fastPlan.storyboardBatchCommands).toHaveLength(2);
-    expect(fastPlan.imageCommand).toMatch(/^gflow image gen --model 'nano2' --aspect '9:16' --out '\.\/flow-renders' /u);
-    expect(fastPlan.imageCommand).not.toContain("\n");
-    expect(fastPlan.downloadCommand).toBe("gflow data download '<MEDIA_ID>' --out './flow-renders'");
-    expect(fastPlan.recipes.map((recipe) => recipe.id)).toEqual(["credits", "character", "image", "download"]);
-    const commands = fastPlan.combinedScript.split("\n").filter((line) => !line.startsWith("# "));
+    expect(litePlan.cliVersion).toBe(GOOGLE_FLOW_CLI_VERSION);
+    expect(litePlan.authProfileCount).toBeNull();
+    expect(litePlan.authLoginCommand).toBe(GOOGLE_FLOW_CLI_AUTH_COMMAND);
+    expect(litePlan.authNoticeKo).toContain("gflow auth login");
+    expect(litePlan.paidOverageBlocked).toBe(true);
+    expect(litePlan.budgetPolicyNoteKo).toContain("복사한 예시는 잔액만 조회해요.");
+    expect(litePlan.budgetPolicyNoteKo).toContain(GOOGLE_FLOW_CLI_BUDGET_POLICY_KO);
+    expect(litePlan.budgetPolicyNoteKo).toContain("일일 지급량 기준");
+    expect(litePlan.budgetPolicyNoteKo).not.toContain("undefined");
+    expect(litePlan.creditsCheckCommand).toBe("toonstudio design-tools --check flow-credits");
+    expect(litePlan.characterCommand).toMatch(/^gflow character create --project 'FLOW_PROJECT_ID' --name /u);
+    expect(litePlan.characterCommand).toContain("카엘'\\''s");
+    expect(litePlan.storyboardBatchCommands).toHaveLength(2);
+    expect(litePlan.imageCommand).toMatch(/^gflow image gen --model 'nano2' --aspect '9:16' --out '\.\/flow-renders' /u);
+    expect(litePlan.imageCommand).not.toContain("\n");
+    expect(litePlan.downloadCommand).toBe("gflow data download '<MEDIA_ID>' --out './flow-renders'");
+    expect(litePlan.recipes.map((recipe) => recipe.id)).toEqual(["credits", "character", "image", "download"]);
+    expect(litePlan.recipes.find((recipe) => recipe.id === "image")?.descriptionKo).toContain("일일 한도");
+    expect(litePlan.recipes.find((recipe) => recipe.id === "download")?.descriptionKo).toContain("50cr");
+    const commands = litePlan.combinedScript.split("\n").filter((line) => !line.startsWith("# "));
     expect(commands).toEqual(["toonstudio design-tools --check flow-credits"]);
-    expect(fastPlan.combinedScript).not.toContain("gflow credits list");
-    expect(fastPlan.combinedScript).toContain("# gflow auth login");
-    expect(fastPlan.combinedScript).toContain("toonstudio design-tools --check flow-credits");
-    expect(fastPlan.combinedScript).toContain("gflow character create");
-    expect(fastPlan.combinedScript).toContain("gflow image gen");
-    expect(fastPlan.combinedScript).toContain("gflow data download");
+    expect(litePlan.combinedScript).not.toContain("gflow credits list");
+    expect(litePlan.combinedScript).toContain("# gflow auth login");
+    expect(litePlan.combinedScript).toContain("toonstudio design-tools --check flow-credits");
+    expect(litePlan.combinedScript).toContain("gflow character create");
+    expect(litePlan.combinedScript).toContain("gflow image gen");
+    expect(litePlan.combinedScript).toContain("# gflow video r2v --model 'veo-lite'");
+    expect(litePlan.combinedScript).toContain("gflow data download");
+    expect(litePlan.combinedScript).toContain("# gflow video upscale");
+    expect(litePlan.combinedScript).not.toMatch(/veo-3\.1-(?:fast|quality)|imagen4/u);
 
-    const qualityPlan = buildGoogleFlowCliCommandPlan(pack, "veo-3-1-quality");
-    expect(qualityPlan.modelLabel).toBe("Veo 3.1 Quality");
-    expect(qualityPlan.imageCommand).toContain("--model 'imagen4'");
+    const omniPlan = buildGoogleFlowCliCommandPlan(pack, "omni-1-2-flash");
+    expect(omniPlan.modelLabel).toBe("Omni 1.2 Flash 720p (6s)");
+    expect(omniPlan.imageCommand).toContain("--model 'nano-pro'");
+    expect(omniPlan.combinedScript).toContain("--model 'omni-1.2-flash'");
+    expect(omniPlan.combinedScript).toContain("--resolution '720p'");
+    expect(omniPlan.combinedScript).not.toMatch(/veo-3\.1-(?:fast|quality)|imagen4/u);
   });
 });
 

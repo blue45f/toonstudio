@@ -254,6 +254,17 @@ API 자원 복귀·이미지 복구·DB 복원을 구분한다. 현재 DB는 `mu
 | **전환 거부 또는 Pro 복귀** | 시험 실패·롤백 조건 충족. 원인 해결과 새 증거 전에는 재시도하지 않음 |
 | **Standard 유지 확정** | 실제 피크를 포함한 7일 결과와 비용 대사까지 통과. 담당자·결정일·실제 SHA·결과 위치 기록 |
 
+### 7.1 ₩0 Onpod Free(512 MiB · 30분 유휴 절전) 전환 준비 체크리스트 (`target`)
+
+현재(`current`) 운영 API는 Standard(always-on)다. 향후 비용을 월 0원 수준으로 낮추기 위해 Onpod Free(512 MiB RAM · 30분 무트래픽 절전)로 전환할 때는 아래 사전 조건을 모두 검증한 뒤 별도 승인 하에 적용한다([`deploy/onpod/README.md`](../../deploy/onpod/README.md) 참조).
+
+- [x] 런타임 컨테이너 메모리 상한(`NODE_OPTIONS=--max-old-space-size=320`, `MALLOC_ARENA_MAX=2`) 및 `start:compact` 스크립트 반영(2026-12-14).
+- [x] 바이트 스캔 카탈로그 파일 파서(`catalog-file.ts`), 단일 패스 정규화·지연 인덱스(`catalog-store.ts`), 옵트인 `CATALOG_LOAD_MODE=lazy` 구현 및 단위 테스트 통과(2026-12-14).
+- [x] Cloudflare Worker 공개 읽기 서킷 브레이커·429 `stale-if-error`·정적 스냅샷 확장(`/api/catalog/*`, `/api/titles/*`, `/api/authors/*`)·무과금 Workers AI 오프로드(`/api/studio/ai/edge-assist` 및 무상태 `/api/studio/ai/creative-assist` 폴백) 구현 및 모의 테스트 통과(2026-12-14).
+- [ ] `--max-old-space-size=320` 조건 아래 `CATALOG_LOAD_MODE=lazy` / `eager` 실제 기동·피크 RSS 측정(목표 `<= 380 MiB`로 512 MiB 컨테이너 여유 확보).
+- [ ] `CLOUDFLARE_AI_TOKEN` 또는 Workers AI 바인딩(`AI`)·일일 한도(`EDGE_AI_DAILY_LIMIT`) 및 `PUBLIC_READ_UPSTREAM_TIMEOUT_MS` 운영 Worker 시크릿/변수 등록 후 `deploy:web` 반영.
+- [ ] 격리 Free 팟에서 30분 유휴 절전 -> 콜드 스타트 중 익명 정적 스냅샷 0ms 서빙·인증 경로 재기동 복구 실측 통과.
+
 ## 8. 근거와 갱신
 
 공개 공급자 근거 확인일은 2026-12-08이다. 실제 전환 시에는 적용 요금과 지원 경로를 다시 확인한다.

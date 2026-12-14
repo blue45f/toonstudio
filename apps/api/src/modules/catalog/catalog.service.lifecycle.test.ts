@@ -7,6 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadBundledCatalog } from "../../server/catalog-loader";
 
 import { CatalogService } from "./catalog.service";
+import {
+  ensureLazyCatalogLoaded,
+  isCatalogLazyLoadEnabled,
+  resetLazyCatalogLoadAttemptForTest,
+} from "./catalog-load-mode";
 import { replaceCatalogData, resetCatalogToEmpty } from "../../../../../packages/core/src/catalog";
 
 import type { INestApplicationContext } from "@nestjs/common";
@@ -31,9 +36,14 @@ const emptyCatalog = {
   generatedAt: "2026-09-15T00:00:00.000Z",
 };
 let context: INestApplicationContext | null = null;
+const ORIGINAL_CATALOG_LOAD_MODE = process.env.CATALOG_LOAD_MODE;
+const ORIGINAL_CATALOG_EAGER_INIT = process.env.CATALOG_EAGER_INIT;
 
 beforeEach(() => {
   vi.resetAllMocks();
+  delete process.env.CATALOG_LOAD_MODE;
+  delete process.env.CATALOG_EAGER_INIT;
+  resetLazyCatalogLoadAttemptForTest();
   vi.mocked(loadBundledCatalog).mockReturnValue(emptyCatalog);
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -43,6 +53,12 @@ beforeEach(() => {
 afterEach(async () => {
   await context?.close();
   context = null;
+  if (ORIGINAL_CATALOG_LOAD_MODE === undefined) delete process.env.CATALOG_LOAD_MODE;
+  else process.env.CATALOG_LOAD_MODE = ORIGINAL_CATALOG_LOAD_MODE;
+  if (ORIGINAL_CATALOG_EAGER_INIT === undefined) delete process.env.CATALOG_EAGER_INIT;
+  else process.env.CATALOG_EAGER_INIT = ORIGINAL_CATALOG_EAGER_INIT;
+  resetLazyCatalogLoadAttemptForTest();
+  resetCatalogToEmpty("lifecycle-test-cleanup");
   vi.restoreAllMocks();
 });
 
@@ -90,5 +106,57 @@ describe("CatalogService bundled catalog lifecycle", () => {
     } finally {
       resetCatalogToEmpty("author-route-boundary-test");
     }
+  });
+
+  it("defers bundled catalog loading until first catalog read when CATALOG_LOAD_MODE=lazy", async () => {
+    process.env.CATALOG_LOAD_MODE = "lazy";
+    vi.mocked(loadBundledCatalog).mockReturnValue({
+      loaded: true,
+      source: "file-snapshot",
+      titleCount: 245,
+      generatedAt: emptyCatalog.generatedAt,
+    });
+
+    context = await NestFactory.createApplicationContext(CatalogLifecycleTestModule, { logger: false });
+    expect(loadBundledCatalog).not.toHaveBeenCalled();
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining("catalog lazy-load mode enabled"));
+
+    const service = context.get(CatalogService);
+    vi.spyOn(service, "mergeKmasOnSiteAccess").mockResolvedValue({
+      enabled: false, attempted: 0, updated: 0, cached: false, cacheTtlMs: 0,
+      generatedAt: emptyCatalog.generatedAt,
+    });
+
+    await service.getTagCloud();
+    expect(loadBundledCatalog).toHaveBeenCalledTimes(1);
+
+    await service.getAuthorDirectory();
+    await service.getInsightsData();
+    expect(loadBundledCatalog).toHaveBeenCalledTimes(1);
+  });
+
+  it("supports CATALOG_EAGER_INIT=false and lets explicit CATALOG_LOAD_MODE=eager override it", async () => {
+    process.env.CATALOG_EAGER_INIT = "false";
+    expect(isCatalogLazyLoadEnabled()).toBe(true);
+
+    context = await NestFactory.createApplicationContext(CatalogLifecycleTestModule, { logger: false });
+    expect(loadBundledCatalog).not.toHaveBeenCalled();
+    await context.close();
+    context = null;
+
+    process.env.CATALOG_LOAD_MODE = "eager";
+    expect(isCatalogLazyLoadEnabled()).toBe(false);
+    context = await NestFactory.createApplicationContext(CatalogLifecycleTestModule, { logger: false });
+    expect(loadBundledCatalog).toHaveBeenCalledOnce();
+  });
+
+  it("loads lazily at most once via ensureLazyCatalogLoaded helper", () => {
+    process.env.CATALOG_LOAD_MODE = "lazy";
+    const loader = vi.fn(() => ({ loaded: true, titleCount: 12 }));
+
+    ensureLazyCatalogLoaded(loader);
+    ensureLazyCatalogLoaded(loader);
+
+    expect(loader).toHaveBeenCalledTimes(1);
   });
 });

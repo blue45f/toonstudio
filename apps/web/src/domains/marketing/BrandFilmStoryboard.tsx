@@ -54,7 +54,7 @@ const CHAPTERS: readonly [Chapter, ...Chapter[]] = [
     image960: "/brand/atelier-world-960.webp",
     title: { ko: "그리면서 바로 표현하기", en: "Draw and shape the scene directly" },
     body: {
-      ko: "브러시·레이어·보정 같은 핵심 도구는 가까이 두고, 전문 설정은 필요할 때만 펼쳐요. 캔버스가 항상 주인공이에요.",
+      ko: "브러시, 레이어, 보정 같은 핵심 도구는 가까이 두고 복잡한 설정은 필요할 때만 열어 캔버스에 집중하세요.",
       en: "Keep essential brushes, layers and corrections close while advanced controls appear only when needed. The canvas stays central.",
     },
     action: { ko: "2D 작업 시작", en: "Start drawing" },
@@ -64,7 +64,7 @@ const CHAPTERS: readonly [Chapter, ...Chapter[]] = [
     id: "create",
     icon: Clapperboard,
     time: "12–18",
-    image: "/brand/production-os-workspace.svg",
+    image: "/brand/atelier-editorial/start-bg3d-stage.webp",
     title: { ko: "컷·말풍선·3D로 장면 확장", en: "Expand scenes with panels, dialogue and 3D" },
     body: {
       ko: "2D 원고와 3D 배경, 소재를 따로 관리하지 않고 현재 컷이라는 같은 맥락 안에서 연결해요.",
@@ -77,7 +77,7 @@ const CHAPTERS: readonly [Chapter, ...Chapter[]] = [
     id: "finish",
     icon: Rocket,
     time: "18–24",
-    image: "/brand/production-os-journey.svg",
+    image: "/brand/atelier-editorial/export-webtoon-platform.webp",
     title: { ko: "검토하고, 독자에게 공개하기", en: "Review the work, then prepare it for readers" },
     body: {
       ko: "작업물·수정 요청·승인·규격 확인을 하나의 흐름으로 연결해 마지막 단계까지 다음 행동이 분명하게 보이도록 해요.",

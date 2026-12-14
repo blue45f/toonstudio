@@ -1,6 +1,6 @@
 import {
   ATELIER_ART_DIRECTION_LOCK, GOOGLE_FLOW_CLI_AUTH_COMMAND, GOOGLE_FLOW_CLI_BUDGET_POLICY_KO, GOOGLE_FLOW_CLI_CREDITS_COMMAND,
-  GOOGLE_FLOW_DAILY_FREE_CREDITS, GOOGLE_FLOW_PRO_MONTHLY_CREDITS, GOOGLE_FLOW_URL,
+  GOOGLE_FLOW_DAILY_FREE_CREDITS, GOOGLE_FLOW_PRO_MONTHLY_CREDITS, GOOGLE_FLOW_ULTRA_MONTHLY_CREDITS, GOOGLE_FLOW_URL,
 } from "./google-flow-bridge";
 import {
   PROMO_ENDING_SECONDS, PROMO_STYLE_LABELS,
@@ -11,10 +11,20 @@ import type { PromoHookArchetypeId } from "./studio-promo-csv";
 export const GOOGLE_WHISK_URL = "https://labs.google/fx/tools/whisk";
 export const GOOGLE_WHISK_PACK_FILENAME = "toonstudio-google-whisk-pack.json";
 export const GOOGLE_FLOW_MUSIC_CREDITS_PER_TRACK = 5;
+export const GOOGLE_FLOW_MCP_STDIO_SNIPPET = [
+  "{",
+  '  "mcpServers": {',
+  '    "gflow": {',
+  '      "command": "gflow",',
+  '      "args": ["mcp", "run"]',
+  "    }",
+  "  }",
+  "}",
+].join("\n");
 
-export type GoogleFlowBudgetPool = "pro-monthly" | "free-daily";
+export type GoogleFlowBudgetPool = "ultra-monthly" | "pro-monthly" | "free-daily";
 export type GoogleFlowBudgetPresetId = "balanced-zero-waste" | "trailer-sprint" | "motion-webtoon-cuts" | "cover-style-explore";
-export type GoogleFlowBudgetItemId = "veo-3-1-fast" | "veo-3-1-quality" | "flow-cover-still" | "whisk-animate" | "flow-music-bgm";
+export type GoogleFlowBudgetItemId = "veo-lite" | "omni-1-2-flash" | "4k-upscale" | "flow-cover-still" | "whisk-animate" | "flow-music-bgm";
 
 export interface GoogleFlowBudgetUnitSpec {
   readonly id: GoogleFlowBudgetItemId; readonly unitCredits: number; readonly unitLabelKo: string; readonly unitLabelEn: string;
@@ -22,9 +32,10 @@ export interface GoogleFlowBudgetUnitSpec {
 }
 
 export const GOOGLE_FLOW_BUDGET_UNIT_SPECS: readonly GoogleFlowBudgetUnitSpec[] = [
-  { id: "veo-3-1-fast", unitCredits: 10, unitLabelKo: "샷", unitLabelEn: "shots", labelKo: "Veo 3.1 Fast 영상 샷", labelEn: "Veo 3.1 Fast video shots", cliModel: "veo-3.1-fast", colorToken: "var(--color-accent)" },
-  { id: "veo-3-1-quality", unitCredits: 20, unitLabelKo: "샷", unitLabelEn: "shots", labelKo: "Veo 3.1 Quality 시네마틱 샷", labelEn: "Veo 3.1 Quality cinematic shots", cliModel: "veo-3.1-quality", colorToken: "var(--color-accent-2, var(--color-accent))" },
-  { id: "flow-cover-still", unitCredits: 2, unitLabelKo: "장", unitLabelEn: "stills", labelKo: "Nano Banana 표지·키비주얼", labelEn: "Nano Banana cover stills", cliModel: "nano2", colorToken: "var(--color-good)" },
+  { id: "veo-lite", unitCredits: 5, unitLabelKo: "샷", unitLabelEn: "shots", labelKo: "Veo 3.1 Lite (5cr/6s)", labelEn: "Veo 3.1 Lite (5 cr/6s)", cliModel: "veo-lite", colorToken: "var(--color-accent)" },
+  { id: "omni-1-2-flash", unitCredits: 18, unitLabelKo: "샷", unitLabelEn: "shots", labelKo: "Omni 1.2 Flash 720p (18cr/6s)", labelEn: "Omni 1.2 Flash 720p (18 cr/6s)", cliModel: "omni-1.2-flash", colorToken: "var(--color-accent-2, var(--color-accent))" },
+  { id: "4k-upscale", unitCredits: 50, unitLabelKo: "편", unitLabelEn: "upscales", labelKo: "4K 영상 업스케일 (50cr·Ultra)", labelEn: "4K video upscale (50 cr·Ultra)", cliModel: "4k-upscale", colorToken: "var(--color-fg-2)" },
+  { id: "flow-cover-still", unitCredits: 2, unitLabelKo: "장", unitLabelEn: "stills", labelKo: "Nano Banana Pro 표지 (일일 한도·예비 2cr)", labelEn: "Nano Banana Pro cover stills (daily quota)", cliModel: "nano-pro", colorToken: "var(--color-good)" },
   { id: "whisk-animate", unitCredits: 10, unitLabelKo: "클립", unitLabelEn: "clips", labelKo: "Whisk Animate 컷 모션", labelEn: "Whisk Animate motion clips", cliModel: "whisk-animate", colorToken: "var(--color-cool)" },
   { id: "flow-music-bgm", unitCredits: 5, unitLabelKo: "트랙", unitLabelEn: "tracks", labelKo: "Flow Music 배경음악(BGM)", labelEn: "Flow Music BGM tracks", cliModel: "flow-music", colorToken: "var(--color-warn)" },
 ] as const;
@@ -38,28 +49,28 @@ const DEFAULT_BUDGET_PRESET: GoogleFlowBudgetPresetSpec = {
   id: "balanced-zero-waste", labelKo: "골고루 나누기", labelEn: "Even mix",
   summaryKo: "예고편, 움직이는 컷, 표지, 배경 음악에 골고루 나눠요.",
   summaryEn: "Allocate credits across trailer shots, Whisk clips, cover stills and music.",
-  weights: { "veo-3-1-fast": 30, "veo-3-1-quality": 20, "flow-cover-still": 10, "whisk-animate": 30, "flow-music-bgm": 10 },
+  weights: { "veo-lite": 32, "omni-1-2-flash": 18, "4k-upscale": 10, "flow-cover-still": 10, "whisk-animate": 20, "flow-music-bgm": 10 },
 };
 
 export const GOOGLE_FLOW_BUDGET_PRESETS: readonly GoogleFlowBudgetPresetSpec[] = [
   DEFAULT_BUDGET_PRESET,
   {
     id: "trailer-sprint", labelKo: "예고편 집중", labelEn: "Trailer sprint",
-    summaryKo: "Veo 3.1 Fast·Quality 시네마틱 샷에 80%를 집중해 신작 론칭 예고편을 빠르게 완성해요.",
-    summaryEn: "Dedicates 80% of credits to Veo 3.1 Fast & Quality shots for a launch trailer sprint.",
-    weights: { "veo-3-1-fast": 40, "veo-3-1-quality": 40, "flow-cover-still": 4, "whisk-animate": 10, "flow-music-bgm": 6 },
+    summaryKo: "Veo 3.1 Lite(5cr/6s)와 Omni 1.2 Flash 720p(18cr/6s) 영상 샷에 비중을 집중해 신작 론칭 예고편을 빠르게 완성해요.",
+    summaryEn: "Focuses credits on Veo 3.1 Lite (5 cr/6s) and Omni 1.2 Flash 720p (18 cr/6s) shots for a launch trailer sprint.",
+    weights: { "veo-lite": 44, "omni-1-2-flash": 36, "4k-upscale": 10, "flow-cover-still": 4, "whisk-animate": 10, "flow-music-bgm": 6 },
   },
   {
     id: "motion-webtoon-cuts", labelKo: "모션 웹툰 컷 집중", labelEn: "Motion webtoon cuts",
-    summaryKo: "Whisk Animate와 Veo Fast 비중을 높여 주간 연재 주요 컷을 짧은 움직임 클립으로 바꿔요.",
-    summaryEn: "Focuses on Whisk Animate and Veo Fast to turn weekly episode highlights into motion clips.",
-    weights: { "veo-3-1-fast": 30, "veo-3-1-quality": 10, "flow-cover-still": 8, "whisk-animate": 44, "flow-music-bgm": 8 },
+    summaryKo: "Whisk Animate와 Veo 3.1 Lite(5cr/6s) 비중을 높여 주간 연재 주요 컷을 짧은 움직임 클립으로 바꿔요.",
+    summaryEn: "Focuses on Whisk Animate and Veo 3.1 Lite (5 cr/6s) to turn weekly episode highlights into motion clips.",
+    weights: { "veo-lite": 31, "omni-1-2-flash": 9, "4k-upscale": 8, "flow-cover-still": 8, "whisk-animate": 44, "flow-music-bgm": 8 },
   },
   {
     id: "cover-style-explore", labelKo: "표지·화풍 집중", labelEn: "Cover & style exploration",
-    summaryKo: "표지 시안을 여러 장 비교하고 중요한 장면만 영상으로 만들 때 어울려요.",
-    summaryEn: "Prioritizes 2-credit cover stills for rapid art direction tests before animating key cuts.",
-    weights: { "veo-3-1-fast": 14, "veo-3-1-quality": 6, "flow-cover-still": 50, "whisk-animate": 20, "flow-music-bgm": 10 },
+    summaryKo: "Nano Banana Pro(일일 이미지 한도)로 표지 시안을 여러 장 비교하고 중요한 장면만 영상으로 만들 때 어울려요.",
+    summaryEn: "Prioritizes Nano Banana Pro cover stills (daily quota) for rapid art direction tests before animating key cuts.",
+    weights: { "veo-lite": 11, "omni-1-2-flash": 9, "4k-upscale": 6, "flow-cover-still": 50, "whisk-animate": 20, "flow-music-bgm": 10 },
   },
 ] as const;
 
@@ -182,11 +193,13 @@ function buildBudgetBatchScript(
   const countOf = (id: GoogleFlowBudgetItemId) => items.find((item) => item.id === id)?.units ?? 0;
   const creditsOf = (id: GoogleFlowBudgetItemId) => items.find((item) => item.id === id)?.allocatedCredits ?? 0;
   const coverCount = countOf("flow-cover-still");
-  const fastCount = countOf("veo-3-1-fast");
-  const qualityCount = countOf("veo-3-1-quality");
+  const liteCount = countOf("veo-lite");
+  const omniCount = countOf("omni-1-2-flash");
+  const upscale4kCount = countOf("4k-upscale");
   const whiskCount = countOf("whisk-animate");
   const musicCount = countOf("flow-music-bgm");
   const coverSample = Math.min(3, coverCount);
+  const videoAspect = aspectRatio === "1:1" ? "9:16" : aspectRatio;
   const lines = [
     `# ${GOOGLE_FLOW_CLI_BUDGET_POLICY_KO}`,
     `# 풀: ${poolLabelKo} (${totalCredits}cr) · 프리셋: ${presetLabelKo} · 배분 ${allocatedCredits}cr / 잔여 ${remainingCredits}cr`,
@@ -195,14 +208,32 @@ function buildBudgetBatchScript(
   ];
   if (coverSample > 0) {
     lines.push(
-      `# 표지·키비주얼 ${coverCount}장 예산 (샘플 ${coverSample}장 실행 예)`,
+      `# 표지·키비주얼 ${coverCount}장 (nano-pro·nano2는 별도 일일 이미지 한도 · 예시 여유분 2cr/장, 샘플 ${coverSample}장)`,
       ...Array.from({ length: coverSample }, (_, index) =>
-        `# gflow image gen --model 'nano2' --aspect ${shellQuote(aspectRatio)} --out './flow-renders/covers-${index + 1}' ${shellQuote(`${safeTitle} webtoon cover still, warm sunlit atelier ink style`)}`,
+        `# gflow image gen --model 'nano-pro' --aspect ${shellQuote(aspectRatio)} --out './flow-renders/covers-${index + 1}' ${shellQuote(`${safeTitle} webtoon cover still, warm sunlit atelier ink style`)}`,
       ),
     );
   }
-  if (fastCount > 0 || qualityCount > 0) {
-    lines.push(`# Google Flow 장면 빌더: Veo 3.1 Fast ${fastCount}샷(${creditsOf("veo-3-1-fast")}cr) · Quality ${qualityCount}샷(${creditsOf("veo-3-1-quality")}cr) -> ${GOOGLE_FLOW_URL}`);
+  if (liteCount > 0 || omniCount > 0) {
+    lines.push(
+      `# Google Flow 영상 생성: veo-lite ${liteCount}샷(${creditsOf("veo-lite")}cr, 5cr/6s) · omni-1.2-flash ${omniCount}샷(${creditsOf("omni-1-2-flash")}cr, 18cr/6s 720p) -> ${GOOGLE_FLOW_URL}`,
+    );
+    if (liteCount > 0) {
+      lines.push(
+        `# gflow video r2v --model 'veo-lite' --duration 6 --aspect ${shellQuote(videoAspect)} --ref './flow-renders/covers-1.png' ${shellQuote(`${safeTitle} opening webtoon motion cut`)}`,
+      );
+    }
+    if (omniCount > 0) {
+      lines.push(
+        `# gflow video r2v --model 'omni-1.2-flash' --duration 6 --resolution '720p' --aspect ${shellQuote(videoAspect)} --ref './flow-renders/covers-1.png' ${shellQuote(`${safeTitle} cinematic character motion cut`)}`,
+      );
+    }
+  }
+  if (upscale4kCount > 0) {
+    lines.push(
+      `# Ultra 4K 영상 업스케일 ${upscale4kCount}편(${creditsOf("4k-upscale")}cr, 50cr/편 · 1080p는 0cr 무료):`,
+      "# gflow video upscale '<MEDIA_ID>' --scale 4k",
+    );
   }
   if (whiskCount > 0) lines.push(`# Google Whisk Animate 컷 모션 ${whiskCount}클립(${creditsOf("whisk-animate")}cr) -> ${GOOGLE_WHISK_URL}`);
   if (musicCount > 0) lines.push(`# Google Flow Music BGM ${musicCount}트랙(${creditsOf("flow-music-bgm")}cr) -> ${GOOGLE_FLOW_URL}`);
@@ -215,11 +246,17 @@ function buildBudgetBatchScript(
 export function planGoogleAiProMonthlyFlowBudget(options: GoogleFlowMonthlyBudgetOptions = {}): GoogleFlowMonthlyBudgetPlan {
   const pool: GoogleFlowBudgetPool = options.pool ?? "pro-monthly";
   const preset = GOOGLE_FLOW_BUDGET_PRESETS.find((item) => item.id === options.presetId) ?? DEFAULT_BUDGET_PRESET;
-  const defaultCredits = pool === "pro-monthly" ? GOOGLE_FLOW_PRO_MONTHLY_CREDITS : GOOGLE_FLOW_DAILY_FREE_CREDITS;
+  const defaultCredits =
+    pool === "ultra-monthly"
+      ? GOOGLE_FLOW_ULTRA_MONTHLY_CREDITS
+      : pool === "pro-monthly"
+        ? GOOGLE_FLOW_PRO_MONTHLY_CREDITS
+        : GOOGLE_FLOW_DAILY_FREE_CREDITS;
   const totalCredits = typeof options.totalCreditsOverride === "number" && Number.isFinite(options.totalCreditsOverride)
     ? Math.min(MAX_SAFE_TOTAL_CREDITS, Math.max(0, Math.floor(options.totalCreditsOverride))) : defaultCredits;
 
   const rawWeights: Record<GoogleFlowBudgetItemId, number> = { ...preset.weights };
+  if (pool !== "ultra-monthly") rawWeights["4k-upscale"] = 0;
   if (options.customWeights) {
     for (const spec of GOOGLE_FLOW_BUDGET_UNIT_SPECS) {
       const override = options.customWeights[spec.id];
@@ -291,16 +328,34 @@ export function planGoogleAiProMonthlyFlowBudget(options: GoogleFlowMonthlyBudge
     const itemCredits = units * spec.unitCredits;
     return { ...spec, units, allocatedCredits: itemCredits, sharePct: (tenthFloors[index] ?? 0) / 10 };
   });
-  const poolLabelKo = pool === "pro-monthly" ? "Google AI Pro 월간 1,000크레딧" : "Google Flow 일일 무료 50크레딧";
-  const poolLabelEn = pool === "pro-monthly" ? "Google AI Pro 1,000 cr/mo" : "Google Flow 50 cr/day free";
+  const poolLabelKo =
+    pool === "ultra-monthly"
+      ? "Google AI Ultra 월간 25,000크레딧"
+      : pool === "pro-monthly"
+        ? "Google AI Pro 월간 1,000크레딧"
+        : "Google Flow 일일 무료 50크레딧";
+  const poolLabelEn =
+    pool === "ultra-monthly"
+      ? "Google AI Ultra 25,000 cr/mo"
+      : pool === "pro-monthly"
+        ? "Google AI Pro 1,000 cr/mo"
+        : "Google Flow 50 cr/day free";
+  const expiryPolicyNoteKo =
+    pool === "ultra-monthly"
+      ? "배분 예시예요. Veo 3.1 Lite(5cr/6s)·Omni 1.2 Flash(18cr/6s 720p)·4K 업스케일(50cr, Ultra 전용) 기준이며, nano2·nano-pro 이미지는 별도 일일 한도로 처리돼요(표지 예비 2cr/장). 실행 전에 Flow에서 실제 차감량을 확인하세요."
+      : "배분 예시예요. Veo 3.1 Lite(5cr/6s)·Omni 1.2 Flash(18cr/6s 720p) 기준이며, 4K 업스케일은 Ultra 전용이라 제외했어요. nano2·nano-pro 이미지는 별도 일일 한도로 처리돼요(표지 예비 2cr/장). 실행 전에 Flow에서 실제 차감량을 확인하세요.";
+  const expiryPolicyNoteEn =
+    pool === "ultra-monthly"
+      ? "Illustrative plan using Veo 3.1 Lite (5 cr/6s), Omni 1.2 Flash (18 cr/6s 720p), and Ultra 4K upscale (50 cr); nano2/nano-pro images use a separate daily quota (2 cr/still buffer). Confirm live costs in Flow."
+      : "Illustrative plan using Veo 3.1 Lite (5 cr/6s) and Omni 1.2 Flash (18 cr/6s 720p); 4K upscale requires Ultra. nano2/nano-pro images use a separate daily quota (2 cr/still buffer). Confirm live costs in Flow.";
 
   return {
     pool, poolLabelKo, poolLabelEn, presetId: preset.id, presetLabelKo: preset.labelKo, presetLabelEn: preset.labelEn,
     presetSummaryKo: preset.summaryKo, presetSummaryEn: preset.summaryEn, totalCredits, allocatedCredits,
     remainingCredits: remaining, utilizationPct: utilizationTenths / 10,
     paidOverageBlocked: true,
-    expiryPolicyNoteKo: "배분 예시예요. 표지 한 장에 2크레딧을 따로 잡았어요. 모델마다 이미지 한도와 실제 비용이 다르니 실행 전에 Flow에서 확인하세요.",
-    expiryPolicyNoteEn: "This example reserves two credits per cover. Confirm the current cost and separate image quotas in Flow.",
+    expiryPolicyNoteKo,
+    expiryPolicyNoteEn,
     items,
     gflowBatchScript: buildBudgetBatchScript(poolLabelKo, preset.labelKo, totalCredits, allocatedCredits, remaining, items, options.projectTitle ?? "", options.aspectRatio ?? "9:16"),
   };

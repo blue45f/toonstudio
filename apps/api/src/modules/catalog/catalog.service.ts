@@ -27,6 +27,7 @@ import { isDatabaseAvailabilityError } from "../../platform/http/database-availa
 import { withDatabaseCapability } from "../../platform/http/service-availability";
 import { db, reviewLikes, reviews, users } from "../../platform/database";
 import { loadBundledCatalog } from "../../server/catalog-loader";
+import { isCatalogLazyLoadEnabled } from "./catalog-load-mode";
 import {
   enrichTitleWithKmas,
   enrichTitlesWithKmas,
@@ -122,12 +123,25 @@ type RatingMap = Record<string, number>;
 export class CatalogService implements OnModuleInit {
   private readonly searchCache = new CatalogSearchCache();
   private kmasSiteAccessLogged = false;
+  private lazyCatalogAttempted = false;
 
   async onModuleInit() {
+    if (isCatalogLazyLoadEnabled()) {
+      console.log("catalog lazy-load mode enabled; deferring bundled catalog load until first read");
+      return;
+    }
+    this.loadCatalogFromBundle("eager");
+  }
+
+  private loadCatalogFromBundle(mode: "eager" | "lazy"): void {
     try {
       const result = loadBundledCatalog();
       if (result.loaded) {
-        console.log(`catalog loaded from bundled file (${result.titleCount} titles)`);
+        console.log(
+          mode === "lazy"
+            ? `catalog loaded lazily from bundled file (${result.titleCount} titles)`
+            : `catalog loaded from bundled file (${result.titleCount} titles)`
+        );
       } else {
         console.warn(
           "catalog file missing; starting empty (run pnpm catalog:update:manual, review, commit, and redeploy)"
@@ -136,6 +150,13 @@ export class CatalogService implements OnModuleInit {
     } catch (error) {
       console.error("catalog load failed; runtime catalog is empty", error);
     }
+  }
+
+  private ensureCatalogLoaded(): void {
+    if (!isCatalogLazyLoadEnabled()) return;
+    if (this.lazyCatalogAttempted || getCatalogState().source !== "empty") return;
+    this.lazyCatalogAttempted = true;
+    this.loadCatalogFromBundle("lazy");
   }
 
   async mergeKmasOnSiteAccess(options: KmasMergeOptions = {}): Promise<KmasSiteAccessMergeResult & { generatedAt: string }> {
@@ -190,10 +211,12 @@ export class CatalogService implements OnModuleInit {
   }
 
   getRandomData(query: QueryRecord) {
+    this.ensureCatalogLoaded();
     return getRandomData(query);
   }
 
   async getHomeData() {
+    this.ensureCatalogLoaded();
     void this.mergeKmasOnSiteAccess().catch(() => {});
     // Keep the static catalog available when review storage is down, but name the partial state.
     let reviewsStatus: "available" | "unavailable" = "available";
@@ -212,21 +235,25 @@ export class CatalogService implements OnModuleInit {
   }
 
   async getCalendarData() {
+    this.ensureCatalogLoaded();
     void this.mergeKmasOnSiteAccess().catch(() => {});
     return this.withKmasImages(await getCalendarData());
   }
 
   async getInsightsData() {
+    this.ensureCatalogLoaded();
     void this.mergeKmasOnSiteAccess().catch(() => {});
     return this.withKmasImages(await getInsightsData());
   }
 
   async getRankingData(query: QueryRecord) {
+    this.ensureCatalogLoaded();
     void this.mergeKmasOnSiteAccess().catch(() => {});
     return this.withKmasImages(await getRankingData(createQueryReader(query)));
   }
 
   async getExploreData(query: QueryRecord) {
+    this.ensureCatalogLoaded();
     void this.mergeKmasOnSiteAccess().catch(() => {});
     return this.withKmasImages(await getExploreData(query));
   }
@@ -239,6 +266,7 @@ export class CatalogService implements OnModuleInit {
       throw new BadRequestException({ error: error instanceof Error ? error.message : "Invalid search page" });
     }
     const q = validatedSearchQuery(query.q);
+    this.ensureCatalogLoaded();
     void this.mergeKmasOnSiteAccess().catch(() => {});
     const kmasLive = page.ids !== undefined ? null : await getKmasSearchData({ q, limit: page.pageSize, page: page.page }).catch((error) => {
       if (error instanceof RangeError) throw new BadRequestException("KMAS page exceeds provider limit");
@@ -290,6 +318,7 @@ export class CatalogService implements OnModuleInit {
   }
 
   async getRecommendData(payload: RecommendPayload) {
+    this.ensureCatalogLoaded();
     void this.mergeKmasOnSiteAccess().catch(() => {});
     const body = (payload ?? {}) as Record<string, unknown>;
     const picked = stringList(body.picked);
@@ -335,17 +364,20 @@ export class CatalogService implements OnModuleInit {
   }
 
   async getTagCloud() {
+    this.ensureCatalogLoaded();
     await this.mergeKmasOnSiteAccess();
     return { tags: activeTags() };
   }
 
   async getAuthorDirectory() {
+    this.ensureCatalogLoaded();
     await this.mergeKmasOnSiteAccess();
     return this.withKmasImages(getAuthorDirectory());
   }
 
   async getTitles(query: TitleQuery) {
     const q = validatedSearchQuery(query.q);
+    this.ensureCatalogLoaded();
     await this.mergeKmasOnSiteAccess();
     const sort = SORTS.includes((query.sort as SortKey) ? (query.sort as SortKey) : "popular")
       ? (query.sort as SortKey)
@@ -390,6 +422,7 @@ export class CatalogService implements OnModuleInit {
   }
 
   async getTitleDetail(id: string, viewerId: string | null = null) {
+    this.ensureCatalogLoaded();
     await this.mergeKmasOnSiteAccess();
     const data = await getTitleDetailFromLib(id, viewerId);
     if (data?.title) await enrichTitleWithKmas(data.title).catch(() => data.title);
@@ -446,6 +479,7 @@ export class CatalogService implements OnModuleInit {
   }
 
   async getAuthorData(name: string) {
+    this.ensureCatalogLoaded();
     await this.mergeKmasOnSiteAccess();
     // @Param으로 받은 이름은 이미 디코딩됐다. 공통 헬퍼에는 인코딩한 경로 조각을 전달한다.
     return this.withKmasImages(getAuthorData(encodeURIComponent(name)));
