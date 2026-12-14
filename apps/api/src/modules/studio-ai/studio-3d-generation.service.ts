@@ -616,17 +616,11 @@ export class Studio3dGenerationService {
     let record = await this.get(userId, jobId);
     if (["ready", "failed", "cancelled", "expired"].includes(record.state)) return record;
     const sealed = await this.#identityStore.get(record.id);
-    if (!sealed) {
-      if (record.state === "uploading") {
-        throw new ConflictException("3D 생성 제출이 아직 확정되지 않았습니다. 원격 작업 식별자를 받은 뒤 취소해 주세요.");
-      }
-      throw new ServiceUnavailableException("3D 공급자 작업 식별자가 없어 취소를 확인할 수 없습니다.");
-    }
+    if (!sealed && record.state === "uploading") throw new ConflictException("3D 생성 제출이 아직 확정되지 않았습니다. 원격 작업 식별자를 받은 뒤 취소해 주세요.");
+    if (!sealed) throw new ServiceUnavailableException("3D 공급자 작업 식별자가 없어 취소를 확인할 수 없습니다.");
     const provider = this.#provider(providerApiKey, record.request.provider);
     // 공급자가 원격 취소를 지원하지 않으면 유료 작업을 로컬에서 취소 완료로 오인하지 않는다.
-    if (!provider.cancel) {
-      throw new ConflictException("3D 공급자가 원격 취소를 지원하지 않습니다. 기존 작업 상태를 계속 확인할 수 있습니다.");
-    }
+    if (!provider.cancel) throw new ConflictException("3D 공급자가 원격 취소를 지원하지 않습니다. 기존 작업 상태를 계속 확인할 수 있습니다.");
     // 원격 취소가 거절되거나 불확실하면 유료 작업의 식별자와 수집 가능 상태를 보존한다.
     await provider.cancel(openIdentity(sealed));
     record = await this.#ledger.requestCancellation(record.id);
