@@ -124,7 +124,7 @@
     "test:full": "pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run check:studio-bundle",
     "test:perf": "vitest run --config vitest.perf.config.ts",
     "test:coverage": "vitest run --coverage",
-    "test:a11y": "PLAYWRIGHT_CHANNEL='' playwright test e2e/a11y-smoke.spec.ts e2e/public-entry-loading.spec.ts",
+    "test:a11y": "tsx scripts/build-static-catalog.ts && PLAYWRIGHT_CHANNEL='' playwright test e2e/a11y-smoke.spec.ts e2e/public-entry-loading.spec.ts",
     "test:a11y:editor": "PLAYWRIGHT_CHANNEL='' playwright test --config config/playwright/playwright.studio-editor-a11y.config.ts",
     "test:admin": "pnpm --filter @toonstudio/admin-web test",
     "test:admin:e2e": "pnpm --filter @toonstudio/admin-web test:e2e",
