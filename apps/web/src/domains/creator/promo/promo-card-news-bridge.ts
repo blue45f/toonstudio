@@ -13,11 +13,15 @@ export const PROMO_CARD_NEWS_VERIFIED_DRAFT = Object.freeze({
   viewUrl: "https://www.canva.com/d/BqmDPq28X738zrV",
 });
 
-export const PROMO_CARD_NEWS_ZERO_BILLING_GUARD = Object.freeze({
-  additionalPaidBillingKrw: 0 as const,
-  paidOverageBlocked: true as const,
-  summaryKo: "추가 결제 ₩0 차단 · 연결된 무료 디자인·문서 슬롯 범위 내 초안 조립",
+export const PROMO_CARD_NEWS_USAGE_POLICY = Object.freeze({
+  requestedSpendScope: "free-or-included" as const,
+  billingGuardEnforced: false as const,
+  accountVerified: false as const,
+  executionMode: "manual-handoff" as const,
+  usagePolicyKo: "무료·구독 포함 범위만 사용 요청 · 외부 계정 확인·결제 차단은 적용하지 않아요. 사용 전 Canva·Google에서 비용을 확인하세요.",
+  usagePolicyEn: "Request free or included resources only. External accounts are not verified and billing is not blocked. Check costs in Canva or Google before use.",
 });
+export type PromoCardNewsUsagePolicy = typeof PROMO_CARD_NEWS_USAGE_POLICY;
 
 export type PromoCardNewsPresetId = "ig-feed-4x5" | "reels-shorts-9x16";
 export type PromoCardNewsSlideRole = "cover-hook" | "conflict-turn" | "character-appeal" | "launch-cta";
@@ -59,11 +63,9 @@ export interface PromoCardNewsSlide {
   readonly usesAtelierCoverBackdrop: boolean;
 }
 
-export interface PromoCardNewsTransferPayload {
+export interface PromoCardNewsTransferPayload extends PromoCardNewsUsagePolicy {
   readonly version: 1;
   readonly targetFormat: "launch-card-news-4cut";
-  readonly additionalPaidBillingKrw: 0;
-  readonly paidOverageBlocked: true;
   readonly verifiedDraft: typeof PROMO_CARD_NEWS_VERIFIED_DRAFT;
   readonly preset: PromoCardNewsRatioSpec;
   readonly workTitle: string;
@@ -84,16 +86,13 @@ export interface PromoCardNewsTransferPayload {
   }[];
 }
 
-export interface PromoCardNewsPack {
+export interface PromoCardNewsPack extends PromoCardNewsUsagePolicy {
   readonly preset: PromoCardNewsRatioSpec;
   readonly workTitle: string;
   readonly styleLabelKo: string;
   readonly hookLabelKo: string;
   readonly brandColor: string;
   readonly brandText: string;
-  readonly additionalPaidBillingKrw: 0;
-  readonly paidOverageBlocked: true;
-  readonly budgetGuardKo: string;
   readonly verifiedDraft: typeof PROMO_CARD_NEWS_VERIFIED_DRAFT;
   readonly slides: readonly PromoCardNewsSlide[];
   readonly hashtags: readonly string[];
@@ -166,7 +165,7 @@ function buildSlidesAndDocsBrief(
   const lines: string[] = [
     "=== TOONSTUDIO 4컷 런칭 카드뉴스 · GOOGLE SLIDES & DOCS 카피 브리프 ===",
     `작품명: ${workTitle} | 분위기: ${styleLabelKo} | 훅 연출: ${hookLabelKo}`,
-    `규격: ${preset.labelKo} (${preset.width}×${preset.height}px) | 비용 가드: ${PROMO_CARD_NEWS_ZERO_BILLING_GUARD.summaryKo}`,
+    `규격: ${preset.labelKo} (${preset.width}×${preset.height}px) | 사용 요청 정책: ${PROMO_CARD_NEWS_USAGE_POLICY.usagePolicyKo}`,
     `검증된 디자인 초안: ${PROMO_CARD_NEWS_VERIFIED_DRAFT.title} (${PROMO_CARD_NEWS_VERIFIED_DRAFT.designId})`,
     `편집 링크: ${PROMO_CARD_NEWS_VERIFIED_DRAFT.editUrl}`,
     "",
@@ -314,8 +313,7 @@ export function buildPromoCardNewsPack(
   const transferPayload: PromoCardNewsTransferPayload = {
     version: 1,
     targetFormat: "launch-card-news-4cut",
-    additionalPaidBillingKrw: 0,
-    paidOverageBlocked: true,
+    ...PROMO_CARD_NEWS_USAGE_POLICY,
     verifiedDraft: PROMO_CARD_NEWS_VERIFIED_DRAFT,
     preset,
     workTitle,
@@ -354,9 +352,7 @@ export function buildPromoCardNewsPack(
     hookLabelKo: hookMeta.labelKo,
     brandColor,
     brandText,
-    additionalPaidBillingKrw: 0,
-    paidOverageBlocked: true,
-    budgetGuardKo: PROMO_CARD_NEWS_ZERO_BILLING_GUARD.summaryKo,
+    ...PROMO_CARD_NEWS_USAGE_POLICY,
     verifiedDraft: PROMO_CARD_NEWS_VERIFIED_DRAFT,
     slides,
     hashtags,

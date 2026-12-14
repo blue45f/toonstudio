@@ -13,7 +13,7 @@ import type { InferenceKind, InferenceRequest } from "./media-inference-client";
  *
  * 1순위 사용자 API 키(BYOK) → 2순위 무료·구독 크레딧 풀(Google Flow · Cloudflare · Meshy)
  * → 3순위 로컬·관리형 GPU 폴백(Wan 2.1 · Hunyuan3D · SDXL) 순서만 허용하며,
- * 크레딧 소진 시에도 외부 유료 초과 결제로 자동 전환하지 않는다.
+ * 수동 전달 계획만 만든다. 외부 생성·잔액 조회·결제 제한을 실행하지 않는다.
  */
 export const GENERATIVE_TIER_ORDER = Object.freeze([
   "user-key",
@@ -79,12 +79,23 @@ export interface LocalGpuVramTier {
   readonly note: BilingualCopy;
 }
 
-export interface GenerativeZeroOverageGuard {
-  readonly paidOverageBlocked: true;
-  readonly maxOverageUsd: 0;
-  readonly autoPaidUpgradeBlocked: true;
+export interface GenerativeSpendingPolicy {
+  readonly spendScope: "free-or-included";
+  readonly requestedMaxOverageUsd: 0;
+  readonly paidTopUpAllowed: false;
+  readonly billingGuardEnforced: false;
+  readonly providerBalanceVerified: false;
   readonly confirmationLabel: BilingualCopy;
 }
+
+// 전달받는 작업자가 지켜야 할 요청 조건이며 외부 서비스에 적용된 과금 차단 상태가 아니다.
+const HANDOFF_SPENDING_POLICY = Object.freeze({
+  spendScope: "free-or-included",
+  requestedMaxOverageUsd: 0,
+  paidTopUpAllowed: false,
+  billingGuardEnforced: false,
+  providerBalanceVerified: false,
+} as const);
 
 export interface GenerativeNormalizedParams {
   readonly prompt: string;
@@ -104,8 +115,7 @@ export interface GenerativeMediaRoutePlan {
   readonly activeTier: GenerativeRoutingTier;
   readonly activeTierItem: GenerativeTierPlanItem;
   readonly tiers: readonly [GenerativeTierPlanItem, GenerativeTierPlanItem, GenerativeTierPlanItem];
-  readonly paidOverageBlocked: true;
-  readonly zeroOverageGuard: GenerativeZeroOverageGuard;
+  readonly spendingPolicy: GenerativeSpendingPolicy;
   readonly unblockedWithoutLocalGpu: boolean;
   readonly allTiersExhausted: boolean;
   readonly localGpuReady: boolean;
@@ -197,13 +207,14 @@ const MODE_TIER_CATALOG: Readonly<Record<InferenceKind, ModeTierCatalog>> = Obje
       en: "Connection status only. This panel never uses your API key.",
     },
     freePoolProviders: Object.freeze([
+      "Google Flow · Nano Banana 3",
       "Cloudflare Workers AI (FLUX.1-schnell · FLUX.2-klein-4b)",
       "Google AI Studio 무료 티어",
       "Canva 무료·팀 시안 템플릿",
     ]),
     freePoolQuota: {
-      ko: "일 10,000 Neurons 무료 풀 + Google AI Studio 무료 할당 우선 소진",
-      en: "10,000 Neurons/day Cloudflare free pool + Google AI Studio free tier first",
+      ko: "Flow는 0크레딧·별도 일일 이미지 한도 확인 · Cloudflare 일 10,000 Neurons · AI Studio 할당은 별도 확인",
+      en: "Confirm Flow's 0-credit cost and separate daily image quota · Cloudflare 10,000 Neurons/day · Check AI Studio separately",
     },
     localGpuProviders: Object.freeze(["SDXL (ComfyUI)", "관리형 GPU 런타임"]),
     localGpuQuota: {
@@ -323,7 +334,8 @@ function buildModePayload(
     };
   }
 
-  const header = destination.id === "google-flow-veo" ? "Google Flow · Veo 3.1 Keyframe Pack"
+  const header = destination.id === "google-flow-image" ? "Google Flow · Nano Banana 3 Image Pack"
+    : destination.id === "google-flow-veo" ? "Google Flow · Veo 3.1 Keyframe Pack"
     : destination.id === "cloudflare-flux" ? "Cloudflare Workers AI · FLUX.2-klein"
     : destination.id === "google-ai-studio" ? "Google AI Studio · Gemini Image"
     : destination.id === "canva" ? "Canva · Webtoon Design"
@@ -350,22 +362,35 @@ function buildModePayload(
     copyablePrompt: [
       `[${header}]`, ...instructions,
       ...(params.negative ? [`Avoid: ${params.negative}`] : []),
-      "Manual handoff only. Use available credits only. Stop before any paid charge.",
+      ...(destination.id === "google-flow-image"
+        ? ["Use Flow's separate daily image quota. Confirm a 0-credit cost in Flow. Video credits and Gemini API balances are separate."]
+        : []),
+      "Manual handoff only. Use free or subscription-included allowance only. Do not use purchased credits, paid top-ups, auto-recharge, or postpaid usage. Recheck the provider's current balance and cost before generation; this pack does not enforce billing limits.",
     ].join("\n"),
     externalUrl: destination.url,
     externalLabel: destination.label,
     structuredPayload: Object.freeze({
-      schema: "toonstudio.generative-handoff/1",
+      schema: "toonstudio.generative-handoff/2",
       kind,
       target: destination.id,
       manualOnly: true,
-      paidOverageBlocked: true,
-      maxOverageUsd: 0,
-      autoPaidUpgradeBlocked: true,
+      spendingPolicy: HANDOFF_SPENDING_POLICY,
       prompt: params.prompt,
       negative: params.negative,
       aspect: params.aspect,
       aspectRatio: params.aspectRatio,
+      ...(destination.id === "google-flow-image" ? {
+        // 수동 확인 진술만 받는다. 계정의 실제 남은 한도·재설정 시각은 조회하지 않는다.
+        allowance: Object.freeze({
+          kind: "daily-image-quota",
+          expectedCreditCost: 0,
+          remaining: null,
+          resetAt: null,
+          verification: "user-declared",
+          providerBalanceQueried: false,
+          confirmInProvider: true,
+        }),
+      } : {}),
       ...(kind === "image-to-video"
         ? { resolution: params.resolution, frames: params.frames, fps: VIDEO_FRAMES_PER_SECOND, durationSeconds: params.durationSeconds, keyframes }
         : kind === "render-to-2d"
@@ -527,8 +552,8 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
           }
         : tier3Status === "exhausted"
           ? {
-              ko: "3개 단계가 모두 소진돼 유료 전환을 잠갔어요. 직접 제작 대안 도구를 바로 열 수 있어요.",
-              en: "All three tiers are exhausted and paid billing stays locked. Use the direct studio tools instead.",
+              ko: "3개 단계가 모두 소진돼 외부 전달을 중단했어요. 외부 서비스의 결제 설정은 바꾸지 않으며 직접 제작 도구를 사용할 수 있어요.",
+              en: "All three tiers are exhausted, so handoff has stopped. External billing settings are unchanged; use the direct studio tools instead.",
             }
           : input.managedRuntimeReady
             ? {
@@ -553,14 +578,11 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
     activeTier,
     activeTierItem,
     tiers,
-    paidOverageBlocked: true,
-    zeroOverageGuard: {
-      paidOverageBlocked: true,
-      maxOverageUsd: 0,
-      autoPaidUpgradeBlocked: true,
+    spendingPolicy: {
+      ...HANDOFF_SPENDING_POLICY,
       confirmationLabel: {
-        ko: "자동 결제 없음 · 외부 잔액 직접 확인",
-        en: "No automatic charges · check your external balance",
+        ko: "무료·구독 포함분만 요청 · 실제 잔액·비용 확인",
+        en: "Free or included allowance only · verify balance and cost",
       },
     },
     unblockedWithoutLocalGpu: activeTier === "user-key" || activeTier === "cloud-free-credit",
@@ -582,8 +604,9 @@ export function buildGenerativeHandoffJson(plan: GenerativeMediaRoutePlan): stri
   if (plan.handoffBlock !== null || !target || plan.payload.externalUrl !== target.url
     || plan.activeTier === "local-gpu" || plan.allTiersExhausted
     || !["active", "standby"].includes(plan.tiers[1].status)
-    || plan.paidOverageBlocked !== true || plan.zeroOverageGuard?.paidOverageBlocked !== true
-    || plan.zeroOverageGuard.maxOverageUsd !== 0 || plan.zeroOverageGuard.autoPaidUpgradeBlocked !== true
+    || plan.spendingPolicy?.spendScope !== "free-or-included"
+    || plan.spendingPolicy.requestedMaxOverageUsd !== 0 || plan.spendingPolicy.paidTopUpAllowed !== false
+    || plan.spendingPolicy.billingGuardEnforced !== false || plan.spendingPolicy.providerBalanceVerified !== false
     || containsSensitiveAiText(plan.normalizedParams.prompt) || containsSensitiveAiText(plan.normalizedParams.negative)) {
     throw new Error("원고 공개 여부와 공급자별 보호·비용 조건을 확인한 뒤 전달할 수 있습니다.");
   }
@@ -591,17 +614,15 @@ export function buildGenerativeHandoffJson(plan: GenerativeMediaRoutePlan): stri
   const payload = buildModePayload(plan.kind, plan.normalizedParams, target, null);
   return JSON.stringify(
     {
-      schema: "toonstudio.generative-cloud-handoff/1",
+      schema: "toonstudio.generative-cloud-handoff/2",
       kind: plan.kind,
       modeTitle: plan.modeTitle.ko,
-      paidOverageBlocked: plan.paidOverageBlocked,
-      maxOverageUsd: plan.zeroOverageGuard.maxOverageUsd,
+      spendingPolicy: HANDOFF_SPENDING_POLICY,
       cascadeOrder: plan.cascadeOrder,
       activeTier: plan.activeTier,
       localGpuReady: plan.localGpuReady,
       recommendedVramGb: plan.recommendedVramGb,
       manualOnly: true,
-      autoPaidUpgradeBlocked: true,
       payload: payload.structuredPayload,
       copyablePrompt: payload.copyablePrompt,
       tiers: plan.tiers.map((tier) => ({

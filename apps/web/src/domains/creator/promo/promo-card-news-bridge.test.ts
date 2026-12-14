@@ -41,7 +41,7 @@ function makeProject(panelCount: number, extra: Partial<PromoProject> = {}): Pro
 }
 
 describe("buildPromoCardNewsPack", () => {
-  it("builds a deterministic 4-slide SNS launch card news pack with ₩0 overage guard and verified draft metadata", () => {
+  it("4장 카드뉴스와 기존 초안을 유지하면서 무료·구독 사용 요청을 계정 확인·결제 차단과 구분한다", () => {
     const project = makeProject(3, {
       panels: [
         makePanel(0, { caption: "이 그림을 지우면 내일도 사라진다" }),
@@ -75,9 +75,13 @@ describe("buildPromoCardNewsPack", () => {
     expect(pack.verifiedDraft.editUrl).toBe("https://www.canva.com/d/KRf3-tD3pSS9d7d");
     expect(pack.verifiedDraft.viewUrl).toBe("https://www.canva.com/d/BqmDPq28X738zrV");
 
-    expect(pack.additionalPaidBillingKrw).toBe(0);
-    expect(pack.paidOverageBlocked).toBe(true);
-    expect(pack.budgetGuardKo).toContain("₩0");
+    expect(pack).toMatchObject({
+      requestedSpendScope: "free-or-included", billingGuardEnforced: false,
+      accountVerified: false, executionMode: "manual-handoff",
+    });
+    expect(pack).not.toHaveProperty("paidOverageBlocked");
+    expect(pack).not.toHaveProperty("additionalPaidBillingKrw");
+    expect(pack.usagePolicyKo).toContain("무료·구독 포함 범위만 사용 요청");
     expect(pack.preset).toEqual(PROMO_CARD_NEWS_PRESETS["ig-feed-4x5"]);
     expect(pack.preset.width).toBe(1080);
     expect(pack.preset.height).toBe(1350);
@@ -96,8 +100,12 @@ describe("buildPromoCardNewsPack", () => {
     expect(pack.slides[3]?.headline).toBe("지금 1화 무료 보기");
 
     const parsedJson = JSON.parse(pack.serializedJson) as typeof pack.transferPayload;
-    expect(parsedJson.additionalPaidBillingKrw).toBe(0);
-    expect(parsedJson.paidOverageBlocked).toBe(true);
+    expect(parsedJson).toMatchObject({
+      requestedSpendScope: "free-or-included", billingGuardEnforced: false,
+      accountVerified: false, executionMode: "manual-handoff",
+    });
+    expect(parsedJson).not.toHaveProperty("paidOverageBlocked");
+    expect(parsedJson).not.toHaveProperty("additionalPaidBillingKrw");
     expect(parsedJson.cards).toHaveLength(4);
     expect(parsedJson.verifiedDraft.designId).toBe("DAHc-UHbDnc");
 
@@ -105,6 +113,9 @@ describe("buildPromoCardNewsPack", () => {
     expect(pack.slidesAndDocsBriefText).toContain("GOOGLE DOCS SNS 업로드 본문 초안");
     expect(pack.slidesAndDocsBriefText).toContain("1080×1350");
     expect(pack.slidesAndDocsBriefText).toContain("#미스터리웹툰");
+    expect(pack.slidesAndDocsBriefText).toContain("사용 요청 정책: 무료·구독 포함 범위만 사용 요청");
+    expect(pack.slidesAndDocsBriefText).toContain("외부 계정 확인·결제 차단은 적용하지 않아요");
+    expect(pack.slidesAndDocsBriefText).not.toContain("추가 결제 ₩0 차단");
   });
 
   it("supports reels/shorts 1080x1920 preset and character-voice-tease hook framing", () => {

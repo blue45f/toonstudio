@@ -1,5 +1,5 @@
 /**
- * `toonstudio ai-credits` Google AI Pro 혜택 · gflow/gcloud CLI · 로컬 `.env.infrastructure.local` 마스킹 진단 모듈.
+ * `toonstudio ai-credits` Google 구독·API 경로와 로컬 설정을 분리하는 마스킹 진단 모듈.
  *
  * 보안 불변식:
  * - API 키·토큰·자격증명 원문은 메모리 객체에조차 저장·반환·출력하지 않는다.
@@ -47,32 +47,43 @@ const GOOGLE_DRIVE_TOKEN_KEY_GROUPS = Object.freeze([
   ]),
 ]);
 const EXPIRY_PRIORITY_SUMMARY_KO =
-  "일일 리셋(Cloudflare·Gemini 무료) → 월간 소멸(Google Flow·AI Studio 95% 차단선) → 보유 잔액(Claude·Meshy) → 로컬 ₩0(Ollama·GPU 브리지)";
+  "계정별 갱신·만료일 확인 → 검증된 무료·구독 포함 잔액 배분 → 외부 API 과금 없는 로컬 실행";
+
+// 이 모듈은 로컬 설정만 읽는다. 설치·키 존재를 계정 인증이나 무료 잔액의 증거로 승격하지 않는다.
+const UNVERIFIED_BENEFIT = Object.freeze({
+  readinessScope: "local-configuration",
+  accountVerified: false,
+  creditBalanceVerified: false,
+  includedBenefitVerified: false,
+  availableCredits: null,
+  generationAllowed: false,
+  ready: false,
+  status: "unverified",
+});
 
 export { LOCAL_INFRA_ENV_FILENAME };
-export const AI_STUDIO_SAFETY_CUTOFF_PERCENT = 95;
 
 export const GOOGLE_PRO_EXPIRY_PRIORITY_ORDER = Object.freeze([
   Object.freeze({
     rank: 1,
     id: "daily-reset",
-    cycleKo: "일일 리셋 (매일 00:00 UTC)",
-    providersKo: "Cloudflare Workers AI 무료 뉴런 · Google Gemini 무료 일일 할당",
-    ruleKo: "매일 자정(UTC) 초기화되는 무료 일일 풀을 최우선으로 사용해 당일 소멸을 막습니다.",
+    cycleKo: "일일·주기 갱신 (제공자별 시각 확인)",
+    providersKo: "Cloudflare 무료 뉴런 · Gemini API 무료 할당 · Antigravity 구독 기본 할당",
+    ruleKo: "각 계정의 무료·구독 포함 한도와 다음 갱신 시각을 확인한 뒤 사용 순서를 정합니다.",
   }),
   Object.freeze({
     rank: 2,
     id: "monthly-expiring",
-    cycleKo: "월간 소멸 (이월 불가)",
-    providersKo: "Google Flow 월간 크레딧 · Google AI Studio 월간 개발자 크레딧(95% 차단선) · NotebookLM Plus · Whisk",
-    ruleKo: "월말 이월 없이 소멸하는 Google AI Pro 혜택을 95% 안전 차단선 안에서 계획 배분합니다.",
+    cycleKo: "월간 갱신·소멸 (계정별 갱신일 확인)",
+    providersKo: "Google Flow 구독 크레딧 · 활성화가 확인된 Gemini Developer API 제공 크레딧",
+    ruleKo: "Flow와 API의 잔액·만료일·적용 프로젝트를 각각 확인합니다. 로컬 진단에는 과금 차단 기능이 없습니다.",
   }),
   Object.freeze({
     rank: 3,
     id: "retained-balance",
-    cycleKo: "보유 잔액 (충전·워크스페이스)",
-    providersKo: "Anthropic Claude 보유 크레딧 · Meshy 3D 보유 크레딧 · OpenAI 키",
-    ruleKo: "일일·월간 무료 풀이 부족할 때만 보유 크레딧을 사용하며, 잔액이 없는 슬롯은 건너뜁니다.",
+    cycleKo: "무료·구독 포함 잔액 (출처·만료 확인)",
+    providersKo: "Claude · OpenAI · Meshy의 확인된 무료·구독 포함 혜택",
+    ruleKo: "무료 제공 출처·잔액·사용 조건을 확인해야 합니다. API 키 존재만 확인된 항목은 사용 계획에서 보류합니다.",
   }),
   Object.freeze({
     rank: 4,
@@ -157,8 +168,8 @@ export function maskMergedEnvStatus(env, localEnvPresence, key) {
 }
 
 /**
- * Google AI Pro 혜택 · `gflow`/`gcloud` CLI · `.env.infrastructure.local` 마스킹 상태 및
- * 소멸 우선순위 체크리스트 리포트를 순수하게 생성한다.
+ * Google 구독·API·Cloud별 설정과 미확인 계정 상태를 순수하게 보고한다.
+ * 키·CLI 설치는 인증, 구독 혜택 활성화, 무료 잔액 또는 과금 차단의 증거가 아니다.
  * @param {{
  *   env?: Record<string, string | undefined>;
  *   localEnvPresence?: Record<string, true>;
@@ -180,48 +191,86 @@ export function buildGoogleAiProPerksReport(input = {}) {
   const maskDirectOrOnpodKey = (key) => (hasAny([key, `ONPOD_API_ENV_${key}`]) ? MASK_SET : MASK_MISSING);
 
   const gflowCliInstalled = Boolean(cliAvailability.gflow?.installed);
+  const agyCliInstalled = Boolean(cliAvailability.agy?.installed);
+  const geminiApiCliInstalled = Boolean(cliAvailability["gemini-api"]?.installed);
   const gcloudCliInstalled = Boolean(cliAvailability.gcloud?.installed);
-  const flowKeyConfigured = hasAny(["GOOGLE_FLOW_API_KEY", "GEMINI_API_KEY"]);
-  const googleFlowReady = gflowCliInstalled || flowKeyConfigured;
   const googleFlow = {
+    ...UNVERIFIED_BENEFIT,
     id: "google-flow",
-    labelKo: "Google Flow (월간 크레딧 · gflow CLI)",
+    labelKo: "Google Flow (웹 구독 혜택)",
+    walletId: "google-flow-subscription",
+    accessMode: "web-subscription",
     gflowCliInstalled,
     gflowCliStatus: gflowCliInstalled ? MASK_SET : MASK_MISSING,
-    authCommand: "gflow auth login",
+    localCredentialsConfigured: null,
+    localCredentialsChecked: false,
+    apiKeysApplyToFlow: false,
+    imageQuotaVerified: false,
+    remainingImages: null,
+    authCommand: null,
+    checkCommand: "toonstudio design-tools --check flow",
+    accountUrl: "https://labs.google/fx/tools/flow",
+    activityUrl: "https://one.google.com/ai/activity",
     envStatus: {
       GOOGLE_FLOW_API_KEY: maskKey("GOOGLE_FLOW_API_KEY"),
       GEMINI_API_KEY: maskKey("GEMINI_API_KEY"),
     },
-    ready: googleFlowReady,
-    status: googleFlowReady ? MASK_SET : MASK_MISSING,
-    noteKo: gflowCliInstalled
-      ? "gflow CLI가 설치되어 있습니다. 세션 갱신 시 `gflow auth login`을 실행해 월간 Flow 크레딧을 사용하세요."
-      : flowKeyConfigured
-        ? "Flow/Gemini 키는 <SET>이나 `gflow` CLI가 미설치입니다. 로컬 자동화 전 `gflow` 설치 후 `gflow auth login`을 진행하세요."
-        : "`gflow` CLI와 GOOGLE_FLOW_API_KEY/GEMINI_API_KEY가 모두 <MISSING>입니다. `gflow` 설치 후 `gflow auth login`으로 연결하세요.",
+    noteKo: "Flow 계정·영상 크레딧·이미지 한도는 미확인입니다. Flow 웹의 프로필과 활동 화면에서 확인하세요. gflow는 설치 여부만 점검했으며 Gemini API 키는 별도 API 경로의 설정입니다.",
+  };
+
+  const antigravity = {
+    ...UNVERIFIED_BENEFIT,
+    id: "google-antigravity",
+    labelKo: "Antigravity CLI (Google AI 구독 기본 할당)",
+    walletId: "google-antigravity-subscription",
+    accessMode: "google-account-oauth",
+    command: "agy",
+    installed: agyCliInstalled,
+    cliStatus: agyCliInstalled ? MASK_SET : MASK_MISSING,
+    localCredentialsConfigured: null,
+    localCredentialsChecked: false,
+    baselineQuotaVerified: false,
+    paidOverageEnabled: null,
+    usageCommand: "/usage",
+    creditCommand: "/credits",
+    noteKo: "개인 Google AI 구독의 코딩 기본 할당은 공식 agy에서 계정 로그인 후 /usage로 확인하세요. 초과 AI 크레딧과 API 키 사용은 별도 결제 경로이며 이 진단은 활성 상태를 확인하지 않습니다.",
   };
 
   const aiStudioKeyConfigured = hasAny(["GEMINI_API_KEY", "ONPOD_API_ENV_GEMINI_TTS_API_KEY"]);
   const aiStudioAndCloud = {
+    ...UNVERIFIED_BENEFIT,
     id: "google-ai-studio-cloud",
-    labelKo: "Google AI Studio · Cloud 개발자 크레딧",
+    labelKo: "Gemini Developer API · Google Cloud 별도 잔액",
+    geminiApiCliInstalled,
+    geminiApiCliStatus: geminiApiCliInstalled ? MASK_SET : MASK_MISSING,
     gcloudCliInstalled,
     gcloudCliStatus: gcloudCliInstalled ? MASK_SET : MASK_MISSING,
-    safetyCutoffPercent: AI_STUDIO_SAFETY_CUTOFF_PERCENT,
+    localCredentialsConfigured: aiStudioKeyConfigured,
+    localCredentialsChecked: true,
+    billingGuardEnforced: false,
     envStatus: {
       GEMINI_API_KEY: maskKey("GEMINI_API_KEY"),
       ONPOD_API_ENV_GEMINI_TTS_API_KEY: maskKey("ONPOD_API_ENV_GEMINI_TTS_API_KEY"),
     },
-    ready: aiStudioKeyConfigured,
-    status: aiStudioKeyConfigured ? MASK_SET : MASK_MISSING,
-    noteKo: gcloudCliInstalled && aiStudioKeyConfigured
-      ? "gcloud CLI와 Gemini API 키가 준비되었습니다. 월간 개발자 크레딧은 95% 안전 차단선(5% 여유 버퍼) 안에서 비전 QA·TTS 리허설에 배분하세요."
-      : aiStudioKeyConfigured
-        ? "Gemini API 키가 <SET> 상태입니다(gcloud CLI 미설치). AI Studio 월간 크레딧은 95% 안전 차단선 안에서 사용해 초과 과금을 막으세요."
-        : gcloudCliInstalled
-          ? "gcloud CLI는 설치됨(<SET>)이나 GEMINI_API_KEY / ONPOD_API_ENV_GEMINI_TTS_API_KEY가 <MISSING>입니다. 키 연결 후 95% 안전 차단선 안에서 운용하세요."
-          : "gcloud CLI와 AI Studio 키가 모두 <MISSING>입니다. GEMINI_API_KEY 설정 후 95% 안전 차단선 안에서 월간 크레딧을 배분하세요.",
+    developerApi: {
+      ...UNVERIFIED_BENEFIT,
+      walletId: "google-gemini-developer-api",
+      accessMode: "api-key",
+      localCredentialsConfigured: aiStudioKeyConfigured,
+      localCredentialsChecked: true,
+      credentialValidityVerified: false,
+      freeTierVerified: false,
+      billingUrl: "https://aistudio.google.com/billing",
+    },
+    cloud: {
+      ...UNVERIFIED_BENEFIT,
+      walletId: "google-cloud-project",
+      accessMode: "google-cloud-adc",
+      localCredentialsConfigured: null,
+      localCredentialsChecked: false,
+      billingUrl: "https://console.cloud.google.com/billing",
+    },
+    noteKo: "API 키 설정 여부만 확인했습니다. Gemini Developer API 제공 크레딧의 활성화·적용 프로젝트·잔액과 Google Cloud 크레딧은 각 결제 화면에서 따로 확인하세요. 이 진단은 생성 요청이나 과금 차단을 수행하지 않습니다.",
   };
 
   const driveClientIdReady = hasAny(GOOGLE_DRIVE_CLIENT_ID_KEYS);
@@ -297,15 +346,15 @@ export function buildGoogleAiProPerksReport(input = {}) {
     },
   };
 
-  const readyByPriorityId = {
-    "daily-reset": hasAny([
+  const configuredByPriorityId = {
+    "daily-reset": agyCliInstalled || hasAny([
       "STUDIO_AI_FREE_CLOUDFLARE_API_TOKEN",
       "CLOUDFLARE_WORKERS_AI_API_TOKEN",
       "GEMINI_API_KEY",
       "GOOGLE_AI_API_KEY",
       "STUDIO_AI_FREE_GEMINI_API_KEY",
     ]),
-    "monthly-expiring": googleFlow.ready || aiStudioAndCloud.ready,
+    "monthly-expiring": gflowCliInstalled || aiStudioKeyConfigured,
     "retained-balance": hasAny(["ANTHROPIC_API_KEY", "MESHY_API_KEY", "OPENAI_API_KEY"]),
     "local-zero-cost": Boolean(cliAvailability.ollama?.installed),
   };
@@ -319,12 +368,15 @@ export function buildGoogleAiProPerksReport(input = {}) {
       secretsMasked: true,
     },
     googleFlow,
+    antigravity,
     aiStudioAndCloud,
     googleDriveBackup,
     creativePerks,
     expiryPriorityOrder: GOOGLE_PRO_EXPIRY_PRIORITY_ORDER.map((entry) => ({
       ...entry,
-      ready: Boolean(readyByPriorityId[entry.id]),
+      configured: Boolean(configuredByPriorityId[entry.id]),
+      readinessScope: entry.id === "local-zero-cost" ? "local-installation" : "benefit-unverified",
+      ready: entry.id === "local-zero-cost" && Boolean(configuredByPriorityId[entry.id]),
     })),
     expiryPrioritySummaryKo: EXPIRY_PRIORITY_SUMMARY_KO,
   };

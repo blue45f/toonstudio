@@ -24,7 +24,9 @@ export const DEFAULT_LOCAL_PROBE_TIMEOUT_MS = 800;
 export const DEFAULT_PROBED_CLI_COMMANDS = Object.freeze([
   "claude",
   "codex",
+  "agy",
   "gemini",
+  "gemini-api",
   "ollama",
   "gflow",
   "gcloud",
