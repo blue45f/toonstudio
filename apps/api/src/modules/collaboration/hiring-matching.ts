@@ -2,13 +2,22 @@ import type { HiringSlotTerms } from "../../../../../packages/contracts/src/crea
 
 export interface AvailabilityFacts { startsAt: string; endsAt: string; expiresAt: string; roles: string[]; tools: string[]; formats: string[]; minRate: number; rateUnit: string; discoverable: boolean; notificationOptIn: boolean; }
 export function matchingFacts(availability: AvailabilityFacts, terms: HiringSlotTerms, now: number, notification = false): string[] | null {
+  if (!availability.discoverable || (notification && !availability.notificationOptIn)
+    || availability.rateUnit !== terms.rateUnit || availability.minRate > terms.maxRate) return null;
   const due = Date.parse(terms.dueAt);
-  if (!Number.isFinite(due) || due <= now || !availability.discoverable || (notification && !availability.notificationOptIn)
-    || Date.parse(availability.startsAt) > now || Date.parse(availability.expiresAt) <= now
-    || Date.parse(availability.startsAt) > Date.parse(terms.startsAt) || Date.parse(availability.endsAt) < Date.parse(terms.dueAt)
-    || !availability.roles.includes(terms.role) || !terms.tools.every((v) => availability.tools.includes(v))
-    || !terms.formats.every((v) => availability.formats.includes(v)) || availability.rateUnit !== terms.rateUnit
-    || availability.minRate > terms.maxRate) return null;
+  if (!Number.isFinite(due) || due <= now) return null;
+  const availStartsAt = Date.parse(availability.startsAt);
+  const availEndsAt = Date.parse(availability.endsAt);
+  const availExpiresAt = Date.parse(availability.expiresAt);
+  const termsStartsAt = Date.parse(terms.startsAt);
+  if (!Number.isFinite(availStartsAt) || !Number.isFinite(availEndsAt)
+    || !Number.isFinite(availExpiresAt) || !Number.isFinite(termsStartsAt)
+    || availStartsAt > now || availExpiresAt <= now
+    || availStartsAt > termsStartsAt || availEndsAt < due
+    || !availability.roles.includes(terms.role)) return null;
+  const toolSet = new Set(availability.tools);
+  const formatSet = new Set(availability.formats);
+  if (!terms.tools.every((v) => toolSet.has(v)) || !terms.formats.every((v) => formatSet.has(v))) return null;
   return ["선택한 역할 일치", "필요한 도구·납품 형식 일치", "작업 기간 포함", "희망 단가 조건 충족"];
 }
 /** Half-open intervals: adjacent work is allowed; only peak simultaneous work consumes capacity. */

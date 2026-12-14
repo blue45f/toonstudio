@@ -40,11 +40,20 @@ function parseAllowedOrigin(value: string): string | null {
   }
 }
 
+const DEFAULT_ALLOWED_ORIGINS_SET: ReadonlySet<string> = new Set(
+  REALTIME_DEFAULT_ALLOWED_ORIGINS,
+);
+const ALLOWED_ORIGINS_CACHE = new Map<string, ReadonlySet<string>>();
+
 export function resolveAllowedOrigins(
   configuredOrigins: string | undefined,
 ): ReadonlySet<string> {
   if (configuredOrigins === undefined || configuredOrigins.trim() === "") {
-    return new Set(REALTIME_DEFAULT_ALLOWED_ORIGINS);
+    return DEFAULT_ALLOWED_ORIGINS_SET;
+  }
+  const cached = ALLOWED_ORIGINS_CACHE.get(configuredOrigins);
+  if (cached !== undefined) {
+    return cached;
   }
   const candidates = configuredOrigins
     .split(",")
@@ -59,7 +68,13 @@ export function resolveAllowedOrigins(
       "REALTIME_ALLOWED_ORIGINS must contain exact HTTPS toonstudio.cloud origins",
     );
   }
-  return new Set(parsed as string[]);
+  const resolved: ReadonlySet<string> = new Set(parsed as string[]);
+  if (ALLOWED_ORIGINS_CACHE.size >= 4) {
+    const oldest = ALLOWED_ORIGINS_CACHE.keys().next().value;
+    if (oldest !== undefined) ALLOWED_ORIGINS_CACHE.delete(oldest);
+  }
+  ALLOWED_ORIGINS_CACHE.set(configuredOrigins, resolved);
+  return resolved;
 }
 
 export function isAllowedRealtimeOrigin(

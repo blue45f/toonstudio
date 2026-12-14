@@ -117,7 +117,10 @@ export class ProductionVoiceCommentaryService {
     await this.run(() => this.repository.authorizeCreate(actor, projectId, episodeId, input.track));
     const storage = this.requireStorage();
     await this.run(() => storage.verifyPrivatePurposeBuckets({}, ["derived"]));
-    const bytes = Uint8Array.from(file.buffer);
+    const bytes =
+      file.buffer.buffer instanceof ArrayBuffer
+        ? new Uint8Array(file.buffer.buffer, file.buffer.byteOffset, file.buffer.byteLength)
+        : new Uint8Array(file.buffer);
     const sha256 = createHash("sha256").update(bytes).digest("hex");
     const object = LocatedPrivateObjectReferenceSchema.parse(await this.run(() => storage.uploadImmutable({
       purpose: "derived",
@@ -177,10 +180,13 @@ export class ProductionVoiceCommentaryService {
   }
 
   async pruneExpired(): Promise<void> {
-    if (!this.storage) return;
+    const storage = this.storage;
+    if (!storage) return;
     const candidates = await this.repository.claimExpired(20).catch(() => []);
-    for (const candidate of candidates) {
-      if (candidate.deleteObject) await this.storage.deleteGeneratedObject({ object: candidate.object }).catch(() => undefined);
-    }
+    await Promise.all(
+      candidates
+        .filter((candidate) => candidate.deleteObject)
+        .map((candidate) => storage.deleteGeneratedObject({ object: candidate.object }).catch(() => undefined)),
+    );
   }
 }

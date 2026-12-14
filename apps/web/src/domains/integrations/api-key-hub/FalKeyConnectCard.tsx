@@ -162,7 +162,7 @@ export function FalKeyConnectCard() {
                   }
                 }}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter") connect();
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) connect();
                 }}
                 placeholder="fal.ai API 키"
                 className={INPUT}

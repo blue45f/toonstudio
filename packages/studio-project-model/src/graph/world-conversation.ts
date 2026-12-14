@@ -11,10 +11,20 @@ export const studioConversationProposeSchema = z.object({ conversationId:z.uuid(
   // A caller's selected audience is an identity constraint, never an authority claim.
   expectedMembers:z.array(z.object({sessionEpoch:z.uuid(),clientInstanceId:studioAcousticCoreBindingSchema.shape.clientInstanceId}).strict()).min(2).max(4).optional(),
 }).strict().refine(value => value.memberSessionEpochs.includes(value.selfSessionEpoch))
-  .refine(value=>!value.expectedMembers||(value.expectedMembers.length===value.memberSessionEpochs.length
-    &&new Set(value.expectedMembers.map(member=>member.sessionEpoch)).size===value.expectedMembers.length
-    &&new Set(value.expectedMembers.map(member=>member.clientInstanceId)).size===value.expectedMembers.length
-    &&value.expectedMembers.every(member=>value.memberSessionEpochs.includes(member.sessionEpoch))));
+  .refine((value) => {
+    if (!value.expectedMembers) return true;
+    if (value.expectedMembers.length !== value.memberSessionEpochs.length) return false;
+    const memberEpochSet = new Set(value.memberSessionEpochs);
+    const seenEpochs = new Set<string>();
+    const seenClientIds = new Set<string>();
+    for (const member of value.expectedMembers) {
+      if (!memberEpochSet.has(member.sessionEpoch)) return false;
+      if (seenEpochs.has(member.sessionEpoch) || seenClientIds.has(member.clientInstanceId)) return false;
+      seenEpochs.add(member.sessionEpoch);
+      seenClientIds.add(member.clientInstanceId);
+    }
+    return true;
+  });
 export const studioConversationReadSchema = z.object({ conversationId:z.uuid(), selfSessionEpoch:z.uuid() }).strict();
 export const studioConversationChangeSchema = studioConversationReadSchema.extend({ expectedRevisionId:id,
   action:z.enum(["accept","decline","cancel","leave","block"]), targetSessionEpoch:z.uuid().optional() }).strict()

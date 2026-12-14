@@ -165,11 +165,38 @@ function quantizeUnsigned(
   return Math.round(value * scale);
 }
 
+interface HoistedChannelFlags {
+  readonly hasPressure: boolean;
+  readonly hasTilt: boolean;
+  readonly hasTwist: boolean;
+  readonly hasTangentialPressure: boolean;
+  readonly hasAltitude: boolean;
+  readonly hasAzimuth: boolean;
+  readonly hasContact: boolean;
+  readonly hasTimeDelta: boolean;
+  readonly hasFlags: boolean;
+}
+
+function hoistChannelFlags(channelMask: number): HoistedChannelFlags {
+  return {
+    hasPressure: (channelMask & STUDIO_LIVE_INK_CHANNELS.pressure) !== 0,
+    hasTilt: (channelMask & STUDIO_LIVE_INK_CHANNELS.tilt) !== 0,
+    hasTwist: (channelMask & STUDIO_LIVE_INK_CHANNELS.twist) !== 0,
+    hasTangentialPressure: (channelMask & STUDIO_LIVE_INK_CHANNELS.tangentialPressure) !== 0,
+    hasAltitude: (channelMask & STUDIO_LIVE_INK_CHANNELS.altitude) !== 0,
+    hasAzimuth: (channelMask & STUDIO_LIVE_INK_CHANNELS.azimuth) !== 0,
+    hasContact: (channelMask & STUDIO_LIVE_INK_CHANNELS.contact) !== 0,
+    hasTimeDelta: (channelMask & STUDIO_LIVE_INK_CHANNELS.timeDelta) !== 0,
+    hasFlags: (channelMask & STUDIO_LIVE_INK_CHANNELS.flags) !== 0,
+  };
+}
+
 function encodeSample(
   view: DataView,
   offset: number,
   sample: StudioLiveInkSample,
-  channelMask: number
+  channelMask: number,
+  flags: HoistedChannelFlags
 ): number {
   const limits = STUDIO_LIVE_INK_SAMPLE_LIMITS;
   const quant = STUDIO_LIVE_INK_QUANTIZATION;
@@ -187,7 +214,7 @@ function encodeSample(
   view.setFloat32(offset, Math.fround(sample.x), true);
   view.setFloat32(offset + 4, Math.fround(sample.y), true);
   let cursor = offset + 8;
-  if (hasChannel(channelMask, "pressure")) {
+  if (flags.hasPressure) {
     view.setUint16(
       cursor,
       quantizeUnsigned(sample.pressure, 0, 1, quant.pressureSteps, "필압"),
@@ -195,7 +222,7 @@ function encodeSample(
     );
     cursor += 2;
   }
-  if (hasChannel(channelMask, "tilt")) {
+  if (flags.hasTilt) {
     if (sample.tiltX === undefined || sample.tiltY === undefined) {
       throw new StudioLiveInkCodecError("잉크 샘플의 기울기 채널은 항상 X/Y 쌍이어야 해요.");
     }
@@ -211,7 +238,7 @@ function encodeSample(
     );
     cursor += 4;
   }
-  if (hasChannel(channelMask, "twist")) {
+  if (flags.hasTwist) {
     view.setUint16(
       cursor,
       quantizeUnsigned(sample.twist, 0, limits.twistMaxDegrees, quant.angleScale, "회전"),
@@ -219,7 +246,7 @@ function encodeSample(
     );
     cursor += 2;
   }
-  if (hasChannel(channelMask, "tangentialPressure")) {
+  if (flags.hasTangentialPressure) {
     view.setInt16(
       cursor,
       quantizeUnsigned(sample.tangentialPressure, -1, 1, quant.tangentialScale, "접선 필압"),
@@ -227,7 +254,7 @@ function encodeSample(
     );
     cursor += 2;
   }
-  if (hasChannel(channelMask, "altitude")) {
+  if (flags.hasAltitude) {
     view.setUint16(
       cursor,
       quantizeUnsigned(sample.altitude, 0, limits.altitudeMaxDegrees, quant.angleScale, "고도각"),
@@ -235,7 +262,7 @@ function encodeSample(
     );
     cursor += 2;
   }
-  if (hasChannel(channelMask, "azimuth")) {
+  if (flags.hasAzimuth) {
     view.setUint16(
       cursor,
       quantizeUnsigned(sample.azimuth, 0, limits.azimuthMaxDegrees, quant.angleScale, "방위각"),
@@ -243,7 +270,7 @@ function encodeSample(
     );
     cursor += 2;
   }
-  if (hasChannel(channelMask, "contact")) {
+  if (flags.hasContact) {
     if (sample.contactW === undefined || sample.contactH === undefined) {
       throw new StudioLiveInkCodecError("잉크 샘플의 접촉 채널은 항상 W/H 쌍이어야 해요.");
     }
@@ -259,14 +286,14 @@ function encodeSample(
     );
     cursor += 4;
   }
-  if (hasChannel(channelMask, "timeDelta")) {
+  if (flags.hasTimeDelta) {
     if (!isFiniteRange(sample.timeDeltaMs, 0, limits.timeDeltaMaxMs)) {
       throw new StudioLiveInkCodecError("잉크 샘플의 시간 간격이 허용 범위를 벗어났어요.");
     }
     view.setUint16(cursor, Math.round(sample.timeDeltaMs), true);
     cursor += 2;
   }
-  if (hasChannel(channelMask, "flags")) {
+  if (flags.hasFlags) {
     if (
       typeof sample.flags !== "number" ||
       !Number.isInteger(sample.flags) ||
@@ -289,20 +316,22 @@ export function encodeStudioLiveInkSamples(
   samples: readonly StudioLiveInkSample[],
   channelMask?: number
 ): ArrayBuffer {
-  const mask = channelMask ?? (samples.length > 0 ? studioLiveInkChannelMaskForSample(samples[0]!) : 0);
+  const sampleCount = samples.length;
+  const mask = channelMask ?? (sampleCount > 0 ? studioLiveInkChannelMaskForSample(samples[0]!) : 0);
   assertChannelMask(mask);
-  if (samples.length > STUDIO_LIVE_INK_CODEC_MAX_SAMPLES) {
+  if (sampleCount > STUDIO_LIVE_INK_CODEC_MAX_SAMPLES) {
     throw new StudioLiveInkCodecError("잉크 샘플 개수가 인코딩 한도를 초과했어요.");
   }
   const stride = studioLiveInkSampleStride(mask);
-  const buffer = new ArrayBuffer(STUDIO_LIVE_INK_CODEC_HEADER_BYTES + stride * samples.length);
+  const flags = hoistChannelFlags(mask);
+  const buffer = new ArrayBuffer(STUDIO_LIVE_INK_CODEC_HEADER_BYTES + stride * sampleCount);
   const view = new DataView(buffer);
   view.setUint16(0, STUDIO_LIVE_INK_CODEC_FORMAT_VERSION, true);
   view.setUint16(2, mask, true);
-  view.setUint32(4, samples.length, true);
+  view.setUint32(4, sampleCount, true);
   let offset = STUDIO_LIVE_INK_CODEC_HEADER_BYTES;
-  for (const sample of samples) {
-    offset = encodeSample(view, offset, sample, mask);
+  for (let index = 0; index < sampleCount; index += 1) {
+    offset = encodeSample(view, offset, samples[index]!, mask, flags);
   }
   return buffer;
 }
@@ -356,7 +385,13 @@ export function decodeStudioLiveInkSamples(buffer: ArrayBuffer): StudioLiveInkDe
   }
   const limits = STUDIO_LIVE_INK_SAMPLE_LIMITS;
   const quant = STUDIO_LIVE_INK_QUANTIZATION;
-  const samples: StudioLiveInkSample[] = [];
+  const flags = hoistChannelFlags(channelMask);
+  const maxTiltRaw = limits.tiltDegrees * quant.angleScale;
+  const maxTwistRaw = limits.twistMaxDegrees * quant.angleScale;
+  const maxAltitudeRaw = limits.altitudeMaxDegrees * quant.angleScale;
+  const maxAzimuthRaw = limits.azimuthMaxDegrees * quant.angleScale;
+  const maxContactRaw = limits.contactMax * quant.contactScale;
+  const samples = new Array<StudioLiveInkSample>(sampleCount);
   let offset = STUDIO_LIVE_INK_CODEC_HEADER_BYTES;
   for (let index = 0; index < sampleCount; index += 1) {
     const x = view.getFloat32(offset, true);
@@ -383,35 +418,35 @@ export function decodeStudioLiveInkSamples(buffer: ArrayBuffer): StudioLiveInkDe
       timeDeltaMs?: number;
       flags?: number;
     } = { x, y };
-    if (hasChannel(channelMask, "pressure")) {
+    if (flags.hasPressure) {
       sample.pressure = view.getUint16(cursor, true) / quant.pressureSteps;
       cursor += 2;
     }
-    if (hasChannel(channelMask, "tilt")) {
+    if (flags.hasTilt) {
       sample.tiltX = decodeQuantizedSigned(
         view.getInt16(cursor, true),
-        limits.tiltDegrees * quant.angleScale,
+        maxTiltRaw,
         quant.angleScale,
         "기울기 X"
       );
       sample.tiltY = decodeQuantizedSigned(
         view.getInt16(cursor + 2, true),
-        limits.tiltDegrees * quant.angleScale,
+        maxTiltRaw,
         quant.angleScale,
         "기울기 Y"
       );
       cursor += 4;
     }
-    if (hasChannel(channelMask, "twist")) {
+    if (flags.hasTwist) {
       sample.twist = decodeQuantized(
         view.getUint16(cursor, true),
-        limits.twistMaxDegrees * quant.angleScale,
+        maxTwistRaw,
         quant.angleScale,
         "회전"
       );
       cursor += 2;
     }
-    if (hasChannel(channelMask, "tangentialPressure")) {
+    if (flags.hasTangentialPressure) {
       sample.tangentialPressure = decodeQuantizedSigned(
         view.getInt16(cursor, true),
         quant.tangentialScale,
@@ -420,47 +455,47 @@ export function decodeStudioLiveInkSamples(buffer: ArrayBuffer): StudioLiveInkDe
       );
       cursor += 2;
     }
-    if (hasChannel(channelMask, "altitude")) {
+    if (flags.hasAltitude) {
       sample.altitude = decodeQuantized(
         view.getUint16(cursor, true),
-        limits.altitudeMaxDegrees * quant.angleScale,
+        maxAltitudeRaw,
         quant.angleScale,
         "고도각"
       );
       cursor += 2;
     }
-    if (hasChannel(channelMask, "azimuth")) {
+    if (flags.hasAzimuth) {
       sample.azimuth = decodeQuantized(
         view.getUint16(cursor, true),
-        limits.azimuthMaxDegrees * quant.angleScale,
+        maxAzimuthRaw,
         quant.angleScale,
         "방위각"
       );
       cursor += 2;
     }
-    if (hasChannel(channelMask, "contact")) {
+    if (flags.hasContact) {
       sample.contactW = decodeQuantized(
         view.getUint16(cursor, true),
-        limits.contactMax * quant.contactScale,
+        maxContactRaw,
         quant.contactScale,
         "접촉 너비"
       );
       sample.contactH = decodeQuantized(
         view.getUint16(cursor + 2, true),
-        limits.contactMax * quant.contactScale,
+        maxContactRaw,
         quant.contactScale,
         "접촉 높이"
       );
       cursor += 4;
     }
-    if (hasChannel(channelMask, "timeDelta")) {
+    if (flags.hasTimeDelta) {
       sample.timeDeltaMs = view.getUint16(cursor, true);
       cursor += 2;
     }
-    if (hasChannel(channelMask, "flags")) {
+    if (flags.hasFlags) {
       sample.flags = view.getUint16(cursor, true);
     }
-    samples.push(sample);
+    samples[index] = sample;
     offset += stride;
   }
   return { channelMask, samples };

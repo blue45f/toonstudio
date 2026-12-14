@@ -89,7 +89,10 @@ export function StudioAiBackgroundPanel({
           value={prompt}
           onChange={(e) => onPromptChange(e.target.value.slice(0, BACKGROUND_PROMPT_MAX))}
           onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && canGenerate) onGenerate();
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !e.nativeEvent.isComposing && canGenerate) {
+              e.preventDefault();
+              onGenerate();
+            }
           }}
           placeholder={translateCurrentStaticSourceText("domains.creator.ai.StudioAiBackgroundPanel", "ko", "예: 교실, 낮, 창문으로 햇빛이 들어오는 풍경")}
           rows={3}

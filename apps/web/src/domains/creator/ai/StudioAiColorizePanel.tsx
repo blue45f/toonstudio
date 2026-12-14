@@ -162,7 +162,7 @@ export function StudioAiColorizePanel({
         value={basePrompt}
         onChange={(e) => changeBasePrompt(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && canRun) onColorize();
+          if (e.key === "Enter" && !e.nativeEvent.isComposing && canRun) onColorize();
         }}
         placeholder={translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "예: 파스텔톤 웹툰 셀 채색, 부드러운 그림자")}
         disabled={busy}

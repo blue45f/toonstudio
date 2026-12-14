@@ -1,5 +1,5 @@
 import { Check, Copy, Download, Fingerprint } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -71,7 +71,23 @@ export function IpfsContentAddressPanel() {
     }
   };
 
+  const blobUrlRef = useRef<string | null>(null);
+  const revokeCurrentBlobUrl = () => {
+    if (blobUrlRef.current !== null) {
+      URL.revokeObjectURL(blobUrlRef.current);
+      blobUrlRef.current = null;
+    }
+  };
+
+  useEffect(() => () => {
+    if (blobUrlRef.current !== null) {
+      URL.revokeObjectURL(blobUrlRef.current);
+      blobUrlRef.current = null;
+    }
+  }, []);
+
   const onParse = (value: string) => {
+    revokeCurrentBlobUrl();
     setCidInput(value);
     setFetchState({ kind: "idle" });
     if (!value.trim()) {
@@ -86,6 +102,7 @@ export function IpfsContentAddressPanel() {
 
   const onFetch = async () => {
     if (!parsed) return;
+    revokeCurrentBlobUrl();
     setFetchState({ kind: "loading" });
     try {
       const response = await fetchVerifiedContent(parsed.cid);
@@ -99,6 +116,7 @@ export function IpfsContentAddressPanel() {
           ? "게이트웨이 블록 해시 검증은 통과했어요. 파일 단위 재검증은 raw CID에서만 할 수 있어요."
           : "Gateway block-hash verification passed (byte-level re-verification is raw-CID only).");
       const blobUrl = URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer]));
+      blobUrlRef.current = blobUrl;
       setFetchState({ kind: "done", byteLength: bytes.byteLength, verifyNote, blobUrl });
     } catch (error) {
       setFetchState({

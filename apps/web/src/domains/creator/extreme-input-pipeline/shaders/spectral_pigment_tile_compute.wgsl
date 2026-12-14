@@ -1,5 +1,6 @@
 // Hybrid 16x16 Prefix-Sum CSR Active-Subtile Kubelka-Munk 8-Band 2-Flux Compute Shader
-// + OKLab Display-P3 C1 Hyperbolic-Knee (0.88 * C_max) Constant-Hue Soft Gamut Compression.
+// + OKLab Display-P3 C1 Hyperbolic-Knee (0.88 * C_max) Constant-Hue Soft Gamut Compression
+// + Module-Const Basis Matrices & Precomputed Display-P3 Paper Substrate Fast-Exit.
 
 struct SubtileWorkDescriptor {
   logical_tile: u32,
@@ -13,6 +14,10 @@ struct SpectralDispatchParams {
   atlas_width_px: u32,
   substrate_srgb_packed: u32,
   concentration_gamma: f32,
+  substrate_p3_r: f32,
+  substrate_p3_g: f32,
+  substrate_p3_b: f32,
+  _pad0: u32,
 }
 
 @group(0) @binding(0) var<uniform> params: SpectralDispatchParams;
@@ -22,6 +27,12 @@ struct SpectralDispatchParams {
 @group(0) @binding(4) var out_display_p3_atlas: texture_storage_2d<rgba16float, write>;
 
 const KM_FLOOR: f32 = 0.002;
+const BASIS_R = array<f32, 8>(0.18, 0.04, 0.02, 0.02, 0.05, 0.58, 0.90, 0.92);
+const BASIS_G = array<f32, 8>(0.02, 0.06, 0.42, 0.84, 0.82, 0.40, 0.08, 0.02);
+const BASIS_B = array<f32, 8>(0.80, 0.90, 0.56, 0.14, 0.13, 0.02, 0.02, 0.06);
+const REC_R = array<f32, 8>(0.028, -0.015, -0.072, -0.118, -0.094, 0.342, 0.548, 0.381);
+const REC_G = array<f32, 8>(-0.085, -0.132, 0.214, 0.538, 0.512, 0.128, -0.092, -0.083);
+const REC_B = array<f32, 8>(0.312, 0.584, 0.296, -0.088, -0.084, -0.042, -0.018, 0.040);
 
 fn srgb_to_linear(c: f32) -> f32 {
   let x = clamp(c, 0.0, 1.0);
@@ -49,13 +60,10 @@ fn r_from_ks(ks: f32) -> f32 {
 }
 
 fn linear_srgb_to_spectrum8(rgb: vec3<f32>) -> array<f32, 8> {
-  let basis_r = array<f32, 8>(0.18, 0.04, 0.02, 0.02, 0.05, 0.58, 0.90, 0.92);
-  let basis_g = array<f32, 8>(0.02, 0.06, 0.42, 0.84, 0.82, 0.40, 0.08, 0.02);
-  let basis_b = array<f32, 8>(0.80, 0.90, 0.56, 0.14, 0.13, 0.02, 0.02, 0.06);
   var out_bands: array<f32, 8>;
   for (var i: u32 = 0u; i < 8u; i = i + 1u) {
     out_bands[i] = clamp(
-      rgb.r * basis_r[i] + rgb.g * basis_g[i] + rgb.b * basis_b[i],
+      rgb.r * BASIS_R[i] + rgb.g * BASIS_G[i] + rgb.b * BASIS_B[i],
       KM_FLOOR,
       1.0,
     );
@@ -64,16 +72,13 @@ fn linear_srgb_to_spectrum8(rgb: vec3<f32>) -> array<f32, 8> {
 }
 
 fn spectrum8_to_linear_srgb(spec: array<f32, 8>) -> vec3<f32> {
-  let rec_r = array<f32, 8>(0.028, -0.015, -0.072, -0.118, -0.094, 0.342, 0.548, 0.381);
-  let rec_g = array<f32, 8>(-0.085, -0.132, 0.214, 0.538, 0.512, 0.128, -0.092, -0.083);
-  let rec_b = array<f32, 8>(0.312, 0.584, 0.296, -0.088, -0.084, -0.042, -0.018, 0.040);
   var r: f32 = 0.0;
   var g: f32 = 0.0;
   var b: f32 = 0.0;
   for (var i: u32 = 0u; i < 8u; i = i + 1u) {
-    r = r + rec_r[i] * spec[i];
-    g = g + rec_g[i] * spec[i];
-    b = b + rec_b[i] * spec[i];
+    r = r + REC_R[i] * spec[i];
+    g = g + REC_G[i] * spec[i];
+    b = b + REC_B[i] * spec[i];
   }
   return clamp(vec3<f32>(r, g, b), vec3<f32>(0.0), vec3<f32>(1.0));
 }
@@ -110,7 +115,7 @@ fn soft_map_oklab_to_display_p3(lab: vec3<f32>) -> vec3<f32> {
   }
   let chroma = sqrt(lab.y * lab.y + lab.z * lab.z);
   if (chroma <= 1e-6) {
-    return clamp(raw_p3, vec3<f32>(0.0), vec3<f32>(1.0));
+    return clamp(raw_p3, vec3<f32>(0.0), vec3<f32>(0.0) + vec3<f32>(1.0));
   }
   let dir_a = lab.y / chroma;
   let dir_b = lab.z / chroma;
@@ -151,15 +156,26 @@ fn main(
   }
 
   let desc = worklist[wg_index];
-  let local_pixel_idx = wg_index * 256u + lid.y * 16u + lid.x;
-  let pig_srgb = unpack_rgba8(packed_pigment_subtiles[local_pixel_idx]);
-  let base_raw = existing_substrate_subtiles[local_pixel_idx];
-  let base_srgb = unpack_rgba8(select(base_raw, params.substrate_srgb_packed, base_raw == 0u));
-
   let out_coords = vec2<i32>(
     i32(desc.atlas_origin_x + lid.x),
     i32(desc.atlas_origin_y + lid.y),
   );
+
+  let local_pixel_idx = (wg_index << 8u) + (lid.y << 4u) + lid.x;
+  let pig_raw = packed_pigment_subtiles[local_pixel_idx];
+  let base_raw = existing_substrate_subtiles[local_pixel_idx];
+
+  if ((pig_raw >> 24u) == 0u && base_raw == 0u) {
+    textureStore(
+      out_display_p3_atlas,
+      out_coords,
+      vec4<f32>(params.substrate_p3_r, params.substrate_p3_g, params.substrate_p3_b, 1.0),
+    );
+    return;
+  }
+
+  let pig_srgb = unpack_rgba8(pig_raw);
+  let base_srgb = unpack_rgba8(select(base_raw, params.substrate_srgb_packed, base_raw == 0u));
 
   let lin_base = vec3<f32>(
     srgb_to_linear(base_srgb.r),

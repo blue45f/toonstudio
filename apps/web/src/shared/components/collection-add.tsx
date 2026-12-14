@@ -84,7 +84,8 @@ export function CollectionAdd({ titleId }: { titleId: string }) {
                 maxLength={MAX_COLLECTION_NAME_LENGTH}
                 className="min-h-11 flex-1 rounded-lg border border-line bg-canvas px-2.5 text-sm outline-none focus:border-accent/50"
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && newName.trim()) {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing && newName.trim()) {
+                    e.preventDefault();
                     const id = create(newName.trim(), DEFAULT_COLLECTION_ICON);
                     toggle(id, titleId);
                     setNewName("");

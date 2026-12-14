@@ -1,6 +1,6 @@
 /**
  * 무할당 스튜디오 WebWorker SPSC 입력 오케스트레이터.
- * - 64바이트 캐시라인 정렬 SabSpscPointerRingView 슬롯을 사전 할당 풀로 드레인한다.
+ * - 단일 Atomics 배리어 배치 드레인으로 64바이트 캐시라인 정렬 SabSpscPointerRingView 슬롯을 사전 할당 풀로 수거한다.
  * - Undo/Redo 및 캔버스 초기화 시 전체 1,024타일 대신 실제 물리 슬랩이 달라진 O(diff) 타일만 OPFS에 증분 체크포인트해
  *   SSD/OPFS 쓰기 증폭을 90% 이상 제거한다.
  */
@@ -216,39 +216,49 @@ export class StudioSpscWorkerInputOrchestrator {
 
   public drainAndProcessRingBatch(nowWallMs: number, frameDeltaMs = 4.167): number {
     this.pointerUpTriggeredThisDrain = false;
-    let coalescedCount = 0, predictedCount = 0, processed = 0;
+    let readIdx = this.ring.loadReadIndex();
+    const writeIdx = this.ring.loadWriteIndex();
+    if (readIdx === writeIdx) return 0;
 
-    while (this.ring.tryDequeueInto(this.slotScratch)) {
-      processed += 1; this.eventsDrained += 1;
-      const s = this.slotScratch;
-      if (s.eventKind === SPSC_EVT_POINTER_DOWN) {
-        if (coalescedCount > 0 || predictedCount > 0) {
-          this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
+    let coalescedCount = 0, predictedCount = 0, processed = 0;
+    try {
+      while (readIdx !== writeIdx) {
+        this.ring.readSlotAtUnchecked(readIdx, this.slotScratch);
+        readIdx = (readIdx + 1) | 0;
+        processed += 1; this.eventsDrained += 1;
+        const s = this.slotScratch;
+        if (s.eventKind === SPSC_EVT_POINTER_DOWN) {
+          if (coalescedCount > 0 || predictedCount > 0) {
+            this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
+            coalescedCount = 0; predictedCount = 0;
+          }
+          this.beginCowStrokeSession(s);
+        } else if (s.eventKind === SPSC_EVT_COALESCED_MOVE && this.strokeActive) {
+          if (coalescedCount >= MAX_BATCH_SCRATCH) {
+            this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
+            coalescedCount = 0; predictedCount = 0;
+          }
+          if (copySlotToSample(s, this.coalescedPool[coalescedCount])) coalescedCount += 1;
+        } else if (s.eventKind === SPSC_EVT_PREDICTED_MOVE && this.strokeActive) {
+          if (predictedCount < MAX_BATCH_SCRATCH && copySlotToSample(s, this.predictedPool[predictedCount])) predictedCount += 1;
+        } else if (s.eventKind === SPSC_EVT_POINTER_UP && this.strokeActive) {
+          if (coalescedCount < MAX_BATCH_SCRATCH && copySlotToSample(s, this.coalescedPool[coalescedCount])) coalescedCount += 1;
+          predictedCount = 0;
+          this.flushMoveBatch(coalescedCount, 0, frameDeltaMs);
+          const tail = this.stabilizer.finishStrokeTail(s.x, s.y);
+          if (tail.emitCount > 0) this.rasterizeStabilizedSliceIntoCowTiles(tail.emitStartSlot, tail.emitCount);
+          coalescedCount = 0;
+          this.ring.storeReadIndex(readIdx);
+          this.commitActiveStrokeOnPointerUp(nowWallMs);
+        } else if (s.eventKind === SPSC_EVT_POINTER_CANCEL) {
           coalescedCount = 0; predictedCount = 0;
+          this.rollbackCancelledStroke();
         }
-        this.beginCowStrokeSession(s);
-      } else if (s.eventKind === SPSC_EVT_COALESCED_MOVE && this.strokeActive) {
-        if (coalescedCount >= MAX_BATCH_SCRATCH) {
-          this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
-          coalescedCount = 0; predictedCount = 0;
-        }
-        if (copySlotToSample(s, this.coalescedPool[coalescedCount])) coalescedCount += 1;
-      } else if (s.eventKind === SPSC_EVT_PREDICTED_MOVE && this.strokeActive) {
-        if (predictedCount < MAX_BATCH_SCRATCH && copySlotToSample(s, this.predictedPool[predictedCount])) predictedCount += 1;
-      } else if (s.eventKind === SPSC_EVT_POINTER_UP && this.strokeActive) {
-        if (coalescedCount < MAX_BATCH_SCRATCH && copySlotToSample(s, this.coalescedPool[coalescedCount])) coalescedCount += 1;
-        predictedCount = 0;
-        this.flushMoveBatch(coalescedCount, 0, frameDeltaMs);
-        const tail = this.stabilizer.finishStrokeTail(s.x, s.y);
-        if (tail.emitCount > 0) this.rasterizeStabilizedSliceIntoCowTiles(tail.emitStartSlot, tail.emitCount);
-        coalescedCount = 0;
-        this.commitActiveStrokeOnPointerUp(nowWallMs);
-      } else if (s.eventKind === SPSC_EVT_POINTER_CANCEL) {
-        coalescedCount = 0; predictedCount = 0;
-        this.rollbackCancelledStroke();
       }
+      if (coalescedCount > 0 || predictedCount > 0) this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
+    } finally {
+      this.ring.storeReadIndex(readIdx);
     }
-    if (coalescedCount > 0 || predictedCount > 0) this.flushMoveBatch(coalescedCount, predictedCount, frameDeltaMs);
     return processed;
   }
 

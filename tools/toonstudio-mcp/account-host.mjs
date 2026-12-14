@@ -65,6 +65,7 @@ async function readResponse(response) {
 export function createAccountHost({ env = process.env, stateFile, dryRun = false, fetchImpl = globalThis.fetch,
   ledgerFactory = createLocalTextLedger, illustrations = false } = {}) {
   const contracts = loadContracts();
+  const MAX_COMPLETED_CACHE = 1024;
   const inFlight = new Map();
   const completed = new Map();
   const ledgers = new Map();
@@ -78,6 +79,7 @@ export function createAccountHost({ env = process.env, stateFile, dryRun = false
     const owner = env.TOONSTUDIO_ACCOUNT_OWNER_ID ?? null;
     if (token !== currentToken || owner !== currentExpectedOwner) {
       for (const controller of active) controller.abort();
+      completed.clear();
       generation++;
       currentToken = token;
       currentExpectedOwner = owner;
@@ -169,6 +171,10 @@ export function createAccountHost({ env = process.env, stateFile, dryRun = false
     const key = `${scope.ownerId}:${input.operationId}`;
     const saved = { ...response, receiptStorage: { status: "saved", scope: "device" } };
     const entry = { inputDigest, response: saved, persisted: false };
+    if (!completed.has(key) && completed.size >= MAX_COMPLETED_CACHE) {
+      const oldestKey = completed.keys().next().value;
+      if (oldestKey !== undefined) completed.delete(oldestKey);
+    }
     completed.set(key, entry);
     try { await ledger.complete(input.operationId, inputDigest, saved); entry.persisted = true; return saved; }
     catch { return { ...response, receiptStorage: { status: "failed", scope: "device", retry: "save_only" } }; }

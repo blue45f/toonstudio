@@ -80,19 +80,30 @@ function validPlacement(placement: StudioBg3dThreeInstancePlacement): boolean {
   );
 }
 
+const _decompPosition = new THREE.Vector3();
+const _decompRotation = new THREE.Quaternion();
+const _decompScale = new THREE.Vector3();
+const _recomposedMatrix = new THREE.Matrix4();
+const _placementEuler = new THREE.Euler(0, 0, 0, "XYZ");
+
 function sourceMatrixIsSupported(matrix: THREE.Matrix4): boolean {
-  if (!matrix.elements.every((value) => Number.isFinite(value))) return false;
+  const elements = matrix.elements;
+  for (let index = 0; index < 16; index += 1) {
+    if (!Number.isFinite(elements[index])) return false;
+  }
   const determinant = matrix.determinant();
   if (!Number.isFinite(determinant) || determinant <= MIN_SOURCE_MATRIX_DETERMINANT) return false;
-  const position = new THREE.Vector3();
-  const rotation = new THREE.Quaternion();
-  const scale = new THREE.Vector3();
-  matrix.decompose(position, rotation, scale);
-  const recomposed = new THREE.Matrix4().compose(position, rotation, scale);
-  return matrix.elements.every((value, index) => {
-    const expected = recomposed.elements[index]!;
-    return Math.abs(value - expected) <= SOURCE_MATRIX_EPSILON * Math.max(1, Math.abs(value));
-  });
+  matrix.decompose(_decompPosition, _decompRotation, _decompScale);
+  _recomposedMatrix.compose(_decompPosition, _decompRotation, _decompScale);
+  const recomposedElements = _recomposedMatrix.elements;
+  for (let index = 0; index < 16; index += 1) {
+    const value = elements[index]!;
+    const expected = recomposedElements[index]!;
+    if (Math.abs(value - expected) > SOURCE_MATRIX_EPSILON * Math.max(1, Math.abs(value))) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function renderPassCount(mesh: THREE.Mesh): number {
@@ -177,39 +188,48 @@ export function createStudioBg3dThreeStaticInstanceBatch(
   const position = new THREE.Vector3();
   const rotation = new THREE.Quaternion();
   const scale = new THREE.Vector3();
-  for (const sourceMesh of sourceMeshes) {
-    const mesh = new THREE.InstancedMesh(
-      sourceMesh.geometry,
-      sourceMesh.material,
-      placements.length,
-    );
-    mesh.name = sourceMesh.name ? `${sourceMesh.name}:instances` : "StaticMeshInstances";
-    mesh.castShadow = sourceMesh.castShadow;
-    mesh.receiveShadow = sourceMesh.receiveShadow;
-    mesh.renderOrder = sourceMesh.renderOrder;
-    mesh.layers.mask = sourceMesh.layers.mask;
-    mesh.frustumCulled = sourceMesh.frustumCulled;
-    for (let index = 0; index < placements.length; index += 1) {
-      const placement = placements[index]!;
-      placementMatrix.compose(
-        position.set(placement.position[0], placement.position[1], placement.position[2]),
-        rotation.setFromEuler(new THREE.Euler(
+  try {
+    for (const sourceMesh of sourceMeshes) {
+      const mesh = new THREE.InstancedMesh(
+        sourceMesh.geometry,
+        sourceMesh.material,
+        placements.length,
+      );
+      mesh.name = sourceMesh.name ? `${sourceMesh.name}:instances` : "StaticMeshInstances";
+      mesh.castShadow = sourceMesh.castShadow;
+      mesh.receiveShadow = sourceMesh.receiveShadow;
+      mesh.renderOrder = sourceMesh.renderOrder;
+      mesh.layers.mask = sourceMesh.layers.mask;
+      mesh.frustumCulled = sourceMesh.frustumCulled;
+      for (let index = 0; index < placements.length; index += 1) {
+        const placement = placements[index]!;
+        _placementEuler.set(
           placement.rotation[0],
           placement.rotation[1],
           placement.rotation[2],
           "XYZ",
-        )),
-        scale.set(placement.scale[0], placement.scale[1], placement.scale[2]),
-      );
-      mesh.setMatrixAt(index, placementMatrix.clone().multiply(sourceMesh.matrixWorld));
+        );
+        placementMatrix
+          .compose(
+            position.set(placement.position[0], placement.position[1], placement.position[2]),
+            rotation.setFromEuler(_placementEuler),
+            scale.set(placement.scale[0], placement.scale[1], placement.scale[2]),
+          )
+          .multiply(sourceMesh.matrixWorld);
+        mesh.setMatrixAt(index, placementMatrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingBox();
+      mesh.computeBoundingSphere();
+      mesh.matrixAutoUpdate = false;
+      mesh.updateMatrix();
+      meshes.push(mesh);
+      root.add(mesh);
     }
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingBox();
-    mesh.computeBoundingSphere();
-    mesh.matrixAutoUpdate = false;
-    mesh.updateMatrix();
-    meshes.push(mesh);
-    root.add(mesh);
+  } catch (error) {
+    for (const created of meshes) created.dispose();
+    root.clear();
+    throw error;
   }
   root.matrixAutoUpdate = false;
   root.updateMatrix();

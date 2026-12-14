@@ -1,6 +1,6 @@
 import { restStatusText } from "../rest-status-i18n";
 import { Plus, Trash2, Pencil, Check, FolderHeart, Share2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { EmptyTeach } from "./library-view-empty";
 import { MiniPoster } from "./rank-row";
@@ -76,7 +76,13 @@ export function CollectionsTab({
   const [emoji, setEmoji] = useState(COLLECTION_ICON_OPTIONS[0].value);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const cancelRenameRef = useRef(false);
   const commitRename = () => {
+    if (cancelRenameRef.current) {
+      cancelRenameRef.current = false;
+      setEditingId(null);
+      return;
+    }
     if (editingId && editName.trim()) onRename(editingId, editName);
     setEditingId(null);
   };
@@ -104,6 +110,13 @@ export function CollectionsTab({
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing && name.trim()) {
+              e.preventDefault();
+              onCreate(name.trim(), emoji);
+              setName("");
+            }
+          }}
           aria-label="새 컬렉션 이름"
           placeholder="새 컬렉션 이름"
           maxLength={MAX_COLLECTION_NAME_LENGTH}
@@ -150,8 +163,14 @@ export function CollectionsTab({
                           onChange={(e) => setEditName(e.target.value)}
                           onBlur={commitRename}
                           onKeyDown={(e) => {
-                            if (e.key === "Enter") commitRename();
-                            else if (e.key === "Escape") setEditingId(null);
+                            if (e.nativeEvent.isComposing) return;
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              commitRename();
+                            } else if (e.key === "Escape") {
+                              cancelRenameRef.current = true;
+                              setEditingId(null);
+                            }
                           }}
                           aria-label="컬렉션 이름 변경"
                           maxLength={MAX_COLLECTION_NAME_LENGTH}
@@ -182,6 +201,7 @@ export function CollectionsTab({
                       <button
                         type="button"
                         onClick={() => {
+                          cancelRenameRef.current = false;
                           setEditingId(c.id);
                           setEditName(c.name);
                         }}

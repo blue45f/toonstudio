@@ -48,6 +48,17 @@ interface PendingDab {
   pathPos: number;
 }
 
+interface NibPiece {
+  ox: number;
+  oy: number;
+  ryMul: number;
+  flowMul: number;
+}
+
+const SINGLE_NIB_PIECES: ReadonlyArray<Readonly<NibPiece>> = [
+  { ox: 0, oy: 0, ryMul: 1, flowMul: 1 },
+];
+
 const TWO_PI = Math.PI * 2;
 
 function smoothstep(t: number): number {
@@ -125,6 +136,12 @@ export class DabEmitter {
   private pathLen = 0;
   private dabIndex = 0;
   private pending: PendingDab[] = [];
+  private pendingHead = 0;
+  private readonly splitNibPieces: [NibPiece, NibPiece, NibPiece] = [
+    { ox: 0, oy: 0, ryMul: 1, flowMul: 0.7 },
+    { ox: 0, oy: 0, ryMul: 1, flowMul: 1 },
+    { ox: 0, oy: 0, ryMul: 1, flowMul: 1 },
+  ];
 
   constructor(program: BrushProgram, seed: number, opts: DabEmitterOptions = {}) {
     this.program = program;
@@ -142,6 +159,7 @@ export class DabEmitter {
     this.pathLen = 0;
     this.dabIndex = 0;
     this.pending = [];
+    this.pendingHead = 0;
   }
 
   /** 발자국 기준 dab 간격(px). */
@@ -327,20 +345,26 @@ export class DabEmitter {
     // 닙 홈: 가운데는 옅게, 벌어진 양 촉 자리는 진하게 그어 고압에서 속이 빈 이중선을 만든다.
     // 래스터 규약에서 선폭축은 ry(각도 방향의 수직)이므로 홈도 ry로 파고 rx(진행축)는 그대로 둔다.
     // 저압(간격 ≤ 임계)은 기존처럼 한 dab다. 바깥 폭(ry)은 그대로라 저압→고압 전이가 연속이다.
-    const pieces: ReadonlyArray<{ ox: number; oy: number; ryMul: number; flowMul: number }> = (() => {
-      const gap = fp.nibGap;
-      if (!(gap > NIB_SPLIT_MIN_GAP_PX)) return [{ ox: 0, oy: 0, ryMul: 1, flowMul: 1 }];
+    let pieces: ReadonlyArray<Readonly<NibPiece>>;
+    const gap = fp.nibGap;
+    if (!(gap > NIB_SPLIT_MIN_GAP_PX)) {
+      pieces = SINGLE_NIB_PIECES;
+    } else {
       const nx = -Math.sin(angle);
       const ny = Math.cos(angle);
       const offFrac = 0.35 + 0.2 * Math.min(1, gap / Math.max(ry, 1e-3));
       const tineFrac = Math.max(0.01, 0.95 - offFrac);
       const off = ry * offFrac;
-      return [
-        { ox: 0, oy: 0, ryMul: 1, flowMul: 0.7 },
-        { ox: nx * off, oy: ny * off, ryMul: tineFrac, flowMul: 1 },
-        { ox: -nx * off, oy: -ny * off, ryMul: tineFrac, flowMul: 1 },
-      ];
-    })();
+      const p1 = this.splitNibPieces[1];
+      p1.ox = nx * off;
+      p1.oy = ny * off;
+      p1.ryMul = tineFrac;
+      const p2 = this.splitNibPieces[2];
+      p2.ox = -nx * off;
+      p2.oy = -ny * off;
+      p2.ryMul = tineFrac;
+      pieces = this.splitNibPieces;
+    }
     let placed = 0;
     const splitFlow = 1;
     for (const piece of pieces) {
@@ -385,30 +409,63 @@ export class DabEmitter {
   }
 
   private release(out: DabBatch, final: boolean): number {
-    if (this.pending.length === 0) return 0;
+    const pendingLen = this.pending.length;
+    if (this.pendingHead >= pendingLen) {
+      if (pendingLen > 0) {
+        this.pending.length = 0;
+        this.pendingHead = 0;
+      }
+      return 0;
+    }
     const taperEnd = this.program.edge.taperEndPx;
     let added = 0;
+    if (!(taperEnd > 0)) {
+      for (let index = this.pendingHead; index < pendingLen; index += 1) {
+        const item = this.pending[index]!;
+        added += this.push(item.dab, item.dual, out);
+      }
+      this.pending.length = 0;
+      this.pendingHead = 0;
+      return added;
+    }
     if (!final) {
       const safeBefore = this.pathLen - taperEnd;
-      while (this.pending.length > 0) {
-        const head = this.pending[0];
+      while (this.pendingHead < pendingLen) {
+        const head = this.pending[this.pendingHead];
         if (!head || head.pathPos > safeBefore) break;
-        this.pending.shift();
+        this.pending[this.pendingHead] = undefined as never;
+        this.pendingHead += 1;
         added += this.push(head.dab, head.dual, out);
+      }
+      if (this.pendingHead >= pendingLen) {
+        this.pending.length = 0;
+        this.pendingHead = 0;
+      } else if (this.pendingHead >= 64 && this.pendingHead * 2 >= pendingLen) {
+        this.pending.splice(0, this.pendingHead);
+        this.pendingHead = 0;
       }
       return added;
     }
     const total = this.pathLen;
-    for (const item of this.pending) {
+    for (let index = this.pendingHead; index < pendingLen; index += 1) {
+      const item = this.pending[index]!;
       const s = smoothstep((total - item.pathPos) / taperEnd);
-      const scaleDab = (d: DabInstance): DabInstance => ({
-        ...d,
-        rx: Math.max(0.01, d.rx * s),
-        ry: Math.max(0.01, d.ry * s),
-      });
-      added += this.push(scaleDab(item.dab), item.dual ? scaleDab(item.dual) : null, out);
+      const scaledDab: DabInstance = {
+        ...item.dab,
+        rx: Math.max(0.01, item.dab.rx * s),
+        ry: Math.max(0.01, item.dab.ry * s),
+      };
+      const scaledDual: DabInstance | null = item.dual
+        ? {
+            ...item.dual,
+            rx: Math.max(0.01, item.dual.rx * s),
+            ry: Math.max(0.01, item.dual.ry * s),
+          }
+        : null;
+      added += this.push(scaledDab, scaledDual, out);
     }
     this.pending = [];
+    this.pendingHead = 0;
     return added;
   }
 }

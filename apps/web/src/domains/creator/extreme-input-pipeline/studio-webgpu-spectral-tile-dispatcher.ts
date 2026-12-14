@@ -1,8 +1,8 @@
 /**
  * 무할당 WebGPU 16x16 Prefix-Sum CSR Kubelka-Munk 분광 타일 디스패처.
  * - 64KB(128x128 RGBA8) CoW 워드 슬랩에서 더티 16x16 서브타일(256 u32 = 1,024B)을 32비트 워드 단위로 패킹한다.
- * - 512슬롯 Display-P3 L1 색채 캐시와 희소 점유 서브타일 비트맵(atlasTouchedWords) 기반 O(touched) 아틀라스 리셋으로
- *   25MB 전체 메모리 스윕 없이 20,000px 세로 원고 스크롤 초기화를 마이크로초 단위로 완료한다.
+ * - 빈 서브타일 행(16픽셀=64B)은 cleanSubtileSpan64F32 단일 SIMD 복사로 스킵하고, WGSL 유니폼에 사전 계산된
+ *   Display-P3 종이 기질 색상을 전달해 GPU 컴퓨트 스레드의 불필요한 pow/이분 탐색을 제거한다.
  */
 
 import { COW_TILE_DIM_PX, StudioCowTileSnapshotStore, WGSL_SUBTILE_DIM_PX } from "./studio-cow-tile-snapshot-store";
@@ -193,6 +193,7 @@ export class StudioWebGpuSpectralTileDispatcher {
     const atlasW = this.atlasWidthPx, atlasH = this.atlasHeightPx;
     const atlasF32 = this.atlasRgbaF32, stagingWords = this.pigmentStagingWords;
     const tags = this.p3CacheTags, rgbVals = this.p3CacheRgb;
+    const cleanRow64 = this.cleanSubtileSpan64F32;
 
     for (let w = 0; w < count; w += 1) {
       const logicalTile = workgroupLogicalTiles[w] ?? 0, subXY = workgroupSubtilePackedXY[w] ?? 0;
@@ -216,6 +217,19 @@ export class StudioWebGpuSpectralTileDispatcher {
         const dstRowWord = stagingWordBase + (row << 4);
         const outY = atlasY + row, yInBounds = outY < atlasH;
         const atlasRowBase = (outY * atlasW + atlasX) << 2;
+
+        if (fullXInBounds && yInBounds) {
+          let rowOr = 0;
+          for (let col = 0; col < WGSL_SUBTILE_DIM_PX; col += 1) {
+            const p = cowWords[srcRowWord + col] ?? 0;
+            stagingWords[dstRowWord + col] = p;
+            rowOr |= p >>> 24;
+          }
+          if (rowOr === 0) {
+            atlasF32.set(cleanRow64, atlasRowBase);
+            continue;
+          }
+        }
 
         for (let col = 0; col < WGSL_SUBTILE_DIM_PX; col += 1) {
           const packed = cowWords[srcRowWord + col] ?? 0;
@@ -258,6 +272,10 @@ export class StudioWebGpuSpectralTileDispatcher {
     this.uniformU32[1] = atlasW >>> 0;
     this.uniformU32[2] = 0xfff4f8fa;
     this.uniformF32[3] = this.concentrationGamma;
+    this.uniformF32[4] = subP3R;
+    this.uniformF32[5] = subP3G;
+    this.uniformF32[6] = subP3B;
+    this.uniformU32[7] = 0;
 
     const worklistBytes = (count * 16 + 63) & ~63, stagingBytes = count << 10;
     this.backend.writeAlignedBuffer(this.uniformBuffer, 0, this.uniformU32, 0, 64);
@@ -295,7 +313,7 @@ export class StudioWebGpuSpectralTileDispatcher {
           const lsb = word & -word;
           const idx = (w << 5) + (31 - Math.clz32(lsb));
           word ^= lsb;
-          const sx = idx % subXCount, sy = (idx / subXCount) | 0;
+          const sy = (idx / subXCount) | 0, sx = idx - sy * subXCount;
           const pxX = sx << 4, pxY = sy << 4;
           const spanFloats = Math.min(WGSL_SUBTILE_DIM_PX, atlasW - pxX) * 4;
           const rows = Math.min(WGSL_SUBTILE_DIM_PX, atlasH - pxY);
