@@ -7,25 +7,25 @@ import {
   COMPUTE_PRESSURE_POLICIES,
   STUDIO_FALLBACK_COLOR_SWATCHES,
   type CanvasHdrDisplayP3Probe,
-  type ChromeNextGenCapabilities,
+  type BrowserCreationCapabilities,
   type ComputePressureState,
   type ComputePressureThrottlePolicy,
   type LocalFontCatalogEntry,
   type WebNnProbeResult,
   type WebtoonFontCategory,
-} from "./chrome-nextgen-apis";
+} from "./browser-creation-capabilities";
 
 const PRESSURE_STATES: readonly ComputePressureState[] = ["nominal", "fair", "serious", "critical"];
 const TONE_CLASSES = [
-  "nextgen-chip--tone-1",
-  "nextgen-chip--tone-2",
-  "nextgen-chip--tone-3",
-  "nextgen-chip--tone-4",
-  "nextgen-chip--tone-5",
+  "browser-creation-chip--tone-1",
+  "browser-creation-chip--tone-2",
+  "browser-creation-chip--tone-3",
+  "browser-creation-chip--tone-4",
+  "browser-creation-chip--tone-5",
 ] as const;
 
-export interface StudioNextGenPlatformTabProps {
-  readonly capabilities: ChromeNextGenCapabilities;
+export interface StudioBrowserPlatformTabProps {
+  readonly capabilities: BrowserCreationCapabilities;
   readonly hdrInfo: CanvasHdrDisplayP3Probe;
   readonly pressureState: ComputePressureState;
   readonly pressurePolicy: ComputePressureThrottlePolicy;
@@ -47,7 +47,7 @@ export interface StudioNextGenPlatformTabProps {
   readonly onCheckWebNn: () => void;
 }
 
-export function StudioNextGenPlatformTab({
+export function StudioBrowserPlatformTab({
   capabilities,
   hdrInfo,
   pressureState,
@@ -68,24 +68,24 @@ export function StudioNextGenPlatformTab({
   onOpenPip,
   onTestAudio,
   onCheckWebNn,
-}: StudioNextGenPlatformTabProps) {
-  const bt = useBilingual("StudioNextGenPlatformTab");
+}: StudioBrowserPlatformTabProps) {
+  const bt = useBilingual("StudioBrowserPlatformTab");
 
   return (
     <section
-      id="nextgen-panel-platform"
+      id="browser-creation-panel-platform"
       role="tabpanel"
-      aria-labelledby="nextgen-tab-platform"
-      data-testid="nextgen-panel-platform"
-      className="nextgen-hub__panel space-y-4"
+      aria-labelledby="browser-creation-tab-platform"
+      data-testid="browser-creation-panel-platform"
+      className="browser-creation-hub__panel space-y-4"
     >
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {capabilities.features.map((feature, index) => (
           <div
             key={feature.id}
-            data-testid={`nextgen-feature-${feature.id}`}
+            data-testid={`browser-creation-feature-${feature.id}`}
             className={cn(
-              "nextgen-hub__card nextgen-hub__scroll-card flex items-start justify-between gap-2 p-3",
+              "browser-creation-hub__card browser-creation-hub__scroll-card flex items-start justify-between gap-2 p-3",
               TONE_CLASSES[index % TONE_CLASSES.length],
             )}
           >
@@ -114,7 +114,7 @@ export function StudioNextGenPlatformTab({
       </div>
 
       {/* 기기 발열·성능 보호 (Compute Pressure + scheduler.yield) */}
-      <div className="nextgen-hub__card space-y-3 p-3.5">
+      <div className="browser-creation-hub__card space-y-3 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Gauge size={16} className="text-accent" aria-hidden="true" />
@@ -142,7 +142,7 @@ export function StudioNextGenPlatformTab({
                 key={state}
                 type="button"
                 aria-pressed={active}
-                data-testid={`nextgen-pressure-${state}`}
+                data-testid={`browser-creation-pressure-${state}`}
                 onClick={() => onSelectPressure(state)}
                 className={cn(
                   "min-h-11 rounded-xl border px-2.5 py-2 text-left text-xs font-bold transition-colors",
@@ -170,14 +170,14 @@ export function StudioNextGenPlatformTab({
 
       {/* 5대 차세대 크리에이터 즉석 도구 */}
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="nextgen-hub__card space-y-2 p-3">
+        <div className="browser-creation-hub__card space-y-2 p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-fg">
               <Pipette size={14} className="text-accent" aria-hidden="true" />
               {bt("화면 전체 색 뽑기", "Screen Color Picker")}
             </span>
             <span
-              data-testid="nextgen-sampled-color-swatch"
+              data-testid="browser-creation-sampled-color-swatch"
               className="inline-block size-5 rounded-full border border-line-strong"
               style={{ background: sampledColor }}
               aria-label={sampledColor}
@@ -185,7 +185,7 @@ export function StudioNextGenPlatformTab({
           </div>
           <button
             type="button"
-            data-testid="nextgen-eyedropper-btn"
+            data-testid="browser-creation-eyedropper-btn"
             onClick={onPickScreenColor}
             className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/45 bg-accent-soft/50 px-3 text-xs font-bold text-fg transition-colors hover:bg-accent-soft"
           >
@@ -212,7 +212,7 @@ export function StudioNextGenPlatformTab({
           </div>
         </div>
 
-        <div className="nextgen-hub__card space-y-2 p-3">
+        <div className="browser-creation-hub__card space-y-2 p-3">
           <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-fg">
             <Type size={14} className="text-accent" aria-hidden="true" />
             {bt("웹툰 식자 글꼴 찾기", "Webtoon Font Finder")}
@@ -220,7 +220,7 @@ export function StudioNextGenPlatformTab({
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
-              data-testid="nextgen-load-fonts-btn"
+              data-testid="browser-creation-load-fonts-btn"
               onClick={() => onLoadFonts("all")}
               className="inline-flex min-h-11 items-center rounded-xl border border-accent/45 bg-accent-soft/50 px-3 text-xs font-bold text-fg"
             >
@@ -242,7 +242,7 @@ export function StudioNextGenPlatformTab({
             </button>
           </div>
           {fonts.length > 0 ? (
-            <ul data-testid="nextgen-font-list" className="space-y-1 text-xs text-fg-2">
+            <ul data-testid="browser-creation-font-list" className="space-y-1 text-xs text-fg-2">
               {fonts.slice(0, 4).map((font) => (
                 <li key={`${font.family}-${font.style}`} className="flex justify-between gap-2">
                   <span className="font-bold text-fg">{font.family}</span>
@@ -260,7 +260,7 @@ export function StudioNextGenPlatformTab({
           ) : null}
         </div>
 
-        <div className="nextgen-hub__card space-y-2 p-3">
+        <div className="browser-creation-hub__card space-y-2 p-3">
           <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-fg">
             <ExternalLink size={14} className="text-accent" aria-hidden="true" />
             {bt("보조창 · 사운드 · 빠른 이동", "Floating Window · Audio · Preload")}
@@ -268,7 +268,7 @@ export function StudioNextGenPlatformTab({
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
-              data-testid="nextgen-pip-btn"
+              data-testid="browser-creation-pip-btn"
               onClick={onOpenPip}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg hover:border-accent/50"
             >
@@ -277,7 +277,7 @@ export function StudioNextGenPlatformTab({
             </button>
             <button
               type="button"
-              data-testid="nextgen-audio-btn"
+              data-testid="browser-creation-audio-btn"
               onClick={onTestAudio}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg hover:border-accent/50"
             >
@@ -286,7 +286,7 @@ export function StudioNextGenPlatformTab({
             </button>
             <button
               type="button"
-              data-testid="nextgen-webnn-btn"
+              data-testid="browser-creation-webnn-btn"
               onClick={onCheckWebNn}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg hover:border-accent/50"
             >

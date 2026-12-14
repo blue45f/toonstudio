@@ -40,10 +40,15 @@ Only enable after reviewing provider plan/use-case terms. These are server-only 
 - Redis deadline 4 seconds, upstream total 48 seconds, client 55 seconds. Existing API function budget is 60 seconds. Longer jobs and recoverable provider output receipts are not implemented here.
 - Bounded audio stream, MIME/MP3 signature validation, bounded base64 JSON response. Raw provider errors, keys and lyrics are not echoed or logged. Cancellation/timeout does not promise a provider refund.
 
-## Validation
+## 검증
 
 ```sh
-pnpm exec vitest run lib/studio-music.test.ts lib/server/studio-music-core.test.ts src/domains/creator/music/studio-music-library.test.ts src/domains/creator/studio-browser-kv-authority-boundary.test.ts
+pnpm exec vitest run \
+  packages/core/src/studio-music.test.ts \
+  apps/api/src/modules/studio-music/music-composition.test.ts \
+  apps/api/src/modules/studio-music/studio-music-packaging.test.ts \
+  apps/web/src/domains/creator/music/studio-music-library.test.ts \
+  apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts
 pnpm run typecheck
 pnpm run lint:strict
 pnpm run build

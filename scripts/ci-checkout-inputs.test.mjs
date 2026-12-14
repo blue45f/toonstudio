@@ -199,7 +199,7 @@ test("Creative 화면은 실제 공간 배경 PNG만 최초 체크아웃하고 �
   const checkout = workflow.jobs["creative-workspace"].steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   assert.equal(checkout.with.filter, "blob:none");
   assert.equal(checkout.with["sparse-checkout-cone-mode"], false);
-  const css = await fs.readFile(path.join(root, "apps/web/src/shared/components/workspace/workspace-visual-v3.css"), "utf8");
+  const css = await fs.readFile(path.join(root, "apps/web/src/shared/components/workspace/workspace-appearance.css"), "utf8");
   const background = css.match(/:root\[data-campus-district="academy"\]\{[^\n]*--workspace-scene-art:url\('([^']+)'\)/u)?.[1];
   assert(background, "Creative 공간이 실제로 렌더링하는 배경 URL이 필요합니다.");
   const retained = ["scripts/creative-workspace-browser.mjs", `apps/web/public${background}`];

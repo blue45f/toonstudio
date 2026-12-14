@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import * as settings from "@/shared/lib/nextgen-lab-settings";
+import * as settings from "@/shared/lib/experimental-feature-settings";
 import { buildSpeculationRulesJson, STUDIO_PRERENDER_URLS } from "@/shared/lib/speculation-rules";
 
-import { installSpeculationRulesOnce } from "./nextgen-web-platform-enhancer";
+import { installSpeculationRulesOnce } from "./web-platform-enhancer";
 
 function isolatedDocument(): Document {
   // 활성 문서에 규칙을 넣지 않도록 분리된 HTMLDocument를 사용한다.
@@ -21,8 +21,8 @@ function addCanonicalRule(doc: Document): HTMLScriptElement {
 
 describe("쇼케이스의 정본 prerender 설정·DOM 주입 계약", () => {
   beforeEach(() => {
-    vi.spyOn(settings, "getNextgenLabSettingsSnapshot").mockReturnValue({
-      ...settings.NEXTGEN_LAB_DEFAULTS,
+    vi.spyOn(settings, "getExperimentalFeatureSettingsSnapshot").mockReturnValue({
+      ...settings.EXPERIMENTAL_FEATURE_DEFAULTS,
       studioPrerender: true,
     });
   });
@@ -32,8 +32,8 @@ describe("쇼케이스의 정본 prerender 설정·DOM 주입 계약", () => {
   it("OFF면 규칙을 추가하지 않고, 다음 호출의 ON 설정을 같은 정본 getter에서 읽는다", () => {
     const doc = isolatedDocument();
     const supports = vi.fn(() => true);
-    vi.mocked(settings.getNextgenLabSettingsSnapshot).mockReturnValue({
-      ...settings.NEXTGEN_LAB_DEFAULTS,
+    vi.mocked(settings.getExperimentalFeatureSettingsSnapshot).mockReturnValue({
+      ...settings.EXPERIMENTAL_FEATURE_DEFAULTS,
       studioPrerender: false,
     });
     expect(installSpeculationRulesOnce({ doc, scriptSupports: supports })).toEqual({
@@ -42,13 +42,13 @@ describe("쇼케이스의 정본 prerender 설정·DOM 주입 계약", () => {
     expect(doc.head.querySelector('script[type="speculationrules"]')).toBeNull();
     expect(supports).not.toHaveBeenCalled();
 
-    vi.mocked(settings.getNextgenLabSettingsSnapshot).mockReturnValue(settings.NEXTGEN_LAB_DEFAULTS);
+    vi.mocked(settings.getExperimentalFeatureSettingsSnapshot).mockReturnValue(settings.EXPERIMENTAL_FEATURE_DEFAULTS);
     expect(installSpeculationRulesOnce({ doc, scriptSupports: supports })).toEqual({
       installed: true, status: "installed", urls: ["/studio"],
     });
     expect(doc.head.querySelector('script[type="speculationrules"]')?.textContent)
       .toBe(buildSpeculationRulesJson(STUDIO_PRERENDER_URLS));
-    expect(settings.getNextgenLabSettingsSnapshot).toHaveBeenCalledTimes(2);
+    expect(settings.getExperimentalFeatureSettingsSnapshot).toHaveBeenCalledTimes(2);
   });
 
   it("ON이어도 미지원이면 태그와 적용 URL이 없다", () => {
@@ -75,8 +75,8 @@ describe("쇼케이스의 정본 prerender 설정·DOM 주입 계약", () => {
   it("OFF 요청은 기존 다른 설치자의 canonical을 교체하거나 제거하지 않는다", () => {
     const doc = isolatedDocument();
     const canonical = addCanonicalRule(doc);
-    vi.mocked(settings.getNextgenLabSettingsSnapshot).mockReturnValue({
-      ...settings.NEXTGEN_LAB_DEFAULTS, studioPrerender: false,
+    vi.mocked(settings.getExperimentalFeatureSettingsSnapshot).mockReturnValue({
+      ...settings.EXPERIMENTAL_FEATURE_DEFAULTS, studioPrerender: false,
     });
     expect(installSpeculationRulesOnce({ doc, scriptSupports: () => true })).toEqual({
       installed: false, status: "disabled", urls: [],

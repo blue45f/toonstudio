@@ -2,7 +2,7 @@ import { FlaskConical } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Switch } from "@/shared/components/ui/switch";
-import { useNextgenLabSettings } from "@/shared/hooks/use-nextgen-lab-settings";
+import { useExperimentalFeatureSettings } from "@/shared/hooks/use-experimental-feature-settings";
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
@@ -15,21 +15,21 @@ import {
   type ComputePressureState,
 } from "@/shared/lib/compute-pressure";
 import {
-  detectNextgenCapabilities,
-  type NextgenCapabilityId,
-} from "@/shared/lib/nextgen-web-capabilities";
-import { updateNextgenLabSettings } from "@/shared/lib/nextgen-lab-settings";
+  detectWebPlatformCapabilities,
+  type WebPlatformCapabilityId,
+} from "@/shared/lib/web-platform-capabilities";
+import { updateExperimentalFeatureSettings } from "@/shared/lib/experimental-feature-settings";
 import { cn } from "@/shared/lib/utils";
 
 const bi = (ko: string, en: string) =>
-  translateBilingualValueForActiveLocale("NextgenLabSettingsSection", ko, en);
+  translateBilingualValueForActiveLocale("ExperimentalFeatureSettingsSection", ko, en);
 
 interface CapabilityCopy {
   readonly name: string;
   readonly purpose: string;
 }
 
-const CAPABILITY_COPY: Readonly<Record<NextgenCapabilityId, () => CapabilityCopy>> = {
+const CAPABILITY_COPY: Readonly<Record<WebPlatformCapabilityId, () => CapabilityCopy>> = {
   "compute-pressure": () => ({
     name: bi("기기 압력 감지", "Compute Pressure"),
     purpose: bi(
@@ -177,10 +177,10 @@ function ToggleRow({
  * 능력 감지를 통과한 환경에서만 각 기능이 동작하고, 미지원이면 조용히 없다.
  * 여기서 보여 주는 지원 여부는 이 기기·브라우저의 실제 감지 결과다.
  */
-export function NextgenLabSettingsSection() {
+export function ExperimentalFeatureSettingsSection() {
   useBilingualI18nRevision();
-  const settings = useNextgenLabSettings();
-  const capabilities = useMemo(() => detectNextgenCapabilities(), []);
+  const settings = useExperimentalFeatureSettings();
+  const capabilities = useMemo(() => detectWebPlatformCapabilities(), []);
   const pressureSupported = isComputePressureSupported();
   const [pressure, setPressure] = useState<ComputePressureReading | null>(
     () => getLatestComputePressure(),
@@ -220,7 +220,7 @@ export function NextgenLabSettingsSection() {
             "Prevents the screen from sleeping while the reader is open.",
           )}
           checked={settings.readerWakeLock}
-          onCheckedChange={(checked) => updateNextgenLabSettings({ readerWakeLock: checked })}
+          onCheckedChange={(checked) => updateExperimentalFeatureSettings({ readerWakeLock: checked })}
         />
         <ToggleRow
           title={bi("스튜디오 미리 준비하기", "Prepare the studio ahead of time")}
@@ -229,7 +229,7 @@ export function NextgenLabSettingsSection() {
             "Prerenders the studio document when navigation looks likely. Chromium only.",
           )}
           checked={settings.studioPrerender}
-          onCheckedChange={(checked) => updateNextgenLabSettings({ studioPrerender: checked })}
+          onCheckedChange={(checked) => updateExperimentalFeatureSettings({ studioPrerender: checked })}
         />
         <ToggleRow
           title={bi("읽기 시작할 때 화면 전환 효과", "Transition effect when starting to read")}
@@ -238,7 +238,7 @@ export function NextgenLabSettingsSection() {
             "Adds a smooth transition from title details into the reader. Respects reduced-motion settings.",
           )}
           checked={settings.viewTransitions}
-          onCheckedChange={(checked) => updateNextgenLabSettings({ viewTransitions: checked })}
+          onCheckedChange={(checked) => updateExperimentalFeatureSettings({ viewTransitions: checked })}
         />
       </div>
 
@@ -246,7 +246,7 @@ export function NextgenLabSettingsSection() {
         {bi("이 기기에서 바로 쓰는 브라우저 기술", "What this device supports")}
       </h3>
       {(() => {
-        const candidateSet = new Set<NextgenCapabilityId>([
+        const candidateSet = new Set<WebPlatformCapabilityId>([
           "idle-detection",
           "webxr",
           "temporal",
@@ -259,10 +259,10 @@ export function NextgenLabSettingsSection() {
           "handwriting-recognition",
           "virtual-keyboard",
         ]);
-        const allIds = Object.keys(CAPABILITY_COPY) as NextgenCapabilityId[];
+        const allIds = Object.keys(CAPABILITY_COPY) as WebPlatformCapabilityId[];
         const readyIds = allIds.filter((id) => !candidateSet.has(id));
         const candidateIds = allIds.filter((id) => candidateSet.has(id));
-        const renderRow = (id: NextgenCapabilityId) => {
+        const renderRow = (id: WebPlatformCapabilityId) => {
           const copy = CAPABILITY_COPY[id]();
           const supported = capabilities[id];
           return (

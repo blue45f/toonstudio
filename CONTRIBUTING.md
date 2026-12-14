@@ -85,6 +85,8 @@ breaking change는 헤더의 `!` 또는 `BREAKING CHANGE:` footer로 표시한�
 
 ## 구조 변경 원칙
 
+- ToonStudio는 정식 오픈 전이다. 현재 계약 하나를 기준으로 구현하고, 명시적 지원 요구가 없는 과거 데이터 변환·이중 쓰기·구 경로 호환 어댑터를 유지하지 않는다.
+- 파일·폴더는 기능과 책임으로 명명한다. 구현 세대·작업 번호·임시 사본 이름 대신 기존 역할명을 이어 사용한다. 의미 있는 외부 규격과 migration 번호의 예외는 [명명과 호환 정책](docs/engineering/naming-and-compatibility.md)을 따른다.
 - 애플리케이션은 다른 애플리케이션 소스를 import하지 않는다.
 - 기능 구현은 먼저 해당 앱의 `domains/<domain>/<capability>`에 둔다.
 - 실제 두 번째 소비자가 없는 코드를 공유 패키지로 올리지 않는다.

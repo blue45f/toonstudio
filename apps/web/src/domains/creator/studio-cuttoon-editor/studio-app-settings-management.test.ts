@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { defaultStudioAppSettings } from "../studio-app-settings";
+import { defaultStudioAppSettings, STUDIO_APP_SETTINGS_TABS } from "../studio-app-settings";
 import {
   STUDIO_APP_SETTINGS_EXPORT_KIND,
   STUDIO_APP_SETTINGS_EXPORT_VERSION,
@@ -99,7 +99,7 @@ describe("Studio application settings management", () => {
     expect(countStudioAppSettingsTabDifferences(current, "mouse")).toBe(0);
   });
 
-  it("버전형 JSON 백업을 왕복하고 이전 plain-object 형식도 정규화한다", () => {
+  it("현재 JSON 설정 백업을 내보내고 같은 선택값으로 복원한다", () => {
     const base = defaultStudioAppSettings();
     const settings = {
       ...base,
@@ -112,17 +112,32 @@ describe("Studio application settings management", () => {
 
     expect(parsed.kind).toBe(STUDIO_APP_SETTINGS_EXPORT_KIND);
     expect(parsed.exportedAt).toBe("2026-09-09T00:00:00.000Z");
-    expect(imported).toMatchObject({ ok: true, source: "envelope" });
+    expect(imported).toMatchObject({ ok: true });
     if (imported.ok) expect(imported.settings).toEqual(settings);
+  });
 
-    const legacy = importStudioAppSettings(JSON.stringify({
-      general: { densityMode: "focus", unknown: "discard-me" },
-      unknownRoot: { secret: "discard-me" },
-    }));
-    expect(legacy).toMatchObject({ ok: true, source: "legacy" });
-    if (legacy.ok) {
-      expect(legacy.settings.general.densityMode).toBe("focus");
-      expect(legacy.settings).not.toHaveProperty("unknownRoot");
+  it("형식 식별자가 없는 설정 객체를 현재 백업으로 추측하지 않는다", () => {
+    for (const settings of [defaultStudioAppSettings(), { general: { densityMode: "focus" } }]) {
+      expect(importStudioAppSettings(JSON.stringify(settings)))
+        .toMatchObject({ ok: false, reason: "unsupported-kind" });
+    }
+  });
+
+  it.each([undefined, 1, 999])("현재 설정 스키마가 아닌 백업(%s)을 변환하지 않는다", (schemaVersion) => {
+    expect(importStudioAppSettings(JSON.stringify({
+      kind: STUDIO_APP_SETTINGS_EXPORT_KIND,
+      version: STUDIO_APP_SETTINGS_EXPORT_VERSION,
+      settings: { ...defaultStudioAppSettings(), schemaVersion },
+    }))).toMatchObject({ ok: false, reason: "unsupported-version" });
+  });
+
+  it.each(STUDIO_APP_SETTINGS_TABS)("%s 설정 섹션이 없거나 손상된 백업을 거부한다", (tab) => {
+    for (const invalidSection of [undefined, null, [], {}, "broken"]) {
+      expect(importStudioAppSettings(JSON.stringify({
+        kind: STUDIO_APP_SETTINGS_EXPORT_KIND,
+        version: STUDIO_APP_SETTINGS_EXPORT_VERSION,
+        settings: { ...defaultStudioAppSettings(), [tab]: invalidSection },
+      }))).toMatchObject({ ok: false, reason: "invalid-settings" });
     }
   });
 
@@ -148,7 +163,7 @@ describe("Studio application settings management", () => {
     }))).toMatchObject({ ok: false, reason: "invalid-settings" });
     expect(importStudioAppSettings(JSON.stringify({
       unrelated: { value: true },
-    }))).toMatchObject({ ok: false, reason: "invalid-settings" });
+    }))).toMatchObject({ ok: false, reason: "unsupported-kind" });
     expect(importStudioAppSettings("x".repeat(STUDIO_APP_SETTINGS_IMPORT_MAX_BYTES + 1)))
       .toMatchObject({ ok: false, reason: "too-large" });
   });

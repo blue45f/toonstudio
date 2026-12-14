@@ -30,7 +30,7 @@ import {
   classifyWebtoonFontCategory,
   createComputePressureMonitor,
   createStudioAudioWorkletProcessor,
-  detectChromeNextGenCapabilities,
+  detectBrowserCreationCapabilities,
   getComputePressurePolicy,
   injectSpeculationRules,
   openStudioReferencePipWindow,
@@ -40,11 +40,11 @@ import {
   runScopedViewTransition,
   sampleScreenColorWithEyeDropper,
   yieldToMainThread,
-  type ChromeNextGenRuntimeEnv,
+  type BrowserCreationRuntimeEnvironment,
   type ComputePressureState,
   type PressureRecordLike,
-} from "../chrome-nextgen-apis";
-import StudioNextGenWebPlatformHub from "../StudioNextGenWebPlatformHub";
+} from "../browser-creation-capabilities";
+import StudioBrowserCreationToolsHub from "../StudioBrowserCreationToolsHub";
 import {
   DEFAULT_DEMO_CUTS_PANELS,
   buildCutsTimelinePlan,
@@ -54,7 +54,7 @@ import {
   negotiateWebCodecsVideoConfig,
 } from "../webcodecs-cuts-exporter";
 
-function createFullChromeMockEnv(): ChromeNextGenRuntimeEnv {
+function createBrowserCapabilityEnvironment(): BrowserCreationRuntimeEnvironment {
   class MockEyeDropper {
     async open() {
       return { sRGBHex: "oklch(0.75 0.16 205)" };
@@ -102,7 +102,7 @@ function createFullChromeMockEnv(): ChromeNextGenRuntimeEnv {
     },
     scheduler: { yield: async () => undefined },
     PressureObserver: MockPressureObserver,
-  } as unknown as NonNullable<ChromeNextGenRuntimeEnv["win"]>;
+  } as unknown as NonNullable<BrowserCreationRuntimeEnvironment["win"]>;
 
   const doc = {
     documentElement: document.createElement("html"),
@@ -113,13 +113,13 @@ function createFullChromeMockEnv(): ChromeNextGenRuntimeEnv {
       fn();
       return { finished: Promise.resolve() };
     },
-  } as unknown as NonNullable<ChromeNextGenRuntimeEnv["doc"]>;
+  } as unknown as NonNullable<BrowserCreationRuntimeEnvironment["doc"]>;
 
   const nav = {
     ml: {
       createContext: async () => ({}),
     },
-  } as unknown as NonNullable<ChromeNextGenRuntimeEnv["nav"]>;
+  } as unknown as NonNullable<BrowserCreationRuntimeEnvironment["nav"]>;
 
   return {
     win,
@@ -140,16 +140,16 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
-  it("차세대 Chrome 환경에서 10종 이상 API를 탐지하고 nextgen-full 등급을 반환한다", () => {
-    const env = createFullChromeMockEnv();
+describe("browser-creation-capabilities (브라우저 기능 탐지와 대체 동작)", () => {
+  it("제작 API를 10종 이상 지원하는 브라우저는 enhanced 등급을 반환한다", () => {
+    const env = createBrowserCapabilityEnvironment();
     const originalAudioContext = (globalThis as Record<string, unknown>).AudioContext;
     (globalThis as Record<string, unknown>).AudioContext = class {
       baseLatency = 0.006;
       close = async () => undefined;
     };
     try {
-      const caps = detectChromeNextGenCapabilities(env);
+      const caps = detectBrowserCreationCapabilities(env);
       expect(caps.viewTransitions).toBe(true);
       expect(caps.schedulerYield).toBe(true);
       expect(caps.computePressure).toBe(true);
@@ -161,7 +161,7 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
       expect(caps.speculationRules).toBe(true);
       expect(caps.audioWorklet).toBe(true);
       expect(caps.webCodecs).toBe(true);
-      expect(caps.tier).toBe("nextgen-full");
+      expect(caps.tier).toBe("enhanced");
       expect(caps.supportedCount).toBe(caps.totalCount);
     } finally {
       (globalThis as Record<string, unknown>).AudioContext = originalAudioContext;
@@ -169,20 +169,20 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
   });
 
   it("미지원 브라우저 환경에서는 안전하게 compat-fallback 등급으로 판정한다", () => {
-    const emptyEnv: ChromeNextGenRuntimeEnv = {
-      win: {} as NonNullable<ChromeNextGenRuntimeEnv["win"]>,
-      doc: {} as NonNullable<ChromeNextGenRuntimeEnv["doc"]>,
-      nav: {} as NonNullable<ChromeNextGenRuntimeEnv["nav"]>,
+    const emptyEnv: BrowserCreationRuntimeEnvironment = {
+      win: {} as NonNullable<BrowserCreationRuntimeEnvironment["win"]>,
+      doc: {} as NonNullable<BrowserCreationRuntimeEnvironment["doc"]>,
+      nav: {} as NonNullable<BrowserCreationRuntimeEnvironment["nav"]>,
       scriptSupports: () => false,
     };
-    const caps = detectChromeNextGenCapabilities(emptyEnv);
+    const caps = detectBrowserCreationCapabilities(emptyEnv);
     expect(caps.supportedCount).toBe(0);
     expect(caps.tier).toBe("compat-fallback");
     expect(caps.features.every((f) => f.fallbackLabelKo.length > 0)).toBe(true);
   });
 
   it("runScopedViewTransition은 startViewTransition을 실행하고 완료 후 data-vt-scope를 정리한다", async () => {
-    const env = createFullChromeMockEnv();
+    const env = createBrowserCapabilityEnvironment();
     let updated = false;
     const res = runScopedViewTransition(
       () => {
@@ -198,18 +198,18 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
   });
 
   it("runScopedViewTransition은 prefers-reduced-motion: reduce일 때 애니메이션 없이 즉시 적용한다", async () => {
-    const env = createFullChromeMockEnv();
+    const env = createBrowserCapabilityEnvironment();
     const startSpy = vi.fn();
-    const reducedEnv: ChromeNextGenRuntimeEnv = {
+    const reducedEnv: BrowserCreationRuntimeEnvironment = {
       ...env,
       win: {
         ...env.win,
         matchMedia: (q: string) => ({ matches: q.includes("prefers-reduced-motion") }),
-      } as unknown as NonNullable<ChromeNextGenRuntimeEnv["win"]>,
+      } as unknown as NonNullable<BrowserCreationRuntimeEnvironment["win"]>,
       doc: {
         ...env.doc,
         startViewTransition: startSpy,
-      } as unknown as NonNullable<ChromeNextGenRuntimeEnv["doc"]>,
+      } as unknown as NonNullable<BrowserCreationRuntimeEnvironment["doc"]>,
     };
     let ran = false;
     const res = runScopedViewTransition(() => {
@@ -226,14 +226,14 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
     const yieldSpy = vi.fn(async () => undefined);
     const nativeRes = await yieldToMainThread({
       env: {
-        win: { scheduler: { yield: yieldSpy } } as unknown as NonNullable<ChromeNextGenRuntimeEnv["win"]>,
+        win: { scheduler: { yield: yieldSpy } } as unknown as NonNullable<BrowserCreationRuntimeEnvironment["win"]>,
       },
     });
     expect(nativeRes.mechanism).toBe("scheduler-yield");
     expect(yieldSpy).toHaveBeenCalledTimes(1);
 
     const fallbackRes = await yieldToMainThread({
-      env: { win: {} as NonNullable<ChromeNextGenRuntimeEnv["win"]> },
+      env: { win: {} as NonNullable<BrowserCreationRuntimeEnvironment["win"]> },
     });
     expect(fallbackRes.mechanism).toBe("timeout-fallback");
   });
@@ -273,7 +273,7 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
       (policy) => observed.push(policy.state),
       {
         env: {
-          win: { PressureObserver: SpyPressureObserver } as unknown as NonNullable<ChromeNextGenRuntimeEnv["win"]>,
+          win: { PressureObserver: SpyPressureObserver } as unknown as NonNullable<BrowserCreationRuntimeEnvironment["win"]>,
         },
       },
     );
@@ -287,19 +287,19 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
   });
 
   it("sampleScreenColorWithEyeDropper는 네이티브 스포이드·취소·폴백 팔레트를 모두 처리한다", async () => {
-    const env = createFullChromeMockEnv();
+    const env = createBrowserCapabilityEnvironment();
     const native = await sampleScreenColorWithEyeDropper({ env });
     expect(native.ok).toBe(true);
     expect(native.mode).toBe("eyedropper");
 
-    const cancelEnv: ChromeNextGenRuntimeEnv = {
+    const cancelEnv: BrowserCreationRuntimeEnvironment = {
       win: {
         EyeDropper: class {
           async open() {
             throw new DOMException("cancelled", "AbortError");
           }
         },
-      } as unknown as NonNullable<ChromeNextGenRuntimeEnv["win"]>,
+      } as unknown as NonNullable<BrowserCreationRuntimeEnvironment["win"]>,
     };
     const cancelled = await sampleScreenColorWithEyeDropper({ env: cancelEnv });
     expect(cancelled.ok).toBe(false);
@@ -307,7 +307,7 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
 
     const fallback = await sampleScreenColorWithEyeDropper({
       fallbackSwatchId: "sunset-coral",
-      env: { win: {} as NonNullable<ChromeNextGenRuntimeEnv["win"]> },
+      env: { win: {} as NonNullable<BrowserCreationRuntimeEnvironment["win"]> },
     });
     expect(fallback.ok).toBe(true);
     expect(fallback.mode).toBe("fallback-palette");
@@ -319,7 +319,7 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
     expect(classifyWebtoonFontCategory({ family: "Black Han Sans" })).toBe("webtoon-sfx");
     expect(classifyWebtoonFontCategory({ family: "Nanum Myeongjo" })).toBe("editorial");
 
-    const env = createFullChromeMockEnv();
+    const env = createBrowserCapabilityEnvironment();
     const localRes = await queryWebtoonLocalFonts({ category: "webtoon-sfx", env });
     expect(localRes.source).toBe("local-font-access");
     expect(localRes.fonts).toHaveLength(1);
@@ -327,14 +327,14 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
 
     const fallbackRes = await queryWebtoonLocalFonts({
       category: "korean-dialogue",
-      env: { win: {} as NonNullable<ChromeNextGenRuntimeEnv["win"]> },
+      env: { win: {} as NonNullable<BrowserCreationRuntimeEnvironment["win"]> },
     });
     expect(fallbackRes.source).toBe("fallback-presets");
     expect(fallbackRes.fonts.length).toBeGreaterThan(0);
   });
 
   it("openStudioReferencePipWindow는 Document PiP 창에 안전하게 체크리스트를 구성하고 미지원 시 폴백한다", async () => {
-    const env = createFullChromeMockEnv();
+    const env = createBrowserCapabilityEnvironment();
     const opened = await openStudioReferencePipWindow({
       title: "웹툰 검수 창",
       checklistItems: ["모바일 글자 크기 확인", "컷츠 자막 확인"],
@@ -348,14 +348,14 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
     const fallback = await openStudioReferencePipWindow({
       title: "웹툰 검수 창",
       checklistItems: ["항목 1"],
-      env: { win: {} as NonNullable<ChromeNextGenRuntimeEnv["win"]> },
+      env: { win: {} as NonNullable<BrowserCreationRuntimeEnvironment["win"]> },
     });
     expect(fallback.opened).toBe(false);
     expect(fallback.mode).toBe("inline-fallback");
   });
 
   it("probeWebNnRuntime은 NPU→GPU→CPU 순서로 시도하고 미지원 시 WebGPU/WASM으로 폴백한다", async () => {
-    const gpuOnlyEnv: ChromeNextGenRuntimeEnv = {
+    const gpuOnlyEnv: BrowserCreationRuntimeEnvironment = {
       nav: {
         ml: {
           createContext: async (opts?: { deviceType?: "gpu" | "npu" | "cpu" }) => {
@@ -363,14 +363,14 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
             return {};
           },
         },
-      } as unknown as NonNullable<ChromeNextGenRuntimeEnv["nav"]>,
+      } as unknown as NonNullable<BrowserCreationRuntimeEnvironment["nav"]>,
     };
     const gpuRes = await probeWebNnRuntime(gpuOnlyEnv);
     expect(gpuRes.supported).toBe(true);
     expect(gpuRes.preferredDevice).toBe("gpu");
 
     const fallbackRes = await probeWebNnRuntime({
-      nav: {} as NonNullable<ChromeNextGenRuntimeEnv["nav"]>,
+      nav: {} as NonNullable<BrowserCreationRuntimeEnvironment["nav"]>,
     });
     expect(fallbackRes.supported).toBe(false);
     expect(fallbackRes.fallbackBackend).toBe("wasm-simd");
@@ -384,7 +384,7 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
     expect(spec.prerender[0].urls).toEqual(["/studio"]);
     expect(spec.prefetch[0].urls).toEqual(["/market/browse"]);
 
-    const env = createFullChromeMockEnv();
+    const env = createBrowserCapabilityEnvironment();
     const applied = injectSpeculationRules(spec, env);
     expect(applied.applied).toBe(true);
     const script = env.doc?.head.querySelector("script[type='speculationrules']");
@@ -399,7 +399,7 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
   });
 
   it("probeCanvasHdrDisplayP3와 createStudioAudioWorkletProcessor가 안전하게 동작한다", async () => {
-    const env = createFullChromeMockEnv();
+    const env = createBrowserCapabilityEnvironment();
     const hdr = probeCanvasHdrDisplayP3(env);
     expect(hdr.displayP3).toBe(true);
     expect(hdr.hdrDisplay).toBe(true);
@@ -407,7 +407,7 @@ describe("chrome-nextgen-apis (Chrome 2025–2026 통합 및 폴백)", () => {
 
     const audio = await createStudioAudioWorkletProcessor(
       { sfxGain: 1.5, bgmGain: -0.2, duckingDb: -10 },
-      { win: {} as NonNullable<ChromeNextGenRuntimeEnv["win"]> },
+      { win: {} as NonNullable<BrowserCreationRuntimeEnvironment["win"]> },
     );
     expect(audio.config.sfxGain).toBe(1);
     expect(audio.config.bgmGain).toBe(0);
@@ -465,7 +465,7 @@ describe("webcodecs-cuts-exporter (T-045 30초 컷츠 무빙 웹툰)", () => {
     }
     const h264Fallback = await negotiateWebCodecsVideoConfig(
       { preferredCodec: "av1" },
-      { win: { VideoEncoder: MockEncoder } as unknown as NonNullable<ChromeNextGenRuntimeEnv["win"]> },
+      { win: { VideoEncoder: MockEncoder } as unknown as NonNullable<BrowserCreationRuntimeEnvironment["win"]> },
     );
     expect(h264Fallback.supported).toBe(true);
     expect(h264Fallback.backend).toBe("webcodecs");
@@ -473,7 +473,7 @@ describe("webcodecs-cuts-exporter (T-045 30초 컷츠 무빙 웹툰)", () => {
 
     const noCodec = await negotiateWebCodecsVideoConfig(
       { preferredCodec: "av1" },
-      { win: {} as NonNullable<ChromeNextGenRuntimeEnv["win"]> },
+      { win: {} as NonNullable<BrowserCreationRuntimeEnvironment["win"]> },
     );
     expect(noCodec.supported).toBe(false);
     expect(noCodec.backend).toBe("storyboard-json-fallback");
@@ -518,7 +518,7 @@ describe("webcodecs-cuts-exporter (T-045 30초 컷츠 무빙 웹툰)", () => {
           win: {
             VideoEncoder: MockVideoEncoder,
             scheduler: { yield: yieldSpy },
-          } as unknown as NonNullable<ChromeNextGenRuntimeEnv["win"]>,
+          } as unknown as NonNullable<BrowserCreationRuntimeEnvironment["win"]>,
         },
       },
     );
@@ -594,85 +594,85 @@ describe("beginner-onboarding-mobile-dock (T-054 60초 가이드 · T-057 모바
   });
 });
 
-describe("StudioNextGenWebPlatformHub UI 및 CSS 계약", () => {
+describe("StudioBrowserCreationToolsHub UI 및 CSS 계약", () => {
   it("초보자용 3분할 탭과 차세대 웹 도구 버튼들이 작동한다", async () => {
     render(
-      <StudioNextGenWebPlatformHub
-        projectId="proj-nextgen-1"
+      <StudioBrowserCreationToolsHub
+        projectId="proj-browser-creation-1"
         locale="ko"
         manuscriptWidth={800}
         manuscriptHeight={1280}
       />,
     );
 
-    expect(screen.getByTestId("nextgen-web-platform-hub")).toBeTruthy();
+    expect(screen.getByTestId("browser-creation-tools-hub")).toBeTruthy();
     expect(screen.getByRole("tab", { name: "차세대 성능·도구" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "30초 컷츠 영상" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "60초 첫 1컷 가이드" })).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId("nextgen-pressure-serious"));
-    expect(screen.getByTestId("nextgen-pressure-serious").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByTestId("browser-creation-pressure-serious"));
+    expect(screen.getByTestId("browser-creation-pressure-serious").getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(screen.getByTestId("nextgen-eyedropper-btn"));
+    fireEvent.click(screen.getByTestId("browser-creation-eyedropper-btn"));
     await waitFor(() => {
-      expect(screen.getByTestId("nextgen-status-banner").textContent).toContain("팔레트");
+      expect(screen.getByTestId("browser-creation-status-banner").textContent).toContain("팔레트");
     });
 
-    fireEvent.click(screen.getByTestId("nextgen-load-fonts-btn"));
+    fireEvent.click(screen.getByTestId("browser-creation-load-fonts-btn"));
     await waitFor(() => {
-      expect(screen.getByTestId("nextgen-font-list").textContent).toContain("Pretendard");
+      expect(screen.getByTestId("browser-creation-font-list").textContent).toContain("Pretendard");
     });
 
-    fireEvent.click(screen.getByTestId("nextgen-pip-btn"));
-    fireEvent.click(screen.getByTestId("nextgen-audio-btn"));
-    fireEvent.click(screen.getByTestId("nextgen-webnn-btn"));
+    fireEvent.click(screen.getByTestId("browser-creation-pip-btn"));
+    fireEvent.click(screen.getByTestId("browser-creation-audio-btn"));
+    fireEvent.click(screen.getByTestId("browser-creation-webnn-btn"));
     await waitFor(() => {
-      expect(screen.getByTestId("nextgen-panel-platform").textContent).toContain("AI 엔진");
+      expect(screen.getByTestId("browser-creation-panel-platform").textContent).toContain("AI 엔진");
     });
   });
 
   it("30초 컷츠 영상 탭에서 원클릭 컷츠 내보내기 진행률과 결과를 표시한다", async () => {
-    render(<StudioNextGenWebPlatformHub projectId="proj-cuts-1" locale="ko" />);
+    render(<StudioBrowserCreationToolsHub projectId="proj-cuts-1" locale="ko" />);
 
-    fireEvent.click(screen.getByTestId("nextgen-tab-cuts"));
-    expect(screen.getByTestId("nextgen-panel-cuts")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("browser-creation-tab-cuts"));
+    expect(screen.getByTestId("browser-creation-panel-cuts")).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId("nextgen-cuts-export-btn"));
+    fireEvent.click(screen.getByTestId("browser-creation-cuts-export-btn"));
     await waitFor(() => {
-      expect(screen.getByTestId("nextgen-cuts-result").textContent).toContain("30초 컷츠");
+      expect(screen.getByTestId("browser-creation-cuts-result").textContent).toContain("30초 컷츠");
     });
-    expect(screen.getByTestId("nextgen-cuts-progress").textContent).toContain("100%");
+    expect(screen.getByTestId("browser-creation-cuts-progress").textContent).toContain("100%");
   });
 
   it("60초 첫 1컷 가이드 탭에서 단계 완료·건너뛰기·다시 보기와 모바일 5대 액션 독이 연동된다", () => {
-    render(<StudioNextGenWebPlatformHub projectId="proj-guide-1" locale="ko" />);
+    render(<StudioBrowserCreationToolsHub projectId="proj-guide-1" locale="ko" />);
 
-    fireEvent.click(screen.getByTestId("nextgen-tab-beginner"));
-    expect(screen.getByTestId("nextgen-panel-beginner")).toBeTruthy();
-    expect(screen.getByTestId("nextgen-spotlight-hint").textContent).toContain("① 컷 선택");
+    fireEvent.click(screen.getByTestId("browser-creation-tab-beginner"));
+    expect(screen.getByTestId("browser-creation-panel-beginner")).toBeTruthy();
+    expect(screen.getByTestId("browser-creation-spotlight-hint").textContent).toContain("① 컷 선택");
 
-    fireEvent.click(screen.getByTestId("nextgen-onboarding-complete-step"));
-    expect(screen.getByTestId("nextgen-spotlight-hint").textContent).toContain("② 3D·배경 얹기");
+    fireEvent.click(screen.getByTestId("browser-creation-onboarding-complete-step"));
+    expect(screen.getByTestId("browser-creation-spotlight-hint").textContent).toContain("② 3D·배경 얹기");
 
-    fireEvent.click(screen.getByTestId("nextgen-mobile-action-export"));
-    expect(screen.getByTestId("nextgen-spotlight-hint").textContent).toContain("⑤ PNG·컷츠 저장");
+    fireEvent.click(screen.getByTestId("browser-creation-mobile-action-export"));
+    expect(screen.getByTestId("browser-creation-spotlight-hint").textContent).toContain("⑤ PNG·컷츠 저장");
 
-    fireEvent.click(screen.getByTestId("nextgen-onboarding-skip"));
-    expect(screen.getByTestId("nextgen-panel-beginner").textContent).toContain("건너뛰었어요");
+    fireEvent.click(screen.getByTestId("browser-creation-onboarding-skip"));
+    expect(screen.getByTestId("browser-creation-panel-beginner").textContent).toContain("건너뛰었어요");
 
-    fireEvent.click(screen.getByTestId("nextgen-onboarding-restart"));
-    expect(screen.getByTestId("nextgen-spotlight-hint").textContent).toContain("① 컷 선택");
+    fireEvent.click(screen.getByTestId("browser-creation-onboarding-restart"));
+    expect(screen.getByTestId("browser-creation-spotlight-hint").textContent).toContain("① 컷 선택");
   });
 
-  it("nextgen-web-platform.css는 차세대 CSS 기능과 OKLCH·모션 감소 규칙을 준수하고 원시 HEX/transition:all을 금지한다", () => {
+  it("browser-creation-tools.css는 차세대 CSS 기능과 OKLCH·모션 감소 규칙을 준수하고 원시 HEX/transition:all을 금지한다", () => {
     const cssPath = resolve(
       process.cwd(),
-      "apps/web/src/domains/creator/nextgen-web-platform/nextgen-web-platform.css",
+      "apps/web/src/domains/creator/browser-creation-tools/browser-creation-tools.css",
     );
     const css = readFileSync(cssPath, "utf8");
     expect(css).toContain("oklch(");
     expect(css).toContain("@supports (animation-timeline: view())");
-    expect(css).toContain("@supports (anchor-name: --nextgen-spotlight-trigger)");
+    expect(css).toContain("@supports (anchor-name: --browser-creation-spotlight-trigger)");
     expect(css).toContain("@starting-style");
     expect(css).toContain("env(safe-area-inset-bottom)");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");

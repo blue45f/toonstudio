@@ -4,7 +4,7 @@ import { inGamut, interpolate, parse, wcagContrast } from "culori";
 import { describe, expect, it } from "vitest";
 
 const SPECTRUM_CSS_SHEETS = {
-  "workspace-visual-v3.css": readFileSync(new URL("./workspace-visual-v3.css", import.meta.url), "utf8"),
+  "workspace-appearance.css": readFileSync(new URL("./workspace-appearance.css", import.meta.url), "utf8"),
   "workspace-redesign.css": readFileSync(new URL("./workspace-redesign.css", import.meta.url), "utf8"),
   "site-menu.css": readFileSync(new URL("../site-menu.css", import.meta.url), "utf8"),
   "mobile-first-shell.css": readFileSync(new URL("../../../app/styles/mobile-first-shell.css", import.meta.url), "utf8"),
@@ -63,7 +63,7 @@ function extractTokenOklch(block: string, token: string): string {
 
 describe("멀티디바이스 OKLCH 스펙트럼 비주얼 · UI/UX 계약 (Wave 14B)", () => {
   it("전역 셸과 작업공간 시트에 5색 OKLCH 스펙트럼 시맨틱 변수가 라이트·다크·고대비 모드로 정의된다", () => {
-    for (const sheetName of ["mobile-first-shell.css", "workspace-visual-v3.css"] as const) {
+    for (const sheetName of ["mobile-first-shell.css", "workspace-appearance.css"] as const) {
       const css = stripComments(SPECTRUM_CSS_SHEETS[sheetName]);
       const darkBlock = extractBlock(css, ":root {");
       const lightBlock = extractBlock(css, ':root[data-theme="light"]');
@@ -150,7 +150,7 @@ describe("멀티디바이스 OKLCH 스펙트럼 비주얼 · UI/UX 계약 (Wave 
     expect(SPECTRUM_CSS_SHEETS["mobile-first-shell.css"]).toContain('[data-accent-tone="collab"]');
     expect(SPECTRUM_CSS_SHEETS["mobile-first-shell.css"]).toContain('[data-accent-tone="market"]');
     expect(SPECTRUM_CSS_SHEETS["mobile-first-shell.css"]).toContain('[data-accent-tone="support"]');
-    expect(SPECTRUM_CSS_SHEETS["workspace-visual-v3.css"]).toContain("[data-role-journey-bar]");
+    expect(SPECTRUM_CSS_SHEETS["workspace-appearance.css"]).toContain("[data-role-journey-bar]");
   });
 
   it("차세대 CSS 모던 기술(@supports animation-timeline: view(), @starting-style)과 backdrop-filter 접두사 페어링, 모션 축소 가드를 갖춘다", () => {

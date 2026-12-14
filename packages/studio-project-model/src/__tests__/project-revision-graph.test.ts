@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { brandSha256, brandStudioId } from "../graph/ids";
-import { buildLegacyProjectStateShadow } from "../graph/legacy-project-state-adapter";
 import {
   ProjectGraphInvariantError,
+  addArtifactWithInitialRevision,
   appendRevision,
+  createProjectGraphV3,
   validateProjectGraphV3,
 } from "../graph/project-graph";
 import { ImmutableRevisionError } from "../graph/revision";
 import { scopeRefContains, scopeRefKey } from "../graph/scope-ref";
-import { createProjectState } from "../ir/project-state";
-import { createEmptyScene } from "../ir/scene";
 
 import type {
   ArtifactId,
@@ -24,7 +23,7 @@ import type {
 } from "../graph/ids";
 import type { RevisionKind, RevisionManifest } from "../graph/revision";
 
-const projectId = brandStudioId<ProjectId>("project-v3");
+const projectId = brandStudioId<ProjectId>("project-manuscript");
 const artifactId = brandStudioId<ArtifactId>("artifact-canvas");
 const workspaceId = brandStudioId<WorkspaceId>("workspace-main");
 const actorId = brandStudioId<UserId>("artist-1");
@@ -51,39 +50,35 @@ function revision(
   };
 }
 
-function legacyShadow() {
-  const state = createProjectState(createEmptyScene(1_600, 120_000));
-  const shadow = buildLegacyProjectStateShadow({
-    state,
-    projectId,
-    artifactId,
-    revisionId: initialRevisionId,
-    workspaceId,
-    actorId,
-    deviceId,
-    rootGraphHash: brandSha256("a".repeat(64)),
-    title: "1화 원고",
-    createdAt,
-  });
-  return { state, shadow };
+function projectGraph() {
+  return addArtifactWithInitialRevision(
+    createProjectGraphV3(projectId),
+    {
+      id: artifactId,
+      projectId,
+      scope: { projectId },
+      kind: "canvas-2d",
+      title: "1화 원고",
+      headRevisionId: initialRevisionId,
+      ownerWorkspaceId: workspaceId,
+      createdAt,
+      updatedAt: createdAt,
+    },
+    revision(initialRevisionId, "checkpoint", [], 0),
+  );
 }
 
-describe("ProjectGraphV3", () => {
-  it("wraps legacy ProjectStateIR without changing its digest or authority", () => {
-    const { state, shadow } = legacyShadow();
-    expect(shadow.state).toBe(state);
-    expect(shadow.graph.authorityVersion).toBe("legacy-v2");
-    expect(shadow.graph.legacyProjection).toEqual({
-      snapshotVersion: 2,
-      sceneDigest: shadow.sceneDigest,
-      projectDigest: shadow.projectDigest,
-    });
-    expect(shadow.graph.artifacts[artifactId]?.headRevisionId).toBe(initialRevisionId);
-    expect(validateProjectGraphV3(shadow.graph)).toEqual([]);
+describe("프로젝트 revision 그래프", () => {
+  it("현재 그래프의 초기 원고와 checkpoint를 연결한다", () => {
+    const graph = projectGraph();
+    expect(graph.authorityVersion).toBe("project-graph-v3");
+    expect(graph.artifacts[artifactId]?.headRevisionId).toBe(initialRevisionId);
+    expect(graph.revisions[initialRevisionId]?.artifactId).toBe(artifactId);
+    expect(validateProjectGraphV3(graph)).toEqual([]);
   });
 
   it("keeps submission, review, approval and release as immutable revisions", () => {
-    let { graph } = legacyShadow().shadow;
+    let graph = projectGraph();
     const submission = revision("revision-submission", "submission", [initialRevisionId], 1);
     const review = revision("revision-review", "review-snapshot", [submission.id], 2);
     const approved = revision("revision-approved", "approved", [review.id], 3);
@@ -104,7 +99,7 @@ describe("ProjectGraphV3", () => {
   });
 
   it("rejects a release that is not derived from an approved revision", () => {
-    let { graph } = legacyShadow().shadow;
+    let graph = projectGraph();
     const submission = revision("revision-submission-2", "submission", [initialRevisionId], 5);
     graph = appendRevision(graph, submission);
     const invalidRelease = revision("revision-release-invalid", "release", [submission.id], 6);
@@ -123,7 +118,7 @@ describe("ScopeRef", () => {
     expect(scopeRefContains(projectScope, panelScope)).toBe(true);
     expect(scopeRefContains(panelScope, projectScope)).toBe(false);
     expect(scopeRefKey(panelScope)).toBe(
-      "projectId:project-v3/episodeId:episode-12/panelId:panel-37",
+      "projectId:project-manuscript/episodeId:episode-12/panelId:panel-37",
     );
   });
 });

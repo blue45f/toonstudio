@@ -7,7 +7,7 @@ import path from "node:path";
 import { AXIS_MAX_SCORE, UX_BENCHMARK_AXES, round1 } from "./ux-competitor-benchmark-rubric.mjs";
 
 export const CORE_SHELL_CSS_FILES = [
-  "apps/web/src/shared/components/workspace/workspace-visual-v3.css",
+  "apps/web/src/shared/components/workspace/workspace-appearance.css",
   "apps/web/src/shared/components/workspace/workspace-redesign.css",
   "apps/web/src/shared/components/site-menu.css",
   "apps/web/src/app/styles/mobile-first-shell.css",
@@ -15,7 +15,7 @@ export const CORE_SHELL_CSS_FILES = [
 
 const EXTRA_UX_CSS_FILES = [
   "apps/web/src/app/styles/design-themes.css",
-  "apps/web/src/domains/creator/nextgen-web-platform/nextgen-web-platform.css",
+  "apps/web/src/domains/creator/browser-creation-tools/browser-creation-tools.css",
 ];
 
 const SPECTRUM_TOKENS = [
@@ -324,10 +324,10 @@ export function scanAxis1GnbLnbJourney(root) {
 /** 축 2: 모바일(320~430px) 엄지 UX & 가로 오버플로 0px */
 export function scanAxis2MobileThumbUx(root) {
   const mobileCssPath = "apps/web/src/app/styles/mobile-first-shell.css";
-  const visualV3Path = "apps/web/src/shared/components/workspace/workspace-visual-v3.css";
+  const visualV3Path = "apps/web/src/shared/components/workspace/workspace-appearance.css";
   const redesignPath = "apps/web/src/shared/components/workspace/workspace-redesign.css";
-  const nextgenCssPath = "apps/web/src/domains/creator/nextgen-web-platform/nextgen-web-platform.css";
-  const mobileDockPath = "apps/web/src/domains/creator/nextgen-web-platform/beginner-onboarding-mobile-dock.ts";
+  const browserCreationCssPath = "apps/web/src/domains/creator/browser-creation-tools/browser-creation-tools.css";
+  const mobileDockPath = "apps/web/src/domains/creator/browser-creation-tools/beginner-onboarding-mobile-dock.ts";
   const mobileNavTsxPath = "apps/web/src/shared/components/site-header-mobile-nav.tsx";
 
   const mobileCss = readText(root, mobileCssPath) ?? "";
@@ -344,7 +344,7 @@ export function scanAxis2MobileThumbUx(root) {
     mobileDock.includes("MOBILE_THUMB_DOCK_ACTIONS");
   const sub44Violations = mobileNavTsx.match(/\bmin-h-(?:6|7|8|9|10)\b/gu) ?? [];
 
-  const safeAreaFiles = [mobileCssPath, visualV3Path, redesignPath, nextgenCssPath];
+  const safeAreaFiles = [mobileCssPath, visualV3Path, redesignPath, browserCreationCssPath];
   const safeAreaCovered = safeAreaFiles.filter((file) =>
     (readText(root, file) ?? "").includes("safe-area-inset-bottom"),
   );
@@ -387,7 +387,7 @@ export function scanAxis2MobileThumbUx(root) {
       maxPoints: 2.0,
       earnedPoints: round1((safeAreaCovered.length / safeAreaFiles.length) * 2.0),
       evidence: `safeAreaFiles=${safeAreaCovered.length}/${safeAreaFiles.length}`,
-      remediationKo: "mobile-first-shell.css·workspace-visual-v3.css·workspace-redesign.css·nextgen-web-platform.css 모두에 env(safe-area-inset-bottom) 패딩을 보장하세요.",
+      remediationKo: "mobile-first-shell.css·workspace-appearance.css·workspace-redesign.css·browser-creation-tools.css 모두에 env(safe-area-inset-bottom) 패딩을 보장하세요.",
       targetFiles: safeAreaFiles.filter((file) => !safeAreaCovered.includes(file)),
     }),
     makeCheck({
@@ -437,7 +437,7 @@ export function scanAxis2MobileThumbUx(root) {
 
 /** 축 3: 태블릿(768~1279px) · PC(>= 1280px) 멀티디바이스 일관성 */
 export function scanAxis3MultideviceConsistency(root) {
-  const visualV3Path = "apps/web/src/shared/components/workspace/workspace-visual-v3.css";
+  const visualV3Path = "apps/web/src/shared/components/workspace/workspace-appearance.css";
   const redesignPath = "apps/web/src/shared/components/workspace/workspace-redesign.css";
   const siteMenuCssPath = "apps/web/src/shared/components/site-menu.css";
   const mobileCssPath = "apps/web/src/app/styles/mobile-first-shell.css";
@@ -463,7 +463,7 @@ export function scanAxis3MultideviceConsistency(root) {
   const allShellCssPresent = CORE_SHELL_CSS_FILES.every((file) => fileExists(root, file));
 
   const existingContractFiles = [
-    "apps/web/src/shared/components/workspace/sitewide-visual-v3.contract.test.ts",
+    "apps/web/src/shared/components/workspace/workspace-appearance.contract.test.ts",
     "apps/web/src/app/styles/layout-token-contract.contract.test.ts",
     "apps/web/src/shared/components/workspace/WorkspaceContextPanel.adaptive.test.tsx",
     "scripts/audit-sitewide-visual-ux.mjs",
@@ -483,7 +483,7 @@ export function scanAxis3MultideviceConsistency(root) {
           ? 2.5
           : (hasPc1280 ? 1.5 : 0) + (hasCoarsePointer44 ? 0.5 : 0) - (hasLegacy1181 ? 1.0 : 0),
       evidence: `pc1280=${hasPc1280}, legacy1181=${hasLegacy1181}, coarsePointer=${hasCoarsePointer44}`,
-      remediationKo: "workspace-visual-v3.css에 @media (min-width: 1280px) 표준 레일과 pointer: coarse 44px 규칙을 유지하고 구형 1181px를 제거하세요.",
+      remediationKo: "workspace-appearance.css에 @media (min-width: 1280px) 표준 레일과 pointer: coarse 44px 규칙을 유지하고 구형 1181px를 제거하세요.",
       targetFiles: [visualV3Path],
     }),
     makeCheck({
@@ -492,7 +492,7 @@ export function scanAxis3MultideviceConsistency(root) {
       maxPoints: 2.5,
       earnedPoints: hasTabletBand ? 2.5 : 0,
       evidence: `tabletBand768To1279=${hasTabletBand}`,
-      remediationKo: "workspace-redesign.css 또는 workspace-visual-v3.css에 @media (min-width: 768px) and (max-width: 1279px) 태블릿 균형 규칙을 정의하세요.",
+      remediationKo: "workspace-redesign.css 또는 workspace-appearance.css에 @media (min-width: 768px) and (max-width: 1279px) 태블릿 균형 규칙을 정의하세요.",
       targetFiles: [redesignPath, visualV3Path],
     }),
     makeCheck({
@@ -730,7 +730,7 @@ export function scanAxis5OklchSpectrumA11y(root) {
       maxPoints: 2.5,
       earnedPoints: round1((spectrumTokensWithOklch.length / SPECTRUM_TOKENS.length) * 2.5),
       evidence: `spectrumTokensOklch=${spectrumTokensWithOklch.length}/5`,
-      remediationKo: "workspace-visual-v3.css 등 셸 CSS에 5색 OKLCH 스펙트럼 변수(--ts-spectrum-creation, --ts-spectrum-3d, --ts-spectrum-collab, --ts-spectrum-market, --ts-spectrum-support)를 oklch()로 정의하세요.",
+      remediationKo: "workspace-appearance.css 등 셸 CSS에 5색 OKLCH 스펙트럼 변수(--ts-spectrum-creation, --ts-spectrum-3d, --ts-spectrum-collab, --ts-spectrum-market, --ts-spectrum-support)를 oklch()로 정의하세요.",
       targetFiles: CORE_SHELL_CSS_FILES,
     }),
     makeCheck({

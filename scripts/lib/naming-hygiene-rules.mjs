@@ -91,6 +91,8 @@ const BRUSH_MEDIA_NOUN_STANDALONE = /(["'`])([^"'`]*(?:(?:연필|펜|브러시|�
 const VERSION_TOKEN_IN_LABEL = /(?:^|[\s([\-_가-힣])[Vv][1-9](?=$|[\s)\]\-_,.:;!?])/u;
 const NON_DISPLAY_LABEL_NOISE = /\b(?:unsupported|migrate|migration|format|schema|version|legacy|deprecated|upgrade|downgrade|protocol|error|failed|expected|invalid|http|api)\b/iu;
 const SLUG_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)+$/u;
+const ANDROID_RESOURCE_PARENT_PATTERN = /(?:^|\/)android\/(?:[^/]+\/)*src\/[^/]+\/res$/u;
+const ANDROID_RESOURCE_QUALIFIER_PATTERN = /^(?:anim|animator|color|drawable|font|interpolator|layout|menu|mipmap|raw|transition|values|xml)(?:-[a-z0-9]+)*-v[1-9]\d*$/u;
 
 export class UsageError extends Error {}
 export class BaselineError extends Error {}
@@ -109,6 +111,32 @@ function stripFileExtension(segment) {
   if (lastDot <= 0) return segment;
   const ext = segment.slice(lastDot + 1);
   return /^[A-Za-z0-9]{1,16}$/u.test(ext) ? segment.slice(0, lastDot) : segment;
+}
+
+function findVersionName(tokens, parentTokens, { introduced = false } = {}) {
+  // 기존 기준선을 늘리지 않는다. 추가 규칙은 새 경로의 v0·v1·두 자리 이상 버전에만 적용한다.
+  const tokenPattern = introduced ? /^v(?:[01]|\d{2,})$/u : /^v[2-9]$/u;
+  const gluedPattern = introduced ? /^([a-z]{3,})v(?:[01]|\d{2,})$/u : /^[a-z]{3,}v[2-9]$/u;
+  return tokens.find((token, index) => {
+    if (tokenPattern.test(token)) {
+      const previous = index > 0 ? tokens[index - 1] : (parentTokens.at(-1) ?? "");
+      const previousPair = index > 1 ? `${tokens[index - 2]}-${previous}` : "";
+      return !STANDARD_VERSIONED_SPECS.has(previous)
+        && !STANDARD_VERSIONED_PAIR_SPECS.has(previousPair)
+        && !(introduced && previous === "will");
+    }
+    const glued = gluedPattern.exec(token);
+    return Boolean(glued)
+      && !GLUED_STANDARD_VERSION_SPECS.has(token)
+      && !(introduced && STANDARD_VERSIONED_SPECS.has(glued[1]));
+  });
+}
+
+function isCopyArtifact(segment, stem) {
+  return /\.(?:bak|old)$/iu.test(segment)
+    || /\s+\(\d+\)(?:\.[a-z0-9_-]+)*$/iu.test(stem)
+    || /\s+copy(?:\s+(?:\d+|\(\d+\)))?(?:\.[a-z0-9_-]+)*$/iu.test(stem)
+    || /^copy(?:\s+\d+)?\s+of\s+\S/iu.test(stem);
 }
 
 function isHttpSecurityCsp(segTokens, prevSegTokens) {
@@ -230,14 +258,7 @@ export function checkPathHygiene(filePath, { isDirectory = false } = {}) {
     for (const rule of HISTORY_RULES) {
       if (rule.match(tok, normSeg)) add(scope, segmentPath, "history-version", rule.id, rule.reason, rule.ex);
     }
-    const verHit = tok.find((x, idx) => {
-      if (/^v[2-9]$/u.test(x)) {
-        const prev = idx > 0 ? tok[idx - 1] : (prevSegTokens.at(-1) ?? "");
-        const prevPair = idx > 1 ? `${tok[idx - 2]}-${tok[idx - 1]}` : "";
-        return !STANDARD_VERSIONED_SPECS.has(prev) && !STANDARD_VERSIONED_PAIR_SPECS.has(prevPair);
-      }
-      return /^[a-z]{3,}v[2-9]$/u.test(x) && !GLUED_STANDARD_VERSION_SPECS.has(x);
-    });
+    const verHit = findVersionName(tok, prevSegTokens);
     if (verHit && !EXTERNAL_ACTION_VERSION_PATTERN.test(normalizeUnicode(rawSegments[i]))) {
       add(scope, segmentPath, "history-version", "version-suffix", `버전 접미사(${verHit}) 대신 기능 중심 이름을 사용하세요.`, "brush-engine-v2.ts → brush-pigment-engine.ts");
     }
@@ -248,6 +269,41 @@ export function checkPathHygiene(filePath, { isDirectory = false } = {}) {
     }
   }
   return [...hits.values()].sort((a, b) => compareText(a.scope, b.scope) || compareText(a.segmentPath, b.segmentPath) || compareText(a.rule, b.rule));
+}
+
+/** 기존 경로 전체 래칫과 별도로, 추가·이동되는 경로에 강화된 명명 기준을 적용한다. */
+export function checkIntroducedPathHygiene(filePath) {
+  const normalized = normalizePath(filePath);
+  if (isExemptPath(normalized)) return [];
+  const segments = normalized.split("/").map(normalizeUnicode);
+  const tokens = segments.map((segment, index) => tokenizeSegment(index === segments.length - 1 ? stripFileExtension(segment) : segment));
+  const hits = [];
+  for (let index = 0; index < segments.length; index += 1) {
+    const isFile = index === segments.length - 1;
+    const segment = segments[index];
+    const stem = isFile ? stripFileExtension(segment) : segment;
+    const scope = isFile ? "file" : "directory";
+    const segmentPath = normalized.split("/").slice(0, index + 1).join("/");
+    const parentPath = segments.slice(0, index).join("/");
+    const androidQualifier = !isFile && ANDROID_RESOURCE_PARENT_PATTERN.test(parentPath)
+      && ANDROID_RESOURCE_QUALIFIER_PATTERN.test(segment);
+    const version = androidQualifier ? null : findVersionName(tokens[index], tokens[index - 1] ?? [], { introduced: true });
+    if (version) {
+      hits.push({
+        file: normalized, scope, segmentPath, category: "history-version", rule: "version-suffix",
+        reason: `신규·이동 경로의 버전 접미사(${version}) 대신 기능 중심 이름을 사용하세요.`,
+        example: "stroke-v10.ts → stroke-smoothing.ts",
+      });
+    }
+    if (isCopyArtifact(segment, stem)) {
+      hits.push({
+        file: normalized, scope, segmentPath, category: "history-version", rule: "copy-artifact",
+        reason: "편집기 사본·백업 파일명 대신 역할이 분명한 정본 이름을 사용하세요.",
+        example: "StrokePanel copy.tsx → StrokePanel.tsx (이전 내용은 Git 이력으로 보존)",
+      });
+    }
+  }
+  return hits;
 }
 
 export function checkLineHygiene(filePath, lineNumber, lineText) {
@@ -484,7 +540,7 @@ function collectPresentAncestors(files, targetDirSet) {
   return present;
 }
 
-export function evaluatePaths({ files, legacySet, legacyDirSet, contentViolations = [], includeTightenable = true }) {
+export function evaluatePaths({ files, legacySet, legacyDirSet, introducedFiles = [], contentViolations = [], includeTightenable = true }) {
   const pathViolations = [];
   const presentLegacyFiles = new Set();
   const uniqueFiles = [...new Set(files.map(normalizePath))].sort(compareText);
@@ -500,6 +556,10 @@ export function evaluatePaths({ files, legacySet, legacyDirSet, contentViolation
         pathViolations.push(hit);
       }
     }
+  }
+  const presentFiles = new Set(uniqueFiles);
+  for (const file of [...new Set(introducedFiles.map(normalizePath))].sort(compareText)) {
+    if (presentFiles.has(file)) pathViolations.push(...checkIntroducedPathHygiene(file));
   }
   const tightenable = includeTightenable
     ? [

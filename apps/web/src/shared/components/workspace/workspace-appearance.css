@@ -1,4 +1,4 @@
-/* ToonStudio visual stage v3 — OKLCH multicolor spectrum atelier chrome, district-aware opt-in scene, crisp stroke navigation (2026-11-21). */
+/* 워크스페이스의 테마 색, 영역별 장면, 탐색 요소와 레이아웃을 정의한다. */
 :root {
   --ts-spectrum-creation: oklch(0.77 0.135 16);
   --ts-spectrum-3d: oklch(0.8 0.105 245);

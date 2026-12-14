@@ -12,6 +12,7 @@ import {
   DEFAULT_BASELINE,
   ROOT,
   UsageError,
+  checkIntroducedPathHygiene,
   checkLineHygiene,
   checkPathHygiene,
   parseArguments,
@@ -29,6 +30,16 @@ function commitAll(root, message = "초기 커밋") {
   git(root, ["config", "user.email", "test@example.com"]);
   git(root, ["add", "-A"]);
   git(root, ["commit", "--quiet", "--no-verify", "-m", message]);
+}
+
+function createNamingRepository(t, files) {
+  const root = createRepository(t, files);
+  git(root, ["branch", "-M", "main"]);
+  commitAll(root);
+  const initialized = runCli(SCRIPT, root, ["--init-baseline"]);
+  assert.equal(initialized.status, 0, initialized.output);
+  commitAll(root, "기준선 커밋");
+  return root;
 }
 
 test("규칙 A + #4/#5/#9/#10: 이력·버전·접합·유니코드 우회를 차단하고 일반 영단어·표준 API/규격 경로는 허용한다", () => {
@@ -160,6 +171,55 @@ test("규칙 B + #4/#5/#9/#11: PascalCase·접합·유니코드·구분자 상�
   for (const filePath of allowed) {
     assert.deepEqual(checkPathHygiene(filePath), [], `오탐 발생: ${filePath}`);
   }
+});
+
+test("신규 경로 보완 규칙은 첫 버전·복수 자리 버전·사본을 막고 실제 규격과 기능명은 유지한다", () => {
+  const blockedVersions = [
+    "apps/web/src/stroke-v0.ts",
+    "apps/web/src/stroke-v1.ts",
+    "apps/web/src/stroke-v10.ts",
+    "apps/web/src/strokev123.ts",
+    "apps/web/src/StrokeV31Panel.tsx",
+    "apps/web/src/brush-v10/stroke.ts",
+    "apps/web/src/brush-Ｖ１.ts",
+    "apps/mobile/android/app/src/main/res/drawable-v24/icon-v1.xml",
+    "apps/web/src/drawable-v24/icon.ts",
+  ];
+  for (const file of blockedVersions) {
+    assert.ok(checkIntroducedPathHygiene(file).some((hit) => hit.rule === "version-suffix"), file);
+  }
+  const copies = [
+    "apps/web/src/StrokePanel.tsx.bak",
+    "apps/web/src/StrokePanel.tsx.old",
+    "apps/web/src/StrokePanel (1).tsx",
+    "apps/web/src/StrokePanel (2).test.tsx",
+    "apps/web/src/StrokePanel copy.tsx",
+    "apps/web/src/StrokePanel Copy 2.tsx",
+    "apps/web/src/Copy of StrokePanel.tsx",
+    "apps/web/src/brush (1)/stroke.ts",
+    "apps/web/src/brush copy/stroke.ts",
+  ];
+  for (const file of copies) {
+    assert.ok(checkIntroducedPathHygiene(file).some((hit) => hit.rule === "copy-artifact"), file);
+  }
+  const allowed = [
+    "apps/api/src/api/v1/users.ts",
+    "packages/contracts/src/schema-v10.ts",
+    "packages/format-gateway/src/gltf-v1.ts",
+    "packages/format-gateway/src/will-v1-codec.ts",
+    "apps/api/src/httpv10-transport.ts",
+    "apps/mobile/android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml",
+    "apps/mobile/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+    "apps/mobile/android/app/src/debug/res/values-night-v31/colors.xml",
+    "apps/web/src/account/library-backup.ts",
+    "apps/web/src/auth/auth-form-copy.ts",
+    "apps/web/src/animation/track-copy.ts",
+    "apps/web/src/scene/vector3d.ts",
+    "apps/web/src/submission/final-submission.ts",
+    "apps/web/src/project/NewProjectDialog.tsx",
+    "docs/archive/studio-v1.md",
+  ];
+  for (const file of allowed) assert.deepEqual(checkIntroducedPathHygiene(file), [], file);
 });
 
 test("규칙 C + #5/#6/#12: 프로덕션 예외 주석 무효화, 유니코드 정규화, 브러시 데이터 파일 정밀 한정 검증", () => {
@@ -307,6 +367,84 @@ test("#1/#2/#3/#13 CLI End-to-End: 기준선 변조·--no-verify 커밋·diff �
   // 정리된 디렉터리명으로 재생성 시 차단
   writeTree(root, { "apps/web/src/character-shaper/joint-ik-solver.ts": "export const ik = 1;\n" });
   assert.equal(runCli(SCRIPT, root, ["--all"]).status, 1);
+});
+
+test("CLI는 기존 기준선을 늘리지 않고 untracked·staged·커밋된 신규/rename 경로에 보완 규칙을 적용한다", (t) => {
+  const root = createNamingRepository(t, {
+    "apps/web/src/stroke-v1.ts": "export const stroke = 1;\n",
+    "apps/web/src/brush-v2.ts": "export const brush = 1;\n",
+    "apps/web/src/document.ts": "export const document = 1;\n",
+  });
+  const baselinePath = path.join(root, DEFAULT_BASELINE);
+  const baseline = readFileSync(baselinePath, "utf8");
+  assert.equal(JSON.parse(baseline).totalLegacyFiles, 1);
+
+  writeTree(root, { "apps/web/src/stroke-v1.ts": "export const stroke = 2;\n" });
+  assert.equal(runCli(SCRIPT, root, ["--all"]).status, 0);
+  git(root, ["add", "apps/web/src/stroke-v1.ts"]);
+  assert.equal(runCli(SCRIPT, root, ["--staged"]).status, 0);
+  commitAll(root, "기존 경로의 동작 개선");
+
+  writeTree(root, { "apps/web/src/smoothing-v10.ts": "export const smoothing = 1;\n" });
+  const untracked = runCli(SCRIPT, root, ["--all", "--json"]);
+  assert.equal(untracked.status, 1, untracked.output);
+  assert.equal(JSON.parse(untracked.stdout).pathViolations[0]?.file, "apps/web/src/smoothing-v10.ts");
+  assert.equal(runCli(SCRIPT, root, ["--staged"]).status, 0);
+  git(root, ["add", "--intent-to-add", "apps/web/src/smoothing-v10.ts"]);
+  assert.equal(runCli(SCRIPT, root, ["--all"]).status, 1, "intent-to-add 경로도 새 경로로 검사해야 한다");
+  assert.equal(runCli(SCRIPT, root, ["--staged"]).status, 0);
+  git(root, ["add", "apps/web/src/smoothing-v10.ts"]);
+  assert.equal(runCli(SCRIPT, root, ["--staged"]).status, 1);
+  rmSync(path.join(root, "apps/web/src/smoothing-v10.ts"));
+  const stagedWithoutWorkingCopy = runCli(SCRIPT, root, ["--all", "--json"]);
+  assert.equal(stagedWithoutWorkingCopy.status, 1, "작업 트리에서만 삭제해도 인덱스에 남은 신규 경로를 검사해야 한다");
+  assert.equal(JSON.parse(stagedWithoutWorkingCopy.stdout).pathViolations[0]?.file, "apps/web/src/smoothing-v10.ts");
+  writeTree(root, { "apps/web/src/smoothing-v10.ts": "export const smoothing = 1;\n" });
+  git(root, ["mv", "apps/web/src/smoothing-v10.ts", "apps/web/src/stroke-smoothing.ts"]);
+  assert.equal(runCli(SCRIPT, root, ["--staged"]).status, 0);
+  assert.equal(runCli(SCRIPT, root, ["--all"]).status, 0);
+  commitAll(root, "기능명으로 새 모듈 추가");
+
+  git(root, ["mv", "apps/web/src/document.ts", "apps/web/src/document (1).ts"]);
+  const copy = runCli(SCRIPT, root, ["--staged", "--json"]);
+  assert.equal(copy.status, 1, copy.output);
+  assert.equal(JSON.parse(copy.stdout).pathViolations[0]?.rule, "copy-artifact");
+  git(root, ["mv", "apps/web/src/document (1).ts", "apps/web/src/document.ts"]);
+
+  git(root, ["checkout", "-q", "-b", "feature/naming"]);
+  git(root, ["mv", "apps/web/src/document.ts", "apps/web/src/document-v123.ts"]);
+  commitAll(root, "검증 대상 이름 변경");
+  const committed = runCli(SCRIPT, root, ["--all", "--base", "main", "--json"]);
+  assert.equal(committed.status, 1, committed.output);
+  assert.equal(JSON.parse(committed.stdout).pathViolations[0]?.file, "apps/web/src/document-v123.ts");
+  rmSync(path.join(root, "apps/web/src/document-v123.ts"));
+  const committedWithoutWorkingCopy = runCli(SCRIPT, root, ["--all", "--base", "main", "--json"]);
+  assert.equal(committedWithoutWorkingCopy.status, 1, "작업 트리에서만 삭제해도 푸시할 커밋에 남은 신규 경로를 검사해야 한다");
+  assert.equal(JSON.parse(committedWithoutWorkingCopy.stdout).pathViolations[0]?.file, "apps/web/src/document-v123.ts");
+  assert.equal(readFileSync(baselinePath, "utf8"), baseline, "보완 규칙이 기존 예외 목록을 늘리면 안 된다");
+});
+
+test("--all은 추적 파일의 unstaged 콘텐츠와 staged 콘텐츠를 모두 검사하고 --staged 범위를 보존한다", (t) => {
+  const file = "apps/web/src/brush/pencil-presets.ts";
+  const valid = 'export const pencil = { label: "거친 4B 연필" };\n';
+  const invalid = 'export const pencil = { label: "연필 V5" };\n';
+  const root = createNamingRepository(t, { [file]: valid });
+
+  writeTree(root, { [file]: invalid });
+  assert.equal(runCli(SCRIPT, root, ["--staged"]).status, 0);
+  const unstaged = runCli(SCRIPT, root, ["--all", "--json"]);
+  assert.equal(unstaged.status, 1, unstaged.output);
+  const findings = JSON.parse(unstaged.stdout).contentViolations;
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].file, file);
+  assert.equal(findings[0].rule, "brush-version-label");
+
+  git(root, ["add", file]);
+  writeTree(root, { [file]: valid });
+  assert.equal(runCli(SCRIPT, root, ["--all"]).status, 1, "작업 트리에서 고쳐도 인덱스의 위반이 남아 있으면 실패해야 한다");
+  assert.equal(runCli(SCRIPT, root, ["--staged"]).status, 1);
+  git(root, ["add", file]);
+  assert.equal(runCli(SCRIPT, root, ["--all"]).status, 0);
 });
 
 test("#1/#7: 기준선 엄격 검증, CLI 옵션 검증, 심볼릭 링크 실행 가드 검증", (t) => {

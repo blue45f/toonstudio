@@ -1,7 +1,7 @@
 # ToonStudio 아키텍처
 
 - 상태: **현재 구조 + 진행 중인 마이그레이션**
-- 최종 갱신: **2026-12-13**
+- 최종 갱신: **2026-12-14**
 - 적용 범위: 저장소 구조, 애플리케이션 경계, 공유 패키지, 테스트·도구·문서 소유권
 
 ## 한눈에 보기 (2026-12-13 기준 확인 수치)
@@ -15,6 +15,11 @@
 | 새 소스 파일 상한 | 800줄 | `check-source-file-size.mjs` |
 
 ## 1. 권위 순서
+
+ToonStudio는 **정식 오픈 전**이며 현재 형식과 구현 하나를 정본으로 삼는다. 과거 데이터 호환을
+위한 이중 경로·자동 변환·재수출 shim은 기본 유지 대상이 아니다. 파일·폴더는 구현 세대나
+작업 번호 대신 기능과 책임으로 명명한다. 세부 기준은
+[명명과 호환 정책](docs/engineering/naming-and-compatibility.md)을 따른다.
 
 아키텍처 사실이 충돌할 때는 다음 순서로 판단한다.
 
@@ -123,10 +128,14 @@ apps/api/
     platform/         http(요청 경계)·adapters(외부 서비스·object storage)·database(schema·migration·seed)·federated-data-plane(현재 기본 비활성)
     realtime/         실시간 전송(Socket.IO 어댑터)
     runtime/          서버 실행 수명주기와 역할(role) 조립
-    server/           modules/platform으로 이전 중인 레거시 유스케이스
+    server/           modules/platform으로 소유권을 옮기는 잔여 유스케이스
     config/           서버 설정과 보안 정책
     logging/          허용 목록 로그 직렬화
 ```
+
+`modules/studio-music/music-composition.ts`는 음악 생성 기능 모듈이 직접 소유한다.
+Creator 커뮤니티의 schema 준비 검사는 읽기 전용이다. 테이블·제약·초기 데이터는
+`platform/database`의 현재 schema, migration, 빈 DB bootstrap이 관리하며 요청 중 복구하지 않는다.
 
 운영 진입점은 `apps/api/src/main.ts`다. `src/common`·`src/infrastructure`·`src/db` 루트는 새로 만들지 않는다
 (근거: `docs/architecture/api-current-boundaries.md`). API의 교차 앱 계약은 공용 package가 소유하며,

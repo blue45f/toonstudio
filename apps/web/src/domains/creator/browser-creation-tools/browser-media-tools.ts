@@ -4,18 +4,18 @@
  * Speculation Rules, AudioWorklet 저지연 SFX/BGM 프로세서.
  */
 
-import type { ChromeNextGenRuntimeEnv } from "./chrome-nextgen-apis";
+import type { BrowserCreationRuntimeEnvironment } from "./browser-creation-capabilities";
 
-function resolveEnv(env?: ChromeNextGenRuntimeEnv): ChromeNextGenRuntimeEnv {
+function resolveEnv(env?: BrowserCreationRuntimeEnvironment): BrowserCreationRuntimeEnvironment {
   const win =
     env?.win ??
-    (typeof window !== "undefined" ? (window as ChromeNextGenRuntimeEnv["win"]) : undefined);
+    (typeof window !== "undefined" ? (window as BrowserCreationRuntimeEnvironment["win"]) : undefined);
   const doc =
     env?.doc ??
-    (typeof document !== "undefined" ? (document as ChromeNextGenRuntimeEnv["doc"]) : undefined);
+    (typeof document !== "undefined" ? (document as BrowserCreationRuntimeEnvironment["doc"]) : undefined);
   const nav =
     env?.nav ??
-    (typeof navigator !== "undefined" ? (navigator as ChromeNextGenRuntimeEnv["nav"]) : undefined);
+    (typeof navigator !== "undefined" ? (navigator as BrowserCreationRuntimeEnvironment["nav"]) : undefined);
   const scriptSupports =
     env?.scriptSupports ??
     (typeof HTMLScriptElement !== "undefined" && typeof HTMLScriptElement.supports === "function"
@@ -51,7 +51,7 @@ export interface EyeDropperSampleResult {
 export async function sampleScreenColorWithEyeDropper(options?: {
   readonly signal?: AbortSignal;
   readonly fallbackSwatchId?: string;
-  readonly env?: ChromeNextGenRuntimeEnv;
+  readonly env?: BrowserCreationRuntimeEnvironment;
 }): Promise<EyeDropperSampleResult> {
   const resolved = resolveEnv(options?.env);
   const fallback =
@@ -160,7 +160,7 @@ export async function queryWebtoonLocalFonts(options?: {
   readonly category?: WebtoonFontCategory | "all";
   readonly search?: string;
   readonly limit?: number;
-  readonly env?: ChromeNextGenRuntimeEnv;
+  readonly env?: BrowserCreationRuntimeEnvironment;
 }): Promise<LocalFontQueryResult> {
   const resolved = resolveEnv(options?.env);
   const queryFn = resolved.win?.queryLocalFonts;
@@ -221,7 +221,7 @@ export async function openStudioReferencePipWindow(options: {
   readonly checklistItems: readonly string[];
   readonly width?: number;
   readonly height?: number;
-  readonly env?: ChromeNextGenRuntimeEnv;
+  readonly env?: BrowserCreationRuntimeEnvironment;
 }): Promise<DocumentPipOpenResult> {
   const resolved = resolveEnv(options.env);
   const pipApi = resolved.win?.documentPictureInPicture;
@@ -288,7 +288,7 @@ export interface WebNnProbeResult {
   readonly fallbackBackend: "webgpu" | "wasm-simd";
 }
 
-export async function probeWebNnRuntime(env?: ChromeNextGenRuntimeEnv): Promise<WebNnProbeResult> {
+export async function probeWebNnRuntime(env?: BrowserCreationRuntimeEnvironment): Promise<WebNnProbeResult> {
   const resolved = resolveEnv(env);
   const ml = resolved.nav?.ml;
   const hasWebGpu = typeof (resolved.nav as unknown as { readonly gpu?: unknown })?.gpu === "object";
@@ -361,7 +361,7 @@ export function buildStudioSpeculationRulesSpec(options?: {
 
 export function injectSpeculationRules(
   spec: SpeculationRulesDocument,
-  env?: ChromeNextGenRuntimeEnv,
+  env?: BrowserCreationRuntimeEnvironment,
 ): { readonly applied: boolean; readonly fallback: "none" | "link-prefetch" } {
   const resolved = resolveEnv(env);
   if (!resolved.scriptSupports?.("speculationrules") || !resolved.doc?.head) {
@@ -400,7 +400,7 @@ function clampUnit(value: number): number {
 
 export async function createStudioAudioWorkletProcessor(
   rawConfig: StudioAudioMixConfig,
-  env?: ChromeNextGenRuntimeEnv,
+  env?: BrowserCreationRuntimeEnvironment,
 ): Promise<StudioAudioWorkletHandle> {
   const config: Required<StudioAudioMixConfig> = {
     sfxGain: clampUnit(rawConfig.sfxGain),

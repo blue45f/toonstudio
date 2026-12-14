@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 const ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
 const sources = [
   "packages/core/src/studio-music.ts",
-  "apps/api/src/server/studio-music-core.ts",
+  "apps/api/src/modules/studio-music/music-composition.ts",
   "apps/api/src/modules/studio-music/studio-music.module.ts",
 ];
 let artifact: string | undefined;
@@ -49,7 +49,7 @@ describe("compiled Studio Music package boundary", () => {
         assert.equal(fromConsumer.resolve(dependency.specifier), root + '/packages/core/src/studio-music.js');
         assert.equal(fromConsumer(dependency.specifier).MUSIC_MAX_BYTES, 2500000);
       }
-      const api = require(root + '/apps/api/src/server/studio-music-core.js');
+      const api = require(root + '/apps/api/src/modules/studio-music/music-composition.js');
       assert.equal(api.musicStatus({}).reason, 'disabled');
       process.stdout.write('compiled-contract-pass');
     `, artifact, JSON.stringify(sharedDependencies)], {

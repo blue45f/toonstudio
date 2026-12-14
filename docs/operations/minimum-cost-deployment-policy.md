@@ -33,11 +33,11 @@ PR 생성·병합·브랜치 정리는 배포 승인이 아니다. 2026-10-13·2
 4. 다음 검증을 통과해야 정적 게이트웨이를 배포하거나 Core API 권위를 유지할 수 있다.
 
 ```bash
-RENDER_CORE_API_ORIGIN=https://toonstudio-api.onpod.ai \
-  pnpm run verify:render-core-origin
+CORE_API_ORIGIN=https://toonstudio-api.onpod.ai \
+  pnpm run verify:core-api-origin
 ```
 
-검증은 `/api/health/live`, `/api/health/ready`, JSON 계약, redirect 부재와 `x-vercel-id` 부재를 확인한다(스크립트 이름은 과거 호환용이며 실제 대상은 현행 onpod Core API origin이다).
+검증은 `/api/health/live`, `/api/health/ready`, JSON 계약, redirect 부재와 `x-vercel-id` 부재를 확인한다.
 무료 티어 인스턴스는 30분 무요청 시 절전 후 cold start가 있을 수 있으므로 timeout은 이를 허용하지만 readiness 실패를 성공으로 취급하지 않는다.
 
 5. Cloudflare 정적 배포를 dry-run한 다음 검토된 Core origin으로 한 번만 배포한다.

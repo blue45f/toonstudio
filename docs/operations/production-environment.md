@@ -154,11 +154,11 @@ onpod dev 티어는 소유자 역할 하나뿐이고 `CREATEROLE`이 없다)에�
 
 ## Core origin 전환 검증
 
-환경 주입과 이미지 교체가 끝난 뒤 Cloudflare origin을 바꾸거나 다시 배포하기 전에 다음을 실행한다. 이름은 Render 시절 그대로지만 검증기는 공급자와 무관하게 `live`·`ready` 계약만 확인한다.
+환경 주입과 이미지 교체가 끝난 뒤 Cloudflare origin을 바꾸거나 다시 배포하기 전에 다음을 실행한다. 검증기는 공급자와 무관하게 `live`·`ready` 계약만 확인한다.
 
 ```bash
-RENDER_CORE_API_ORIGIN=https://toonstudio-api.onpod.ai \
-  pnpm run verify:render-core-origin
+CORE_API_ORIGIN=https://toonstudio-api.onpod.ai \
+  pnpm run verify:core-api-origin
 ```
 
 검증기는 다음을 요구한다.

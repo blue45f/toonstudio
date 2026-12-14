@@ -442,13 +442,13 @@ export const CORE_SLIDES = [
     points: [],
     table: NEXTGEN_WEB.table,
     notes: t(
-      "새 길을 쓰기 전에 열려 있는지 표지판부터 봅니다. 최신 웹 기능 27종을 한 모듈에서 감지하지만 끌 수 있는 것은 3개뿐입니다.\n표의 상태가 정직한 현재입니다. 구현만 있고 호출처가 없는 모듈은 연결 대기입니다. 근거는 nextgen-web-capabilities.ts입니다. 다음은 품질입니다. 질문이 나오면 ‘Capability detection’ 카드를 엽니다.",
-      "Before using a new road, check the signpost to see whether it is open. 27 next-gen web features are detected in one module, but only 3 can be switched off.\nThe statuses in the table are the honest present; modules that are implemented but never called are awaiting wiring. The basis is nextgen-web-capabilities.ts. Next, quality. If asked, open the ‘Capability detection’ card.",
+      "새 길을 쓰기 전에 열려 있는지 표지판부터 봅니다. 최신 웹 기능 27종을 한 모듈에서 감지하지만 끌 수 있는 것은 3개뿐입니다.\n표의 상태가 정직한 현재입니다. 구현만 있고 호출처가 없는 모듈은 연결 대기입니다. 근거는 web-platform-capabilities.ts입니다. 다음은 품질입니다. 질문이 나오면 ‘Capability detection’ 카드를 엽니다.",
+      "Before using a new road, check the signpost to see whether it is open. 27 next-gen web features are detected in one module, but only 3 can be switched off.\nThe statuses in the table are the honest present; modules that are implemented but never called are awaiting wiring. The basis is web-platform-capabilities.ts. Next, quality. If asked, open the ‘Capability detection’ card.",
     ),
     chapterId: "nextgen-web-experiments",
     evidence: [
-      "apps/web/src/shared/lib/nextgen-web-capabilities.ts",
-      "apps/web/src/shared/lib/nextgen-lab-settings.ts",
+      "apps/web/src/shared/lib/web-platform-capabilities.ts",
+      "apps/web/src/shared/lib/experimental-feature-settings.ts",
       "apps/web/src/shared/lib/speculation-rules.ts",
     ],
     relatedAtlasIds: ["capability-detection-registry-27", "speculation-rules-prerender", "webxr-spatial-webtoon", "webtransport-experiment"],

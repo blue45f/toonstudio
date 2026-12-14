@@ -11,8 +11,8 @@ import {
 } from "./engineering-seminar-test-kit";
 import { PUBLISHED_ENGINEERING_CHAPTERS } from "./engineering-story-published-content";
 
-import { NEXTGEN_LAB_DEFAULTS } from "@/shared/lib/nextgen-lab-settings";
-import { NEXTGEN_CAPABILITY_IDS } from "@/shared/lib/nextgen-web-capabilities";
+import { EXPERIMENTAL_FEATURE_DEFAULTS } from "@/shared/lib/experimental-feature-settings";
+import { WEB_PLATFORM_CAPABILITY_IDS } from "@/shared/lib/web-platform-capabilities";
 
 /**
  * 준비실 예상 질문(`SEMINAR_PREP_QUESTIONS`)의 콘텐츠 계약 검사. 레슨은 engineering-seminar-lessons.test.ts 가 맡는다.
@@ -269,8 +269,8 @@ const PREP_FACTS: readonly PrepFact[] = [
   {
     atlasId: "capability-detection-registry-27", needles: ["27종", "세 가지", "WebTransport", "Speculation Rules"],
     check: () => {
-      expect(NEXTGEN_CAPABILITY_IDS).toHaveLength(27);
-      expect(Object.keys(NEXTGEN_LAB_DEFAULTS)).toEqual(["readerWakeLock", "studioPrerender", "viewTransitions"]);
+      expect(WEB_PLATFORM_CAPABILITY_IDS).toHaveLength(27);
+      expect(Object.keys(EXPERIMENTAL_FEATURE_DEFAULTS)).toEqual(["readerWakeLock", "studioPrerender", "viewTransitions"]);
       expect(cardText("capability-detection-registry-27")).toContain("화면 꺼짐 방지·스튜디오 미리 준비·화면 전환·스포이트");
     },
   },

@@ -26,7 +26,7 @@
         "scripts/setup-deploy-auth.mjs",
         "scripts/deployment-preflight.mjs",
         "scripts/verify-free-infrastructure-policy.mjs",
-        "scripts/verify-render-core-origin.mjs",
+        "scripts/verify-core-api-origin.mjs",
         "scripts/verify-production-post-deploy-smoke.mjs"
       ]
     },

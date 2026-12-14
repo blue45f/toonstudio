@@ -20,7 +20,7 @@ on:
       - apps/web/src/domains/creator/ai/*StoryWorkspace*
       - apps/web/src/domains/creator/ai/StudioStoryPublication.tsx
       - apps/web/src/domains/creator/ai/StudioStorySelect*.tsx
-      - apps/web/src/shared/components/workspace/workspace-visual-v3.css
+      - apps/web/src/shared/components/workspace/workspace-appearance.css
       - apps/web/src/domains/creator/ai/story-workspace-*
       - apps/web/src/domains/creator/ai/__tests__/*StoryWorkspace*
       - apps/web/src/domains/creator/ai/__tests__/story-workspace-*
@@ -71,7 +71,7 @@ on:
       - apps/web/src/domains/creator/ai/*StoryWorkspace*
       - apps/web/src/domains/creator/ai/StudioStoryPublication.tsx
       - apps/web/src/domains/creator/ai/StudioStorySelect*.tsx
-      - apps/web/src/shared/components/workspace/workspace-visual-v3.css
+      - apps/web/src/shared/components/workspace/workspace-appearance.css
       - apps/web/src/domains/creator/ai/story-workspace-*
       - apps/web/src/domains/creator/ai/__tests__/*StoryWorkspace*
       - apps/web/src/domains/creator/ai/__tests__/story-workspace-*

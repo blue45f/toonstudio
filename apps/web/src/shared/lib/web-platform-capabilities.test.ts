@@ -1,22 +1,22 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  NEXTGEN_CAPABILITY_IDS,
-  detectNextgenCapabilities,
-  isNextgenCapabilitySupported,
-  type NextgenCapabilityId,
-} from "./nextgen-web-capabilities";
+  WEB_PLATFORM_CAPABILITY_IDS,
+  detectWebPlatformCapabilities,
+  isWebPlatformCapabilitySupported,
+  type WebPlatformCapabilityId,
+} from "./web-platform-capabilities";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("detectNextgenCapabilities", () => {
+describe("detectWebPlatformCapabilities", () => {
   it("등록된 후보를 전부 포함하고, jsdom 기본 환경에서는 실험 API들을 미지원으로 판정한다", () => {
-    const map = detectNextgenCapabilities();
-    expect(Object.keys(map).sort()).toEqual([...NEXTGEN_CAPABILITY_IDS].sort());
+    const map = detectWebPlatformCapabilities();
+    expect(Object.keys(map).sort()).toEqual([...WEB_PLATFORM_CAPABILITY_IDS].sort());
     // jsdom이 자체 구현할 수 있는 popover·moveBefore는 제외하고, 나머지는 전부 미지원이어야 한다.
-    const expectedUnsupported: readonly NextgenCapabilityId[] = [
+    const expectedUnsupported: readonly WebPlatformCapabilityId[] = [
       "compute-pressure",
       "idle-detection",
       "screen-wake-lock",
@@ -53,21 +53,21 @@ describe("detectNextgenCapabilities", () => {
   it("내장 AI·Navigation API 전역이 나타나면 지원으로 뒤집힌다", () => {
     vi.stubGlobal("LanguageModel", { availability: async () => "available" });
     vi.stubGlobal("navigation", { addEventListener: () => undefined });
-    const map = detectNextgenCapabilities();
+    const map = detectWebPlatformCapabilities();
     expect(map["built-in-ai"]).toBe(true);
     expect(map["navigation-api"]).toBe(true);
   });
 
   it("구형 window.ai 이름공간도 내장 AI로 감지한다", () => {
     vi.stubGlobal("ai", { languageModel: {} });
-    expect(isNextgenCapabilitySupported("built-in-ai")).toBe(true);
+    expect(isWebPlatformCapabilitySupported("built-in-ai")).toBe(true);
   });
 
   it("전역 생성자가 나타나면 해당 능력만 지원으로 뒤집힌다", () => {
     vi.stubGlobal("PressureObserver", class FakePressureObserver {});
     vi.stubGlobal("IdleDetector", class FakeIdleDetector {});
     vi.stubGlobal("Temporal", { Now: {} });
-    const map = detectNextgenCapabilities();
+    const map = detectWebPlatformCapabilities();
     expect(map["compute-pressure"]).toBe(true);
     expect(map["idle-detection"]).toBe(true);
     expect(map["temporal"]).toBe(true);
@@ -83,7 +83,7 @@ describe("detectNextgenCapabilities", () => {
       virtualKeyboard: { overlaysContent: false },
       createHandwritingRecognizer: async () => ({}),
     });
-    const map = detectNextgenCapabilities();
+    const map = detectWebPlatformCapabilities();
     expect(map["screen-wake-lock"]).toBe(true);
     expect(map["webnn"]).toBe(true);
     expect(map["webxr"]).toBe(true);
@@ -94,11 +94,11 @@ describe("detectNextgenCapabilities", () => {
 
   it("wakeLock이 있어도 request가 없으면 미지원이다", () => {
     vi.stubGlobal("navigator", { wakeLock: {} });
-    expect(isNextgenCapabilitySupported("screen-wake-lock")).toBe(false);
+    expect(isWebPlatformCapabilitySupported("screen-wake-lock")).toBe(false);
   });
 
   it("감지는 어떤 환경에서도 던지지 않는다", () => {
     vi.stubGlobal("navigator", undefined);
-    expect(() => detectNextgenCapabilities()).not.toThrow();
+    expect(() => detectWebPlatformCapabilities()).not.toThrow();
   });
 });

@@ -25,11 +25,11 @@ import {
 } from "./beginner-onboarding-mobile-dock";
 
 const TONE_CLASSES = [
-  "nextgen-chip--tone-1",
-  "nextgen-chip--tone-2",
-  "nextgen-chip--tone-3",
-  "nextgen-chip--tone-4",
-  "nextgen-chip--tone-5",
+  "browser-creation-chip--tone-1",
+  "browser-creation-chip--tone-2",
+  "browser-creation-chip--tone-3",
+  "browser-creation-chip--tone-4",
+  "browser-creation-chip--tone-5",
 ] as const;
 
 const MOBILE_VIEWPORT_PRESETS = [
@@ -53,7 +53,7 @@ function renderMobileDockIcon(actionId: MobileDockActionId) {
   }
 }
 
-export interface StudioNextGenBeginnerTabProps {
+export interface StudioBeginnerOnboardingTabProps {
   readonly onboardingState: BeginnerOnboardingState;
   readonly onboardingSummary: BeginnerOnboardingProgressSummary;
   readonly spotlightHintOpen: boolean;
@@ -73,7 +73,7 @@ export interface StudioNextGenBeginnerTabProps {
   readonly onSelectMobileAction: (actionId: MobileDockActionId, stepId: BeginnerOnboardingStepId) => void;
 }
 
-export function StudioNextGenBeginnerTab({
+export function StudioBeginnerOnboardingTab({
   onboardingState,
   onboardingSummary,
   spotlightHintOpen,
@@ -91,19 +91,19 @@ export function StudioNextGenBeginnerTab({
   onChangeViewport,
   onToggleHandedness,
   onSelectMobileAction,
-}: StudioNextGenBeginnerTabProps) {
-  const bt = useBilingual("StudioNextGenBeginnerTab");
+}: StudioBeginnerOnboardingTabProps) {
+  const bt = useBilingual("StudioBeginnerOnboardingTab");
 
   return (
     <section
-      id="nextgen-panel-beginner"
+      id="browser-creation-panel-beginner"
       role="tabpanel"
-      aria-labelledby="nextgen-tab-beginner"
-      data-testid="nextgen-panel-beginner"
-      className="nextgen-hub__panel space-y-4"
+      aria-labelledby="browser-creation-tab-beginner"
+      data-testid="browser-creation-panel-beginner"
+      className="browser-creation-hub__panel space-y-4"
     >
       {/* T-054: 60초 첫 1컷 인터랙티브 스포트라이트 온보딩 */}
-      <div className="nextgen-hub__card space-y-3 p-4">
+      <div className="browser-creation-hub__card space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="text-sm font-bold text-fg">
@@ -123,7 +123,7 @@ export function StudioNextGenBeginnerTab({
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
-              data-testid="nextgen-onboarding-skip"
+              data-testid="browser-creation-onboarding-skip"
               onClick={onSkip}
               className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:text-fg"
             >
@@ -132,7 +132,7 @@ export function StudioNextGenBeginnerTab({
             </button>
             <button
               type="button"
-              data-testid="nextgen-onboarding-restart"
+              data-testid="browser-creation-onboarding-restart"
               onClick={onRestart}
               className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:text-fg"
             >
@@ -150,13 +150,13 @@ export function StudioNextGenBeginnerTab({
               <li key={step.id}>
                 <button
                   type="button"
-                  data-testid={`nextgen-onboarding-step-${step.id}`}
+                  data-testid={`browser-creation-onboarding-step-${step.id}`}
                   aria-current={isCurrent ? "step" : undefined}
                   onClick={() => onJumpStep(step.id)}
                   className={cn(
                     "flex min-h-11 w-full flex-col items-start rounded-xl border p-2.5 text-left text-xs transition-colors",
                     isCurrent
-                      ? cn("nextgen-spotlight-trigger border-accent", TONE_CLASSES[index % TONE_CLASSES.length])
+                      ? cn("browser-creation-spotlight-trigger border-accent", TONE_CLASSES[index % TONE_CLASSES.length])
                       : isDone
                         ? "border-good/40 bg-good/10 text-fg"
                         : "border-line bg-card text-fg-2 hover:border-line-strong",
@@ -175,7 +175,7 @@ export function StudioNextGenBeginnerTab({
           })}
         </ol>
 
-        <div className="nextgen-spotlight-anchor-wrap">
+        <div className="browser-creation-spotlight-anchor-wrap">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
@@ -195,7 +195,7 @@ export function StudioNextGenBeginnerTab({
               </button>
               <button
                 type="button"
-                data-testid="nextgen-onboarding-complete-step"
+                data-testid="browser-creation-onboarding-complete-step"
                 onClick={onCompleteStep}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-extrabold text-on-accent"
               >
@@ -215,9 +215,9 @@ export function StudioNextGenBeginnerTab({
 
           {spotlightHintOpen ? (
             <div
-              data-testid="nextgen-spotlight-hint"
+              data-testid="browser-creation-spotlight-hint"
               data-anchor-mode="inline"
-              className="nextgen-spotlight-popover mt-2.5 p-3 text-xs"
+              className="browser-creation-spotlight-popover mt-2.5 p-3 text-xs"
             >
               <p className="font-extrabold text-fg">
                 {bt(onboardingSummary.currentStep.titleKo, onboardingSummary.currentStep.titleEn)}
@@ -234,7 +234,7 @@ export function StudioNextGenBeginnerTab({
       </div>
 
       {/* T-057: 모바일 320~430px 엄지 영역 5대 액션 플로팅 독 */}
-      <div className="nextgen-hub__card space-y-3 p-4">
+      <div className="browser-creation-hub__card space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg">
@@ -278,25 +278,25 @@ export function StudioNextGenBeginnerTab({
         </div>
 
         <div
-          data-testid="nextgen-mobile-dock-stage"
+          data-testid="browser-creation-mobile-dock-stage"
           data-handedness={mobileDockLayout.handedness}
           style={{ maxWidth: `${mobileDockLayout.viewportWidthPx}px` }}
-          className="nextgen-mobile-dock-stage"
+          className="browser-creation-mobile-dock-stage"
         >
           <div
             role="toolbar"
             aria-label={bt("모바일 5대 핵심 작업 독", "Mobile 5 core actions dock")}
-            data-testid="nextgen-mobile-thumb-dock"
-            className="nextgen-mobile-dock"
+            data-testid="browser-creation-mobile-thumb-dock"
+            className="browser-creation-mobile-dock"
           >
             {MOBILE_THUMB_DOCK_ACTIONS.map((action) => (
               <button
                 key={action.id}
                 type="button"
                 aria-pressed={activeMobileAction === action.id}
-                data-testid={`nextgen-mobile-action-${action.id}`}
+                data-testid={`browser-creation-mobile-action-${action.id}`}
                 onClick={() => onSelectMobileAction(action.id, action.stepId)}
-                className="nextgen-mobile-dock__btn focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="browser-creation-mobile-dock__btn focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {renderMobileDockIcon(action.id)}
                 <span>{bt(action.labelKo, action.labelEn)}</span>

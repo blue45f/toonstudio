@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { parseRenderCoreOrigin, verifyRenderCoreOrigin } from "./verify-render-core-origin.mjs";
+import { parseCoreApiOrigin, verifyCoreApiOrigin } from "./verify-core-api-origin.mjs";
 
 const ORIGIN = "https://api.example.test";
 const START_TIME = Date.parse("2026-11-18T00:00:00.000Z");
@@ -47,7 +47,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
     const fetchImpl = vi.fn(healthyResponse);
     const time = clock();
     const onAttempt = vi.fn();
-    const result = await verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, ...time, onAttempt });
+    const result = await verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, ...time, onAttempt });
 
     expect(result).toMatchObject({
       origin: ORIGIN,
@@ -78,7 +78,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
       calls.set(path, seen + 1);
       return seen === 0 ? response({ status: "starting" }, { status: 503 }) : healthyResponse(url);
     });
-    const result = await verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, ...time });
+    const result = await verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, ...time });
 
     expect(result.attempts.map((entry) => [entry.path, entry.status, entry.elapsedMs])).toEqual([
       ["/api/health/live", 503, 0], ["/api/health/live", 200, 2_000],
@@ -90,7 +90,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
   it.each([502, 503, 504])("HTTP %i가 계속되면 제한된 간격으로만 재시도하고 실패한다", async (status) => {
     const time = clock();
     const fetchImpl = vi.fn(() => response({ status: "starting" }, { status }));
-    const error = await failureOf(verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 60_000, ...time }));
+    const error = await failureOf(verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 60_000, ...time }));
 
     expect(error.code).toBe("DEADLINE_EXCEEDED");
     expect(error.attempts.map((entry) => entry.elapsedMs)).toEqual([0, 2_000, 6_000, 14_000, 29_000, 44_000, 59_000]);
@@ -105,7 +105,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
       .mockImplementationOnce(() => response({}, { status: 503 }))
       .mockImplementationOnce(healthyResponse)
       .mockImplementation(() => response({ status: "not_ready" }, { status: 503 }));
-    const error = await failureOf(verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 4_000, ...time }));
+    const error = await failureOf(verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 4_000, ...time }));
 
     expect(error).toMatchObject({ code: "DEADLINE_EXCEEDED", status: 503 });
     expect(error.attempts.map((entry) => [entry.path, entry.status])).toEqual([
@@ -117,14 +117,14 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
   it("응답 또는 대기가 전체 기한을 넘겼다면 다음 요청이나 성공 판정을 하지 않는다", async () => {
     const time = clock();
     const fetchImpl = vi.fn((url) => { time.advance(1_001); return healthyResponse(url); });
-    const late = await failureOf(verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 1_000, ...time }));
+    const late = await failureOf(verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 1_000, ...time }));
     expect(late).toMatchObject({ code: "DEADLINE_EXCEEDED", attempts: [{ status: 200, errorCode: "DEADLINE_EXCEEDED" }] });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
 
     const delayed = clock();
     delayed.sleepImpl.mockImplementation(async () => { delayed.advance(5_001); });
     const unavailable = vi.fn(() => response({}, { status: 503 }));
-    const overslept = await failureOf(verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl: unavailable, timeoutMs: 5_000, ...delayed }));
+    const overslept = await failureOf(verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl: unavailable, timeoutMs: 5_000, ...delayed }));
     expect(overslept.code).toBe("DEADLINE_EXCEEDED");
     expect(unavailable).toHaveBeenCalledTimes(1);
   });
@@ -137,7 +137,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
       firstSignal = options.signal;
       return new Promise(() => {});
     }).mockImplementation(healthyResponse);
-    const pending = verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 5_000, requestTimeoutMs: 1_000, ...time });
+    const pending = verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 5_000, requestTimeoutMs: 1_000, ...time });
 
     time.advance(1_000);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -152,7 +152,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const time = clock();
     const fetchImpl = vi.fn(() => new Promise(() => {}));
-    const pending = failureOf(verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 1_500, requestTimeoutMs: 10_000, ...time }));
+    const pending = failureOf(verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 1_500, requestTimeoutMs: 10_000, ...time }));
     time.advance(1_500);
     await vi.advanceTimersByTimeAsync(1_500);
     const error = await pending;
@@ -171,7 +171,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
       start(controller) { controller.enqueue(new TextEncoder().encode("{")); },
       cancel,
     }), { status: 200 }));
-    const pending = failureOf(verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 1_500, requestTimeoutMs: 1_000, ...time }));
+    const pending = failureOf(verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 1_500, requestTimeoutMs: 1_000, ...time }));
     time.advance(1_000);
     await vi.advanceTimersByTimeAsync(1_000);
     const error = await pending;
@@ -192,7 +192,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
     const fetchImpl = vi.fn()
       .mockImplementationOnce(() => response({}, { status: 503, headers: { "retry-after": retryAfter } }))
       .mockImplementation(healthyResponse);
-    const result = await verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, ...time });
+    const result = await verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, ...time });
 
     expect(time.sleepImpl.mock.calls).toEqual([[delay]]);
     expect(result.attempts[0].retryAfterMs).toBe(parsed);
@@ -202,7 +202,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
   it.each(["60", new Date(START_TIME + 60_000).toUTCString(), "9".repeat(400)])("Retry-After가 기한보다 길면 값을 잘라 조기 재시도하지 않는다: %s", async (retryAfter) => {
     const time = clock();
     const fetchImpl = vi.fn(() => response({}, { status: 503, headers: { "retry-after": retryAfter } }));
-    const error = await failureOf(verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 10_000, ...time }));
+    const error = await failureOf(verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, timeoutMs: 10_000, ...time }));
 
     expect(error.code).toBe("DEADLINE_EXCEEDED");
     expect(Number.isSafeInteger(error.attempts[0].retryAfterMs)).toBe(true);
@@ -216,7 +216,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
     const fetchImpl = vi.fn().mockRejectedValueOnce(new TypeError("민감한 원문", {
       cause: Object.assign(new Error("민감한 내부 원문"), { code }),
     })).mockImplementation(healthyResponse);
-    const result = await verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, ...time });
+    const result = await verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, ...time });
     expect(result.attempts[0]).toMatchObject({ status: null, errorCode: code });
     expect(time.sleepImpl.mock.calls).toEqual([[2_000]]);
   });
@@ -224,7 +224,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
   it.each(["ENOTFOUND", "CERT_HAS_EXPIRED", "ERR_TLS_CERT_ALTNAME_INVALID", undefined])("허용하지 않은 네트워크·인증서 오류 %s는 즉시 실패한다", async (code) => {
     const time = clock();
     const fetchImpl = vi.fn().mockRejectedValue(new TypeError("노출하면 안 되는 원문", { cause: { code } }));
-    const error = await failureOf(verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, ...time }));
+    const error = await failureOf(verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, ...time }));
     expect(error.code).toBe("REQUEST_FAILED");
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(time.sleepImpl).not.toHaveBeenCalled();
@@ -242,7 +242,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
   ])("영구 실패인 %s는 재시도로 숨기지 않는다", async (_, makeResponse, code) => {
     const time = clock();
     const fetchImpl = vi.fn(makeResponse);
-    const error = await failureOf(verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, ...time }));
+    const error = await failureOf(verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, ...time }));
     expect(error.code).toBe(code);
     expect(error.attempts).toHaveLength(1);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -257,7 +257,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
       .mockRejectedValueOnce(Object.assign(new Error(marker), { code: "ECONNRESET" }))
       .mockImplementationOnce(() => response({ marker }, { status: 503, headers: { "x-internal": marker, "retry-after": marker } }))
       .mockImplementation(() => response({ marker }, { status: 403 }));
-    const error = await failureOf(verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, ...time, onAttempt }));
+    const error = await failureOf(verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, ...time, onAttempt }));
 
     expect(error.message + JSON.stringify(error)).not.toContain(marker);
     expect(onAttempt.mock.calls.map(([entry]) => entry)).toEqual(error.attempts);
@@ -274,12 +274,12 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
     "https://user:pass@api.example.test",
     "https://api.example.test/path", "https://api.example.test?query=1", "https://api.example.test#fragment",
   ])("안전하지 않은 문자열 원점을 거부한다: %s", (origin) => {
-    expect(() => parseRenderCoreOrigin(origin)).toThrow();
+    expect(() => parseCoreApiOrigin(origin)).toThrow();
   });
 
   it.each(["http://api.example.test", "https://api.example.test/path", "https://api.example.test?query=1"])("URL 객체도 검증을 우회할 수 없다: %s", async (raw) => {
     const fetchImpl = vi.fn(healthyResponse);
-    const error = await failureOf(verifyRenderCoreOrigin({ origin: new URL(raw), fetchImpl }));
+    const error = await failureOf(verifyCoreApiOrigin({ origin: new URL(raw), fetchImpl }));
     expect(error).toMatchObject({ code: "UNSAFE_ORIGIN", attempts: [] });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
@@ -290,7 +290,7 @@ describe("Core API 원점의 제한 시간 내 상태 검증", () => {
     { onAttempt: true }, { nowImpl: 1 }, { wallNowImpl: 1 }, { sleepImpl: 1 },
   ])("잘못된 제한 시간·주입 옵션을 요청 전에 거부한다: %j", async (options) => {
     const fetchImpl = vi.fn(healthyResponse);
-    const error = await failureOf(verifyRenderCoreOrigin({ origin: ORIGIN, fetchImpl, ...options }));
+    const error = await failureOf(verifyCoreApiOrigin({ origin: ORIGIN, fetchImpl, ...options }));
     expect(error).toMatchObject({ code: "INVALID_OPTIONS", attempts: [] });
     expect(fetchImpl).not.toHaveBeenCalled();
   });

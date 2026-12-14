@@ -8,6 +8,8 @@
 - 공유가 실제로 필요한 런타임 중립 계약만 `packages/contracts` 등 승인된 package를 사용한다.
 - 기능은 `apps/web/src/domains/*`의 기존 도메인 경계를 우선하고 무관한 `shared` 확장을 피한다.
 - Studio 변경은 기존 document/command/runtime authority와 package 경계를 먼저 확인한다.
+- 정식 오픈 전에는 현재 문서·설정 형식 하나를 사용한다. 구형 데이터를 위한 이중 저장·과거 설정 변환·이전 import 경로 별칭을 남기지 않으며 생산자와 소비자를 함께 변경한다. 현재 형식의 저장·복원·계정 분리 검증은 유지한다.
+- 파일·폴더는 역할과 책임으로 명명하고 구현 세대 번호를 붙이지 않는다. 상세 기준은 `docs/engineering/naming-and-compatibility.md`를 따른다.
 
 ## React 및 TypeScript
 

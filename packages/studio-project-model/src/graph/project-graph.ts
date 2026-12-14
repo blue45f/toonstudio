@@ -297,20 +297,8 @@ export function appendStudioRevisionToGraph(
 }
 
 
-/**
- * Durable ProjectGraph v3 compatibility surface.
- *
- * The v1 platform graph above is used by the current product adapter, while the v3 graph is the
- * append-only revision authority consumed by the engine and legacy-shadow migration. Keeping both
- * contracts here avoids making either caller reinterpret the other's persistence shape.
- */
+/** 문서 그래프와 별도로 제출·승인·릴리스 revision의 불변성을 관리한다. */
 type ProjectAuthorityVersion = "legacy-v2" | "project-graph-v3";
-
-export interface ProjectGraphLegacyProjection {
-  readonly snapshotVersion: 2;
-  readonly sceneDigest: string;
-  readonly projectDigest: string;
-}
 
 export interface ProjectGraphV3 {
   readonly version: 3;
@@ -318,7 +306,6 @@ export interface ProjectGraphV3 {
   readonly authorityVersion: ProjectAuthorityVersion;
   readonly artifacts: Readonly<Record<string, Artifact>>;
   readonly revisions: Readonly<Record<string, RevisionManifest>>;
-  readonly legacyProjection?: ProjectGraphLegacyProjection;
 }
 
 export class ProjectGraphInvariantError extends Error {

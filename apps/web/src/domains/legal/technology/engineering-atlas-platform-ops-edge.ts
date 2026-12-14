@@ -700,7 +700,7 @@ const HEALTH_LIVE_READY_CAPABILITIES: EngineeringAtlasEntry = {
         "live를 먼저, ready를 다음으로 호출하고 리다이렉트와 응답 형식 이탈을 실패로 처리합니다.",
         "Calls live first and ready next, and fails on redirects or a response outside the expected contract.",
       ),
-      paths: ["scripts/verify-render-core-origin.mjs", "apps/api/src/modules/health/health-readiness.repository.ts"],
+      paths: ["scripts/verify-core-api-origin.mjs", "apps/api/src/modules/health/health-readiness.repository.ts"],
     },
   ],
   samples: [

@@ -1471,7 +1471,7 @@ scripts/verify-brand-icons.test.mjs
 scripts/verify-latent-pigment-browser.test.mjs
 scripts/verify-production-database-capabilities.test.mjs
 scripts/verify-production-post-deploy-smoke.test.mjs
-scripts/verify-render-core-origin.test.mjs
+scripts/verify-core-api-origin.test.mjs
 scripts/verify-studio-3d-console.test.ts
 scripts/verify-studio-artist-journey.test.ts
 scripts/verify-studio-autosave-opfs-session.test.ts
