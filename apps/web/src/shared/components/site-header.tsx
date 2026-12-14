@@ -16,9 +16,8 @@ import {
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import { HeaderPrimaryNavigationEntry } from "./site-header-primary-entry";
-import { HEADER_PRIMARY_NAVIGATION, VIRTUAL_STUDIO_PATTERN, headerSectionForPath } from "./site-header-navigation";
-import { useHeaderInkIndicator } from "./use-header-ink-indicator";
+import { DesktopHeaderNavigation } from "./site-header-desktop-nav";
+import { VIRTUAL_STUDIO_PATTERN, headerSectionForPath } from "./site-header-navigation";
 import {
   SITE_NAVIGATION_ITEMS,
   siteNavigationContextForPath,
@@ -139,8 +138,6 @@ export function SiteHeader({
   // navigation contract may change by audience, but the brand must not appear to switch apps.
   const brandTagline = bi("웹툰 제작과 연재 관리", "Create and manage webtoons");
   const currentSection = headerSectionForPath(pathname);
-  const primaryNavRef = useRef<HTMLElement>(null);
-  const inkStyle = useHeaderInkIndicator(primaryNavRef, currentSection);
 
   const cancelFocusReturn = useCallback(() => {
     if (focusFrame.current !== null) window.cancelAnimationFrame(focusFrame.current);
@@ -238,12 +235,15 @@ export function SiteHeader({
             </button>
           </div>
 
-          <nav ref={primaryNavRef} aria-label={bi("주요 메뉴", "Primary navigation")} className="site-header__primary">
-            {HEADER_PRIMARY_NAVIGATION.map((item) => (
-              <HeaderPrimaryNavigationEntry key={item.id} item={item} locale={locale} currentSection={currentSection} isActive={isActive} />
-            ))}
-            <span className="site-header__ink" aria-hidden="true" style={inkStyle} data-visible={currentSection ? "true" : undefined} />
-          </nav>
+          {/* 휴대폰에서는 하단 탭과 전체 메뉴를 쓴다. 숨겨진 PC 메뉴의 하위 링크·측정을 만들지 않는다. */}
+          {!isMobileNavigationViewport ? (
+            <DesktopHeaderNavigation
+              label={bi("주요 메뉴", "Primary navigation")}
+              locale={locale}
+              currentSection={currentSection}
+              isActive={isActive}
+            />
+          ) : null}
 
           <div className="site-header__utilities">
             <button

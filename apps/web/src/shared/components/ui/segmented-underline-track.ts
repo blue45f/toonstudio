@@ -16,6 +16,7 @@ export function useUnderlineTrack(
       const width = track.clientWidth;
       const max = Math.max(0, track.scrollWidth - width);
       const overflow = max > 2;
+      const rightToLeft = overflow && window.getComputedStyle(track).direction === "rtl";
       const currentLeft = track.scrollLeft;
       let left = currentLeft;
       const active = revealActive && overflow ? track.querySelector<HTMLElement>(activeSelector) : null;
@@ -25,11 +26,14 @@ export function useUnderlineTrack(
         // 화면 세로 스크롤은 건드리지 않고, 가려진 현재 항목만 줄 가운데로 데려온다.
         if (activeBox.left < trackBox.left || activeBox.right > trackBox.right) {
           const offset = activeBox.left - trackBox.left + currentLeft;
-          left = Math.min(max, Math.max(0, Math.round(offset - (width - activeBox.width) / 2)));
+          const target = Math.round(offset - (width - activeBox.width) / 2);
+          left = rightToLeft ? Math.max(-max, Math.min(0, target)) : Math.min(max, Math.max(0, target));
         }
       }
-      const fadeStart = overflow && left > 2 ? "true" : "false";
-      const fadeEnd = overflow && left < max - 2 ? "true" : "false";
+      // CSS 마스크는 물리적 좌우를 가리킨다. RTL의 scrollLeft는 오른쪽 끝 0부터 음수다.
+      const position = rightToLeft ? max + left : left;
+      const fadeStart = overflow && position > 2 ? "true" : "false";
+      const fadeEnd = overflow && position < max - 2 ? "true" : "false";
       if (left !== currentLeft) track.scrollLeft = left;
       if (track.dataset.fadeStart !== fadeStart) track.dataset.fadeStart = fadeStart;
       if (track.dataset.fadeEnd !== fadeEnd) track.dataset.fadeEnd = fadeEnd;

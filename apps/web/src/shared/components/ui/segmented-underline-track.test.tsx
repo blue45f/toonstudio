@@ -9,6 +9,7 @@ interface TrackLayout {
   width?: number;
   contentWidth?: number;
   activeOffset?: number;
+  direction?: "ltr" | "rtl";
   onRead?: () => void;
   onBoxRead?: () => void;
 }
@@ -44,6 +45,7 @@ function Track({ initial, layout = {} }: { readonly initial: string; readonly la
         }}
         data-testid="track"
         role="tablist"
+        style={{ direction: layout.direction }}
       >
         <button ref={(node) => {
           if (!node) return;
@@ -129,6 +131,35 @@ describe("밑줄 탭 줄의 넘침 흐림", () => {
     expect(track.dataset.fadeEnd).toBe("true");
     expect(onRead).toHaveBeenCalledTimes(2);
     expect(onBoxRead).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    { activeOffset: -150, expectedLeft: -175, fadeStart: "true" },
+    { activeOffset: -280, expectedLeft: -300, fadeStart: "false" },
+  ])("RTL 활성 항목($activeOffset)을 음수 범위로 드러내고 물리적 좌우 흐림을 유지한다", ({ activeOffset, expectedLeft, fadeStart }) => {
+    const frames = mockFrames();
+    const onRead = vi.fn();
+    render(<Track initial="전체" layout={{ direction: "rtl", contentWidth: 400, activeOffset, onRead }} />);
+    const track = screen.getByTestId("track");
+    expect(track.scrollLeft).toBe(expectedLeft);
+    expect(track.scrollTop).toBe(73);
+    expect(track.dataset.fadeStart).toBe(fadeStart);
+    expect(track.dataset.fadeEnd).toBe("true");
+    expect(onRead).toHaveBeenCalledTimes(2);
+
+    track.scrollLeft = 0;
+    fireEvent.scroll(track);
+    act(() => { frames.flush(); });
+    expect(track.scrollLeft).toBe(0);
+    expect(track.dataset.fadeStart).toBe("true");
+    expect(track.dataset.fadeEnd).toBe("false");
+
+    track.scrollLeft = -300;
+    fireEvent.scroll(track);
+    act(() => { frames.flush(); });
+    expect(track.dataset.fadeStart).toBe("false");
+    expect(track.dataset.fadeEnd).toBe("true");
+    expect(onRead).toHaveBeenCalledTimes(6);
   });
 
   it("스크롤·크기·글자 변경이 이어져도 프레임마다 한 번만 재고 해제 뒤에는 갱신하지 않는다", async () => {

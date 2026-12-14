@@ -64,6 +64,8 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
         {PRODUCT_STEPS.map(({ id, image, width, height, icon: Icon, ko, en }, index) => {
           const clip = HOME_DEMOS[id];
           const seconds = clip.end - clip.start;
+          const duration = `${seconds}${bi("초", "s")}`;
+          const label = bi(ko, en);
           return (
             <li key={id} className="hb-product-step" data-home-product-step={id}>
               <button
@@ -72,18 +74,19 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
                 ref={(button) => { clips.current[index] = button; }}
                 onKeyDown={(event) => chooseClip(event, index)}
                 aria-haspopup="dialog"
-                aria-label={bi(`${ko} 시연 ${seconds}초`, `${en} demo, ${seconds} seconds`)}
+                aria-label={`${duration} ${label} ${bi("시연", "demo")}`}
                 onClick={(event) => showDemo.current?.(clip, event.currentTarget)}
               >
                 <span className="hb-product-shot">
                   <img src={`/brand/home/${image}`} alt="" width={width} height={height} loading="lazy" decoding="async" />
                   <span aria-hidden="true" className="hb-product-play">
-                    <Play size={14} fill="currentColor" />{seconds}{bi("초", "s")}
+                    <Play size={14} fill="currentColor" />{duration}
                   </span>
                 </span>
+                {" "}
                 <span className="hb-product-step-label">
                   <Icon size={18} aria-hidden="true" />
-                  <strong>{bi(ko, en)}</strong>
+                  <strong>{label}</strong>
                 </span>
               </button>
             </li>

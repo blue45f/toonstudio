@@ -1,0 +1,196 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+type Locale = "ko" | "en";
+type Theme = "light" | "dark" | "contrast";
+type Motion = "reduce" | "no-preference";
+
+const environments: readonly { width: number; locale: Locale; theme: Theme; motion: Motion }[] = [
+  { width: 375, locale: "ko", theme: "light", motion: "reduce" },
+  { width: 390, locale: "en", theme: "dark", motion: "reduce" },
+  { width: 1440, locale: "ko", theme: "contrast", motion: "reduce" },
+  { width: 1440, locale: "en", theme: "light", motion: "no-preference" },
+  { width: 390, locale: "ko", theme: "contrast", motion: "no-preference" },
+  { width: 1440, locale: "en", theme: "dark", motion: "reduce" },
+];
+
+async function preparePage(page: Page, locale: Locale, theme: Theme, motion: Motion, width: number) {
+  await page.setViewportSize({ width, height: width === 375 ? 812 : width < 600 ? 844 : 900 });
+  await page.emulateMedia({ reducedMotion: motion, colorScheme: theme === "light" ? "light" : "dark" });
+  await page.addInitScript(({ lang, preference }) => {
+    localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang }, version: 0 }));
+    localStorage.setItem("toonstudio-theme", JSON.stringify({
+      state: { preference, studioPreference: "inherit" }, version: 0,
+    }));
+    sessionStorage.setItem("toonstudio-compat-dismissed", "true");
+    localStorage.setItem("toonstudio-studio-beta-notice-acknowledged", "2026-09-24-data-and-policy-v1");
+  }, { lang: locale, preference: theme });
+  // 정적 카탈로그와 실패 표지의 실제 대체 UI를 검사한다. 운영 API에 상태를 쓰지 않는다.
+  await page.route("**/api/**", async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    await route.fulfill(/\/auth\/session$/u.test(pathname)
+      ? { status: 200, json: { authenticated: false, user: null } }
+      : { status: 503, json: { message: "공개 진입 접근성 검사의 오프라인 API 응답" } });
+  });
+}
+
+async function settleVisibleContent(page: Page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+  // 움직임 허용 환경에서는 유한 진입 연출이 끝난 색으로 대비를 판정한다.
+  await page.evaluate(async () => {
+    const finite = document.getAnimations().filter((animation) =>
+      animation.playState === "running" && Number.isFinite(animation.effect?.getTiming().iterations ?? 1));
+    // Site decoration can schedule new finite animations repeatedly. Wait for
+    // this entrance batch, then audit the actual colors without changing motion.
+    await Promise.race([
+      Promise.allSettled(finite.map((animation) => animation.finished)),
+      new Promise<void>((resolve) => setTimeout(resolve, 5_000)),
+    ]);
+  });
+}
+
+const visibleTextPattern = (text: string) => new RegExp(
+  text.trim().split(/\s+/u).map((part) => part.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("\\s+"),
+  "u",
+);
+
+async function assertPublicLabels(page: Page, selector: string) {
+  for (const control of await page.locator(selector).all()) {
+    const visible = await control.innerText();
+    expect(visible.trim(), "검사 대상에는 화면에 보이는 이름이 있어야 한다").not.toBe("");
+    await expect(control).toHaveAccessibleName(visibleTextPattern(visible));
+  }
+  const result = await new AxeBuilder({ page }).include(selector)
+    // label-content-name-mismatch는 기존 wcag21aa 필터에 포함되지 않는 wcag21a 규칙이다.
+    .withRules(["label-content-name-mismatch", "color-contrast"])
+    .analyze();
+  expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
+}
+
+async function assertThemeAndWidth(page: Page, theme: Theme) {
+  await expect(page.locator("html")).toHaveAttribute("data-design-theme", theme);
+  await expect(page.locator("html")).toHaveAttribute("data-contrast", theme === "contrast" ? "more" : "standard");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+}
+
+for (const { width, locale, theme, motion } of environments) {
+  test(`공개 진입 이름·테마: ${width}px ${locale} ${theme} ${motion}`, async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await preparePage(page, locale, theme, motion, width);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const demos = page.locator(".hb-product-demo");
+    await expect(demos).toHaveCount(3);
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(motion === "reduce");
+    for (let index = 0; index < 3; index += 1) {
+      const selector = `.hb-product-steps > li:nth-child(${index + 1}) .hb-product-demo`;
+      const demo = page.locator(selector);
+      await demo.scrollIntoViewIfNeeded();
+      await expect(demo).toBeInViewport({ ratio: 0.9 });
+      await settleVisibleContent(page);
+      // 가로 레일 밖의 버튼은 axe가 제외하므로 각 버튼이 보이는 동안 따로 검사한다.
+      await assertPublicLabels(page, selector);
+    }
+    await assertThemeAndWidth(page, theme);
+    await page.screenshot({ path: testInfo.outputPath("home-controls.png") });
+
+    await page.goto("/discover", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("[data-discover-shelves]")).toBeVisible();
+    const cover = page.locator(".discover-room-cover");
+    await expect(cover).toBeVisible();
+    await cover.scrollIntoViewIfNeeded();
+    await settleVisibleContent(page);
+    await assertPublicLabels(page, ".discover-room-cover, .discover-spotlight-action");
+    await assertThemeAndWidth(page, theme);
+    await page.screenshot({ path: testInfo.outputPath("discover-cover.png") });
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(`화면 아래 작품은 스크롤·Tab으로 접근하고 포커스를 보존한다: ${width}px`, async ({ page, context }) => {
+    await preparePage(page, "ko", "light", "reduce", width);
+    await page.goto("/discover", { waitUntil: "domcontentloaded" });
+    const shelf = page.locator(".discover-shelf-section").nth(2);
+    await expect(shelf).toBeAttached();
+    await expect(shelf.locator(".discover-shelf-rail")).toHaveCount(0);
+    const action = shelf.locator("[data-section-action]");
+    // 화면 밖 링크에 포커스만 놓아, 스크롤에 의한 사전 준비 없이 실제 Tab 기본 동작을 검사한다.
+    await action.evaluate((element) => {
+      if (!(element instanceof HTMLElement)) throw new Error("선반의 전체 보기 링크가 없습니다.");
+      element.focus({ preventScroll: true });
+    });
+    await expect(action).toBeFocused();
+    await expect(shelf.locator(".discover-shelf-rail")).toHaveCount(0);
+    await page.keyboard.press("Tab");
+    await expect(shelf.locator(".discover-shelf-rail :focus")).toHaveCount(1);
+    await page.keyboard.press("Shift+Tab");
+    await expect(action).toBeFocused();
+    await page.keyboard.press("Tab");
+    const firstCard = shelf.locator('.discover-shelf-rail a[data-route-return-focus^="catalog-title:"]').first();
+    // 연령 안내 등 카드 내부의 선행 컨트롤도 원래 Tab 순서대로 통과한다.
+    for (let step = 0; step < 6 && !await firstCard.evaluate((element) => document.activeElement === element); step += 1) {
+      await page.keyboard.press("Tab");
+    }
+    await expect(firstCard).toBeFocused();
+    await expect(firstCard).toBeInViewport();
+
+    // 첫 키 입력이 역방향이어도 아직 없는 앞 선반을 건너뛰지 않는다.
+    const reversePage = await context.newPage();
+    try {
+      await preparePage(reversePage, "ko", "light", "reduce", width);
+      await reversePage.goto("/discover", { waitUntil: "domcontentloaded" });
+      const shelves = reversePage.locator(".discover-shelf-section");
+      const previousRail = shelves.nth(1).locator(".discover-shelf-rail");
+      const nextAction = shelves.nth(2).locator("[data-section-action]");
+      await expect(nextAction).toBeAttached();
+      await expect(previousRail).toHaveCount(0);
+      await nextAction.evaluate((element) => {
+        if (!(element instanceof HTMLElement)) throw new Error("다음 선반의 전체 보기 링크가 없습니다.");
+        element.focus({ preventScroll: true });
+      });
+      await expect(nextAction).toBeFocused();
+      await expect(previousRail).toHaveCount(0);
+      await reversePage.keyboard.press("Shift+Tab");
+      await expect(previousRail.locator(":focus")).toHaveCount(1);
+      await expect(previousRail.locator(":focus")).toBeInViewport();
+      await reversePage.keyboard.press("Tab");
+      // 초기화 뒤 추가되는 페이지 버튼 수는 폭에 따라 달라지므로 실제 컨트롤 수만큼만 허용한다.
+      const tabBudget = await previousRail.locator("a[href], button, input, select, textarea, [tabindex]").count() + 1;
+      for (let step = 0; step < tabBudget && !await nextAction.evaluate((element) => document.activeElement === element); step += 1) {
+        await expect(previousRail.locator(":focus")).toHaveCount(1);
+        await reversePage.keyboard.press("Tab");
+      }
+      await expect(nextAction).toBeFocused();
+    } finally {
+      await reversePage.close();
+    }
+
+    // 별도 첫 방문에서 스크롤로 준비되는 경로도 검사한다. Tab 검사의 준비 상태를 재사용하지 않는다.
+    const scrollingPage = await context.newPage();
+    try {
+      await preparePage(scrollingPage, "ko", "contrast", "reduce", width);
+      await scrollingPage.goto("/discover", { waitUntil: "domcontentloaded" });
+      const deferredShelf = scrollingPage.locator(".discover-shelf-section").nth(2);
+      await expect(deferredShelf).toBeAttached();
+      await expect(deferredShelf.locator(".discover-shelf-rail")).toHaveCount(0);
+      const cover = scrollingPage.locator(".discover-room-cover");
+      await cover.focus();
+      await deferredShelf.scrollIntoViewIfNeeded();
+      const card = deferredShelf.locator('.discover-shelf-rail a[data-route-return-focus^="catalog-title:"]').first();
+      await expect(card).toBeVisible();
+      await expect(cover).toBeFocused();
+      await card.scrollIntoViewIfNeeded();
+      await expect(card).toBeInViewport();
+      await card.focus();
+      await expect(card).toBeFocused();
+      await assertThemeAndWidth(scrollingPage, "contrast");
+    } finally {
+      await scrollingPage.close();
+    }
+  });
+}

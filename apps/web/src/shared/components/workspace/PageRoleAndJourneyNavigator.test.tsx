@@ -457,6 +457,58 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("combobox")));
   });
 
+  it("캐시된 소재 검색을 Enter로 다시 열면 첫 프레임 전 Escape가 팔레트만 닫는다", async () => {
+    const { container, unmount } = render(
+      <MemoryRouter initialEntries={["/production"]}>
+        <PageRoleAndJourneyNavigator pathname="/production" defaultCollapsed />
+      </MemoryRouter>,
+    );
+    const guide = container.querySelector<HTMLDetailsElement>('details[data-role-journey-bar="true"]');
+    const summary = guide?.querySelector("summary");
+    if (!guide || !summary) throw new Error("작업 바로가기 안내가 없습니다.");
+    fireEvent.click(summary);
+    expect(guide.open).toBe(true);
+    const launcher = within(guide).getByTestId("journey-asset-search-launcher");
+
+    // 첫 열기로 실제 lazy 모듈을 준비하고 정상 닫기 경로를 지난다.
+    fireEvent.click(launcher);
+    const firstDialog = await screen.findByTestId("global-asset-search-dialog");
+    const firstInput = within(firstDialog).getByRole("combobox");
+    await waitFor(() => expect(document.activeElement).toBe(firstInput));
+    fireEvent.keyDown(firstInput, { key: "Escape" });
+    expect(screen.queryByTestId("global-asset-search-dialog")).toBeNull();
+    expect(guide.open).toBe(true);
+
+    // 다시 열 때는 frame을 진행하지 않는다. 보이는 것만으로 입력 초점이 준비되어야 한다.
+    const requestFrame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
+    const cancelFrame = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
+    try {
+      launcher.focus();
+      fireEvent.keyDown(launcher, { key: "Enter", code: "Enter" });
+      // jsdom은 Enter의 버튼 기본 동작을 합성하지 않으므로 키보드 활성화 click을 이어 준다.
+      fireEvent.click(launcher, { detail: 0 });
+      fireEvent.keyUp(document.activeElement ?? launcher, { key: "Enter", code: "Enter" });
+      const dialog = screen.getByTestId("global-asset-search-dialog");
+      const input = within(dialog).getByRole("combobox");
+      const focusedAtOpen = document.activeElement;
+      // 입력란을 강제로 선택하지 않고 실제 초점으로 보내야 바탕 안내의 Escape 가로채기를 잡는다.
+      fireEvent.keyDown(focusedAtOpen ?? document.body, { key: "Escape" });
+      expect(screen.queryByTestId("global-asset-search-dialog")).toBeNull();
+      expect(guide.open).toBe(true);
+      expect(focusedAtOpen).toBe(input);
+
+      // 팔레트가 닫힌 뒤에는 기존 안내 닫기와 summary 초점 복귀를 유지한다.
+      launcher.focus();
+      fireEvent.keyDown(launcher, { key: "Escape" });
+      expect(guide.open).toBe(false);
+      expect(document.activeElement).toBe(summary);
+    } finally {
+      unmount();
+      requestFrame.mockRestore();
+      cancelFrame.mockRestore();
+    }
+  });
+
   it("영문 소재 검색에서 기기에 맞는 키를 안내한다", () => {
     useI18n.getState().setLang("en");
     render(

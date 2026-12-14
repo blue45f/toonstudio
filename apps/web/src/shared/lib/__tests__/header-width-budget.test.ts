@@ -11,10 +11,10 @@ const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 // 드롭다운 목적 아이콘, 텍스트 내비, 검색 트리거의 단계별 폭을 계약으로 고정한다.
 describe("header width budget", () => {
   it("keeps the purpose navigation compact and gated to the measured desktop width", () => {
-    const header = read("apps/web/src/shared/components/site-header.tsx");
-    const start = header.indexOf('aria-label={bi("주요 메뉴", "Primary navigation")}');
-    const end = header.indexOf("</nav>", start);
-    const navigationBlock = header.slice(start, end);
+    const desktopNavigation = read("apps/web/src/shared/components/site-header-desktop-nav.tsx");
+    const start = desktopNavigation.indexOf("<nav ");
+    const end = desktopNavigation.indexOf("</nav>", start);
+    const navigationBlock = desktopNavigation.slice(start, end);
     // 항목 하나의 마크업(아이콘·강조·aria-current)은 별도 모듈의 HeaderPrimaryNavigationEntry가 그린다.
     // 구역이 하나로 정해지므로 강조 기준은 highlighted다.
     const entrySource = read("apps/web/src/shared/components/site-header-primary-entry.tsx");
