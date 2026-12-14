@@ -289,28 +289,6 @@ function isStudioCoreIconModule(id: string) {
  * Resolve the sibling implementation when one exists so the studio bundle never binds
  * runtime exports (e.g. STUDIO_RASTER_CRDT_VERSION) from a test module.
  */
-/**
- * three r187 renamed `transformedNormalView` -> `normalView` in `three/tsl` while
- * `@pixiv/three-vrm@3.5.5` MToon nodes still import `transformedNormalView`.
- * Rewriting in-place avoids emitting a virtual wrapper chunk that would split
- * `studio-bg3d-three-webgpu-entry`'s single-owner closure in `check-studio-bundle`.
- */
-function threeTslVrmCompatPlugin(): Plugin {
-  return {
-    name: "toonstudio-three-tsl-vrm-compat",
-    enforce: "pre",
-    transform(code, id) {
-      if (!id.includes("three-vrm") || !code.includes("transformedNormalView")) {
-        return null;
-      }
-      return {
-        code: code.replaceAll(/\btransformedNormalView\b/g, "normalView"),
-        map: null,
-      };
-    },
-  };
-}
-
 function preferImplementationOverTestModulePlugin(): Plugin {
   return {
     name: "toonstudio-prefer-implementation-over-test-module",
@@ -605,7 +583,6 @@ export default defineConfig(({ command, mode, isPreview }) => ({
     localBg3dCatalogPlugin({ command, mode, isPreview }, process.env.TOONSTUDIO_LOCAL_SCENE_CATALOG, repositoryRoot),
     pigmentLicenseBoundaryPlugin(),
     studioFoleyImportHashPlugin(),
-    threeTslVrmCompatPlugin(),
     preferImplementationOverTestModulePlugin(),
     studioCrossOriginIsolationPlugin(),
     publicEntryHintsPlugin(webRoot),
@@ -613,7 +590,10 @@ export default defineConfig(({ command, mode, isPreview }) => ({
     adminQualityEntryPlugin({ repositoryRoot }),
     engineeringTalkCiTargetCount(repositoryRoot),
     react(),
-    createWebReactCompilerPlugin(),
+    createWebReactCompilerPlugin({
+      sourceMap: command !== "build",
+      parallel: command === "build",
+    }),
     // Last on purpose: the visualizer must observe the final bundle.
     bundleVisualizerPlugin(),
   ],
@@ -660,7 +640,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
   // remains valid instead of failing the production build with INVALID_OPTION.
   worker: {
     format: "es",
-    plugins: () => [pigmentLicenseBoundaryPlugin("worker"), threeTslVrmCompatPlugin()],
+    plugins: () => [pigmentLicenseBoundaryPlugin("worker")],
   },
   optimizeDeps: {
     // 일반 개발은 이미지 설명 SDK 재탐색을 막고, 자동 탐색을 끈 검증은 편집기 의존성만 미리 변환한다.
@@ -707,6 +687,8 @@ export default defineConfig(({ command, mode, isPreview }) => ({
     outDir: path.resolve(repositoryRoot, "dist"),
     // The workspace output lives outside apps/web; discard obsolete hashed bundles each build.
     emptyOutDir: true,
+    // 수천 개 청크의 stdout용 gzip 압축을 건너뛰어 빌드 시간과 힙을 줄인다(실측은 check:studio-bundle이 별도 수행).
+    reportCompressedSize: false,
     // CI reads this graph to enforce the mobile Studio's initial-JS budgets and lazy-only engines.
     manifest: true,
     modulePreload: {

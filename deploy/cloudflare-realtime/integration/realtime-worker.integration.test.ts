@@ -373,11 +373,10 @@ describe("Cloudflare realtime Worker integration", () => {
         };
       },
     );
-    expect(serverSocketState).toEqual({
-      count: 1,
-      bufferedAmountType: "undefined",
-      bufferedAmount: null,
-    });
+    expect(serverSocketState.count).toBe(1);
+    expect(serverSocketState.bufferedAmountType).toBe("number");
+    expect(serverSocketState.bufferedAmount).toBeTypeOf("number");
+    expect(serverSocketState.bufferedAmount).toBeGreaterThan(0);
     const inbox = new RealtimeMessageInbox(socket);
     const welcome = await inbox.next(
       isMessageType("welcome"),

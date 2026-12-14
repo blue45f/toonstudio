@@ -1,0 +1,9 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "tailwind": {
+    "css": "apps/web/src/app/styles/globals.css"
+  },
+  "aliases": {
+    "ui": "@/shared/components/ui"
+  }
+}

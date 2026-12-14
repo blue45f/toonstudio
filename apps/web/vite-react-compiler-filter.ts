@@ -1,4 +1,5 @@
-import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import babel from "@rolldown/plugin-babel";
 import { reactCompilerPreset } from "@vitejs/plugin-react";
@@ -7,22 +8,30 @@ import type { Plugin, ResolvedConfig } from "vite";
 
 type WebReactCompilerPlugin = Awaited<ReturnType<typeof babel>> & Pick<Plugin, "configResolved">;
 
-const pluginReactRequire = createRequire(
-  createRequire(import.meta.url).resolve("@vitejs/plugin-react"),
+export interface WebReactCompilerPluginOptions {
+  /** 프로덕션 빌드에서는 소스맵 생성을 꺼 Babel 직렬화·힙 점유를 줄인다. */
+  readonly sourceMap?: boolean;
+  /** 구조 복제 가능한 디스크 프리셋으로 워커 스레드 병렬 변환을 켠다. */
+  readonly parallel?: boolean | number;
+}
+
+const reactCompilerBabelPresetPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "vite-react-compiler-babel-preset.cjs",
 );
-const reactCompilerBabelPluginPath = pluginReactRequire.resolve("babel-plugin-react-compiler");
+
+const NON_JSX_SCRIPT_RE = /\.(?:[cm]?[jt]s)(?:$|\?)/u;
+const NON_JSX_REACT_COMPILER_CODE_RE =
+  /\b(?:use[A-Z][A-Za-z0-9_]*|forwardRef|memo|createElement|jsx|jsxs)\b|['"]use memo['"]|from\s+['"]react(?:\/[^'"]*)?['"]/u;
 
 function createTsxSafeReactCompilerPreset() {
   const base = reactCompilerPreset();
   const baseOptions = Array.isArray(base.preset) && base.preset[1] && typeof base.preset[1] === "object"
     ? (base.preset[1] as Record<string, unknown>)
     : {};
-  const safeBabelPreset = (_api: unknown, options: Record<string, unknown> = {}) => ({
-    plugins: [[reactCompilerBabelPluginPath, { ...baseOptions, ...options }]],
-  });
   return {
     ...base,
-    preset: [safeBabelPreset, baseOptions] as unknown as typeof base.preset,
+    preset: [reactCompilerBabelPresetPath, baseOptions] as unknown as typeof base.preset,
   };
 }
 
@@ -42,9 +51,14 @@ function optimizedDependencyExclude(cacheDir: string): RegExp {
 }
 
 /** 실제 resolved cacheDir를 Babel의 선행 필터와 환경별 옵션에 함께 반영한다. */
-export async function createWebReactCompilerPlugin() {
+export async function createWebReactCompilerPlugin(options: WebReactCompilerPluginOptions = {}) {
   const exclude = [...WEB_REACT_COMPILER_EXCLUDE];
-  const plugin: WebReactCompilerPlugin = await babel({ presets: [createTsxSafeReactCompilerPreset()], exclude });
+  const plugin: WebReactCompilerPlugin = await babel({
+    presets: [createTsxSafeReactCompilerPreset()],
+    exclude,
+    sourceMap: options.sourceMap ?? true,
+    parallel: options.parallel ?? false,
+  });
   const original = plugin.configResolved;
   const originalHandler = typeof original === "function" ? original : original?.handler;
   const wrapped = function (
@@ -57,5 +71,16 @@ export async function createWebReactCompilerPlugin() {
   plugin.configResolved = original && typeof original === "object"
     ? { ...original, handler: wrapped }
     : wrapped;
+
+  const transformHook = plugin.transform;
+  if (transformHook && typeof transformHook === "object" && typeof transformHook.handler === "function") {
+    const originalTransform = transformHook.handler;
+    transformHook.handler = function (code, id, opts) {
+      if (NON_JSX_SCRIPT_RE.test(id) && !NON_JSX_REACT_COMPILER_CODE_RE.test(code)) {
+        return undefined;
+      }
+      return originalTransform.call(this, code, id, opts);
+    };
+  }
   return plugin;
 }

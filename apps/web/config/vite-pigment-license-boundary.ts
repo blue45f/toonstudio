@@ -13,9 +13,12 @@ export function pigmentLicenseBoundaryPlugin(scope: "app" | "worker" = "app"): P
     name: "toonstudio-pigment-license-boundary",
     apply: "build",
     enforce: "pre",
-    resolveId(source) {
-      if (isExternalMixboxModule(source)) this.error("외부 Mixbox 패키지는 배포할 수 없습니다. 자체 잠재 안료 제공자를 사용하세요.");
-      return null;
+    resolveId: {
+      filter: { id: /(?:^|[/\\])mixbox(?:[/\\]|$|\?)/u },
+      handler(source) {
+        if (isExternalMixboxModule(source)) this.error("외부 Mixbox 패키지는 배포할 수 없습니다. 자체 잠재 안료 제공자를 사용하세요.");
+        return null;
+      },
     },
     generateBundle(_options, bundle) {
       const chunks = Object.values(bundle).filter((entry) => entry.type === "chunk");

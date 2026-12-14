@@ -743,11 +743,23 @@ export async function main(args = process.argv.slice(2)) {
     const existingCheckpoint = runOptions.noCache ? null : readExistingCheckpoint(runOptions.report);
     mkdirSync(dirname(runOptions.report), { recursive: true });
     if (!existingCheckpoint) writeCheckpointFile(runOptions.report, `${JSON.stringify({ schemaVersion: 1, scope, project: runOptions.project, complete: false, status: "running" })}\n`);
+    let cachedIdentityRef = null;
+    let cachedIdentityJson = "";
+    const serializeCheckpoint = (checkpoint) => {
+      if (checkpoint.identity !== cachedIdentityRef) {
+        cachedIdentityRef = checkpoint.identity;
+        cachedIdentityJson = JSON.stringify(checkpoint.identity);
+      }
+      const rest = { ...checkpoint, scope };
+      delete rest.identity;
+      const restJson = JSON.stringify(rest);
+      return `${restJson.slice(0, -1)},"identity":${cachedIdentityJson}}\n`;
+    };
     const report = await verifyInShardsAsync(
       { ...runOptions, fastPhases: true, resumeCheckpoint: existingCheckpoint },
       (job) => pool.run(job),
       onProgress,
-      (checkpoint) => writeCheckpointFile(runOptions.report, `${JSON.stringify({ ...checkpoint, scope })}\n`),
+      (checkpoint) => writeCheckpointFile(runOptions.report, serializeCheckpoint(checkpoint)),
     );
     const finalizedReport = { ...report, scope };
     mkdirSync(dirname(runOptions.report), { recursive: true });

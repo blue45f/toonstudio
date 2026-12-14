@@ -360,7 +360,6 @@ export function VirtualizedBrushGrid<T>({
       // SSR/측정 불가 환경 폴백에서는 virtualizer가 동작하지 않으므로
       // ref를 설정하지 않는다 — scrollToIndex 호출 시 예외 방지.
       if (useFallback) {
-        // eslint-disable-next-line react-compiler/react-compiler -- intentional ref clearing in effect
         virtualizerRef.current = null;
         return;
       }
