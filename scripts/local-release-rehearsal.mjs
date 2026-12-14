@@ -16,6 +16,12 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  collectStudioBootstrapUrls,
+  resolveStudioServiceWorkerStaticCriticalUrls,
+  STUDIO_SERVICE_WORKER_STATIC_CRITICAL_URLS,
+} from "../apps/web/src/app/service-worker/studio-service-worker-precache-plan.ts";
+
 export const REHEARSAL_SCHEMA = "toonstudio.local-release-rehearsal/1";
 
 export const SW_PRECACHE_BUDGET_BYTES = Object.freeze({
@@ -23,25 +29,7 @@ export const SW_PRECACHE_BUDGET_BYTES = Object.freeze({
   warmBytes: 512 * 1024,
 });
 
-export const SW_STATIC_CRITICAL_URLS = Object.freeze([
-  "/bootstrap-compat.js",
-  "/bootstrap-theme.js",
-  "/bootstrap-entry.js",
-  "/offline-draw/index.html",
-  "/offline-draw/portable.html",
-  "/offline-draw/styles.css",
-  "/offline-draw/model.js",
-  "/offline-draw/storage.js",
-  "/offline-draw/editor.js",
-  "/offline-draw/cache.js",
-  "/offline-draw/bootstrap.js",
-  "/brand/jewel-atelier-v1/manifest.webmanifest",
-  "/brand/jewel-atelier-v1/favicon.ico",
-  "/brand/jewel-atelier-v1/favicon-32.png",
-  "/brand/jewel-atelier-v1/favicon-96.png",
-  "/brand/jewel-atelier-v1/favicon.svg",
-  "/brand/jewel-atelier-v1/safari-pinned-tab.svg",
-]);
+export const SW_STATIC_CRITICAL_URLS = STUDIO_SERVICE_WORKER_STATIC_CRITICAL_URLS;
 
 export const REHEARSAL_GATE_IDS = Object.freeze([
   "local-build",
@@ -364,7 +352,9 @@ export function inspectServiceWorkerBudgetGate({ distPath, budgets = SW_PRECACHE
 
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const closureUrls = collectManifestClosureUrls(manifest, "index.html");
-  const criticalUrls = [...new Set([...closureUrls, ...SW_STATIC_CRITICAL_URLS])];
+  const htmlPath = path.join(distPath, "index.html");
+  const bootstrapUrls = collectStudioBootstrapUrls(existsSync(htmlPath) ? readFileSync(htmlPath, "utf8") : "");
+  const criticalUrls = [...new Set([...closureUrls, ...resolveStudioServiceWorkerStaticCriticalUrls(bootstrapUrls)])];
   let criticalBytes = 0;
   let countedFiles = 0;
   for (const url of criticalUrls) {

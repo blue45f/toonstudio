@@ -5,19 +5,23 @@ import { describe, expect, it } from "vitest";
 const source = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
 
 describe("public floating controls startup boundary", () => {
-  it("keeps public-only settings out of the static app and Studio graph", () => {
-    expect(source).not.toMatch(/^import\s+.*from "@\/shared\/components\/FloatingControls"/mu);
-    expect(source).toContain("const FloatingControls = lazy(() =>");
-    expect(source).toContain('import("@/shared/components/FloatingControls")');
-    expect(source).toContain("default: mod.FloatingControls");
+  it("전체 메뉴가 제공하는 설정의 숨겨진 복제본을 내려받거나 마운트하지 않는다", () => {
+    expect(source).not.toContain("@/shared/components/FloatingControls");
+    expect(source).not.toContain("<WebFloatingControls");
+    expect(source).not.toContain("floatingControls=");
   });
 
-  it("loads only in public chrome with a local suspense boundary", () => {
+  it("공개 머리글과 설정 대화상자의 연결은 유지한다", () => {
     expect(source).toContain("const isolatedChrome = studioImmersive || adminChrome || READER_PATTERN.test(pathname);");
-    expect(source).toContain("floatingControls={isolatedChrome ? null : <WebFloatingControls />}");
-    const controls = source.split("function WebFloatingControls()")[1]?.split("/**")[0];
-    expect(controls).toMatch(/<Suspense fallback=\{null\}>\s*<FloatingControls/u);
-    expect(controls).toContain("</Suspense>");
-    expect(controls).toContain('placement="bottom-right"');
+    expect(source).toContain("<SiteHeader");
+    expect(source).toContain("<AppearanceBridge studio={isStudioRoutePathname(pathname)} />");
+  });
+
+  it("촉각 런타임은 첫 화면 이후에 기존 공개 크롬 범위에서만 연결한다", () => {
+    expect(source).toMatch(/const PublicTactileRuntime = lazy\(\(\) =>\s*afterPublicFirstPaint\(\(\) => import\("\.\/PublicTactileRuntime"\)/u);
+    expect(source).not.toMatch(/import\s+\{[^}]*PublicTactileRuntime[^}]*\}\s+from/u);
+    expect(source).toMatch(/chromeOverlay=\{[\s\S]*?\{!isolatedChrome \? \(\s*<>\s*<Suspense fallback=\{null\}>\s*<PublicTactileRuntime \/>/u);
+    const shell = readFileSync(new URL("./AppShell.tsx", import.meta.url), "utf8");
+    expect(shell).toContain("{immersiveVirtualExperience ? null : chromeOverlay}");
   });
 });

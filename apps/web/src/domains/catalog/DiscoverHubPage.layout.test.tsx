@@ -65,6 +65,7 @@ describe("탐색 허브 작품 우선 배치", () => {
     expect(hero?.getAttribute("data-has-spotlight")).toBe(hasSpotlight);
     const search = screen.getByRole("search");
     fireEvent.click(screen.getByText("더 많은 탐색 도구"));
+    await act(() => vi.dynamicImportSettled());
     const summary = await screen.findByRole("group", { name: "공개 카탈로그 요약" });
     expect(search.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(hero?.contains(search)).toBe(true);

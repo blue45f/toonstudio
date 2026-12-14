@@ -18,9 +18,11 @@ export async function checkPublicOpening({ browser, origin, output, check, width
       let held = false;
       const paused = new Promise((resolve) => { release = resolve; });
       const seen = new Set();
+      const unused = new Set();
       page.on("request", (request) => {
         const path = new URL(request.url()).pathname;
         if (path.startsWith("/brand/ink-tide/courier")) seen.add(path);
+        if (/\/assets\/(?:FloatingControls|public-site-wayfinder|DiscoverMoreTools)-[^/]+\.js$/u.test(path)) unused.add(path);
       });
       await page.route(/\/assets\/index-[\w-]+\.js(?:\?|$)/u, async (route) => {
         held = true;
@@ -72,6 +74,7 @@ export async function checkPublicOpening({ browser, origin, output, check, width
         if (home) {
           await expect(page.locator(".home-reel__browse")).toBeFocused({ timeout: 25000 });
           await expect(page.locator(".comic-plate__art")).toBeVisible();
+          assert.equal(unused.size, 0, "숨겨진 설정과 접힌 도구는 첫 화면에서 내려받지 않음");
           assert.equal(seen.size, 1, "같은 첫 원화를 재사용");
         } else {
           const search = page.locator("#root .discover-hub-search-form input");
@@ -80,6 +83,7 @@ export async function checkPublicOpening({ browser, origin, output, check, width
           await pending.evaluate((field) => field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true })));
           await expect(search).toHaveValue("항구의 갈매기");
           await expect(search).toBeFocused();
+          assert.equal(unused.size, 0, "숨겨진 설정과 접힌 도구는 첫 화면에서 내려받지 않음");
           await expect.poll(() => search.evaluate((field) => [field.selectionStart, field.selectionEnd])).toEqual([4, 6]);
           assert.equal(seen.size, 0, "탐색에서는 홈 원화를 받지 않음");
           assert.equal(new URL(page.url()).search, "", "입력 중인 검색어를 주소로 보내지 않음");

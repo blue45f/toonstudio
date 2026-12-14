@@ -128,6 +128,22 @@ export const STUDIO_SERVICE_WORKER_STATIC_CRITICAL_URLS = Object.freeze([
   "/brand/production-os-workspace.svg",
 ] as const);
 
+/** 빌드 HTML이 실제 사용하는 콘텐츠 주소만 오프라인 시작 자원으로 추가한다. */
+export function collectStudioBootstrapUrls(html: string): string[] {
+  return [...new Set([...html.matchAll(
+    /<script\b[^>]*\ssrc="(\/assets\/bootstrap-theme-[a-f0-9]{64}\.js)"[^>]*>/gu,
+  )].map((match) => match[1]))];
+}
+
+/** 고정 주소의 구 테마와 새 콘텐츠 주소를 함께 내려받지 않는다. */
+export function resolveStudioServiceWorkerStaticCriticalUrls(bootstrapUrls: readonly string[]): string[] {
+  const versioned = bootstrapUrls.filter((url) => /^\/assets\/bootstrap-theme-[a-f0-9]{64}\.js$/u.test(url));
+  return [...new Set([
+    ...STUDIO_SERVICE_WORKER_STATIC_CRITICAL_URLS.filter((url) => url !== "/bootstrap-theme.js" || versioned.length === 0),
+    ...versioned,
+  ])];
+}
+
 export interface StudioPrecachePlanInput {
   readonly manifest: StudioViteManifest;
   readonly appEntryKey: string;

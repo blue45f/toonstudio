@@ -164,6 +164,23 @@ describe("local-release-rehearsal (T-064)", () => {
     }
   });
 
+  it("빌드 HTML이 쓰는 해시 테마를 예산에 포함하고 고정 주소의 복사본은 중복 계산하지 않는다", () => {
+    const fixture = makeTempFixture();
+    try {
+      const theme = `bootstrap-theme-${"b".repeat(64)}.js`;
+      writeFileSync(path.join(fixture.distPath, ".vite", "manifest.json"), JSON.stringify({ "index.html": { file: "assets/app.js" } }));
+      writeFileSync(path.join(fixture.distPath, "index.html"), `<script src="/assets/${theme}"></script>`);
+      writeFileSync(path.join(fixture.distPath, "assets", "app.js"), "app");
+      writeFileSync(path.join(fixture.distPath, "assets", theme), "new theme");
+      writeFileSync(path.join(fixture.distPath, "bootstrap-theme.js"), "unused fixed copy");
+      const result = inspectServiceWorkerBudgetGate({ distPath: fixture.distPath });
+      assert.equal(result.details.criticalBytes, Buffer.byteLength("appnew theme"));
+      assert.equal(result.details.countedFiles, 2);
+    } finally {
+      fixture.cleanup();
+    }
+  });
+
   it("원격 DATABASE_URL이 주입되면 로컬 풀스택 스모크 게이트가 즉시 차단(fail-closed)한다", () => {
     const fixture = makeTempFixture();
     try {
