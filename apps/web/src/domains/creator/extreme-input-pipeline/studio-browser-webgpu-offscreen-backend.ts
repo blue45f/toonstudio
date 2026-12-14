@@ -2,7 +2,7 @@
  * 실제 브라우저 navigator.gpu GPUDevice + OffscreenCanvas WebGPU 백엔드.
  * - spectral_pigment_tile_compute.wgsl (@workgroup_size(16, 16, 1)) 컴퓨트 파이프라인을 실제 GPUDevice에 컴파일한다.
  * - OffscreenCanvas가 제공된 경우 하드웨어 스왑체인으로 직접 풀스크린 블릿하고, 헤드리스/샌드박스 메일박스 미지원
- *   환경(canvas === null)에서는 동일 GPUDevice WGSL rgba16float 컴퓨트 후 공유 프레임 버퍼로 무할당 전달한다.
+ *   환경(canvas === null)에서는 동일 GPUDevice WGSL rgba16float 컴퓨트 후 IEC 61966-2-1 sRGB8 LUT로 공유 프레임 버퍼에 전달한다.
  */
 
 import spectralPigmentTileComputeWgsl from "./shaders/spectral_pigment_tile_compute.wgsl?raw";
@@ -63,6 +63,21 @@ async function requestBestGpuAdapter(gpu: GPU, preferFallback: boolean): Promise
 }
 
 let deviceSeq = 0;
+
+const LINEAR_TO_SRGB8_LUT = (() => {
+  const lut = new Uint8Array(4097);
+  for (let i = 0; i <= 4096; i += 1) {
+    const c = i / 4096.0;
+    const s = c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1.0 / 2.4) - 0.055;
+    lut[i] = Math.max(0, Math.min(255, Math.round(s * 255.0)));
+  }
+  return lut;
+})();
+
+export function linearFloatToSrgb8Lut(linearValue: number): number {
+  const idx = linearValue <= 0 ? 0 : linearValue >= 1 ? 4096 : (linearValue * 4096.0 + 0.5) | 0;
+  return LINEAR_TO_SRGB8_LUT[idx] ?? 0;
+}
 
 export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBackendProbeLike {
   public readonly deviceId: string;
@@ -278,9 +293,9 @@ export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBack
       for (let y = 0; y < ch; y += 1) {
         for (let x = 0; x < cw; x += 1) {
           const s = (y * widthPx + x) * 4, d = (y * this.sharedSink.width + x) * 4;
-          dst[d] = Math.round(Math.pow(Math.max(0, Math.min(1, atlasF32Rgba[s] ?? 0)), 1 / 2.2) * 255);
-          dst[d + 1] = Math.round(Math.pow(Math.max(0, Math.min(1, atlasF32Rgba[s + 1] ?? 0)), 1 / 2.2) * 255);
-          dst[d + 2] = Math.round(Math.pow(Math.max(0, Math.min(1, atlasF32Rgba[s + 2] ?? 0)), 1 / 2.2) * 255);
+          dst[d] = linearFloatToSrgb8Lut(atlasF32Rgba[s] ?? 0);
+          dst[d + 1] = linearFloatToSrgb8Lut(atlasF32Rgba[s + 1] ?? 0);
+          dst[d + 2] = linearFloatToSrgb8Lut(atlasF32Rgba[s + 2] ?? 0);
           dst[d + 3] = 255;
         }
       }

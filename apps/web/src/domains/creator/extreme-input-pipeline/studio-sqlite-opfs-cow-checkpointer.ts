@@ -1,19 +1,13 @@
 /**
  * SQLite WASM 카탈로그 + OPFS SyncAccessHandle 64KB CoW 더티 타일 전용 체크포인터.
- * - 다중 탭 Web Locks 리더 펜싱, 쓰기 증폭 제거(더티 페이지만 기록), 토른 라이트 CRC32 세대 롤백을 수행한다.
- * - 120Hz/240Hz 렌더 루프 결합 시 O(1) CoW 스냅샷 브랜치를 고정해 프레임당 예산(예: 4페이지 = 256KB)으로 무쟨크 분할 플러시한다.
+ * - 슬랩 오프셋 0..64KB에 이중 버퍼링(Slot A: 0..32KB, Slot B: 32..64KB) CRC32 영구 슈퍼블록을 기록하여
+ *   워커 재시작·탭 새로고침 후에도 OPFS .slab 단독으로 최신 무결 세대를 자동 재수화(rehydrate)한다.
+ * - 세대 확정 후에만 구 익스텐트 슬롯을 프리 리스트로 회수해 토른 라이트 안전성과 디스크 상한을 동시에 보장한다.
  */
 
-import {
-  COW_PAGE_SIZE_BYTES,
-  StudioCowTileSnapshotStore,
-  computeBytesCrc32,
-} from "./studio-cow-tile-snapshot-store";
+import { COW_PAGE_SIZE_BYTES, StudioCowTileSnapshotStore, computeBytesCrc32 } from "./studio-cow-tile-snapshot-store";
 
-export type StudioOpfsSaveStatus =
-  | "SAVED_OPFS_SQLITE"
-  | "READONLY_FOLLOWER"
-  | "DEGRADED_MEMORY_ONLY";
+export type StudioOpfsSaveStatus = "SAVED_OPFS_SQLITE" | "READONLY_FOLLOWER" | "DEGRADED_MEMORY_ONLY";
 
 export interface OpfsCheckpointHlcLike {
   readonly wallMs: number;
@@ -47,35 +41,33 @@ export interface CheckpointCommitResult {
   readonly status: StudioOpfsSaveStatus;
 }
 
+export interface OpfsPersistentRehydrateResult {
+  readonly generation: number;
+  readonly restoredTiles: number;
+}
+
+const SUPERBLOCK_HALF_BYTES = 32_768;
+const SUPERBLOCK_MAGIC = 0x54534357; // "TSCW"
+const SUPERBLOCK_VERSION = 1;
+const SUPERBLOCK_HEADER_BYTES = 32;
+const SUPERBLOCK_MAX_ENTRIES = 2_720;
+
 export class MultiTabWebLockRegistry {
   private readonly leaders = new Map<string, string>();
-
   public tryAcquireLeader(manuscriptId: string, tabId: string): boolean {
     const current = this.leaders.get(manuscriptId);
-    if (current === undefined || current === tabId) {
-      this.leaders.set(manuscriptId, tabId);
-      return true;
-    }
+    if (current === undefined || current === tabId) { this.leaders.set(manuscriptId, tabId); return true; }
     return false;
   }
-
   public releaseLeader(manuscriptId: string, tabId: string): void {
-    if (this.leaders.get(manuscriptId) === tabId) {
-      this.leaders.delete(manuscriptId);
-    }
+    if (this.leaders.get(manuscriptId) === tabId) this.leaders.delete(manuscriptId);
   }
 }
 
 export class InWorkerSqliteCheckpointCatalog {
   private readonly generations: CheckpointGenerationRecord[] = [];
-
-  public commitGeneration(record: CheckpointGenerationRecord): void {
-    this.generations.push(record);
-  }
-
-  public listGenerationsDesc(): readonly CheckpointGenerationRecord[] {
-    return [...this.generations].reverse();
-  }
+  public commitGeneration(record: CheckpointGenerationRecord): void { this.generations.push(record); }
+  public listGenerationsDesc(): readonly CheckpointGenerationRecord[] { return [...this.generations].reverse(); }
 }
 
 export class StudioSqliteOpfsCowCheckpointer {
@@ -87,11 +79,18 @@ export class StudioSqliteOpfsCowCheckpointer {
 
   private saveStatus: StudioOpfsSaveStatus;
   private generation = 0;
-  private nextExtentSlot = 0;
+  private nextExtentSlot = 1; // Slot 0(0..64KB)은 이중 버퍼링 영구 슈퍼블록 전용
+  private readonly freeExtentSlots = new Int32Array(4096);
+  private freeSlotTop = 0;
+  private readonly retiredInFlightSlots = new Int32Array(4096);
+  private retiredInFlightCount = 0;
+
   private readonly activeTileMap = new Map<number, CheckpointPageRecord>();
   private readonly dirtyScratch = new Int32Array(4096);
   private readonly pendingDirtyTiles = new Int32Array(4096);
   private readonly verifyPageScratch = new Uint8Array(COW_PAGE_SIZE_BYTES);
+  private readonly superblockScratch = new Uint8Array(SUPERBLOCK_HALF_BYTES);
+  private readonly superblockView: DataView;
 
   private pendingSnapshotBranchId = -1;
   private pendingDirtyCount = 0;
@@ -100,59 +99,32 @@ export class StudioSqliteOpfsCowCheckpointer {
   private pendingHlc: OpfsCheckpointHlcLike | null = null;
 
   public constructor(
-    manuscriptId: string,
-    tabId: string,
-    extent: OpfsSyncExtentLike,
-    catalog: InWorkerSqliteCheckpointCatalog,
-    locks: MultiTabWebLockRegistry,
+    manuscriptId: string, tabId: string, extent: OpfsSyncExtentLike,
+    catalog: InWorkerSqliteCheckpointCatalog, locks: MultiTabWebLockRegistry,
   ) {
-    this.manuscriptId = manuscriptId;
-    this.tabId = tabId;
-    this.extent = extent;
-    this.catalog = catalog;
-    this.locks = locks;
-    this.saveStatus = this.locks.tryAcquireLeader(manuscriptId, tabId)
-      ? "SAVED_OPFS_SQLITE"
-      : "READONLY_FOLLOWER";
+    this.manuscriptId = manuscriptId; this.tabId = tabId;
+    this.extent = extent; this.catalog = catalog; this.locks = locks;
+    this.superblockView = new DataView(this.superblockScratch.buffer);
+    this.saveStatus = this.locks.tryAcquireLeader(manuscriptId, tabId) ? "SAVED_OPFS_SQLITE" : "READONLY_FOLLOWER";
   }
 
-  public get currentSaveStatus(): StudioOpfsSaveStatus {
-    return this.saveStatus;
-  }
-
-  public get hasPendingCheckpoint(): boolean {
-    return this.pendingSnapshotBranchId > 0;
-  }
+  public get currentSaveStatus(): StudioOpfsSaveStatus { return this.saveStatus; }
+  public get hasPendingCheckpoint(): boolean { return this.pendingSnapshotBranchId > 0; }
 
   public commitCheckpointOnPointerUp(
-    cowStore: StudioCowTileSnapshotStore,
-    branchId: number,
-    hlc: OpfsCheckpointHlcLike,
-    maxPagesImmediate = 0,
+    cowStore: StudioCowTileSnapshotStore, branchId: number, hlc: OpfsCheckpointHlcLike, maxPagesImmediate = 0,
   ): CheckpointCommitResult {
-    if (this.pendingSnapshotBranchId > 0) {
-      this.stepPendingCheckpoint(cowStore, 4096);
-    }
-
+    if (this.pendingSnapshotBranchId > 0) this.stepPendingCheckpoint(cowStore, 4096);
     if (!this.locks.tryAcquireLeader(this.manuscriptId, this.tabId)) {
       this.saveStatus = "READONLY_FOLLOWER";
       return { generation: this.generation, dirtyPagesWritten: 0, skippedCleanPages: 0, status: this.saveStatus };
     }
-
     const dirtyCount = cowStore.consumeOpfsDirtyTilesInto(this.dirtyScratch);
     if (dirtyCount <= 0) {
-      return {
-        generation: this.generation,
-        dirtyPagesWritten: 0,
-        skippedCleanPages: this.activeTileMap.size,
-        status: this.saveStatus,
-      };
+      return { generation: this.generation, dirtyPagesWritten: 0, skippedCleanPages: this.activeTileMap.size, status: this.saveStatus };
     }
-
     if (maxPagesImmediate > 0 && dirtyCount > maxPagesImmediate) {
-      for (let i = 0; i < dirtyCount; i += 1) {
-        this.pendingDirtyTiles[i] = this.dirtyScratch[i] ?? 0;
-      }
+      for (let i = 0; i < dirtyCount; i += 1) this.pendingDirtyTiles[i] = this.dirtyScratch[i] ?? 0;
       this.pendingSnapshotBranchId = cowStore.forkSnapshot(branchId);
       this.pendingDirtyCount = dirtyCount;
       this.pendingCursor = 0;
@@ -160,33 +132,22 @@ export class StudioSqliteOpfsCowCheckpointer {
       this.pendingHlc = hlc;
       const writtenNow = this.stepPendingCheckpoint(cowStore, maxPagesImmediate);
       return {
-        generation: this.generation,
-        dirtyPagesWritten: writtenNow,
-        skippedCleanPages: Math.max(0, this.activeTileMap.size - writtenNow),
-        status: this.saveStatus,
+        generation: this.generation, dirtyPagesWritten: writtenNow,
+        skippedCleanPages: Math.max(0, this.activeTileMap.size - writtenNow), status: this.saveStatus,
       };
     }
-
     const written = this.writePagesBatch(cowStore, branchId, this.dirtyScratch, 0, dirtyCount);
     this.finalizeGeneration(hlc);
     return {
-      generation: this.generation,
-      dirtyPagesWritten: written,
-      skippedCleanPages: Math.max(0, this.activeTileMap.size - written),
-      status: this.saveStatus,
+      generation: this.generation, dirtyPagesWritten: written,
+      skippedCleanPages: Math.max(0, this.activeTileMap.size - written), status: this.saveStatus,
     };
   }
 
   public stepPendingCheckpoint(cowStore: StudioCowTileSnapshotStore, maxPages: number): number {
     if (this.pendingSnapshotBranchId <= 0 || maxPages <= 0) return 0;
     const end = Math.min(this.pendingDirtyCount, this.pendingCursor + maxPages);
-    const written = this.writePagesBatch(
-      cowStore,
-      this.pendingSnapshotBranchId,
-      this.pendingDirtyTiles,
-      this.pendingCursor,
-      end,
-    );
+    const written = this.writePagesBatch(cowStore, this.pendingSnapshotBranchId, this.pendingDirtyTiles, this.pendingCursor, end);
     this.pendingCursor = end;
     this.pendingWrittenInGen += written;
 
@@ -197,83 +158,184 @@ export class StudioSqliteOpfsCowCheckpointer {
       this.pendingDirtyCount = 0;
       this.pendingCursor = 0;
       this.pendingHlc = null;
-      if (this.saveStatus === "SAVED_OPFS_SQLITE") {
-        this.finalizeGeneration(hlc);
-      }
-      if (cowStore.hasBranch(snapBranch)) {
-        cowStore.discardBranch(snapBranch);
-      }
+      if (this.saveStatus === "SAVED_OPFS_SQLITE") this.finalizeGeneration(hlc);
+      if (cowStore.hasBranch(snapBranch)) cowStore.discardBranch(snapBranch);
     }
     return written;
   }
 
+  private allocExtentSlot(): number {
+    if (this.freeSlotTop > 0) {
+      this.freeSlotTop -= 1;
+      return this.freeExtentSlots[this.freeSlotTop] ?? this.nextExtentSlot++;
+    }
+    const slot = this.nextExtentSlot;
+    this.nextExtentSlot += 1;
+    return slot;
+  }
+
   private writePagesBatch(
-    cowStore: StudioCowTileSnapshotStore,
-    branchId: number,
-    tileList: Int32Array,
-    startIdx: number,
-    endIdx: number,
+    cowStore: StudioCowTileSnapshotStore, branchId: number, tileList: Int32Array, startIdx: number, endIdx: number,
   ): number {
     let written = 0;
     try {
       for (let i = startIdx; i < endIdx; i += 1) {
         const logicalTile = tileList[i] ?? 0;
-        if (!cowStore.isTileMappedNonZero(branchId, logicalTile)) continue;
+        const prev = this.activeTileMap.get(logicalTile);
+        if (!cowStore.isTileMappedNonZero(branchId, logicalTile)) {
+          if (prev && this.retiredInFlightCount < this.retiredInFlightSlots.length) {
+            this.retiredInFlightSlots[this.retiredInFlightCount++] = prev.extentSlot;
+          }
+          this.activeTileMap.delete(logicalTile);
+          continue;
+        }
         const pageBytes = cowStore.readTileReadOnly(branchId, logicalTile);
         const crc = computeBytesCrc32(pageBytes);
-        const slot = this.nextExtentSlot;
-        this.nextExtentSlot += 1;
+        const slot = this.allocExtentSlot();
         this.extent.writeAtOffset(slot * COW_PAGE_SIZE_BYTES, pageBytes);
+        if (prev && this.retiredInFlightCount < this.retiredInFlightSlots.length) {
+          this.retiredInFlightSlots[this.retiredInFlightCount++] = prev.extentSlot;
+        }
         this.activeTileMap.set(logicalTile, { logicalTile, extentSlot: slot, crc32: crc });
         written += 1;
       }
       this.saveStatus = "SAVED_OPFS_SQLITE";
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes("QuotaExceeded") || msg.includes("ENOSPC")) {
-        this.saveStatus = "DEGRADED_MEMORY_ONLY";
-      } else {
-        throw err;
-      }
+      if (msg.includes("QuotaExceeded") || msg.includes("ENOSPC")) this.saveStatus = "DEGRADED_MEMORY_ONLY";
+      else throw err;
     }
     return written;
+  }
+
+  private writePersistentSuperblockHalf(generation: number, hlc: OpfsCheckpointHlcLike, pages: readonly CheckpointPageRecord[]): void {
+    const entryCount = Math.min(pages.length, SUPERBLOCK_MAX_ENTRIES);
+    this.superblockScratch.fill(0);
+    this.superblockView.setUint32(0, SUPERBLOCK_MAGIC, true);
+    this.superblockView.setUint32(4, SUPERBLOCK_VERSION, true);
+    this.superblockView.setUint32(8, generation >>> 0, true);
+    this.superblockView.setUint32(12, entryCount >>> 0, true);
+    this.superblockView.setFloat64(16, hlc.wallMs, true);
+    this.superblockView.setUint32(24, hlc.logical >>> 0, true);
+    this.superblockView.setUint32(28, 0, true);
+
+    let off = SUPERBLOCK_HEADER_BYTES;
+    for (let i = 0; i < entryCount; i += 1) {
+      const p = pages[i]!;
+      this.superblockView.setUint32(off, p.logicalTile >>> 0, true);
+      this.superblockView.setUint32(off + 4, p.extentSlot >>> 0, true);
+      this.superblockView.setUint32(off + 8, p.crc32 >>> 0, true);
+      off += 12;
+    }
+    const headerCrc = computeBytesCrc32(this.superblockScratch.subarray(0, off));
+    this.superblockView.setUint32(off, headerCrc >>> 0, true);
+    const halfOffset = (generation & 1) === 1 ? 0 : SUPERBLOCK_HALF_BYTES;
+    this.extent.writeAtOffset(halfOffset, this.superblockScratch);
   }
 
   private finalizeGeneration(hlc: OpfsCheckpointHlcLike): void {
     try {
       this.extent.flush();
-      this.generation += 1;
-      this.catalog.commitGeneration({
-        generation: this.generation,
-        hlc,
-        pages: [...this.activeTileMap.values()],
-      });
+      const nextGen = this.generation + 1;
+      const pages = [...this.activeTileMap.values()];
+      if (this.extent.getSizeBytes() >= COW_PAGE_SIZE_BYTES) {
+        this.writePersistentSuperblockHalf(nextGen, hlc, pages);
+        this.extent.flush();
+      }
+      this.generation = nextGen;
+      this.catalog.commitGeneration({ generation: this.generation, hlc, pages });
+      for (let i = 0; i < this.retiredInFlightCount; i += 1) {
+        const oldSlot = this.retiredInFlightSlots[i] ?? 0;
+        if (oldSlot >= 1 && this.freeSlotTop < this.freeExtentSlots.length) {
+          this.freeExtentSlots[this.freeSlotTop++] = oldSlot;
+        }
+      }
+      this.retiredInFlightCount = 0;
       this.saveStatus = "SAVED_OPFS_SQLITE";
     } catch (err) {
+      this.retiredInFlightCount = 0;
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes("QuotaExceeded") || msg.includes("ENOSPC")) {
-        this.saveStatus = "DEGRADED_MEMORY_ONLY";
-      } else {
-        throw err;
-      }
+      if (msg.includes("QuotaExceeded") || msg.includes("ENOSPC")) this.saveStatus = "DEGRADED_MEMORY_ONLY";
+      else throw err;
     }
   }
 
-  public recoverLatestIntactGenerationInto(
-    cowStore: StudioCowTileSnapshotStore,
-    targetBranchId: number,
-  ): number {
-    if (this.pendingSnapshotBranchId > 0) {
-      this.stepPendingCheckpoint(cowStore, 4096);
+  private readSuperblockCandidatesFromExtent(): CheckpointGenerationRecord[] {
+    if (this.extent.getSizeBytes() < COW_PAGE_SIZE_BYTES) return [];
+    const found: CheckpointGenerationRecord[] = [];
+    for (const halfOffset of [0, SUPERBLOCK_HALF_BYTES]) {
+      this.superblockScratch.fill(0);
+      this.extent.readAtOffset(halfOffset, this.superblockScratch);
+      if (this.superblockView.getUint32(0, true) !== SUPERBLOCK_MAGIC) continue;
+      if (this.superblockView.getUint32(4, true) !== SUPERBLOCK_VERSION) continue;
+      const generation = this.superblockView.getUint32(8, true);
+      const count = this.superblockView.getUint32(12, true);
+      if (generation === 0 || count > SUPERBLOCK_MAX_ENTRIES) continue;
+      const payloadBytes = SUPERBLOCK_HEADER_BYTES + count * 12;
+      if (computeBytesCrc32(this.superblockScratch.subarray(0, payloadBytes)) !== this.superblockView.getUint32(payloadBytes, true)) {
+        continue;
+      }
+      const wallMs = this.superblockView.getFloat64(16, true);
+      const logical = this.superblockView.getUint32(24, true);
+      const pages: CheckpointPageRecord[] = [];
+      for (let i = 0; i < count; i += 1) {
+        const base = SUPERBLOCK_HEADER_BYTES + i * 12;
+        pages.push({
+          logicalTile: this.superblockView.getUint32(base, true),
+          extentSlot: this.superblockView.getUint32(base + 4, true),
+          crc32: this.superblockView.getUint32(base + 8, true),
+        });
+      }
+      found.push({ generation, hlc: { wallMs, logical, nodeId: this.tabId }, pages });
     }
-    for (const gen of this.catalog.listGenerationsDesc()) {
+    found.sort((a, b) => b.generation - a.generation);
+    return found;
+  }
+
+  public rehydrateFromPersistentExtent(cowStore: StudioCowTileSnapshotStore, targetBranchId: number): OpfsPersistentRehydrateResult {
+    const extentSize = this.extent.getSizeBytes();
+    for (const cand of this.readSuperblockCandidatesFromExtent()) {
+      let intact = true;
+      let maxSlot = 0;
+      for (const page of cand.pages) {
+        if (page.extentSlot < 1 || page.logicalTile >= cowStore.maxLogicalTiles || (page.extentSlot + 1) * COW_PAGE_SIZE_BYTES > extentSize) {
+          intact = false; break;
+        }
+        this.extent.readAtOffset(page.extentSlot * COW_PAGE_SIZE_BYTES, this.verifyPageScratch);
+        if (computeBytesCrc32(this.verifyPageScratch) !== page.crc32) { intact = false; break; }
+        if (page.extentSlot > maxSlot) maxSlot = page.extentSlot;
+      }
+      if (!intact) continue;
+      this.activeTileMap.clear();
+      this.freeSlotTop = 0;
+      const occupied = new Set<number>();
+      for (const page of cand.pages) {
+        this.extent.readAtOffset(page.extentSlot * COW_PAGE_SIZE_BYTES, this.verifyPageScratch);
+        cowStore.overwriteFullTile(targetBranchId, page.logicalTile, this.verifyPageScratch);
+        this.activeTileMap.set(page.logicalTile, page);
+        occupied.add(page.extentSlot);
+      }
+      cowStore.opfsDirtyTileWords.fill(0);
+      this.generation = cand.generation;
+      this.nextExtentSlot = Math.max(1, maxSlot + 1);
+      for (let s = 1; s <= maxSlot; s += 1) {
+        if (!occupied.has(s) && this.freeSlotTop < this.freeExtentSlots.length) this.freeExtentSlots[this.freeSlotTop++] = s;
+      }
+      this.catalog.commitGeneration(cand);
+      return { generation: cand.generation, restoredTiles: cand.pages.length };
+    }
+    return { generation: 0, restoredTiles: 0 };
+  }
+
+  public recoverLatestIntactGenerationInto(cowStore: StudioCowTileSnapshotStore, targetBranchId: number): number {
+    if (this.pendingSnapshotBranchId > 0) this.stepPendingCheckpoint(cowStore, 4096);
+    const inMem = this.catalog.listGenerationsDesc();
+    const candidates = inMem.length > 0 ? inMem : this.readSuperblockCandidatesFromExtent();
+    for (const gen of candidates) {
       let intact = true;
       for (const page of gen.pages) {
         this.extent.readAtOffset(page.extentSlot * COW_PAGE_SIZE_BYTES, this.verifyPageScratch);
-        if (computeBytesCrc32(this.verifyPageScratch) !== page.crc32) {
-          intact = false;
-          break;
-        }
+        if (computeBytesCrc32(this.verifyPageScratch) !== page.crc32) { intact = false; break; }
       }
       if (!intact) continue;
       for (const page of gen.pages) {
