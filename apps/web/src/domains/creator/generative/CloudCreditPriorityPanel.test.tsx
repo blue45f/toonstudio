@@ -80,7 +80,7 @@ describe("CloudCreditPriorityPanel", () => {
     await screen.findByRole("checkbox", { name: /데이터 처리 조건/u });
     expect(details.querySelector('a[href^="https:"]')).toBeNull();
     approveProvider();
-    expect(screen.getByRole("link", { name: /Google AI Studio 열기/u })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Flow 이미지 열기/u })).toBeTruthy();
     view.rerender(hub("신작 반전 장면"));
     expect(screen.getByText("비공개 원고 보호 차단")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Meshy 3D" }));
@@ -91,7 +91,7 @@ describe("CloudCreditPriorityPanel", () => {
   it("prioritizes Tier 2 Google Flow free credits when no personal key or local GPU is ready", () => {
     renderPanel();
 
-    expect(screen.getByText("자동 결제 없음 · 외부 잔액 직접 확인")).toBeTruthy();
+    expect(screen.getByText("무료·구독 포함분만 요청 · 실제 잔액·비용 확인")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /flow\.google\.com 열기/u })).toBeNull();
     approveProvider();
 
@@ -119,8 +119,8 @@ describe("CloudCreditPriorityPanel", () => {
     const render2dTiers = screen.getByRole("list", { name: "생성 우선순위 단계" });
     expect(within(render2dTiers).getByText(/FLUX\.1-schnell/u)).toBeTruthy();
     expect(within(render2dTiers).getByText(/10,000 Neurons/u)).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Google AI Studio 열기/u }).getAttribute("href")).toBe(
-      "https://aistudio.google.com",
+    expect(screen.getByRole("link", { name: /Flow 이미지 열기/u }).getAttribute("href")).toBe(
+      "https://flow.google.com",
     );
     const select = screen.getByRole("combobox", { name: /전달할 서비스/u });
     for (const [id, href, name] of [

@@ -210,8 +210,8 @@ export function CloudCreditPriorityPanel({
         <span className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-good/45 bg-good/12 px-3 text-xs font-bold tabular-nums text-fg">
           <ShieldCheck size={14} className="text-good" aria-hidden="true" />
           {bt(
-            plan.zeroOverageGuard.confirmationLabel.ko,
-            plan.zeroOverageGuard.confirmationLabel.en,
+            plan.spendingPolicy.confirmationLabel.ko,
+            plan.spendingPolicy.confirmationLabel.en,
           )}
         </span>
       </div>
@@ -316,8 +316,8 @@ export function CloudCreditPriorityPanel({
               }}
             />
             {bt(
-              `${target.name}의 데이터 처리 조건에 동의하며 잔여 크레딧으로 추가 결제 없이 사용할 수 있음을 확인했습니다.`,
-              `I accept ${target.name}’s data terms and have enough credits to proceed without extra charges.`,
+              `${target.name}의 데이터 처리 조건에 동의하며 잔여 무료·구독 포함 한도로 추가 결제 없이 사용할 수 있음을 확인했습니다.`,
+              `I accept ${target.name}’s data terms and have enough free or subscription-included allowance to proceed without extra charges.`,
             )}
           </label>
         </div>

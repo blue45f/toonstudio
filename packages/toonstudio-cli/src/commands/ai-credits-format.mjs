@@ -10,7 +10,8 @@ export const AI_CREDITS_HELP = `사용법:
 
 설명:
   ToonStudio의 3단계 크레딧 소진 워터폴(1단계 사용자 API 키 → 2단계 고품질 무료·크레딧 캐스케이드 및 에이전트 CLI →
-  1·2단계 크레딧 소진 후 3단계 로컬 AI·로컬 GPU 폴백)과 Google AI Pro 혜택 준비 상태를 점검합니다.
+  1·2단계 크레딧 소진 후 3단계 로컬 AI·로컬 GPU 폴백)과 Google 구독·API의 로컬 설정을 점검합니다.
+  계정 로그인·무료 잔액·제공 혜택은 별도 확인이 필요하며 이 명령은 생성 요청이나 과금 차단을 수행하지 않습니다.
   보안을 위해 비밀값 원문은 절대 출력하지 않으며 모든 키는 <SET> 또는 <MISSING>으로만 표시합니다.
 
 옵션:
@@ -153,6 +154,7 @@ function formatGoogleAiProPerksLines(perks) {
   const {
     localInfraEnv,
     googleFlow,
+    antigravity,
     aiStudioAndCloud,
     googleDriveBackup,
     creativePerks,
@@ -164,11 +166,14 @@ function formatGoogleAiProPerksLines(perks) {
     : `  • 로컬 ${localInfraEnv.filename} 마스킹 병합: 비활성 (--local-env 옵션으로 활성화)`;
   return [
     "",
-    "[Google AI Pro · 소멸 방지 혜택 점검]",
+    "[Google AI 구독 · 계정별 혜택 점검]",
     localEnvLine,
-    `  • Google Flow: gflow CLI ${googleFlow.gflowCliStatus} · GOOGLE_FLOW_API_KEY ${googleFlow.envStatus.GOOGLE_FLOW_API_KEY} · GEMINI_API_KEY ${googleFlow.envStatus.GEMINI_API_KEY} (인증: ${googleFlow.authCommand})`,
+    `  • Google Flow: gflow CLI 설치 ${googleFlow.gflowCliStatus} · 계정·영상 잔액·이미지 한도 미확인 (확인: ${googleFlow.activityUrl})`,
     `    └ ${googleFlow.noteKo}`,
-    `  • AI Studio · Cloud 개발자 크레딧: gcloud CLI ${aiStudioAndCloud.gcloudCliStatus} · GEMINI_API_KEY ${aiStudioAndCloud.envStatus.GEMINI_API_KEY} · ONPOD_API_ENV_GEMINI_TTS_API_KEY ${aiStudioAndCloud.envStatus.ONPOD_API_ENV_GEMINI_TTS_API_KEY} (${aiStudioAndCloud.safetyCutoffPercent}% 안전 차단선)`,
+    `  • Antigravity 구독 기본 할당: agy CLI 설치 ${antigravity.cliStatus} · 계정·기본 할당·초과 사용 설정 미확인`,
+    `    └ ${antigravity.noteKo}`,
+    `  • Gemini Developer API: gemini-api CLI 설치 ${aiStudioAndCloud.geminiApiCliStatus} · GEMINI_API_KEY ${aiStudioAndCloud.envStatus.GEMINI_API_KEY} · ONPOD_API_ENV_GEMINI_TTS_API_KEY ${aiStudioAndCloud.envStatus.ONPOD_API_ENV_GEMINI_TTS_API_KEY} · 계정·무료 잔액 미확인`,
+    `  • Google Cloud: gcloud CLI 설치 ${aiStudioAndCloud.gcloudCliStatus} · ADC 인증·무료 잔액 미확인`,
     `    └ ${aiStudioAndCloud.noteKo}`,
     `  • Google Drive 개인 클라우드 백업 (OAuth · 32B 키): ${googleDriveBackup.status}${googleDriveBackup.reason ? ` (${googleDriveBackup.reason})` : ""}`,
     `    └ ${googleDriveBackup.noteKo}`,
@@ -176,7 +181,7 @@ function formatGoogleAiProPerksLines(perks) {
     `  • ${creativePerks.whisk.labelKo} (${creativePerks.whisk.url}): ${creativePerks.whisk.noteKo}`,
     `  • 소멸 방지 소진 순서: ${expiryPrioritySummaryKo}`,
     ...expiryPriorityOrder.map(
-      (item) => `    ${item.rank}. [${item.ready ? "준비" : "대기"}] ${item.cycleKo} — ${item.providersKo}`,
+      (item) => `    ${item.rank}. [${item.readinessScope === "local-installation" ? item.configured ? "설치 확인" : "미설치" : "혜택 미확인"}] ${item.cycleKo} — ${item.providersKo}`,
     ),
   ];
 }
