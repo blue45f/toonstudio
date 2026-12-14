@@ -208,7 +208,9 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
             ? studioHref ?? workspaceNavigationHref(item.href, navigationContext)
             : item.id === "workspace-team"
               ? teamHref ?? workspaceNavigationHref(item.href, navigationContext)
-              : mobileTabs ? item.href : workspaceNavigationHref(item.href, navigationContext);
+              : item.id === "production" || mobileTabs
+                ? item.href
+                : workspaceNavigationHref(item.href, navigationContext);
 
           const itemDomain = resolveSpectrumNavDomain(item.id, item.href);
           const content = (

@@ -175,6 +175,7 @@ export function StudioToolArtwork({
     >
       {triLayer ? (
         <svg
+          className={`studio-tool-art__glyph studio-tool-art__glyph--${tool}`}
           viewBox="0 0 24 24"
           width="24"
           height="24"

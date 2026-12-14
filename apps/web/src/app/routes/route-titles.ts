@@ -102,6 +102,7 @@ export const STATIC_TITLES: Record<string, string> = {
   "/create": "route.createStart",
   "/publish": "route.serialCenter",
   "/studio": "route.myWork",
+  "/shaper": "route.shaper",
   "/fortune": "route.fortune",
   "/play": "route.play",
 };

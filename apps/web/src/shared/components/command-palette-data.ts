@@ -491,7 +491,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     keywords: ["스튜디오", "그리기", "캔버스", "제작", "창작", "내 프로젝트", "이어하기", "studio", "creator", "projects", "resume"],
   },
   { id: "page-production", href: "/production", title: "연재 관리", subtitle: "회차 마감, 팀 검수, 분업 보드를 한곳에서 관리", icon: Layers, shortcut: ["G", "P"], category: "creator", keywords: ["연재 관리", "제작 관리", "프로덕션", "회차 마감", "팀 검수", "production", "episodes", "deadline"] },
-  { id: "page-learn", href: "/learn", title: "배우기", subtitle: "5단계 제작 공정, 따라 그리기 실습, 매뉴얼", icon: HelpCircle, shortcut: ["G", "L"], category: "main", keywords: ["배우기", "학습", "튜토리얼", "강좌", "클래스룸", "learn", "tutorials"] },
+  { id: "page-nav-learn", href: "/learn", title: "배우기", subtitle: "5단계 제작 공정, 따라 그리기 실습, 매뉴얼", icon: HelpCircle, shortcut: ["G", "L"], category: "main", keywords: ["배우기", "학습", "튜토리얼", "강좌", "클래스룸", "learn", "tutorials"] },
   { id: "page-shaper", href: "/shaper", title: "3D 캐릭터 작업실 소개", subtitle: "프리셋, AI 추천, 표면 드로잉, PSD 내보내기 사용 안내", icon: Layers, category: "creator", keywords: ["셰이퍼", "쉐이퍼", "shaper", "캐릭터", "프리셋", "3d", "가이드", "character"] },
   {
     id: "page-market",

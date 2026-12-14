@@ -130,8 +130,8 @@ describe("맥락 메뉴의 수평 1클릭 리본과 현재 위치 표시", () =>
         <MemoryRouter initialEntries={["/collaborate"]}><SiteContextualSubNav /></MemoryRouter>,
       );
       const list = container.querySelector<HTMLUListElement>(".site-contextual-subnav__list--primary");
-      // 현재 항목(420~500)을 300폭 줄 가운데로: 420 - (300 - 80) / 2 = 310
-      expect(list?.scrollLeft).toBe(310);
+      // 현재 항목(420~500)을 300폭 줄 가운데로 맞추되 최대 스크롤(600 - 300 = 300) 안으로 제한한다.
+      expect(list?.scrollLeft).toBe(300);
       expect(list?.dataset.fadeStart).toBe("true");
       expect(list?.dataset.fadeEnd).toBe("false");
     } finally {
