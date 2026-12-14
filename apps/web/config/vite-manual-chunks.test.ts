@@ -107,6 +107,19 @@ describe("createStudioManualChunks", () => {
     }
   });
 
+  it("순수 템플릿만 자산 모델 청크에 두고 래스터 카탈로그와 공용 Zod는 합치지 않는다", () => {
+    expect(manualChunk(creatorModule("studio-assets.ts"))).toBe("studio-asset-micro-models");
+    for (const module of [
+      creatorModule("render/studio-raster-assets.ts"),
+      creatorModule("catalog/studio-illustration-pack.ts"),
+      creatorModule("catalog/studio-illustration-pack-manifest.json"),
+      "/repo/node_modules/zod/index.js",
+      "/repo/apps/web/src/platform/service-capability-state.ts",
+    ]) {
+      expect(manualChunk(module)).toBeUndefined();
+    }
+  });
+
   it("keeps the quick-selection worker protocol and browser glue out of the eager selection chunk", () => {
     // 코어(순수 계산)만 묶음에 들어가고 Worker 클라이언트·프로토콜·브라우저 접착은 자기 경계를 유지한다.
     expect(manualChunk(creatorModule("studio-quick-selection-worker-client.ts"))).toBeUndefined();
