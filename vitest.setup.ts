@@ -3,12 +3,14 @@ import path from "node:path";
 
 import { afterAll, afterEach, beforeEach, expect } from "vitest";
 import { APP_I18N_NAMESPACES, STUDIO_I18N_NAMESPACES } from "@/shared/lib/i18n-asset-manifest";
-import { registerI18nLocaleEntries, setAppI18nAssetSource } from "@/shared/lib/i18n";
+import { DICT, registerI18nLocaleEntries, setAppI18nAssetSource } from "@/shared/lib/i18n";
 import { parseStudioI18nDictionary, STUDIO_I18N_ASSET_LOCALES } from "@/domains/creator/localization/studio-i18n-loader";
 import "@/domains/catalog/references/reference-i18n";
 
 const WEB_PUBLIC = path.resolve(import.meta.dirname, "apps/web/public");
-for (const locale of STUDIO_I18N_ASSET_LOCALES) {
+const EAGER_STUDIO_LOCALES = new Set<string>(["ko", "en"]);
+
+function loadStudioLocaleEntries(locale: string): Record<string, string> {
   const merged: Record<string, string> = {};
   for (const namespace of STUDIO_I18N_NAMESPACES) {
     const source = readFileSync(path.join(WEB_PUBLIC, "i18n", "studio", namespace, `${locale}.json`), "utf8");
@@ -16,7 +18,29 @@ for (const locale of STUDIO_I18N_ASSET_LOCALES) {
     if (!dictionary) throw new Error(`Invalid Studio test translation asset: ${locale}/${namespace}`);
     Object.assign(merged, dictionary);
   }
-  registerI18nLocaleEntries(locale, merged);
+  return merged;
+}
+
+for (const locale of STUDIO_I18N_ASSET_LOCALES) {
+  if (EAGER_STUDIO_LOCALES.has(locale)) {
+    registerI18nLocaleEntries(locale, loadStudioLocaleEntries(locale));
+    continue;
+  }
+  if (Object.getOwnPropertyDescriptor(DICT, locale)) continue;
+  Object.defineProperty(DICT, locale, {
+    configurable: true,
+    enumerable: true,
+    get() {
+      const loaded = loadStudioLocaleEntries(locale);
+      Object.defineProperty(DICT, locale, {
+        value: loaded,
+        writable: true,
+        configurable: true,
+        enumerable: true,
+      });
+      return loaded;
+    },
+  });
 }
 
 setAppI18nAssetSource(async (assetLocale) => {

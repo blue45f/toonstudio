@@ -20,7 +20,6 @@ hoistPattern:
 # sibling(pettography) 패턴: onlyBuiltDependencies(array) + allowBuilds(map) 둘 다.
 onlyBuiltDependencies:
   - "@nestjs/core"
-  - "@sentry/cli"
   - "@swc/core"
   - esbuild
   - unrs-resolver
@@ -44,7 +43,6 @@ allowBuilds:
   # 선택적 Node 전용 sharp 바이너리는 Studio 런타임에 필요하지 않으므로 공급망 빌드를 실행하지 않는다.
   sharp: false
   "@nestjs/core": true
-  '@sentry/cli': true
   '@swc/core': true
   esbuild: true
   unrs-resolver: true
@@ -158,6 +156,7 @@ overrides:
   'body-parser@>=1.0.0 <1.20.9': 1.20.9
   'body-parser@>=2.0.0 <2.4.0': 2.4.0
   'zod@<4.6.6': 4.6.7
+  'zod@4.6.6': 4.6.7
   # GHSA-474x-hrwr-fgx4 및 GHSA-7cfw-w2rf-f3jc: manifold-3d의 전이 XML 파서를
   # apps/api와 같은 5.12.1 수정 버전으로 맞추고, manifold-3d의 CSP 안전 패치는 유지한다.
   'fast-xml-parser@>=5.4.2 <5.12.1': 5.12.1

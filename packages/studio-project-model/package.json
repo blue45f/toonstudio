@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "ToonStudio canonical document IR, CommandBus, append-only journal and crash-recovery contracts.",
   "main": "./src/index.ts",
   "module": "./src/index.ts",

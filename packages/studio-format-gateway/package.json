@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "ToonStudio external creative-format gateway: brush/asset importers mapping into stable IR with zero silent data loss.",
   "main": "./src/index.ts",
   "module": "./src/index.ts",

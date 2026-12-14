@@ -49,7 +49,7 @@ export default defineConfig({
       name: "api-legacy-decorators",
       enforce: "pre",
       transform(code, id) {
-        if (!id.includes("/apps/api/") || !id.endsWith(".ts")) return null;
+        if (!id.includes("/apps/api/") || !id.endsWith(".ts") || !code.includes("@")) return null;
         const result = ts.transpileModule(code, {
           compilerOptions: {
             target: ts.ScriptTarget.ES2022,
@@ -81,11 +81,11 @@ export default defineConfig({
     setupFiles: [path.resolve(root, "vitest.setup.ts")],
     testTimeout: 30000,
     hookTimeout: 30000,
-    // Studio and Three.js test graphs are intentionally broad. Letting Vitest
-    // mirror every logical CPU makes those workers compete for transform cache
-    // and memory, which is slower and can turn sub-second assertions into
-    // load-dependent timeouts. Four workers keeps local hooks and CI bounded.
-    maxWorkers: 4,
+    // Cap worker fork count and V8 heap ceiling per worker so local and CI runs stay bounded.
+    execArgv: [
+      `--max-old-space-size=${process.env.TOONSTUDIO_VITEST_WORKER_HEAP_MB || (process.env.CI ? "1792" : "1536")}`,
+    ],
+    maxWorkers: Number(process.env.TOONSTUDIO_VITEST_MAX_WORKERS || 2),
     coverage: {
       provider: "v8",
       reportOnFailure: true,
@@ -101,6 +101,15 @@ export default defineConfig({
       exclude: [
         ...configDefaults.exclude,
         "**/.claude/worktrees/**",
+        "**/.worktrees/**",
+        "**/worktrees/**",
+        "bundle/**",
+        "crates/**/target/**",
+        "openwiki/**",
+        "third_party/**",
+        "data/**",
+        "test-results/**",
+        "onnx-poc/**",
         "deploy/cloudflare-realtime/integration/**",
         // Playwright browser E2E (run via `pnpm exec playwright test`, not Vitest).
         "e2e/**",

@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Engine capability registry, provider descriptors, hybrid execution planner and the renderer-candidate manifest that decide which engine runs each workload.",
   "main": "./src/index.ts",
   "module": "./src/index.ts",

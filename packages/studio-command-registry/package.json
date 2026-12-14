@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "CommandRegistry shared by the DOM shell and the canvas HUD so one command id behaves identically from menu, shortcut, palette and radial HUD.",
   "main": "./src/index.ts",
   "module": "./src/index.ts",

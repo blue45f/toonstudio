@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": ["*.css"],
   "dependencies": {
     "embla-carousel-react": "^8.6.0",
     "korean-lunar-calendar": "0.4.0",

@@ -37,6 +37,16 @@ export default defineConfig(
     // 커밋되진 않지만, eslint 기본 스캔은 gitignore 를 안 따라가므로 이 안에 있는 이 저장소의
     // 사본까지 전부 다시 스캔해버린다 — vitest.config.ts 의 동일 제외와 같은 이유).
     '**/.claude/worktrees/**',
+    '**/.worktrees/**',
+    '**/worktrees/**',
+    'apps/web/public/**',
+    'bundle/**',
+    'crates/**/target/**',
+    'openwiki/**',
+    'third_party/**',
+    'data/**',
+    'test-results/**',
+    'onnx-poc/**',
     // vite 가 deps 를 미리 번들해둔 로컬 캐시다(테스트 서버 실행 시 생성). eslint 기본 스캔은
     // gitignore 를 안 따라가므로, 커밋되지 않는 생성물까지 스캔해 에러를 만든다.
     '**/.qa/feedback-vite-cache/**',
@@ -50,26 +60,63 @@ export default defineConfig(
   base({ files: ['**/*.{ts,tsx,mts,cts}'] }),
 
   // Source imports must resolve through the same TypeScript path aliases used by builds.
-  // Browser-harness scripts intentionally use Vite-root specifiers and are covered by Knip's
-  // explicit virtual-import allowlist instead of weakening product-source resolution.
+  // Scope tsconfig resolution per workspace root so ESLint does not load 20+ tsconfigs for every file.
   {
-    files: [
-      'apps/web/src/**/*.{ts,tsx}',
-      'apps/api/src/**/*.ts',
-      'packages/*/src/**/*.{ts,tsx,mts,cts}',
-      'deploy/*/src/**/*.{ts,tsx,mts,cts}',
-    ],
+    files: ['apps/web/src/**/*.{ts,tsx}'],
     settings: {
       'import-x/resolver-next': [
         createTypeScriptImportResolver({
           alwaysTryTypes: true,
           noWarnOnMultipleProjects: true,
-          project: [
-            'tsconfig.json',
-            'apps/*/tsconfig.json',
-            'packages/*/tsconfig.json',
-            'deploy/*/tsconfig.json',
-          ],
+          project: ['tsconfig.json', 'packages/*/tsconfig.json'],
+        }),
+      ],
+    },
+    rules: {
+      'import-x/no-unresolved': ['error', { ignore: ['^cloudflare:'] }],
+      'import-x/no-duplicates': ['error', { considerQueryString: true }],
+    },
+  },
+  {
+    files: ['apps/api/src/**/*.ts'],
+    settings: {
+      'import-x/resolver-next': [
+        createTypeScriptImportResolver({
+          alwaysTryTypes: true,
+          noWarnOnMultipleProjects: true,
+          project: ['apps/api/tsconfig.json', 'packages/*/tsconfig.json'],
+        }),
+      ],
+    },
+    rules: {
+      'import-x/no-unresolved': ['error', { ignore: ['^cloudflare:'] }],
+      'import-x/no-duplicates': ['error', { considerQueryString: true }],
+    },
+  },
+  {
+    files: ['packages/*/src/**/*.{ts,tsx,mts,cts}'],
+    settings: {
+      'import-x/resolver-next': [
+        createTypeScriptImportResolver({
+          alwaysTryTypes: true,
+          noWarnOnMultipleProjects: true,
+          project: ['tsconfig.json', 'packages/*/tsconfig.json'],
+        }),
+      ],
+    },
+    rules: {
+      'import-x/no-unresolved': ['error', { ignore: ['^cloudflare:'] }],
+      'import-x/no-duplicates': ['error', { considerQueryString: true }],
+    },
+  },
+  {
+    files: ['deploy/*/src/**/*.{ts,tsx,mts,cts}'],
+    settings: {
+      'import-x/resolver-next': [
+        createTypeScriptImportResolver({
+          alwaysTryTypes: true,
+          noWarnOnMultipleProjects: true,
+          project: ['deploy/*/tsconfig.json'],
         }),
       ],
     },
@@ -92,6 +139,7 @@ export default defineConfig(
   // 파일럿 실측 결과를 보고 별도 단위에서 판단한다.
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: ['apps/web/src/**/*.test.{ts,tsx}', 'apps/web/src/**/*.spec.{ts,tsx}'],
     plugins: { shadcn },
     settings: {
       shadcn: {
