@@ -42,6 +42,14 @@ const testDatabaseTarget = resolveVitestDatabaseTarget({
 });
 process.env.DATABASE_URL = testDatabaseTarget.databaseUrl;
 
+const workerThreadPools = new Set(["threads", "vmThreads"]);
+const cliPoolIndex = process.argv.findIndex((arg) => arg === "--pool" || arg.startsWith("--pool="));
+const cliPool = cliPoolIndex >= 0
+  ? (process.argv[cliPoolIndex].startsWith("--pool=") ? process.argv[cliPoolIndex].slice("--pool=".length) : process.argv[cliPoolIndex + 1])
+  : undefined;
+const usesWorkerThreads = workerThreadPools.has(cliPool ?? process.env.VITEST_POOL ?? "");
+const workerHeapMb = process.env.TOONSTUDIO_VITEST_WORKER_HEAP_MB || (process.env.CI ? "1792" : "1536");
+
 export default defineConfig({
   plugins: [
     engineeringTalkCiTargetCount(root),
@@ -81,10 +89,8 @@ export default defineConfig({
     setupFiles: [path.resolve(root, "vitest.setup.ts")],
     testTimeout: 30000,
     hookTimeout: 30000,
-    // Cap worker fork count and V8 heap ceiling per worker so local and CI runs stay bounded.
-    execArgv: [
-      `--max-old-space-size=${process.env.TOONSTUDIO_VITEST_WORKER_HEAP_MB || (process.env.CI ? "1792" : "1536")}`,
-    ],
+    // Cap worker count and child-process V8 heap ceiling without passing --max-old-space-size into worker_threads.
+    ...(usesWorkerThreads ? {} : { execArgv: [`--max-old-space-size=${workerHeapMb}`] }),
     maxWorkers: Number(process.env.TOONSTUDIO_VITEST_MAX_WORKERS || 2),
     coverage: {
       provider: "v8",
