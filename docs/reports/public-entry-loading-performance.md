@@ -183,7 +183,7 @@ FCP와 Speed Index도 같은 원본 3회에서 지표별로 따로 계산했다.
 
 ## 재현
 
-동결 기준 `b63858ecf8324e16de1fcf5580962d369e095660`와 제품 커밋 `ecbd317c64e03f0a6862842b1e1ee00a320a4f93`를 각각 독립 clone/worktree에서 직접 production 빌드하고 같은 Chrome·의존성·환경을 사용한다. 후보 제품 빌드 입력은 `ecbd317c64e03f0a6862842b1e1ee00a320a4f93`, 새 브라우저·전체 타입·harness 입력은 `801d1f69a8e04915ceb606a399a3d2a5ca64ed0c`이다. 제품 커밋을 직접 빌드한 뒤 허용된 검증 파일만 후손에 통합하고 원본 dist를 유지한다. 전체 tree의 blob·mode 및 ancestry가 이 계약을 만족하지 않으면 새 제품 빌드와 재측정이 필요하다. 양 phase에서 측정 전후 HEAD·추적 입력의 clean 상태·실제 빌드 metadata·index digest를 기록한다. 과거 4ae 빌드나 과거 회귀 로그로 현재 실행을 대신하지 않는다. 아래 JSON을 저장소 루트의 임시 파일 `lighthouserc.public-loading.json`으로 저장한다. 원래 assertion과 아래 실제 profile을 유지하며 preview 포트 4177을 고정한다. 수집 전에 이 작업의 타입 검사·빌드·다른 브라우저 검사를 끝내고 외부 부하를 기록한다. b638의 early PWA install-prompt capture를 유지하며 설치 배너를 숨기거나 브라우저 조건을 바꾸어 수치를 맞추지 않는다.
+동결 기준 `b63858ecf8324e16de1fcf5580962d369e095660`와 제품 커밋 `ecbd317c64e03f0a6862842b1e1ee00a320a4f93`를 각각 독립 clone/worktree에서 직접 production 빌드하고 같은 Chrome·의존성·환경을 사용한다. 후보 제품 빌드 입력은 `ecbd317c64e03f0a6862842b1e1ee00a320a4f93`, 새 브라우저·전체 타입·harness 입력은 `801d1f69a8e04915ceb606a399a3d2a5ca64ed0c`이다. 제품 커밋을 직접 빌드한 뒤 허용된 검증 파일만 후손에 통합하고 원본 dist를 유지한다. 전체 tree의 blob·mode 및 ancestry가 이 계약을 만족하지 않으면 새 제품 빌드와 재측정이 필요하다. 양 phase에서 측정 전후 HEAD·추적 입력의 clean 상태·실제 빌드 metadata·index digest를 기록한다. 과거 4ae 빌드나 과거 회귀 로그로 현재 실행을 대신하지 않는다. 아래 JSON을 저장소 루트의 임시 파일 `lighthouserc.public-loading.json`으로 저장한다. 원래 assertion과 아래 실제 profile을 유지하며 preview 포트 4177을 고정한다. 수집 동안 이 작업의 타입 검사·빌드·다른 브라우저 검사를 병행하지 않고 외부 부하를 기록한다. b638의 early PWA install-prompt capture를 유지하며 설치 배너를 숨기거나 브라우저 조건을 바꾸어 수치를 맞추지 않는다.
 
 ~~~json
 {
