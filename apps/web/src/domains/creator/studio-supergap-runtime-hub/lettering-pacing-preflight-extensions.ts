@@ -21,7 +21,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "CDC 회차 증분 패치 · 말풍선 SDF 융합 커널",
       capabilitySummaryKo: "Gear/Rabin 콘텐츠 분할 해시 · 말풍선 경계 평활 합성",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave6-moonshot"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave6-moonshot"]);
         const buf = new Uint8Array(2048);
         for (let i = 0; i < buf.length; i += 1) buf[i] = (i * 31 + 17) & 0xff;
         const manifest = mod.buildEpisodeChunkManifest(buf, { algorithm: "gear" });
@@ -41,7 +41,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "다국어 말풍선 확장 피팅 · 180° 액션 축 연속성",
       capabilitySummaryKo: "번역문 팽창 시 얼굴 보호 회피 · 액션 축 교차 거울 교정",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave12-crown"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave12-crown"]);
         const axis = mod.analyzeActionAxisContinuity({
           cuts: [
             { cutId: "c1", cutIndex: 1, actorA: { x: -2, y: 1.6, z: 0 }, actorB: { x: 2, y: 1.6, z: 0 }, cameraPosition: { x: -0.5, y: 1.7, z: 3.5 } },
@@ -71,7 +71,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "한국어 운율 식자 셰이핑 · 타격 임팩트 프레임",
       capabilitySummaryKo: "외침/속삭임/떨림 음절 변형 · 흑백 타격 집중선 프레임 합성",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave18-cinema-polish"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave18-cinema-polish"]);
         const shaped = mod.shapeExpressiveKoreanLettering({
           text: "멈춰라 지금 당장",
           prosody: "shout",
@@ -102,7 +102,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "스토어프론트 썸네일 판독성 · 9:16 숏폼 오토 디렉터",
       capabilitySummaryKo: "소형 썸네일 영역 박스 다운샘플 대비 검수 · 트랩 인쇄 규격",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave21-horizon"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave21-horizon"]);
         const w = 64;
         const h = 64;
         const rgba = new Uint8Array(w * h * 4);
@@ -129,7 +129,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "한·영·숫자 혼용 광학 커닝 · 외톨이 방지 말풍선 조판",
       capabilitySummaryKo: "낫표 반폭 트림 · 숫자 중심축 정렬 · 3차 들쭉날쭉 최소화",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave25-acoustic-typography-qa"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave25-acoustic-typography-qa"]);
         const run = mod.shapeMixedScriptOpticalRun("「제1장: 120FPS 시작!」");
         const layout = mod.layoutBalloonMixedTypography({
           text: "「제1장: 120FPS 시작!」 지금 출발하자!",
@@ -150,7 +150,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "종이 마찰 음향·햅틱 합성 · 말풍선 읽기 순서 DAG 검증",
       capabilitySummaryKo: "48kHz 한지/G펜 마찰음 생성 · 좌→우 읽기 역전 자동 탐지",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave27-audio-haptic-print-mastery"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave27-audio-haptic-print-mastery"]);
         const synth = mod.synthesizeStylusPaperFrame({
           substrate: "dakjongi-hanji",
           nib: "g-pen-steel",
@@ -182,7 +182,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "멀미 억제 카메라 쉐이크 · 역경직 프리즈 타임라인",
       capabilitySummaryKo: "전정계 저주파 하이패스 필터 · 타격 2~5프레임 역경직 합성",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave28-panel-composition-motion-qa"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave28-panel-composition-motion-qa"]);
         const timeline = mod.synthesizeSafeCameraShake({
           totalFrames: 45,
           fps: 60,
@@ -203,7 +203,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "PCM 음향 포락선 한국어 의성어(SFX) 분류 · 2D 케이지 메시",
       capabilitySummaryKo: "주파수 중심 기반 타격/참격 SFX 스타일 판별 · 평균값 좌표 가중치",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave29-live2d-rig-balloon-sfx"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave29-live2d-rig-balloon-sfx"]);
         const sr = 16_000;
         const pcm = new Float32Array(1600);
         for (let i = 0; i < pcm.length; i += 1) {
@@ -226,7 +226,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "회차 작화 연속성(CIEDE2000) · 에셋 버전 DAG 감사기",
       capabilitySummaryKo: "Oklab→CIE Lab D65 색차 산출 · 광원 방위각 최단각 검증",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave34-asset-version-ai-assist"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave34-asset-version-ai-assist"]);
         const deltaE = mod.computeCiede2000FromOklab({ l: 0.62, a: 0.04, b: 0.05 }, { l: 0.63, a: 0.04, b: 0.05 });
         const azDelta = mod.shortestAzimuthDeltaDeg(350, 10);
         const ok = deltaE >= 0 && deltaE < 5 && Math.abs(azDelta - 20) < 1e-6;
@@ -243,7 +243,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "3단 셀 셰이딩 램프 추출 · Oklab 색조 통계 커널",
       capabilitySummaryKo: "그림자·중간톤·하이라이트 명도 순서 추출 · 3D LUT 스타일 전이",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave34-multimodal-style-gapfill-eyeflow"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave34-multimodal-style-gapfill-eyeflow"]);
         const rgba = new Float32Array([
           0.22, 0.26, 0.48, 1,
           0.48, 0.56, 0.78, 1,
@@ -265,7 +265,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "방사형 메뉴 44px 데드존 · 멀티터치 제스처 코드 인식",
       capabilitySummaryKo: "인체공학 44px 데드존 강제 · 모션 축소 환경 안전 전환 힌트",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave36-gesture-autocolor-spatial-nav"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave36-gesture-autocolor-spatial-nav"]);
         const inside = mod.resolveRadialPieSector({ dxPx: 30, dyPx: 0, deadzoneRadiusPx: 18 });
         const outside = mod.resolveRadialPieSector({ dxPx: 56, dyPx: 0, deadzoneRadiusPx: 18 });
         const motionHint = mod.buildMotionSafeTransitionHint(true);
@@ -283,7 +283,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "한국어 어절 말풍선 박스 추정 · 스플라인 SFX 리본 워프",
       capabilitySummaryKo: "어절 중간 절단 없는 줄바꿈 추정 · 3차 베지어 효과음 배치",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave36-parallax-sfx-storyboard-sync"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave36-parallax-sfx-storyboard-sync"]);
         const est = mod.estimateKoreanBalloonBox({
           balloonShape: "ellipse",
           fontSizePx: 22,
@@ -304,7 +304,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "자율 컷 품질 비평 · 말풍선 대비 및 틈새 할로 검수",
       capabilitySummaryKo: "WCAG AA 대비율 검사 · 비파괴 보정 패치 승인 파이프라인",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave37-collab-webgpu-agent-fabric"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave37-collab-webgpu-agent-fabric"]);
         const contrast = mod.computeWcagContrastRatio({ r: 24, g: 26, b: 32 }, { r: 250, g: 248, b: 243 });
         const report = mod.auditEpisodeCutQuality([
           {
@@ -337,7 +337,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "크리에이터 SNS 쇼케이스 분할 카드 · UTM 출처 생성기",
       capabilitySummaryKo: "4:5 인스타 보호 영역 무절단 분할 · 공유 링크 UTM 정규화",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave37-creator-sns-showcase-pack"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave37-creator-sns-showcase-pack"]);
         const plan = mod.planSnsShowcaseExport({
           preset: "instagram-carousel-4x5",
           sourceWidthPx: 1080,
@@ -359,7 +359,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "숏폼 9:16 앱 UI 안전 구역 · 스포일러 가림 패키저",
       capabilitySummaryKo: "Reels/Shorts HUD 비충돌 프레이밍 · 4:5 캐러셀 DP 분할",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave39-sns-showcase-workflow-simplifier"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave39-sns-showcase-workflow-simplifier"]);
         const regions = [
           { id: "r1", kind: "character-face" as const, bounds: { x: 220, y: 360, width: 320, height: 280 }, importanceWeight: 1.0 },
           { id: "r2", kind: "speech-bubble" as const, bounds: { x: 140, y: 120, width: 340, height: 150 }, importanceWeight: 0.9 },
@@ -379,7 +379,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "한글 어절 균형 줄바꿈 · 대사 운율 감정 분석기",
       capabilitySummaryKo: "외톨이 마지막 줄 자동 균형 · 감정 기반 말풍선 형태 추천",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave47-acoustic-balloon-sfx-shaper"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave47-acoustic-balloon-sfx-shaper"]);
         const balanced = mod.balanceHangulDialogueLines("지금 당장 여기서 빠져나가야 해", {
           maxLineUnits: 14,
           minOrphanUnits: 2.2,
@@ -400,7 +400,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "연재 플랫폼 규격 검증 · 375px 모바일 가독성 감사기",
       capabilitySummaryKo: "가로폭·분할 높이·용량 규격 검증 · 375px 축소 폰트 크기 점검",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave49-platform-delivery-preflight"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave49-platform-delivery-preflight"]);
         const spec = mod.validateDeliveryAgainstSpec({
           presetId: "naver-webtoon-standard",
           canvasWidthPx: 690,
@@ -424,7 +424,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "반응형 회차 씬 의존 DAG · OKLCH 말풍선 대비 안전 가드",
       capabilitySummaryKo: "순환 의존 무결성 검증 · 씬 조명 변경 시 말풍선 대비 보존",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave51-reactive-episode-dag"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave51-reactive-episode-dag"]);
         const acyclic = mod.validateAcyclicDag(
           ["scene-1", "cut-1-flat", "cut-1-shadow"],
           [
@@ -450,7 +450,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "세로 스크롤 긴장도 리듬 · 컷 여백 비파괴 리플로우",
       capabilitySummaryKo: "장르별 체류 속도 프로파일 · 원화 픽셀 무손실 여백 보정",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave52-scroll-pacing-eye-flow"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave52-scroll-pacing-eye-flow"]);
         const report = mod.analyzeScrollTensionRhythm({
           episodeId: "diag-scroll-ep",
           genre: "action",
@@ -473,7 +473,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "다국어 금칙 처리(행두/행말) · 세로쓰기 세로중가로 리플로우",
       capabilitySummaryKo: "일본어 세로쓰기·라틴어 하이픈 분절 · 번역문 팽창 비율 예측",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave59-multilingual-balloon-reflow-l10n"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave59-multilingual-balloon-reflow-l10n"]);
         const layout = mod.layoutMultilingualBalloonLines({
           text: "待って99秒以内に脱出しないと大変だ！？",
           locale: "ja",
@@ -503,7 +503,7 @@ export function createLetteringPacingPreflightExtensions(): readonly SupergapExt
       titleKo: "모바일 세로 컷 분할 · 다중 레이어 보조 물리 시뮬레이터",
       capabilitySummaryKo: "1600px 가로 복합 컷 무절단 분할 · 망토/머리카락 XPBD 물리",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave61-multilayer-physics-synesthesia-director"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave61-multilayer-physics-synesthesia-director"]);
         const plan = mod.slicePanelForMobileReading({
           panelId: "spread-diag-01",
           widthPx: 1600,

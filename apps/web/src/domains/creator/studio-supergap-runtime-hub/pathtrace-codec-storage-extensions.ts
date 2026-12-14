@@ -22,17 +22,17 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       capabilitySummaryKo: "SAH-BVH 광선 교차 · GGX BSDF · 타일 필름 톤매핑 · 3D 에셋 영수증",
       async execute() {
         const [cpu, bvh, bsdf, film, geom, gpu, integ, sampler, scene, wgsl, refinery] = await Promise.all([
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-cpu-renderer"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-bvh"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-bsdf"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-film"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-geometry"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-gpu-runtime"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-integrator"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-sampler"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-scene"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-wgsl"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-3d-asset-refinery"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-cpu-renderer"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-bvh"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-bsdf"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-film"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-geometry"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-gpu-runtime"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-integrator"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-sampler"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-scene"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-wgsl"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-3d-asset-refinery"]),
         ]);
         const tiles = cpu.planStudioPathtraceTiles(64, 64, 32);
         const builder = scene.createStudioPathtraceSceneBuilder();
@@ -68,26 +68,26 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       capabilitySummaryKo: "헤니-그린슈타인 위상 함수 · 맥코맥 연기 격자 · 볼륨 합성 파이프라인",
       async execute() {
         const [vContract, vComp, vDev, vEmit, vGrid, vOcc, vPhase, vMarch, vRender, vSamp, vTrans, vWgsl, sCore, sEmit, sGpu, sSolver, sGrid, sPreset, sRender, sWgsl] = await Promise.all([
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-contract"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-composite"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-device"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-emission"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-grid"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-occupancy"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-phase"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-raymarch"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-render"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-sampler"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-transmittance"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-wgsl"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-core"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-emitter"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-gpu-runtime"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-gpu-solver"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-grid"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-presets"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-render"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-wgsl"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-contract"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-composite"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-device"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-emission"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-grid"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-occupancy"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-phase"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-raymarch"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-render"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-sampler"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-transmittance"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-volume-wgsl"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-core"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-emitter"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-gpu-runtime"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-gpu-solver"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-grid"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-presets"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-render"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-smoke-wgsl"]),
         ]);
         const grid = vContract.createStudioVolumeGridFromCells({
           resolution: [4, 4, 4],
@@ -136,18 +136,18 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       capabilitySummaryKo: "GGX 미세면 반사 · ACES 톤매핑 · 엣지 보존 À-Trous 노이즈 제거",
       async execute() {
         const [bloom, brdf, pbrGpu, ibl, shadow, ssao, tonemap, pbrWgsl, atrous, dContract, dGpu, dTemp] = await Promise.all([
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-bloom"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-brdf"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-gpu-runtime"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-ibl-bake"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-shadow"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-ssao"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-tonemap"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-wgsl"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-denoise-atrous"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-denoise-contract"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-denoise-gpu"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-denoise-temporal"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-bloom"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-brdf"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-gpu-runtime"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-ibl-bake"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-shadow"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-ssao"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-tonemap"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pbr-wgsl"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-denoise-atrous"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-denoise-contract"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-denoise-gpu"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-denoise-temporal"]),
         ]);
         const ggx = brdf.distributionGgx(0.9, 0.35);
         const aces = tonemap.studioPbrAcesChannel(1.0);
@@ -184,10 +184,10 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       capabilitySummaryKo: "잉크/래스터/WILL 스트로크·문서 4대 코덱 입출력 인증 스코프 검증",
       async execute() {
         const [inkCert, rasterCert, willCert, willDocCert] = await Promise.all([
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-first-party-ink-codec-certification"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-first-party-raster-codec-certification"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-first-party-will-v1-codec-certification"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-first-party-will-v1-document-codec-certification"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-first-party-ink-codec-certification"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-first-party-raster-codec-certification"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-first-party-will-v1-codec-certification"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-first-party-will-v1-document-codec-certification"]),
         ]);
         const scopes = [
           inkCert.studioFirstPartyInkCodecCertificationScope("toonink", "encode"),
@@ -210,10 +210,10 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       capabilitySummaryKo: "Display-P3/16비트 합성 · Japan Color CMYK 총잉크량 및 색역 경고",
       async execute() {
         const [cap, comp, icc, proof] = await Promise.all([
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-highbit-capability"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-highbit-composite"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-icc-gamut-engine"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-soft-proofing"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-highbit-capability"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-highbit-composite"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-icc-gamut-engine"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-soft-proofing"]),
         ]);
         const plan = cap.resolveStudioHighBitCapability({});
         const blended = comp.compositeStudioHighBitOverPixel([0.2, 0.3, 0.4, 1], [0.8, 0.2, 0.2, 0.5]);
@@ -234,10 +234,10 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       capabilitySummaryKo: "WCAG 대비율 감사 · 전문 WASM 공급자 레지스트리 · 번들 매니페스트 표면 선택",
       async execute() {
         const [a11y, wasmReg, sdk, manifest] = await Promise.all([
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-accessibility-audit"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-wasm-provider-registry"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-plugin-sdk-bridge"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-bundle-manifest-v2"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-accessibility-audit"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-wasm-provider-registry"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-plugin-sdk-bridge"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-bundle-manifest-v2"]),
         ]);
         const contrast = a11y.studioColorContrast("#111111", "#ffffff");
         const providerRegistry = new wasmReg.StudioSpecialistProviderRegistry();
@@ -263,9 +263,9 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       capabilitySummaryKo: "Memory64 메모리 예약 코디네이터 · 프리핸드 입력 CAS 바이너리 저장",
       async execute() {
         const [coord, largeDoc, spool] = await Promise.all([
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../kernel/Memory64WorkloadCoordinator"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-large-document-memory64-runtime"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-freehand-input-binary-spool-opfs-store"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../kernel/Memory64WorkloadCoordinator"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-large-document-memory64-runtime"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-freehand-input-binary-spool-opfs-store"]),
         ]);
         const coordinator = coord.createMemory64WorkloadCoordinator();
         const cas = spool.createStudioFreehandInputMemoryBinaryCasStore();
@@ -291,10 +291,10 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       capabilitySummaryKo: "상태 해시 미러 · 로컬/클라우드 복구 의사결정 · 제작 이벤트 브랜치 원장",
       async execute() {
         const [shadow, policy, tt, pkg] = await Promise.all([
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-shadow-autosave"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-recovery-policy"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-time-travel"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-v12-recovery-package"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-shadow-autosave"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-recovery-policy"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-time-travel"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-v12-recovery-package"]),
         ]);
         const digest = shadow.shadowStateDigest({ episodeId: "diag-ep", rev: 1 });
         const plan = policy.planStudioRecovery({
@@ -330,12 +330,12 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       capabilitySummaryKo: "인쇄 조건 리졸버 · 타일 LRU 메모리 예산 · 래스터 프레젠터 가드",
       async execute() {
         const [cmyk, mig, res, persist, opfs, presenter] = await Promise.all([
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-canvaskit-cmyk-core"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-tiledoc-migration"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-tiledoc-residency"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-tiledoc-persistence"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-tile-storage-opfs-v2-backend"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-raster-tile-presenter"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-canvaskit-cmyk-core"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-tiledoc-migration"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-tiledoc-residency"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-tiledoc-persistence"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-tile-storage-opfs-v2-backend"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-raster-tile-presenter"]),
         ]);
         const press = cmyk.resolvePressCondition("coated-sheetfed");
         const budget = res.studioTileDocRecommendedBudgetBytes({
@@ -366,12 +366,12 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       capabilitySummaryKo: "붓모 제약 지표 · 타일 비닝 백엔드 선출 · 습식 번짐 물리 파라미터",
       async execute() {
         const [metrics, impasto, bins, election, handoff, wet] = await Promise.all([
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-gpu-bristle-metrics"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-gpu-bristle-impasto-reference"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-dab-spatial-bins"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-dab-tile-binning-election"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-committed-handoff"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-wet-gravity-blow-controller"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-gpu-bristle-metrics"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-gpu-bristle-impasto-reference"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-dab-spatial-bins"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-dab-tile-binning-election"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-committed-handoff"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-wet-gravity-blow-controller"]),
         ]);
         const elected = election.electStudioWebGpuDabTileBinningBackend(null);
         const ok =
@@ -395,12 +395,12 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       capabilitySummaryKo: "브러시 수명주기 동등성 검증 · 프로덕션 타일 및 WGSL 필터 런타임",
       async execute() {
         const [vello, parity, tileProd, filterRt, bridge, durable] = await Promise.all([
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-vello-candidate-promotion"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-vnext-brush-lifecycle-parity"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-webgpu-tile-provider-production"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-webgpu-filter-runtime"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-provider-bridge"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-durable-brush-controller"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-vello-candidate-promotion"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-vnext-brush-lifecycle-parity"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-webgpu-tile-provider-production"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-webgpu-filter-runtime"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-provider-bridge"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-durable-brush-controller"]),
         ]);
         const ok =
           vello.STUDIO_VELLO_REQUIRED_BROWSER_TARGETS.length > 0 &&
@@ -423,12 +423,12 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       capabilitySummaryKo: "프레임/뷰포트/댑 플랜 계약 검증 · WebGL 라이브 잉크 런타임 연결",
       async execute() {
         const [liveInk, settled, sparse, frameC, vpC, dabC] = await Promise.all([
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgl-live-ink-runtime"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-settled-tile-raster-adapter"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-sparse-brush-compute-runtime"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-frame-contract"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-viewport-contract"]),
-          import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-dab-plan-contract"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgl-live-ink-runtime"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-engine-settled-tile-raster-adapter"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-sparse-brush-compute-runtime"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-frame-contract"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-viewport-contract"]),
+          import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../render/studio-webgpu-dab-plan-contract"]),
         ]);
         const ok =
           typeof liveInk === "object" &&

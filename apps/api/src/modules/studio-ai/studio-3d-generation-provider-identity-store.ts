@@ -30,36 +30,92 @@ export class InMemoryStudio3dGenerationProviderIdentityStore
   }
 }
 
+function hasPgOptionsParam(connectionString: string): boolean {
+  try {
+    return new URL(connectionString).searchParams.has("options");
+  } catch {
+    return false;
+  }
+}
+
+function matchesRuntimeDatabaseUrl(normalizedUrl: string): boolean {
+  const envUrl = process.env.DATABASE_URL?.trim();
+  if (!envUrl || hasPgOptionsParam(normalizedUrl)) return false;
+  try {
+    return normalizePgConnectionStringForTls(envUrl) === normalizedUrl;
+  } catch {
+    return false;
+  }
+}
+
 export class PostgresStudio3dGenerationProviderIdentityStore
   implements Studio3dGenerationProviderIdentityStore
 {
-  readonly #pool: Pool;
+  readonly #normalizedConnectionString: string;
+  readonly #canShareMainPool: boolean;
+  #pool?: Pool;
+  #poolPromise?: Promise<Pool>;
+  #ownsPool = false;
   #bootstrapPromise?: Promise<void>;
   #closePromise?: Promise<void>;
 
   constructor(connectionString: string) {
     const url = connectionString.trim();
     if (!url) throw new TypeError("DATABASE_URL is required for 3D provider identity storage.");
-    const normalized = normalizePgConnectionStringForTls(url);
+    this.#normalizedConnectionString = normalizePgConnectionStringForTls(url);
+    this.#canShareMainPool = matchesRuntimeDatabaseUrl(this.#normalizedConnectionString);
     // Use the declared, statically traceable driver shared by the durable job store.
     // Pool construction does not connect or execute DDL during unrelated Studio reads.
-    this.#pool = new Pool({
-      connectionString: normalized,
+    if (!this.#canShareMainPool) {
+      this.#pool = this.#createOwnedPool();
+    }
+  }
+
+  #createOwnedPool(): Pool {
+    const pool = new Pool({
+      connectionString: this.#normalizedConnectionString,
       max: 2,
-      idleTimeoutMillis: 20_000,
+      idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 15_000,
       allowExitOnIdle: true,
     });
-    observePgPoolIdleErrors(this.#pool, {
-      connectionString: normalized,
+    observePgPoolIdleErrors(pool, {
+      connectionString: this.#normalizedConnectionString,
       logger: new Logger("Studio3dGenerationProviderIdentityStore"),
     });
+    this.#ownsPool = true;
+    return pool;
+  }
+
+  #resolvePool(): Promise<Pool> {
+    if (this.#pool) return Promise.resolve(this.#pool);
+    if (!this.#poolPromise) {
+      this.#poolPromise = (async () => {
+        if (this.#canShareMainPool) {
+          const { dbPool } = await import("../../platform/database");
+          const poolConnection = (dbPool as { options?: { connectionString?: string } }).options?.connectionString;
+          if (poolConnection === this.#normalizedConnectionString) {
+            this.#pool = dbPool;
+            this.#ownsPool = false;
+            return dbPool;
+          }
+        }
+        if (this.#closePromise) throw new Error("3D provider identity storage is closed.");
+        this.#pool = this.#createOwnedPool();
+        return this.#pool;
+      })().finally(() => {
+        this.#poolPromise = undefined;
+      });
+    }
+    return this.#poolPromise;
   }
 
   async #client(): Promise<Pool> {
     if (this.#closePromise) throw new Error("3D provider identity storage is closed.");
+    const pool = this.#pool ?? (await this.#resolvePool());
+    if (this.#closePromise) throw new Error("3D provider identity storage is closed.");
     if (!this.#bootstrapPromise) {
-      this.#bootstrapPromise = this.#pool.query(`
+      this.#bootstrapPromise = pool.query(`
         CREATE TABLE IF NOT EXISTS studio_3d_generation_provider_identities (
           job_id text PRIMARY KEY,
           sealed_identity text NOT NULL,
@@ -73,7 +129,7 @@ export class PostgresStudio3dGenerationProviderIdentityStore
     }
     await this.#bootstrapPromise;
     if (this.#closePromise) throw new Error("3D provider identity storage is closed.");
-    return this.#pool;
+    return pool;
   }
 
   async put(jobId: string, sealedIdentity: string, updatedAtMs: number): Promise<void> {
@@ -109,7 +165,9 @@ export class PostgresStudio3dGenerationProviderIdentityStore
 
   close(): Promise<void> {
     // Closing an unused store never bootstraps its table; shutdown is idempotent.
-    if (!this.#closePromise) this.#closePromise = this.#pool.end();
+    if (!this.#closePromise) {
+      this.#closePromise = this.#pool && this.#ownsPool ? this.#pool.end() : Promise.resolve();
+    }
     return this.#closePromise;
   }
 }

@@ -21,7 +21,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "NF4 블록 양자화 · 이기종 컴퓨트 DAG 스케줄러",
       capabilitySummaryKo: "32원소 NF4 양자화 복원 · WebGPU/SIMD 이기종 작업 배치",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave4-hypercore"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave4-hypercore"]);
         const weights = new Float32Array(32);
         for (let i = 0; i < 32; i += 1) weights[i] = Math.sin(i * 0.45) * 0.85;
         const nf4 = mod.quantizeWeightBlock32(weights, "nf4");
@@ -54,7 +54,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "광과민성 점멸 안전 감사 · 2D 윤곽 법선 엔진",
       capabilitySummaryKo: "초당 점멸 안전 기준(ITU-R BT.1702) 판정 · 자동 완화",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave8-singularity"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave8-singularity"]);
         const frames = Array.from({ length: 16 }, (_, idx) => {
           const val = Math.round(48 + 18 * Math.sin((2 * Math.PI * idx) / 16));
           const rgba = new Uint8Array(8 * 8 * 4);
@@ -85,7 +85,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "박막 렌즈 착란원(CoC) · 보케 커널 광학 엔진",
       capabilitySummaryKo: "풀프레임 초점거리·조리개 착란원 계산 · 황금각 보케 샘플링",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave10-omega"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave10-omega"]);
         const lens = mod.THIN_LENS_CAMERA_PRESETS["portrait-85mm-f1.2"];
         const atFocus = mod.computeThinLensCoC(lens.focusDistanceM, lens, 1920, 64);
         const bgBlur = mod.computeThinLensCoC(10, lens, 1920, 64);
@@ -108,7 +108,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "HDR PQ(ST.2084) · HLG 광전 전달 커널",
       capabilitySummaryKo: "ITU-R BT.2408 기준 203니트 정밀 왕복 · 고휘도 하이라이트 변환",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave22-ultragap"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave22-ultragap"]);
         const pqDiffuse = mod.encodePqSt2084(mod.HDR_DIFFUSE_WHITE_NITS);
         const decodedNits = mod.decodePqSt2084(pqDiffuse);
         const hlgSignal = mod.nitsToHlgSignal(mod.HDR_DIFFUSE_WHITE_NITS, 1000);
@@ -131,7 +131,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "작업 단계 예측 프리페치 · 피츠 방사형 메뉴 최적화",
       capabilitySummaryKo: "8단계 제작 공정 지연 로더 사양 · 44px 터치 타깃 보정",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave24-master-orchestrator"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave24-master-orchestrator"]);
         const loaders = mod.createDefaultWasm64StageCapabilityLoaders();
         const expanded = mod.enforceMinimumHitTargetRect({ x: 100, y: 100, width: 28, height: 28 });
         const fittsBits = mod.computeFittsIndexOfDifficulty(180, expanded.rect.width);
@@ -153,7 +153,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "36항목 통합 출고 프리플라이트 · 기능 카탈로그 감사",
       capabilitySummaryKo: "36개 원고 품질 게이트 검증 · 기능 카탈로그 무결성 확인",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave30-grand-milestone-verify"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave30-grand-milestone-verify"]);
         const catalogAudit = mod.auditWaveCapabilityCatalog();
         const preflight = mod.evaluateEpisodeMasterPreflightGate(mod.createCleanEpisodePreflightInput());
         const ok = catalogAudit.isValid && preflight.overallSeverity === "pass" && preflight.blockedCount === 0;
@@ -175,7 +175,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "82% 성역 캔버스 뷰포트 · 정수 줌 픽셀 정렬 커널",
       capabilitySummaryKo: "4대 해상도 44px 상단바·7메뉴 이내 · HUD 비겹침 0건",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave31-monolith-layout-kernel"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave31-monolith-layout-kernel"]);
         const presets = mod.solveCanonicalViewportPresets();
         const solutions = Object.values(presets);
         const allValid = solutions.every(
@@ -206,7 +206,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "동시 작업 공간 영역 중재 · 사전 충돌 차단기",
       capabilitySummaryKo: "컷·레이어 패딩 AABB 임대 중재 · 동시 쓰기 충돌 예방",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave33-webgpu-crdt-agent-orchestrator"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave33-webgpu-crdt-agent-orchestrator"]);
         const first = mod.arbitrateSpatialIntentClaim(
           mod.createSpatialIntentArbiterState(10),
           {
@@ -252,7 +252,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "분수 인덱스 레이어 정렬 · 서브타일 CRDT 엔진",
       capabilitySummaryKo: "결정론적 레이어 Z-순서 키 생성 · 동시 삽입 수렴 보장",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave33-webgpu-crdt-layout"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave33-webgpu-crdt-layout"]);
         const keys = mod.generateSequentialFractionalKeys(10);
         let strictlyOrdered = keys.length === 10;
         for (let i = 1; i < keys.length; i += 1) {
@@ -278,7 +278,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "이기종 NPU · SIMD FMA · FP16/BF16 가속 풀",
       capabilitySummaryKo: "CPU ISA 자동 감지 · 최적 SIMD 레인 배치 · FP16 무손실 변환",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave40-heterogeneous-npu-simd-fpu-pool"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave40-heterogeneous-npu-simd-fpu-pool"]);
         const caps = mod.detectCpuIsaCapabilities({
           arch: "arm64",
           cpuFlags: ["neon"],
@@ -306,7 +306,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "비주기 심플렉스 텍스처 · 연속 줌 종이 요철 커널",
       capabilitySummaryKo: "반복 타일링 없는 확률적 종이/석재 합성 · 줌 옥타브 연속성",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave41-continuous-proxy-texture-relief"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave41-continuous-proxy-texture-relief"]);
         const patch = mod.synthesizeAperiodicProxyTexturePatch({
           presetId: "stone-granite",
           width: 48,
@@ -334,7 +334,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "SQ8 벡터 양자화 HNSW · 하이브리드 벡터 시계 엔진",
       capabilitySummaryKo: "8비트 비대칭 양자화 4× 압축 · 다중 노드 인과 순서 병합",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave42-bigmemory-smart-color"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave42-bigmemory-smart-color"]);
         const vec = new Float32Array(64);
         for (let i = 0; i < 64; i += 1) vec[i] = Math.cos(i * 0.23) * 0.6;
         const sq8 = mod.quantizeVectorSq8(vec);
@@ -361,7 +361,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "무손실 스트로크 OPFS 저널 · Wet-Ink 240Hz 예측기",
       capabilitySummaryKo: "CRC-32 무결성 바이너리 스트로크 직렬화 · 1프레임 스플라인 예측",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave43-wet-ink-opfs-journal"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave43-wet-ink-opfs-journal"]);
         const bytes = mod.encodeStrokeJournal(
           [
             {
@@ -396,7 +396,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "공정별 컷 임대 중재 · 상수/압축 타일 VRAM 스트리머",
       capabilitySummaryKo: "선화·식자 동일 컷 무충돌 병렬 임대 · 투명/단색 0바이트 타일 승격",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave45-spatial-cut-lease-bc7-streamer"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave45-spatial-cut-lease-bc7-streamer"]);
         const emptyRgba = new Uint8Array(64 * 64 * 4);
         const packed = mod.packGpuTextureTile({ tileId: "diag-empty", width: 64, height: 64, rgba: emptyRgba });
         const psnr = mod.computeRgbaTilePsnrDb(emptyRgba, mod.unpackGpuTextureTile(packed));
@@ -433,7 +433,7 @@ export function createFoundationalComputeRenderExtensions(): readonly SupergapEx
       titleKo: "하이브리드 뷰포트 모션 예측 · 2D 호모그래피 동기화",
       capabilitySummaryKo: "120Hz 팬·줌 궤적 선행 예측 · 워프 행렬 오차 최소화",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave56-predictive-hybrid-render-sync"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave56-predictive-hybrid-render-sync"]);
         const dtMs = 1000 / 120;
         const samples = Array.from({ length: 10 }, (_, idx) => ({
           pose: {

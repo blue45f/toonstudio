@@ -21,7 +21,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "공간 음향 임펄스 · FP16 셰이더 브러시 보조 커널",
       capabilitySummaryKo: "4종 실내 음향 잔향 합성 · 구면 조화 기저 · FP16 정밀 부호화",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave5-frontier"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave5-frontier"]);
         const impulse = mod.synthesizeAudioToonImpulseResponse({
           presetId: "stone-corridor",
           sourcePosition: [0.6, 1.6, 12.0],
@@ -48,7 +48,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "무로제트 블루노이즈 · 다중 대역 스크린톤 합성기",
       capabilitySummaryKo: "Void-and-Cluster 블루노이즈 · 모바일 축소 모아레 억제",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave14-masterpiece"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave14-masterpiece"]);
         const tile = mod.synthesizeVoidAndClusterBlueNoiseTile({
           tileSize: 16,
           filterSigma: 1.5,
@@ -73,7 +73,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "레일리·미 대기 원근 · 평면 분할 채색 커널",
       capabilitySummaryKo: "거리 기반 대기 산란 투과 · 닫힌 면 자동 색영역 분할",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave15-structural"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave15-structural"]);
         const forward = mod.computeRayleighMieAtmosphereSample(1800, {
           sunDirection: { x: 0, y: 0.2, z: -0.98 },
           viewDirection: { x: 0, y: 0.2, z: -0.98 },
@@ -97,7 +97,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "캘리그래피 예각 메니스커스 · 필압 테이퍼 조각기",
       capabilitySummaryKo: "예각 꺾임 잉크 고임 자동 보정 · 에르미트 끝단 날카로움 제어",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave16-mastery"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave16-mastery"]);
         const sculpted = mod.sculptCalligraphicStroke(
           [
             { x: 0, y: 0, widthPx: 4.2, pressure: 0.7, timestampMs: 0 },
@@ -123,7 +123,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "서브픽셀 펜선 정리 · 인쇄 용지 도트게인 보정기",
       capabilitySummaryKo: "OLED 펜타일 색번짐 차단 · 율-닐센 망점 농도 역보정",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave32-subpixel-halftone-color-proof"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave32-subpixel-halftone-color-proof"]);
         const layout = mod.resolveSafeSubpixelLayout({
           devicePixelRatio: 3,
           isTouchPrimary: true,
@@ -150,7 +150,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "선형 광학 레이어 블렌드 · 웹툰 피니싱 후처리",
       capabilitySummaryKo: "OKLCH 색영역 안전 매핑 · 소프트니 블룸 하이라이트 추출",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave35-vector-lineart-postfx-history-dag"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave35-vector-lineart-postfx-history-dag"]);
         const w = 4;
         const h = 4;
         const skin = new Float32Array(w * h * 4);
@@ -191,7 +191,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "캐릭터 설정표 색 일관성 · 그라디언트 밴딩 감사기",
       capabilitySummaryKo: "Oklab 색차 한도 감시 · WCAG 본문 대비율 동시 검증",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave35-vector-upscale-history-consistency"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave35-vector-upscale-history-consistency"]);
         const report = mod.auditEpisodeQualityAndConsistency({
           episodeId: "diag-ep-consistency",
           modelSheets: [
@@ -244,7 +244,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "스타일러스 기울기 풋프린트 · 끝점 잉크 고임 시뮬레이터",
       capabilitySummaryKo: "고도/방위각 타원 투영 · 체류 속도 기반 끝점 잉크 번짐",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave38-hdr-subpixel-smart-brush"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave38-hdr-subpixel-smart-brush"]);
         const footprint = mod.projectStylusNibFootprint({ tiltXDeg: 45, tiltYDeg: 0 });
         const pooling = mod.simulateStrokeEndpointInkPooling(
           [
@@ -271,7 +271,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "곡률 유도 크로스해칭 · 비파괴 룩 레시피 셰이더",
       capabilitySummaryKo: "명암 단계별 1~3단 교차 해칭 · 유기적 G펜 양단 테이퍼",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave39-crosshatch-nondestructive-shader"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave39-crosshatch-nondestructive-shader"]);
         const entryTaper = mod.computeOrganicPenTaperProfile(0);
         const midTaper = mod.computeOrganicPenTaperProfile(0.5);
         const exitTaper = mod.computeOrganicPenTaperProfile(1);
@@ -294,7 +294,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "SDF 틈새 봉합 채우기 · 방향성 셀 셰이딩 광원 엔진",
       capabilitySummaryKo: "열린 펜선 1px 틈새 누출 차단 · 정규화 3D 셀 광원 벡터",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave44-gap-closing-cel-lighting"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave44-gap-closing-cel-lighting"]);
         const size = 24;
         const lineart = new Uint8Array(size * size);
         for (let x = 4; x <= 19; x += 1) {
@@ -332,7 +332,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "교차점 정밀 벡터 지우개 · 미세 돌출 자동 정리기",
       capabilitySummaryKo: "교차선까지 1획 정리 · 필압 프로파일 보존 폴리라인 분할",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave46-intersection-vector-eraser"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave46-intersection-vector-eraser"]);
         const erased = mod.eraseUpToIntersections(
           [
             { id: "line-a", points: [{ x: 0, y: 50 }, { x: 80, y: 50 }], pressures: [0.4, 0.9] },
@@ -358,7 +358,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "컨텍스트 반응형 펜 제스처 · 작업 매크로 상태기",
       capabilitySummaryKo: "성역 82% 뷰포트 가드 · 폐곡선 말풍선 후보 기하 판별",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave50-dynamic-workflow-voice-macros"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave50-dynamic-workflow-voice-macros"]);
         const budget = mod.validateSacredViewportBudget({
           viewportWidthPx: 1440,
           viewportHeightPx: 900,
@@ -387,7 +387,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "작가 잉크 DNA 추출 · 3D 선화 필치 조화기",
       capabilitySummaryKo: "손그림 필압 분산·거칠기 지수 추출 · 3D 추출선 자연화",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave53-ink-dna-harmonizer"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave53-ink-dna-harmonizer"]);
         const metrics = mod.measureVectorStrokeMetrics([
           {
             id: "hand-stroke-1",
@@ -416,7 +416,7 @@ export function createBrushInkSurfaceExtensions(): readonly SupergapExtensionSub
       titleKo: "펜촉 탄성·슬릿 벌어짐 · 편마모 물리 보정 커널",
       capabilitySummaryKo: "6종 필기구 슬릿 역학 · 종이 마찰 햅틱/음향 피드백 합성",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave60-tactile-nib-pressure-physics"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave60-tactile-nib-pressure-physics"]);
         const nibIds = mod.listNibPresetIds();
         const wear0 = mod.createInitialNibWearState("g-pen");
         const step = mod.stepNibMechanics({

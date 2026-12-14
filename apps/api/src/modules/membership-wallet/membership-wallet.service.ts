@@ -671,58 +671,45 @@ export class MembershipWalletService {
       );
 
       let remaining = amount;
+      const lotIds: string[] = [];
+      const takes: number[] = [];
       for (const lot of lots.rows) {
         if (remaining <= 0) break;
         const take = Math.min(remaining, asInt(lot.remainingAmount));
         if (take <= 0) continue;
-        await client.query(
-          `UPDATE wallet_lot
-           SET "remainingAmount" = "remainingAmount" - $2
-           WHERE id = $1 AND "remainingAmount" >= $2`,
-          [lot.id, take],
-        );
+        lotIds.push(lot.id);
+        takes.push(take);
         remaining -= take;
       }
-      if (remaining !== 0) {
-        throw new Error("wallet_adjustment_lot_invariant_failed");
+      if (remaining !== 0) throw new Error("wallet_adjustment_lot_invariant_failed");
+      if (lotIds.length > 0) {
+        const updatedLots = await client.query(
+          `UPDATE wallet_lot AS wl SET "remainingAmount" = wl."remainingAmount" - u.take
+           FROM unnest($1::text[], $2::bigint[]) AS u(id, take)
+           WHERE wl.id = u.id AND wl."remainingAmount" >= u.take`,
+          [lotIds, takes],
+        );
+        if (updatedLots.rowCount !== lotIds.length) throw new Error("wallet_adjustment_lot_invariant_failed");
       }
 
       const updated = await client.query(
-        `UPDATE wallet_account
-         SET "availableAmount" = "availableAmount" - $2,
-             "updatedAt" = now()
-         WHERE id = $1 AND "availableAmount" >= $2
-         RETURNING id`,
+        `UPDATE wallet_account SET "availableAmount" = "availableAmount" - $2, "updatedAt" = now()
+         WHERE id = $1 AND "availableAmount" >= $2 RETURNING id`,
         [account.id, amount],
       );
-      if (!updated.rows[0]) {
-        throw new Error("wallet_adjustment_balance_invariant_failed");
-      }
+      if (!updated.rows[0]) throw new Error("wallet_adjustment_balance_invariant_failed");
 
       await client.query(
         `INSERT INTO wallet_ledger_entry (
            id, "accountId", "userId", "entryType", amount,
-           "deltaAvailable", "deltaReserved", reason, "referenceKey",
-           "idempotencyKey", metadata
+           "deltaAvailable", "deltaReserved", reason, "referenceKey", "idempotencyKey", metadata
          ) VALUES ($1,$2,$3,'adjustment',$4,$5,0,$6,$7,$8,$9::jsonb)`,
         [
-          randomUUID(),
-          account.id,
-          input.userId,
-          amount,
-          -amount,
-          boundedText(input.reason, 240),
-          input.referenceKey ?? null,
-          idempotencyKey,
-          JSON.stringify(input.metadata ?? {}),
+          randomUUID(), account.id, input.userId, amount, -amount,
+          boundedText(input.reason, 240), input.referenceKey ?? null, idempotencyKey, JSON.stringify(input.metadata ?? {}),
         ],
       );
-
-      return {
-        adjusted: true,
-        accountId: account.id,
-        amount: -amount,
-      };
+      return { adjusted: true, accountId: account.id, amount: -amount };
     });
   }
 
@@ -826,81 +813,64 @@ export class MembershipWalletService {
 
       await client.query(
         `INSERT INTO wallet_reservation (
-           id, "accountId", "userId", "featureKey",
-           "requestedAmount", "capturedAmount", "idempotencyKey",
-           status, "expiresAt", metadata
+           id, "accountId", "userId", "featureKey", "requestedAmount", "capturedAmount",
+           "idempotencyKey", status, "expiresAt", metadata
          ) VALUES ($1,$2,$3,$4,$5,0,$6,'reserved',$7,$8::jsonb)`,
-
         [
-          reservationId,
-          account.id,
-          input.userId,
-          input.featureKey ?? null,
-          amountToReserve,
-          idempotencyKey,
-          expiresAt,
-          JSON.stringify(input.metadata ?? {}),
+          reservationId, account.id, input.userId, input.featureKey ?? null, amountToReserve,
+          idempotencyKey, expiresAt, JSON.stringify(input.metadata ?? {}),
         ],
       );
 
       const lots = await client.query<LotRow>(
-        `SELECT id, "accountId", "remainingAmount", "reservedAmount",
-                "spendPriority", "expiresAt"
+        `SELECT id, "accountId", "remainingAmount", "reservedAmount", "spendPriority", "expiresAt"
          FROM wallet_lot
-         WHERE "accountId" = $1
-           AND "remainingAmount" > 0
-           AND ("expiresAt" IS NULL OR "expiresAt" > $2)
-         ORDER BY "spendPriority" ASC,
-                  "expiresAt" ASC NULLS LAST,
-                  "createdAt" ASC
+         WHERE "accountId" = $1 AND "remainingAmount" > 0 AND ("expiresAt" IS NULL OR "expiresAt" > $2)
+         ORDER BY "spendPriority" ASC, "expiresAt" ASC NULLS LAST, "createdAt" ASC
          FOR UPDATE`,
         [account.id, expiresAt],
       );
 
       let remaining = amountToReserve;
+      const allocIds: string[] = [];
+      const lotIds: string[] = [];
+      const allocatedAmounts: number[] = [];
       for (const lot of lots.rows) {
         if (remaining <= 0) break;
         const available = asInt(lot.remainingAmount);
         if (available <= 0) continue;
         const allocated = Math.min(available, remaining);
-        await client.query(
-          `UPDATE wallet_lot
-           SET "remainingAmount" = "remainingAmount" - $2,
-               "reservedAmount" = "reservedAmount" + $2
-           WHERE id = $1`,
-          [lot.id, allocated],
-        );
-        await client.query(
-          `INSERT INTO wallet_reservation_allocation (
-             id, "reservationId", "lotId",
-             "allocatedAmount", "capturedAmount"
-           ) VALUES ($1,$2,$3,$4,0)`,
-          [randomUUID(), reservationId, lot.id, allocated],
-        );
+        allocIds.push(randomUUID());
+        lotIds.push(lot.id);
+        allocatedAmounts.push(allocated);
         remaining -= allocated;
       }
-
-      if (remaining !== 0) {
-        throw new Error("wallet_lot_balance_invariant_failed");
+      if (remaining !== 0) throw new Error("wallet_lot_balance_invariant_failed");
+      if (lotIds.length > 0) {
+        await client.query(
+          `UPDATE wallet_lot AS wl
+           SET "remainingAmount" = wl."remainingAmount" - u.allocated, "reservedAmount" = wl."reservedAmount" + u.allocated
+           FROM unnest($1::text[], $2::bigint[]) AS u(id, allocated)
+           WHERE wl.id = u.id`,
+          [lotIds, allocatedAmounts],
+        );
+        await client.query(
+          `INSERT INTO wallet_reservation_allocation (id, "reservationId", "lotId", "allocatedAmount", "capturedAmount")
+           SELECT u.id, $2, u.lot_id, u.allocated, 0
+           FROM unnest($1::text[], $3::text[], $4::bigint[]) AS u(id, lot_id, allocated)`,
+          [allocIds, reservationId, lotIds, allocatedAmounts],
+        );
       }
 
       await client.query(
         `INSERT INTO wallet_ledger_entry (
-           id, "accountId", "userId", "reservationId",
-           "entryType", amount, "deltaAvailable", "deltaReserved",
-           reason, "referenceKey", "idempotencyKey", metadata
+           id, "accountId", "userId", "reservationId", "entryType", amount,
+           "deltaAvailable", "deltaReserved", reason, "referenceKey", "idempotencyKey", metadata
          ) VALUES ($1,$2,$3,$4,'reserve',$5,$6,$5,$7,$8,$9,$10::jsonb)`,
         [
-          randomUUID(),
-          account.id,
-          input.userId,
-          reservationId,
-          amountToReserve,
-          -amountToReserve,
-          input.featureKey ?? "wallet-reservation",
-          input.featureKey ?? input.asset,
-          `reserve:${idempotencyKey}`,
-          JSON.stringify(input.metadata ?? {}),
+          randomUUID(), account.id, input.userId, reservationId, amountToReserve, -amountToReserve,
+          input.featureKey ?? "wallet-reservation", input.featureKey ?? input.asset,
+          `reserve:${idempotencyKey}`, JSON.stringify(input.metadata ?? {}),
         ],
       );
 
@@ -974,82 +944,60 @@ export class MembershipWalletService {
       }
 
       const allocations = await client.query<AllocationRow>(
-
-        `SELECT id, "lotId", "allocatedAmount", "capturedAmount"
-         FROM wallet_reservation_allocation
-         WHERE "reservationId" = $1
-         ORDER BY "createdAt" ASC
-         FOR UPDATE`,
+        `SELECT id, "lotId", "allocatedAmount", "capturedAmount" FROM wallet_reservation_allocation
+         WHERE "reservationId" = $1 ORDER BY "createdAt" ASC FOR UPDATE`,
         [reservation.id],
       );
-
       let remainingCapture = actual;
+      const allocIds: string[] = [];
+      const lotIds: string[] = [];
+      const allocatedAmounts: number[] = [];
+      const releasedAmounts: number[] = [];
+      const capturedAmounts: number[] = [];
       for (const allocation of allocations.rows) {
         const allocated = asInt(allocation.allocatedAmount);
         const captured = Math.min(allocated, remainingCapture);
-        const released = allocated - captured;
-        await client.query(
-          `UPDATE wallet_lot
-           SET "reservedAmount" = "reservedAmount" - $2,
-               "remainingAmount" = "remainingAmount" + $3
-           WHERE id = $1`,
-          [allocation.lotId, allocated, released],
-        );
-
-        await client.query(
-          `UPDATE wallet_reservation_allocation
-           SET "capturedAmount" = $2
-           WHERE id = $1`,
-          [allocation.id, captured],
-        );
+        allocIds.push(allocation.id);
+        lotIds.push(allocation.lotId);
+        allocatedAmounts.push(allocated);
+        releasedAmounts.push(allocated - captured);
+        capturedAmounts.push(captured);
         remainingCapture -= captured;
       }
-      if (remainingCapture !== 0) {
-        throw new Error("wallet_reservation_allocation_invariant_failed");
+      if (remainingCapture !== 0) throw new Error("wallet_reservation_allocation_invariant_failed");
+      if (allocIds.length > 0) {
+        await client.query(
+          `UPDATE wallet_lot AS wl
+           SET "reservedAmount" = wl."reservedAmount" - u.allocated, "remainingAmount" = wl."remainingAmount" + u.released
+           FROM unnest($1::text[], $2::bigint[], $3::bigint[]) AS u(id, allocated, released) WHERE wl.id = u.id`,
+          [lotIds, allocatedAmounts, releasedAmounts],
+        );
+        await client.query(
+          `UPDATE wallet_reservation_allocation AS wra SET "capturedAmount" = u.captured
+           FROM unnest($1::text[], $2::bigint[]) AS u(id, captured) WHERE wra.id = u.id`,
+          [allocIds, capturedAmounts],
+        );
       }
 
       const releasedAmount = requested - actual;
       await client.query(
         `UPDATE wallet_account
-         SET "reservedAmount" = "reservedAmount" - $2,
-             "availableAmount" = "availableAmount" + $3,
-             "lifetimeSpent" = "lifetimeSpent" + $4,
-             "updatedAt" = now()
+         SET "reservedAmount" = "reservedAmount" - $2, "availableAmount" = "availableAmount" + $3,
+             "lifetimeSpent" = "lifetimeSpent" + $4, "updatedAt" = now()
          WHERE id = $1`,
         [reservation.accountId, requested, releasedAmount, actual],
       );
-
       const finalStatus = actual > 0 ? "captured" : "released";
       const updated = await client.query<ReservationRow>(
-        `UPDATE wallet_reservation
-         SET "capturedAmount" = $2,
-             status = $3,
-             "updatedAt" = now()
-         WHERE id = $1
-         RETURNING id, "accountId", "userId", "featureKey",
-                   "requestedAmount", "capturedAmount",
-                   "idempotencyKey", status, "expiresAt"`,
+        `UPDATE wallet_reservation SET "capturedAmount" = $2, status = $3, "updatedAt" = now() WHERE id = $1
+         RETURNING id, "accountId", "userId", "featureKey", "requestedAmount", "capturedAmount", "idempotencyKey", status, "expiresAt"`,
         [reservation.id, actual, finalStatus],
       );
-
       if (actual > 0) {
-        await this.insertSettlementLedger(client, {
-          reservation,
-          entryType: "capture",
-          amount: actual,
-          deltaAvailable: 0,
-          deltaReserved: -actual,
-        });
+        await this.insertSettlementLedger(client, { reservation, entryType: "capture", amount: actual, deltaAvailable: 0, deltaReserved: -actual });
       }
-
       if (releasedAmount > 0) {
-        await this.insertSettlementLedger(client, {
-          reservation,
-          entryType: "release",
-          amount: releasedAmount,
-          deltaAvailable: releasedAmount,
-          deltaReserved: -releasedAmount,
-        });
+        await this.insertSettlementLedger(client, { reservation, entryType: "release", amount: releasedAmount, deltaAvailable: releasedAmount, deltaReserved: -releasedAmount });
       }
 
       const row = updated.rows[0];
@@ -1187,63 +1135,54 @@ export class MembershipWalletService {
 
   private async expireAvailableLots(userId: string): Promise<void> {
     await this.transaction(async (client) => {
-      const lots = await client.query<{
-        id: string;
-        accountId: string;
-        remainingAmount: string | number;
-        sourceKey: string;
-      }>(
-        `SELECT id, "accountId", "remainingAmount", "sourceKey"
-         FROM wallet_lot
-         WHERE "userId" = $1
-           AND "expiresAt" IS NOT NULL
-           AND "expiresAt" <= now()
-           AND "remainingAmount" > 0
-         ORDER BY "expiresAt" ASC
-         FOR UPDATE`,
+      const lots = await client.query<{ id: string; accountId: string; remainingAmount: string | number; sourceKey: string }>(
+        `SELECT id, "accountId", "remainingAmount", "sourceKey" FROM wallet_lot
+         WHERE "userId" = $1 AND "expiresAt" IS NOT NULL AND "expiresAt" <= now() AND "remainingAmount" > 0
+         ORDER BY "expiresAt" ASC FOR UPDATE`,
         [userId],
       );
-
+      const accountTotals = new Map<string, number>();
+      const ledgerIds: string[] = [];
+      const lotAccountIds: string[] = [];
+      const lotIds: string[] = [];
+      const lotAmounts: number[] = [];
+      const lotSourceKeys: string[] = [];
+      const lotIdempotencyKeys: string[] = [];
       for (const lot of lots.rows) {
         const expiredAmount = asInt(lot.remainingAmount);
         if (expiredAmount <= 0) continue;
-        const updated = await client.query(
-          `UPDATE wallet_account
-           SET "availableAmount" = "availableAmount" - $2,
-               "updatedAt" = now()
-           WHERE id = $1 AND "availableAmount" >= $2
-           RETURNING id`,
-          [lot.accountId, expiredAmount],
-        );
-        if (!updated.rows[0]) {
-          throw new Error("wallet_expiration_balance_invariant_failed");
-        }
-        await client.query(
-          `UPDATE wallet_lot
-           SET "remainingAmount" = 0
-           WHERE id = $1`,
-          [lot.id],
-        );
-        await client.query(
-          `INSERT INTO wallet_ledger_entry (
-             id, "accountId", "userId", "lotId", "entryType", amount,
-             "deltaAvailable", "deltaReserved", reason, "referenceKey",
-             "idempotencyKey", metadata
-           ) VALUES ($1,$2,$3,$4,'expire',$5,$6,0,$7,$8,$9,'{}'::jsonb)
-           ON CONFLICT ("accountId","idempotencyKey") DO NOTHING`,
-          [
-            randomUUID(),
-            lot.accountId,
-            userId,
-            lot.id,
-            expiredAmount,
-            -expiredAmount,
-            "만료된 내부 지갑 항목 정리",
-            lot.sourceKey,
-            `expire:${lot.id}`,
-          ],
-        );
+        accountTotals.set(lot.accountId, (accountTotals.get(lot.accountId) ?? 0) + expiredAmount);
+        ledgerIds.push(randomUUID());
+        lotAccountIds.push(lot.accountId);
+        lotIds.push(lot.id);
+        lotAmounts.push(expiredAmount);
+        lotSourceKeys.push(lot.sourceKey);
+        lotIdempotencyKeys.push(`expire:${lot.id}`);
       }
+      if (lotIds.length === 0) return;
+
+      const accountIds = [...accountTotals.keys()];
+      const updated = await client.query(
+        `UPDATE wallet_account AS wa
+         SET "availableAmount" = wa."availableAmount" - u.expired, "updatedAt" = now()
+         FROM unnest($1::text[], $2::bigint[]) AS u(id, expired)
+         WHERE wa.id = u.id AND wa."availableAmount" >= u.expired RETURNING wa.id`,
+        [accountIds, [...accountTotals.values()]],
+      );
+      if (updated.rowCount !== accountIds.length) throw new Error("wallet_expiration_balance_invariant_failed");
+      await client.query(`UPDATE wallet_lot SET "remainingAmount" = 0 WHERE id = ANY($1::text[])`, [lotIds]);
+      await client.query(
+        `INSERT INTO wallet_ledger_entry (
+           id, "accountId", "userId", "lotId", "entryType", amount,
+           "deltaAvailable", "deltaReserved", reason, "referenceKey", "idempotencyKey", metadata
+         )
+         SELECT u.id, u.account_id, $2, u.lot_id, 'expire', u.amount,
+                -u.amount, 0, $3, u.source_key, u.idempotency_key, '{}'::jsonb
+         FROM unnest($1::text[], $4::text[], $5::text[], $6::bigint[], $7::text[], $8::text[])
+           AS u(id, account_id, lot_id, amount, source_key, idempotency_key)
+         ON CONFLICT ("accountId","idempotencyKey") DO NOTHING`,
+        [ledgerIds, userId, "만료된 내부 지갑 항목 정리", lotAccountIds, lotIds, lotAmounts, lotSourceKeys, lotIdempotencyKeys],
+      );
     });
   }
 

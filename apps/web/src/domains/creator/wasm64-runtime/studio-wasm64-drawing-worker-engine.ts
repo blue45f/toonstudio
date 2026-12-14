@@ -261,13 +261,16 @@ async function instantiateDualTargetModule(
 }
 
 const ZERO_BIGINT = BigInt(0);
+const MAX_RETAINED_SCRATCH_BYTES = 64 * 1024 * 1024;
 
 class DualAbiLinearMemory {
   readonly pointerBits: WasmPointerBits;
   private readonly ptrScratch2: WasmRawPointer[] = [0, 0];
   private readonly ptrScratch3: WasmRawPointer[] = [0, 0, 0];
-  private readonly byteScratch64: BigUint64Array | null;
-  private readonly byteScratch32: Uint32Array | null;
+  private readonly slotPtrs: WasmRawPointer[] = [];
+  private readonly slotCaps: number[] = [];
+  private cachedBuffer: ArrayBuffer | null = null;
+  private cachedU8: Uint8Array | null = null;
   private scratchBusy = false;
 
   constructor(
@@ -277,12 +280,44 @@ class DualAbiLinearMemory {
     private readonly freeFn: (ptr: WasmRawPointer, byteLen: WasmRawPointer) => void,
   ) {
     this.pointerBits = pointerBits;
-    this.byteScratch64 = pointerBits === 64 ? new BigUint64Array(3) : null;
-    this.byteScratch32 = pointerBits === 32 ? new Uint32Array(3) : null;
   }
 
   nullPointer(): WasmRawPointer {
     return this.pointerBits === 64 ? ZERO_BIGINT : 0;
+  }
+
+  private toAbiSize(byteLen: number): WasmRawPointer {
+    return this.pointerBits === 64 ? BigInt(byteLen) : byteLen >>> 0;
+  }
+
+  private allocChecked(allocBytes: number): WasmRawPointer {
+    const ptr = this.allocFn(this.toAbiSize(allocBytes));
+    const isNull =
+      this.pointerBits === 64
+        ? typeof ptr !== "bigint" || ptr <= ZERO_BIGINT
+        : typeof ptr !== "number" || (ptr >>> 0) === 0;
+    if (isNull) throw new Error(`WASM 선형 메모리 할당 실패 (${allocBytes} bytes)`);
+    return ptr;
+  }
+
+  private validateBytes(requested: number): number {
+    if (
+      !Number.isSafeInteger(requested)
+      || requested < 0
+      || (this.pointerBits === 32 && requested > 0xffff_ffff)
+    ) {
+      throw new RangeError(`유효하지 않은 WASM 버퍼 길이: ${requested}`);
+    }
+    return Math.max(16, requested);
+  }
+
+  private memoryU8(): Uint8Array {
+    const buf = this.memory.buffer;
+    if (this.cachedBuffer !== buf || this.cachedU8 === null) {
+      this.cachedBuffer = buf;
+      this.cachedU8 = new Uint8Array(buf);
+    }
+    return this.cachedU8;
   }
 
   withBuffers<TResult>(
@@ -293,42 +328,40 @@ class DualAbiLinearMemory {
     if (!this.scratchBusy && (count === 2 || count === 3)) {
       this.scratchBusy = true;
       const ptrs = count === 2 ? this.ptrScratch2 : this.ptrScratch3;
-      let allocatedCount = 0;
+      let tempOversizeMask = 0;
+      const tempCaps = [0, 0, 0];
       try {
         for (let i = 0; i < count; i += 1) {
-          const requested = byteLengths[i]!;
-          if (
-            !Number.isSafeInteger(requested)
-            || requested < 0
-            || (this.pointerBits === 32 && requested > 0xffff_ffff)
-          ) {
-            throw new RangeError(`유효하지 않은 WASM 버퍼 길이: ${requested}`);
-          }
-          const allocBytes = Math.max(16, requested);
-          const sizeArg: WasmRawPointer = this.byteScratch64
-            ? BigInt(allocBytes)
-            : allocBytes >>> 0;
-          const ptr = this.allocFn(sizeArg);
-          const isNull =
-            this.pointerBits === 64
-              ? typeof ptr !== "bigint" || ptr <= ZERO_BIGINT
-              : typeof ptr !== "number" || (ptr >>> 0) === 0;
-          if (isNull) throw new Error(`WASM 선형 메모리 할당 실패 (${allocBytes} bytes)`);
-          ptrs[i] = ptr;
-          if (this.byteScratch64) {
-            this.byteScratch64[i] = sizeArg as bigint;
+          const allocBytes = this.validateBytes(byteLengths[i]!);
+          if (allocBytes <= MAX_RETAINED_SCRATCH_BYTES) {
+            const existingCap = this.slotCaps[i] ?? 0;
+            if (existingCap >= allocBytes) {
+              ptrs[i] = this.slotPtrs[i]!;
+            } else {
+              if (existingCap > 0) {
+                const oldPtr = this.slotPtrs[i]!;
+                this.slotCaps[i] = 0;
+                this.slotPtrs[i] = this.nullPointer();
+                this.freeFn(oldPtr, this.toAbiSize(existingCap));
+              }
+              const ptr = this.allocChecked(allocBytes);
+              this.slotPtrs[i] = ptr;
+              this.slotCaps[i] = allocBytes;
+              ptrs[i] = ptr;
+            }
           } else {
-            this.byteScratch32![i] = sizeArg as number;
+            const ptr = this.allocChecked(allocBytes);
+            ptrs[i] = ptr;
+            tempCaps[i] = allocBytes;
+            tempOversizeMask |= 1 << i;
           }
-          allocatedCount += 1;
         }
         return run(ptrs);
       } finally {
-        for (let idx = allocatedCount - 1; idx >= 0; idx -= 1) {
-          const sizeArg: WasmRawPointer = this.byteScratch64
-            ? this.byteScratch64[idx]!
-            : this.byteScratch32![idx]!;
-          this.freeFn(ptrs[idx]!, sizeArg);
+        for (let idx = count - 1; idx >= 0; idx -= 1) {
+          if ((tempOversizeMask & (1 << idx)) !== 0) {
+            this.freeFn(ptrs[idx]!, this.toAbiSize(tempCaps[idx]!));
+          }
         }
         this.scratchBusy = false;
       }
@@ -339,26 +372,9 @@ class DualAbiLinearMemory {
     let allocatedCount = 0;
     try {
       for (let i = 0; i < count; i += 1) {
-        const requested = byteLengths[i]!;
-        if (
-          !Number.isSafeInteger(requested)
-          || requested < 0
-          || (this.pointerBits === 32 && requested > 0xffff_ffff)
-        ) {
-          throw new RangeError(`유효하지 않은 WASM 버퍼 길이: ${requested}`);
-        }
-        const allocBytes = Math.max(16, requested);
-        const sizeArg: WasmRawPointer = this.pointerBits === 64
-          ? BigInt(allocBytes)
-          : allocBytes >>> 0;
-        const ptr = this.allocFn(sizeArg);
-        const isNull =
-          this.pointerBits === 64
-            ? typeof ptr !== "bigint" || ptr <= ZERO_BIGINT
-            : typeof ptr !== "number" || (ptr >>> 0) === 0;
-        if (isNull) throw new Error(`WASM 선형 메모리 할당 실패 (${allocBytes} bytes)`);
-        allocatedPtrs[i] = ptr;
-        allocatedSizes[i] = sizeArg;
+        const allocBytes = this.validateBytes(byteLengths[i]!);
+        allocatedPtrs[i] = this.allocChecked(allocBytes);
+        allocatedSizes[i] = this.toAbiSize(allocBytes);
         allocatedCount += 1;
       }
       return run(allocatedPtrs);
@@ -372,22 +388,26 @@ class DualAbiLinearMemory {
   writeU8(ptr: WasmRawPointer, source: Uint8Array): void {
     if (source.byteLength === 0) return;
     const offset = this.toOffset(ptr, source.byteLength);
-    new Uint8Array(this.memory.buffer, offset, source.byteLength).set(source);
+    this.memoryU8().set(source, offset);
   }
 
   writeF32(ptr: WasmRawPointer, source: Float32Array): void {
     if (source.byteLength === 0) return;
     const offset = this.toOffset(ptr, source.byteLength);
-    new Uint8Array(this.memory.buffer, offset, source.byteLength).set(
-      new Uint8Array(source.buffer, source.byteOffset, source.byteLength),
-    );
+    this.memoryU8().set(new Uint8Array(source.buffer, source.byteOffset, source.byteLength), offset);
+  }
+
+  zeroRange(ptr: WasmRawPointer, byteLength: number): void {
+    if (byteLength <= 0) return;
+    const offset = this.toOffset(ptr, byteLength);
+    this.memoryU8().fill(0, offset, offset + byteLength);
   }
 
   readTightU8(ptr: WasmRawPointer, byteLength: number): Uint8Array {
     const out = new Uint8Array(byteLength);
     if (byteLength > 0) {
       const offset = this.toOffset(ptr, byteLength);
-      out.set(new Uint8Array(this.memory.buffer, offset, byteLength));
+      out.set(this.memoryU8().subarray(offset, offset + byteLength));
     }
     return out;
   }
@@ -397,9 +417,22 @@ class DualAbiLinearMemory {
     const byteLength = elementCount * 4;
     if (byteLength > 0) {
       const offset = this.toOffset(ptr, byteLength);
-      new Uint8Array(out.buffer).set(new Uint8Array(this.memory.buffer, offset, byteLength));
+      new Uint8Array(out.buffer).set(this.memoryU8().subarray(offset, offset + byteLength));
     }
     return out;
+  }
+
+  dispose(): void {
+    for (let i = this.slotPtrs.length - 1; i >= 0; i -= 1) {
+      const cap = this.slotCaps[i] ?? 0;
+      if (cap > 0) {
+        this.freeFn(this.slotPtrs[i]!, this.toAbiSize(cap));
+      }
+    }
+    this.slotPtrs.length = 0;
+    this.slotCaps.length = 0;
+    this.cachedBuffer = null;
+    this.cachedU8 = null;
   }
 
   private toOffset(ptr: WasmRawPointer, byteLength: number): number {
@@ -673,6 +706,8 @@ export class StudioWasm64DrawingWorkerEngine {
       this.drawingMem.writeU8(rgbaPtr, input.dstTileRgba);
       if (input.dstHeightMap && input.dstHeightMap.length === pixels) {
         this.drawingMem.writeF32(heightPtr, input.dstHeightMap);
+      } else {
+        this.drawingMem.zeroRange(heightPtr, heightBytes);
       }
       this.drawingMem.writeF32(paramsPtr, paramsF32);
 
@@ -715,7 +750,10 @@ export class StudioWasm64DrawingWorkerEngine {
   }
 
   dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
+    this.drawingMem.dispose();
+    this.fastMem.dispose();
   }
 
   private ensureActive(): void {

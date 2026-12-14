@@ -35,7 +35,9 @@ STUDIO_EDITOR_ONLY_CHUNK = re.compile(
 # 별도 사본으로 제공한다. 3D 에셋 가공 Worker와 전용 자식 청크도 함께 옮긴다.
 # 두 사본을 같은 디렉터리에 풀면 해당 파일도 복원된다.
 SUPPLEMENTAL_STUDIO_PACK = re.compile(
-    r"^(?:studio-supergap-extended-pack|auto-qa-collab-panels-pack|"
+    r"^(?:studio-supergap-(?:brush-surface|scene-rig|lettering-pacing|"
+    r"preflight-storage|collab-director|foundational|clusters|builtin)-pack|"
+    r"auto-qa-collab-panels-pack|"
     r"three-d-character-panels-pack|creator-hardware-lab-panels-pack|"
     r"brush-wasm-frontier-panels-pack|open-ecosystem-panels-pack|"
     r"specialist\.worker|specialist-(?:textures|ik|csg|navigation|assets|geometry)|"

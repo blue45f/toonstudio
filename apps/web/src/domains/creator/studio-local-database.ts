@@ -2323,10 +2323,8 @@ interface OpenedStudioSqliteHandle {
   readonly pool?: StudioSqlitePoolUtilHandle;
 }
 
-function migrateAndCheck(
-  handle: StudioSqliteDatabaseHandle,
-  vfs: "opfs" | "memory",
-): StudioSqliteDatabaseHandle {
+function migrateAndCheck(handle: StudioSqliteDatabaseHandle, vfs: "opfs" | "memory"): StudioSqliteDatabaseHandle {
+  if (vfs === "opfs") handle.exec("PRAGMA temp_store = MEMORY; PRAGMA cache_size = -16384; PRAGMA synchronous = NORMAL;");
   runStudioLocalDatabaseMigrations(handle);
   if (vfs === "opfs") assertStudioSqliteHealthy(handle);
   return handle;

@@ -26,11 +26,14 @@ class NodePostgresSql implements PostgresSql {
   constructor(
     private readonly pool: Pool,
     private readonly transactionClient?: PoolClient,
+    private readonly ownsPool = true,
   ) {}
 
   async unsafe(query: string, parameters: readonly unknown[] = []): Promise<SqlResult> {
     const queryable = this.transactionClient ?? this.pool;
-    const result = await queryable.query<SqlRow>(query, [...parameters]);
+    const result = parameters.length > 0
+      ? await queryable.query<SqlRow>(query, [...parameters])
+      : await queryable.query<SqlRow>(query);
     return result.rows;
   }
 
@@ -40,7 +43,7 @@ class NodePostgresSql implements PostgresSql {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
-      const transaction = new NodePostgresSql(this.pool, client);
+      const transaction = new NodePostgresSql(this.pool, client, false);
       const result = await operation(transaction);
       await client.query("COMMIT");
       return result;
@@ -57,7 +60,25 @@ class NodePostgresSql implements PostgresSql {
   }
 
   async end(_options?: { readonly timeout?: number }): Promise<void> {
-    if (!this.transactionClient) await this.pool.end();
+    if (!this.transactionClient && this.ownsPool) await this.pool.end();
+  }
+}
+
+function hasPgOptionsParam(connectionString: string): boolean {
+  try {
+    return new URL(connectionString).searchParams.has("options");
+  } catch {
+    return false;
+  }
+}
+
+function matchesRuntimeDatabaseUrl(normalizedUrl: string): boolean {
+  const envUrl = process.env.DATABASE_URL?.trim();
+  if (!envUrl || hasPgOptionsParam(normalizedUrl)) return false;
+  try {
+    return normalizePgConnectionStringForTls(envUrl) === normalizedUrl;
+  } catch {
+    return false;
   }
 }
 
@@ -103,10 +124,17 @@ export class PostgresStudio3dGenerationStore
 
   async #createClient(connectionString: string): Promise<PostgresSql> {
     const normalizedConnectionString = normalizePgConnectionStringForTls(connectionString);
+    if (matchesRuntimeDatabaseUrl(normalizedConnectionString)) {
+      const { dbPool } = await import("../../platform/database");
+      const poolConnection = (dbPool as { options?: { connectionString?: string } }).options?.connectionString;
+      if (poolConnection === normalizedConnectionString) {
+        return new NodePostgresSql(dbPool, undefined, false);
+      }
+    }
     const pool = new Pool({
       connectionString: normalizedConnectionString,
-      max: 4,
-      idleTimeoutMillis: 20_000,
+      max: 2,
+      idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 15_000,
       allowExitOnIdle: true,
     });
@@ -162,7 +190,10 @@ export class PostgresStudio3dGenerationStore
           CREATE UNIQUE INDEX IF NOT EXISTS studio_3d_generation_artifacts_hash_idx
           ON studio_3d_generation_artifacts (content_hash_sha256)
         `);
-      })();
+      })().catch((error: unknown) => {
+        this.#bootstrapped = undefined;
+        throw error;
+      });
     }
     await this.#bootstrapped;
   }

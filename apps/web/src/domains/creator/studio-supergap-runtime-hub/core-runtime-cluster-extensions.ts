@@ -21,7 +21,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "WASM64 통합 플랫폼 준비도 · 열적응 피드백 허브",
       capabilitySummaryKo: "35대 역량 레지스트리 · 열 압박 프레임 예산 피드백 루프",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-supergap-runtime-hub"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-supergap-runtime-hub"]);
         const thermal = mod.runThermalAdaptiveFeedbackCycle([
           { cutId: "diag-cut-1", frameMs: 7.2, heapUsedBytes: 64_000_000, vramUsedBytes: 48_000_000, timestampMs: 1_000, thermalState: "nominal" },
           { cutId: "diag-cut-2", frameMs: 9.8, heapUsedBytes: 68_000_000, vramUsedBytes: 52_000_000, timestampMs: 1_016, thermalState: "fair" },
@@ -43,7 +43,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "무한 캔버스 제로-GC 오브젝트 풀 · 2D 아핀 행렬 연산",
       capabilitySummaryKo: "메모리 상한 가드 풀 · 할당 없는 2D 좌표 변환",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-infinite-collab"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-infinite-collab"]);
         const pool = mod.createHeapZeroGcObjectPool();
         const mat = mod.resetAffineIdentity(new Float32Array(mod.AFFINE_MATRIX_2D_FLOATS));
         const out = new Float32Array(2);
@@ -63,7 +63,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "3D 절차적 건축 메시 · SAH-BVH · 5대역 오디오 FFT",
       capabilitySummaryKo: "수밀 계단/기둥/창틀 3D 생성 · 광선추적 가속 구조 · 스펙트럼 추출",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-3d-nextgen-render"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-3d-nextgen-render"]);
         const stairs = mod.generateProceduralStaircase({ stepCount: 8, widthMeters: 1.4 });
         const pillar = mod.generateProceduralColonnadePillar({ heightMeters: 3.2, radialSegments: 16 });
         const ok = stairs.positions.length > 0 && pillar.positions.length > 0;
@@ -83,7 +83,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "독자 뷰어 2× 초해상 · 머클 트리 백업 복원력 엔진",
       capabilitySummaryKo: "콘텐츠 청크 머클 포함 증명 검증 · 오디오툰 믹스 평가",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-reader-a11y-resilience"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-reader-a11y-resilience"]);
         const payload = new Uint8Array(1024);
         for (let i = 0; i < payload.length; i += 1) payload[i] = (i * 19 + 7) & 0xff;
         const chunks = mod.splitIntoContentChunks(payload, 256);
@@ -104,7 +104,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "DOD SoA 씬 그래프 · 비동기 셰이더 파이프라인 컴파일러",
       capabilitySummaryKo: "캐시 친화 씬 노드 배치 · 정준 JSON 직렬화 및 해시",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-pro-studio-apex"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-pro-studio-apex"]);
         const canonical = mod.canonicalizeJson({ b: 2, a: 1 });
         const digest = await mod.sha256Hex(canonical);
         const shaderHash = mod.computeShaderPipelineHash({
@@ -126,7 +126,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "제로카피 공유 아레나 IPC · 타일 XOR-RLE 델타 압축",
       capabilitySummaryKo: "캐시라인 정렬 아레나 · 무변경 타일 99% 이상 RAM 절감",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-zero-copy-ipc"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-zero-copy-ipc"]);
         const aligned = mod.alignUp(130, mod.WASM64_CACHE_LINE_BYTES);
         const tileA = new Uint8Array(4096).fill(240);
         const delta = mod.compressTileXorDelta(tileA, tileA);
@@ -144,7 +144,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "드로우콜 병합 배처 · 더티 사각형 합집합 계산기",
       capabilitySummaryKo: "연속 드로우 프리미티브 자동 코얼레싱 · 아틀라스 더티 영역 병합",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-render-batcher"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-render-batcher"]);
         const union = mod.computeDirtyRectUnion([
           { x: 10, y: 12, width: 64, height: 64 },
           { x: 40, y: 30, width: 80, height: 70 },
@@ -164,7 +164,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "WebGPU 컴퓨트 셰이더 검증 · 워크그룹 디스패치 플래너",
       capabilitySummaryKo: "가우시안 블러·LT 윤곽·스크린톤 WGSL 16×16 바인딩 정적 검증",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-webgpu-compute"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-webgpu-compute"]);
         const blur = mod.validateWgslComputeShader(mod.WGSL_SEPARABLE_GAUSSIAN_BLUR);
         const grid = mod.computeDispatchWorkgroups(1920, 1080);
         const ok = blur.valid && grid.x === 120 && grid.y === 68;
@@ -181,7 +181,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "오프스크린 워커 격리 · 바이너리 CRDT 스트로크 패킷 코덱",
       capabilitySummaryKo: "워커 렌더링 지원 감지 · 램포트 정렬 스트로크 배치 직렬화",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-worker-isolation"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../wasm64-worker-isolation"]);
         const cap = mod.detectOffscreenRendererCapability();
         const encoded = mod.encodeCrdtStrokeBatch([
           {
@@ -212,7 +212,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "WAL 타임랩스 인간 작화 증명 · 다회차 연속성 감사 팩",
       capabilitySummaryKo: "해시 체인 기반 작업 증명 봉인 · 회차 간 색온도·설정 일관성 검증",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-nextgen-production-pack"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-nextgen-production-pack"]);
         const scenario = mod.createSampleAuthorshipWalScenario();
         const pkg = mod.packageWalTimelapseHumanAuthorship({
           walStream: scenario.walStream,
@@ -235,7 +235,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "PASEO 촉각·지질 음향 프로파일 · 한국어 SFX 타임라인",
       capabilitySummaryKo: "한지/흑연 연필 마찰 프로파일 컴파일 · 모션 축소 환경 햅틱 보호",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-tactile-motion-and-omni-ai"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-tactile-motion-and-omni-ai"]);
         const profile = mod.compilePaseoAcousticProfile({
           brushSoundId: "graphite-pencil",
           substrateId: "hanji-mulberry",
@@ -262,7 +262,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "AI 한국어 자연화 필터 · 접근성 장면 해설 생성 스위트",
       capabilitySummaryKo: "번역투 문장 자동 정제 · 민감정보 마스킹 · 로컬 접근성 나레이션",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../ai-nextgen-suite"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../ai-nextgen-suite"]);
         const raw = ["이 도구는 빠른 작업을 하는 것을 ", "가능하게 합니다."].join("");
         const hitsBefore = mod.detectKoreanTranslationese(raw);
         const polished = mod.polishKoreanTranslationese(raw);
@@ -281,7 +281,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "모바일 스크롤 리듬 · 파라메트릭 헤어 · 포즈 프로포션 엔진",
       capabilitySummaryKo: "9:16 컷 호흡 분석 · 인체 비례 블렌드 트리 · 절차적 포즈 프리셋",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-competitor-parity-engines"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-competitor-parity-engines"]);
         const pacing = mod.analyzeMobileScrollPacing([
           { panelId: "p1", heightPx: 420, gapBelowPx: 120, balloonCount: 2, characterCount: 1, intensity01: 0.3 },
           { panelId: "p2", heightPx: 520, gapBelowPx: 160, balloonCount: 1, characterCount: 2, intensity01: 0.9, isClimaxBeat: true },
@@ -301,7 +301,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "온디바이스 제로토큰 AI 라우터 · 256차원 시맨틱 카탈로그",
       capabilitySummaryKo: "코사인 유사도 로컬 검색 · 브라우저 내장 AI 역량 탐지",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../free-ai-edge-optimizer"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../free-ai-edge-optimizer"]);
         const a = new Float32Array(256);
         const b = new Float32Array(256);
         a[0] = 3; a[1] = 4;
@@ -321,7 +321,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       titleKo: "웹소설→스토리보드 자동 연출 · 가상 스튜디오 옴니버스 브리지",
       capabilitySummaryKo: "원작 텍스트 장면 분해 · 감독 스타일별 컷 연출 프리셋 생성",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../global-biz-os/storyboard-omnibus-bridge"]);
+        const mod = await import("./studio-supergap-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../global-biz-os/storyboard-omnibus-bridge"]);
         const plan = mod.directNovelToStoryboard({
           episodeLabel: "1화 진단",
           novelText: mod.DEFAULT_WEBNOVEL_SAMPLE,

@@ -21,7 +21,7 @@ export function createSceneRigLightingExtensions(): readonly SupergapExtensionSu
       titleKo: "생체역학 관절 가동범위 가드 · 스윙-트위스트 분해",
       capabilitySummaryKo: "무릎·팔꿈치 역방향 과신전 차단 · 쿼터니언 정규화",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave7-sovereign"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave7-sovereign"]);
         const rad = (-50 * Math.PI) / 180;
         const half = rad / 2;
         const hyperKnee: readonly [number, number, number, number] = [Math.sin(half), 0, 0, Math.cos(half)];
@@ -44,7 +44,7 @@ export function createSceneRigLightingExtensions(): readonly SupergapExtensionSu
       titleKo: "OLED 블랙벨벳 톤매핑 · 시네마토그래피 구도 코치",
       capabilitySummaryKo: "야간 컷 OLED 전력 절감 · 황금나선 구도 기울기 진단",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave9-zenith"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave9-zenith"]);
         const w = 16;
         const h = 16;
         const nightCut = new Uint8ClampedArray(w * h * 4);
@@ -74,7 +74,7 @@ export function createSceneRigLightingExtensions(): readonly SupergapExtensionSu
       titleKo: "쿠벨카-뭉크 분광 혼색 · 안구 시선 부하 추정기",
       capabilitySummaryKo: "황+청=회화풍 녹색 물리 혼색 · 컷별 시선 이동 부하 산출",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave11-apex"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave11-apex"]);
         const mix = mod.mixKubelkaMunkSpectralPigments([
           { srgb: [255, 228, 0], concentration: 0.5 },
           { srgb: [0, 72, 232], concentration: 0.5 },
@@ -99,7 +99,7 @@ export function createSceneRigLightingExtensions(): readonly SupergapExtensionSu
       titleKo: "BSP 출판 컷 분할 · 이중 쿼터니언(DQS) 부피 보존",
       capabilitySummaryKo: "A4 도련·안전여백 컷 배치 · 관절 비틀림 단면 붕괴 0%",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave13-continuum"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave13-continuum"]);
         const layout = mod.solvePanelBspPageLayout(
           {
             kind: "split",
@@ -129,7 +129,7 @@ export function createSceneRigLightingExtensions(): readonly SupergapExtensionSu
       titleKo: "현수선 의복 주름 가이드 · 단행본 인쇄 판형 프리플라이트",
       capabilitySummaryKo: "실크·데님 직물 현수선 주름 생성 · 책등 두께 및 도련 검수",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave17-finalcraft"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave17-finalcraft"]);
         const cloth = mod.solveCatenaryClothFoldGuides({
           anchors: [
             { id: "shoulder-l", role: "shoulder", position: { x: 80, y: 20 }, pinchIntensity: 0.8 },
@@ -156,7 +156,7 @@ export function createSceneRigLightingExtensions(): readonly SupergapExtensionSu
       titleKo: "아날로그 B4 원고지 톰보 · 코시 분광 프리즘 광학",
       capabilitySummaryKo: "상업지 B4 재단선·도련선 생성 · 청/적 파장 굴절률 분산 계산",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave19-atelier-perfection"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave19-atelier-perfection"]);
         const b4 = mod.generateAnalogManuscriptTemplate({ presetId: "b4-commercial", dpi: 300 });
         const preset = mod.PRISM_MATERIAL_PRESETS.diamond;
         const nRed = mod.evaluateCauchyRefractiveIndex(mod.SPECTRAL_WAVELENGTHS_NM.red, preset.cauchyA, preset.cauchyB);
@@ -179,7 +179,7 @@ export function createSceneRigLightingExtensions(): readonly SupergapExtensionSu
       titleKo: "WOTS+ 포스트양자 출처 봉인 · 시차 비폐색 복원 엔진",
       capabilitySummaryKo: "창작자 인간 작업 비율 암호 봉인 검증 · 3D 손 파지 SDF",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave20-grand-finale"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave20-grand-finale"]);
         const seal = mod.createWotsPlusProvenanceSeal({
           contentDigestHex: "a9f401bc88317720e4d1cc90112233445566778899aabbccddeeff0011223344",
           secretSeedHex: "studio-diag-provenance-seed",
@@ -203,7 +203,7 @@ export function createSceneRigLightingExtensions(): readonly SupergapExtensionSu
       titleKo: "OKLCH 회차 감정 컬러 스크립트 · 지각 온냉도 분석기",
       capabilitySummaryKo: "sRGB↔OKLCH 무손실 왕복 · 난색/한색 감정 곡선 정량화",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave23-autonomous-cadence"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave23-autonomous-cadence"]);
         const sunset = { r: 244, g: 148, b: 78 };
         const moon = { r: 64, g: 126, b: 214 };
         const roundtrip = mod.oklchToSrgb(mod.srgbToOklch(sunset));
@@ -228,7 +228,7 @@ export function createSceneRigLightingExtensions(): readonly SupergapExtensionSu
       titleKo: "색각이상(CVD) 팔레트 충돌 검출 · OKLCH 자동 교정기",
       capabilitySummaryKo: "적·녹·청황 3종 색각 혼동 쌍 탐지 · 구분 가능한 팔레트 자동 보정",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave26-color-blindness-subsurface-qa"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave26-color-blindness-subsurface-qa"]);
         const solved = mod.solveOklchDaltonizedPalette(
           [
             { id: "fire", labelKo: "화염 스킬", role: "faction", srgb: { r: 214, g: 68, b: 56 } },
@@ -255,7 +255,7 @@ export function createSceneRigLightingExtensions(): readonly SupergapExtensionSu
       titleKo: "원근 등신비 캐논 잠금 · 캐릭터 비율 이탈 검증기",
       capabilitySummaryKo: "로판 7.5등신·액션 8.5등신·SD 3등신 불변식 검증 · 지면 접지",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave48-perspective-proportion-lock"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave48-perspective-proportion-lock"]);
         const presets = ["rofan-modern-7.5-head", "action-8.5-head", "sd-3-head"] as const;
         const reports = presets.map((id) => mod.verifyProportionCanonInvariants(mod.createProportionCanonFromPreset(id)));
         const validCount = reports.filter((r) => r.valid).length;
@@ -276,7 +276,7 @@ export function createSceneRigLightingExtensions(): readonly SupergapExtensionSu
       titleKo: "필치 긴장도 기반 3점 조명 · 물리 색온도(K) 디렉터",
       capabilitySummaryKo: "스트로크 속도·필압 감정 분석 · 키/필/림 3점 조명 자동 배치",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave57-kinematic-tension-lighting-director"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave57-kinematic-tension-lighting-director"]);
         const analysis = mod.analyzeCreativeCadenceAndMood({
           strokes: [
             { speedPxPerSec: 880, pressure: 0.82, durationMs: 140, curvatureJitter: 0.45 },
@@ -303,7 +303,7 @@ export function createSceneRigLightingExtensions(): readonly SupergapExtensionSu
       titleKo: "서사 비트 기반 가상 카메라 문법 · 렌즈 화각 디렉터",
       capabilitySummaryKo: "도입/대화/갈등 샷 자동 추천 · 풀프레임 초점거리별 화각 산출",
       async execute() {
-        const mod = await import("./studio-supergap-extended-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave58-virtual-narrative-camera-director"]);
+        const mod = await import("./studio-supergap-foundational-pack").then((pack) => pack.FOUNDATIONAL_DIAGNOSTIC_MODULES["../wasm64-wave58-virtual-narrative-camera-director"]);
         const plan = mod.recommendNarrativeShotPlan({
           cutId: "diag-cut-1",
           cutImportance: 0.5,

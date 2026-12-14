@@ -245,12 +245,19 @@ class PreviewPackageTests(unittest.TestCase):
         base = {
             "index.html", "audit-source-sha.txt",
             "assets/auto-qa-collab-panels-pack-public-AbCd1234.js",
-            "assets/studio-supergap-extended-pack-AbCd1234.css",
+            "assets/studio-supergap-brush-surface-pack-AbCd1234.css",
             "assets/recast-navigation.wasm-compat-public-AbCd1234.js",
             "data/catalog/01.json",
         }
         supplement = {
-            "assets/studio-supergap-extended-pack-Cq7FWNir.js",
+            "assets/studio-supergap-brush-surface-pack-Cq7FWNir.js",
+            "assets/studio-supergap-scene-rig-pack-Cq7FWNir.js",
+            "assets/studio-supergap-lettering-pacing-pack-Cq7FWNir.js",
+            "assets/studio-supergap-preflight-storage-pack-Cq7FWNir.js",
+            "assets/studio-supergap-collab-director-pack-Cq7FWNir.js",
+            "assets/studio-supergap-foundational-pack-Cq7FWNir.js",
+            "assets/studio-supergap-clusters-pack-Cq7FWNir.js",
+            "assets/studio-supergap-builtin-pack-Cq7FWNir.js",
             "assets/auto-qa-collab-panels-pack-DGx-J4fH.js",
             "assets/three-d-character-panels-pack-CX4KBDBV.js",
             "assets/creator-hardware-lab-panels-pack-DLQKFD6f.js",
@@ -286,7 +293,7 @@ class PreviewPackageTests(unittest.TestCase):
             assets = root / "assets"
             assets.mkdir(parents=True)
             (root / "index.html").write_text("valid public entry")
-            with (assets / "studio-supergap-extended-pack-AbCd1234.js").open("wb") as file:
+            with (assets / "studio-supergap-brush-surface-pack-AbCd1234.js").open("wb") as file:
                 file.truncate(preview.MAX_PREVIEW_BYTES + 1)
             primary_archive = Path(temp) / "preview.tar.gz"
             supplemental_archive = Path(temp) / "supplement.tar.gz"

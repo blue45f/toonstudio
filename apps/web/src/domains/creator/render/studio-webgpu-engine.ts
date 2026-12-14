@@ -760,10 +760,16 @@ export class StudioWebGpuEngine {
     const fit = Math.min(1, textureLimit / requestedWidth, textureLimit / requestedHeight);
     const physicalWidth = Math.max(1, Math.floor(requestedWidth * fit));
     const physicalHeight = Math.max(1, Math.floor(requestedHeight * fit));
-    const viewportChanged = Object.keys(nextViewport).some((key) => {
-      const viewportKey = key as keyof NormalizedStudioGpuViewport;
-      return !Object.is(nextViewport[viewportKey], this.viewport[viewportKey]);
-    });
+    const viewportChanged = !Object.is(nextViewport.logicalWidth, this.viewport.logicalWidth)
+      || !Object.is(nextViewport.logicalHeight, this.viewport.logicalHeight)
+      || !Object.is(nextViewport.cssWidth, this.viewport.cssWidth)
+      || !Object.is(nextViewport.cssHeight, this.viewport.cssHeight)
+      || !Object.is(nextViewport.dpr, this.viewport.dpr)
+      || !Object.is(nextViewport.scaleX, this.viewport.scaleX)
+      || !Object.is(nextViewport.scaleY, this.viewport.scaleY)
+      || !Object.is(nextViewport.offsetX, this.viewport.offsetX)
+      || !Object.is(nextViewport.offsetY, this.viewport.offsetY)
+      || !Object.is(nextViewport.flipX, this.viewport.flipX);
     const physicalSizeChanged = this.canvas.width !== physicalWidth ||
       this.canvas.height !== physicalHeight ||
       this.canvas2dCanvas.width !== physicalWidth ||
@@ -1497,12 +1503,7 @@ export class StudioWebGpuEngine {
       if (image.data.byteLength !== expectedBytes) {
         return { status: "rejected", reason: "readback-failed" };
       }
-      return this.capturedReadback(
-        frame,
-        area,
-        layout,
-        new Uint8ClampedArray(image.data)
-      );
+      return this.capturedReadback(frame, area, layout, image.data);
     } catch (error) {
       const name = typeof error === "object" && error !== null && "name" in error
         ? String(error.name)

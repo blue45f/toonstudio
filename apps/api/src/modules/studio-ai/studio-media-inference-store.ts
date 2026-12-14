@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
+import { normalizePgConnectionStringForTls } from "../../platform/database/pg-connection";
 import type { MediaInferenceKind } from "./studio-media-inference-graph";
 
 export interface MediaArtifact { filename: string; subfolder: string; type: "output"; mime: string }
@@ -8,20 +9,75 @@ export interface MediaJob {
   state: string; provider_id: string | null; artifacts: MediaArtifact[]; error_code: string | null;
   created_at: Date; updated_at: Date;
 }
-export class MediaInferenceStore {
-  readonly pool: Pool;
-  constructor(connectionString: string) {
-    this.pool = new Pool({ connectionString, max: 2, connectionTimeoutMillis: 5000, idleTimeoutMillis: 10000 });
-    this.pool.on("error", () => { /* Request methods surface database unavailability; never admit without a ledger. */ });
+
+function safeNormalizedPgUrl(connectionString: string): string {
+  try {
+    return normalizePgConnectionStringForTls(connectionString);
+  } catch {
+    return connectionString;
   }
-  async ready(): Promise<void> { await this.pool.query("SELECT id FROM studio_media_inference_jobs LIMIT 0"); }
-  async list(owner: string): Promise<MediaJob[]> { return (await this.pool.query<MediaJob>("SELECT * FROM studio_media_inference_jobs WHERE owner_id=$1 ORDER BY created_at DESC LIMIT 30", [owner])).rows; }
+}
+
+function hasPgOptionsParam(connectionString: string): boolean {
+  try {
+    return new URL(connectionString).searchParams.has("options");
+  } catch {
+    return false;
+  }
+}
+
+function matchesRuntimeDatabaseUrl(normalizedUrl: string): boolean {
+  const envUrl = process.env.DATABASE_URL?.trim();
+  if (!envUrl || hasPgOptionsParam(normalizedUrl)) return false;
+  try {
+    return normalizePgConnectionStringForTls(envUrl) === normalizedUrl;
+  } catch {
+    return false;
+  }
+}
+
+export class MediaInferenceStore {
+  readonly #normalizedConnectionString: string;
+  readonly #canShareMainPool: boolean;
+  #poolPromise?: Promise<{ readonly pool: Pool; readonly ownsPool: boolean }>;
+
+  constructor(connectionString: string) {
+    this.#normalizedConnectionString = safeNormalizedPgUrl(connectionString.trim());
+    this.#canShareMainPool = matchesRuntimeDatabaseUrl(this.#normalizedConnectionString);
+  }
+
+  async #getPool(): Promise<Pool> {
+    if (!this.#poolPromise) {
+      this.#poolPromise = (async () => {
+        if (this.#canShareMainPool) {
+          const { dbPool } = await import("../../platform/database");
+          const poolConnection = (dbPool as { options?: { connectionString?: string } }).options?.connectionString;
+          if (poolConnection === this.#normalizedConnectionString) {
+            return { pool: dbPool, ownsPool: false };
+          }
+        }
+        const pool = new Pool({
+          connectionString: this.#normalizedConnectionString,
+          max: 2,
+          connectionTimeoutMillis: 5_000,
+          idleTimeoutMillis: 10_000,
+          allowExitOnIdle: true,
+        });
+        pool.on("error", () => { /* Request methods surface database unavailability; never admit without a ledger. */ });
+        return { pool, ownsPool: true };
+      })();
+    }
+    return (await this.#poolPromise).pool;
+  }
+
+  async ready(): Promise<void> { await (await this.#getPool()).query("SELECT id FROM studio_media_inference_jobs LIMIT 0"); }
+  async list(owner: string): Promise<MediaJob[]> { return (await (await this.#getPool()).query<MediaJob>("SELECT * FROM studio_media_inference_jobs WHERE owner_id=$1 ORDER BY created_at DESC LIMIT 30", [owner])).rows; }
   async get(owner: string, id: string): Promise<MediaJob> {
-    const job = (await this.pool.query<MediaJob>("SELECT * FROM studio_media_inference_jobs WHERE owner_id=$1 AND id=$2", [owner, id])).rows[0];
+    const job = (await (await this.#getPool()).query<MediaJob>("SELECT * FROM studio_media_inference_jobs WHERE owner_id=$1 AND id=$2", [owner, id])).rows[0];
     if (!job) throw new Error("job-not-found"); return job;
   }
   async admit(owner: string, key: string, hash: string, kind: MediaInferenceKind): Promise<{ job: MediaJob; created: boolean }> {
-    const client = await this.pool.connect();
+    const client = await (await this.#getPool()).connect();
     try {
       await client.query("BEGIN");
       // Cross-instance admission: serialize the short ledger transaction, never a GPU operation.
@@ -44,10 +100,15 @@ export class MediaInferenceStore {
     finally { client.release(); }
   }
   async patch(owner: string, id: string, state: string, providerId: string | null, artifacts: MediaArtifact[] = [], error: string | null = null): Promise<MediaJob> {
-    const result = await this.pool.query<MediaJob>(`UPDATE studio_media_inference_jobs SET state=CASE WHEN state='cancel-requested' AND $3 IN ('queued','running','submitting','submission-unknown') THEN state ELSE $3 END,
+    const pool = await this.#getPool();
+    const result = await pool.query<MediaJob>(`UPDATE studio_media_inference_jobs SET state=CASE WHEN state='cancel-requested' AND $3 IN ('queued','running','submitting','submission-unknown') THEN state ELSE $3 END,
       provider_id=COALESCE($4,provider_id),artifacts=$5::jsonb,error_code=$6,updated_at=now()
       WHERE owner_id=$1 AND id=$2 AND state NOT IN ('succeeded','failed','cancelled') RETURNING *`, [owner,id,state,providerId,JSON.stringify(artifacts),error]);
     return result.rows[0] ?? this.get(owner,id);
   }
-  async close(): Promise<void> { await this.pool.end(); }
+  async close(): Promise<void> {
+    if (!this.#poolPromise) return;
+    const { pool, ownsPool } = await this.#poolPromise;
+    if (ownsPool) await pool.end();
+  }
 }

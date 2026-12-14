@@ -181,13 +181,13 @@ export class StudioMToonNodeMaterial extends MToonNodeMaterial {
     // Three는 이 callback을 setup의 finally 이후에도 평가하므로 임시 normalNode에 의존하지 않는다.
     return this.uvAnimationMaskTexture ? animatedNormal(this) : sdkNormal.call(this, builder);
   }
-  override setupPosition(builder: NodeBuilder) {
+  override setupPosition(builder: NodeBuilder): ReturnType<MToonNodeMaterial["setupPosition"]> {
     if (!this.#building && !readStudioMToonRuntimeIdentity(this)) throw new Error("MToon WebGPU 위치 노드 계약이 바뀌었어요.");
     const previous = this.positionNode;
     try {
       if (this.isOutline && this.outlineWidthMode !== "none") this.positionNode = outlinePosition(this);
       // SDK의 outline 확장을 중복 적용하지 않고 공식 NodeMaterial의 morph/skin/position 처리를 사용한다.
-      return basePosition.call(this, builder);
+      return vector4Node(basePosition.call(this, builder));
     } finally { this.positionNode = previous; }
   }
   override setupVertex(builder: NodeBuilder): ReturnType<MToonNodeMaterial["setupVertex"]> {

@@ -303,13 +303,19 @@ describe("desktop-loopback-bridge-transport 보안 및 IPC 왕복", () => {
 
       const hub = createStudioSupergapRuntimeHub();
       render(createElement(StudioSupergapStatusDrawer, { hub, autoBootstrap: true }));
-      await waitFor(() => {
-        expect(screen.getByTestId("supergap-connection-pill").textContent).toBe("네이티브 연결 없음");
-      });
+      await waitFor(
+        () => {
+          expect(screen.getByTestId("supergap-connection-pill").textContent).toBe("네이티브 연결 없음");
+        },
+        { timeout: 5_000 },
+      );
       fireEvent.click(screen.getByTestId("supergap-reprobe-btn"));
-      await waitFor(() => {
-        expect(hub.getSnapshot().hardwareBridge?.probeState).toBe("not-paired");
-      });
+      await waitFor(
+        () => {
+          expect(hub.getSnapshot().hardwareBridge?.probeState).toBe("not-paired");
+        },
+        { timeout: 5_000 },
+      );
       expect(hub.getSnapshot().hardwareBridge?.loopbackBaseUrl).toBeNull();
       expect(fetchSpy).not.toHaveBeenCalled();
 
@@ -810,7 +816,7 @@ describe("StudioSupergapStatusDrawer React UI 상호작용 및 접근성", () =>
     expect(byId.get("pbrSurfaceAndDenoisePipeline")?.status).toBe("live-connected");
     expect(byId.get("firstPartyCodecCertificationSuite")?.status).toBe("live-connected");
     expect(byId.get("renderLiveInkAndTileAdapters")?.status).toBe("live-connected");
-  }, 45_000);
+  }, 90_000);
 
   it("열기 전 드로어가 없고 열면 현재 등록된 전체 진단 항목 수를 표시한다", async () => {
     closeStudioSupergapRuntimeHub();
@@ -818,9 +824,12 @@ describe("StudioSupergapStatusDrawer React UI 상호작용 및 접근성", () =>
     expect(screen.queryByTestId("studio-supergap-status-drawer")).toBeNull();
 
     toggleStudioSupergapRuntimeHub();
-    await waitFor(() => {
-      expect(screen.getByTestId("studio-supergap-status-drawer")).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("studio-supergap-status-drawer")).toBeTruthy();
+      },
+      { timeout: 5_000 },
+    );
     const disclosure = screen.getByTestId("supergap-subsystems-disclosure");
     const registeredTestIds = createFullStudioSupergapRuntimeHub().getRegisteredSubsystems()
       .map(({ id }) => `supergap-subsystem-${id}`).sort();

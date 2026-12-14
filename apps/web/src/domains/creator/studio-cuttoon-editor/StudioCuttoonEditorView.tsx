@@ -146,6 +146,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     return () => { if (scope) cancelPendingStudioAllTools(scope); };
   }, [studioRootRef, studioAuthUserId, effectiveWorkId, s.saveIntentScope?.documentKey]);
   useEffect(() => {
+    if (s.workMode === "storyboard") return;
     let cancelled = false;
     let timerId: ReturnType<typeof setTimeout> | null = null;
     let idleId: number | null = null;
@@ -171,7 +172,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       if (idleId !== null && idleWin && typeof idleWin.cancelIdleCallback === "function") idleWin.cancelIdleCallback(idleId);
       if (timerId !== null) clearTimeout(timerId);
     };
-  }, []);
+  }, [s.workMode]);
   useEffect(() => {
     if (s.tool === "draw" && s.drawMode === "eraser") {
       flushRegisteredStudioPendingStrokeCommits(s.pagesHistoryRef);
