@@ -3,7 +3,8 @@ import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium, firefox } from "playwright";
 import { prepareCloudflareStaticAssets } from "./prepare-cloudflare-static-assets.mts";
 
@@ -14,6 +15,20 @@ function rootPolicy(headers) {
   const policies = [...root.matchAll(/^ {2}Content-Security-Policy: (.+)$/gmu)];
   assert.ok(policies.length);
   return policies.map((match) => match[1]).join(", ");
+}
+
+export function allowedHttpsTargets(policy) {
+  const connect = policy.split(";").find((part) => part.trim().startsWith("connect-src "));
+  assert.ok(connect, "connect-src 지시문이 없습니다.");
+  const targets = connect.split(/\s+/u).filter((token) => token.startsWith("https://"))
+    .map((token) => new URL(token.replace("*.", "probe.")));
+  for (const origin of ["https://api.artic.edu", "https://probe.tosspayments.com"]) {
+    assert.ok(targets.some((target) => target.origin === origin
+      && target.pathname === "/" && target.search === "" && target.hash === ""
+      && target.username === "" && target.password === ""),
+    `connect-src에 정확한 HTTPS origin ${origin}이 필요합니다.`);
+  }
+  return targets.map((target) => target.href);
 }
 
 async function policies() {
@@ -68,7 +83,7 @@ async function probe(page, target, tunnels) {
   return result;
 }
 
-async function check(browser, policy, origin, tunnels, control) {
+async function check(browser, policy, origin, tunnels, control, allowedHttps) {
   const page = await browser.newPage({ serviceWorkers: "block" });
   try {
     // HTML과 fetch 응답만 대체한다. WebSocket 생성자는 브라우저의 구현을 그대로 쓴다.
@@ -129,40 +144,41 @@ async function check(browser, policy, origin, tunnels, control) {
   }
 }
 
-const [source, prepared] = await policies();
-const connect = source.split(";").find((part) => part.trim().startsWith("connect-src "));
-assert.ok(connect);
-const allowedHttps = connect.split(/\s+/u).filter((token) => token.startsWith("https://"))
-  .map((token) => new URL(token.replace("*.", "probe.")).href);
-assert.ok(allowedHttps.includes("https://api.artic.edu/"));
-assert.ok(allowedHttps.includes("https://probe.tosspayments.com/"));
-// 실서비스로 연결하지 않는다. CONNECT에 도달했는지만 기록하고 터널은 열지 않는다.
-const tunnels = new Set();
-const proxy = createServer((_, response) => response.writeHead(403).end());
-proxy.on("connect", (request, socket) => {
-  tunnels.add(request.url);
-  socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
-});
-proxy.listen(0, "127.0.0.1");
-await once(proxy, "listening");
-try {
-  const engine = process.argv.includes("--firefox") ? firefox : chromium;
-  const browser = await engine.launch({ proxy: { server: "http://127.0.0.1:" + proxy.address().port } });
+async function main() {
+  const [source, prepared] = await policies();
+  const allowedHttps = allowedHttpsTargets(source);
+  // 실서비스로 연결하지 않는다. CONNECT에 도달했는지만 기록하고 터널은 열지 않는다.
+  const tunnels = new Set();
+  const proxy = createServer((_, response) => response.writeHead(403).end());
+  proxy.on("connect", (request, socket) => {
+    tunnels.add(request.url);
+    socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+  });
+  proxy.listen(0, "127.0.0.1");
+  await once(proxy, "listening");
   try {
-    for (const mode of ["https", "http", "control"]) {
-      const control = mode === "control";
-      const origin = (mode === "https" ? "https" : "http") + "://site.example.test/";
-      // 메모리 대조군에서만 업그레이드를 제거해 스킴 생략 자체의 영향을 분리한다.
-      const variant = (policy) => control ? policy.replaceAll("; upgrade-insecure-requests", "") : policy;
-      const before = await check(browser, variant(source), origin, tunnels, control);
-      const after = await check(browser, variant(prepared), origin, tunnels, control);
-      assert.deepEqual(after, before, mode + " 문서의 연결 허용 범위가 달라졌습니다.");
-      console.log(engine.name(), browser.version(), mode, Object.keys(after).length,
-        "건 일치, HTTP 입력 결과", after["http://api.artic.edu/"]);
+    const engine = process.argv.includes("--firefox") ? firefox : chromium;
+    const browser = await engine.launch({ proxy: { server: "http://127.0.0.1:" + proxy.address().port } });
+    try {
+      for (const mode of ["https", "http", "control"]) {
+        const control = mode === "control";
+        const origin = (mode === "https" ? "https" : "http") + "://site.example.test/";
+        // 메모리 대조군에서만 업그레이드를 제거해 스킴 생략 자체의 영향을 분리한다.
+        const variant = (policy) => control ? policy.replaceAll("; upgrade-insecure-requests", "") : policy;
+        const before = await check(browser, variant(source), origin, tunnels, control, allowedHttps);
+        const after = await check(browser, variant(prepared), origin, tunnels, control, allowedHttps);
+        assert.deepEqual(after, before, mode + " 문서의 연결 허용 범위가 달라졌습니다.");
+        console.log(engine.name(), browser.version(), mode, Object.keys(after).length,
+          "건 일치, HTTP 입력 결과", after["http://api.artic.edu/"]);
+      }
+    } finally {
+      await browser.close();
     }
   } finally {
-    await browser.close();
+    proxy.close();
   }
-} finally {
-  proxy.close();
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main();
 }

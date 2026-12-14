@@ -86,6 +86,21 @@ describe("홍보 장면 계획·저장·수동 재개", () => {
     expect(() => promoImageScenes(" | 자막", source)).toThrow("plan");
     expect(() => promoImageScenes("풍경 | " + "길".repeat(121), source)).toThrow("plan");
   });
+  it.each([0, 2_147_483_599])("범위를 넘은 난수는 접지 않고 다시 뽑아 유효한 경계 seed %i를 보존한다", async (seed) => {
+    const samples = [0xffff_ffff, 4_294_967_200, seed * 2 + 1];
+    const random = vi.spyOn(crypto, "getRandomValues").mockImplementation((values) => {
+      if (!(values instanceof Uint32Array)) throw new Error("seed 난수 배열이 아니에요.");
+      const sample = samples.shift();
+      if (sample === undefined) throw new Error("검증용 난수를 모두 사용했어요.");
+      values[0] = sample;
+      return values;
+    });
+    const f = fixture();
+    const receipt = await f.open().submit(source, lines, true);
+    expect(receipt.request.seed).toBe(seed);
+    expect(random).toHaveBeenCalledTimes(3);
+    expect(f.client.submit.mock.calls[0]?.[0].seed).toBe(seed);
+  });
   it("동의·원자적 쓰기·소유자 pin을 검증하지 못하면 생성 요청 자체를 보내지 않는다", async () => {
     const f = fixture();
     await expect(f.open().submit(source, lines, false)).rejects.toMatchObject({ code: "consent" });
