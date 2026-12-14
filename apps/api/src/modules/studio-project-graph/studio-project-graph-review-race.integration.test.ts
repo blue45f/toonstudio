@@ -8,6 +8,7 @@ import { CreateStudioReviewCommentSchema } from "./studio-project-graph.dto";
 import type { StudioProjectGraphRepository } from "./studio-project-graph.repository";
 import type { DrizzleStudioProductionRepository } from "../creator/studio-production.repository";
 import type { StudioProductionWorkspaceDocument } from "../creator/studio-production.dto";
+
 const databaseUrl = process.env.STUDIO_LIVE_POSTGRES_INTEGRATION_URL?.trim();
 if (process.env.CI && !databaseUrl) throw new Error("CI must provide STUDIO_LIVE_POSTGRES_INTEGRATION_URL for review decision races");
 const withPostgres = databaseUrl ? describe : describe.skip;
@@ -58,7 +59,6 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
     if (previousDatabase === undefined) delete process.env.DATABASE_URL;
     else process.env.DATABASE_URL = previousDatabase;
   });
-
   async function fixture() {
     const actor = randomUUID(), workId = randomUUID(), projectId = randomUUID(), artifactId = randomUUID();
     const initialId = randomUUID(), submissionId = randomUUID(), snapshotId = randomUUID(), reviewId = randomUUID();
