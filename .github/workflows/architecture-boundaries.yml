@@ -53,6 +53,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Prepare pinned engine WASM for Brush Lab
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Validate application import ratchets
         run: node scripts/validate-app-boundaries.mjs
       - name: Type-check shared contracts

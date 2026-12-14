@@ -5,6 +5,7 @@ import { validatePostgresIntegrationUrl } from "../../../../../scripts/run-postg
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { STUDIO_WORK_ASSET_ADMISSION_OPT_IN_TOKEN } from "@toonstudio/contracts/studio-work-asset-contract";
 import { hashStudioBg3dSixPassBundleManifest, studioBg3dSixPassArtifactSourceUri, parseStudioBg3dSixPassBundleManifest, verifyStudioBg3dSixPassBundleReceipt, STUDIO_BG3D_SIX_PASS_BUNDLE_STATE_CONTRACT } from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
+import { seedCreatorWorkRevisionFixture } from "./creator-work-revision.test-fixture";
 import { bg3dBundleFixture, bg3dTestObject, bg3dBundleCrdtFixture } from "./studio-bg3d-bundle.test-fixture";
 import type { DrizzleStudioBg3dBundleRepository } from "./studio-bg3d-bundle.repository";
 import type { StudioBg3dBundleService } from "./studio-bg3d-bundle.service";
@@ -190,6 +191,7 @@ localIntegration("6패스 PostgreSQL 봉인·권한·quota", () => {
   });
   it("보존 묶음이 있는 작품의 실제 owner REST 저장은 구형 reader로 덮어쓸 수 없다", async () => {
     const f = await work(); await sealed(f);
+    await seedCreatorWorkRevisionFixture(pool, f.workId);
     const { updateWork } = await import("../../server/creator/works");
     await expect(updateWork(f.owner, f.workId, { title: "구형 저장", baseRevision: 1 })).rejects.toThrow(/업데이트/);
     const before = await pool.query<{ title: string; revision: number }>('SELECT title,revision FROM creator_work WHERE id=$1', [f.workId]);

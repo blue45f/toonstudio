@@ -7,6 +7,8 @@ import { buildCreatorAssetObjectStorageRuntimeAclSql, buildMembershipRuntimeAclS
 import { buildWorkVrmCutRuntimeAclSql, buildWorkVrmCutRuntimeAclViolationSql } from "../../../../../scripts/studio-work-vrm-cut-runtime-acl.mjs";
 import { validatePostgresIntegrationUrl } from "../../../../../scripts/run-postgres-integration-tests.mjs";
 
+import { seedCreatorWorkRevisionFixture } from "./creator-work-revision.test-fixture";
+
 import type {
   DrizzleStudioWorkAssetRepository,
   StudioWorkAssetWrite,
@@ -321,6 +323,7 @@ describeWithDirectPostgres(
          VALUES ($1, $2, $3)`,
         [workId, userId, "Object reference state machine"],
       );
+      await seedCreatorWorkRevisionFixture(observerPool, workId);
 
       const sourceWrite = imageWrite(workId, sourceAssetId, 17);
       await repository.upsert(userId, sourceWrite);

@@ -7,6 +7,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { studioHandoffReceiptQuery } from "../creator/studio-handoff-receipt-query";
 import { canonicalJson, createStudioReviewSpatialAnchor } from "@toonstudio/studio-project-model";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { seedCreatorWorkRevisionFixture } from "../creator/creator-work-revision.test-fixture";
 import type * as DatabaseRuntime from "../../platform/database";
 import type { PrivateObjectStoragePort } from "../../platform/adapters/private-object-storage/private-object-storage.port";
 import type { DrizzleStudioWorkAssetRepository } from "../creator/studio-work-asset.repository";
@@ -479,6 +480,7 @@ withPostgres("review capture PostgreSQL ownership, immutable history and object 
 
   it("preserves work-delete authorization and generated cleanup, rolls back graph cleanup, then deletes the owned whole work", async () => {
     const { actor, intent } = await capture(1);
+    await seedCreatorWorkRevisionFixture(pool, intent.workId);
     const page = await service.upload(actor, intent, 0, file());
     const result = await service.complete(actor, { intent, pages: [{ ordinal: 0, sha256: page.sha256 }] });
     if (result.status !== "completed") throw new Error("capture did not complete");
