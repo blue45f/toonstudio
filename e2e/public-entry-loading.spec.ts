@@ -139,6 +139,37 @@ for (const width of [390, 1440]) {
     await expect(firstCard).toBeFocused();
     await expect(firstCard).toBeInViewport();
 
+    // 첫 키 입력이 역방향이어도 아직 없는 앞 선반을 건너뛰지 않는다.
+    const reversePage = await context.newPage();
+    try {
+      await preparePage(reversePage, "ko", "light", "reduce", width);
+      await reversePage.goto("/discover", { waitUntil: "domcontentloaded" });
+      const shelves = reversePage.locator(".discover-shelf-section");
+      const previousRail = shelves.nth(1).locator(".discover-shelf-rail");
+      const nextAction = shelves.nth(2).locator("[data-section-action]");
+      await expect(nextAction).toBeAttached();
+      await expect(previousRail).toHaveCount(0);
+      await nextAction.evaluate((element) => {
+        if (!(element instanceof HTMLElement)) throw new Error("다음 선반의 전체 보기 링크가 없습니다.");
+        element.focus({ preventScroll: true });
+      });
+      await expect(nextAction).toBeFocused();
+      await expect(previousRail).toHaveCount(0);
+      await reversePage.keyboard.press("Shift+Tab");
+      await expect(previousRail.locator(":focus")).toHaveCount(1);
+      await expect(previousRail.locator(":focus")).toBeInViewport();
+      await reversePage.keyboard.press("Tab");
+      // 초기화 뒤 추가되는 페이지 버튼 수는 폭에 따라 달라지므로 실제 컨트롤 수만큼만 허용한다.
+      const tabBudget = await previousRail.locator("a[href], button, input, select, textarea, [tabindex]").count() + 1;
+      for (let step = 0; step < tabBudget && !await nextAction.evaluate((element) => document.activeElement === element); step += 1) {
+        await expect(previousRail.locator(":focus")).toHaveCount(1);
+        await reversePage.keyboard.press("Tab");
+      }
+      await expect(nextAction).toBeFocused();
+    } finally {
+      await reversePage.close();
+    }
+
     // 별도 첫 방문에서 스크롤로 준비되는 경로도 검사한다. Tab 검사의 준비 상태를 재사용하지 않는다.
     const scrollingPage = await context.newPage();
     try {
