@@ -29,6 +29,7 @@ import { INTRO_PAGE } from "@/domains/marketing/public/intro-tokens";
 import { IrBriefLayout, IrBriefSection } from "./IrBriefLayout";
 import { IrBriefOverview } from "./IrBriefOverview";
 import { resolveIrBriefSection } from "./ir-brief-navigation";
+import { IrDecisionProofStage } from "./IrDecisionProofStage";
 import { IrInteractiveMoatShowcase } from "./IrInteractiveMoatShowcase";
 import { IrDefenseQaAccordion, IrSoloLicenseIntegrityCard, IrVerifiedSnapshotStrip } from "./IrQaAndLicenseSection";
 
@@ -378,6 +379,7 @@ export function IrPitchPage() {
       <IrBriefLayout onPresent={openPresentation}>
       {isOverview ? (
         <div className="mb-5 grid gap-4">
+          <IrDecisionProofStage />
           <IrVerifiedSnapshotStrip surface="site" lang={activeLang} />
           {renderWaveMilestones(bi("2026-11-25 소스·예제 기록과 남은 검증", "Source examples and verification still required (2026-11-25)"))}
           <div className="flex flex-wrap items-center gap-2">

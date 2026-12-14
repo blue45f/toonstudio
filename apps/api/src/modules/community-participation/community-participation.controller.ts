@@ -21,6 +21,13 @@ export class CommunityParticipationController {
     return this.service.status();
   }
 
+  @Get("community/participation/summary")
+  @Header("Cache-Control", "no-store, max-age=0")
+  summary(@Req() request: Request) {
+    statusLimiter.enforce(request);
+    return this.service.collaborationSummary();
+  }
+
   @Post("community/participation")
   @HttpCode(200)
   @Header("Cache-Control", "no-store, max-age=0")

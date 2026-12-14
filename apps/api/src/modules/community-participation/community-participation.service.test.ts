@@ -15,9 +15,18 @@ const input = {
   consent: { storage: true, contact: true, version: "2026-12-09" }, contact: { email: "reader@example.test" },
 };
 
+const emptyRawSummary = {
+  totalResponses: 0,
+  teamSizeCounts: { solo: 0, "2-3": 0, "4-6": 0, "7-10": 0, "11-plus": 0, forming: 0 },
+  collaborationToolCounts: { chat: 0, email: 0, "shared-drive": 0, spreadsheet: 0, "project-tool": 0, "in-person": 0, none: 0 },
+  collaborationPainCounts: { "version-confusion": 0, "unclear-feedback": 0, "approval-delay": 0, "handoff-context": 0, "role-ownership": 0, none: 0, unsure: 0 },
+  handoffWaitCounts: { "under-hour": 0, "same-day": 0, "one-two-days": 0, "three-plus-days": 0, unknown: 0, "not-applicable": 0 },
+  collaborationIntentCounts: { yes: 0, maybe: 0, no: 0 },
+};
+
 describe("공개 참여 저장 서비스", () => {
   const store: CommunityParticipationStore = {
-    ready: vi.fn(), accept: vi.fn(), withdraw: vi.fn(), expire: vi.fn(), list: vi.fn(),
+    ready: vi.fn(), accept: vi.fn(), withdraw: vi.fn(), expire: vi.fn(), list: vi.fn(), summarizeCollaboration: vi.fn(),
   };
   const adminAccess: ParticipationAdminAccess = { isAdmin: vi.fn() };
   let service: CommunityParticipationService;
@@ -27,6 +36,7 @@ describe("공개 참여 저장 서비스", () => {
     vi.mocked(store.accept).mockResolvedValue(true);
     vi.mocked(store.withdraw).mockResolvedValue(true);
     vi.mocked(store.list).mockResolvedValue([]);
+    vi.mocked(store.summarizeCollaboration).mockResolvedValue(emptyRawSummary);
     service = new CommunityParticipationService(store, adminAccess);
   });
 
@@ -71,6 +81,44 @@ describe("공개 참여 저장 서비스", () => {
     await expect(service.status()).resolves.toEqual({ available: true, privacyVersion: "2026-12-09", retentionDays: 180 });
     vi.mocked(store.ready).mockRejectedValue(new Error("private SQL detail"));
     await expect(service.status()).rejects.toMatchObject({ status: 503 });
+  });
+
+  it("팀 수요 익명 집계는 5건 미만에서 분포를 숨기고 5건 이상에서만 항목별 수치를 공개한다", async () => {
+    vi.mocked(store.summarizeCollaboration).mockResolvedValueOnce({
+      ...emptyRawSummary,
+      totalResponses: 4,
+      teamSizeCounts: { ...emptyRawSummary.teamSizeCounts, "2-3": 4 },
+    });
+    const hidden = await service.collaborationSummary();
+    expect(hidden).toMatchObject({
+      source: "self-reported-survey",
+      totalResponses: 4,
+      minCohortForBreakdown: 5,
+      breakdownAvailable: false,
+      teamSizeCounts: null,
+      collaborationToolCounts: null,
+      collaborationPainCounts: null,
+      handoffWaitCounts: null,
+      collaborationIntentCounts: null,
+    });
+
+    vi.mocked(store.summarizeCollaboration).mockResolvedValueOnce({
+      ...emptyRawSummary,
+      totalResponses: 6,
+      teamSizeCounts: { ...emptyRawSummary.teamSizeCounts, "2-3": 3, "4-6": 3 },
+      collaborationPainCounts: { ...emptyRawSummary.collaborationPainCounts, "approval-delay": 4, "version-confusion": 2 },
+      collaborationIntentCounts: { yes: 5, maybe: 1, no: 0 },
+    });
+    const visible = await service.collaborationSummary();
+    expect(visible.breakdownAvailable).toBe(true);
+    expect(visible.teamSizeCounts?.["4-6"]).toBe(3);
+    expect(visible.collaborationPainCounts?.["approval-delay"]).toBe(4);
+    expect(visible.collaborationIntentCounts?.yes).toBe(5);
+
+    vi.mocked(store.summarizeCollaboration).mockRejectedValueOnce(new Error("secret-column-error"));
+    const error = await service.collaborationSummary().catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ status: 503 });
+    expect(JSON.stringify(error)).not.toContain("secret-column-error");
   });
 
   it.each(["create", "withdraw"] as const)("%s 영속 저장 오류는 개인정보 없이 503으로 끝난다", async (operation) => {

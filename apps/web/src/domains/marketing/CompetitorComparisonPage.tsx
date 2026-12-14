@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Target,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { CompetitorComparisonMatrix } from "./CompetitorComparisonMatrix";
@@ -40,8 +40,14 @@ import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
+
+const LazyAiCollabApprovalCompareStage = lazyRetry(
+  () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })),
+  "AiCollabApprovalCompareStage",
+);
 
 function pick(copy: BilingualCopy, locale: "ko" | "en"): string {
   return locale === "ko" ? copy.ko : copy.en;
@@ -282,6 +288,10 @@ export function CompetitorComparisonPage() {
             : `All ${evidencePaths.length} repository paths cited as evidence are real files and documents in this repository, pinned by tests.`}
         </p>
       </section>
+
+      <Suspense fallback={null}>
+        <LazyAiCollabApprovalCompareStage id="ai-collab-compare" className="mt-10 sm:mt-12" />
+      </Suspense>
 
       {/* 5축 인터랙티브 비교 매트릭스 */}
       <CompetitorComparisonMatrix locale={locale} />

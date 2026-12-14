@@ -337,6 +337,55 @@ export function AboutPage() {
             )}
           />
           <AboutWorkflowPipelineList locale={locale} steps={HOW_IT_WORKS} />
+          <div
+            data-testid="about-collab-proof-bridge"
+            className="mt-5 grid gap-3 md:grid-cols-2 [word-break:keep-all]"
+          >
+            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-card p-4 sm:p-5">
+              <div>
+                <h3 className="text-base font-bold text-fg">
+                  {bi("기존 AI 제작 도구와 무엇이 다른가요?", "How is this different from standalone AI tools?")}
+                </h3>
+                <p className="mt-1.5 text-sm leading-6 text-fg-2">
+                  {bi(
+                    "단발 이미지 생성을 넘어 컷 좌표 핀 검수, 수정본별 버전 고정 승인, 다음 공정 인수 수락이 한 원고 흐름 안에서 이어져요.",
+                    "Beyond single-cut generation, pinned panel reviews, revision-locked approvals, and explicit handoffs stay bound to the same episode.",
+                  )}
+                </p>
+              </div>
+              <div>
+                <Link
+                  href="/compare/studio#ai-collab-compare"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/50 bg-accent-soft px-4 py-2 text-sm font-bold text-accent hover:border-accent"
+                >
+                  {bi("30초 협업·승인 비교 체험", "Try 30s collaboration compare")}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-card p-4 sm:p-5">
+              <div>
+                <h3 className="text-base font-bold text-fg">
+                  {bi("웹툰 제작팀으로 2주 파일럿을 검토 중인가요?", "Considering a 2-week pilot with your webtoon team?")}
+                </h3>
+                <p className="mt-1.5 text-sm leading-6 text-fg-2">
+                  {bi(
+                    "로그인 없이 우리 팀 인원·협업 병목·2주 적용 의향을 30초 안에 남기고, 직접 응답한 익명 설문 집계 현황도 함께 볼 수 있어요.",
+                    "Share your team size, bottlenecks, and 2-week pilot intent in 30 seconds without signing in, alongside the anonymized survey summary.",
+                  )}
+                </p>
+              </div>
+              <div>
+                <Link
+                  href="/production#team-pilot-demand"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-bold text-fg hover:border-line-strong"
+                >
+                  {bi("제작팀 수요·파일럿 남기기", "Share team pilot demand")}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section className={INTRO_SECTION} aria-labelledby="about-audience-title">
