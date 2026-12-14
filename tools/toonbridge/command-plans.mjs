@@ -1,4 +1,4 @@
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { operationById, resolvedToolBinary, toolById } from "./catalog.mjs";
@@ -148,9 +148,31 @@ function ffmpegPlan(binary, job, jobDirectory) {
 }
 
 function blenderPlan(binary, job, jobDirectory) {
+  if (job.inputs.length !== 1) {
+    throw new TypeError("Blender 작업에는 .blend 또는 .glb 파일을 하나씩 선택하세요.");
+  }
   const input = firstInput(job);
   // 입력 파일을 열기 전에 사용자 시작 설정과 자동 실행을 차단한다.
-  const args = ["--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "42", input];
+  const args = ["--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "42"];
+  const extension = extname(input).toLowerCase();
+  if (extension === ".glb") {
+    const script = join(HERE, "adapters", "blender-model.py");
+    const result = job.operationId === "export-glb"
+      ? output(jobDirectory, "result", "scene.glb", "model/gltf-binary")
+      : imageOutput(jobDirectory, job.operationId === "line-art" ? "line-art.png" : "blender.png");
+    const outputs = [result];
+    const modelArgs = [input, job.operationId, result.localPath];
+    if (job.operationId === "export-glb") {
+      const editable = output(jobDirectory, "editable", "model.blend", "application/x-blender");
+      outputs.push(editable);
+      modelArgs.push(editable.localPath);
+    }
+    return plan(binary, [...args, "--python", script, "--", ...modelArgs], outputs);
+  }
+  if (extension !== ".blend") {
+    throw new TypeError("Blender 입력은 .blend 또는 텍스처를 포함한 .glb 파일이어야 합니다.");
+  }
+  args.push(input);
   if (job.operationId === "render-scene") {
     const result = imageOutput(jobDirectory, "blender.png");
     const script = join(HERE, "adapters", "blender-render-scene.py");

@@ -15,14 +15,17 @@ import refinedV6Manifest from "../../../../public/assets/3d/environments/refined
 import refinedV6RenderPassesReport from "../../../../public/assets/3d/environments/refined-v6/render-passes-report.json";
 import webtoonV7Manifest from "../../../../public/assets/3d/environments/webtoon-v7/manifest.json";
 import authoredV1Manifest from "../../../../public/assets/3d/environments/authored-v1/manifest.json";
+import { evaluateStudioBg3dAssetReview, selectStudioBg3dReviewedAssets } from "./studio-bg3d-asset-review";
+import { STUDIO_BG3D_ASSET_REVIEW_RECEIPTS } from "./studio-bg3d-asset-review-receipts";
 
 import { defineEnvironment, getRefinedEnvironmentCamera, V3_PROVENANCE } from "./studio-bg3d-environment-definition";
 import type { StudioBg3dEnvironmentAsset, StudioBg3dEnvironmentProvenance, StudioBg3dEnvironmentTheme } from "./studio-bg3d-environment-definition";
 
 import { STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS, STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1 } from "./studio-bg3d-environment-expansion";
-import { STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, STUDIO_BG3D_HERO_V1_ENTRIES } from "./studio-bg3d-hero-v1-catalog-entries";
+import { STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_ORIGINAL, STUDIO_BG3D_HERO_V1_ENTRIES } from "./studio-bg3d-hero-v1-catalog-entries";
 
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2_MOBILE } from "./studio-bg3d-hero-v2-catalog-entries";
+import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 
 export { STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS, STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, STUDIO_BG3D_HERO_V1_ENTRIES };
 export type { StudioBg3dEnvironmentAsset, StudioBg3dEnvironmentProvenance, StudioBg3dEnvironmentTheme } from "./studio-bg3d-environment-definition";
@@ -393,24 +396,32 @@ export const STUDIO_BG3D_CURRENT_PARK_AND_STREET_ENVIRONMENTS = Object.freeze(
   STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1.map(currentPavilion),
 );
 
-export const STUDIO_BG3D_ENVIRONMENT_ASSETS = Object.freeze([
+/** 원본 후보는 해시 조회와 기존 문서 복구를 위해 보존한다. */
+export const STUDIO_BG3D_ENVIRONMENT_CANDIDATES = Object.freeze([
   ...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1,
   ...STUDIO_BG3D_ENVIRONMENT_ASSETS_V6,
   ...STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS,
   ...STUDIO_BG3D_ENVIRONMENT_ASSETS_WEBTOON_V7,
   ...STUDIO_BG3D_CURRENT_PARK_AND_STREET_ENVIRONMENTS,
   ...STUDIO_BG3D_BOTANICAL_SEASIDE_SETS,
+  ...STUDIO_BG3D_REVIEWED_PROPS,
 ]);
 
-/** 직접 제작하거나 CC0 소재만 사용한 배경 목록. */
-export const STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS = Object.freeze([
-  ...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1,
-  ...STUDIO_BG3D_ENVIRONMENT_ASSETS_V6,
-  ...STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS,
-  ...STUDIO_BG3D_ENVIRONMENT_ASSETS_WEBTOON_V7,
-  ...STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1.map(currentPavilion),
-  ...STUDIO_BG3D_BOTANICAL_SEASIDE_SETS,
-]);
+export const STUDIO_BG3D_ENVIRONMENT_ASSETS = selectStudioBg3dReviewedAssets(
+  STUDIO_BG3D_ENVIRONMENT_CANDIDATES, STUDIO_BG3D_ASSET_REVIEW_RECEIPTS,
+);
+
+/** 직접 제작하거나 CC0 소재만 사용한 새 선택용 배경 목록. */
+export const STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS = Object.freeze(
+  STUDIO_BG3D_ENVIRONMENT_ASSETS.filter((asset) => asset.provenance.license === "CC0-1.0"),
+);
+
+export const STUDIO_BG3D_SELECTABLE_AUTHORED_ENVIRONMENTS = selectStudioBg3dReviewedAssets(
+  STUDIO_BG3D_CURRENT_PARK_AND_STREET_ENVIRONMENTS, STUDIO_BG3D_ASSET_REVIEW_RECEIPTS,
+);
+export const STUDIO_BG3D_SELECTABLE_CYCLES_ENVIRONMENTS = selectStudioBg3dReviewedAssets(
+  STUDIO_BG3D_ENVIRONMENT_ASSETS_V6, STUDIO_BG3D_ASSET_REVIEW_RECEIPTS,
+);
 
 export interface StudioBg3dEnvironmentCyclesPasses {
   readonly environmentId: string;
@@ -488,13 +499,25 @@ const AUTHORED_V1_BY_KEY = new Map(
   ]),
 );
 
-const RESOLVABLE_ENVIRONMENT_ASSETS = [...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2_MOBILE, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1, ...STUDIO_BG3D_LEGACY_ENVIRONMENT_ASSETS, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1, ...STUDIO_BG3D_ENVIRONMENT_ASSETS];
-const ENVIRONMENT_BY_ID = new Map(RESOLVABLE_ENVIRONMENT_ASSETS.map((asset) => [asset.id, asset] as const));
-const ENVIRONMENT_BY_URL = new Map(RESOLVABLE_ENVIRONMENT_ASSETS.map((asset) => [asset.url, asset] as const));
-const ENVIRONMENT_BY_HASH = new Map(RESOLVABLE_ENVIRONMENT_ASSETS.map((asset) => [asset.sha256, asset] as const));
+const RESOLVABLE_ENVIRONMENT_ASSETS = [...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2_MOBILE, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1, ...STUDIO_BG3D_LEGACY_ENVIRONMENT_ASSETS, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1, ...STUDIO_BG3D_REVIEWED_PROPS_MOBILE, ...STUDIO_BG3D_ENVIRONMENT_CANDIDATES];
+const ENVIRONMENT_BY_ID = new Map([...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_ORIGINAL, ...RESOLVABLE_ENVIRONMENT_ASSETS].map((asset) => [asset.id, asset] as const));
+const ENVIRONMENT_BY_URL = new Map([...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_ORIGINAL, ...RESOLVABLE_ENVIRONMENT_ASSETS].map((asset) => [asset.url, asset] as const));
+const ENVIRONMENT_BY_HASH = new Map([...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_ORIGINAL, ...RESOLVABLE_ENVIRONMENT_ASSETS].map((asset) => [asset.sha256, asset] as const));
 
 export function getStudioBg3dEnvironmentAsset(id: string): StudioBg3dEnvironmentAsset | null {
   return ENVIRONMENT_BY_ID.get(id) ?? AUTHORED_V1_BY_KEY.get(id) ?? null;
+}
+
+/** 화면·배치 분류만 판정하며, 등록 ID의 원래 미터 단위는 런타임 로더가 유지한다. */
+export function getStudioBg3dBundledAssetKind(id: string): "environment" | "prop" | null {
+  const asset = getStudioBg3dEnvironmentAsset(id);
+  return asset ? asset.kind ?? "environment" : null;
+}
+
+/** 신규 배치 명령용 검사다. 기존 문서 복원은 원본 조회 함수를 사용한다. */
+export function canSelectStudioBg3dBundledAsset(id: string): boolean {
+  const asset = getStudioBg3dEnvironmentAsset(id);
+  return asset !== null && evaluateStudioBg3dAssetReview(asset, STUDIO_BG3D_ASSET_REVIEW_RECEIPTS).allowNewSelection;
 }
 
 export function getStudioBg3dEnvironmentAssetByHash(hash: string): StudioBg3dEnvironmentAsset | null {
@@ -538,7 +561,7 @@ export function resolveStudioBg3dCc0CounterpartEnvironment(idOrFileName: string)
   const trimmed = idOrFileName.trim();
   const authored = AUTHORED_V1_BY_KEY.get(trimmed);
   if (authored) return authored;
-  const asset = ENVIRONMENT_BY_ID.get(trimmed) ?? ENVIRONMENT_BY_URL.get(trimmed as `/assets/3d/environments/${string}.glb`) ?? ENVIRONMENT_BY_HASH.get(trimmed as `sha256:${string}`);
+  const asset = ENVIRONMENT_BY_ID.get(trimmed) ?? ENVIRONMENT_BY_URL.get(trimmed as StudioBg3dEnvironmentAsset["url"]) ?? ENVIRONMENT_BY_HASH.get(trimmed as `sha256:${string}`);
   if (!asset) return null;
   if (asset.provenance.license === "CC0-1.0") return asset;
   return AUTHORED_V1_BY_KEY.get(asset.fileName) ?? null;
@@ -548,12 +571,12 @@ export function resolveStudioBg3dCc0CounterpartEnvironment(idOrFileName: string)
 export function resolveStudioBg3dEnvironmentUrl(
   idOrUrl: string,
   options?: { readonly preferCc0Counterpart?: boolean },
-): `/assets/3d/environments/${string}.glb` | null {
+): StudioBg3dEnvironmentAsset["url"] | null {
   const trimmed = idOrUrl.trim();
   if (options?.preferCc0Counterpart) {
     return resolveStudioBg3dCc0CounterpartEnvironment(trimmed)?.url ?? null;
   }
-  const asset = ENVIRONMENT_BY_ID.get(trimmed) ?? ENVIRONMENT_BY_URL.get(trimmed as `/assets/3d/environments/${string}.glb`) ?? ENVIRONMENT_BY_HASH.get(trimmed as `sha256:${string}`);
+  const asset = ENVIRONMENT_BY_ID.get(trimmed) ?? ENVIRONMENT_BY_URL.get(trimmed as StudioBg3dEnvironmentAsset["url"]) ?? ENVIRONMENT_BY_HASH.get(trimmed as `sha256:${string}`);
   return asset?.url ?? AUTHORED_V1_BY_KEY.get(trimmed)?.url ?? null;
 }
 

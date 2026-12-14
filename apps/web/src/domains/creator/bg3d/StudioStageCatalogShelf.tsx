@@ -4,9 +4,9 @@ import { useState, type ReactNode } from "react";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioStageAddCard } from "./StudioStageAddCard";
 import {
-  STUDIO_STAGE_GENRE_STARTER_BUNDLES,
+  STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
   STUDIO_STAGE_MESHY_PROP_PACK,
-  STUDIO_STAGE_TRIPO_SET_PACK,
+  STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK,
   type StudioStageGenreStarterBundle,
   type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-asset-packs";
@@ -54,12 +54,12 @@ export function StudioStageCatalogShelf({ busy, onItem, onBundle }: Props) {
   const [query, setQuery] = useState("");
   const terms = normalize(query).split(/\s+/u).filter(Boolean);
   const searching = terms.length > 0;
-  const locations = STUDIO_STAGE_TRIPO_SET_PACK.filter(item => matches(terms, item));
+  const locations = STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK.filter(item => matches(terms, item));
   const sets = locations.filter(item => !previousScenes.has(item.id));
   const props = STUDIO_STAGE_MESHY_PROP_PACK.filter(item => matches(terms, item));
   const surface = props.filter(item => ["deskSurface", "floorSnap"].includes(item.socketBinding?.slot ?? ""));
   const wearable = props.filter(item => !surface.includes(item));
-  const scenes = STUDIO_STAGE_GENRE_STARTER_BUNDLES.filter(item => matches(terms, item));
+  const scenes = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.filter(item => matches(terms, item));
   const bundles = scenes.filter(item => !isPrevious(item));
   const archived = locations.filter(item => previousScenes.has(item.id));
   const archivedBundles = scenes.filter(isPrevious);

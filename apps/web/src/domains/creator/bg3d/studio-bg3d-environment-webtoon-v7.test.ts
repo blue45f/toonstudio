@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import webtoonManifest from "../../../../public/assets/3d/environments/webtoon-v7/manifest.json";
 import { SAMPLE_BG3D_MODEL_ENTRIES } from "./bg3d-model-library";
 import {
+  STUDIO_BG3D_ENVIRONMENT_CANDIDATES,
   STUDIO_BG3D_ENVIRONMENT_ASSETS,
   STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1,
   STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS,
@@ -53,7 +54,8 @@ describe("Studio original webtoon environment pack v7", () => {
   it("publishes three original procedural scenes after the refined and expansion packs", () => {
     expect(webtoonManifest.schema).toBe("toonstudio.bg3d-environment-pack.v7");
     expect(STUDIO_BG3D_ENVIRONMENT_ASSETS_WEBTOON_V7).toHaveLength(3);
-    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS).toEqual([
+    const cc0Candidates = STUDIO_BG3D_ENVIRONMENT_CANDIDATES.filter(asset => asset.provenance.license === "CC0-1.0");
+    expect(cc0Candidates).toEqual([
       ...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1,
       ...STUDIO_BG3D_ENVIRONMENT_ASSETS_V6,
       ...STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS,
@@ -61,9 +63,9 @@ describe("Studio original webtoon environment pack v7", () => {
       ...STUDIO_BG3D_CURRENT_PARK_AND_STREET_ENVIRONMENTS,
       ...STUDIO_BG3D_BOTANICAL_SEASIDE_SETS,
     ]);
-    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS).toHaveLength(41);
-    expect(new Set(STUDIO_BG3D_ENVIRONMENT_ASSETS.map(({ id }) => id)).size).toBe(41);
-    expect(new Set(STUDIO_BG3D_ENVIRONMENT_ASSETS.map(({ sha256 }) => sha256)).size).toBe(41);
+    expect(cc0Candidates).toHaveLength(41);
+    expect(new Set(cc0Candidates.map(({ id }) => id)).size).toBe(41);
+    expect(new Set(cc0Candidates.map(({ sha256 }) => sha256)).size).toBe(41);
     expect(SAMPLE_BG3D_MODEL_ENTRIES.map(({ id }) => id)).toEqual(
       STUDIO_BG3D_ENVIRONMENT_ASSETS.map(({ id }) => id),
     );

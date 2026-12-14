@@ -1,3 +1,4 @@
+import { bg3dPanelStatusText } from "../studio-bg3d-panel-status-i18n";
 import { useState } from "react";
 
 import {
@@ -9,9 +10,8 @@ import {
 } from "./studio-bg3d-cycles-multipass-compositor";
 import {
   STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS,
-  STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1,
-  STUDIO_BG3D_ENVIRONMENT_ASSETS_V6,
-  STUDIO_BG3D_ENVIRONMENT_CYCLES_PASSES,
+  STUDIO_BG3D_SELECTABLE_AUTHORED_ENVIRONMENTS,
+  STUDIO_BG3D_SELECTABLE_CYCLES_ENVIRONMENTS,
   buildStudioBg3dCyclesCompositorLayerPlan,
   getStudioBg3dEnvironmentCyclesPasses,
   resolveStudioBg3dCc0CounterpartEnvironment,
@@ -46,7 +46,7 @@ const THEME_LABELS_KO: Readonly<Record<StudioBg3dEnvironmentTheme, string>> = Ob
 });
 
 const AUTHORED_THEMES: readonly StudioBg3dEnvironmentTheme[] = Object.freeze(
-  Array.from(new Set(STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1.map((asset) => asset.theme))),
+  Array.from(new Set(STUDIO_BG3D_SELECTABLE_AUTHORED_ENVIRONMENTS.map((asset) => asset.theme))),
 );
 
 const PASS_LABELS_KO: Readonly<Record<CyclesPassKey, string>> = Object.freeze({
@@ -91,19 +91,19 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
   const [activeTab, setActiveTab] = useState<PanelTab>("authored-v1");
   const [themeFilter, setThemeFilter] = useState<StudioBg3dEnvironmentTheme | "all">("all");
   const [selectedV6Id, setSelectedV6Id] = useState<string>(
-    STUDIO_BG3D_ENVIRONMENT_ASSETS_V6[0]?.id ?? "ts-bg3d-compact_apartment_interior-v6",
+    STUDIO_BG3D_SELECTABLE_CYCLES_ENVIRONMENTS[0]?.id ?? "",
   );
   const [activePass, setActivePass] = useState<CyclesPassKey>("beauty");
   const [layerOverrides, setLayerOverrides] = useState<StudioBg3dCyclesLayerOverrideMap>({});
   const [psdReceiptText, setPsdReceiptText] = useState<string | null>(null);
 
-  const visibleAuthoredAssets = STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1.filter(
+  const visibleAuthoredAssets = STUDIO_BG3D_SELECTABLE_AUTHORED_ENVIRONMENTS.filter(
     (asset) => themeFilter === "all" || asset.theme === themeFilter,
   );
 
   const selectedV6Asset: StudioBg3dEnvironmentAsset | undefined =
-    STUDIO_BG3D_ENVIRONMENT_ASSETS_V6.find((asset) => asset.id === selectedV6Id) ??
-    STUDIO_BG3D_ENVIRONMENT_ASSETS_V6[0];
+    STUDIO_BG3D_SELECTABLE_CYCLES_ENVIRONMENTS.find((asset) => asset.id === selectedV6Id) ??
+    STUDIO_BG3D_SELECTABLE_CYCLES_ENVIRONMENTS[0];
 
   const selectedCyclesPasses = selectedV6Asset
     ? getStudioBg3dEnvironmentCyclesPasses(selectedV6Asset.id)
@@ -169,10 +169,10 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
       <div className="flex items-center justify-between gap-2">
         <div>
           <h4 className="text-xs font-bold text-fg">
-            자체 제작 CC0 웹툰 배경 ({STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1.length}종) · V6 Cycles 멀티패스 ({STUDIO_BG3D_ENVIRONMENT_CYCLES_PASSES.length}세트 · 48패스)
+            자체 제작 CC0 웹툰 배경 ({STUDIO_BG3D_SELECTABLE_AUTHORED_ENVIRONMENTS.length}종) · V6 Cycles 멀티패스 ({STUDIO_BG3D_SELECTABLE_CYCLES_ENVIRONMENTS.length}세트 · {STUDIO_BG3D_SELECTABLE_CYCLES_ENVIRONMENTS.length * 4}패스)
           </h4>
           <p className="mt-0.5 text-xs text-fg-3">
-            상업 배포 안전 CC0-1.0 환경 총 {STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS.length}종 · Blender Cycles Beauty/AO/Normal/Depth 2D 합성 플랜
+            {bg3dPanelStatusText("studio.bg3dPanelStatus.bundled.cc0Summary", { count: STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS.length }, "CC0-1.0 권리 기록이 있는 환경 총 {count}종 · Blender Cycles Beauty/AO/Normal/Depth 2D 합성 플랜")}
           </p>
         </div>
         <button
@@ -204,7 +204,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                   : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
               )}
             >
-              자체 제작 CC0 웹툰 배경 ({STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1.length}종)
+              자체 제작 CC0 웹툰 배경 ({STUDIO_BG3D_SELECTABLE_AUTHORED_ENVIRONMENTS.length}종)
             </button>
             <button
               type="button"
@@ -219,7 +219,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                   : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
               )}
             >
-              V6 Cycles 멀티패스 합성 가이드 ({STUDIO_BG3D_ENVIRONMENT_CYCLES_PASSES.length}종 · 48 PNG)
+              V6 Cycles 멀티패스 합성 가이드 ({STUDIO_BG3D_SELECTABLE_CYCLES_ENVIRONMENTS.length}종 · {STUDIO_BG3D_SELECTABLE_CYCLES_ENVIRONMENTS.length * 4} PNG)
             </button>
           </div>
 
@@ -238,10 +238,10 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                       : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
                   )}
                 >
-                  전체 ({STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1.length})
+                  전체 ({STUDIO_BG3D_SELECTABLE_AUTHORED_ENVIRONMENTS.length})
                 </button>
                 {AUTHORED_THEMES.map((themeId) => {
-                  const count = STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1.filter(
+                  const count = STUDIO_BG3D_SELECTABLE_AUTHORED_ENVIRONMENTS.filter(
                     (asset) => asset.theme === themeId,
                   ).length;
                   return (
@@ -312,7 +312,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                   htmlFor="bg3d-cycles-v6-select"
                   className="text-xs font-semibold text-fg-2"
                 >
-                  V6 Cycles 멀티패스 대상 환경 (12종)
+                  V6 Cycles 멀티패스 대상 환경 ({STUDIO_BG3D_SELECTABLE_CYCLES_ENVIRONMENTS.length}종)
                 </label>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {selectedV6Asset ? (
@@ -328,7 +328,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                   ) : null}
                   <button
                     type="button"
-                    disabled={disabled}
+                    disabled={disabled || !selectedV6Asset || !compositorPlan}
                     data-testid="bg3d-cycles-export-psd"
                     onClick={handleExportCyclesPsd}
                     className="rounded border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
@@ -348,7 +348,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                 }}
                 className="w-full rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg"
               >
-                {STUDIO_BG3D_ENVIRONMENT_ASSETS_V6.map((asset) => (
+                {STUDIO_BG3D_SELECTABLE_CYCLES_ENVIRONMENTS.map((asset) => (
                   <option key={asset.id} value={asset.id}>
                     {asset.name} ({asset.fileName.replace(/\.glb$/u, "")})
                   </option>

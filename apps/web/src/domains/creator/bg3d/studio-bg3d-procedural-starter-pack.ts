@@ -12,27 +12,15 @@ import type {
 } from "../studio-background-3d-metadata";
 
 import { STUDIO_BG3D_CINEMATIC_ASSET_BLUEPRINTS } from "./studio-bg3d-cinematic-asset-blueprints";
+import { estimateStudioBg3dProceduralParts } from "./studio-bg3d-procedural-budgets";
+import { STUDIO_BG3D_PROCEDURAL_DETAIL_BLUEPRINTS } from "./studio-bg3d-procedural-detail-assets";
 import type { StudioBg3dComplexityBudget } from "./studio-bg3d-scene-document";
+
+export { estimateStudioBg3dProceduralParts, STUDIO_BG3D_PRIMITIVE_TRIANGLE_COUNTS } from "./studio-bg3d-procedural-budgets";
 
 export const STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID =
   "toonstudio-bg3d-procedural-starter-v1" as const;
 export const STUDIO_BG3D_PROCEDURAL_STARTER_PACK_VERSION = 1 as const;
-
-export const STUDIO_BG3D_PRIMITIVE_TRIANGLE_COUNTS = Object.freeze({
-  box: 12,
-  cylinder: 64,
-  plane: 2,
-  sphere: 720,
-  hemisphere: 552,
-  cone: 48,
-  pyramid: 8,
-  triangularPrism: 12,
-  hexPrism: 24,
-  torus: 576,
-  tube: 48,
-  ring: 64,
-  capsule: 544,
-} satisfies Record<BgPrimitiveKind, number>);
 
 export type StudioBg3dProceduralStarterCategory =
   | "character"
@@ -45,9 +33,9 @@ export type StudioBg3dProceduralStarterCategory =
   | "nature";
 
 export const STUDIO_BG3D_PROCEDURAL_STARTER_CATEGORY_LABELS = Object.freeze({
-  character: "캐릭터 포즈",
-  scene: "완성 배경",
-  prop: "상세 소품",
+  character: "포즈 블록아웃",
+  scene: "장면 블록아웃",
+  prop: "소품 블록아웃",
   architecture: "건축 모듈",
   opening: "문·창호",
   furniture: "가구",
@@ -98,6 +86,7 @@ export interface StudioBg3dProceduralStarterPart {
   readonly rotation: readonly [number, number, number];
   readonly scale: readonly [number, number, number];
   readonly color: string;
+  readonly materialOverride?: BgPrimitive["materialOverride"];
 }
 
 export interface StudioBg3dProceduralStarterAsset {
@@ -167,23 +156,6 @@ function starterPart(
     rotation: Object.freeze([0, yaw, 0]) as readonly [number, number, number],
     scale: Object.freeze([...scale]) as readonly [number, number, number],
     color,
-  });
-}
-
-export function estimateStudioBg3dProceduralParts(
-  parts: readonly Pick<StudioBg3dProceduralStarterPart, "kind">[],
-): StudioBg3dProceduralBudgetUsage {
-  const primitiveCount = parts.length;
-  return Object.freeze({
-    nodes: primitiveCount,
-    triangles: parts.reduce(
-      (total, part) => total + STUDIO_BG3D_PRIMITIVE_TRIANGLE_COUNTS[part.kind],
-      0,
-    ),
-    // The current BG3D viewport renders one shaded mesh plus one line overlay per primitive.
-    drawCalls: primitiveCount * 2,
-    materials: primitiveCount * 2,
-    textures: 0,
   });
 }
 
@@ -534,9 +506,10 @@ export const STUDIO_BG3D_PROCEDURAL_STARTER_ASSETS = Object.freeze([
   ...STUDIO_BG3D_CINEMATIC_ASSETS,
 ] satisfies readonly StudioBg3dProceduralStarterAsset[]);
 
-const ASSET_BY_ID = new Map(
-  STUDIO_BG3D_PROCEDURAL_STARTER_ASSETS.map((asset) => [asset.id, asset] as const),
-);
+export const STUDIO_BG3D_PROCEDURAL_DETAIL_ASSETS = Object.freeze(STUDIO_BG3D_PROCEDURAL_DETAIL_BLUEPRINTS.map(defineStarterAsset));
+
+const ASSET_BY_ID = new Map([...STUDIO_BG3D_PROCEDURAL_STARTER_ASSETS, ...STUDIO_BG3D_PROCEDURAL_DETAIL_ASSETS]
+  .map((asset) => [asset.id, asset] as const));
 
 const PACK_BUDGET = STUDIO_BG3D_PROCEDURAL_STARTER_ASSETS.reduce(
   (total, asset) => ({
@@ -552,8 +525,8 @@ const PACK_BUDGET = STUDIO_BG3D_PROCEDURAL_STARTER_ASSETS.reduce(
 export const STUDIO_BG3D_PROCEDURAL_STARTER_PACK = Object.freeze({
   id: STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID,
   version: STUDIO_BG3D_PROCEDURAL_STARTER_PACK_VERSION,
-  label: "절차형 3D 캐릭터, 배경, 소품",
-  description: "외부 파일 없이 BG3D 기본 도형으로 생성되는 41종 오리지널 CC0 소재",
+  label: "구도용 3D 블록아웃 41종",
+  description: "기본 도형으로 조합한 41종 오리지널 CC0 블록아웃 · 장면 구도와 비례 확인용",
   provenance: PROVENANCE,
   compatibility: COMPATIBILITY,
   budget: Object.freeze(PACK_BUDGET),
@@ -786,6 +759,7 @@ export function planStudioBg3dProceduralStarterInsertion(
       rotation: rotateStudioBg3dEulerByYaw(part.rotation, yaw),
       scale: [...part.scale],
       color: part.color,
+      ...(part.materialOverride ? { materialOverride: { ...part.materialOverride } } : {}),
       name: `${asset.label} · ${part.name}`,
       visible: true,
       locked: false,

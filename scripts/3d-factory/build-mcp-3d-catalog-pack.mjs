@@ -8,6 +8,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyAssetReleaseEvidence } from "./asset-release-evidence.mjs";
+import { inspectGlbGeometry } from "./glb-geometry-validation.mjs";
 
 export const DEFAULT_BUDGET_CREDITS = 3145;
 export const MANIFEST_SCHEMA = "toonstudio.mcp-3d-r2-catalog-manifest/1";
@@ -275,7 +277,7 @@ export function parseGlbBuffer(buf, label = "model.glb") {
   if (magic !== GLB_MAGIC_UINT32) throw new VerificationError(`${label}: GLB 매직 바이트("glTF")가 일치하지 않습니다.`);
   if (version !== GLB_BINARY_VERSION) throw new VerificationError(`${label}: GLB 버전이 2가 아닙니다(현재 ${version}).`);
   if (declaredLength !== buf.length) throw new VerificationError(`${label}: GLB 선언 크기(${declaredLength}B)와 실제 크기(${buf.length}B)가 다릅니다.`);
-  let [offset, document, binary] = [12, null, Buffer.alloc(0)];
+  let [offset, document, binary, hasBinary] = [12, null, Buffer.alloc(0), false];
   while (offset < buf.length) {
     if (offset + 8 > buf.length) throw new VerificationError(`${label}: 잘린 GLB 청크 헤더입니다.`);
     const [chunkLength, chunkType] = [buf.readUInt32LE(offset), buf.readUInt32LE(offset + 4)];
@@ -288,7 +290,10 @@ export function parseGlbBuffer(buf, label = "model.glb") {
       while (trimEnd > 0 && (payload[trimEnd - 1] === 0x20 || payload[trimEnd - 1] === 0x00)) trimEnd -= 1;
       try { document = JSON.parse(payload.subarray(0, trimEnd).toString("utf8")); } catch (err) { throw new VerificationError(`${label}: GLB JSON 청크 파싱 실패: ${err.message}`); }
       if (!isPlainObject(document)) throw new VerificationError(`${label}: GLB JSON 루트가 객체가 아닙니다.`);
-    } else if (chunkType === CHUNK_TYPE_BIN) binary = payload;
+    } else if (chunkType === CHUNK_TYPE_BIN) {
+      if (!document || hasBinary) throw new VerificationError(`${label}: GLB BIN 청크 위치/중복 오류입니다.`);
+      binary = payload; hasBinary = true;
+    }
     offset = payloadEnd;
   }
   if (!document) throw new VerificationError(`${label}: GLB JSON 청크가 누락되었습니다.`);
@@ -304,40 +309,29 @@ export function estimateTextureGpuVramBytes(width, height, format) {
 
 export function extractGlbMetrics(buf, label = "model.glb") {
   const { document, binary } = parseGlbBuffer(buf, label);
-  const accessors = Array.isArray(document.accessors) ? document.accessors : [];
   const bufferViews = Array.isArray(document.bufferViews) ? document.bufferViews : [];
-  let [triangles, drawCalls, minY, maxY, maxTextureSize, textureBytes] = [0, 0, null, null, 0, 0];
+  const geometry = inspectGlbGeometry(document, binary);
+  let [maxTextureSize, textureBytes] = [0, 0];
   let [estimatedGpuVramBytes, ktx2TextureCount, uncompressedTextureCount] = [0, 0, 0];
-  for (const mesh of Array.isArray(document.meshes) ? document.meshes : []) {
-    for (const prim of Array.isArray(mesh.primitives) ? mesh.primitives : []) {
-      drawCalls += 1;
-      const mode = Number.isInteger(prim.mode) ? prim.mode : 4;
-      const posAcc = Number.isInteger(prim.attributes?.POSITION) ? accessors[prim.attributes.POSITION] : null;
-      if (Array.isArray(posAcc?.min) && typeof posAcc.min[1] === "number") minY = minY === null ? posAcc.min[1] : Math.min(minY, posAcc.min[1]);
-      if (Array.isArray(posAcc?.max) && typeof posAcc.max[1] === "number") maxY = maxY === null ? posAcc.max[1] : Math.max(maxY, posAcc.max[1]);
-      const count = Number((Number.isInteger(prim.indices) ? accessors[prim.indices] : null)?.count ?? posAcc?.count ?? 0);
-      if (mode === 4) triangles += Math.floor(count / 3);
-      else if (mode === 5 || mode === 6) triangles += Math.max(0, count - 2);
-    }
-  }
+  const textureErrors = [];
   const imageFormats = new Set();
   for (const image of Array.isArray(document.images) ? document.images : []) {
     if (typeof image.mimeType === "string") imageFormats.add(image.mimeType);
     const view = Number.isInteger(image.bufferView) ? bufferViews[image.bufferView] : null;
-    if (!view) continue;
+    if (!view) { textureErrors.push("내장 이미지 bufferView가 없습니다."); continue; }
     const [start, len] = [Number(view.byteOffset ?? 0), Number(view.byteLength ?? 0)];
-    if (start >= 0 && len >= 0 && start + len <= binary.length) {
+    if (view.buffer === 0 && Number.isSafeInteger(start) && Number.isSafeInteger(len) && start >= 0 && len > 0 && start + len <= binary.length) {
       textureBytes += len;
       const dim = readImageDimensions(binary.subarray(start, start + len));
       const fmt = dim?.format ?? (typeof image.mimeType === "string" ? image.mimeType : "unknown");
       if (fmt === "image/ktx2") ktx2TextureCount += 1;
       else uncompressedTextureCount += 1;
-      if (dim) {
+      if (dim && dim.width > 0 && dim.height > 0) {
         maxTextureSize = Math.max(maxTextureSize, dim.width, dim.height);
         imageFormats.add(dim.format);
         estimatedGpuVramBytes += estimateTextureGpuVramBytes(dim.width, dim.height, dim.format);
-      }
-    }
+      } else textureErrors.push("이미지 크기를 실제 헤더에서 읽을 수 없습니다.");
+    } else textureErrors.push("이미지 bufferView가 실제 BIN 범위를 벗어납니다.");
   }
   const externalResources =
     (Array.isArray(document.buffers) ? document.buffers.filter((b) => typeof b?.uri === "string").length : 0) +
@@ -348,16 +342,15 @@ export function extractGlbMetrics(buf, label = "model.glb") {
   return {
     document,
     metrics: {
-      bytes: buf.length, nodes: arrLen(document.nodes), meshes: arrLen(document.meshes), triangles, drawCalls,
+      bytes: buf.length, nodes: arrLen(document.nodes), meshes: arrLen(document.meshes), ...geometry,
       materials: arrLen(document.materials), textures: arrLen(document.textures), images: imageCount,
       maxTextureSize, textureBytes, estimatedGpuVramBytes, ktx2TextureCount, uncompressedTextureCount,
+      textureValidation: { status: textureErrors.length === 0 ? "passed" : "quarantined", method: "embedded-image-header", errors: textureErrors },
       animations: arrLen(document.animations), skins: arrLen(document.skins),
       extensionsUsed, extensionsRequired, externalResources,
-      meshoptCompressed: extensionsUsed.includes("EXT_meshopt_compression"),
+      meshoptCompressed: bufferViews.some((view) => Boolean(view.extensions?.EXT_meshopt_compression || view.extensions?.KHR_meshopt_compression)),
       ktx2Compressed: imageCount > 0 && uncompressedTextureCount === 0 && (extensionsUsed.includes("KHR_texture_basisu") || ktx2TextureCount > 0),
       hasWebpOrKtx2: extensionsUsed.includes("EXT_texture_webp") || extensionsUsed.includes("KHR_texture_basisu") || imageFormats.has("image/webp") || imageFormats.has("image/ktx2"),
-      groundedY0: minY === null ? null : Math.abs(minY) <= 0.05,
-      heightMeters: minY !== null && maxY !== null ? Number((maxY - minY).toFixed(4)) : null,
     },
   };
 }
@@ -365,8 +358,14 @@ export function extractGlbMetrics(buf, label = "model.glb") {
 export function evaluateGlbforgeProfiles(metrics) {
   const results = {};
   for (const [profileId, lim] of Object.entries(GLBFORGE_BUDGET_PROFILES)) {
-    const gpuVram = typeof metrics.estimatedGpuVramBytes === "number" ? metrics.estimatedGpuVramBytes : 0;
+    const gpuVram = metrics.estimatedGpuVramBytes;
+    const numericFields = ["bytes", "triangles", "drawCalls", "materials", "maxTextureSize", "textureBytes", "estimatedGpuVramBytes", "externalResources"];
     const checks = [
+      [numericFields.some((key) => !Number.isFinite(metrics[key]) || metrics[key] < 0), "누락·음수·비유한 메트릭은 통과할 수 없습니다."],
+      [!(metrics.triangles > 0 && metrics.drawCalls > 0 && metrics.bytes > 0), "실제 삼각형·드로우콜·파일이 비어 있습니다."],
+      [metrics.geometryValidation?.status !== "passed", `실제 geometry 검증 미충족: ${(metrics.geometryValidation?.errors ?? []).join(", ")}`],
+      [metrics.textureValidation?.status !== "passed", `텍스처 크기 검증 미충족: ${(metrics.textureValidation?.errors ?? []).join(", ")}`],
+      [metrics.groundedY0 !== true, "월드 좌표 Y=0 접지 검증 미충족입니다."],
       [metrics.triangles > lim.maxTriangles, `삼각형 초과(${metrics.triangles} > ${lim.maxTriangles})`],
       [metrics.drawCalls > lim.maxDrawCalls, `드로우콜 초과(${metrics.drawCalls} > ${lim.maxDrawCalls})`],
       [metrics.materials > lim.maxMaterials, `머티리얼 초과(${metrics.materials} > ${lim.maxMaterials})`],
@@ -375,10 +374,10 @@ export function evaluateGlbforgeProfiles(metrics) {
       [gpuVram > lim.maxGpuVramBytes, `GPU VRAM 초과(${(gpuVram / MIB).toFixed(2)}MiB > ${(lim.maxGpuVramBytes / MIB).toFixed(0)}MiB)`],
       [metrics.bytes > lim.maxFileBytes, `파일 용량 초과(${metrics.bytes}B > ${lim.maxFileBytes}B)`],
       [metrics.externalResources > 0, `외부 리소스 URI 금지(${metrics.externalResources}건)`],
-      ...lim.forbiddenExtensions.map((ext) => [metrics.extensionsUsed.includes(ext) || metrics.extensionsRequired.includes(ext), `금지 확장 사용(${ext})`]),
+      ...lim.forbiddenExtensions.map((ext) => [(metrics.extensionsUsed ?? []).includes(ext) || (metrics.extensionsRequired ?? []).includes(ext), `금지 확장 사용(${ext})`]),
     ];
     const violations = checks.filter(([bad]) => bad).map(([, msg]) => msg);
-    results[profileId] = { pass: violations.length === 0, violations };
+    results[profileId] = { pass: violations.length === 0, violations, method: "offline-budget-evaluation", cliExecuted: false };
   }
   return results;
 }
@@ -454,8 +453,6 @@ function verifyAssetEntry(asset, idx, { resolvedPack, realRoot, r2Prefix, seenId
   if (!assetId) { violations.push(`assets[${idx}]: 유효한 assetId 슬러그가 필요합니다.`); return null; }
   if (seenIds.has(assetId)) violations.push(`${assetId}: 중복 assetId입니다.`);
   seenIds.add(assetId);
-  if ((asset.licenseClass ?? "paid-api-commercial") !== "paid-api-commercial") violations.push(`${assetId}: 허용되지 않은 licenseClass(${String(asset.licenseClass)}) — paid-api-commercial 필수`);
-  if (asset.no3dAiTrainingClause !== true) violations.push(`${assetId}: Rights BOM no3dAiTrainingClause=true 선언이 필수입니다.`);
   const targetProfile = asset.targetProfile ?? "desktop-hero@1";
   if (!Object.hasOwn(GLBFORGE_BUDGET_PROFILES, targetProfile)) { violations.push(`${assetId}: 알 수 없는 glbforge 프로파일(${String(targetProfile)})`); return null; }
 
@@ -479,7 +476,8 @@ function verifyAssetEntry(asset, idx, { resolvedPack, realRoot, r2Prefix, seenId
       const lodBuf = fs.readFileSync(lodPath.absPath);
       const lodParsed = extractGlbMetrics(lodBuf, `${assetId}.lod(${lodPath.normalized})`);
       violations.push(...detectSensitiveLeaksInObject(lodParsed.document, `${assetId}.lodJson`));
-      if (lodParsed.metrics.externalResources > 0) violations.push(`${assetId}.lod: 외부 리소스 URI 금지`);
+      const lodGate = evaluateGlbforgeProfiles(lodParsed.metrics)[targetProfile];
+      if (!lodGate.pass) violations.push(`${assetId}.lod: ${lodGate.violations.join(", ")}`);
       lodRecords.push({ level: String(lod.level ?? "lod1-mid"), r2Key: `${r2Prefix}/${lodPath.normalized}`, byteSize: lodBuf.length, triangles: lodParsed.metrics.triangles, glbSha256: sha256Prefixed(lodBuf) });
     } catch (err) { violations.push(err.message); }
   }
@@ -488,6 +486,20 @@ function verifyAssetEntry(asset, idx, { resolvedPack, realRoot, r2Prefix, seenId
   if (!glbforge[targetProfile].pass) violations.push(`${assetId}: glbforge ${targetProfile} 예산 미달 — ${glbforge[targetProfile].violations.join(", ")}`);
   const creditCost = asset.creditCost ?? 0;
   if (typeof creditCost !== "number" || !Number.isFinite(creditCost) || creditCost < 0) violations.push(`${assetId}: creditCost는 0 이상의 유한한 숫자여야 합니다.`);
+  const release = verifyAssetReleaseEvidence(asset, {
+    assetId, glbSha256, inputArtworkSha256, outputHashes: [glbSha256, ...lodRecords.map((lod) => lod.glbSha256)],
+    readFile: (file, maxBytes) => {
+      const info = assertSafeRelativePath(resolvedPack, realRoot, file, `${assetId}.evidence`);
+      if (fs.statSync(info.absPath).size > maxBytes) throw new VerificationError("증빙 파일 크기 한도를 초과했습니다.");
+      return fs.readFileSync(info.absPath);
+    },
+    validateSourceGlb: (bytes) => {
+      const source = parseGlbBuffer(bytes, "generationSource");
+      if (source.document.asset?.version !== "2.0") throw new VerificationError("원본 glTF asset.version이 올바르지 않습니다.");
+    },
+    detectLeaks: detectSensitiveLeaksInObject,
+  });
+  violations.push(...release.violations);
 
   return {
     creditCost: Number.isFinite(creditCost) && creditCost >= 0 ? creditCost : 0,
@@ -495,12 +507,8 @@ function verifyAssetEntry(asset, idx, { resolvedPack, realRoot, r2Prefix, seenId
       assetId, name: String(asset.name ?? assetId), category: String(asset.category ?? "general"),
       r2Key: `${r2Prefix}/${glbPathInfo.normalized}`, targetProfile, byteSize: glbBuf.length, glbSha256,
       metrics: parsed.metrics, glbforge, lods: lodRecords,
-      blenderPostprocess: { ...BLENDER_POSTPROCESS_STANDARD, ...(isPlainObject(asset.blenderPostprocess) ? asset.blenderPostprocess : {}) },
-      rightsBom: {
-        licenseClass: "paid-api-commercial", commercialUse: true, no3dAiTrainingClause: true,
-        provider: String(asset.provider ?? "meshy"), providerModel: String(asset.providerModel ?? "meshy-t2"),
-        providerTaskId: String(asset.providerTaskId ?? "offline-fixture"), inputArtworkSha256, glbSha256,
-      },
+      releaseStatus: release.status, blenderPostprocess: release.blenderPostprocess,
+      rightsBom: release.rightsBom, evidence: release.evidence,
     },
   };
 }
@@ -531,19 +539,23 @@ export function verifyPackDirectory({ packDir, outManifest = null, budgetCredits
   if (!packId) violations.push("pack-index.json: 유효한 packId 슬러그가 필요합니다.");
   const r2Prefix = typeof indexDoc?.r2Prefix === "string" ? indexDoc.r2Prefix.replace(/\/+$/u, "") : "";
   if (!R2_PREFIX_RE.test(r2Prefix) || r2Prefix.includes("..")) violations.push("pack-index.json: 안전한 상대 r2Prefix가 필요합니다.");
-  const [verifiedEntries, seenIds] = [[], new Set()];
+  const [verifiedEntries, seenIds, quarantinedAssets] = [[], new Set(), []];
   let [totalCredits, totalBytes] = [0, 0];
   for (const [idx, asset] of (Array.isArray(indexDoc?.assets) ? indexDoc.assets : []).entries()) {
+    const before = violations.length;
     const verified = verifyAssetEntry(asset, idx, { resolvedPack, realRoot, r2Prefix, seenIds, violations });
-    if (verified) { totalCredits += verified.creditCost; totalBytes += verified.entry.byteSize; verifiedEntries.push(verified.entry); }
+    if (verified) { totalCredits += verified.creditCost; totalBytes += verified.entry.byteSize; }
+    if (verified && violations.length === before) verifiedEntries.push(verified.entry);
+    else quarantinedAssets.push({ assetId: typeof asset?.assetId === "string" && ASSET_SLUG_RE.test(asset.assetId) ? asset.assetId : null, status: "quarantined", violations: violations.slice(before) });
   }
+  if (typeof indexDoc?.generatedAt !== "string" || !Number.isFinite(Date.parse(indexDoc.generatedAt))) violations.push("pack-index.json: 실제 generatedAt 시각이 필요합니다.");
   if (budgetCap !== null && totalCredits > budgetCap) violations.push(`팩 총 크레딧 초과(${totalCredits}cr > 한도 ${budgetCap}cr)`);
   const manifest = {
     schema: MANIFEST_SCHEMA, packId, packName: String(indexDoc?.packName ?? packId ?? ""), r2Prefix,
-    generatedAt: typeof indexDoc?.generatedAt === "string" ? indexDoc.generatedAt : "2026-12-01T00:00:00Z",
+    generatedAt: indexDoc?.generatedAt ?? null,
     offlineDryRun: Boolean(dryRun), externalApiCalls: 0,
     totals: { assets: verifiedEntries.length, bytes: totalBytes, creditCost: totalCredits },
-    pipeline: { blenderPostprocess: BLENDER_POSTPROCESS_STANDARD, glbforgeProfiles: Object.keys(GLBFORGE_BUDGET_PROFILES) },
+    pipeline: { requirements: { blenderPostprocess: BLENDER_POSTPROCESS_STANDARD }, glbforgeProfiles: Object.keys(GLBFORGE_BUDGET_PROFILES), toolsExecutedByVerifier: [] },
     assets: verifiedEntries,
   };
   const serialized = `${JSON.stringify(manifest, null, 2)}\n`;
@@ -556,7 +568,7 @@ export function verifyPackDirectory({ packDir, outManifest = null, budgetCredits
     fs.writeFileSync(absOut, serialized, "utf8");
     writtenManifestPath = absOut;
   }
-  return { ok, mode: "verify-pack", offlineDryRun: Boolean(dryRun), externalApiCalls: 0, packDir: realRoot, verifiedAssets: verifiedEntries.length, totalBytes, totalCredits, outManifest: writtenManifestPath, violations, manifest: ok ? manifest : null };
+  return { ok, mode: "verify-pack", offlineDryRun: Boolean(dryRun), externalApiCalls: 0, packDir: realRoot, verifiedAssets: verifiedEntries.length, quarantinedAssets, totalBytes, totalCredits, outManifest: writtenManifestPath, violations, manifest: ok ? manifest : null };
 }
 
 export function parseCliArgs(argv) {

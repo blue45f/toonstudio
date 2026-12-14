@@ -73,10 +73,31 @@ ToonStudio 웹 편집을 사용하기 위해 Blender 설치나 원격 Blender �
 - 선화는 카메라·해상도를 유지하면서 별도의 흰 world·표면과 검정 Freestyle 선 집합을 구성한다.
   기존 compositor·sequencer가 선화 결과를 바꾸지 않게 한다. 원본 `.blend` 파일은 저장하지 않는다.
 
+## current — 생성 GLB의 Blender 왕복
+
+`/studio/engines`의 기존 Blender 작업에 Tripo·Meshy 등에서 내려받은 `.glb`를 하나씩 입력할 수 있다.
+모델의 좌표·크기·재질·Shape Key·애니메이션을 유지하며, 카메라가 없는 모델에는 형상 범위에 맞춘
+미리보기 카메라와 조명을 추가한다. 이 과정은 로컬 Blender에서 수행하며 생성 크레딧을 쓰지 않는다.
+
+| 작업 | GLB 입력의 결과 |
+| --- | --- |
+| 장면 렌더 | 텍스처가 보이는 1024×1024 PNG |
+| GLB 내보내기 | 텍스처를 포함한 `scene.glb`와 편집용 `model.blend` |
+| Line Art 패스 | 1024×1024 흰 배경·검정 선 PNG |
+
+GLB는 256 MiB 이하의 자체 포함 glTF 2.0 컨테이너여야 한다. 외부 파일·URL을 가리키는 텍스처나
+버퍼는 가져오기 전에 거부한다. 분리된 `.gltf`·`.obj`·`.fbx`는 Blender에서 텍스처 포함 GLB로 먼저
+변환한다. 기존 파일을 덮어쓰지 않으며 결과의 편집본과 원본은 별도다. 이 왕복은 공개 카탈로그의
+최적화·권리·시각 품질 게이트를 대신하지 않는다.
+
 실제 Blender 검증은 저장소 루트에서 다음과 같이 실행한다. 임시 fixture만 생성·삭제하며
 프레임·해상도·모디파이어·Shape Key·선화 픽셀·실패 종료·원본 파일 보존을 확인한다.
 
 ```sh
 blender --background --factory-startup --disable-autoexec --python-exit-code 42 \
   --python tools/toonbridge/test/blender-adapters.integration.py
+
+python3 tools/toonbridge/test/blender-model.test.py
+blender --background --factory-startup --disable-autoexec --python-exit-code 42 \
+  --python tools/toonbridge/test/blender-model.integration.py
 ```

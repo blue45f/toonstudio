@@ -15,7 +15,8 @@ export interface StudioBg3dEnvironmentProvenance {
   readonly origin:
     | "original-procedural"
     | "original-procedural-with-cc0-sources"
-    | "ai-generated-free-wallet";
+    | "ai-generated-free-wallet"
+    | "ai-generated-paid-plan";
   readonly author: "ToonStudio";
   readonly generator:
     | "scripts/blender/generate_environment_pack_v3.py"
@@ -32,25 +33,29 @@ export interface StudioBg3dEnvironmentProvenance {
     | "scripts/blender/generate_environment_pack_v7.py"
     | "scripts/generate_self_authored_environment_pack_v1.py"
     | "tools/blender/webtoon_hero_bg"
-    | "official-tripo-mcp";
-  readonly blenderVersion: "5.2" | "5.3";
-  readonly license: "CC0-1.0" | "Tripo Terms of Service - Free User Output";
+    | "official-tripo-mcp"
+    | "meshy-agent";
+  readonly blenderVersion: "5.2" | "5.3" | "5.3.0";
+  readonly license: "CC0-1.0" | "Tripo Terms of Service - Free User Output" | "Meshy Terms of Service - Paid User Output";
   readonly licenseUrl:
     | "https://creativecommons.org/publicdomain/zero/1.0/"
-    | "https://www.tripo3d.ai/terms";
+    | "https://www.tripo3d.ai/terms"
+    | "https://www.meshy.ai/terms-of-use";
   readonly attributionRequired: false;
   readonly commercialUse: true;
   readonly externalResources: 0;
   readonly sources?: readonly string[];
-  readonly provider?: "Tripo";
+  readonly provider?: "Tripo" | "Meshy";
   readonly providerModelVersion?: "v3.0-20250812";
   readonly providerTaskId?: string;
   readonly promptSha256?: `sha256:${string}`;
   readonly nonExclusive?: true;
   readonly providerRetainsRights?: true;
-  readonly billingMode?: "free-api-wallet";
+  readonly billingMode?: "free-api-wallet" | "paid-agent-credits";
   readonly paymentMethodUsed?: false;
   readonly creditCost?: number;
+  readonly sourcePlan?: "Premium";
+  readonly sourceGlbSha256?: `sha256:${string}`;
 }
 
 export interface StudioBg3dEnvironmentCamera {
@@ -61,13 +66,14 @@ export interface StudioBg3dEnvironmentCamera {
 
 export interface StudioBg3dEnvironmentAsset {
   readonly id: string;
+  readonly kind?: "environment" | "prop";
   readonly name: string;
   readonly description: string;
   readonly theme: StudioBg3dEnvironmentTheme;
   readonly tags: readonly string[];
   readonly fileName: `${string}.glb`;
-  readonly url: `/assets/3d/environments/${string}.glb`;
-  readonly thumbnailUrl: `/assets/3d/environments/${string}.png`;
+  readonly url: `/assets/3d/environments/${string}.glb` | `/assets/3d/toonstudio-props/${string}.glb`;
+  readonly thumbnailUrl: `/assets/3d/environments/${string}.png` | `/assets/3d/toonstudio-props/${string}.png`;
   readonly byteSize: number;
   readonly sha256: `sha256:${string}`;
   /** Width, height, and depth in the glTF Y-up metre convention. */

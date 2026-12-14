@@ -16,6 +16,7 @@ import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageAddCard } from "./StudioStageAddCard";
 import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
 import { isStudioStageCastModel } from "./studio-stage-actor-catalog";
+import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { readStudioStageReplacementTarget, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import {
   inWebtoonScreenOrder, isWebtoonStageCast, planWebtoonStageScene, WEBTOON_STAGE_CAST, webtoonStageIllustration,
@@ -109,7 +110,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const replacing = setting ? bt(`${setting.length}개`, `${setting.length} selected`) : replaceTarget ? targetName : null;
   const replaceId = replaceTarget?.id;
   // 검색 입력과 미리보기 이동 때마다 배역·카메라 계획을 다시 만들지 않는다.
-  const catalog = useMemo(() => background
+  const catalog = useMemo(() => (background
     ? WEBTOON_STAGE_SCENES.map(scene => {
         const models = planWebtoonStageScene(scene, profile, withCast, cast).map((item, index) => {
           if (index !== 0) return item;
@@ -133,7 +134,8 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           id: model, label: bt(entry.labelKo, entry.labelEn), caption: bt(entry.badgeKo, entry.badgeEn),
           models, thumbnail: entry.thumbnailUrl, layers: undefined, scenery: undefined, text: searchText(models),
         };
-      }), [anchor, background, bt, cast, character, linked, profile, replaceId, setting, withCast]);
+      })).filter(({ models }) => models.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))),
+    [anchor, background, bt, cast, character, linked, profile, replaceId, setting, withCast]);
   const terms = searchTerms(query);
   const filtered = terms.length > 0 || Boolean(space);
   const cards = filtered ? catalog.filter(item =>
@@ -188,7 +190,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           onAdd={() => { if (!disabled) onAdd(active.label, active.models); }} />
       )}
       {background && preview && !replacing && !cards.length && createPortal(
-        <div className={cn("absolute inset-x-0 top-0 z-40 flex min-w-0 flex-wrap items-center justify-center gap-2 overflow-y-auto bg-canvas p-2 text-sm text-fg",
+        <div className={cn("absolute inset-x-0 top-0 z-40 flex min-w-0 flex-wrap items-center justify-center gap-2 overflow-y-auto bg-canvas p-2 text-sm text-fg [word-break:keep-all]",
           preview.compact?.sheet === "full" ? "h-[72px]" : "bottom-0")}>
           <span>{bt("일치하는 장면이 없어요.", "No scenes found.")}</span>
           <button type="button" disabled={busy} onClick={preview.compact ? reset : preview.onClose}

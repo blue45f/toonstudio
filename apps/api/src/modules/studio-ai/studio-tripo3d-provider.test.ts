@@ -37,9 +37,9 @@ function createValidGlbBytes(): Uint8Array {
 }
 
 describe("Tripo3dProvider", () => {
-  it("H3.1-20260901 / v3.1-20260211 / P1-20260311 / P2-20260801 모델 자동 라우팅을 수행한다", () => {
+  it("H3.1 별칭을 공식 모델로 변환하고 P1/P2 모델 자동 라우팅을 수행한다", () => {
     expect(selectTripo3dModelVersion({ requestedModel: "h3.1", prompt: "hero" })).toBe(
-      "H3.1-20260901",
+      "v3.1-20260211",
     );
     expect(selectTripo3dModelVersion({ prompt: "detailed webtoon hero" })).toBe("v3.1-20260211");
     expect(selectTripo3dModelVersion({ prompt: "low-poly street bench" })).toBe("P1-20260311");
@@ -63,9 +63,9 @@ describe("Tripo3dProvider", () => {
         bodyText,
       });
 
-      if (url.endsWith("/v2/openapi/upload/sts")) {
+      if (url.endsWith("/v3/files")) {
         return new Response(
-          JSON.stringify({ code: 0, data: { image_token: "img_tok_tripo_1" } }),
+          JSON.stringify({ code: 0, data: { file_token: "file_tripo_1" } }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
@@ -75,7 +75,7 @@ describe("Tripo3dProvider", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
-      if (url.endsWith("/v2/openapi/task/task-tripo-101")) {
+      if (url.endsWith("/v3/tasks/task-tripo-101")) {
         return new Response(
           JSON.stringify({
             code: 0,
@@ -83,7 +83,7 @@ describe("Tripo3dProvider", () => {
               task_id: "task-tripo-101",
               status: "success",
               progress: 100,
-              output: { pbr_model: "https://cdn.tripo3d.ai/models/task-tripo-101.glb" },
+              output: { model_url: "https://cdn.tripo3d.ai/models/task-tripo-101.glb" },
             },
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
@@ -122,7 +122,7 @@ describe("Tripo3dProvider", () => {
           },
         ],
         options: {
-          meshMode: "Quad",
+          meshMode: "Raw",
           targetFaceCount: 40_000,
         },
       },
@@ -130,7 +130,12 @@ describe("Tripo3dProvider", () => {
     );
 
     expect(submission.taskUuid).toBe("task-tripo-101");
-    expect(submission.subscriptionKey).toBe("v3.1-20260211");
+    expect(submission.subscriptionKey).toBe("tripo-v3:v3.1-20260211");
+    expect(requests[0]?.url).toBe("https://openapi.tripo3d.ai/v3/files");
+    expect(JSON.parse(requests[1]?.bodyText ?? "{}")).toEqual({
+      model: "v3.1-20260211", input: "file_tripo_1", face_limit: 40_000,
+      texture: true, pbr: true, texture_quality: "standard", auto_size: true,
+    });
     expect(requests[0]?.headers.get("authorization")).toBe("Bearer tsk_test_tripo_key");
 
     const progress = await provider.poll(submission, signal);
@@ -138,6 +143,7 @@ describe("Tripo3dProvider", () => {
 
     const downloaded = await provider.download(submission, signal);
     expect(downloaded.bytes).toEqual(glbBytes);
+    expect(requests.at(-1)?.headers.has("authorization")).toBe(false);
   });
 
   it("크레딧 소진(코드 2010 / HTTP 402) 오류를 감지하고 Studio3dGenerationService와 통합 동작한다", async () => {
@@ -180,14 +186,14 @@ describe("Tripo3dProvider", () => {
           status: 200,
         });
       }
-      if (url.endsWith("/v2/openapi/task/svc-tripo-99")) {
+      if (url.endsWith("/v3/tasks/svc-tripo-99")) {
         return new Response(
           JSON.stringify({
             code: 0,
             data: {
               task_id: "svc-tripo-99",
               status: "success",
-              output: { pbr_model: "https://cdn.tripo3d.ai/models/svc-tripo-99.glb" },
+              output: { model_url: "https://cdn.tripo3d.ai/models/svc-tripo-99.glb" },
             },
           }),
           { status: 200 },

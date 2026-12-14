@@ -615,13 +615,13 @@ export class Studio3dGenerationService {
     let record = await this.get(userId, jobId);
     if (["ready", "failed", "cancelled", "expired"].includes(record.state)) return record;
     const sealed = await this.#identityStore.get(record.id);
-    record = await this.#ledger.requestCancellation(record.id);
     if (sealed) {
       const provider = this.#provider(providerApiKey, record.request.provider);
-      if (provider.cancel) {
-        try { await provider.cancel(openIdentity(sealed)); } catch { /* Cancellation persists locally even if provider rejects. */ }
-      }
+      // 원격 취소가 거절되거나 불확실하면 유료 작업의 식별자와 수집 가능 상태를 보존한다.
+      if (provider.cancel) await provider.cancel(openIdentity(sealed));
     }
+    record = await this.#ledger.requestCancellation(record.id);
+    if (["ready", "failed", "cancelled", "expired"].includes(record.state)) return record;
     const cancelled = await this.#ledger.transition({
       jobId: record.id,
       expectedGeneration: record.generation,

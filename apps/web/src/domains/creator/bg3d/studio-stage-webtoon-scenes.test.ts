@@ -176,9 +176,19 @@ describe("웹툰 장면의 배경·인물·소품", () => {
       }
     });
 
-    it.each(WEBTOON_STAGE_SCENES)(profile + "에서 $labelKo 전체를 한 번에 불러온다", async scene => {
+    it.each(WEBTOON_STAGE_SCENES)(profile + "에서 $labelKo 신규 배치 정책을 지키고 허용된 장면 전체를 한 번에 불러온다", async scene => {
       const add = vi.fn<ImportModels>().mockResolvedValue(true);
       const plan = planWebtoonStageScene(scene, profile, true);
+      if (scene.id === "rose-hall") {
+        const fetchAsset = vi.fn<typeof fetch>();
+        for (const members of [plan, planWebtoonStageScene(scene, profile, false)]) {
+          expect(members.some(({ entry }) => entry.id === "webtoon-orangerie")).toBe(true);
+          expect(await importStageActors({ importMarketplaceModelFiles: add }, members, fetchAsset)).toBe(false);
+        }
+        expect(fetchAsset).not.toHaveBeenCalled();
+        expect(add).not.toHaveBeenCalled();
+        return;
+      }
       expect(await importStageActors({ importMarketplaceModelFiles: add }, plan, fetchModel)).toBe(true);
       expect(add).toHaveBeenCalledTimes(1);
       const [files, rights, , , placements] = add.mock.calls[0]!;

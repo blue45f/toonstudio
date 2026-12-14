@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { aiSharedStatusText } from "./ai-status-i18n";
 import { AiDataTransferPolicyFields } from "./AiDataTransferPolicyFields";
+import { Ai3dProviderCredentials } from "./Ai3dProviderCredentials";
 import { freeAiRuntimeBudgetEntryId, getFreeAiRuntimeBudgetSnapshot } from "./free-ai-runtime-budget";
 import { getFreeAiPoolStatus, type FreeAiPoolStatus } from "./free-ai-pool-status";
 import {
@@ -736,11 +737,7 @@ function AiSettingsEditor({
       <details className="rounded-xl border border-line p-4">
         <summary className="min-h-11 cursor-pointer py-2 font-semibold">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "고급 클라우드 AI 토큰 · 3D와 영상 런타임")}</summary>
         <div className="mt-3 grid gap-4">
-          <p className="text-sm leading-6 text-fg-2">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "Hyper3D/Rodin과 외부 Creator Runtime 자격 증명은 브라우저 저장소에 기록하지 않고 현재 탭의 메모리에서만 유지해요. 탭을 닫거나 로그아웃하면 즉시 잠겨요. localhost와 사설망 주소는 허용하지 않아요.")}</p>
-          <label className="block space-y-1">
-            <span className="text-sm text-fg-2">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "Hyper3D / Rodin API 키")}</span>
-            <input className={INPUT} type={showSecrets ? "text" : "password"} autoComplete="off" value={auxDraft.hyper3dApiKey} maxLength={4096} onChange={(event) => setAuxDraft((current) => ({ ...current, hyper3dApiKey: event.target.value }))} />
-          </label>
+          <Ai3dProviderCredentials draft={auxDraft} setDraft={setAuxDraft} showSecrets={showSecrets} inputClass={INPUT} />
           <label className="block space-y-1">
             <span className="text-sm text-fg-2">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "외부 Creator Runtime HTTPS 주소")}</span>
             <input className={INPUT} type="url" value={auxDraft.creatorRuntimeBaseUrl} placeholder="https://runtime.example.com" onChange={(event) => setAuxDraft((current) => ({ ...current, creatorRuntimeBaseUrl: event.target.value }))} />

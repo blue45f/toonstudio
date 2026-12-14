@@ -198,7 +198,7 @@ export function AiCapabilityStatusBoard({
       userText,
       userImage,
       userInference,
-      userThreeD,
+      userThreeD: userThreeD || Boolean(aux.settings.tripoApiKey || aux.settings.meshyApiKey || aux.settings.varcoApiKey),
       hyper3d: Boolean(aux.settings.hyper3dApiKey),
       externalRuntime: Boolean(
         aux.settings.creatorRuntimeBaseUrl && aux.settings.creatorRuntimeToken,
@@ -212,6 +212,9 @@ export function AiCapabilityStatusBoard({
     aux.settings.creatorRuntimeBaseUrl,
     aux.settings.creatorRuntimeToken,
     aux.settings.hyper3dApiKey,
+    aux.settings.tripoApiKey,
+    aux.settings.meshyApiKey,
+    aux.settings.varcoApiKey,
     managedText,
     remote,
     userImage,

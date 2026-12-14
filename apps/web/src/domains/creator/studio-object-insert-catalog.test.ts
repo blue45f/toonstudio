@@ -5,10 +5,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { getStudioBg3dEnvironmentAsset, getStudioBg3dEnvironmentAssetByHash } from "./bg3d/studio-bg3d-environment-catalog";
+import { resolveHeroBg3dDeliveryAsset } from "./bg3d/studio-bg3d-hero-tier-selector";
 import { PRIMITIVE_DEFS } from "./studio-background-3d-metadata";
 import { BG_SCENE_TEMPLATES } from "./studio-background-3d-scene-templates";
 import {
   filterStudioObjectInsertItems,
+  findStudioBg3dModelInsertBySourceId,
   findStudioObjectInsertItem,
   listStudioObjectInsertFamilies,
   listStudioObjectInsertItems,
@@ -26,20 +28,39 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
     });
   });
 
-  it("첫 여섯 배경의 카드·모바일 배포본·원고 복원이 같은 검증 모델을 가리킨다", () => {
+  it("첫 여섯 배경의 카드·모바일 배포본·원고 복원이 등록된 모델을 가리킨다", () => {
     const items = listStudioObjectInsertItems().slice(0, 6);
     for (const item of items) {
       const desktop = getStudioBg3dEnvironmentAsset(item.sourceId);
-      const mobile = getStudioBg3dEnvironmentAsset(item.sourceId.replace(/-desktop$/u, "-mobile"));
+      const mobile = resolveHeroBg3dDeliveryAsset(item.sourceId, { viewportWidthPx: 390 }).asset;
       expect(desktop, item.id).toBeTruthy();
       expect(mobile, item.id).toBeTruthy();
-      if (!desktop || !mobile) throw new Error("검증된 데스크톱·모바일 배경이 필요합니다.");
+      if (!desktop || !mobile) throw new Error("등록된 복원본·모바일 배경이 필요합니다.");
       expect(item).toMatchObject({
         kind: "bg3d-scene-prop", assetUrl: desktop.url, bundledEnvironmentId: desktop.id,
         assetLicense: desktop.provenance.license, thumbnailUrl: desktop.thumbnailUrl,
       });
       expect(getStudioBg3dEnvironmentAssetByHash(desktop.sha256)).toBe(desktop);
       expect(getStudioBg3dEnvironmentAssetByHash(mobile.sha256)).toBe(mobile);
+    }
+  });
+
+  it("요소 패널의 Hero 원본 카드와 이전 메뉴 링크의 새 삽입이 복원본을 고른다", () => {
+    const items = listStudioObjectInsertItems().filter((item) => item.sourceId.startsWith("ts-bg3d-hero-v1-"));
+    expect(items).toHaveLength(3);
+    for (const item of items) {
+      const desktop = getStudioBg3dEnvironmentAsset(item.sourceId);
+      expect(desktop, item.id).toBeTruthy();
+      expect(item.sourceId).toMatch(/-desktop-material-restored$/u);
+      expect(item.assetUrl).toBe(desktop?.url);
+      expect(item.assetUrl).toContain("/material-restored/");
+      expect(findStudioBg3dModelInsertBySourceId(item.sourceId)).toBe(item);
+      const originalId = item.sourceId.replace(/-material-restored$/u, "");
+      expect(findStudioBg3dModelInsertBySourceId(originalId)).toBe(item);
+      const original = getStudioBg3dEnvironmentAsset(originalId);
+      expect(original?.id).toBe(originalId);
+      expect(original?.url).not.toBe(desktop?.url);
+      expect(original && getStudioBg3dEnvironmentAssetByHash(original.sha256)).toBe(original);
     }
   });
 

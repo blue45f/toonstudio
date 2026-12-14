@@ -33,6 +33,56 @@ function jsonResponse(payload: unknown, status = 200): Response {
 }
 
 describe("Studio3dGenerationHttpClient", () => {
+  it("공급자 장애의 공통 서버 본문은 로컬 복구 안내로 표시한다", async () => {
+    const client = new Studio3dGenerationHttpClient({ userId: "user-1",
+      fetchImpl: vi.fn<typeof fetch>().mockImplementation(async () => jsonResponse({
+        code: "STUDIO_3D_PROVIDER_UNAVAILABLE", message: "Internal server error",
+      }, 503)) });
+    await expect(client.list()).rejects.toMatchObject({ code: "server_unavailable", status: 503 });
+    await expect(client.list()).rejects.toThrow("원본을 유지한 채");
+  });
+
+  it("생성한 공급자의 키만 전송하고 조회에는 공급자 비밀을 보내지 않는다", async () => {
+    const meshyJob = { ...job, request: { ...job.request, provider: "meshy-3d" } };
+    const tripoJob = { ...job, id: "job-2", request: { ...job.request, provider: "tripo-3d" } };
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(meshyJob))
+      .mockResolvedValueOnce(jsonResponse(tripoJob))
+      .mockResolvedValueOnce(jsonResponse(meshyJob))
+      .mockResolvedValueOnce(jsonResponse([meshyJob, tripoJob]));
+    const client = new Studio3dGenerationHttpClient({ userId: "user-1", fetchImpl: fetchMock,
+      providerApiKey: () => "legacy-key-must-not-leak",
+      providerApiKeyFor: (provider) => provider === "meshy-3d" ? "fixture-meshy-key" : "fixture-tripo-key" });
+    await client.create({ mode: "text-to-3d", prompt: "bench", options: { provider: "meshy-3d" } }, "meshy-create");
+    await client.create({ mode: "text-to-3d", prompt: "lamp", options: { provider: "tripo-3d" } }, "tripo-create");
+    await client.advance("job-1");
+    await client.list();
+    expect(fetchMock.mock.calls.map(([, init]) => new Headers(init?.headers).get("X-Studio-3D-Provider-Key")))
+      .toEqual(["fixture-meshy-key", "fixture-tripo-key", "fixture-meshy-key", null]);
+    for (const [, init] of fetchMock.mock.calls) expect(init?.body ?? "").not.toContain("fixture-");
+  });
+
+  it("새 클라이언트가 기존 작업을 재개할 때 저장된 공급자를 먼저 확인한다", async () => {
+    const meshyJob = { ...job, request: { ...job.request, provider: "meshy-3d" } };
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => jsonResponse(meshyJob));
+    const resolveKey = vi.fn((provider: string) => provider === "meshy-3d" ? "fixture-meshy-key" : undefined);
+    const client = new Studio3dGenerationHttpClient({ userId: "user-1", fetchImpl: fetchMock, providerApiKeyFor: resolveKey });
+    await client.cancel("job-1");
+    expect(fetchMock.mock.calls.map(([url, init]) => [String(url), init?.method, new Headers(init?.headers).get("X-Studio-3D-Provider-Key")]))
+      .toEqual([["/api/studio-ai/3d/jobs/job-1", "GET", null],
+        ["/api/studio-ai/3d/jobs/job-1/cancel", "POST", "fixture-meshy-key"]]);
+    expect(resolveKey).toHaveBeenCalledExactlyOnceWith("meshy-3d");
+  });
+
+  it("키가 잠겼으면 다른 공급자 키로 바꾸거나 유료 요청을 전송하지 않는다", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new Studio3dGenerationHttpClient({ userId: "user-1", fetchImpl: fetchMock,
+      providerApiKey: () => "legacy-key-must-not-leak", providerApiKeyFor: () => undefined });
+    await expect(client.create({ mode: "text-to-3d", options: { provider: "meshy-3d" } }, "missing-key"))
+      .rejects.toMatchObject({ code: "auth_required" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("uses authenticated idempotent endpoints without placing provider keys in JSON", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

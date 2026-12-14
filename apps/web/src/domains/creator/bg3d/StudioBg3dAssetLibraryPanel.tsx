@@ -43,7 +43,7 @@ import {
 } from "./studio-bg3d-asset-rights-view";
 import {
   getStudioBg3dEnvironmentAsset,
-  isStudioBg3dEnvironmentAssetId,
+  getStudioBg3dBundledAssetKind,
 } from "./studio-bg3d-environment-catalog";
 import { STUDIO_BG3D_SKP_WAREHOUSE_NOTICE } from "./studio-bg3d-skp-import-copy";
 
@@ -269,9 +269,8 @@ export function StudioBg3dAssetLibraryPanel({
   const searchAndStatusMatches = entries.filter((entry) => {
     if (filter === "usable" && !entry.canUse) return false;
     if (filter === "review" && entry.canUse) return false;
-    const classification = isStudioBg3dEnvironmentAssetId(entry.id)
-      ? "environment"
-      : classificationByModelId?.get(entry.id);
+    const classification = getStudioBg3dBundledAssetKind(entry.id)
+      ?? classificationByModelId?.get(entry.id);
     if (classificationFilter !== "all" && classification !== classificationFilter) return false;
     if (!normalizedQuery) return true;
     const environment = getStudioBg3dEnvironmentAsset(entry.id);
@@ -324,7 +323,7 @@ export function StudioBg3dAssetLibraryPanel({
   const hiddenEntryCount = Math.max(0, filteredEntries.length - visibleEntries.length);
 
   return (
-    <section
+    <section className="[word-break:keep-all]"
       aria-labelledby="bg3d-asset-library-title"
       aria-busy={libraryStatus === "loading" || isUploading || exportingModelId !== null}
     >
@@ -340,6 +339,7 @@ export function StudioBg3dAssetLibraryPanel({
 
       <input
         ref={fileInputRef}
+        data-studio-bg3d-model-import={isUploading || isRestoringScene || deletingModelId !== null || !rightsAreComplete ? "blocked" : "ready"}
         accept={MODEL_FILE_ACCEPT}
         aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dAssetLibraryPanel", "ko", "3D 모델 및 연결 파일 선택")}
         hidden
@@ -653,7 +653,7 @@ export function StudioBg3dAssetLibraryPanel({
           const commercialConfirmed = entry.commercialUse && view.state.commercial === "allowed";
           const expandedPanel = openCard?.id === entry.id ? openCard.panel : null;
           const recipes = onPlaceWithRecipe
-            ? listStudioBg3dAssetPlacementRecipes(isStudioBg3dEnvironmentAssetId(entry.id))
+            ? listStudioBg3dAssetPlacementRecipes(getStudioBg3dBundledAssetKind(entry.id) === "environment")
             : [];
           const cardBusy = !entry.canUse || isDeleting || isExporting || isUploading || isRestoringScene;
           return (
@@ -668,13 +668,13 @@ export function StudioBg3dAssetLibraryPanel({
                 type="button"
                 aria-label={`${entry.name} 장면에 추가`}
                 aria-describedby={`bg3d-model-status-${entry.id} bg3d-model-rights-summary-${entry.id}`}
-                className="grid min-h-[7.75rem] w-full grid-rows-[3rem_auto] gap-2 px-2.5 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55"
+                className="grid min-h-[7.75rem] w-full grid-rows-[auto_auto] gap-2 px-2.5 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55"
                 disabled={!entry.canUse || isDeleting || isExporting || isUploading || isRestoringScene}
                 onClick={() => onAdd(entry.id)}
               >
-                <span className="grid h-12 place-items-center overflow-hidden rounded-lg border border-line/80 bg-panel">
+                <span className="grid aspect-square w-full place-items-center overflow-hidden rounded-lg border border-line/80 bg-panel">
                   {entry.thumbnail ? (
-                    <img alt="" className="h-full w-full object-contain" src={entry.thumbnail} />
+                    <img alt="" className="h-full min-h-0 w-full min-w-0 object-contain" src={entry.thumbnail} />
                   ) : (
                     <PackageOpen size={20} className="text-fg-3" aria-hidden />
                   )}
@@ -687,7 +687,7 @@ export function StudioBg3dAssetLibraryPanel({
                     </span>
                     {bundledEnvironment ? (
                       <span className="inline-flex rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
-                        {bundledEnvironment.provenance.license === "CC0-1.0" ? "환경 · CC0" : "환경 · 제공자 약관"}
+                        {getStudioBg3dBundledAssetKind(entry.id) === "prop" ? t("studio.bg3dPanelStatus.bundled.propBadge", "소품 · 제공자 약관") : bundledEnvironment.provenance.license === "CC0-1.0" ? t("studio.bg3dPanelStatus.bundled.cc0Badge", "환경 · CC0") : t("studio.bg3dPanelStatus.bundled.providerBadge", "환경 · 제공자 약관")}
                       </span>
                     ) : null}
                     <span
@@ -703,7 +703,7 @@ export function StudioBg3dAssetLibraryPanel({
                   </span>
                   <StudioBg3dAssetRightsSummary view={view} id={`bg3d-model-rights-summary-${entry.id}`} />
                   <span id={`bg3d-model-status-${entry.id}`} className="mt-1 line-clamp-2 block text-xs leading-snug text-fg-3">
-                    {bundledEnvironment?.description ?? entry.statusMessage}
+                    {entry.statusMessage}
                   </span>
                 </span>
               </button>

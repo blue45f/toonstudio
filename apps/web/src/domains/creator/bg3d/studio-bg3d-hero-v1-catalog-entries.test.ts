@@ -57,7 +57,7 @@ function parseJsonChunk(bytes: Uint8Array): GltfDocument {
 }
 
 describe("studio-bg3d-hero-v1-catalog-entries", () => {
-  it("registers all 6 Wave 4 hero scenes at the top of the live catalog with desktop 8-node & mobile 4-node contracts", () => {
+  it("재질 복원 배경 6종을 기본 선택으로 등록하고 Desktop 8노드·Mobile 4노드 계약을 유지한다", () => {
     expect(STUDIO_BG3D_HERO_V1_ENTRIES).toHaveLength(6);
     expect(STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1).toHaveLength(6);
     expect(STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE).toHaveLength(6);
@@ -74,7 +74,7 @@ describe("studio-bg3d-hero-v1-catalog-entries", () => {
       const mobile = selectBg3dHeroV1AssetForTier(slug, "mobile");
       expect(desktop).toBeDefined();
       expect(mobile).toBeDefined();
-      expect(desktop!.url).toBe(`/assets/3d/environments/hero-v1/${slug}.glb`);
+      expect(desktop!.url).toBe(`/assets/3d/environments/hero-v1/material-restored/${slug}.glb`);
       expect(mobile!.url).toBe(`/assets/3d/environments/hero-v1/${slug}-mobile.glb`);
 
       for (const asset of [desktop!, mobile!]) {
@@ -95,7 +95,7 @@ describe("studio-bg3d-hero-v1-catalog-entries", () => {
   it.each(STUDIO_BG3D_HERO_V1_ENTRIES)(
     "$slug verifies desktop/mobile GLB bytes, SHA-256, canonical nodes, admission gate, and 512x512 PNG thumbnail on disk",
     async (entry) => {
-      expect(entry.deliveryStatus).toBe("verified-on-disk");
+      expect(entry.deliveryStatus).toBe("catalog-ready");
 
       const thumbnail = readFileSync(publicAssetPath(entry.desktopAsset.thumbnailUrl));
       expect([...thumbnail.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -153,7 +153,7 @@ describe("studio-bg3d-hero-v1-catalog-entries", () => {
     },
   );
 
-  it("immutably overrides verified byte sizes and SHA-256 hashes via hydrateBg3dHeroV1FromManifest", () => {
+  it("매니페스트 메타데이터 투영은 원본을 변경하거나 검수 상태를 승격하지 않는다", () => {
     const hydrated = hydrateBg3dHeroV1FromManifest([
       {
         slug: "rofan_imperial_palace_hall_balcony",
@@ -166,11 +166,11 @@ describe("studio-bg3d-hero-v1-catalog-entries", () => {
 
     const palace = hydrated.find((e) => e.slug === "rofan_imperial_palace_hall_balcony")!;
     const cafe = hydrated.find((e) => e.slug === "kr_atelier_cafe_interior")!;
-    expect(palace.deliveryStatus).toBe("verified-on-disk");
+    expect(palace.deliveryStatus).toBe("catalog-ready");
     expect(palace.desktopAsset.byteSize).toBe(8_420_000);
     expect(palace.mobileAsset.byteSize).toBe(3_110_000);
     const expectedCafeBytes = STUDIO_BG3D_HERO_V1_ENTRIES.find((e) => e.slug === "kr_atelier_cafe_interior")!.desktopAsset.byteSize;
     expect(cafe.desktopAsset.byteSize).toBe(expectedCafeBytes);
-    expect(cafe.deliveryStatus).toBe("verified-on-disk");
+    expect(cafe.deliveryStatus).toBe("catalog-ready");
   });
 });

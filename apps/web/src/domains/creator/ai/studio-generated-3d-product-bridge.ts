@@ -73,10 +73,12 @@ function assignFile(input: HTMLInputElement, file: File): void {
 async function waitForExistingGlbInput(signal: AbortSignal): Promise<HTMLInputElement> {
   for (let attempt = 0; attempt < 90; attempt += 1) {
     if (signal.aborted) throw new DOMException("Generated 3D import was cancelled.", "AbortError");
-    const input = document.querySelector<HTMLInputElement>(
-      '[data-studio-object-insert] input[type="file"], input[type="file"][accept*=".glb"], input[type="file"][accept*="gltf"]',
+    const inputs = document.querySelectorAll<HTMLInputElement>(
+      'input[type="file"][data-studio-bg3d-model-import]',
     );
-    if (input && !input.disabled) return input;
+    if (inputs.length > 1) throw new Error("The active Studio 3D import destination is ambiguous.");
+    const input = inputs[0];
+    if (input && input.dataset.studioBg3dModelImport === "ready" && !input.matches(":disabled")) return input;
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   }
   throw new Error("The existing Studio 3D import input did not become available.");
@@ -100,6 +102,10 @@ export function useStudioGenerated3dHostBridge(input: {
           const revisionId = validRevisionId(detail.revisionId);
           await openObjectInsert();
           const fileInput = await waitForExistingGlbInput(controller.signal);
+          controller.signal.throwIfAborted();
+          if (!fileInput.isConnected || fileInput.dataset.studioBg3dModelImport !== "ready" || fileInput.matches(":disabled")) {
+            throw new Error("The Studio 3D import destination is no longer ready.");
+          }
           assignFile(fileInput, generatedFile(detail.blob, revisionId));
           fileInput.dataset.generated3dIntent = detail.intent;
           fileInput.dataset.generated3dRevision = revisionId;
