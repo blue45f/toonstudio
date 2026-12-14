@@ -212,7 +212,7 @@ describe("StudioGenerativePage", () => {
       closed();
       fireEvent.click(publication());
       approve();
-      expect(section.querySelector('a[href^="https:"]')?.getAttribute("href")).toBe("https://aistudio.google.com");
+      expect(section.querySelector('a[href^="https:"]')?.getAttribute("href")).toBe("https://flow.google.com");
       fireEvent.change(screen.getByLabelText("3D 캐릭터 GLB 선택"), {
         target: { files: [new File(["glb"], "scene.glb", { type: "model/gltf-binary" })] },
       });
