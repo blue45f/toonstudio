@@ -179,10 +179,10 @@ export function SceneAssistantArrangeStep({
         </section>
       ) : null}
       {!placementActive && model && h.updateCustomModelPose && (
-        <StudioStageHandControls key={model.id} h={h} joints={joints} busy={editBlocked} collapsible />
+        <StudioStageHandControls key={"hands:" + model.id} h={h} joints={joints} busy={editBlocked} collapsible />
       )}
       {!placementActive && model && onAddFurniture && h.commitStageHandProp && (
-        <StudioStageGripTools key={model.id} actorId={model.id} h={h} busy={editBlocked} onAdd={onAddFurniture} />
+        <StudioStageGripTools key={"grip:" + model.id} actorId={model.id} h={h} busy={editBlocked} onAdd={onAddFurniture} />
       )}
       {!placementActive && (alignable || (dialoguePair?.cast.actors.length ?? 0) > 1) && (
         <section aria-label={bt("대화 배치", "Dialogue placement")}>

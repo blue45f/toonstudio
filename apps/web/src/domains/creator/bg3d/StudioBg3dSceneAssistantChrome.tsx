@@ -45,6 +45,7 @@ export function SceneAssistantTouchGuide() {
 
 export interface StudioBg3dAssistantAssetItem {
   readonly id: string;
+  readonly contentHash?: string | null;
   readonly name: string;
   readonly thumbnail: string | null;
   readonly canUse: boolean;

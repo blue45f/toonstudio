@@ -10,6 +10,7 @@ import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults } from "./studio-bg3d-sc
 import type { StageFormation } from "./studio-stage-formation";
 import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
 import { useStageDialoguePair } from "./useStageDialoguePair";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { SceneAssistantArrangeStep } from "./StudioBg3dSceneAssistantArrangeStep";
 import type { StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
 
@@ -58,6 +59,34 @@ function arrangeStep(h: StudioBg3dSceneAssistantHost) {
 }
 
 describe("장면 도우미에서 캐릭터 배치", () => {
+  it("준비 상태와 배치 선택이 바뀌어도 손 모양·소품 패널은 하나씩만 남는다", () => {
+    const person = { id: "selected", modelId: "actor" };
+    const names = ["Left", "Right"].flatMap(side => ["Thumb", "Index", "Middle", "Ring", "Pinky"].flatMap(finger =>
+      [1, 2, 3].map(index => "mixamorig:" + side + "Hand" + finger + index)));
+    const h = arrangeHost({
+      selectSceneEntity: vi.fn(), selectedIds: new Set([person.id]), selectedCustomModel: person,
+      customModels: [person], genericModelClassifications: new Map([[person.modelId, "character"]]),
+      selectedModelJoints: names.map((name, index) => ({ key: "joint-" + index, name })),
+      modelLibrary: [{ id: person.modelId, name: "시안", canUse: true, thumbnail: null,
+        contentHash: "sha256:" + webtoonStageModel("sian", "desktop").sha256 }],
+      commitStageHandProp: vi.fn(() => true), importMarketplaceModelFiles: vi.fn(async () => true),
+    });
+    const view = (busy: boolean) => <SceneAssistantArrangeStep h={h} selectedCount={1} objectCount={1}
+      placementActive={false} busy={busy} onAddFurniture={vi.fn()} onReturnToChoose={vi.fn()} />;
+    const mounted = render(view(false));
+    const hands = () => screen.getByRole("button", { name: "손 모양 양손·손가락" });
+    fireEvent.click(hands());
+    for (const busy of [true, false, true, false]) {
+      mounted.rerender(view(busy));
+      expect(hands().getAttribute("aria-expanded")).toBe("true");
+      expect(screen.getAllByTestId("stage-grip-tools")).toHaveLength(1);
+    }
+    mounted.rerender(<SceneAssistantArrangeStep h={{ ...h, selectedIds: new Set() }} selectedCount={0}
+      objectCount={1} placementActive={false} busy={false} onReturnToChoose={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /손 모양/u })).toBeNull();
+    expect(screen.queryByTestId("stage-grip-tools")).toBeNull();
+  });
+
   it("원고 인물을 물체 목록에서 고르고 연결 상태를 확인한 뒤 한 축만 움직인다", () => {
     const { characters } = createStudioShared3dSceneSession([
       { elementId: "lead", label: "루미", scene: createStudioVrmSceneDocument() },
