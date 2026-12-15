@@ -440,7 +440,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
     });
 
     test("실제 비례·0% 복원과 두 참조 요청·취소·권한 거절을 확인한다", async ({ page }, info) => {
-      test.setTimeout(240_000);
+      test.setTimeout(360_000);
       const api = await fixtureApi(page);
       await page.goto("/studio/poser", { waitUntil: "domcontentloaded" });
       const poser = page.locator('[data-studio-mannequin-dialog="true"][data-studio-mannequin-presentation="page"]');

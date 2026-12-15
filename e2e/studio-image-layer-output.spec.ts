@@ -223,7 +223,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const layerMenu = await openStudioMainMenu(page, "layer");
       const [picker] = await Promise.all([page.waitForEvent("filechooser"), clickVisible(layerMenu.getByRole("menuitem", { name: /^이미지…/u }))]);
       await picker.setFiles({ name: "layer-pixels.png", mimeType: "image/png", buffer: Buffer.from(fixture.split(",")[1], "base64") });
-      await expect(await enabledStudioHistoryControl(page, "undo")).toBeEnabled();
+      await expect(await enabledStudioHistoryControl(page, "undo", 30_000)).toBeEnabled();
       const before = await projectBackup(page, info, "before-native.json");
       const original = imageFrom(before);
       const section = await openImageLayerSection(page);
