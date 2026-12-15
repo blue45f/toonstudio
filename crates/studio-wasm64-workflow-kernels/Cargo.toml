@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "studio-wasm64-workflow-kernels"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "ToonStudio 순수 Rust #![no_std]+alloc 워크플로우 가속 커널 (wasm64 memory64 + wasm32)"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"

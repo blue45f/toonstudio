@@ -18,6 +18,22 @@ interface StudioAutoColorHintsWorkerScope {
 const workerScope = globalThis as unknown as StudioAutoColorHintsWorkerScope;
 let acceptedJob = false;
 
+let prewarmPromise: Promise<void> | null = null;
+function prewarmWorkflowKernels(): Promise<void> | null {
+  if (prewarmPromise) return prewarmPromise;
+  const hasHttpLocation =
+    typeof location !== "undefined"
+    && (location.protocol === "http:" || location.protocol === "https:" || location.protocol === "blob:");
+  if (typeof fetch !== "function" || !hasHttpLocation) return null;
+  prewarmPromise = import("./wasm64-runtime-bridge/workflow-kernels-wasm64-loader")
+    .then((mod) => mod.warmWorkflowKernelsRuntime())
+    .then(() => undefined)
+    .catch(() => undefined);
+  return prewarmPromise;
+}
+
+prewarmWorkflowKernels();
+
 workerScope.postMessage(
   {
     type: "studio-auto-color-hints/ready",
@@ -89,16 +105,27 @@ workerScope.onmessage = (event) => {
   }
   acceptedJob = true;
 
-  try {
-    const response: StudioAutoColorHintsWorkerSuccessMessage = {
-      type: "studio-auto-color-hints/success",
-      version: STUDIO_AUTO_COLOR_HINTS_WORKER_PROTOCOL_VERSION,
-      requestId: message.requestId,
-      generation: message.generation,
-      plan: planStudioAutoColorHints(message.request),
-    };
-    workerScope.postMessage(response, studioAutoColorHintsSuccessTransfers(response));
-  } catch (error) {
-    workerScope.postMessage(serializeFailure(message.requestId, message.generation, error), []);
+  const executePlan = (): void => {
+    try {
+      const response: StudioAutoColorHintsWorkerSuccessMessage = {
+        type: "studio-auto-color-hints/success",
+        version: STUDIO_AUTO_COLOR_HINTS_WORKER_PROTOCOL_VERSION,
+        requestId: message.requestId,
+        generation: message.generation,
+        plan: planStudioAutoColorHints(message.request),
+      };
+      workerScope.postMessage(response, studioAutoColorHintsSuccessTransfers(response));
+    } catch (error) {
+      workerScope.postMessage(serializeFailure(message.requestId, message.generation, error), []);
+    }
+  };
+
+  if (prewarmPromise) {
+    void Promise.race([
+      prewarmPromise,
+      new Promise<void>((resolve) => { setTimeout(resolve, 80); }),
+    ]).then(executePlan);
+    return;
   }
+  executePlan();
 };

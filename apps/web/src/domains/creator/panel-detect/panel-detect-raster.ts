@@ -12,8 +12,24 @@
 
 import { PANEL_DETECT_LIMITS, PanelDetectError } from "./panel-detect-types";
 
+import type { WorkflowKernelsRuntime } from "../wasm64-runtime-bridge/workflow-kernels-wasm64-loader";
 import type { PanelDetectBudget } from "./panel-detect-runtime";
 import type { GutterColor, GutterInfo, GutterKind, PanelDetectRaster } from "./panel-detect-types";
+
+const WORKFLOW_KERNELS_SLOT_KEY = Symbol.for("toonstudio.workflowKernelsRuntime");
+let registeredPanelDetectWasmRuntime: WorkflowKernelsRuntime | null = null;
+
+/** 실물 WASM64 컷 감지 투영 가속 런타임을 등록하거나 해제(`null`)한다. */
+export function registerPanelDetectWasmRuntime(runtime: WorkflowKernelsRuntime | null): void {
+  registeredPanelDetectWasmRuntime = runtime;
+}
+
+/** 현재 등록된 컷 감지 WASM 런타임을 조회한다(미등록 시 공용 전역 슬롯 참조). */
+export function getPanelDetectWasmRuntime(): WorkflowKernelsRuntime | null {
+  if (registeredPanelDetectWasmRuntime) return registeredPanelDetectWasmRuntime;
+  const slot = (globalThis as Record<PropertyKey, unknown>)[WORKFLOW_KERNELS_SLOT_KEY];
+  return slot && typeof slot === "object" ? (slot as WorkflowKernelsRuntime) : null;
+}
 
 /** 알파가 이 값 이하인 픽셀은 색과 무관하게 비어 있는 것으로 본다. */
 export const PANEL_DETECT_TRANSPARENT_ALPHA = 16;
@@ -310,6 +326,31 @@ export function* buildInkMask(
   const { width, height, data } = raster;
   const analysisWidth = Math.ceil(width / step);
   const analysisHeight = Math.ceil(height / step);
+  const wasmRuntime = getPanelDetectWasmRuntime();
+  if (
+    wasmRuntime
+    && wasmRuntime.backend !== "js"
+    && (data instanceof Uint8ClampedArray || data instanceof Uint8Array)
+  ) {
+    const projected = wasmRuntime.computePanelInkProjection(
+      data,
+      width,
+      height,
+      step,
+      gutter.color === null ? "transparent" : "color",
+      gutter.color?.r ?? 0,
+      gutter.color?.g ?? 0,
+      gutter.color?.b ?? 0,
+      gutter.tolerance,
+    );
+    for (let ay = 0; ay < analysisHeight; ay += 1) {
+      const y0 = ay * step;
+      const y1 = Math.min(height, y0 + step);
+      if (budget.consume(width * (y1 - y0))) yield;
+    }
+    return { width: analysisWidth, height: analysisHeight, step, data: projected.mask };
+  }
+
   const mask = new Uint8Array(analysisWidth * analysisHeight);
   const isInk = createInkTest(gutter);
   for (let ay = 0; ay < analysisHeight; ay += 1) {

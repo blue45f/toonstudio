@@ -12,6 +12,25 @@ import type {
   AdvancedFillImageDataLike,
   AdvancedFillRgba,
 } from "./studio-advanced-fill";
+import type { WorkflowKernelsRuntime } from "./wasm64-runtime-bridge/workflow-kernels-wasm64-loader";
+
+const WORKFLOW_KERNELS_SLOT_KEY = Symbol.for("toonstudio.workflowKernelsRuntime");
+const WORKFLOW_SUMMARY_STRIDE = 9;
+let registeredWorkflowKernelsRuntime: WorkflowKernelsRuntime | null = null;
+
+/** 실물 WASM64 자동 채색 힌트 가속 런타임을 등록하거나 해제(`null`)한다. */
+export function registerStudioAutoColorHintsWasmRuntime(
+  runtime: WorkflowKernelsRuntime | null,
+): void {
+  registeredWorkflowKernelsRuntime = runtime;
+}
+
+/** 현재 등록된 자동 채색 힌트 WASM 런타임을 조회한다(미등록 시 공용 전역 슬롯 참조). */
+export function getStudioAutoColorHintsWasmRuntime(): WorkflowKernelsRuntime | null {
+  if (registeredWorkflowKernelsRuntime) return registeredWorkflowKernelsRuntime;
+  const slot = (globalThis as Record<PropertyKey, unknown>)[WORKFLOW_KERNELS_SLOT_KEY];
+  return slot && typeof slot === "object" ? (slot as WorkflowKernelsRuntime) : null;
+}
 
 export const STUDIO_AUTO_COLOR_HINT_MAX_PIXELS = 8 * 1024 * 1024;
 export const STUDIO_AUTO_COLOR_HINT_MAX_HINTS = 2_048;
@@ -412,6 +431,43 @@ function labelComponents(
   boundaryPixelCount: number;
 } {
   const { width, height, data } = image;
+  const wasmRuntime = getStudioAutoColorHintsWasmRuntime();
+  if (wasmRuntime && wasmRuntime.backend !== "js") {
+    const res = wasmRuntime.labelAutoColorRegions(
+      data,
+      width,
+      height,
+      options.boundaryInkThreshold,
+      options.transparentAlphaThreshold,
+      options.connectivity,
+      options.budgets.maxComponents,
+    );
+    const { labels, summaries, componentCount, boundaryPixelCount } = res;
+    for (let i = 0; i < labels.length; i += 1) {
+      if (labels[i] === BOUNDARY_LABEL) labels[i] = 0;
+    }
+    const components: StudioAutoColorHintComponent[] = [];
+    for (let c = 0; c < componentCount; c += 1) {
+      const b = c * WORKFLOW_SUMMARY_STRIDE;
+      const area = summaries[b]!;
+      const minX = summaries[b + 1]!;
+      const minY = summaries[b + 2]!;
+      const maxX = summaries[b + 3]!;
+      const maxY = summaries[b + 4]!;
+      const transparentArea = summaries[b + 8]!;
+      components.push({
+        label: c + 1,
+        area,
+        bounds: { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 },
+        representative: { x: summaries[b + 5]!, y: summaries[b + 6]! },
+        touchesCanvasEdge: summaries[b + 7] !== 0,
+        transparentArea,
+        fullyTransparent: transparentArea === area,
+      });
+    }
+    return { labels, components, boundaryPixelCount };
+  }
+
   const labels = new Uint32Array(pixelCount);
   let boundaryPixelCount = 0;
   for (let position = 0; position < pixelCount; position++) {

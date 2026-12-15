@@ -14,6 +14,22 @@ const scope = self as DedicatedWorkerGlobalScope;
 let busy = false;
 const cancelled = new Set<number>();
 
+let prewarmPromise: Promise<void> | null = null;
+function prewarmWorkflowKernels(): Promise<void> | null {
+  if (prewarmPromise) return prewarmPromise;
+  const hasHttpLocation =
+    typeof location !== "undefined"
+    && (location.protocol === "http:" || location.protocol === "https:" || location.protocol === "blob:");
+  if (typeof fetch !== "function" || !hasHttpLocation) return null;
+  prewarmPromise = import("../wasm64-runtime-bridge/workflow-kernels-wasm64-loader")
+    .then((mod) => mod.warmWorkflowKernelsRuntime())
+    .then(() => undefined)
+    .catch(() => undefined);
+  return prewarmPromise;
+}
+
+prewarmWorkflowKernels();
+
 /** 매크로태스크 양보: cancel 메시지가 점검 시점 사이에 도착해 처리될 틈을 만든다(setTimeout 의 4ms 하한을 피한다). */
 function yieldToMessages(): Promise<void> {
   return new Promise<void>((resolve) => {
@@ -32,6 +48,12 @@ function post(response: PanelDetectWorkerResponse): void {
 
 async function execute(request: PanelDetectWorkerDetectRequest): Promise<void> {
   try {
+    if (prewarmPromise) {
+      await Promise.race([
+        prewarmPromise,
+        new Promise<void>((resolve) => { setTimeout(resolve, 80); }),
+      ]);
+    }
     const result = await detectPanelsAsync(
       { width: request.width, height: request.height, data: new Uint8ClampedArray(request.pixels) },
       { ...request.options, isCancelled: () => cancelled.has(request.requestId) },
@@ -64,5 +86,3 @@ scope.addEventListener("message", (event: MessageEvent<unknown>) => {
   busy = true;
   void execute(message);
 });
-
-export {};
