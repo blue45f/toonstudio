@@ -9,7 +9,14 @@ import { buildStageHandFingerJointOverrides } from "./studio-stage-proportion-ik
 import type { StageMorphTargetLike, StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 import type { StudioBg3dJointPoseOverride } from "./studio-bg3d-scene-document-types";
 
-type Host = StudioUnifiedStageHostLike;
+export type StageCharacterPoseHost = Pick<StudioUnifiedStageHostLike,
+  "selectedCustomModel" | "customModels" | "selectedModelJoints" | "updateCustomModelPose" |
+  "genericModelClassifications" | "selectedIds" | "modelLibrary" | "getCustomModels" | "getSelectedCustomModel" |
+  "physicsRuntimeSourceRef" | "attachmentByStorageModelIdRef" | "isCapturing" | "captureInFlightRef" |
+  "isRestoringScene" | "isBatchRenderingShots" | "isUploadingModel" | "applyingTemplateId" | "deletingModelId" |
+  "physicsInteractionLocked" | "dollyZoom" | "readyCloneIds" | "failedCloneIds"
+>;
+type Host = StageCharacterPoseHost & Pick<StudioUnifiedStageHostLike, "updateCustomModelMorph">;
 type PoseUpdater = Parameters<NonNullable<Host["updateCustomModelPose"]>>[1];
 
 /** 관절과 표정 목록은 선택한 개체 한 명의 캐시다. 선택이 바뀌면 다른 개체에 재사용할 수 없다. */

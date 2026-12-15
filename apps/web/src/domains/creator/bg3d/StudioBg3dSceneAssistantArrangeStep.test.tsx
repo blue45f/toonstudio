@@ -59,6 +59,57 @@ function arrangeStep(h: StudioBg3dSceneAssistantHost) {
 }
 
 describe("장면 도우미에서 캐릭터 배치", () => {
+  it("표시명과 관계없이 선택한 파일의 포즈를 보여 주고 소품을 든 팔의 원래 연기를 표시한다", () => {
+    const model = { id: "actor", modelId: "storage", name: "주연" };
+    const library = (contentHash?: string) => [{ id: model.modelId, name: contentHash ? "내 배역" : "시안", canUse: true, thumbnail: null, contentHash }];
+    const apply = vi.fn<NonNullable<StudioBg3dSceneAssistantHost["updateCustomModelPose"]>>();
+    const h = arrangeHost({
+      selectedIds: new Set([model.id]), selectedCustomModel: model, customModels: [model],
+      selectedModelJoints: ["Hips", "LeftArm", "RightArm", "Head"].map(name => ({ key: name, name: "mixamorig:" + name })),
+      updateCustomModelPose: apply, genericModelClassifications: new Map([[model.modelId, "character"]]),
+      modelLibrary: library("sha256:" + webtoonStageModel("sian", "mobile").sha256),
+    });
+    const view = render(arrangeStep(h));
+    const cards = () => screen.getByRole("region", { name: "선택 캐릭터 빠른 연기 포즈" });
+    const gesture = () => within(cards()).getByRole("button", { name: "자연스러운 대화" });
+    expect(within(cards()).getAllByRole("button")).toHaveLength(8);
+    const src = "/assets/3d/webtoon-scenes/poses/sian.webp";
+    expect(Array.from(cards().querySelectorAll("img"), img => img.getAttribute("src"))).toEqual(Array(8).fill(src));
+    expect(gesture().textContent).toBe("대화");
+    expect(gesture().getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(gesture());
+    const [[id, patch]] = apply.mock.calls;
+    expect(id).toBe(model.id);
+    const joints = patch({ joints: [] }).joints.map(({ jointKey, rotation }) => ({
+      jointKey, rotationOffset: rotation ?? [0, 0, 0, 1] as const,
+    }));
+    const before = joints.filter(item => item.jointKey === "LeftArm");
+    expect(before).toHaveLength(1);
+    const holding = { ...model, pose: { enabled: true, weight: 1,
+      joints: joints.filter(item => item.jointKey !== "LeftArm") } };
+    const cup = { id: "cup", modelId: "drink", parentId: id, handGrip: { side: "left" as const, before } };
+    view.rerender(arrangeStep({ ...h, selectedCustomModel: holding, customModels: [holding, cup] }));
+    expect(gesture().getAttribute("aria-pressed")).toBe("true");
+    view.rerender(arrangeStep(h));
+    expect(gesture().getAttribute("aria-pressed")).toBe("false");
+
+    const updated = { ...h, modelLibrary: library("sha256:" + webtoonStageModel("eunha", "desktop").sha256) };
+    expect(readAssistantHostSnapshot(updated)).not.toBe(readAssistantHostSnapshot(h));
+    view.rerender(arrangeStep(updated));
+    expect(gesture().querySelector("img")?.getAttribute("src")).toContain("/poses/eunha.webp");
+    fireEvent.error(gesture().querySelector("img")!);
+    expect(cards().querySelector("img")).toBeNull();
+    expect(gesture().textContent).toBe("자연스러운 대화");
+    view.rerender(arrangeStep({ ...h, modelLibrary: library() }));
+    expect(cards().querySelector("img")).toBeNull();
+    view.rerender(arrangeStep({ ...h, attachmentByStorageModelIdRef: {
+      current: new Map([[model.modelId, { hash: "sha256:" + webtoonStageModel("eunha", "mobile").sha256 }]]),
+    } }));
+    expect(cards().querySelector("img")).toBeNull();
+    fireEvent.click(gesture());
+    expect(apply).toHaveBeenCalledTimes(2);
+  });
+
   it("준비 상태와 배치 선택이 바뀌어도 손 모양·소품 패널은 하나씩만 남는다", () => {
     const person = { id: "selected", modelId: "actor" };
     const names = ["Left", "Right"].flatMap(side => ["Thumb", "Index", "Middle", "Ring", "Pinky"].flatMap(finger =>

@@ -8,7 +8,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { HAND_QUICK_GRIP_PRESETS, applyMultiHandSyncToStageHost } from "./studio-head-guide-and-hand-sync";
-import { applyStagePose } from "./studio-stage-character-controls";
+import { applyStagePose, type StageCharacterPoseHost } from "./studio-stage-character-controls";
 import { readStageHand, stageHandRig, type StageHandValues } from "./studio-stage-hand-values";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import {
@@ -16,18 +16,11 @@ import {
   type HandPosePresetId,
   type StageHandFingerPoseSpec,
 } from "./studio-stage-proportion-ik-rig";
-import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 type Side = StageHandFingerPoseSpec["side"];
 type HandState = ReturnType<typeof readStageHand>;
 type Props = {
-  readonly h: Pick<StudioUnifiedStageHostLike,
-    "selectedCustomModel" | "customModels" | "selectedModelJoints" | "updateCustomModelPose" |
-    "genericModelClassifications" | "selectedIds" | "modelLibrary" | "getCustomModels" | "getSelectedCustomModel" |
-    "physicsRuntimeSourceRef" | "attachmentByStorageModelIdRef" | "isCapturing" | "captureInFlightRef" |
-    "isRestoringScene" | "isBatchRenderingShots" | "isUploadingModel" | "applyingTemplateId" | "deletingModelId" |
-    "physicsInteractionLocked" | "dollyZoom"
-  >;
+  readonly h: StageCharacterPoseHost;
   readonly joints: readonly StageJointDescriptorLike[];
   readonly busy: boolean;
   readonly collapsible?: boolean;

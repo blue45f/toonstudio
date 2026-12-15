@@ -128,7 +128,10 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
 export type StudioBg3dDetailTab = "templates" | "models" | "view" | "lt";
 
 export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): string {
+  const selectedId = h.selectedCustomModel?.modelId;
   return [
+    selectedId ? h.modelLibrary?.find(row => row.id === selectedId)?.contentHash : "",
+    selectedId ? h.attachmentByStorageModelIdRef?.current.get(selectedId)?.hash : "",
     h.open ? 1 : 0,
     h.isCapturing ? 1 : 0,
     h.isRestoringScene ? 1 : 0,

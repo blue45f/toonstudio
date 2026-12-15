@@ -2,7 +2,7 @@ import { isStudioStageCastModel, STUDIO_STAGE_ALL_ACTOR_ENTRIES, type StudioStag
 import { STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { STUDIO_STAGE_INSPECTED_SETS } from "./studio-stage-set-review-receipts";
-import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 type StageModel = NonNullable<StudioUnifiedStageHostLike["customModels"]>[number];
@@ -14,8 +14,13 @@ interface CatalogIdentity {
   readonly meshyAssetId?: string;
 }
 
-const characters = new Set(WEBTOON_STAGE_CAST.flatMap(name =>
-  (["desktop", "mobile"] as const).map(profile => "sha256:" + webtoonStageModel(name, profile).sha256)));
+const characters = new Map<string, WebtoonStageActor>(WEBTOON_STAGE_CAST.flatMap(name =>
+  (["desktop", "mobile"] as const).map(profile => ["sha256:" + webtoonStageModel(name, profile).sha256, name] as const)));
+
+/** 동명 파일이나 검증되지 않은 첨부에는 다른 배역의 연기 예시를 표시하지 않는다. */
+export function stageWebtoonActorForHash(hash: string | null | undefined) {
+  return hash ? characters.get(hash) : undefined;
+}
 
 export function supportsStageHandGrip(hash: string | null | undefined) {
   return !!hash && characters.has(hash);

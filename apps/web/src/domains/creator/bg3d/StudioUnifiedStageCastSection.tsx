@@ -1,6 +1,8 @@
 "use no memo";
 import { Crosshair, FlipHorizontal2, Hand, RotateCcw, Upload, UserPlus } from "lucide-react";
 
+import { StudioStageActingPoses } from "./StudioStageActingPoses";
+import { useStageActingPoses } from "./useStageActingPoses";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import { StudioStageFaceInPlace } from "./StudioStageDialogueLayout";
 import type { StageDialoguePair } from "./useStageDialoguePair";
@@ -32,9 +34,7 @@ import {
   type StudioStageActorCatalogEntry,
 } from "./studio-stage-actor-catalog";
 import {
-  STUDIO_STAGE_ACTING_POSE_PRESETS,
   STUDIO_STAGE_BODY_PART_CONTROLS,
-  buildStagePoseJointOverrides,
   type StageHumanoidBoneSlot,
   type StageJointDescriptorLike,
   type StudioStageActingPosePreset,
@@ -125,18 +125,10 @@ export function StudioUnifiedStageCastSection({
   const canPose = !!h.updateCustomModelPose && humanoidSlotMap.size > 0;
   const canPoseHands = !!h.updateCustomModelPose && (hands.left || hands.right);
   const canExpress = !!h.updateCustomModelMorph && resolveStageFaceSupport(selectedModelMorphTargets).keys.size > 0;
-  const storedPose = selectedCustomModel?.pose;
-  const canGrip = !!h.commitStageHandProp && !!selectedCustomModel
-    && supportsStageHandGrip(createStageModelResolver(h)(selectedCustomModel).contentHash);
+  const hash = selectedCustomModel ? createStageModelResolver(h)(selectedCustomModel).contentHash : null;
+  const canGrip = !!h.commitStageHandProp && supportsStageHandGrip(hash);
   const availableProps = socketProps.filter(prop => !prop.gripSide || canGrip && prop.parentId === selectedCustomModel?.id);
-  const actingPresets = canPose ? STUDIO_STAGE_ACTING_POSE_PRESETS.flatMap(preset => {
-    const overrides = buildStagePoseJointOverrides(selectedModelJoints, preset);
-    const active = !!storedPose?.enabled && overrides.every(({ jointKey, rotation }) => {
-      const actual = storedPose.joints.find(item => item.jointKey === jointKey)?.rotationOffset;
-      return actual && actual.every((value, axis) => Math.abs(value - (rotation[axis] ?? 0)) < 1e-5);
-    });
-    return overrides.length ? [{ preset, active }] : [];
-  }) : [];
+  const actingPresets = useStageActingPoses(selectedModelJoints, canPose);
   const unchanged = () => onNotice?.(bt("포즈가 바뀌지 않았어요. 현재 값과 잠금을 확인해 주세요.",
     "Pose unchanged. Check its current value and lock."));
 
@@ -358,25 +350,14 @@ export function StudioUnifiedStageCastSection({
                     {bt("포즈 초기화", "Reset")}
                   </button>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {actingPresets.map(({ preset, active }) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      aria-pressed={active}
-                      data-testid={`unified-pose-preset-${preset.id}`}
-                      onClick={() => onApplyActingPose(preset)}
-                      className={cn(
-                        "min-h-11 rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors [word-break:keep-all]",
-                        active
-                          ? "border-accent bg-accent-soft text-accent"
-                          : "border-line bg-card text-fg-2 hover:border-accent/50 hover:bg-raised hover:text-fg",
-                      )}
-                    >
-                      {bt(preset.labelKo, preset.labelEn)}
-                    </button>
-                  ))}
-                </div>
+                <StudioStageActingPoses
+                  actor={selectedCustomModel}
+                  hash={hash}
+                  models={h.customModels}
+                  choices={actingPresets}
+                  disabled={moving}
+                  onApply={onApplyActingPose}
+                />
               </div> : null}
 
               {canPoseHands ? (

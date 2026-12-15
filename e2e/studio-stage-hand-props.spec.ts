@@ -53,6 +53,19 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(library.getByTestId("webtoon-stage-add-window-call"));
         await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
         const { id, panel, picker } = await selectActor(editor, 2);
+        const poses = editor.getByRole("region", { name: "선택 캐릭터 빠른 연기 포즈" });
+        const talk = poses.getByRole("button", { name: "자연스러운 대화", exact: true });
+        await test.step("선택한 배역의 전신 연기 여덟 가지를 같은 화면에서 확인", async () => {
+          await expect(poses.getByRole("button")).toHaveCount(8);
+          const frames = poses.locator('img[src$="/poses/sian.webp"]');
+          await expect(frames).toHaveCount(8);
+          await expect.poll(() => frames.evaluateAll(pictures => pictures.every(element =>
+            element instanceof HTMLImageElement && element.complete && element.naturalWidth === 960 && element.naturalHeight === 162,
+          ))).toBe(true);
+          await talk.scrollIntoViewIfNeeded();
+          await checkStageAssistantLayout(page, info, "acting");
+          await page.screenshot({ path: info.outputPath("acting.png") });
+        });
         const right = hand(panel, "오른손");
         const left = hand(panel, "왼손");
         await test.step("왼손 프리셋을 따로 바꾸고 취소와 재실행으로 손 모양을 확인", async () => {
@@ -102,8 +115,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(picker).toHaveValue(id);
           await expect(picker.locator("option:enabled")).toHaveCount(4);
           await expect(editor.getByRole("button", { name: /^손 모양 /u })).toHaveCount(0);
-          await activate(editor.getByRole("button", { name: "자연스러운 대화", exact: true }));
-          await expect(editor.getByRole("region", { name: "선택 캐릭터 빠른 연기 포즈" }).getByRole("status")).toHaveCount(0);
+          await activate(talk);
+          await expect(talk).toHaveAttribute("aria-pressed", "true");
+          await expect(poses.getByRole("status")).toHaveCount(0);
           await panel.scrollIntoViewIfNeeded();
           await checkStageAssistantLayout(page, info, "held");
           await page.screenshot({ path: info.outputPath("held.png") });

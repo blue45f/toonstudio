@@ -13,6 +13,7 @@ import {
 import { fitStudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS } from "./studio-bg3d-meshopt";
 import { STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
+import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { STUDIO_STAGE_VISUAL_REVIEW_HOLDS } from "./studio-stage-catalog-review";
 import { importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import {
@@ -106,6 +107,22 @@ describe("웹툰 장면의 배경·인물·소품", () => {
       const image = read(WEBTOON_STAGE_FOLDER + "/" + id + ".webp");
       expect(image.toString("ascii", 8, 12)).toBe("WEBP");
       expect(image.byteLength).toBeGreaterThan(1024);
+    }
+  });
+
+  it("배역별 빠른 포즈는 두 프로필을 같은 인물로 연결하고 투명한 8칸 그림 하나만 쓴다", () => {
+    for (const actor of WEBTOON_STAGE_CAST) {
+      for (const profile of ["desktop", "mobile"] as const) {
+        const hash = "sha256:" + webtoonStageModel(actor, profile).sha256;
+        expect(stageWebtoonActorForHash(hash)).toBe(actor);
+      }
+      const bytes = read(`${WEBTOON_STAGE_FOLDER}/poses/${actor}.webp`);
+      expect(bytes.toString("ascii", 8, 16)).toBe("WEBPVP8X");
+      expect(bytes.readUInt32LE(4) + 8).toBe(bytes.length);
+      expect(bytes[20] & 0x10).toBe(0x10);
+      expect(bytes.readUIntLE(24, 3) + 1).toBe(120 * 8);
+      expect(bytes.readUIntLE(27, 3) + 1).toBe(162);
+      expect(bytes.length).toBeLessThanOrEqual(56 * 1024);
     }
   });
 
