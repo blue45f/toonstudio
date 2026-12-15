@@ -50,25 +50,32 @@ function staticChunkClosure(
 }
 
 describe("공개 화면과 Studio의 검증 런타임 경계", () => {
-  it("Zod v4만 독립 소유하며 pnpm 경로와 경로 구분자를 구별한다", () => {
+  it("Zod v4를 버전별로 분리하고 경로 구분자와 진입점 형식을 구별한다", () => {
     const groups = webCodeSplittingGroups();
-    const validationGroup = groups.find((group) => group.name === "zod-runtime");
+    const validationGroup = groups.find((group) => group.priority === 75);
     expect(validationGroup).toMatchObject({ priority: 75, minSize: 0 });
-    const match = validationGroup?.test;
-    if (!(match instanceof RegExp)) throw new Error("Zod 런타임 분류 규칙이 없습니다.");
-    for (const moduleId of [
-      "/repo/node_modules/zod/v4/classic/external.js",
-      "/repo/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/schemas.js",
-      String.raw`C:\repo\node_modules\.pnpm\zod@4.6.7\node_modules\zod\v4\core\schemas.js`,
-    ]) expect(match.test(moduleId)).toBe(true);
+    const classify = validationGroup?.name;
+    if (typeof classify !== "function") throw new Error("Zod 런타임 분류 규칙이 없습니다.");
+    for (const [moduleId, expectedChunk] of [
+      ["/repo/node_modules/zod/v4/classic/external.js", "public-zod-v4"],
+      ["/repo/node_modules/zod/index.js", "public-zod-v4"],
+      ["/repo/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/schemas.js", "public-zod-v4-4.6.7"],
+      ["/repo/node_modules/.pnpm/zod@4.6.7/node_modules/zod/index.js", "public-zod-v4-4.6.7"],
+      ["/repo/node_modules/.pnpm/zod@4.6.6/node_modules/zod/v4/core/schemas.js", "public-zod-v4-4.6.6"],
+      ["C:\\repo\\node_modules\\.pnpm\\zod@4.6.7\\node_modules\\zod\\v4\\core\\schemas.js", "public-zod-v4-4.6.7"],
+      ["C:\\repo\\node_modules\\zod\\v4\\classic\\external.js", "public-zod-v4"],
+    ] as const) expect(classify(moduleId)).toBe(expectedChunk);
     for (const moduleId of [
       "/repo/node_modules/zod/v3/types.js",
-      "/repo/node_modules/zod/index.js",
+      "/repo/node_modules/.pnpm/zod@3.25.76/node_modules/zod/index.js",
+      "/repo/node_modules/zod/v4/mini/index.js",
+      "/repo/node_modules/zod/index.cjs",
+      "/repo/node_modules/zod/v4/classic/schemas.cjs",
       "/repo/node_modules/zod-validation-error/v4/index.js",
       creatorModule("studio-page-orchestration-runtime.ts"),
-    ]) expect(match.test(moduleId)).toBe(false);
+    ]) expect(classify(moduleId)).toBeUndefined();
     expect(groups.find((group) => group.name === "react-runtime")?.priority).toBe(100);
-    expect(groups.find((group) => typeof group.name === "function")?.priority).toBe(50);
+    expect(typeof groups.find((group) => group.priority === 50)?.name).toBe("function");
   });
 
   it("실제 번들에서 공개 Zod 소비자가 Studio 코드를 끌어오지 않고 두 진입점이 실행된다", async () => {
