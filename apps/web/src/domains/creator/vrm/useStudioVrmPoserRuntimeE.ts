@@ -325,7 +325,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
   }
 
   /* ── 본 부착 소품 핸들러 ────────────────────────────────────────── */
-  const { addVrmProp, updateVrmProp, removeVrmProp } = createStudioVrmPropActions(h);
+  const { addVrmProp, updateVrmProp, removeVrmProp } = createStudioVrmPropActions(h, "recipe");
 
   // Elements 3D rail one-shot seed: spawn prop once after open, then clear host seed state.
   useEffect(() => {

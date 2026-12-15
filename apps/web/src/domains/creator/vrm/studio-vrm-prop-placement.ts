@@ -1,4 +1,5 @@
 import { hairClipSide } from "./studio-vrm-prop-anchors";
+import { heldOn, holdingHand } from "./studio-vrm-prop-hands";
 
 import type { PropInstance } from "./studio-vrm-props";
 
@@ -23,6 +24,11 @@ export function updateStudioVrmProp(items: PropInstance[], uid: string, patch: P
 export function restoredPropSelection(items: readonly PropInstance[], selected: string, next: readonly PropInstance[]): string | null {
   if (next.some(item => item.uid === selected)) return selected;
   const previous = items.find(item => item.uid === selected);
+  const hand = previous && holdingHand(previous);
+  if (hand) {
+    const matches = heldOn(next, hand);
+    return matches.length === 1 ? matches[0].uid : null;
+  }
   const side = previous && hairClipSide(previous);
   return side ? next.find(item => hairClipSide(item) === side)?.uid ?? null : null;
 }

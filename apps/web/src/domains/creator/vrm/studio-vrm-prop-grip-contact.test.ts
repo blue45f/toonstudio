@@ -10,8 +10,9 @@ import { POSER_FINGER_BONES, pickNaturalIdlePose } from "../studio-pose-presets"
 import { createStudioVrmGripContactPasses } from "./StudioVrmGripContactRefine";
 import { extractStudioVrmFingerRotations } from "./studio-vrm-poser-helpers";
 import { applyFingerRotations, applyPoseToVrm, correctVrmHangingHandPalmTwist, stripFingerBones } from "./studio-vrm-poser-utils";
-import { createAutoGripFingerOverrides, measureVrmPropRigMetrics, resolvePropAttachment } from "./studio-vrm-prop-rig";
-import { createPropInstance, propDefById } from "./studio-vrm-props";
+import { equipHandProp, moveHandProp } from "./studio-vrm-prop-hands";
+import { createAutoGripFingerOverrides, inspectAutoGripReadiness, measureVrmPropRigMetrics, resolvePropAttachment, sanitizeVrmPropRigMetrics } from "./studio-vrm-prop-rig";
+import { createPropInstance, parseVrmProps, propDefById, serializeVrmProps } from "./studio-vrm-props";
 
 
 (globalThis as unknown as { self: typeof globalThis }).self = globalThis;
@@ -33,7 +34,114 @@ async function load(file: string) {
   return vrm;
 }
 
+// 장착점이나 보정기의 거리 함수를 재사용하지 않고 실제 표시 피부를 휴대폰 좌표로 옮긴다.
+function phoneSkinGaps(vrm: Awaited<ReturnType<typeof load>>, side: "left" | "right", fit: ReturnType<typeof resolvePropAttachment>) {
+  const hand = vrm.humanoid.getNormalizedBoneNode(`${side}Hand`);
+  if (!hand) throw new Error("손목 관절 누락");
+  const local = new THREE.Quaternion().setFromEuler(new THREE.Euler(...fit.rotationDeg.map(THREE.MathUtils.degToRad)));
+  const inverse = new THREE.Matrix4().compose(
+    hand.localToWorld(new THREE.Vector3(...fit.socketPosition)),
+    hand.getWorldQuaternion(new THREE.Quaternion()).multiply(local),
+    new THREE.Vector3().setScalar(fit.scale),
+  ).invert();
+  const bones = new Map<THREE.Object3D, string>();
+  for (const name of POSER_FINGER_BONES) {
+    if (!name.startsWith(side)) continue;
+    const raw = vrm.humanoid.getRawBoneNode(name);
+    const digit = name.match(/Thumb|Index|Middle|Ring|Little/u)?.[0];
+    if (raw && digit) bones.set(raw, digit);
+  }
+  const palm = vrm.humanoid.getRawBoneNode(`${side}Hand`);
+  if (palm) bones.set(palm, "Hand");
+  const gaps = new Map<string, number>();
+  const anchor = new THREE.Vector3(...fit.anchor.position);
+  const point = new THREE.Vector3();
+  vrm.scene.traverseVisible(mesh => {
+    if (!(mesh instanceof THREE.SkinnedMesh)) return;
+    const parts = mesh.skeleton.bones.map(bone => bones.get(bone));
+    if (!parts.some(Boolean)) return;
+    const indices = mesh.geometry.getAttribute("skinIndex");
+    const weights = mesh.geometry.getAttribute("skinWeight");
+    for (let i = 0; i < indices.count; i++) {
+      const part = parts[indices.getX(i)];
+      if (!part || weights.getX(i) < 0.5) continue;
+      mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse).add(anchor);
+      // 원본 GLB의 가장자리 곡면을 제외한 본체. 엄지는 화면(+Z), 네 손가락은 뒷판(-Z)을 향한다.
+      if (Math.abs(point.x) > 0.0345 || Math.abs(point.y) > 0.0695) continue;
+      const gap = ((part === "Thumb" ? point.z : -point.z) - 0.0047) * fit.scale;
+      gaps.set(part, Math.min(gaps.get(part) ?? Infinity, gap));
+    }
+  });
+  return gaps;
+}
+
 describe("VRM prop grip contact", () => {
+  it("손바닥 두께의 잘못된 외부 값은 버리고 유효한 반대쪽 측정값은 보존한다", () => {
+    for (const depth of ["0.2", -1, 0, NaN, Infinity, 0.6]) {
+      const { handSockets } = sanitizeVrmPropRigMetrics({
+        handSockets: { leftHand: { palmDepth: depth }, rightHand: { palmDepth: 0.18 } },
+      });
+      expect(handSockets.leftHand.palmDepth).toBeUndefined();
+      expect(handSockets.rightHand.palmDepth).toBe(0.18);
+    }
+  });
+
+  it.each(["toonstudio-hero-v1/academy-female-blazer", "toonstudio-hero-v1/chibi-mascot", "Sendagaya_Shino", "AliciaSolid"])(
+    "%s 양손을 실측해 화면과 뒷판에 손가락을 따로 붙이고 수동 맞춤은 건드리지 않는다",
+    async name => {
+      const vrm = await load(`apps/web/public/vrm/${name}.vrm`);
+      vrm.update(0);
+      const metrics = measureVrmPropRigMetrics(vrm);
+      const def = propDefById("smartphone");
+      const item = createPropInstance("smartphone", "phone");
+      if (!def || !item?.rig) throw new Error("스마트폰 기본 장착점이 없습니다.");
+      const pair = [item, { ...item, uid: "other", bone: "leftHand" as const }];
+      const pose = pickNaturalIdlePose(name);
+      applyPoseToVrm(vrm, stripFingerBones(pose.bones), pose.yOffset ?? 0, undefined, { skipPalmCorrect: true });
+      applyFingerRotations(vrm, createAutoGripFingerOverrides(pair, propDefById, metrics));
+      correctVrmHangingHandPalmTwist(vrm);
+      const passes = createStudioVrmGripContactPasses(vrm, pair, metrics, []);
+      expect(passes).toHaveLength(10);
+      for (const pass of passes) pass.run();
+      vrm.update(0);
+      vrm.scene.updateMatrixWorld(true);
+      for (const prop of pair) {
+        const side = prop.bone === "leftHand" ? "left" : "right";
+        const gaps = phoneSkinGaps(vrm, side, resolvePropAttachment(def, prop, metrics));
+        for (const [part, gap] of gaps) expect(gap, side + part).toBeGreaterThan(-0.0015);
+        for (const digit of ["Thumb", "Index", "Middle", "Ring", "Little"]) {
+          expect(gaps.get(digit), side + digit).toBeLessThan(0.006);
+        }
+      }
+      const adjusted = { ...item, rig: { ...item.rig, gripFit: 0.82 } };
+      expect(createStudioVrmGripContactPasses(vrm, [adjusted], metrics, [])).toHaveLength(0);
+      const manual = { ...item, rig: { ...item.rig, mode: "custom" as const } };
+      expect(resolvePropAttachment(def, manual, metrics).socketPosition).toEqual(metrics.handSockets.rightHand.position);
+    },
+  );
+
+  it("양손 장착·맞바꾸기·한 손 교체·다시 열기 후에도 양쪽 30개 손가락 관절의 그립을 유지한다", async () => {
+    const vrm = await load("apps/web/public/vrm/AliciaSolid.vrm");
+    const metrics = measureVrmPropRigMetrics(vrm);
+    const phone = createPropInstance("smartphone", "phone");
+    const mug = createPropInstance("mug", "mug");
+    const bag = createPropInstance("shoppingBag", "bag");
+    if (!phone || !mug || !bag) throw new Error("손 소품 장착값을 찾을 수 없습니다.");
+    const both = equipHandProp([phone], mug);
+    const swapped = moveHandProp(both, phone, { ...phone, bone: "leftHand" });
+    const replaced = equipHandProp(swapped, bag, { hand: "rightHand", uid: mug.uid });
+    expect(replaced.map(item => [item.propId, item.bone])).toEqual([["smartphone", "leftHand"], ["shoppingBag", "rightHand"]]);
+    for (const items of [both, swapped, replaced]) {
+      for (const item of items) {
+        expect(inspectAutoGripReadiness(item, items, propDefById, metrics)).toEqual({ kind: "ready", hand: item.bone });
+      }
+      const grip = createAutoGripFingerOverrides(items, propDefById, metrics);
+      expect(Object.keys(grip).sort()).toEqual([...POSER_FINGER_BONES].sort());
+      const reopened = parseVrmProps(JSON.parse(JSON.stringify(serializeVrmProps(items))));
+      expect(createAutoGripFingerOverrides(reopened.items, propDefById, metrics)).toEqual(grip);
+    }
+  });
+
   it("머그를 장착한 원고와 재개방한 원고에서 손가락 접촉을 동일하게 계산한다", async () => {
     const vrm = await load("apps/web/public/vrm/AliciaSolid.vrm");
     const metrics = measureVrmPropRigMetrics(vrm);

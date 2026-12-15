@@ -1,4 +1,4 @@
-import { ChevronDown, Compass, Plus, RotateCcw, ScanSearch, Search, Trash2 } from "lucide-react";
+import { ChevronDown, Compass, RotateCcw, ScanSearch, Search, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
@@ -7,6 +7,8 @@ import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-
 import { HAIR_CLIP_ANCHORS, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import { studioVrmHairClipCopy } from "./studio-vrm-hair-clip-copy";
 import { getStudioVrmHairClip } from "./studio-vrm-hair-clips";
+import { availableHand, boneLabel, handPropLabel, heldOn, holdingHand, isHandBone, oppositeHand, type VrmHandReplacement } from "./studio-vrm-prop-hands";
+import { CatalogButton, StudioVrmHandPrompt, StudioVrmPropAttachmentPoint, type PendingHandChoice } from "./StudioVrmPropHands";
 import { StudioVrmHairClipSide } from "./StudioVrmHairClipSide";
 import { isStudioVrmPropSelectable, studioVrmPropQualityNotice } from "./studio-vrm-prop-quality-policy";
 import {
@@ -15,8 +17,6 @@ import {
   type VrmPropRigMetrics,
 } from "./studio-vrm-prop-rig";
 import {
-  PROP_ATTACH_BONES,
-  PROP_BONE_LABELS,
   PROP_CATEGORY_LABELS,
   VRM_PROPS,
   VRM_PROP_GRIP_FIT_MAX,
@@ -45,10 +45,10 @@ export interface StudioVrmPropPanelProps {
   readonly items: PropInstance[];
   readonly selectedUid: string | null;
   readonly onSelect: (uid: string | null) => void;
-  readonly onAdd: (propId: string) => void;
-  readonly onUpdate: (uid: string, patch: Partial<PropInstance>) => void;
-  readonly onRemove: (uid: string) => void;
-  readonly onClear: () => void;
+  readonly onAdd: (propId: string, replace?: VrmHandReplacement) => void | boolean;
+  readonly onUpdate: (uid: string, patch: Partial<PropInstance>) => void | boolean;
+  readonly onRemove: (uid: string) => void | boolean;
+  readonly onClear: () => void | boolean;
   /** Moves the viewport to a socket-aware close-up without changing the prop itself. */
   readonly onInspect?: (item: PropInstance) => void;
 }
@@ -102,14 +102,6 @@ const CLEAR_CONFIRMATION_TIMEOUT_MS = 5_000;
 
 const FOCUS_RING =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-
-function isHandBone(value: PropAttachBone): value is PropHandBone {
-  return value === "leftHand" || value === "rightHand";
-}
-
-function oppositeHand(bone: PropAttachBone): PropHandBone {
-  return bone === "rightHand" ? "leftHand" : "rightHand";
-}
 
 function replaceAxis(value: Vec3, axis: 0 | 1 | 2, next: number): Vec3 {
   return [
@@ -176,12 +168,13 @@ function autoGripDescription(
   definition: PropDef | null,
   item: PropInstance,
   readiness: AutoGripReadiness,
+  bt: (ko: string, en: string) => string,
 ): string {
   if (!definition?.grip || !isHandBone(item.bone)) {
     return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripNoProfile", "손 부착과 그립 프로필이 모두 있는 소품에서 사용할 수 있어요.");
   }
   if (readiness.kind === "ready") {
-    return `${GRIP_KIND_LABELS[definition.grip.kind]} 접촉점과 이 캐릭터의 손가락 길이를 실측해요. 켜면 이 손에서는 소품 그립이 현재 포즈보다 우선해요.`;
+    return bt(`${GRIP_KIND_LABELS[definition.grip.kind]} 접촉점과 이 캐릭터의 손가락 길이를 실측해요. 켜면 이 손에서는 소품 그립이 현재 포즈보다 우선해요.`, "Fits the fingers to the prop, overriding the current hand pose.");
   }
   switch (readiness.reason) {
     case "incomplete-rig":
@@ -309,9 +302,10 @@ function AxisField({
   suffix,
   value,
 }: AxisFieldProps) {
+  const bt = useBilingual("StudioVrmPropAxis");
   const rangeId = useId();
   const axisLabel = AXIS_LABELS[axis];
-  const accessibleLabel = `${label} ${axisLabel}축`;
+  const accessibleLabel = bt("{label} {axis}축", "{label} {axis} axis").replace("{label}", label).replace("{axis}", axisLabel);
   const valueText = formattedNumber(value, precision, suffix);
 
   return (
@@ -339,7 +333,7 @@ function AxisField({
         precision={precision}
         value={value}
         disabled={disabled}
-        label={`${accessibleLabel} 직접 입력`}
+        label={`${accessibleLabel} ${bt("직접 입력", "value")}`}
         onCommit={onChange}
       />
     </div>
@@ -369,6 +363,7 @@ function ScalarField({
   suffix,
   value,
 }: ScalarFieldProps) {
+  const bt = useBilingual("StudioVrmPropScalar");
   const rangeId = useId();
   const valueText = formattedNumber(value, precision, suffix);
   return (
@@ -397,7 +392,7 @@ function ScalarField({
         precision={precision}
         value={value}
         disabled={disabled}
-        label={`${label} 직접 입력`}
+        label={`${label} ${bt("직접 입력", "value")}`}
         onCommit={onChange}
       />
     </div>
@@ -433,34 +428,6 @@ function ToggleRow({
   );
 }
 
-interface CatalogButtonProps {
-  readonly clip: ReturnType<typeof studioVrmHairClipCopy>;
-  readonly definition: PropDef;
-  readonly disabled: boolean;
-  readonly onAdd: (definition: PropDef) => void;
-}
-
-function CatalogButton({ definition, clip, disabled, onAdd }: CatalogButtonProps) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      aria-label={clip ? `${clip.action("{clip} 추가.", "Add {clip}.")} ${clip.hint}` : `${definition.label} 추가. ${definition.hint}`}
-      title={clip?.hint}
-      className={cn(
-        "flex min-h-12 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5 text-left text-fg-2 transition-colors hover:border-accent/40 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40",
-        FOCUS_RING
-      )}
-      onClick={() => onAdd(definition)}
-    >
-      <span className="min-w-0 text-xs font-semibold leading-tight break-keep [overflow-wrap:anywhere]">
-        {clip?.label ?? definition.label}
-      </span>
-      <Plus size={14} className="shrink-0 text-accent" aria-hidden />
-    </button>
-  );
-}
-
 interface SelectedEditorProps {
   readonly clip: ReturnType<typeof studioVrmHairClipCopy>;
   readonly allItems: readonly PropInstance[];
@@ -470,7 +437,7 @@ interface SelectedEditorProps {
   readonly editorId: string;
   readonly item: PropInstance;
   readonly rigMetrics: VrmPropRigMetrics;
-  readonly onUpdate: (uid: string, patch: Partial<PropInstance>) => void;
+  readonly onUpdate: (uid: string, patch: Partial<PropInstance>) => void | boolean;
   readonly onStatus: (message: string) => void;
   readonly onInspect?: () => void;
 }
@@ -491,7 +458,8 @@ function SelectedEditor({
   const qualityNotice = studioVrmPropQualityNotice(item.propId);
   const editorTitleId = useId();
   const sectionBaseId = useId();
-  const boneSelectId = useId();
+  const bt = useBilingual("StudioVrmPropEditor");
+  const name = clip?.label ?? handPropLabel(item.propId, bt);
   const secondaryBoneSelectId = useId();
   const [transformSection, setTransformSection] = useState<TransformSection>("position");
   const rig = item.rig;
@@ -504,6 +472,7 @@ function SelectedEditor({
   const smartAvailable = Boolean(definition && primaryPropAnchor(definition));
   const gripReadiness = inspectAutoGripReadiness(item, allItems, propDefById, rigMetrics);
   const gripAvailable = gripReadiness.kind === "ready";
+  const occupied = isHandBone(item.bone) && heldOn(allItems, oppositeHand(item.bone)).length > 0;
 
   function updateRig(patch: Partial<PropRigV2>): void {
     const base = item.rig ?? (definition ? createSmartRig(definition) : null);
@@ -516,33 +485,29 @@ function SelectedEditor({
     const nextRig = createSmartRig(definition);
     if (!nextRig) return;
     onUpdate(item.uid, { rig: nextRig });
-    onStatus(clip?.action("{clip}을 스마트 소켓에 연결했어요.", "Attached {clip} to the smart socket.") ?? `${definition.label}을 스마트 소켓에 연결했어요.`);
+    onStatus(clip?.action("{clip}을 스마트 소켓에 연결했어요.", "Attached {clip} to the smart socket.") ?? bt("{name}을 스마트 소켓에 연결했어요.", "Attached {name} to the smart socket.").replace("{name}", name));
   }
 
   function updateBone(bone: PropAttachBone): void {
-    if (!rig) {
-      onUpdate(item.uid, { bone });
-      return;
+    const hand = isHandBone(bone);
+    const patch: Partial<PropInstance> = { bone };
+    if (rig) {
+      const next = { ...rig, autoFingerPose: hand && rig.autoFingerPose };
+      if (rig.secondary) {
+        next.secondary = {
+          ...rig.secondary,
+          enabled: hand && rig.secondary.enabled,
+          bone: hand ? oppositeHand(bone) : rig.secondary.bone,
+        };
+      }
+      patch.rig = next;
     }
-    let nextSecondary = rig.secondary;
-    if (nextSecondary) {
-      nextSecondary = {
-        ...nextSecondary,
-        enabled: isHandBone(bone) ? nextSecondary.enabled : false,
-        bone:
-          isHandBone(bone) && nextSecondary.bone === bone
-            ? oppositeHand(bone)
-            : nextSecondary.bone,
-      };
+    if (onUpdate(item.uid, patch) === false) {
+      onStatus(bt("소품의 위치를 바꾸지 못했어요. 다시 시도해 주세요.", "Could not move this prop. Please try again."));
+    } else if (hand) {
+      onStatus(bt("{name} · {hand}으로 이동했어요.", "Moved {name} to {hand}.")
+        .replace("{name}", name).replace("{hand}", boneLabel(bone, bt)));
     }
-    onUpdate(item.uid, {
-      bone,
-      rig: {
-        ...rig,
-        autoFingerPose: isHandBone(bone) ? rig.autoFingerPose : false,
-        ...(nextSecondary ? { secondary: nextSecondary } : {}),
-      },
-    });
   }
 
   function updatePosition(axis: 0 | 1 | 2, value: number): void {
@@ -565,13 +530,13 @@ function SelectedEditor({
     const nextRig = createSmartRig(definition);
     if (!nextRig) return;
     onUpdate(item.uid, {
-      bone: definition.defaultBone,
+      bone: holdingHand(item) ?? definition.defaultBone,
       position: definition.defaultPosition,
       rotationDeg: definition.defaultRotationDeg,
       scale: definition.defaultScale,
       rig: nextRig,
     });
-    onStatus(clip?.action("{clip}의 스마트 소켓 맞춤을 기본값으로 되돌렸어요.", "Reset the fit of {clip}.") ?? `${definition.label}의 스마트 소켓 맞춤을 기본값으로 되돌렸어요.`);
+    onStatus(clip?.action("{clip}의 스마트 소켓 맞춤을 기본값으로 되돌렸어요.", "Reset the fit of {clip}.") ?? bt("{name}의 스마트 소켓 맞춤을 기본값으로 되돌렸어요.", "Reset the fit of {name}.").replace("{name}", name));
   }
 
   function handleTransformTabKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
@@ -605,27 +570,27 @@ function SelectedEditor({
       aria-labelledby={editorTitleId}
     >
       {qualityNotice ? (
-        <p role="note" aria-label="소품 품질 안내" className="mb-3 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
+        <p role="note" aria-label={bt("소품 품질 안내", "Prop quality")} className="mb-3 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
           품질 개선 대기 소품이에요. 기존 장면의 부착과 편집은 유지되지만 새로 추가할 수 없어요. {qualityNotice}
         </p>
       ) : null}
       {item.bone === "head" && rigMetrics.faceSocket.hairClearanceRequired ? (
-        <p role="note" aria-label="헤어 간섭 안내" className="mb-3 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
-          볼륨 헤어나 기본 머리장식이 소품과 겹칠 수 있어요. 측면에서 확인하고 소품 위치와 크기를 조정해 주세요.
+        <p role="note" aria-label={bt("헤어 간섭 안내", "Hair clearance")} className="mb-3 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
+          {bt("볼륨 헤어나 기본 머리장식이 소품과 겹칠 수 있어요. 측면에서 확인하고 소품 위치와 크기를 조정해 주세요.", "Check the side view and adjust the size or position if the hair overlaps.")}
         </p>
       ) : null}
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-[1_0_7.5rem]">
           <h4
             ref={editorHeadingRef}
             id={editorTitleId}
             tabIndex={-1}
             className="text-xs font-bold text-fg outline-none"
           >
-            {clip?.action("{clip} 편집", "Edit {clip}") ?? `${definition?.label ?? item.propId} 편집`}
+            {bt("{name} 편집", "Edit {name}").replace("{name}", name)}
           </h4>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            {clip?.hint ?? definition?.hint ?? "기존 소품의 부착 위치와 모양을 조정해요."}
+            {clip?.hint ?? bt(definition?.hint ?? "기존 소품의 부착 위치와 모양을 조정해요.", "Adjust the placement and fit.")}
           </p>
         </div>
         <span
@@ -636,7 +601,7 @@ function SelectedEditor({
               : "border-line bg-card text-fg-3"
           )}
         >
-          {rig ? "스마트 소켓" : "기존 부착"}
+          {rig ? bt("스마트 소켓", "Smart socket") : bt("기존 부착", "Manual")}
         </span>
       </div>
 
@@ -644,7 +609,7 @@ function SelectedEditor({
         <button
           type="button"
           disabled={disabled}
-          aria-label={clip?.action("{clip} 부착부 확대 확인", "Inspect placement of {clip}") ?? `${definition?.label ?? item.propId} 부착부 확대 확인`}
+          aria-label={bt("{name} 부착부 확대 확인", "Inspect placement of {name}").replace("{name}", name)}
           className={cn(
             "mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/45 px-3 text-xs font-bold text-accent transition-colors hover:border-accent/60 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-45",
             FOCUS_RING
@@ -652,18 +617,18 @@ function SelectedEditor({
           onClick={onInspect}
         >
           <ScanSearch size={15} aria-hidden />
-          {clip?.action("부착부 확대 확인", "Inspect placement") ?? "부착부 확대 확인"}
+          {bt("부착부 확대 확인", "Inspect placement")}
         </button>
       ) : null}
 
       <div
         role="note"
-        aria-label="소품 부착 안내"
+        aria-label={bt("소품 부착 안내", "Attachment details")}
         className="mt-3 rounded-lg border border-line/70 bg-card/55 p-2.5"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1">
           <p className="text-xs font-bold text-fg-2">
-            {rig ? "스마트 소켓으로 부착됨" : "기존 관절 기준으로 부착됨"}
+            {rig ? bt("스마트 소켓으로 부착됨", "Smart socket") : bt("기존 관절 기준으로 부착됨", "Attached to joint")}
           </p>
           <span
             className={cn(
@@ -671,13 +636,13 @@ function SelectedEditor({
               rig ? "bg-accent-soft text-accent" : "bg-raised text-fg-3"
             )}
           >
-            {rig ? "정밀 조정 가능" : "변환 가능"}
+            {rig ? bt("정밀 조정 가능", "Adjustable") : bt("변환 가능", "Can convert")}
           </span>
         </div>
         <p className="mt-1 text-xs leading-relaxed text-fg-3">
           {rig
-            ? "캐릭터의 접촉점을 따라 자동 배치하며, 아래 위치, 회전, 모양 값은 그 결과에 더하는 정밀 보정이에요."
-            : "현재 값은 그대로 유지돼요. 스마트 소켓을 사용하면 캐릭터 크기와 접촉점을 기준으로 배치한 뒤 정밀하게 보정할 수 있어요."}
+            ? bt("캐릭터의 접촉점을 따라 자동 배치하며, 아래 위치, 회전, 모양 값은 그 결과에 더하는 정밀 보정이에요.", "The prop follows the character. Fine-tune its position, angle and size below.")
+            : bt("현재 값은 그대로 유지돼요. 스마트 소켓을 사용하면 캐릭터 크기와 접촉점을 기준으로 배치한 뒤 정밀하게 보정할 수 있어요.", "Your settings are preserved. Use a smart socket to fit the prop to this character.")}
         </p>
         {!rig ? (
           <button
@@ -690,33 +655,12 @@ function SelectedEditor({
             onClick={enableSmartSocket}
           >
             <Compass size={14} aria-hidden />
-            스마트 소켓 사용
+            {bt("스마트 소켓 사용", "Use smart socket")}
           </button>
         ) : null}
       </div>
 
-      <label
-        htmlFor={boneSelectId}
-        className="mt-3 block text-xs font-semibold text-fg-2"
-      >
-        부착 부위
-        <select
-          id={boneSelectId}
-          value={item.bone}
-          disabled={disabled}
-          className={cn(
-            "mt-1.5 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg disabled:cursor-not-allowed disabled:opacity-45",
-            FOCUS_RING
-          )}
-          onChange={(event) => updateBone(event.target.value as PropAttachBone)}
-        >
-          {PROP_ATTACH_BONES.map((bone) => (
-            <option key={bone} value={bone}>
-              {PROP_BONE_LABELS[bone]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <StudioVrmPropAttachmentPoint item={item} items={allItems} disabled={disabled} onChange={updateBone} />
 
       {rig && definition ? (
         <div className="mt-3 rounded-lg border border-line/70 bg-card/45 px-2.5">
@@ -725,14 +669,14 @@ function SelectedEditor({
           <ToggleRow
             checked={rig.autoScale}
             disabled={disabled}
-            label="모델 크기 자동 맞춤"
-            description={`${fitReferenceLabel(definition)} 실측값을 기준으로 안전 범위 안에서 배율을 맞춰요.`}
+            label={bt("모델 크기 자동 맞춤", "Fit to model")}
+            description={bt(`${fitReferenceLabel(definition)} 실측값을 기준으로 안전 범위 안에서 배율을 맞춰요.`, "Uses the character’s measurements to size this prop.")}
             onChange={(autoScale) => updateRig({ autoScale })}
           />
           {item.propId === "mic" && isHandBone(item.bone) && (
             <ToggleRow
-              label="마이크 손바닥 맞춤"
-              description="손잡이를 손가락 너비 방향으로 놓아요. 위치·회전 보정값은 유지돼요."
+              label={bt("마이크 손바닥 맞춤", "Fit to palm")}
+              description={bt("손잡이를 손가락 너비 방향으로 놓아요. 위치·회전 보정값은 유지돼요.", "Aligns the handle across the fingers and keeps your offsets.")}
               checked={rig.anchorId === "palm-grip"}
               disabled={disabled || (rig.anchorId !== "palm-grip" && rigMetrics.handSockets[item.bone].source !== "measured")}
               onChange={(fitted) => updateRig({ anchorId: fitted ? "palm-grip" : "primary" })}
@@ -741,15 +685,15 @@ function SelectedEditor({
           <ToggleRow
             checked={rig.autoFingerPose}
             disabled={disabled || (!rig.autoFingerPose && !gripAvailable)}
-            label="손가락 자동 그립"
-            description={autoGripDescription(definition, item, gripReadiness)}
+            label={bt("손가락 자동 그립", "Auto grip")}
+            description={autoGripDescription(definition, item, gripReadiness, bt)}
             onChange={(autoFingerPose) => updateRig({ autoFingerPose })}
           />
           {rig.autoFingerPose && definition.grip && isHandBone(item.bone) ? (
             <div className="border-t border-line/60 py-2">
               <ScalarField
                 disabled={disabled || !gripAvailable}
-                label="손가락 맞춤 강도"
+                label={bt("손가락 맞춤 강도", "Grip strength")}
                 min={VRM_PROP_GRIP_FIT_MIN * 100}
                 max={VRM_PROP_GRIP_FIT_MAX * 100}
                 step={5}
@@ -762,12 +706,12 @@ function SelectedEditor({
                 aria-hidden
                 className="mt-0.5 flex items-center justify-between text-xs font-semibold text-fg-3"
               >
-                <span>느슨하게</span>
-                <span>기본 100%</span>
-                <span>단단하게</span>
+                <span>{bt("느슨하게", "Loose")}</span>
+                <span>{bt("기본 100%", "100%")}</span>
+                <span>{bt("단단하게", "Firm")}</span>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                손가락이 소품을 뚫으면 낮추고, 소품에서 떠 보이면 높이세요. 직접 손가락을 편집하려면 자동 그립을 끄면 돼요.
+                {bt("손가락이 소품을 뚫으면 낮추고, 소품에서 떠 보이면 높이세요. 직접 손가락을 편집하려면 자동 그립을 끄면 돼요.", "Loosen if the fingers clip through, tighten if they float. Turn off auto grip to pose them yourself.")}
               </p>
             </div>
           ) : null}
@@ -778,12 +722,13 @@ function SelectedEditor({
         <div className="mt-3 rounded-lg border border-line/70 bg-card/45 px-2.5 pb-2.5">
           <ToggleRow
             checked={secondary.enabled}
-            disabled={disabled || !isHandBone(item.bone)}
-            label="보조 손 연결"
+            disabled={disabled || !isHandBone(item.bone) || (occupied && !secondary.enabled)}
+            label={bt("보조 손 연결", "Hold with both hands")}
             description={
-              isHandBone(item.bone)
-                ? "긴 소품의 두 번째 접촉점을 반대 손에 연결해 양손 포즈를 안정시켜요."
-                : "주 부착 부위를 왼손 또는 오른손으로 선택하면 사용할 수 있어요."
+              occupied ? bt("반대 손의 소품을 놓으면 두 손으로 잡을 수 있어요.", "Free the other hand to hold this item with both hands.")
+                : isHandBone(item.bone)
+                  ? bt("반대 손으로도 이 소품을 받쳐요.", "Use the other hand to support this item.")
+                  : bt("왼손 또는 오른손에 부착하면 사용할 수 있어요.", "Attach to a hand to use this option.")
             }
             onChange={(enabled) =>
               updateRig({
@@ -805,7 +750,7 @@ function SelectedEditor({
                 htmlFor={secondaryBoneSelectId}
                 className="block text-xs font-semibold text-fg-2"
               >
-                보조 손
+                {bt("보조 손", "Supporting hand")}
                 <select
                   id={secondaryBoneSelectId}
                   value={secondary.bone}
@@ -824,16 +769,16 @@ function SelectedEditor({
                   }
                 >
                   <option value="leftHand" disabled={item.bone === "leftHand"}>
-                    왼손
+                    {bt("왼손", "Left hand")}
                   </option>
                   <option value="rightHand" disabled={item.bone === "rightHand"}>
-                    오른손
+                    {bt("오른손", "Right hand")}
                   </option>
                 </select>
               </label>
               <ScalarField
                 disabled={disabled}
-                label="보조 손 영향도"
+                label={bt("보조 손 영향도", "Support strength")}
                 min={0}
                 max={1}
                 step={0.05}
@@ -850,7 +795,7 @@ function SelectedEditor({
                 }
               />
               <p className="text-right text-xs tabular-nums text-fg-3">
-                실제 영향 {Math.round(secondary.influence * 100)}%
+                {bt("실제 영향", "Influence")} {Math.round(secondary.influence * 100)}%
               </p>
             </div>
           ) : null}
@@ -859,7 +804,7 @@ function SelectedEditor({
 
       <div
         role="tablist"
-        aria-label="소품 미세 조정"
+        aria-label={bt("소품 미세 조정", "Fine-tune prop")}
         className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-card p-1"
       >
         {TRANSFORM_SECTIONS.map((section) => {
@@ -883,7 +828,7 @@ function SelectedEditor({
               onKeyDown={handleTransformTabKeyDown}
               onClick={() => setTransformSection(section.id)}
             >
-              {section.label}
+              {bt(section.label, { position: "Move", rotation: "Turn", appearance: "Style" }[section.id])}
             </button>
           );
         })}
@@ -897,14 +842,14 @@ function SelectedEditor({
         className="mt-2"
       >
         <p className="mb-1 text-xs leading-relaxed text-fg-3">
-          {rig ? "자동 소켓 위치 위에 더할 미세 이동이에요." : "관절 기준 기존 절대 위치예요."}
+          {rig ? bt("자동 소켓 위치 위에 더할 미세 이동이에요.", "Offset from the automatic position.") : bt("관절 기준 기존 절대 위치예요.", "Position relative to the joint.")}
         </p>
         {([0, 1, 2] as const).map((axis) => (
           <AxisField
             key={axis}
             axis={axis}
             disabled={disabled}
-            label={rig ? "미세 위치" : "위치"}
+            label={rig ? bt("미세 위치", "Position offset") : bt("위치", "Position")}
             min={-1}
             max={1}
             step={0.01}
@@ -924,14 +869,14 @@ function SelectedEditor({
         className="mt-2"
       >
         <p className="mb-1 text-xs leading-relaxed text-fg-3">
-          {rig ? "자동 소켓 정렬 뒤에 더할 회전 보정이에요." : "기존 관절 기준 절대 회전이에요."}
+          {rig ? bt("자동 소켓 정렬 뒤에 더할 회전 보정이에요.", "Rotate from the automatic alignment.") : bt("기존 관절 기준 절대 회전이에요.", "Rotation relative to the joint.")}
         </p>
         {([0, 1, 2] as const).map((axis) => (
           <AxisField
             key={axis}
             axis={axis}
             disabled={disabled}
-            label={rig ? "미세 회전" : "회전"}
+            label={rig ? bt("미세 회전", "Rotation offset") : bt("회전", "Rotation")}
             min={-180}
             max={180}
             step={1}
@@ -952,25 +897,25 @@ function SelectedEditor({
       >
         <ScalarField
           disabled={disabled}
-          label={rig ? "자동 맞춤 추가 배율" : "크기 배율"}
+          label={rig ? bt("자동 맞춤 추가 배율", "Scale adjustment") : bt("크기 배율", "Scale")}
           min={0.2}
           max={4}
           step={0.05}
           precision={2}
-          suffix="배"
+          suffix={bt("배", "×")}
           value={scale}
           onChange={updateScale}
         />
         {item.color !== null ? (
           <label className="flex min-h-11 flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-2 text-xs font-semibold text-fg-2 break-keep">
-            {clip?.colorLabel ?? "소품 색상"}
+            {clip?.colorLabel ?? bt("소품 색상", "Prop color")}
             <span className="flex items-center gap-2">
               <span className="font-mono text-xs uppercase text-fg-3">{item.color}</span>
               <input
                 type="color"
                 value={item.color}
                 disabled={disabled}
-                aria-label={clip ? `${clip.label} ${clip.colorLabel}` : `${definition?.label ?? item.propId} 색상`}
+                aria-label={clip ? `${clip.label} ${clip.colorLabel}` : bt("{name} 색상", "Prop color for {name}").replace("{name}", name)}
                 className="size-11 cursor-pointer rounded-lg border border-line bg-card p-1 disabled:cursor-not-allowed disabled:opacity-45"
                 onChange={(event) => onUpdate(item.uid, { color: event.target.value })}
               />
@@ -978,7 +923,7 @@ function SelectedEditor({
           </label>
         ) : (
           <p className="rounded-lg border border-dashed border-line px-2.5 py-3 text-center text-xs text-fg-3">
-            이 소품은 고정 재질을 사용해요.
+            {bt("이 소품은 고정 재질을 사용해요.", "This prop uses a fixed material.")}
           </p>
         )}
       </div>
@@ -994,7 +939,7 @@ function SelectedEditor({
           onClick={resetSmartFit}
         >
           <RotateCcw size={14} aria-hidden />
-          스마트 소켓 맞춤 초기화
+          {bt("스마트 소켓 맞춤 초기화", "Reset socket fit")}
         </button>
       ) : null}
     </div>
@@ -1015,6 +960,9 @@ export function StudioVrmPropPanel({
 }: StudioVrmPropPanelProps) {
   const bt = useBilingual("StudioVrmPropPanel");
   const clipCopy = (id: string) => studioVrmHairClipCopy(id, bt);
+  const labelOf = (id: string) => clipCopy(id)?.label ?? handPropLabel(id, bt);
+  const free = availableHand(items, "rightHand");
+  const supporting = free && items.some(item => holdingHand(item) && item.rig?.secondary?.enabled && item.rig.secondary.bone === free);
   const headingId = useId();
   const catalogContentId = useId();
   const selectedEditorId = useId();
@@ -1026,6 +974,7 @@ export function StudioVrmPropPanel({
   const pendingFocusFrameRef = useRef<number | null>(null);
   const previousSelectedUidRef = useRef(selectedUid);
   const [query, setQuery] = useState("");
+  const [choice, setChoice] = useState<PendingHandChoice | null>(null);
   const [category, setCategory] = useState<CatalogCategory>("all");
   const [recentPropIds, setRecentPropIds] = useState<readonly string[]>(
     RECOMMENDED_PROP_IDS
@@ -1044,7 +993,7 @@ export function StudioVrmPropPanel({
     if (category !== "all" && definition.category !== category) return false;
     if (!normalizedQuery) return true;
     const clip = getStudioVrmHairClip(definition.id);
-    const searchText = [definition.label, definition.hint, PROP_CATEGORY_LABELS[definition.category],
+    const searchText = [definition.label, handPropLabel(definition.id, bt), definition.hint, PROP_CATEGORY_LABELS[definition.category],
       clip?.labelEn, clip?.hintEn, ...(clip?.keywords ?? [])].join(" ").toLocaleLowerCase("ko-KR");
     return searchText.includes(normalizedQuery);
   });
@@ -1067,7 +1016,7 @@ export function StudioVrmPropPanel({
     if (!clearConfirmation) return;
     const timeout = window.setTimeout(() => {
       setClearConfirmation(false);
-      setStatusMessage("전체 제거 확인 시간이 지나 취소됐어요.");
+      setStatusMessage(bt("전체 제거 확인 시간이 지나 취소됐어요.", "Remove all timed out."));
       if (pendingFocusFrameRef.current !== null) {
         cancelAnimationFrame(pendingFocusFrameRef.current);
       }
@@ -1077,7 +1026,7 @@ export function StudioVrmPropPanel({
       });
     }, CLEAR_CONFIRMATION_TIMEOUT_MS);
     return () => window.clearTimeout(timeout);
-  }, [clearConfirmation]);
+  }, [clearConfirmation, bt]);
 
   useEffect(
     () => () => {
@@ -1099,43 +1048,61 @@ export function StudioVrmPropPanel({
     });
   }
 
-  function handleAdd(definition: PropDef): void {
+  const retry = bt("관절 보정이 끝나면 다시 시도해 주세요.", "Try again when the pose is ready.");
+  function handleAdd(definition: PropDef, replace?: VrmHandReplacement): void {
     if (!vrmReady || !isStudioVrmPropSelectable(definition.id)) return;
+    const added = replace ? onAdd(definition.id, replace) : onAdd(definition.id);
+    if (added === false) { setStatusMessage(retry); return; }
     setRecentPropIds((current) => [
       definition.id,
       ...current.filter((id) => id !== definition.id),
     ].slice(0, 8));
     setClearConfirmation(false);
-    setStatusMessage(clipCopy(definition.id)?.action("{clip} 추가를 요청했어요.", "Requested {clip}.") ?? `${definition.label} 추가를 요청했어요.`);
-    onAdd(definition.id);
+    const hand = definition.category === "hand" && isHandBone(definition.defaultBone)
+      ? replace?.hand ?? availableHand(items, definition.defaultBone) : null;
+    setStatusMessage((hand
+      ? bt("{name} · {hand}에 들었어요.", "Placed {name} in {hand}.").replace("{hand}", boneLabel(hand, bt))
+      : bt("{name} 추가를 요청했어요.", "Requested {name}.")).replace("{name}", labelOf(definition.id)));
+  }
+  function choose(definition: PropDef, origin: HTMLButtonElement) {
+    if (!vrmReady) return;
+    setClearConfirmation(false);
+    const bone = definition.defaultBone;
+    if (definition.category === "hand" && isHandBone(bone) && !availableHand(items, bone)) {
+      setChoice({ definition, origin, items });
+    } else {
+      setChoice(null);
+      handleAdd(definition);
+    }
   }
 
   function handleSelect(item: PropInstance): void {
     const nextUid = selectedUid === item.uid ? null : item.uid;
+    setChoice(null);
     setClearConfirmation(false);
     setStatusMessage(
       nextUid
-        ? clipCopy(item.propId)?.action("{clip} 편집기를 열었어요.", "Editing {clip}.") ?? `${propDefById(item.propId)?.label ?? item.propId} 편집기를 열었어요.`
-        : "소품 편집기를 닫았어요."
+        ? bt("{name} 편집기를 열었어요.", "Editing {name}.").replace("{name}", labelOf(item.propId))
+        : bt("소품 편집기를 닫았어요.", "Prop editor closed.")
     );
     onSelect(nextUid);
   }
 
   function handleRemove(item: PropInstance): void {
-    const label = propDefById(item.propId)?.label ?? item.propId;
+    const label = labelOf(item.propId);
     const removedIndex = items.findIndex((candidate) => candidate.uid === item.uid);
     const nextFocusUid =
       items[removedIndex + 1]?.uid ?? items[removedIndex - 1]?.uid ?? null;
+    if (onRemove(item.uid) === false) { setStatusMessage(retry); return; }
     if (selectedUid === item.uid) onSelect(null);
     setClearConfirmation(false);
-    setStatusMessage(clipCopy(item.propId)?.action("{clip}을 제거했어요.", "Removed {clip}.") ?? `${label}을 제거했어요.`);
-    onRemove(item.uid);
+    setStatusMessage(bt("{name} 제거를 마쳤어요.", "Removed {name}.").replace("{name}", label));
     scheduleListFocus(nextFocusUid);
   }
 
   function handleCancelClear(): void {
     setClearConfirmation(false);
-    setStatusMessage("전체 제거를 취소했어요.");
+    setStatusMessage(bt("전체 제거를 취소했어요.", "All props kept."));
     if (pendingFocusFrameRef.current !== null) {
       cancelAnimationFrame(pendingFocusFrameRef.current);
     }
@@ -1146,22 +1113,23 @@ export function StudioVrmPropPanel({
   }
 
   function handleClear(): void {
+    setChoice(null);
     if (!clearConfirmation) {
       setClearConfirmation(true);
-      setStatusMessage("5초 안에 전체 제거 확인을 누르면 장착된 모든 소품을 제거해요.");
+      setStatusMessage(bt("5초 안에 한 번 더 누르면 모든 소품을 제거해요.", "Press again within five seconds to remove all props."));
       return;
     }
+    if (onClear() === false) { setStatusMessage(retry); return; }
     onSelect(null);
-    onClear();
     setClearConfirmation(false);
-    setStatusMessage("장착된 모든 소품을 제거했어요.");
+    setStatusMessage(bt("장착된 모든 소품을 제거했어요.", "All props removed."));
     scheduleListFocus(null);
   }
 
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-xl border border-line bg-card/45 p-3 text-fg"
+      className="rounded-xl border border-line bg-card/45 p-3 text-fg [word-break:keep-all] [overflow-wrap:anywhere]"
     >
       <div className="flex min-h-11 items-center justify-between gap-3">
         <div className="min-w-0">
@@ -1172,14 +1140,20 @@ export function StudioVrmPropPanel({
             className="flex items-center gap-1.5 text-sm font-bold text-fg outline-none"
           >
             <Compass size={15} className="shrink-0 text-accent" aria-hidden />
-            소품 부착
+            {bt("소품 부착", "Attach props")}
           </h3>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            장착 목록과 맞춤 편집을 먼저 확인하고, 필요한 소품만 카탈로그에서 추가하세요.
+            {!free
+              ? bt("양손에 소품이 있어요. 새 소품을 고르고 교체할 손을 선택하세요.", "Both hands are full. Pick a prop, then choose the hand you want to use.")
+              : !items.some(holdingHand)
+                ? bt("손에 드는 소품은 빈손에 자동으로 배치해요.", "Handheld props go to a free hand automatically.")
+                : (supporting
+                  ? bt("다음 소품은 {hand}에 들어요. 보조 손 연결은 풀려요.", "The {hand} will release its supporting grip to hold the next prop.")
+                  : bt("다음 소품은 {hand}에 들어요.", "The next handheld prop goes in the {hand}.")).replace("{hand}", boneLabel(free, bt))}
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-bold tabular-nums text-fg-3">
-          {items.length}개
+          {bt("{n}개", "{n}").replace("{n}", String(items.length))}
         </span>
       </div>
 
@@ -1189,26 +1163,27 @@ export function StudioVrmPropPanel({
 
       {!vrmReady ? (
         <p className="mt-2 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed text-warn">
-          캐릭터 모델 준비가 끝나면 소품을 추가하고 맞춤 값을 조정할 수 있어요.
+          {bt("캐릭터 모델 준비가 끝나면 소품을 추가하고 맞춤 값을 조정할 수 있어요.", "Wait for the character to load before editing props.")}
         </p>
       ) : null}
 
       <div className="mt-3">
-        <div className="mb-1.5 flex min-h-11 items-center justify-between gap-2">
+        <div className="mb-1.5 flex min-h-11 flex-wrap items-center justify-between gap-2">
           <h4
             ref={currentItemsHeadingRef}
             tabIndex={-1}
             className="text-xs font-bold text-fg-2 outline-none"
           >
-            현재 장착
+            {bt("현재 장착", "Equipped")}
           </h4>
           {items.length > 0 ? (
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 ref={clearButtonRef}
+                disabled={!vrmReady}
                 type="button"
                 aria-label={
-                  clearConfirmation ? "장착된 모든 소품 제거 확인" : "장착된 모든 소품 제거"
+                  clearConfirmation ? bt("장착된 모든 소품 제거 확인", "Confirm removal of all props") : bt("장착된 모든 소품 제거", "Remove all props")
                 }
                 className={cn(
                   "min-h-11 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
@@ -1219,19 +1194,19 @@ export function StudioVrmPropPanel({
                 )}
                 onClick={handleClear}
               >
-                {clearConfirmation ? "5초 내 제거" : "전체 제거"}
+                {clearConfirmation ? bt("모든 소품 제거 확인", "Confirm removal") : bt("모든 소품 제거", "Remove all")}
               </button>
               {clearConfirmation ? (
                 <button
                   type="button"
-                  aria-label="장착된 모든 소품 제거 취소"
+                  aria-label={bt("장착된 모든 소품 제거 취소", "Cancel removal of all props")}
                   className={cn(
-                    "min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg",
+                    "min-h-11 min-w-11 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg",
                     FOCUS_RING
                   )}
                   onClick={handleCancelClear}
                 >
-                  취소
+                  {bt("취소", "Cancel")}
                 </button>
               ) : null}
             </div>
@@ -1242,11 +1217,11 @@ export function StudioVrmPropPanel({
           <div className="rounded-lg border border-dashed border-line bg-panel/35 px-3 py-4 text-center">
             <p className="text-xs font-semibold text-fg-2">{frozenStatus5Text("studio.frozenStatus5.vrmProp.equippedEmpty", "아직 장착된 소품이 없어요.")}</p>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              아래 추천에서 빠르게 추가하거나 전체 카탈로그를 검색하세요.
+              {bt("아래 추천에서 빠르게 추가하거나 전체 카탈로그를 검색하세요.", "Choose a suggestion or search the catalog.")}
             </p>
           </div>
         ) : (
-          <ul className="space-y-2" aria-label={`현재 장착된 소품 ${items.length}개`}>
+          <ul className="space-y-2" aria-label={bt("현재 장착된 소품 {n}개", "Equipped props ({n})").replace("{n}", String(items.length))}>
             {items.map((item) => {
               const definition = propDefById(item.propId) ?? null;
               const clip = clipCopy(item.propId);
@@ -1277,22 +1252,23 @@ export function StudioVrmPropPanel({
                       )}
                       onClick={() => handleSelect(item)}
                     >
-                      <span className="flex min-w-0 items-center justify-between gap-2">
-                        <span className={cn("text-xs font-bold", clip ? "break-keep [overflow-wrap:anywhere]" : "truncate")}>
-                          {clip?.label ?? definition?.label ?? item.propId}
+                      <span className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
+                        <span className="text-xs font-bold break-keep [overflow-wrap:anywhere]">
+                          {clip?.label ?? handPropLabel(item.propId, bt)}
                         </span>
                         <span className="shrink-0 text-xs font-normal text-fg-3">
-                          {PROP_BONE_LABELS[item.bone]} · {item.rig ? "스마트 소켓" : "기존 부착"}
+                          {boneLabel(item.bone, bt)} · {item.rig ? bt("스마트 소켓", "Smart socket") : bt("기존 부착", "Manual")}
                         </span>
                       </span>
                     </button>
                     <button
                       type="button"
-                      aria-label={clip?.action("{clip} 제거", "Remove {clip}") ?? `${definition?.label ?? item.propId} 제거`}
+                      aria-label={bt("{name} 제거", "Remove {name}").replace("{name}", labelOf(item.propId))}
                       className={cn(
                         "grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-bad",
                         FOCUS_RING
                       )}
+                      disabled={!vrmReady}
                       onClick={() => handleRemove(item)}
                     >
                       <Trash2 size={15} aria-hidden />
@@ -1321,26 +1297,30 @@ export function StudioVrmPropPanel({
       </div>
 
       <div className="mt-4">
-        <div className="mb-1.5 flex min-h-11 items-center justify-between gap-2">
+        <div className="mb-1.5 flex min-h-11 flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-bold text-fg-2">최근 · 추천</p>
-            <p className="text-xs text-fg-3">자주 쓰는 8종을 바로 추가해요.</p>
+            <p className="text-xs font-bold text-fg-2">{bt("최근 · 추천", "Recent & suggested")}</p>
+            <p className="text-xs text-fg-3">{bt("자주 쓰는 8종을 바로 추가해요.", "Add a prop in one tap.")}</p>
           </div>
           <span className="text-xs tabular-nums text-fg-3">{quickDefinitions.length}/8</span>
         </div>
-        <div className="grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.25rem),1fr))] gap-1.5">
           {quickDefinitions.map((definition) => (
             <CatalogButton
+              bt={bt}
               key={`quick-${definition.id}`}
               clip={clipCopy(definition.id)}
               definition={definition}
               disabled={!vrmReady}
-              onAdd={handleAdd}
+              onAdd={choose}
             />
           ))}
         </div>
       </div>
 
+      {vrmReady && choice?.items === items && (
+        <StudioVrmHandPrompt active={choice} close={() => setChoice(null)} add={handleAdd} />
+      )}
       <details className="group mt-4 rounded-xl border border-line bg-panel/45">
         <summary
           aria-controls={catalogContentId}
@@ -1351,10 +1331,10 @@ export function StudioVrmPropPanel({
         >
           <span className="flex min-w-0 items-center gap-1.5">
             <Search size={14} className="shrink-0 text-accent" aria-hidden />
-            전체 소품 찾기
+            {bt("전체 소품 찾기", "Find props")}
           </span>
           <span className="flex shrink-0 items-center gap-1 text-xs font-normal tabular-nums text-fg-3">
-            {SELECTABLE_PROP_COUNT}종
+            {bt("{n}종", "{n}").replace("{n}", String(SELECTABLE_PROP_COUNT))}
             <ChevronDown
               size={14}
               className="transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
@@ -1365,7 +1345,7 @@ export function StudioVrmPropPanel({
 
         <div id={catalogContentId} className="border-t border-line/70 px-3 py-3">
           <label htmlFor={`${catalogContentId}-search`} className="sr-only">
-            소품 검색
+            {bt("소품 검색", "Search props")}
           </label>
           <div className="relative">
             <Search
@@ -1377,7 +1357,7 @@ export function StudioVrmPropPanel({
               id={`${catalogContentId}-search`}
               type="search"
               value={query}
-              placeholder="이름·용도 검색"
+              placeholder={bt("이름·용도 검색", "Name or use")}
               className={cn(
                 "min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-9 pr-3 text-xs text-fg placeholder:text-fg-3",
                 FOCUS_RING
@@ -1388,7 +1368,7 @@ export function StudioVrmPropPanel({
 
           <div
             role="group"
-            aria-label="소품 카테고리"
+            aria-label={bt("소품 카테고리", "Prop categories")}
             className="mt-2 grid grid-cols-4 gap-1"
           >
             {CATALOG_CATEGORIES.map((option) => {
@@ -1407,7 +1387,7 @@ export function StudioVrmPropPanel({
                   )}
                   onClick={() => setCategory(option.id)}
                 >
-                  {option.label}
+                  {bt(option.label, { all: "All", hand: "Hand", head: "Head", body: "Body" }[option.id])}
                 </button>
               );
             })}
@@ -1418,7 +1398,7 @@ export function StudioVrmPropPanel({
             role="status"
             aria-live="polite"
           >
-            검색 결과 {filteredDefinitions.length}종
+            {bt("검색 결과 {n}종", "Results ({n})").replace("{n}", String(filteredDefinitions.length))}
           </p>
 
           {filteredDefinitions.length === 0 ? (
@@ -1432,18 +1412,19 @@ export function StudioVrmPropPanel({
                   setCategory("all");
                 }}
               >
-                검색 초기화
+                {bt("검색 초기화", "Clear search")}
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.25rem),1fr))] gap-1.5">
               {filteredDefinitions.map((definition) => (
                 <CatalogButton
+                  bt={bt}
                   key={`catalog-${definition.id}`}
                   clip={clipCopy(definition.id)}
                   definition={definition}
                   disabled={!vrmReady}
-                  onAdd={handleAdd}
+                  onAdd={choose}
                 />
               ))}
             </div>

@@ -64,6 +64,7 @@ import {
 import {
   StudioVrmMotionClipSection,
 } from "./StudioVrmMotionClipSection";
+import { createStudioVrmPropActions } from "./studio-vrm-prop-actions";
 import {
   StudioVrmPropPanel,
 } from "./StudioVrmPropPanel";
@@ -106,7 +107,6 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
     setLightingTone,
     vrmCreativePersistenceStatus,
     vrmPropItems,
-    setVrmPropItems,
     selectedVrmPropUid,
     setSelectedVrmPropUid,
     costumeState,
@@ -138,12 +138,10 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
     recolorCostumeMesh,
     recolorCostumeSlot,
     resetCostume,
-    addVrmProp,
-    updateVrmProp,
-    removeVrmProp,
     setActivePoseId,
     setCustomBones,
   } = h;
+  const { addVrmProp, updateVrmProp, removeVrmProp, clearVrmProps } = createStudioVrmPropActions(h);
   return (
               <>
               <section hidden={hideOnTab("scene")}>
@@ -524,7 +522,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
               {/* ── 본 부착 소품(손/머리/몸) ───────────────────────────── */}
               <div hidden={hideOnTab("props")} className="mt-4">
                 <StudioVrmPropPanel
-                  vrmReady={Boolean(vrm)}
+                  vrmReady={Boolean(vrm) && !isCapturing && !isThumbnailCapturing && !h.persistentIkReconciling}
                   rigMetrics={effectivePropRigMetrics}
                   items={vrmPropItems}
                   selectedUid={selectedVrmPropUid}
@@ -533,10 +531,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                   onUpdate={updateVrmProp}
                   onRemove={removeVrmProp}
                   onInspect={(item) => setActiveCameraId(resolveStudioVrmPropInspectionPreset(item.bone))}
-                  onClear={() => {
-                    setVrmPropItems([]);
-                    setSelectedVrmPropUid(null);
-                  }}
+                  onClear={clearVrmProps}
                 />
               </div>
 
