@@ -181,9 +181,13 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(add);
           await expect(seating.getByRole("status")).toHaveText("이 자리에는 이미 가구가 있어요.");
           expect(await sceneObjects(picker, 6)).toEqual(furnished);
-          await activate(assistant.getByRole("button", { name: "장면 실행 취소" }));
+          const undo = assistant.getByRole("button", { name: "장면 실행 취소" });
+          const redo = assistant.getByRole("button", { name: "장면 다시 실행" });
+          await expect(undo).toBeInViewport({ ratio: 1 });
+          await activate(undo);
           expect(await sceneObjects(picker, 3)).toEqual(before);
-          await activate(assistant.getByRole("button", { name: "장면 다시 실행" }));
+          await expect(redo).toBeInViewport({ ratio: 1 });
+          await activate(redo);
           expect(await sceneObjects(picker, 6)).toEqual(furnished);
         });
 
