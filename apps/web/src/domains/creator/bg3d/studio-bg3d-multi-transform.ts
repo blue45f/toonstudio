@@ -11,6 +11,7 @@ import {
   type StudioBg3dSnapSettings,
 } from "./studio-bg3d-object-ops";
 import { hasStudioBg3dSelectedAncestor } from "./studio-bg3d-template-instance";
+import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import {
   calculateStudioBg3dThreeWorldDeltaTransform,
   type StudioBg3dThreeLocalTransform,
@@ -185,8 +186,11 @@ export function planStudioBg3dGroundSelection(input: {
     const object = readSceneObject(id);
     if (object) {
       object.updateWorldMatrix(true, true);
-      const bounds = new THREE.Box3().setFromObject(object);
+      // 불러온 모델은 회전한 외접 상자의 모서리가 아니라 현재 포즈의 실제 최저점을 바닥에 놓는다.
+      const bounds = "kind" in entity ? new THREE.Box3().setFromObject(object) : measureStudioBg3dModelBounds(object);
       if (!bounds.isEmpty() && Number.isFinite(bounds.min.y)) {
+        // 스킨 변환의 반올림 오차만 남은 같은 위치에 접지 이력을 다시 만들지 않는다.
+        if (!("kind" in entity) && Math.abs(bounds.min.y) <= 1e-6) continue;
         const nextWorldPosition = object.getWorldPosition(new THREE.Vector3());
         nextWorldPosition.y -= bounds.min.y;
         object.parent?.updateWorldMatrix(true, false);
