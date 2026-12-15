@@ -149,10 +149,10 @@ async function pairFixture(fallback: boolean, stageCamera?: StudioBg3dModelImpor
   const actorEntry: StudioBg3dModelRootCacheEntry = {
     ...createStudioBg3dCacheTestEntry(actor),
     normalizationScale: 2,
-    joints: [{
-      name: "J_Bip_L_UpperArm", key: "arm-alias", canonicalKey: "arm",
-      skinIndex: 0, jointIndex: 0, parentKey: null, restPosition: [0, 0, 0],
-    }],
+    joints: ["arm", "arm-alias"].map((key, skinIndex) => ({
+      name: "J_Bip_L_UpperArm", key, canonicalKey: "arm",
+      skinIndex, jointIndex: 0, parentKey: null, restPosition: [0, 0, 0] as const,
+    })),
   };
   const mesh = new Mesh(new BoxGeometry(0.5, 1, 0.5), new MeshBasicMaterial());
   mesh.position.set(0.25, 0.125, -0.5);
@@ -481,7 +481,7 @@ describe("모델 가져오기의 실제 정본 게시", () => {
     expect(desk).toMatchObject({ modelId: f.desk.id, scale: [1, 1, 1], position: [0, 0, 0] });
     expect(desk?.pose).toBeUndefined();
     expect(actor).toMatchObject({ modelId: f.actor.id, scale: [0.5, 0.5, 0.5], position: [0.55, 0.375, 0.5] });
-    expect(actor?.pose?.joints[0]?.jointKey).toBe("arm");
+    expect(actor?.pose?.joints.map(joint => joint.jointKey)).toEqual(["arm"]);
     expect(actor?.pose?.joints[0]?.rotationOffset).toHaveLength(4);
     expect(selectedIds).toEqual(new Set([actor?.id]));
     const saved = adaptStudioBg3dRuntimeToDocument({

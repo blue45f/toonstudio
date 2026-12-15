@@ -1042,6 +1042,7 @@ apps/web/src/domains/creator/studio-autosave-opfs-product-boundary.test.ts
 apps/web/src/domains/creator/studio-autosave-opfs-session.test.ts
 apps/web/src/domains/creator/studio-autosave-snapshot-fence.test.ts
 apps/web/src/domains/creator/studio-autosave-sqlite-store.test.ts
+apps/web/src/domains/creator/studio-background-3d-model.test.ts
 apps/web/src/domains/creator/studio-batch-rename.test.ts
 apps/web/src/domains/creator/studio-bg-remove.test.ts
 apps/web/src/domains/creator/studio-blend-isolation-boundary.test.ts
