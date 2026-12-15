@@ -1,5 +1,4 @@
 "use no memo";
-import { useState } from "react";
 import { Crosshair, FlipHorizontal2, Hand, RotateCcw, Upload, UserPlus } from "lucide-react";
 
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
@@ -18,11 +17,7 @@ import {
   resolveStageHandSupport,
 } from "./studio-stage-character-controls";
 import { STUDIO_STAGE_PROP_GRIP_PRESETS, buildStagePropGripJointOverrides } from "./studio-stage-continuity";
-import {
-  HAND_QUICK_GRIP_PRESETS,
-  applyMultiHandSyncToStageHost,
-  type MultiHandGripPresetId,
-} from "./studio-head-guide-and-hand-sync";
+import { StudioStageHandControls } from "./StudioStageHandControls";
 import type { UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
 import { StudioSafeRouterLink } from "../studio-3d-ui/StudioSafeRouterLink";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -122,11 +117,9 @@ export function StudioUnifiedStageCastSection({
   onNotice,
 }: StudioUnifiedStageCastSectionProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
-  const [handPreference, setHandPreference] = useState<"both" | "left" | "right">("both");
   const moving = Boolean(busy || h.physicsInteractionLocked || h.isTransforming);
   const alignable = canArrangeStudioStageCharacters(h, dialoguePair.cast);
   const hands = resolveStageHandSupport(selectedModelJoints);
-  const handSyncSide = hands[handPreference] ? handPreference : hands.left ? "left" : "right";
   const canPose = !!h.updateCustomModelPose && humanoidSlotMap.size > 0;
   const canPoseHands = !!h.updateCustomModelPose && (hands.left || hands.right);
   const canExpress = !!h.updateCustomModelMorph && resolveStageFaceSupport(selectedModelMorphTargets).keys.size > 0;
@@ -176,12 +169,6 @@ export function StudioUnifiedStageCastSection({
     const joints = mirrorStageBodyPose(selectedModelJoints, pose.joints);
     if (!applyStagePose(h, selectedCustomModel.id, () => ({ joints }))) return unchanged();
     onNotice?.(bt("선택한 인물의 몸 포즈를 좌우로 반전했어요.", "Mirrored this character’s body pose."));
-  };
-
-  const handleSyncMultiHand = (presetId: MultiHandGripPresetId) => {
-    if (busy || !canPoseHands) return;
-    const synced = applyMultiHandSyncToStageHost(h, presetId, handSyncSide);
-    onNotice?.(bt(synced.summaryKo, synced.summaryEn));
   };
 
   return (
@@ -388,37 +375,10 @@ export function StudioUnifiedStageCastSection({
               </div> : null}
 
               {canPoseHands ? (
-                <div className="space-y-2 border-t border-line pt-3" data-testid="unified-independent-hand-pose-panel">
-                  <div className="flex flex-wrap items-center justify-between gap-1">
-                    <h4 className="text-xs font-semibold text-fg-2">{bt("손가락 포즈", "Finger poses")}</h4>
-                    <div className="flex gap-1" role="group" aria-label={bt("조절할 손", "Choose a hand")}>
-                      {(["both", "left", "right"] as const).filter(side => hands[side]).map(side => (
-                        <button
-                          key={side}
-                          type="button"
-                          aria-pressed={handSyncSide === side}
-                          onClick={() => setHandPreference(side)}
-                          className="min-h-11 min-w-11 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
-                        >
-                          {side === "both" ? bt("양손", "Both") : side === "left" ? bt("왼손", "Left") : bt("오른손", "Right")}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {HAND_QUICK_GRIP_PRESETS.map(grip => (
-                      <button
-                        key={grip.id}
-                        type="button"
-                        data-testid={`unified-hand-pose-chip-${grip.id}`}
-                        onClick={() => handleSyncMultiHand(grip.id)}
-                        className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg [word-break:keep-all]"
-                      >
-                        {bt(grip.labelKo, grip.labelEn)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <StudioStageHandControls
+                  key={selectedCustomModel.id}
+                  h={h} joints={selectedModelJoints} busy={moving} onNotice={onNotice}
+                />
               ) : null}
 
               {canPose ? (

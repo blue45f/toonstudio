@@ -1,0 +1,235 @@
+import {
+  ArrowRightLeft, ChevronDown, Coffee, Grab, GripVertical, Guitar, Hand, HandHelping, Pencil,
+  Pointer, RotateCcw, Smartphone,
+} from "lucide-react";
+import { useId, useMemo, useState } from "react";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
+
+import { HAND_QUICK_GRIP_PRESETS, applyMultiHandSyncToStageHost } from "./studio-head-guide-and-hand-sync";
+import { applyStagePose } from "./studio-stage-character-controls";
+import { readStageHand, stageHandRig, type StageHandValues } from "./studio-stage-hand-values";
+import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
+import {
+  STUDIO_STAGE_HAND_POSE_PRESETS,
+  type HandPosePresetId,
+  type StageHandFingerPoseSpec,
+} from "./studio-stage-proportion-ik-rig";
+import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
+
+type Side = StageHandFingerPoseSpec["side"];
+type HandState = ReturnType<typeof readStageHand>;
+type Props = {
+  readonly h: StudioUnifiedStageHostLike;
+  readonly joints: readonly StageJointDescriptorLike[];
+  readonly busy: boolean;
+  readonly onNotice?: (message: string) => void;
+};
+
+const gestures = {
+  "relaxed-natural": [HandHelping, "힘 빼기", "Relax"],
+  "closed-fist": [Grab, "주먹", "Fist"],
+  "index-point": [Pointer, "가리키기", "Point"],
+  "phone-hold": [Smartphone, "휴대폰", "Phone"],
+  "weapon-pen-grip": [Pencil, "펜 잡기", "Pen"],
+  "open-spread": [Hand, "활짝 펴기", "Spread"],
+} as const satisfies Record<HandPosePresetId, readonly [typeof Hand, string, string]>;
+
+// 두 목록의 주먹·펼친 손·휴대폰은 한 번씩만 보인다.
+const grips = HAND_QUICK_GRIP_PRESETS.filter(({ id }) =>
+  id === "coffee-cup" || id === "guitar-neck" || id === "sword-hilt");
+const sliders = [
+  ["curl01", "손가락 쥐기", "Finger curl"],
+  ["spread01", "손가락 벌림", "Finger spread"],
+  ["thumbOpposition01", "엄지 맞섬", "Thumb opposition"],
+] as const;
+
+const button = "min-h-11 min-w-11 rounded-lg border border-line bg-card px-1.5 text-xs font-semibold text-fg-2 hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent disabled:opacity-50 [word-break:keep-all]";
+const tile = cn(button, "flex flex-col items-center justify-center gap-1 py-1.5");
+
+function samePose(hand: HandState, values: StageHandValues) {
+  const active = hand.values;
+  return active && hand.touched && hand.controls.every(key => active[key] === values[key])
+    && (!hand.point || !!active.keepIndexExtended === !!values.keepIndexExtended);
+}
+
+export function StudioStageHandControls({ h, joints, busy, onNotice }: Props) {
+  const bt = useBilingual("StudioStageHandControls");
+  const uid = useId();
+  const [preference, select] = useState<Side>("both");
+  const actor = h.selectedCustomModel;
+  const offsets = actor?.pose?.joints;
+  const rigs = useMemo(() =>
+    (["left", "right"] as const).map(side => stageHandRig(joints, side)).filter(rig => rig !== null),
+  [joints]);
+  const hands = useMemo(() => rigs.map(rig => readStageHand(rig, offsets ?? [])), [rigs, offsets]);
+  const first = hands[0];
+  if (!actor || !h.updateCustomModelPose || !first) return null;
+
+  const side = hands.length === 2 ? preference : first.side;
+  const targets = hands.filter(hand => side === "both" || side === hand.side);
+  const other = hands.find(hand => side !== "both" && hand.side !== side);
+  const labels = { both: bt("양손", "Both"), left: bt("왼손", "Left"), right: bt("오른손", "Right") };
+  const active = !actor.pose || (actor.pose.enabled && actor.pose.weight > 0);
+  const gripLabel = (grip: typeof grips[number]) => grip.id === "sword-hilt"
+    ? bt("손잡이", "Handle") : bt(grip.labelKo, grip.labelEn);
+  const names = targets.map(hand => {
+    if (!hand.touched) return bt("기본", "Rest");
+    const gesture = STUDIO_STAGE_HAND_POSE_PRESETS.find(({ spec }) => samePose(hand, spec));
+    if (gesture) return bt(gestures[gesture.id][1], gestures[gesture.id][2]);
+    const grip = grips.find(item => samePose(hand, item));
+    return grip ? gripLabel(grip) : bt("직접 조절", "Custom");
+  });
+  const pressed = (values: StageHandValues) => active && targets.every(hand => samePose(hand, values));
+  const custom = targets.some(hand => !hand.values);
+  const edit = (
+    selected: readonly HandState[],
+    change: ((hand: HandState) => StageHandValues | null) | null,
+    continuous = false,
+  ) => {
+    if (busy) return;
+    const keys = new Set(selected.flatMap(hand => hand.keys));
+    const patch: Array<ReturnType<HandState["pose"]>[number]> = [];
+    if (change) {
+      for (const hand of selected) {
+        const values = change(hand);
+        if (!values) return;
+        const fingers = hand.pose(values);
+        if (!fingers.length) return;
+        patch.push(...fingers);
+      }
+    }
+    const updated = applyStagePose(h, actor.id, current => {
+      const joints = [...current.joints.filter(joint => !keys.has(joint.jointKey)), ...patch];
+      // 드래그는 한 체크포인트에 모으고, 프리셋·복사·초기화는 각각 한 동작으로 기록한다.
+      return continuous ? { ...current, joints } : { joints };
+    });
+    if (!updated && !continuous) {
+      onNotice?.(bt("손 모양이 그대로예요. 선택한 인물과 잠금을 확인해 주세요.", "Hand pose unchanged. Check the character and its lock."));
+    }
+  };
+  const adjust = (change: Partial<StageHandValues>, continuous = false) =>
+    edit(targets, hand => hand.values && { ...hand.values, ...change }, continuous);
+  const point = targets.every(hand => hand.values?.keepIndexExtended);
+  const mixedPoint = !point && targets.some(hand => hand.values?.keepIndexExtended);
+  const source = targets[0]?.values;
+
+  return (
+    <fieldset disabled={busy} className="min-w-0 space-y-2 border-t border-line pt-3" data-testid="unified-independent-hand-pose-panel">
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <h4 className="text-xs font-semibold text-fg">{bt("손 모양", "Hand poses")}</h4>
+        <button
+          type="button"
+          disabled={!active || !targets.some(hand => hand.touched)}
+          onClick={() => edit(targets, null)}
+          className="inline-flex min-h-11 min-w-11 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-fg-2 hover:bg-raised disabled:opacity-50"
+        >
+          <RotateCcw size={13} aria-hidden />
+          {bt("손가락 초기화", "Reset fingers")}
+        </button>
+      </div>
+      <div className="flex gap-1" role="group" aria-label={bt("조절할 손", "Choose a hand")}>
+        {(["left", "both", "right"] as const).filter(key => hands.length === 2 || key === first.side).map(key => (
+          <button
+            type="button" key={key} aria-pressed={side === key}
+            className={cn(button, "flex-1")} onClick={() => select(key)}
+          >{labels[key]}</button>
+        ))}
+      </div>
+      {active && side === "both" && names[0] !== names[1] && (
+        <p className="flex flex-wrap justify-between gap-1 text-xs text-fg-2 [word-break:keep-all]">
+          <span>{labels.left} · {names[0]}</span><span>{labels.right} · {names[1]}</span>
+        </p>
+      )}
+      <div className="grid grid-cols-3 gap-1.5">
+        {STUDIO_STAGE_HAND_POSE_PRESETS.map(({ id, spec }) => {
+          const [Icon, ko, en] = gestures[id];
+          return (
+            <button
+              type="button" key={id} className={tile} aria-pressed={pressed(spec)}
+              data-testid={`unified-hand-preset-${id}`} onClick={() => edit(targets, () => spec)}
+            ><Icon size={16} aria-hidden />{bt(ko, en)}</button>
+          );
+        })}
+        {grips.map(grip => {
+          const Icon = grip.id === "coffee-cup" ? Coffee : grip.id === "guitar-neck" ? Guitar : GripVertical;
+          return (
+            <button
+              type="button" key={grip.id} className={tile} aria-pressed={pressed(grip)}
+              data-testid={`unified-hand-pose-chip-${grip.id}`}
+              onClick={() => {
+                if (busy) return;
+                const synced = applyMultiHandSyncToStageHost(h, grip.id, side);
+                if (!synced.syncedActorCount) onNotice?.(bt(synced.summaryKo, synced.summaryEn));
+              }}
+            >
+              <Icon size={16} aria-hidden />
+              {gripLabel(grip)}
+            </button>
+          );
+        })}
+      </div>
+      {!active || custom ? (
+        <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+          {!active ? bt("손 모양을 고르면 포즈가 다시 켜져요.", "Picking a hand pose turns the pose layer back on.")
+            : bt("마디를 따로 조절한 손이에요. 손 모양을 고르면 세부 조절을 시작할 수 있어요.",
+              "These joints were posed individually. Choose a hand pose to fine-tune it.")}
+        </p>
+      ) : (
+        <details className="group/hand rounded-lg border border-line bg-card">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-2.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+            {bt("손가락 미세 조절", "Fine-tune fingers")}
+            <ChevronDown size={15} className="group-open/hand:rotate-180" aria-hidden />
+          </summary>
+          <div className="space-y-1.5 border-t border-line p-2.5">
+            {sliders.map(([key, ko, en]) => {
+              if (!targets.every(hand => hand.controls.includes(key))) return null;
+              const amounts = targets.map(hand => Math.round((hand.values?.[key] ?? 0) * 100));
+              const value = amounts[0] ?? 0;
+              const display = amounts.length < 2 || amounts[1] === value ? `${value}%`
+                : `${labels.left} ${value}% · ${labels.right} ${amounts[1]}%`;
+              const id = `${uid}-${key}`;
+              return (
+                <div className="text-xs text-fg-2" key={key}>
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <label htmlFor={id}>{bt(ko, en)}</label>
+                    <span className="font-semibold tabular-nums text-fg" aria-hidden>{display}</span>
+                  </div>
+                  <input
+                    id={id} type="range" min={key === "spread01" ? -30 : 0} max={100} step={1}
+                    value={value} aria-valuetext={display}
+                    onChange={(event) => {
+                      const next = Number(event.currentTarget.value) / 100;
+                      adjust({ [key]: next }, true);
+                    }}
+                    className="block min-h-11 w-full accent-accent"
+                  />
+                </div>
+              );
+            })}
+            {targets.every(hand => hand.point) && (
+              <button
+                type="button" className={cn(button, "w-full")} aria-pressed={mixedPoint ? "mixed" : point}
+                disabled={!targets.some(hand => hand.values?.curl01)}
+                onClick={() => adjust({ keepIndexExtended: !point })}
+              >
+                {bt("검지만 펴기", "Extend index finger")}
+                {mixedPoint && <span aria-hidden> · {bt("한쪽만", "One hand")}</span>}
+              </button>
+            )}
+            {other && source && (
+              <button
+                type="button" className={cn(button, "flex w-full items-center justify-center gap-1.5")}
+                disabled={!targets[0]?.touched} onClick={() => edit([other], () => source)}
+              >
+                <ArrowRightLeft size={14} aria-hidden />
+                {other.side === "right" ? bt("오른손에 복사", "Copy to right hand") : bt("왼손에 복사", "Copy to left hand")}
+              </button>
+            )}
+          </div>
+        </details>
+      )}
+    </fieldset>
+  );
+}

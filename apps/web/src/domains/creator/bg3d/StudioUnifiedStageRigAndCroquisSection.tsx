@@ -1,5 +1,5 @@
 "use no memo";
-import { Activity, Hand, Pause, Play, Scale, SkipForward, Compass } from "lucide-react";
+import { Activity, Pause, Play, Scale, SkipForward, Compass } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -25,16 +25,13 @@ import {
 } from "./studio-stage-pose-presets";
 import {
   DEFAULT_BODY_PROPORTION_TAG_SPEC,
-  STUDIO_STAGE_HAND_POSE_PRESETS,
   STUDIO_STAGE_PROPORTION_PRESETS,
-  buildStageHandFingerJointOverrides,
   evaluateBodyProportionPlan,
   solveFootPinnedPelvisIkPose,
   type BodyProportionTagSpec,
-  type HandPosePresetId,
 } from "./studio-stage-proportion-ik-rig";
 import {
-  applyStagePose, editableStageCharacter, resolveStageHandSupport, stageBodyPosePatch,
+  applyStagePose, editableStageCharacter, stageBodyPosePatch,
 } from "./studio-stage-character-controls";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
@@ -66,10 +63,8 @@ export function StudioUnifiedStageRigAndCroquisSection({
     () => rawJoints ?? [],
     [rawJoints],
   );
-  const hands = resolveStageHandSupport(selectedModelJoints);
   const body = resolveStageHumanoidJointMap(selectedModelJoints);
   const canPose = !!(selectedCustomModel && h.updateCustomModelPose && body.size);
-  const canPoseHands = !!(selectedCustomModel && h.updateCustomModelPose && (hands.left || hands.right));
   const canPoseLegs = canPose && (["hips", "leftUpperLeg", "leftLowerLeg", "leftFoot", "rightUpperLeg",
     "rightLowerLeg", "rightFoot"] as const).every(slot => body.has(slot));
   const canScale = !!(selectedCustomModel && h.updateCustomModelTransform);
@@ -79,12 +74,6 @@ export function StudioUnifiedStageRigAndCroquisSection({
   const [pelvisDropCm, setPelvisDropCm] = useState<number>(0);
   const [weightShiftCm, setWeightShiftCm] = useState<number>(0);
   const [torsoLeanDeg, setTorsoLeanDeg] = useState<number>(0);
-
-  const [preferredHand, setHandSide] = useState<"both" | "left" | "right">("both");
-  const handSide = hands[preferredHand] ? preferredHand : hands.left ? "left" : "right";
-  const [activeHandPresetId, setActiveHandPresetId] = useState<HandPosePresetId | null>(null);
-  const [fingerCurlPct, setFingerCurlPct] = useState<number>(22);
-  const [fingerSpreadPct, setFingerSpreadPct] = useState<number>(12);
 
   const [croquisState, setCroquisState] = useState<CroquisTimerSessionState>({
     activeIndex: 0,
@@ -180,30 +169,6 @@ export function StudioUnifiedStageRigAndCroquisSection({
     }
   };
 
-  const applyHandFingerPoseToStage = (
-    curlPct: number,
-    spreadPct: number,
-    thumbOpp01 = curlPct / 100,
-    keepIndexExtended = false,
-  ) => {
-    if (busy || !canPoseHands || !selectedCustomModel || !hands[handSide]) return false;
-    const fingerOverrides = buildStageHandFingerJointOverrides(selectedModelJoints, {
-      curl01: curlPct / 100,
-      spread01: spreadPct / 100,
-      thumbOpposition01: thumbOpp01,
-      side: handSide,
-      keepIndexExtended,
-    });
-    const fingerKeys = new Set(fingerOverrides.map(item => item.jointKey));
-    if (!fingerOverrides.length || !applyStagePose(h, selectedCustomModel.id, current => ({
-      ...current, joints: [...current.joints.filter(item => !fingerKeys.has(item.jointKey)), ...fingerOverrides],
-    }))) return false;
-    setFingerCurlPct(curlPct);
-    setFingerSpreadPct(spreadPct);
-    setActiveHandPresetId(null);
-    return true;
-  };
-
   const applyCroquisCard = (card: DynamicCroquisPoseCard, index: number) => {
     if (busy || !selectedCustomModel) return;
     const overrides = croquisOverrides(selectedModelJoints, card);
@@ -233,8 +198,8 @@ export function StudioUnifiedStageRigAndCroquisSection({
 
   return (
     <div className="divide-y divide-line border-t border-line" data-testid="unified-stage-rig-croquis-root">
-      {/* 1. 등신·부위 비례 태그 & 양발 바닥 고정 IK & 손가락 포저 */}
-      {canScale || canPoseLegs || canPoseHands ? <details className="group" open>
+      {/* 1. 등신·부위 비례 태그와 양발 바닥 고정 IK */}
+      {canScale || canPoseLegs ? <details className="group" open>
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-bold text-fg hover:bg-raised/60 [word-break:keep-all]">
           <span className="inline-flex items-center gap-1.5">
             <Scale size={13} className="text-accent" aria-hidden />
@@ -401,91 +366,6 @@ export function StudioUnifiedStageRigAndCroquisSection({
                 </div>
               </div>
               <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{comBalance.summaryKo}</p>
-            </div>
-          </div> : null}
-
-          {canPoseHands ? <div className="border-t border-line pt-3">
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2">
-                <Hand size={12} className="text-accent" aria-hidden />
-                {bt("손가락 통합 포저 (쥐기·벌림)", "Hand & Finger Poser")}
-              </span>
-              <div className="inline-flex rounded-md border border-line bg-card p-0.5 text-xs" role="group">
-                {(["both", "left", "right"] as const).filter(side => hands[side]).map((side) => (
-                  <button
-                    key={side}
-                    type="button"
-                    aria-pressed={handSide === side}
-                    onClick={() => { setHandSide(side); setActiveHandPresetId(null); }}
-                    className="min-h-11 min-w-11 rounded px-1.5 font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
-                  >
-                    {side === "both" ? bt("양손", "Both") : side === "left" ? bt("왼손", "L") : bt("오른손", "R")}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-1">
-              {STUDIO_STAGE_HAND_POSE_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  disabled={busy}
-                  aria-pressed={activeHandPresetId === preset.id}
-                  data-testid={`unified-hand-preset-${preset.id}`}
-                  onClick={() => {
-                    if (applyHandFingerPoseToStage(
-                      Math.round(preset.spec.curl01 * 100),
-                      Math.round(preset.spec.spread01 * 100),
-                      preset.spec.thumbOpposition01,
-                      preset.spec.keepIndexExtended,
-                    )) setActiveHandPresetId(preset.id);
-                  }}
-                  className={cn(
-                    "min-h-11 rounded-lg border px-1.5 text-xs font-semibold transition-colors [word-break:keep-all]",
-                    activeHandPresetId === preset.id
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-                  )}
-                >
-                  {bt(preset.labelKo, preset.labelEn)}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-2 grid grid-cols-2 gap-2.5">
-              <div>
-                <label htmlFor={`${uid}-finger-curl`} className="flex items-center justify-between text-xs text-fg-2">
-                  <span>{bt("손가락 쥐기", "Finger Curl")}</span>
-                  <span className="font-semibold tabular-nums text-fg">{fingerCurlPct}%</span>
-                </label>
-                <input
-                  id={`${uid}-finger-curl`}
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={2}
-                  value={fingerCurlPct}
-                  onChange={(e) => applyHandFingerPoseToStage(Number(e.currentTarget.value), fingerSpreadPct)}
-                  className="min-h-11 w-full accent-accent"
-                />
-              </div>
-              <div>
-                <label htmlFor={`${uid}-finger-spread`} className="flex items-center justify-between text-xs text-fg-2">
-                  <span>{bt("손가락 벌림", "Spread")}</span>
-                  <span className="font-semibold tabular-nums text-fg">{fingerSpreadPct}%</span>
-                </label>
-                <input
-                  id={`${uid}-finger-spread`}
-                  type="range"
-                  min={-30}
-                  max={100}
-                  step={2}
-                  value={fingerSpreadPct}
-                  onChange={(e) => applyHandFingerPoseToStage(fingerCurlPct, Number(e.currentTarget.value))}
-                  className="min-h-11 w-full accent-accent"
-                />
-              </div>
             </div>
           </div> : null}
         </fieldset>

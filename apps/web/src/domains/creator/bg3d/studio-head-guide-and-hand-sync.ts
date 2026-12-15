@@ -201,7 +201,6 @@ export function applyMultiHandSyncToStageHost(
   if (plan && plan.stageJointOverrides.length) {
     const keys = new Set(plan.stageJointOverrides.map(item => item.jointKey));
     if (applyStagePose(host, plan.actorId, current => ({
-      ...current,
       joints: [...current.joints.filter(item => !keys.has(item.jointKey)), ...plan.stageJointOverrides],
     }))) return {
       ...synced,
