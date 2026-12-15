@@ -1,0 +1,201 @@
+import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
+
+import { stagePalmBasis } from "./studio-stage-illustrated-hands";
+import type { StageHumanoidBoneSlot, StageJointDescriptorLike, StudioStageActingPosePreset } from "./studio-stage-pose-presets";
+
+type Side = "left" | "right";
+type Point = readonly [number, number, number];
+type Arm = readonly [upper: Point, lower: Point, finger: Point, palm: Point];
+type Leg = readonly [thigh: Point, calf: Point, shoePitch: number, toeTurn: number];
+type Stance = { left: Arm; right: Arm; legs?: readonly [Leg, Leg] };
+type Frame = { readonly key: string; readonly rotation: Quaternion; readonly origin: Vector3 };
+type Offset = { readonly jointKey: string; readonly rotation: [number, number, number, number] };
+type Slots = ReadonlyMap<StageHumanoidBoneSlot, StageJointDescriptorLike>;
+
+// 좌표는 연기자가 바라보는 +Z 방향 기준이다. 팔꿈치와 손등의 방향을 별도로 정해
+// 어깨 폭과 손바닥 각도가 다른 인물도 같은 대사와 표정을 연기하도록 한다.
+const restLeft: Arm = [[26, -96, -6], [-10, -95, 29], [6, -98, 20], [-100, -6, 0]];
+const restRight: Arm = [[-26, -96, -4], [10, -95, 29], [-6, -98, 20], [100, -6, 0]];
+const stances: Readonly<Record<string, Stance>> = {
+  "relaxed-stand": { left: restLeft, right: restRight },
+  "dialogue-explain": {
+    left: restLeft,
+    right: [[-31, -90, 29], [5, 52, 85], [-5, 28, 96], [44, 87, -21]],
+  },
+  "confident-crossed": {
+    left: [[12, -43, 90], [-94, 6, 33], [-97, 19, -14], [10, 3, -99]],
+    right: [[-9, -61, 79], [95, -6, 31], [95, -14, -23], [16, 99, 4]],
+  },
+  "contrapposto-idle": {
+    left: restLeft,
+    right: [[-80, -59, -14], [56, -52, 65], [38, -80, 46], [82, 7, -57]],
+    legs: [[[2, -99, 8], [-3, -99, -10], 0, 4], [[-13, -92, 38], [-14, -94, -28], 14, -17]],
+  },
+  "chair-seated": {
+    left: [[31, -90, 28], [-31, -65, 69], [-32, -24, 91], [-11, -95, -29]],
+    right: [[-31, -90, 28], [31, -65, 69], [32, -24, 91], [11, -95, -29]],
+    legs: [[[7, -9, 99], [4, -100, -1], 0, 8], [[-7, -9, 99], [-4, -100, -7], 0, -8]],
+  },
+  "walk-forward": {
+    left: [[29, -81, -52], [0, -98, -19], [12, -98, -17], [-98, -14, 14]],
+    right: [[-28, -96, 8], [25, -66, 71], [5, -82, 57], [98, -8, -19]],
+    legs: [[[2, -92, 38], [2, -100, 4], -13, -4], [[-9, -98, -17], [2, -82, -58], 29, -8]],
+  },
+  "surprised-step-back": {
+    left: [[37, -35, 86], [-16, 62, 77], [-3, 99, 15], [-35, -15, 92]],
+    right: [[-32, -36, 88], [14, 46, 88], [-8, 97, 23], [25, -21, 95]],
+    legs: [[[19, -91, 36], [5, -98, -20], 1, 12], [[-21, -98, -1], [-20, -84, -50], 22, -10]],
+  },
+  "dramatic-point": {
+    left: [[31, -88, -37], [-2, -100, -1], [17, -97, 17], [-96, -13, 23]],
+    right: [[-5, -28, 96], [5, 26, 96], [-3, 20, 98], [84, -51, 17]],
+    legs: [[[17, -98, -4], [16, -95, -24], -3, 8], [[-16, -93, 33], [-5, -99, -11], 0, -8]],
+  },
+};
+
+function frame(joint?: StageJointDescriptorLike): Frame | null {
+  if (!joint?.restPosition?.every(Number.isFinite) || !joint.restWorldRotation?.every(Number.isFinite)) return null;
+  const rotation = new Quaternion(...joint.restWorldRotation);
+  if (rotation.lengthSq() < 1e-12) return null;
+  return { key: joint.key, rotation: rotation.normalize(), origin: new Vector3(...joint.restPosition) };
+}
+
+function add(changes: Offset[], joint: Frame, parent: Quaternion, target: Quaternion) {
+  const offset = joint.rotation.clone().invert().multiply(parent.clone().invert()).multiply(target)
+    .multiply(joint.rotation).normalize();
+  changes.push({ jointKey: joint.key, rotation: offset.toArray() });
+}
+
+function unit(point: Point) {
+  return new Vector3(...point).normalize();
+}
+
+function rotation([x, y, z]: Point) {
+  return new Quaternion().setFromEuler(new Euler(MathUtils.degToRad(x), MathUtils.degToRad(y), MathUtils.degToRad(z)));
+}
+
+function orientation(forward: Vector3, normal: Vector3) {
+  const z = new Vector3().crossVectors(forward, normal);
+  if (z.lengthSq() < 1e-8) return null;
+  z.normalize();
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(forward, z.clone().cross(forward), z));
+}
+
+// 손바닥을 돌릴 때 손목 한 곳에 비틀림을 몰지 않고 팔꿈치와 어깨로 분산한다.
+function align(previous: Quaternion, from: Vector3, to: Vector3) {
+  return new Quaternion().setFromUnitVectors(from.clone().applyQuaternion(previous), to).multiply(previous);
+}
+
+// 팔의 두 마디 길이를 유지하면서 무릎 안쪽에 손을 얹는다. 팔꿈치는 몸통 밖으로 접는다.
+function seatedArm(
+  slots: Slots, side: Side, hips: Quaternion, waist: Quaternion, chest: Quaternion,
+  arm: Frame, elbow: Frame, wrist: Frame,
+): Arm | null {
+  const hip = frame(slots.get("hips"));
+  const lower = frame(slots.get("spine"));
+  const upper = frame(slots.get("chest"));
+  const thigh = frame(slots.get(`${side}UpperLeg`));
+  const knee = frame(slots.get(`${side}LowerLeg`));
+  if (!hip || !lower || !upper || !thigh || !knee) return null;
+  const shoulder = lower.origin.clone().sub(hip.origin).applyQuaternion(hips)
+    .add(upper.origin.clone().sub(lower.origin).applyQuaternion(waist))
+    .add(arm.origin.clone().sub(upper.origin).applyQuaternion(chest));
+  const lap = thigh.origin.clone().sub(hip.origin).applyQuaternion(hips);
+  const a = arm.origin.distanceTo(elbow.origin);
+  const b = elbow.origin.distanceTo(wrist.origin);
+  const length = thigh.origin.distanceTo(knee.origin);
+  if (!(length > 0 && a > 0 && b > 0)) return null;
+  const sign = side === "left" ? 1 : -1;
+  // 의상 두께, 손등 높이, 무릎의 비탈은 양손이 서로 다르다.
+  const [rise, pitch, roll] = slots.get(`${side}Hand`)?.lapContact ?? [0.265, -6, 0];
+  const hand = lap.addScaledVector(new Vector3(sign * 0.095, rise, 0.38), length);
+  const reach = hand.clone().sub(shoulder);
+  const d = MathUtils.clamp(reach.length(), Math.abs(a - b) + 1e-5, (a + b) * 0.985);
+  if (!(d > 0)) return null;
+  reach.normalize();
+  const axis = new Vector3(sign * 0.56, -0.48, -1);
+  axis.addScaledVector(reach, -axis.dot(reach)).normalize();
+  const along = (a * a - b * b + d * d) / (2 * d);
+  const forearm = reach.clone().multiplyScalar(along)
+    .addScaledVector(axis, Math.sqrt(Math.max(0, a * a - along * along)));
+  const toWrist = reach.multiplyScalar(d).sub(forearm);
+  return [forearm.toArray(), toWrist.toArray(),
+    [-sign * 0.16, Math.tan(MathUtils.degToRad(pitch)), 1],
+    [sign * Math.tan(MathUtils.degToRad(roll)), -1, 0]];
+}
+
+function armPose(
+  changes: Offset[], slots: Slots, named: ReadonlyMap<string, StageJointDescriptorLike>,
+  side: Side, hips: Quaternion, waist: Quaternion, chest: Quaternion, goals: Arm, seated: boolean,
+) {
+  const arm = frame(slots.get(`${side}UpperArm`));
+  const elbow = frame(slots.get(`${side}LowerArm`));
+  const wrist = frame(slots.get(`${side}Hand`));
+  const basis = stagePalmBasis(named, side);
+  if (!arm || !elbow || !wrist || !basis) return false;
+  const [upperGoal, lowerGoal, fingers, palm] = seated
+    ? seatedArm(slots, side, hips, waist, chest, arm, elbow, wrist) ?? goals : goals;
+  const upper = elbow.origin.clone().sub(arm.origin);
+  const lower = wrist.origin.clone().sub(elbow.origin);
+  if (Math.min(upper.lengthSq(), lower.lengthSq()) < 1e-10) return false;
+  const original = orientation(basis.forward, basis.palm);
+  const target = orientation(unit(fingers), unit(palm));
+  if (!original || !target) return false;
+  const hand = target.multiply(original.invert());
+  const elbowRotation = align(hand, lower.normalize(), unit(lowerGoal));
+  const simple = align(chest, upper.normalize(), unit(upperGoal));
+  const twisted = align(elbowRotation, upper, unit(upperGoal));
+  const shoulder = simple.slerp(twisted, 0.42);
+  add(changes, arm, chest, shoulder);
+  add(changes, elbow, shoulder, elbowRotation);
+  add(changes, wrist, elbowRotation, hand);
+  return true;
+}
+
+function legPose(changes: Offset[], slots: Slots, side: Side, hips: Quaternion, goals?: Leg) {
+  const thigh = frame(slots.get(`${side}UpperLeg`));
+  const knee = frame(slots.get(`${side}LowerLeg`));
+  const ankle = frame(slots.get(`${side}Foot`));
+  if (!thigh || !knee || !ankle) return false;
+  const femur = knee.origin.clone().sub(thigh.origin);
+  const calf = ankle.origin.clone().sub(knee.origin);
+  if (Math.min(femur.lengthSq(), calf.lengthSq()) < 1e-10) return false;
+  const leg = goals ? align(hips, femur.normalize(), unit(goals[0])) : new Quaternion();
+  const shin = goals ? align(leg, calf.normalize(), unit(goals[1])) : leg;
+  const foot = goals ? rotation([goals[2], goals[3], 0]) : leg;
+  add(changes, thigh, hips, leg);
+  add(changes, knee, leg, shin);
+  add(changes, ankle, shin, foot);
+  return true;
+}
+
+/** 자체 제작한 인물의 기본 자세가 A자와 T자 사이에서 달라져도 원고의 같은 포즈를 유지한다. */
+export function portraitPose(
+  joints: readonly StageJointDescriptorLike[], slots: Slots, preset: StudioStageActingPosePreset,
+): readonly Offset[] | null {
+  const stance = stances[preset.id];
+  if (!stance || !joints.some(joint => joint.name === "TS_PortraitCrown")) return null;
+  const named = new Map(joints.map(joint =>
+    [joint.name.trim().toLowerCase().replace(/^mixamorig[:_.-]+/u, "mixamorig"), joint] as const));
+  const changes: Offset[] = [];
+  let parent = new Quaternion();
+  let hips = parent;
+  let waist = parent;
+  let chest = parent;
+  for (const slot of ["hips", "spine", "chest", "neck", "head"] as const) {
+    const bone = frame(slots.get(slot));
+    if (!bone) return null;
+    const degrees = preset.rotationsDeg[slot] ?? [0, 0, 0];
+    const next = parent.clone().multiply(rotation(degrees));
+    add(changes, bone, parent, next);
+    if (slot === "hips") hips = next;
+    if (slot === "spine") waist = next;
+    if (slot === "chest") chest = next;
+    parent = next;
+  }
+  for (const side of ["left", "right"] as const) {
+    if (!armPose(changes, slots, named, side, hips, waist, chest, stance[side], preset.id === "chair-seated")
+      || !legPose(changes, slots, side, hips, stance.legs?.[side === "left" ? 0 : 1])) return null;
+  }
+  return changes;
+}

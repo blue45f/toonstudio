@@ -111,6 +111,13 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "seoyun", "dojin", "miryeo", "hajun", "eunha", "taeoh", "station", "garden", "mint",
     "patisserie", "camellia", "orangerie", "coffeehouse", "nightmart", "archive", "atelier", "rooftop",
     "linden-stool", "linden-tea",
+    "seoha", "yugyeom", "haeri", "dohun", "hyeonju",
+    "harim", "chaeon-ink", "kyohan-ink", "hyeon", "sian",
+    "dahye", "taekyung", "hwayun", "minjun", "yeonhwa",
+    "wonjae", "comic-loft", "persimmon-yard", "record-arcade", "riverside-promenade",
+    "starlit-pass", "tavern-wall", "gilded-balcony", "station-rain", "spring-metro",
+    "roof-tower", "cloud-balcony", "medical-corridor", "evening-school", "night-walk",
+    "sunset-books",
   ];
   const stageInputs = [
     ...heroInputs,
@@ -127,7 +134,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 75);
+  assert.equal(stageSet.size, 137);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,

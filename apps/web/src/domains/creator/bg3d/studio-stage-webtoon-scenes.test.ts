@@ -38,6 +38,10 @@ describe("웹툰 장면의 배경·인물·소품", () => {
   };
 
   it("선택 카드에 실제 모델로 만든 미리보기와 출처가 모두 있다", () => {
+    expect(WEBTOON_STAGE_SCENES).toHaveLength(27);
+    expect(WEBTOON_STAGE_CAST).toHaveLength(22);
+    expect(WEBTOON_STAGE_PROPS).toHaveLength(28);
+    expect(new Set(models).size).toBe(models.length);
     expect(manifest.rights).toMatchObject({ aiGenerated: true, commercialUse: true, thirdPartyRedistribution: false });
     expect(manifest.assets.map(item => item.id).sort()).toEqual(models.map(model => "webtoon-" + model).sort());
     const ids = [
@@ -52,7 +56,7 @@ describe("웹툰 장면의 배경·인물·소품", () => {
     }
   });
 
-  it("12개 장면마다 출연 인물 유무에 맞는 큰 미리보기를 한 장에 96KiB 안으로 제공한다", () => {
+  it("27개 장면마다 출연 인물 유무에 맞는 큰 미리보기를 한 장에 96KiB 안으로 제공한다", () => {
     for (const { id } of WEBTOON_STAGE_SCENES) {
       for (const suffix of ["", "-set"]) {
         const shot = read(WEBTOON_STAGE_FOLDER + "/previews/" + id + suffix + ".webp");

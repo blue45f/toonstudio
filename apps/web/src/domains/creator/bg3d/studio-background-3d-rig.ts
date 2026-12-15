@@ -27,6 +27,8 @@ export interface StudioBg3dThreeJointDescriptor {
   readonly restPosition: readonly [number, number, number];
   /** 위치와 같은 모델 루트 좌표계의 기준 회전. 영행렬·특이 변환은 회전을 추정하지 않는다. */
   readonly restWorldRotation?: readonly [number, number, number, number];
+  /** 앉을 때 허벅지 위 손목의 높이 비율, 손등의 기울기와 옆 기울기(도). */
+  readonly lapContact?: readonly [number, number, number];
 }
 
 interface StudioBg3dThreeJointBinding {
@@ -96,6 +98,17 @@ export function sampleStudioBg3dAnimationActionAtTime(
   return safeTime;
 }
 
+function readLapContact(bone: THREE.Bone) {
+  if (!/^mixamorig:?(Left|Right)Hand$/u.test(bone.name)) return undefined;
+  const raw: unknown = bone.userData.toonstudioLapContact;
+  if (!Array.isArray(raw) || raw.length !== 3) return undefined;
+  const [rise, pitch, roll]: unknown[] = raw;
+  if (typeof rise !== "number" || typeof pitch !== "number" || typeof roll !== "number"
+    || !Number.isFinite(rise) || !Number.isFinite(pitch) || !Number.isFinite(roll)
+    || rise < 0.1 || rise > 0.7 || Math.abs(pitch) > 40 || Math.abs(roll) > 40) return undefined;
+  return Object.freeze([rise, pitch, roll] as const);
+}
+
 function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dThreeJointBinding[] {
   const skeletons: THREE.Skeleton[] = [];
   const seen = new Set<THREE.Skeleton>();
@@ -118,7 +131,9 @@ function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dTh
   const canonicalKeyByBone = new Map<THREE.Bone, string>();
   return skeletons.flatMap((skeleton, skinIndex) => {
     const indexByBone = new Map(skeleton.bones.map((bone, index) => [bone, index] as const));
+    const portrait = skeleton.bones.some(bone => bone.name === "TS_PortraitCrown");
     return skeleton.bones.map((bone, jointIndex) => {
+      const lapContact = portrait ? readLapContact(bone) : undefined;
       const key = `skin-${skinIndex}:joint-${jointIndex}`;
       const canonicalKey = canonicalKeyByBone.get(bone) ?? key;
       canonicalKeyByBone.set(bone, canonicalKey);
@@ -144,6 +159,7 @@ function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dTh
           jointIndex,
           parentKey: parentIndex === null ? null : `skin-${skinIndex}:joint-${parentIndex}`,
           ...(restWorldRotation && { restWorldRotation }),
+          ...(lapContact && { lapContact }),
           restPosition: Object.freeze([
             Number.isFinite(modelLocal.x) ? modelLocal.x : 0,
             Number.isFinite(modelLocal.y) ? modelLocal.y : 0,
