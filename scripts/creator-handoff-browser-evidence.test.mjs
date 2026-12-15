@@ -4,10 +4,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { devNull, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import test from "node:test";
 import vm from "node:vm";
 import { sampleFrameTimestamps } from "../e2e/fixtures/creator-handoff-browser-webm.ts";
 import { CREATOR_BACKGROUND_ASSET, classifyControlOverlaps, classifyLibraryPassiveCleanup, inspectPinnedPngResponse, inspectSyntheticLibraryRequestInput, paintedControlRect } from "./lib/creator-handoff-browser-evidence.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 const owner = "creator-handoff-synthetic-account";
 const project = "handoff-motion-browser";

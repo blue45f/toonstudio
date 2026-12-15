@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import test from "node:test";
 
 import { parse } from "yaml";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const workflow = parse(readFileSync(new URL("../.github/workflows/marketplace-authoring.yml", import.meta.url), "utf8"));

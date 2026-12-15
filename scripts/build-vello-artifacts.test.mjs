@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import test from "node:test";
 
 import { buildVelloArtifacts, velloBuildEnvironment } from "./build-vello-artifacts.mjs";
 import {
@@ -13,9 +12,11 @@ import {
   velloSha256,
 } from "./vello-artifact-contract.mjs";
 
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
+
 function fixture(t) {
   const repositoryRoot = mkdtempSync(join(tmpdir(), "toonstudio-vello-contract-"));
-  t.after(() => rmSync(repositoryRoot, { recursive: true, force: true }));
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(repositoryRoot, { recursive: true, force: true }));
   const files = [
     `${VELLO_CRATE_PATH}/Cargo.toml`, `${VELLO_CRATE_PATH}/Cargo.lock`,
     `${VELLO_CRATE_PATH}/src/lib.rs`, "scripts/build-vello-artifacts.mjs",

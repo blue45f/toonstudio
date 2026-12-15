@@ -4,12 +4,13 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import test from "node:test";
 
 import {
   STUDIO_WASM_ARTIFACTS, collectStudioWasmSource, main,
   materializeStudioWasm, validateStudioWasmManifest,
 } from "./materialize-studio-wasm.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const sourcePaths = [
@@ -30,7 +31,7 @@ const sourcePaths = [
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "studio-wasm-artifact-test-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(root, { recursive: true, force: true }));
   const write = (path, bytes) => {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), bytes);

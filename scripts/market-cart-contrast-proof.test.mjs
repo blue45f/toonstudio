@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import test from "node:test";
 
 import { assessOpaqueTextContrastEvidence } from "../e2e/fixtures/market-cart-contrast-proof.ts";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 const paint = (value, alpha = 1) => ({ css: `rgba(${value}, ${value}, ${value}, ${alpha})`, rgba: [value, value, value, Math.round(alpha * 255)], alpha, colorSpace: "srgb" });
 const effects = () => ({
