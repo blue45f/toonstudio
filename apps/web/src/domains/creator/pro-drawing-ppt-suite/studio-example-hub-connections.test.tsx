@@ -4,16 +4,15 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComponentType } from "react";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { AutoQaCollabHubPanel } from "./AutoQaCollabHubPanel";
 import { BrushWasm3dFrontierHubPanel } from "./BrushWasm3dFrontierHubPanel";
 import { CreatorLabHardwareHubPanel } from "./CreatorLabHardwareHubPanel";
 import { Csp3dUpgradeHubPanel } from "./Csp3dUpgradeHubPanel";
 import { OpenEcosystemWorkflowHubPanel } from "./OpenEcosystemWorkflowHubPanel";
 
-const language = vi.hoisted(() => ({ lang: "ko" }));
-vi.mock("@/shared/lib/i18n", () => ({
-  useI18n: (select: (state: { readonly lang: string }) => unknown) => select(language),
-}));
+const initialLanguage = useI18n.getState().lang;
 
 // 기본 탭은 대체하고, 검사 대상 모듈은 실제로 지연 로드한다.
 vi.mock("../auto-qa-pixel-engine/AutoQaPixelScannerPanel", () => ({ AutoQaPixelScannerPanel: () => null }));
@@ -107,11 +106,14 @@ const cases: readonly ExampleCase[] = [
   { ko: "ToonMesh P2P 연산·컷-락 협업", en: "ToonMesh P2P Compute & Cut-Lock", panel: "studio-toonmesh-cutlock-panel", Hub: CreatorLabHardwareHubPanel, load: () => import("../toonmesh-p2p-compute-and-collab") },
 ];
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useI18n.setState({ lang: initialLanguage });
+});
 
 describe("새 예제의 단일 진입점과 화면 언어", () => {
   it.each(["ko", "en"] as const)("%s의 다섯 허브에 각 진입점이 하나씩 있다", async (locale) => {
-    language.lang = locale;
+    useI18n.setState({ lang: locale });
     await act(async () => {
       render(<><AutoQaCollabHubPanel /><BrushWasm3dFrontierHubPanel /><CreatorLabHardwareHubPanel /><Csp3dUpgradeHubPanel /><OpenEcosystemWorkflowHubPanel /></>);
     });
@@ -127,7 +129,7 @@ describe("새 예제의 단일 진입점과 화면 언어", () => {
 
   for (const entry of cases) {
     it.each(["ko", "en"] as const)(`${entry.ko} %s: 선택 후 실제 패널을 같은 언어로 연다`, async (locale) => {
-      language.lang = locale;
+      useI18n.setState({ lang: locale });
       // 자식 코드 준비와 UI 선택 검증을 분리해 콜드 컴파일 시간을 화면 대기 시간으로 오인하지 않는다.
       await entry.load();
       const Hub = entry.Hub;
