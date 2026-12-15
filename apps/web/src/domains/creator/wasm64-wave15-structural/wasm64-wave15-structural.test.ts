@@ -358,11 +358,10 @@ describe("wasm64-wave15-structural", () => {
         strandCount: 12,
       } as const;
 
-      // JIT 컴파일이 5회 측정 구간에 섞이지 않도록 같은 크기의 셀 음영을 고정 횟수로 예열한다.
-      for (let i = 0; i < 24; i += 1) {
+      // 측정 직전 soft로 전환하면 V8이 최적화를 해제할 수 있어 cel만 고정 횟수로 예열한다.
+      for (let i = 0; i < 96; i += 1) {
         generateKajiyaMarschnerHairHighlight({ ...baseInput, shadingStyle: "cel" });
       }
-      generateKajiyaMarschnerHairHighlight({ ...baseInput, shadingStyle: "soft" });
 
       const timings: number[] = [];
       let celResult = generateKajiyaMarschnerHairHighlight({ ...baseInput, shadingStyle: "cel" });
