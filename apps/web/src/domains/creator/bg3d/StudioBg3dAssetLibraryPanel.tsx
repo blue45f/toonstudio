@@ -26,7 +26,7 @@ import {
 import { StudioBg3dAssetCardRightsActions, type StudioBg3dAssetCardPanel } from "./StudioBg3dAssetCardRightsActions";
 import { StudioBg3dAssetNameMatchHint } from "./StudioBg3dAssetNameMatchHint";
 import { StudioBg3dAssetRightsFilterBar } from "./StudioBg3dAssetRightsFilterBar";
-import { StudioBg3dAssetRightsSummary } from "./StudioBg3dAssetRightsInfo";
+import { StudioBg3dAssetCardSummary } from "./StudioBg3dAssetRightsInfo";
 import { StudioBg3dSkpImportPanel } from "./StudioBg3dSkpImportPanel";
 import { listStudioBg3dAssetPlacementRecipes } from "./studio-bg3d-asset-placement-catalog";
 import { getStudioBg3dBundledProvenance } from "./studio-bg3d-asset-rights-catalog";
@@ -702,11 +702,7 @@ export function StudioBg3dAssetLibraryPanel({
                       {commercialConfirmed ? "상업 이용 가능" : "상업 이용 확인 필요"}
                     </span>
                   </span>
-                  <StudioBg3dAssetRightsSummary view={view} id={`bg3d-model-rights-summary-${entry.id}`} />
-                  <span id={`bg3d-model-status-${entry.id}`} className="mt-1 line-clamp-2 block text-xs leading-snug text-fg-3">
-                    {bundledEnvironment?.description && <span className="sr-only">{bundledEnvironment.description} </span>}
-                    {entry.statusMessage}
-                  </span>
+                  <StudioBg3dAssetCardSummary view={view} entry={entry} description={bundledEnvironment?.description} />
                 </span>
               </button>
 

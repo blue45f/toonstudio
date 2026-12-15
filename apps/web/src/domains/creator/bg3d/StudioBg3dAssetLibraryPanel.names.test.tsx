@@ -11,9 +11,10 @@ import { createSkpReportFixture } from "./studio-bg3d-skp.test-fixture";
 import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
 import type { ComponentProps } from "react";
 
-// 번들 환경 카탈로그는 정적 자산 매니페스트에 기대므로, 빈 카탈로그로 대체해 어느 체크아웃에서도 돌게 한다.
+// 정적 자산 없이도 설명을 검색하고 스크린 리더로 읽을 수 있는지 확인한다.
 vi.mock("./studio-bg3d-environment-catalog", () => ({
-  getStudioBg3dEnvironmentAsset: () => undefined,
+  getStudioBg3dEnvironmentAsset: (id: string) => id === "studio-set"
+    ? { description: "창가에 놓인 세 개의 이젤", provenance: { license: "CC0-1.0" } } : undefined,
   getStudioBg3dBundledAssetKind: () => null,
   isStudioBg3dEnvironmentAssetId: () => false,
 }));
@@ -73,9 +74,9 @@ function viewsWithNames() {
   });
 }
 
-function renderPanel() {
+function renderPanel(entries = LIBRARY) {
   const props: PanelProps = {
-    entries: LIBRARY,
+    entries,
     libraryStatus: "ready",
     deletingModelId: null,
     isUploading: false,
@@ -98,6 +99,17 @@ const shown = () => screen.getByText(/^표시 \d+\/\d+개/u).textContent;
 afterEach(() => cleanup());
 
 describe("3D 모델 라이브러리의 원본 이름 검색", () => {
+  it("배경 설명으로 찾아 검증 안내와 함께 읽는다", () => {
+    renderPanel([...LIBRARY, { ...entry("studio-set", "화실", "d"), source: "sample" }]);
+    search("이젤");
+    const button = screen.getByRole("button", { name: "화실 장면에 추가" });
+    expect(button.title).toBe("창가에 놓인 세 개의 이젤");
+    const description = button.getAttribute("aria-describedby")?.split(" ")
+      .map(id => document.getElementById(id)?.textContent).join(" ");
+    expect(description).toContain("창가에 놓인 세 개의 이젤 검증된 GLB 모델입니다.");
+    expect(screen.queryByRole("button", { name: "보통 모델 장면에 추가" })).toBeNull();
+  });
+
   it("검색칸이 컴포넌트·태그·장면 이름으로도 찾는다고 알린다", () => {
     renderPanel();
     expect(screen.getByLabelText("3D 모델 라이브러리 검색").getAttribute("placeholder")).toContain("컴포넌트, 태그, 장면 이름");

@@ -9,10 +9,11 @@ import {
   describeStudioBg3dAssetRightsSummary,
 } from "./studio-bg3d-asset-rights-copy";
 
+import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
 import type { StudioBg3dAssetRightsView } from "./studio-bg3d-asset-rights-view";
 
 /** 카드의 한 줄 권리 요약. 권리를 모르면 경고 색으로 "확인 필요"를 드러내고, 허용처럼 보이는 색은 쓰지 않는다. */
-export function StudioBg3dAssetRightsSummary({ view, id }: { readonly view: StudioBg3dAssetRightsView; readonly id: string }) {
+function StudioBg3dAssetRightsSummary({ view, id }: { readonly view: StudioBg3dAssetRightsView; readonly id: string }) {
   const summary = describeStudioBg3dAssetRightsSummary(view);
   return (
     <span
@@ -25,6 +26,23 @@ export function StudioBg3dAssetRightsSummary({ view, id }: { readonly view: Stud
     >
       {summary}
     </span>
+  );
+}
+
+/** 이름이 비슷한 배경도 장면 설명과 검증 상태, 권리를 차례로 읽고 구분한다. */
+export function StudioBg3dAssetCardSummary({ view, entry, description }: {
+  readonly view: StudioBg3dAssetRightsView;
+  readonly entry: Pick<Bg3dModelLibraryEntry, "id" | "statusMessage">;
+  readonly description?: string;
+}) {
+  return (
+    <>
+      <StudioBg3dAssetRightsSummary view={view} id={`bg3d-model-rights-summary-${entry.id}`} />
+      <span id={`bg3d-model-status-${entry.id}`} className="mt-1 line-clamp-2 block text-xs leading-snug text-fg-3">
+        {description && <span className="sr-only">{description} </span>}
+        {entry.statusMessage}
+      </span>
+    </>
   );
 }
 
