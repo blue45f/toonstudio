@@ -8,6 +8,7 @@ import { studioBg3dMaterialDocumentForNodes } from "../contracts/studio-bg3d-mat
 import type { BgCustomModelInstance } from "../studio-background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type {
+  StudioBg3dHandGrip,
   StudioBg3dSceneDocument,
   StudioBg3dSceneNode,
 } from "./studio-bg3d-scene-document";
@@ -31,7 +32,7 @@ export interface StudioBg3dSceneRemovalSuccess {
 
 export interface StudioBg3dSceneRemovalFailure {
   readonly ok: false;
-  readonly reason: "detach-transform-unavailable" | "material-source-in-use";
+  readonly reason: "detach-transform-unavailable" | "material-source-in-use" | "hand-grip-unavailable";
   readonly entityId: string;
 }
 
@@ -44,6 +45,8 @@ export type StudioBg3dReparentTransformResolver = (
   entityId: string,
   nextParentId: string | null,
 ) => StudioBg3dThreeLocalTransform | null;
+
+type ReleaseHeldArm = (actor: BgCustomModelInstance, grip: StudioBg3dHandGrip) => BgCustomModelInstance | null;
 
 /**
  * Replays durable model-deletion receipts against a scene before runtime hydration.
@@ -158,6 +161,41 @@ function patchDocumentNode(
   };
 }
 
+/** 소품만 지우는 경우 실제 리그로 팔을 검증한다. 두 손의 복원은 같은 인물에 누적한다. */
+function planReleasedActors(
+  snapshot: StudioBg3dLiveSceneSnapshot,
+  removed: ReadonlySet<string>,
+  documentRemoved: ReadonlySet<string>,
+  releaseHeldArm?: ReleaseHeldArm,
+): Map<string, BgCustomModelInstance> | StudioBg3dSceneRemovalFailure {
+  const restored = new Map<string, BgCustomModelInstance>();
+  const models = new Map(snapshot.customModels.map(model => [model.id, model]));
+  const unavailable = (entityId: string): StudioBg3dSceneRemovalFailure => ({
+    ok: false, reason: "hand-grip-unavailable", entityId,
+  });
+  for (const prop of snapshot.customModels) {
+    const grip = prop.handGrip;
+    if (!grip || !removed.has(prop.id) || !prop.parentId || removed.has(prop.parentId)) continue;
+    const actor = restored.get(prop.parentId) ?? models.get(prop.parentId);
+    if (!actor || actor.locked || prop.locked || actor.visible === false || prop.visible === false
+      || snapshot.customModels.some(other => other.id !== prop.id && other.parentId === actor.id && other.handGrip?.side === grip.side)) {
+      return unavailable(prop.id);
+    }
+    const released = releaseHeldArm?.(actor, grip);
+    if (!released || released.id !== actor.id || released.modelId !== actor.modelId) return unavailable(prop.id);
+    restored.set(actor.id, released);
+  }
+  // 편집 중 이미 분리되거나 다른 인물에게 옮겨진 소품은 이전 문서의 팔을 덮어쓰지 않는다.
+  for (const node of snapshot.document.nodes) {
+    if (node.kind !== "model" || !node.handGrip || !documentRemoved.has(node.id)
+      || !node.parentId || documentRemoved.has(node.parentId) || restored.has(node.parentId)) continue;
+    const actor = models.get(node.parentId);
+    if (!actor || !models.has(node.id)) return unavailable(node.id);
+    restored.set(actor.id, actor);
+  }
+  return restored;
+}
+
 /**
  * Computes the complete scene update before any irreversible model-library mutation begins.
  * It never mutates the input and fails closed when detaching a retained child would introduce
@@ -169,6 +207,7 @@ export function planStudioBg3dSceneEntityRemoval(input: {
   /** Persistent model deletion also removes its logical attachment and stale document nodes. */
   readonly attachmentId?: string;
   readonly resolveReparentTransform?: StudioBg3dReparentTransformResolver;
+  readonly releaseHeldArm?: ReleaseHeldArm;
 }): StudioBg3dSceneRemovalPlan {
   const resolveReparentTransform = input.resolveReparentTransform
     ?? calculateStudioBg3dThreeReparentTransform;
@@ -199,16 +238,21 @@ export function planStudioBg3dSceneEntityRemoval(input: {
     resolveReparentTransform,
   );
   if (!(documentDetached instanceof Map)) return documentDetached;
+  const restored = planReleasedActors(input.snapshot, runtimeRemovedIds, documentRemovedIds, input.releaseHeldArm);
+  if (!(restored instanceof Map)) return restored;
 
   const primitives = input.snapshot.primitives
     .map((entity) => patchRuntimeEntity(entity, runtimeRemovedIds, runtimeDetached))
     .filter((entity): entity is BgPrimitive => entity !== null);
   const customModels = input.snapshot.customModels
-    .map((entity) => patchRuntimeEntity(entity, runtimeRemovedIds, runtimeDetached))
+    .map((entity) => patchRuntimeEntity(restored.get(entity.id) ?? entity, runtimeRemovedIds, runtimeDetached))
     .filter((entity): entity is BgCustomModelInstance => entity !== null);
   const nodes = input.snapshot.document.nodes
     .filter((node) => !documentRemovedIds.has(node.id))
-    .map((node) => patchDocumentNode(node, documentDetached));
+    .map(node => {
+      const actor = restored.get(node.id);
+      return patchDocumentNode(node.kind === "model" && actor ? { ...node, pose: actor.pose } : node, documentDetached);
+    });
   const shots = input.snapshot.document.shots?.map((shot) => ({
     ...shot,
     ...(shot.nodeVisibility

@@ -217,7 +217,9 @@ export function releaseStageArm(root: Object3D, actor: BgCustomModelInstance, gr
     const kept = actor.pose?.joints.filter(j => !keys.has(j.jointKey)) ?? [];
     const joints = [...kept, ...grip.before];
     if (!joints.length) return { ...actor, pose: undefined };
-    const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints });
+    const pose = normalizeStudioBg3dPoseLayer({
+      enabled: actor.pose?.enabled ?? true, weight: actor.pose?.weight ?? 1, joints,
+    });
     return pose?.joints.length === joints.length ? { ...actor, pose } : null;
   } catch {
     return null;

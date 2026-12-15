@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { computeAutoFitScale, createBgCustomModelInstance, type BgCustomModelInstance } from "../studio-background-3d-model";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import { planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import {
   commitStudioBg3dHistoryTransition, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory,
@@ -16,7 +17,7 @@ import {
 import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
 import { commitStudioBg3dModelImport, planImportedStageGrip } from "./studio-bg3d-stage-import";
 import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-hierarchy";
-import { commitStageHandProp, planStageHandProp, type StageHandPropRequest } from "./studio-stage-hand-prop";
+import { commitStageHandProp, planStageHandProp, planStageGripRelease, planStagePoseWithProps, type StageHandPropRequest } from "./studio-stage-hand-prop";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
@@ -239,6 +240,74 @@ describe("한 손으로 소품 들기", () => {
     inspect(actor.root, plan[0], plan[1], "right", false);
     expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
     expect(host.physicsRuntimeSourceRef.current.customModels).toHaveLength(2);
+  });
+
+  it("새 포즈와 양손의 접촉을 함께 계산하고 손을 펴면 새 자세의 팔로 돌아간다", async () => {
+    const { actor, host, request } = await setup(phone, "mobile");
+    expect(commitStageHandProp(host, request)).toBe(true);
+    const item = STUDIO_STAGE_MESHY_PROP_PACK.find(entry => entry.id === cup);
+    if (!item) throw new Error("커피를 찾을 수 없어요.");
+    const coffee = await asset(item, "coffee");
+    host.modelRootCacheRef.current.set(studioBg3dModelCacheKey(coffee.model.modelId, "webgl"), coffee);
+    const pair = planStageHandProp(host, {
+      ...request, propId: coffee.model.id, propModelId: coffee.model.modelId, assetId: cup, hand: "right",
+    }, coffee.model);
+    if (!pair) throw new Error("두 번째 소품을 놓지 못했어요.");
+    const previous = [pair[0], host.physicsRuntimeSourceRef.current.customModels[1], pair[1]];
+    host.physicsRuntimeSourceRef.current.customModels = previous;
+    const rig = createStudioBg3dThreePoseController(actor.root);
+    const angle = (name: string, value: number) => {
+      const joint = rig.joints.find(j => j.name.endsWith(name));
+      if (!joint) throw new Error(name);
+      return { jointKey: joint.key, rotationOffset: [0, Math.sin(value / 2), 0, Math.cos(value / 2)] as const };
+    };
+    const patches = [angle("Spine", 0.19), angle("LeftHand", 0.3), angle("RightHand", -0.15)];
+    const pose = (models: readonly BgCustomModelInstance[]) => planBgCustomModelPoseUpdate(models, actor.model.id, current => {
+      expect(current.joints).toHaveLength(0);
+      return { joints: patches };
+    });
+    const result = planStagePoseWithProps(host, actor.model.id, pose);
+    if (!result) throw new Error("두 손을 함께 맞출 수 없어요.");
+    expect(result.command?.commandId).toBe("studio.bg3d.model.pose");
+    const [person, cell, drink] = result.customModels;
+    expect(cell.position).not.toEqual(previous[1].position);
+    expect(person.pose?.joints).toContainEqual(patches[0]);
+    expect(cell.handGrip?.before).toEqual([patches[1]]);
+    expect(drink.handGrip?.before).toEqual([patches[2]]);
+    inspect(actor.root, person, cell, "left", true);
+    inspect(actor.root, person, drink, "right", false);
+    expect(host.physicsRuntimeSourceRef.current.customModels).toBe(previous);
+    host.physicsRuntimeSourceRef.current.customModels = [person, cell, { ...drink, locked: true }];
+    expect(planStagePoseWithProps(host, actor.model.id, () => null)).toBeNull();
+    const released = planStageGripRelease(host, cell.id);
+    expect(released?.[0].pose?.joints).toContainEqual(patches[1]);
+    expect(released?.[0].pose?.joints).not.toContainEqual(patches[2]);
+    expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+  });
+
+  it("몸을 기울이고 다른 물체를 연결해도 손을 펴고 자세 가중치와 소품의 위치를 유지한다", async () => {
+    const { actor, host, request } = await setup(cup, "desktop");
+    const head = createStudioBg3dThreePoseController(actor.root).joints.find(j => j.name.endsWith("Head"));
+    if (!head) throw new Error("머리 관절을 찾을 수 없어요.");
+    const look = { jointKey: head.key, rotationOffset: [0, Math.sin(0.1), 0, Math.cos(0.1)] as const };
+    actor.model.pose = { enabled: true, weight: 1, joints: [look] };
+    expect(commitStageHandProp(host, request)).toBe(true);
+    const [person, held] = host.physicsRuntimeSourceRef.current.customModels;
+    if (!person.pose) throw new Error("포즈가 없어요.");
+    const turned: BgCustomModelInstance = {
+      ...person, rotation: [0.04, 0.5, -0.17], pose: { ...person.pose, enabled: false, weight: 0.4 },
+    };
+    const book = { ...held, id: "book", handGrip: undefined };
+    host.physicsRuntimeSourceRef.current.customModels = [turned, held, book];
+    const world = calculateStudioBg3dThreeReparentTransform([turned, held], held.id, null);
+    expect(planStageGripRelease({ ...host, blocked: true }, held.id)).toBeNull();
+    expect(planStageGripRelease(host, held.id, { ...request, propModelId: "stale" })).toBeNull();
+    expect(commitStageHandProp(host, { ...request, release: true })).toBe(true);
+    const [empty, free, child] = host.physicsRuntimeSourceRef.current.customModels;
+    expect(empty.pose).toEqual({ enabled: false, weight: 0.4, joints: [look] });
+    expect(free).toMatchObject({ ...world, parentId: null });
+    expect(free.handGrip).toBeUndefined();
+    expect(child).toBe(book);
   });
 
   it("대상이 바뀌거나 잠기거나 손가락을 쓸 수 없으면 원고와 이력을 그대로 둔다", async () => {

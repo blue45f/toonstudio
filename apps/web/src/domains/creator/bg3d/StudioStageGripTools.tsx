@@ -45,7 +45,7 @@ function inspectGrip(h: Host, actorId: string) {
   const models = h.getCustomModels?.() ?? h.physicsRuntimeSourceRef?.current?.customModels ?? h.customModels ?? [];
   const actor = models.find(m => m.id === actorId);
   const resolve = createStageModelResolver(h);
-  if (!actor?.modelId || actor.modelId !== h.selectedCustomModel.modelId || actor.parentId || actor.linkedSourceId
+  if (!actor?.modelId || actor.modelId !== h.selectedCustomModel.modelId || actor.linkedSourceId
     || stageSelectionIssue([...models, ...(h.primitives ?? [])], ids, h.effectivelyVisibleLayerIds)) return null;
   const identity = resolve(actor);
   if (identity.kind !== "character" || identity.locked || !supportsStageHandGrip(identity.contentHash)) return null;
@@ -57,9 +57,9 @@ function inspectGrip(h: Host, actorId: string) {
     return [{ model, entry, locked: info.locked || h.effectivelyVisibleLayerIds?.has(model.id) === false }];
   });
   const children = models.filter(model => model.parentId === actor.id);
-  const ready = children.every(child => child.handGrip && props.some(prop => prop.model.id === child.id))
+  const ready = !actor.parentId && children.every(child => child.handGrip && props.some(prop => prop.model.id === child.id))
     && !h.primitives?.some(item => "parentId" in item && item.parentId === actorId);
-  const blocked = !ready || h.frozenCut || h.isCapturing || h.captureInFlightRef?.current || h.isRestoringScene
+  const blocked = h.frozenCut || h.isCapturing || h.captureInFlightRef?.current || h.isRestoringScene
     || h.isBatchRenderingShots || h.isTransforming || h.physicsInteractionLocked || h.placementSession?.phase === "preview";
   return { actor, modelId: actor.modelId, props, ready, blocked };
 }
@@ -76,7 +76,7 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
   const state = inspectGrip(h, actorId);
   if (!state || !options.length) return null;
   const { props, modelId, blocked, ready } = state;
-  const disabled = Boolean(busy || blocked);
+  const disabled = Boolean(busy || blocked || !ready);
   const label = (side: Side) => side === "left" ? bt("왼손", "Left hand") : bt("오른손", "Right hand");
   const name = (id: string) => id === "meshy-prop-handheld-smartphone" ? bt("휴대폰", "Phone") : bt("아이스 커피", "Iced coffee");
   const held = props.find(prop => prop.model.handGrip?.side === hand);
@@ -84,7 +84,7 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
   const loose = props.filter(prop => !prop.model.parentId && !prop.locked);
   const canSwitch = !props.some(prop => prop.model.handGrip?.side === other);
   const move = (prop: typeof props[number], side: Side, release = false) => {
-    if (disabled || prop.locked) return;
+    if (busy || blocked || !release && !ready || prop.locked) return;
     const ok = gripStageHandProp(h, actorId, prop.model.id, prop.entry.id, side, release);
     setError(!ok);
     if (ok) choose(side);
@@ -95,7 +95,7 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
     const gripTarget = { actorId, actorModelId: modelId, hand, assetId: entry.id };
     onAdd(name(entry.id), [{ entry, gripTarget }], () => {
       const live = current.current && inspectGrip(current.current, actorId);
-      return Boolean(live && !live.blocked && live.modelId === modelId
+      return Boolean(live?.ready && !live.blocked && live.modelId === modelId
         && !live.props.some(prop => prop.model.handGrip?.side === hand));
     });
   };
@@ -117,7 +117,7 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
           </button>;
         })}
       </div>
-      {!ready ? <p role="status" className="text-xs text-fg-2">{bt("인물에 연결한 물체를 확인해 주세요.", "Check the objects grouped with this character.")}</p>
+      {!ready && !held ? <p role="status" className="text-xs text-fg-2">{bt("인물에 연결한 물체를 확인해 주세요.", "Check the objects grouped with this character.")}</p>
         : held ? (
           <>
             <p role="status" className="text-xs text-fg-2">
@@ -132,7 +132,7 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
                 {other === "left" ? bt("왼손으로 옮기기", "Move to left") : bt("오른손으로 옮기기", "Move to right")}
               </button>
               <button type="button" className={button + " col-span-2 flex items-center justify-center gap-1.5"}
-                disabled={disabled || held.locked} onClick={() => move(held, hand, true)}>
+                disabled={Boolean(busy || blocked || held.locked)} onClick={() => move(held, hand, true)}>
                 <Unlink2 size={14} aria-hidden />{bt("손에서 분리", "Detach from hand")}
               </button>
             </div>

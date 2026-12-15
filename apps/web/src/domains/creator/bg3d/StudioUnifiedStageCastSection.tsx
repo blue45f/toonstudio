@@ -488,8 +488,8 @@ export function StudioUnifiedStageCastSection({
                       <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                         {availableProps.length
                           ? canGrip && availableProps.some(prop => isStageHandProp(prop.meshyAssetId))
-                            ? bt("휴대폰과 컵은 손을 고르면 팔과 소품이 함께 움직여요. 포즈를 바꾼 뒤에는 다시 맞춰 주세요.",
-                              "Choose a hand to pose the arm and place the phone or cup. Reapply after changing poses.")
+                            ? bt("손을 고르면 휴대폰이나 컵을 쥐어요. 몸 포즈를 바꿔도 소품은 손을 따라가요.",
+                              "Choose a hand to hold the phone or cup. It stays in hand when you change the body pose.")
                             : bt("소품의 위치는 저장되고 연결은 지금 편집하는 동안 유지돼요.",
                               "The position is saved. The link lasts for this editing session.")
                           : bt("배경에서 휴대폰이나 가방을 추가하면 여기에 표시돼요.", "Add a phone or bag in the scene to see it here.")}

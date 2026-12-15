@@ -8,6 +8,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioStageDialogueLayout } from "./StudioStageDialogueLayout";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
+import { StudioStageHandControls } from "./StudioStageHandControls";
 import { StudioStageGripTools } from "./StudioStageGripTools";
 import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatTools";
 import { StudioStageNudgeControls } from "./StudioStageNudgeControls";
@@ -177,6 +178,9 @@ export function SceneAssistantArrangeStep({
           </p> : null}
         </section>
       ) : null}
+      {!placementActive && model && h.updateCustomModelPose && (
+        <StudioStageHandControls key={model.id} h={h} joints={joints} busy={editBlocked} collapsible />
+      )}
       {!placementActive && model && onAddFurniture && h.commitStageHandProp && (
         <StudioStageGripTools key={model.id} actorId={model.id} h={h} busy={editBlocked} onAdd={onAddFurniture} />
       )}

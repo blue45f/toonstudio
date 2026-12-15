@@ -69,16 +69,48 @@ function samePlacement(before: BgCustomModelInstance, after: BgCustomModelInstan
     }) ?? true);
 }
 
+/** 물체를 분리할 때는 새로 쥘 수 있는 자세인지와 무관하게 원래 팔만 복원한다. */
+export function planStageGripRelease(h: GripPlanHost, propId: string, request?: StageHandPropRequest) {
+  if (h.blocked || !h.modelRootCacheRef?.current) return null;
+  const live = h.physicsRuntimeSourceRef.current;
+  const prop = live.customModels.find(item => item.id === propId);
+  const held = prop?.handGrip;
+  if (!prop || !held || !prop.parentId) return null;
+  const actor = live.customModels.find(item => item.id === prop.parentId);
+  if (!actor || actor.id === prop.id || actor.handGrip || [actor, prop].some(model => !model.modelId || model.linkedSourceId
+    || h.effectivelyVisibleLayerIds?.has(model.id) === false || h.readyCloneIds?.has(model.id) === false || h.failedCloneIds?.has(model.id))
+    || stageLiveSelectionIssue(live, new Set([actor.id, prop.id]))) return null;
+  const person = readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, actor.modelId, h.backend);
+  const object = readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, prop.modelId, h.backend);
+  const item = heldAsset(object?.record.contentHash);
+  if (!person?.root || !supportsStageHandGrip(person.record.contentHash) || !item || request && (
+    request.actorId !== actor.id || request.actorModelId !== actor.modelId || request.propId !== prop.id ||
+    request.propModelId !== prop.modelId || request.assetId !== item.id || request.hand !== held.side
+  )) return null;
+  const world = calculateStudioBg3dThreeReparentTransform([...live.customModels, ...live.primitives], prop.id, null);
+  const empty = releaseStageArm(person.root, actor, held);
+  if (!world || !empty || !isWithinWorldBounds(world.position) || live !== h.physicsRuntimeSourceRef.current) return null;
+  const free: BgCustomModelInstance = { ...prop, ...world, parentId: null, handGrip: undefined };
+  return [empty, free] as const;
+}
+
+function heldAsset(hash: string | undefined) {
+  return STUDIO_STAGE_MESHY_PROP_PACK.find(asset =>
+    (asset.id === "meshy-prop-handheld-smartphone" || asset.id === "meshy-prop-iced-coffee-cup")
+    && hash === "sha256:" + asset.sha256);
+}
+
 /** 팔·손가락과 소품 위치를 모두 계산한 다음에만 적용한다. 새 소품은 아직 장면에 없을 수 있다. */
 export function planStageHandProp(
   h: GripPlanHost, request: StageHandPropRequest, incoming?: BgCustomModelInstance,
 ): readonly [actor: BgCustomModelInstance, prop: BgCustomModelInstance] | null {
   const { actorId, actorModelId, propId, propModelId, assetId, hand, release } = request;
+  if (release) return incoming ? null : planStageGripRelease(h, propId, request);
   const kind = assetId === "meshy-prop-handheld-smartphone" ? "phone" : assetId === "meshy-prop-iced-coffee-cup" ? "cup" : null;
   if (h.blocked || !kind || actorId === propId || (hand !== "left" && hand !== "right") || !h.modelRootCacheRef?.current) return null;
   const live = h.physicsRuntimeSourceRef.current;
   const nodes = [...live.customModels, ...live.primitives];
-  if (incoming && (release || incoming.id !== propId || incoming.handGrip || incoming.parentId
+  if (incoming && (incoming.id !== propId || incoming.handGrip || incoming.parentId
     || nodes.some(model => model.id === propId))) return null;
   if (stageLiveSelectionIssue(live, new Set(incoming ? [actorId] : [actorId, propId]))) return null;
   const actor = live.customModels.find(model => model.id === actorId);
@@ -89,11 +121,10 @@ export function planStageHandProp(
   for (const node of nodes) {
     if (node.parentId === propId) return null;
     if (node.parentId !== actorId || node.id === propId) continue;
-    if (!("handGrip" in node) || !node.handGrip || node.handGrip.side === hand && !release) return null;
+    if (!("handGrip" in node) || !node.handGrip || node.handGrip.side === hand) return null;
   }
   const held = prop.handGrip;
-  if (held ? prop.parentId !== actor.id : prop.parentId != null || release) return null;
-  if (release && held?.side !== hand) return null;
+  if (held ? prop.parentId !== actor.id : prop.parentId != null) return null;
   const world = held ? calculateStudioBg3dThreeReparentTransform([actor, prop], prop.id, null) : null;
   if (held && !world) return null;
   const free = world ? { ...prop, ...world, parentId: null, handGrip: undefined } : prop;
@@ -104,7 +135,6 @@ export function planStageHandProp(
     || "sha256:" + entry.sha256 !== object.record.contentHash) return null;
   const empty = held ? releaseStageArm(person.root, actor, held) : actor;
   if (!empty) return null;
-  if (release) return [empty, free];
 
   // 단독 반입 시 2m로 자동 확대된 소품만 원래 크기로 되돌린다.
   const placed = !held && free.scale[0] === 1 && object.root.scale.x > 5
@@ -115,6 +145,43 @@ export function planStageHandProp(
   const local = calculateStudioBg3dThreeReparentTransform(pair, propId, actorId);
   if (!local || !isWithinWorldBounds(local.position)) return null;
   return [pair[0], { ...pair[1], ...local, parentId: actorId }];
+}
+
+/** 쥐기 전의 두 팔로 새 포즈를 계산한다. 소품 하나라도 다시 놓을 수 없으면 원래 장면을 유지한다. */
+export function planStagePoseWithProps<Command>(
+  h: GripPlanHost, actorId: string,
+  apply: (models: readonly BgCustomModelInstance[]) => { customModels: BgCustomModelInstance[]; command: Command } | null,
+) {
+  const live = h.physicsRuntimeSourceRef.current;
+  const props = live.customModels.filter(item => item.parentId === actorId && item.handGrip);
+  if (!props.length) return apply(live.customModels);
+  if (props.length > 2 || new Set(props.map(prop => prop.handGrip?.side)).size !== props.length) return null;
+  let models = live.customModels;
+  const working = () => ({ ...h, physicsRuntimeSourceRef: { current: { ...live, customModels: models } } });
+  const put = ([actor, prop]: readonly [BgCustomModelInstance, BgCustomModelInstance]) => {
+    models = models.map(item => item.id === actor.id ? actor : item.id === prop.id ? prop : item);
+  };
+  const requests: StageHandPropRequest[] = [];
+  for (const prop of props) {
+    const pair = planStageGripRelease(working(), prop.id);
+    if (!pair || !prop.handGrip) return null;
+    const asset = heldAsset(readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, prop.modelId, h.backend)?.record.contentHash);
+    if (!asset) return null;
+    requests.push({
+      actorId, actorModelId: pair[0].modelId, propId: prop.id, propModelId: prop.modelId,
+      assetId: asset.id, hand: prop.handGrip.side,
+    });
+    put(pair);
+  }
+  const plan = apply(models);
+  if (!plan) return null;
+  models = plan.customModels;
+  for (const request of requests) {
+    const pair = planStageHandProp(working(), request);
+    if (!pair) return null;
+    put(pair);
+  }
+  return live === h.physicsRuntimeSourceRef.current ? { ...plan, customModels: [...models] } : null;
 }
 
 export function commitStageHandProp(h: HandPropHost, request: StageHandPropRequest): boolean {

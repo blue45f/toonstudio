@@ -21,9 +21,16 @@ import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspecto
 type Side = StageHandFingerPoseSpec["side"];
 type HandState = ReturnType<typeof readStageHand>;
 type Props = {
-  readonly h: StudioUnifiedStageHostLike;
+  readonly h: Pick<StudioUnifiedStageHostLike,
+    "selectedCustomModel" | "customModels" | "selectedModelJoints" | "updateCustomModelPose" |
+    "genericModelClassifications" | "selectedIds" | "modelLibrary" | "getCustomModels" | "getSelectedCustomModel" |
+    "physicsRuntimeSourceRef" | "attachmentByStorageModelIdRef" | "isCapturing" | "captureInFlightRef" |
+    "isRestoringScene" | "isBatchRenderingShots" | "isUploadingModel" | "applyingTemplateId" | "deletingModelId" |
+    "physicsInteractionLocked" | "dollyZoom"
+  >;
   readonly joints: readonly StageJointDescriptorLike[];
   readonly busy: boolean;
+  readonly collapsible?: boolean;
   readonly onNotice?: (message: string) => void;
 };
 
@@ -54,18 +61,38 @@ function samePose(hand: HandState, values: StageHandValues) {
     && (!hand.point || !!active.keepIndexExtended === !!values.keepIndexExtended);
 }
 
-export function StudioStageHandControls({ h, joints, busy, onNotice }: Props) {
+export function StudioStageHandControls({ h, joints, busy, onNotice, collapsible = false }: Props) {
   const bt = useBilingual("StudioStageHandControls");
   const uid = useId();
   const [preference, select] = useState<Side>("both");
+  const [opened, setOpened] = useState(false);
   const actor = h.selectedCustomModel;
+  const held = (h.customModels ?? []).filter(item => item.parentId === actor?.id && item.handGrip);
+  const leftHeld = held.some(item => item.handGrip?.side === "left");
+  const rightHeld = held.some(item => item.handGrip?.side === "right");
+  const expanded = !collapsible || opened;
   const offsets = actor?.pose?.joints;
   const rigs = useMemo(() =>
-    (["left", "right"] as const).map(side => stageHandRig(joints, side)).filter(rig => rig !== null),
-  [joints]);
-  const hands = useMemo(() => rigs.map(rig => readStageHand(rig, offsets ?? [])), [rigs, offsets]);
+    (["left", "right"] as const).filter(side => side === "left" ? !leftHeld : !rightHeld)
+      .map(side => stageHandRig(joints, side)).filter(rig => rig !== null),
+  [joints, leftHeld, rightHeld]);
+  const hands = useMemo(() => expanded ? rigs.map(rig => readStageHand(rig, offsets ?? [])) : [], [expanded, rigs, offsets]);
+  if (!actor || !h.updateCustomModelPose || !rigs.length) return null;
+  const title = bt("손 모양", "Hand poses");
+  const scope = rigs.length === 1 ? rigs[0].side === "left" ? bt("왼손", "Left") : bt("오른손", "Right")
+    : bt("양손·손가락", "Hands and fingers");
+  const toggle = collapsible && (
+    <button type="button" className={cn(button, "flex w-full items-center justify-between gap-2 px-2.5")}
+      aria-label={title + " " + scope} aria-expanded={expanded} onClick={() => setOpened(value => !value)}>
+      <span className="flex items-center gap-1.5"><Hand aria-hidden size={15} />{title}</span>
+      <span className="flex min-w-0 items-center gap-1 text-xs font-normal">
+        {scope}
+        <ChevronDown aria-hidden size={15} className={cn("shrink-0", expanded && "rotate-180")} />
+      </span>
+    </button>
+  );
   const first = hands[0];
-  if (!actor || !h.updateCustomModelPose || !first) return null;
+  if (!first) return toggle ? <div>{toggle}</div> : null;
 
   const side = hands.length === 2 ? preference : first.side;
   const targets = hands.filter(hand => side === "both" || side === hand.side);
@@ -115,10 +142,10 @@ export function StudioStageHandControls({ h, joints, busy, onNotice }: Props) {
   const mixedPoint = !point && targets.some(hand => hand.values?.keepIndexExtended);
   const source = targets[0]?.values;
 
-  return (
-    <fieldset disabled={busy} className="min-w-0 space-y-2 border-t border-line pt-3" data-testid="unified-independent-hand-pose-panel">
+  const controls = (
+    <fieldset aria-label={title} disabled={busy} className="min-w-0 space-y-2 border-t border-line pt-3" data-testid="unified-independent-hand-pose-panel">
       <div className="flex flex-wrap items-center justify-between gap-1">
-        <h4 className="text-xs font-semibold text-fg">{bt("손 모양", "Hand poses")}</h4>
+        <h4 className="text-xs font-semibold text-fg">{collapsible ? bt("손가락 조절", "Fingers") : title}</h4>
         <button
           type="button"
           disabled={!active || !targets.some(hand => hand.touched)}
@@ -232,4 +259,5 @@ export function StudioStageHandControls({ h, joints, busy, onNotice }: Props) {
       )}
     </fieldset>
   );
+  return collapsible ? <div>{toggle}{controls}</div> : controls;
 }
