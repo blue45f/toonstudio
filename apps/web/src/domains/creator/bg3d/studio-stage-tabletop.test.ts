@@ -122,6 +122,56 @@ describe("상판에 소품 놓기", () => {
     expect(planStageTabletop(h, cup)).toBe("full");
   });
 
+  it("책상에 연결한 자식의 높이·돌출은 상판 실측에서 빼되 빈자리의 장애물로 유지한다", () => {
+    const entry = STUDIO_BG3D_REVIEWED_PROPS.find(item => item.fileName.startsWith("study-desk-"));
+    if (!entry) throw new Error("검수한 책상이 없습니다.");
+    const table = new Group();
+    const tabletop = new Mesh(new BoxGeometry(1.125, 0.75, 0.659));
+    tabletop.position.y = 0.375;
+    table.add(tabletop);
+    const h = hostFor(entry.sha256, table);
+    table.userData.studioBg3dEntityId = h.customModels[0].id;
+    const initial = plan(h);
+    expect(initial.position.y).toBeCloseTo(0.75, 8);
+
+    const child = createBgCustomModelInstance("attached-prop", 1);
+    child.parentId = h.customModels[0].id;
+    child.position = [0, 0.85, 0];
+    child.rotation = [0, 0, 0];
+    child.scale = [1, 1, 1];
+    const attached = new Group();
+    attached.userData.studioBg3dEntityId = child.id;
+    attached.position.set(...child.position);
+    // 엔티티 그룹 자체만 건너뛰고 더 깊은 메시를 재는 잘못된 순회도 잡는다.
+    const nested = new Group();
+    nested.add(new Mesh(new BoxGeometry(0.2, 0.2, 0.2)));
+    attached.add(nested);
+    table.add(attached);
+    h.customModels.push(child);
+    h.primitiveObjectsRef.current.set(child.id, attached);
+
+    const occupied = plan(h);
+    const obstacle = new Box3().setFromObject(attached, true);
+    expect(obstacle.max.y).toBeCloseTo(0.95, 8);
+    expect(occupied.position.y).toBeCloseTo(0.75, 8);
+    expect(occupied.spec.entry.furnitureHeightMeters).toEqual(initial.spec.entry.furnitureHeightMeters);
+    const halfCup = 0.099 / 2;
+    expect(Math.abs(occupied.position.x) + halfCup).toBeLessThanOrEqual(0.52);
+    expect(Math.abs(occupied.position.z) + halfCup).toBeLessThanOrEqual(0.31);
+    const separated = occupied.position.x + halfCup <= obstacle.min.x || occupied.position.x - halfCup >= obstacle.max.x
+      || occupied.position.z + halfCup <= obstacle.min.z || occupied.position.z - halfCup >= obstacle.max.z;
+    expect(separated).toBe(true);
+
+    child.position = [1.5, 0.85, 0];
+    child.scale = [8, 3, 1];
+    attached.position.set(...child.position);
+    attached.scale.set(...child.scale);
+    const outside = plan(h);
+    expect(new Box3().setFromObject(attached, true).min.x).toBeGreaterThan(1.125 / 2);
+    expect(outside.key).toBe(initial.key);
+    expect(outside.position.toArray()).toEqual(initial.position.toArray());
+  });
+
   it("다른 소품과 겹치지 않는 자리를 다시 찾고, 여유가 없을 때와 기울어진 상판은 막는다", () => {
     const table = new Mesh(new BoxGeometry(1.107, 0.72, 0.972));
     table.rotation.y = Math.PI / 4;

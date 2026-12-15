@@ -47,12 +47,19 @@ function tableFrame(root: Object3D, surface: StageTabletop) {
   const yaw = Math.atan2(-e[2], e[0]);
   const unrotate = new Matrix4().makeRotationY(-yaw);
   const bounds = new Box3(), point = new Vector3(), local = new Matrix4();
-  root.traverseVisible(node => {
-    if (!(node instanceof Mesh) || node.userData.studioBg3dSelectionHighlightFor) return;
+  // 등록 루트에는 사용자가 연결한 물체도 들어간다. 원본 상판의 경계에는 포함하지 않는다.
+  const pending = [root];
+  while (pending.length) {
+    const node = pending.pop();
+    if (!node?.visible) continue;
+    const entityId = node.userData.studioBg3dEntityId;
+    if (node !== root && typeof entityId === "string" && entityId !== root.userData.studioBg3dEntityId) continue;
+    pending.push(...node.children);
+    if (!(node instanceof Mesh) || node.userData.studioBg3dSelectionHighlightFor) continue;
     local.multiplyMatrices(unrotate, node.matrixWorld);
     const count = node.geometry.getAttribute("position")?.count ?? 0;
     for (let i = 0; i < count; i++) bounds.expandByPoint(node.getVertexPosition(i, point).applyMatrix4(local));
-  });
+  }
   const scale = bounds.getSize(new Vector3()).divide(new Vector3(...surface.size));
   const unit = Math.min(scale.x, scale.y, scale.z);
   if (unit <= 0 || !scale.toArray().every(Number.isFinite)) return null;
