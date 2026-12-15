@@ -21,6 +21,8 @@ export type StudioStageInitialCamera = Pick<StudioBg3dCameraSettings, "position"
   readonly atmosphere?: StudioStageSkyId;
   readonly scenery?: StudioStageScenery;
   readonly backdropOnly?: true;
+  readonly frameInsideSet?: true;
+  readonly castGuide?: readonly [minX: number, maxX: number, cardLeft: number, cardRight: number, bottom: number, top: number];
 };
 
 export interface StudioStageImportSession {
@@ -58,7 +60,43 @@ export function readUneditedStudioStageView(ctx: StudioStageImportCameraContext,
   return frame && sameStudioBg3dNavigationView(frame.view, DEFAULT_CAMERA) ? frame : null;
 }
 
-/** 카드와 같은 시선·화각을 유지하고, 캡처 사각형에서 잘리는 만큼만 시선을 따라 물러난다. */
+/**
+ * 인물 전체가 들어가는 카메라 평행이동 범위를 구한다. 배역별 스킨을 매번 다시 읽지 않도록
+ * 각 자리에서 가능한 모든 인물의 투영 경계를 카드 제작 시 미터 단위로 측정해 둔다.
+ * 좌우 한계는 화면 폭 0과 카드 폭에서 잰 두 직선을 보간한다. 중간 폭에서도 안전한 쪽의 근사다.
+ */
+function fitPortraitCast(camera: StudioStageInitialCamera, ratio: number, scaleY: number): StudioBg3dCameraSettings | null {
+  const { castGuide, position, target, fovDegrees } = camera;
+  if (!castGuide || !castGuide.every(Number.isFinite)) return null;
+  const [x0, x1, cardLeft, cardRight, bottom, top] = castGuide;
+  const dy = position[1] - target[1];
+  const dx = position[0] - target[0], dz = position[2] - target[2];
+  const horizontal = Math.hypot(dx, dz), distance = Math.hypot(horizontal, dy);
+  if (horizontal < 1e-6 || x1 < x0 || 1 / scaleY < 0.1) return null;
+  // 양쪽에 5.5%씩 비운다. 인물을 옮기거나 렌즈를 기울이지 않는다.
+  const v = Math.tan(fovDegrees * Math.PI / 360) * 0.89;
+  const u = v * ratio;
+  const left = x0 + (cardLeft - x0) * ratio / CARD_ASPECT;
+  const right = x1 + (cardRight - x1) * ratio / CARD_ASPECT;
+  const back = Math.max(0, (right - left) / (2 * u), (top - bottom) / (2 * v));
+  const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+  const center = clamp((CARD_ASPECT - ratio) / (CARD_ASPECT - 9 / 16), 0, 1);
+  const sx = clamp((left + right) / 2 * center, right - u * back, left + u * back);
+  // 뒤로 빠질 때 바닥과 천장 양쪽에 여유를 남긴다.
+  const ideal = clamp((bottom + top) / 2 + 0.1, -0.05 * back, 0.05 * back);
+  const sy = clamp(ideal, top - v * back, bottom + v * back);
+  const x = dx / horizontal, z = dz / horizontal;
+  const offset = [sx * z - sy * x * dy / distance, sy * horizontal / distance, -sx * x - sy * z * dy / distance];
+  const eye = (i: 0 | 1 | 2) => position[i] + offset[i] + (position[i] - target[i]) * back / distance;
+  const view: StudioBg3dCameraSettings = {
+    ...DEFAULT_CAMERA, fovDegrees, zoom: 1 / scaleY,
+    position: [eye(0), eye(1), eye(2)],
+    target: [target[0] + offset[0], target[1] + offset[1], target[2] + offset[2]],
+  };
+  return isFiniteStudioBg3dNavigationView(view) ? view : null;
+}
+
+/** 세로 컷은 배역을 기준으로, 배경 단독과 가로 컷은 원래 카드 전체를 기준으로 잡는다. */
 export function fitStudioStageInitialCamera(
   camera: StudioStageInitialCamera,
   viewportAspect: number,
@@ -71,11 +109,19 @@ export function fitStudioStageInitialCamera(
   });
   if (!frame || camera.fovDegrees < 10 || camera.fovDegrees > 120
     || !isFiniteStudioBg3dNavigationView(camera)) return null;
-  const distanceScale = Math.max(1, frame.scaleY, CARD_ASPECT * frame.scaleX / viewportAspect);
+  if (frame.aspectRatio <= 1 && camera.castGuide) {
+    const portrait = fitPortraitCast(camera, frame.aspectRatio, frame.scaleY);
+    if (portrait) return portrait;
+  }
+  // 실내에서 배경만 촬영하면 옆벽까지 넣으려고 카메라가 세트 밖으로 빠져나가지 않게 한다.
+  const inside = camera.frameInsideSet && frame.scaleY <= 10;
+  const distanceScale = inside ? Math.min(1.3, Math.max(1, CARD_ASPECT / frame.aspectRatio))
+    : Math.max(1, frame.scaleY, CARD_ASPECT * frame.scaleX / viewportAspect);
   const { position, target, fovDegrees } = camera;
   const coordinate = (axis: 0 | 1 | 2) => target[axis] + (position[axis] - target[axis]) * distanceScale;
   const view: StudioBg3dCameraSettings = {
     ...DEFAULT_CAMERA,
+    ...(inside ? { zoom: 1 / frame.scaleY } : {}),
     position: distanceScale === 1 ? position : [coordinate(0), coordinate(1), coordinate(2)],
     target,
     fovDegrees,

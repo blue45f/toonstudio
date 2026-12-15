@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 
 import { evaluateStudioBg3dAssetReview, isStudioBg3dAssetReviewReceipt } from "./studio-bg3d-asset-review";
@@ -16,10 +20,21 @@ import {
   STUDIO_STAGE_TRIPO_SET_PACK,
 } from "./studio-stage-mcp-asset-packs";
 import { createStageModelResolver } from "./studio-stage-model-identity";
+import { STUDIO_STAGE_INSPECTED_SETS, STUDIO_STAGE_SET_REVIEW_RECEIPTS } from "./studio-stage-set-review-receipts";
 import { planWebtoonStageScene, WEBTOON_STAGE_PROPS, WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 const blockedIds = ["tripo-stage-vip-hospital-ward", "tripo-stage-supreme-courtroom", "tripo-stage-kpop-dance-studio"];
-const orangerieEntries = (["desktop", "mobile"] as const).map((profile) => webtoonStageModel("orangerie", profile));
+const heldOrangerie = {
+  desktop: {
+    ...webtoonStageModel("orangerie", "desktop"), byteLength: 1741756, triangles: 26838,
+    sha256: "b02b11fc7070ef7aff63984f1d04e594b8b5d942b31c7d194f6c01b0f2cd66e0",
+  },
+  mobile: {
+    ...webtoonStageModel("orangerie", "mobile"), byteLength: 840564, triangles: 26838,
+    sha256: "37c7a68cf98afae0c99375b65091067cc63920a6e729d74b378ac8c982777630",
+  },
+};
+const orangerieEntries = Object.values(heldOrangerie);
 const original = (id: string) => {
   const entry = STUDIO_STAGE_TRIPO_SET_PACK.find((item) => item.id === id);
   if (!entry) throw new Error(`복원용 원본 카탈로그가 필요합니다: ${id}`);
@@ -115,6 +130,30 @@ describe("Stage 배경의 파일별 시각 보류", () => {
     });
   });
 
+  it("배경 검수 기록은 해당 기기의 파일과 보고서 해시에만 연결하고 원고 속 원본을 배경으로 인식한다", () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
+    const digest = (bytes: Uint8Array) => "sha256:" + createHash("sha256").update(bytes).digest("hex");
+    expect(STUDIO_STAGE_SET_REVIEW_RECEIPTS).toHaveLength(8);
+    for (const { model, profile, sourceSha256 } of STUDIO_STAGE_INSPECTED_SETS) {
+      const entry = webtoonStageModel(model, profile);
+      const sha256 = digest(readFileSync(join(root, "apps/web/public", entry.assetUrl)));
+      expect(sha256).toBe("sha256:" + entry.sha256);
+      const matching = STUDIO_STAGE_SET_REVIEW_RECEIPTS.filter(item => item.sha256 === sha256 && item.assetId === entry.id);
+      expect(matching).toHaveLength(1);
+      const receipt = matching[0];
+      expect(isStudioBg3dAssetReviewReceipt(receipt)).toBe(true);
+      const report = readFileSync(join(root, receipt.reportRef));
+      expect(digest(report)).toBe(receipt.reportSha256);
+      expect(report.toString()).toContain(entry.sha256);
+      expect(evaluateStudioBg3dAssetReview({ id: entry.id, sha256 }, STUDIO_BG3D_ASSET_REVIEW_RECEIPTS))
+        .toMatchObject({ allowNewSelection: true, status: "checks-recorded", recordedChecks: ["integrity", "structure", "runtime", "render", "visual"] });
+      const contentHash = "sha256:" + sourceSha256;
+      expect(sha256).not.toBe(contentHash);
+      const resolve = createStageModelResolver({ modelLibrary: [{ id: "library", contentHash }] });
+      expect(resolve({ id: "scene", modelId: "library", name: "원고에서 바꾼 이름" })).toMatchObject({ kind: "environment", contentHash });
+    }
+  });
+
   it("오랑주리 두 원본은 실제 Three 관찰로 보류하되 새 해시·다른 ID와 원본 조회를 보존한다", () => {
     expect(STUDIO_STAGE_VISUAL_REVIEW_HOLDS).toHaveLength(2);
     expect(WEBTOON_STAGE_PROPS).toContain("orangerie");
@@ -154,7 +193,10 @@ describe("Stage 배경의 파일별 시각 보류", () => {
     if (!scene) throw new Error("원본 온실 장면 정의를 보존해야 합니다.");
     for (const profile of ["desktop", "mobile"] as const) {
       for (const includeCast of [false, true]) {
-        const plan = planWebtoonStageScene(scene, profile, includeCast);
+        const current = planWebtoonStageScene(scene, profile, includeCast);
+        expect(current.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))).toBe(true);
+        const plan = current.map(member => member.entry.id === heldOrangerie[profile].id
+          ? { ...member, entry: heldOrangerie[profile] } : member);
         expect(plan.some(({ entry }) => entry.id === "webtoon-orangerie")).toBe(true);
         expect(await importStageActors({ beginStageImport, importMarketplaceModelFiles }, plan, fetchAsset)).toBe(false);
       }

@@ -33,7 +33,7 @@
   },
   "processing": {
     "geometry": "메시를 재정렬하고 정수 법선의 양자화 확장을 선언했다. 인물의 스킨 메시는 관절 그룹과 같은 레벨에 배치했다. 모바일 인물은 얼굴·손·신발·이음새와 관절 계층을 보호하며 삼각형 수를 줄였다. 찻상의 받침에서 튀어나온 두 지점을 이웃한 표면에 맞추고 접지면을 원점으로 옮겼다.",
-    "textures": "WebP, 긴 변은 데스크톱 최대 2176px, 모바일 최대 1152px.",
+    "textures": "WebP, 긴 변은 데스크톱 최대 2176px, 모바일 최대 1280px.",
     "tools": [
       "glTF-Transform",
       "meshoptimizer",
@@ -42,7 +42,10 @@
       "Blender"
     ],
     "fingers": "손목 축과 손바닥을 기준으로 손가락 다섯 개와 각 마디를 모델링했다. 65개 관절의 계층과 기준 자세를 두 기기에서 공유한다.",
-    "poses": "인물마다 골격과 손바닥에 맞춰 회전을 계산한다. 무릎 위에 손을 올리는 인물은 기기별 옷의 두께를 반영한다."
+    "poses": "인물마다 골격과 손바닥에 맞춰 회전을 계산한다. 무릎 위에 손을 올리는 인물은 기기별 옷의 두께를 반영한다.",
+    "interiors": "아침 창가의 벽을 좌우로 잇고 콘솔과 작은 정물을 만들었다. 새벽 작업실에는 책장, 러그, 원고 탁자와 조명을 두고 세로 컷을 위해 바닥과 천장을 연장했다.",
+    "train": "Tripo 객실에서 측정한 비례로 문과 창, 좌석과 손잡이, 천장과 바닥을 재구성했다. 유리 너머에는 봄 풍경을 그린 별도 곡면을 배치했다. 노선도와 역 이름은 가상의 장소다.",
+    "conservatory": "온실의 닫힌 뒷면을 걷어내고 앞뒤 아치와 두 줄의 기둥, 잎·장미 장식, 지붕과 통로를 다시 모델링했다. 시야를 막는 투명막을 두지 않고 인물과 벽 사이의 간격을 확보했다."
   },
   "assets": [
     {
@@ -327,9 +330,9 @@
       "aiModel": "meshy-t2.5",
       "desktop": {
         "file": "orangerie-desktop.glb",
-        "byteLength": 1741756,
-        "sha256": "b02b11fc7070ef7aff63984f1d04e594b8b5d942b31c7d194f6c01b0f2cd66e0",
-        "triangles": 26838,
+        "byteLength": 2258300,
+        "sha256": "c6ba204a6b172b9f09d2ecc8b11698ae58cdd6c73944615df37201329f5d5589",
+        "triangles": 62756,
         "drawCalls": 1,
         "maxTextureSize": 1920,
         "profile": "desktop-hero",
@@ -337,9 +340,9 @@
       },
       "mobile": {
         "file": "orangerie-mobile.glb",
-        "byteLength": 840564,
-        "sha256": "37c7a68cf98afae0c99375b65091067cc63920a6e729d74b378ac8c982777630",
-        "triangles": 26838,
+        "byteLength": 1213996,
+        "sha256": "19dd91634a27b67ac93814147caf388f71e5d27ac7b68c31f8bb6c44ddfe74f9",
+        "triangles": 50854,
         "drawCalls": 1,
         "maxTextureSize": 1024,
         "profile": "mobile-hero",
@@ -1130,20 +1133,20 @@
       "textureModel": "Tripo Studio",
       "desktop": {
         "file": "comic-loft-desktop.glb",
-        "byteLength": 893124,
-        "sha256": "b13cd396ce6ba2c1d15848bc9c19daecd8c502ff386d2f38a20ad81e5d49a8af",
-        "triangles": 46798,
-        "drawCalls": 1,
+        "byteLength": 1671536,
+        "sha256": "115b727b5203ef71b26cadf9737d4436085aa9edb824b3142c9aa91e579fee66",
+        "triangles": 74206,
+        "drawCalls": 2,
         "maxTextureSize": 1792,
         "profile": "desktop-hero",
         "score": 100
       },
       "mobile": {
         "file": "comic-loft-mobile.glb",
-        "byteLength": 501284,
-        "sha256": "24aaa12e7e2bfba78e2f9afe0c6f5153ec2a00ced044c8ee1e96c7b83795d2ab",
-        "triangles": 29200,
-        "drawCalls": 1,
+        "byteLength": 996120,
+        "sha256": "dcdf65ce47f397c0b5f02cbfa1d19b16b3eee2c56cf1303067b6399685ad4863",
+        "triangles": 48176,
+        "drawCalls": 2,
         "maxTextureSize": 1024,
         "profile": "mobile-hero",
         "score": 100
@@ -1360,24 +1363,24 @@
       "heightMeters": 2.56,
       "thumbnail": "spring-metro.webp",
       "aiModel": "Tripo Studio",
-      "textureModel": "Tripo Studio",
+      "textureModel": "ToonStudio",
       "desktop": {
         "file": "spring-metro-desktop.glb",
-        "byteLength": 970552,
-        "sha256": "7488bf922e76b9c69e95d7b584f4f26a7394072163345801296ab54a2afdda0d",
-        "triangles": 60992,
+        "byteLength": 671308,
+        "sha256": "2c7290178e94afd7a797564a926b9f53c7cd738724eb9d8edcfc4c99b42e4135",
+        "triangles": 41664,
         "drawCalls": 1,
-        "maxTextureSize": 1792,
+        "maxTextureSize": 2048,
         "profile": "desktop-hero",
         "score": 100
       },
       "mobile": {
         "file": "spring-metro-mobile.glb",
-        "byteLength": 486068,
-        "sha256": "c87aa5f2b0d0cda96c40c2710f220c5a3db5ebd89ccdc2afc147d86550aac252",
-        "triangles": 29192,
+        "byteLength": 385632,
+        "sha256": "f3e73622dbd3be3bf98f43d7eab79503f487d5ba1b7fa801b6d15faf42a5e97d",
+        "triangles": 26168,
         "drawCalls": 1,
-        "maxTextureSize": 1024,
+        "maxTextureSize": 1280,
         "profile": "mobile-hero",
         "score": 100
       }
@@ -1421,9 +1424,9 @@
       "textureModel": "Tripo Studio",
       "desktop": {
         "file": "cloud-balcony-desktop.glb",
-        "byteLength": 1143024,
-        "sha256": "0415013d37c4565c7828d00e04554baff710d2212e3b0dc4c8299d1ee9a0e7d6",
-        "triangles": 60998,
+        "byteLength": 1128456,
+        "sha256": "147894b892d1220a2ac7a782a7a41c2ec73bf99b70ba43d2934927e49e0adf14",
+        "triangles": 76516,
         "drawCalls": 1,
         "maxTextureSize": 1792,
         "profile": "desktop-hero",
@@ -1431,9 +1434,9 @@
       },
       "mobile": {
         "file": "cloud-balcony-mobile.glb",
-        "byteLength": 686864,
-        "sha256": "5d4fcd6e50f14601c555a9a0cd1bdd6fbcc09d62569d208e8ab006fefd8bb2e4",
-        "triangles": 41160,
+        "byteLength": 682064,
+        "sha256": "1e18fbbaf27c6d4e68f4736aebeab5feefda0f00a7936e26b285e6d3bdc6d0b8",
+        "triangles": 51116,
         "drawCalls": 1,
         "maxTextureSize": 1024,
         "profile": "mobile-hero",

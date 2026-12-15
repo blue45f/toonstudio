@@ -1,4 +1,5 @@
 import type { StudioBg3dAssetReviewReceipt } from "./studio-bg3d-asset-review";
+import { STUDIO_STAGE_SET_REVIEW_RECEIPTS } from "./studio-stage-set-review-receipts";
 import { STUDIO_BG3D_STAGE_VISUAL_REVIEW_RECEIPTS } from "./studio-bg3d-stage-visual-review-receipts";
 
 /**
@@ -100,6 +101,7 @@ const PROP_TECHNICAL_REVIEW = Object.freeze([
 
 export const STUDIO_BG3D_ASSET_REVIEW_RECEIPTS: readonly StudioBg3dAssetReviewReceipt[] = Object.freeze([
   ...STUDIO_BG3D_STAGE_VISUAL_REVIEW_RECEIPTS,
+  ...STUDIO_STAGE_SET_REVIEW_RECEIPTS,
   ...TOPOLOGY_REVIEW.map((record): StudioBg3dAssetReviewReceipt => Object.freeze({
     schema: "toonstudio.bg3d-asset-review/1",
     receiptId: `topology-${record.sha256.slice(7)}`,
