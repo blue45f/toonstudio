@@ -1,16 +1,35 @@
 #![forbid(unsafe_code)]
 
+use std::collections::hash_map::RandomState;
 use std::fs::{self, OpenOptions};
+use std::hash::{BuildHasher, Hasher};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
-use toonstudio_rust_db::checksum_crypto::crc32_update;
+use toonstudio_rust_db::checksum_crypto::{bytes_to_hex, crc32_update};
 use toonstudio_rust_db::wal_journal::{WAL_FRAME_HEADER_SIZE, WAL_FRAME_MAGIC, WAL_HEADER_SIZE};
 use toonstudio_rust_db::{
     hash_password_pbkdf2, verify_password_pbkdf2, DbValue, HybridRagQuery,
     InMemorySnapshotTransport, ToonDb, ToonDbConfig, ToonDbError, CORE_SCHEMA_SQL,
     CORE_TABLE_NAMES, PAGE_SIZE,
 };
+
+fn random_test_bytes(len: usize) -> Vec<u8> {
+    let mut out = Vec::with_capacity(len);
+    let state = RandomState::new();
+    while out.len() < len {
+        let mut hasher = state.build_hasher();
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or_default();
+        hasher.write_u128(nanos);
+        hasher.write_usize(out.len());
+        out.extend_from_slice(&hasher.finish().to_le_bytes());
+    }
+    out.truncate(len);
+    out
+}
 
 fn make_temp_dir(tag: &str) -> PathBuf {
     let nanos = SystemTime::now()
@@ -272,8 +291,15 @@ fn sql_dialect_crud_on_conflict_joins_json_and_vector_distance() {
 #[test]
 fn r2_snapshot_export_restore_sigv4_and_tamper_rejection() {
     let mut src = ToonDb::open_in_memory().expect("원본 DB 초기화 실패");
-    let pw_hash =
-        hash_password_pbkdf2("toonstudio-creator-secret", b"user-salt-01", 64).expect("해시 실패");
+    let creator_pw = bytes_to_hex(&random_test_bytes(16));
+    let mut wrong_bytes = random_test_bytes(16);
+    let mut wrong_pw = bytes_to_hex(&wrong_bytes);
+    if wrong_pw == creator_pw {
+        wrong_bytes[0] ^= 0xff;
+        wrong_pw = bytes_to_hex(&wrong_bytes);
+    }
+    let user_salt = random_test_bytes(12);
+    let pw_hash = hash_password_pbkdf2(&creator_pw, &user_salt, 64).expect("해시 실패");
     src.execute(
         "INSERT INTO user (id, email, name, passwordHash, status) VALUES (?, ?, ?, ?, 'active')",
         &[
@@ -320,8 +346,8 @@ fn r2_snapshot_export_restore_sigv4_and_tamper_rejection() {
         .expect("복원 사용자 조회 실패");
     assert_eq!(out.rows[0][0], DbValue::Text("김작가".into()));
     let stored_hash = out.rows[0][1].as_str().expect("해시 문자열 누락");
-    assert!(verify_password_pbkdf2("toonstudio-creator-secret", stored_hash).expect("검증 오류"));
-    assert!(!verify_password_pbkdf2("wrong-pass", stored_hash).expect("검증 오류"));
+    assert!(verify_password_pbkdf2(&creator_pw, stored_hash).expect("검증 오류"));
+    assert!(!verify_password_pbkdf2(&wrong_pw, stored_hash).expect("검증 오류"));
 
     assert!(transport.tamper_stored_byte(&manifest.key, 80));
     let tampered = dst.restore_r2_snapshot(&transport, &manifest.key);

@@ -64,7 +64,7 @@ pub struct WalStats {
 struct WalHeader {
     page_size: u32,
     checkpoint_seq: u64,
-    salt: u64,
+    frame_seed: u64,
 }
 
 impl WalHeader {
@@ -73,7 +73,7 @@ impl WalHeader {
         buf[0..8].copy_from_slice(WAL_MAGIC);
         buf[8..12].copy_from_slice(&self.page_size.to_le_bytes());
         buf[12..20].copy_from_slice(&self.checkpoint_seq.to_le_bytes());
-        buf[20..28].copy_from_slice(&self.salt.to_le_bytes());
+        buf[20..28].copy_from_slice(&self.frame_seed.to_le_bytes());
         let crc = crc32_ieee(&buf[0..28]);
         buf[28..32].copy_from_slice(&crc.to_le_bytes());
         buf
@@ -98,11 +98,23 @@ impl WalHeader {
             checkpoint_seq: u64::from_le_bytes([
                 buf[12], buf[13], buf[14], buf[15], buf[16], buf[17], buf[18], buf[19],
             ]),
-            salt: u64::from_le_bytes([
+            frame_seed: u64::from_le_bytes([
                 buf[20], buf[21], buf[22], buf[23], buf[24], buf[25], buf[26], buf[27],
             ]),
         })
     }
+}
+
+fn generate_wal_frame_seed() -> u64 {
+    use std::collections::hash_map::RandomState;
+    use std::hash::{BuildHasher, Hasher};
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static SEED_SEQ: AtomicU64 = AtomicU64::new(1);
+    let seq = SEED_SEQ.fetch_add(1, Ordering::Relaxed);
+    let mut hasher = RandomState::new().build_hasher();
+    hasher.write_u64(seq);
+    hasher.finish()
 }
 #[derive(Debug)]
 enum WalBackend {
@@ -127,7 +139,7 @@ impl WalJournal {
         let header = WalHeader {
             page_size: PAGE_SIZE as u32,
             checkpoint_seq: 1,
-            salt: 0x5453_5741_4C00_0001,
+            frame_seed: generate_wal_frame_seed(),
         };
         let buf = header.encode().to_vec();
         let valid_bytes_len = buf.len() as u64;
@@ -155,7 +167,7 @@ impl WalJournal {
             let header = WalHeader {
                 page_size: PAGE_SIZE as u32,
                 checkpoint_seq: 1,
-                salt: 0x5453_5741_4C00_0001,
+                frame_seed: generate_wal_frame_seed(),
             };
             file.set_len(0)?;
             file.seek(SeekFrom::Start(0))?;
@@ -227,7 +239,7 @@ impl WalJournal {
             });
         }
         self.header = header;
-        let parsed = parse_wal_frames(&bytes[WAL_HEADER_SIZE..], header.salt);
+        let parsed = parse_wal_frames(&bytes[WAL_HEADER_SIZE..], header.frame_seed);
         let mut stats = WalRecoveryStats {
             highest_lsn: parsed.highest_lsn,
             checkpoint_seq: header.checkpoint_seq,
@@ -266,7 +278,7 @@ struct ParsedWalFrames {
     highest_lsn: Lsn,
 }
 
-fn parse_wal_frames(raw: &[u8], salt: u64) -> ParsedWalFrames {
+fn parse_wal_frames(raw: &[u8], frame_seed: u64) -> ParsedWalFrames {
     let mut cursor = 0usize;
     let mut pending: BTreeMap<TxnId, Vec<WalPageImage>> = BTreeMap::new();
     let mut committed = Vec::new();
@@ -305,7 +317,7 @@ fn parse_wal_frames(raw: &[u8], salt: u64) -> ParsedWalFrames {
             raw[trailer_pos + 2],
             raw[trailer_pos + 3],
         ]);
-        if compute_wal_frame_crc(salt, hdr, payload) != expected_crc {
+        if compute_wal_frame_crc(frame_seed, hdr, payload) != expected_crc {
             break;
         }
         cursor += total;
@@ -341,9 +353,9 @@ fn parse_wal_frames(raw: &[u8], salt: u64) -> ParsedWalFrames {
         highest_lsn,
     }
 }
-fn compute_wal_frame_crc(salt: u64, hdr: &[u8], payload: &[u8]) -> u32 {
+fn compute_wal_frame_crc(frame_seed: u64, hdr: &[u8], payload: &[u8]) -> u32 {
     use crate::checksum_crypto::crc32_update;
-    let mut state = crc32_update(0xFFFF_FFFF, &salt.to_le_bytes());
+    let mut state = crc32_update(0xFFFF_FFFF, &frame_seed.to_le_bytes());
     state = crc32_update(state, hdr);
     state = crc32_update(state, payload);
     !state
@@ -399,7 +411,7 @@ impl WalJournal {
         hdr[24..28].copy_from_slice(&page_id.to_le_bytes());
         hdr[28..32].copy_from_slice(&(payload.len() as u32).to_le_bytes());
 
-        let crc = compute_wal_frame_crc(self.header.salt, &hdr, payload);
+        let crc = compute_wal_frame_crc(self.header.frame_seed, &hdr, payload);
         self.pending_buf.extend_from_slice(&hdr);
         self.pending_buf.extend_from_slice(payload);
         self.pending_buf.extend_from_slice(&crc.to_le_bytes());
@@ -475,14 +487,14 @@ impl WalJournalStore for WalJournal {
             return Ok(Vec::new());
         }
         let header = WalHeader::decode(&bytes[0..WAL_HEADER_SIZE])?;
-        Ok(parse_wal_frames(&bytes[WAL_HEADER_SIZE..], header.salt).committed)
+        Ok(parse_wal_frames(&bytes[WAL_HEADER_SIZE..], header.frame_seed).committed)
     }
 
     fn truncate_checkpoint(&mut self, checkpoint_seq: u64) -> Result<(), ToonDbError> {
         self.pending_buf.clear();
         self.pending_frame_count = 0;
         self.header.checkpoint_seq = checkpoint_seq;
-        self.header.salt = self.header.salt.wrapping_add(1);
+        self.header.frame_seed = self.header.frame_seed.wrapping_add(1);
         let hdr = self.header.encode();
         match &mut self.backend {
             WalBackend::Memory(buf) => {
@@ -544,14 +556,14 @@ mod tests {
     #[test]
     fn wal_checkpoint_truncates_and_rotates_salt() {
         let mut wal = WalJournal::open_in_memory().unwrap();
-        let initial_salt = wal.header.salt;
+        let initial_seed = wal.header.frame_seed;
         let page = [0xABu8; PAGE_SIZE];
         wal.commit_pages_group(10, vec![(1, page)]).unwrap();
         assert_eq!(wal.read_committed_txns().unwrap().len(), 1);
 
         wal.truncate_checkpoint(2).unwrap();
         assert_eq!(wal.stats().checkpoint_seq, 2);
-        assert_ne!(wal.header.salt, initial_salt);
+        assert_ne!(wal.header.frame_seed, initial_seed);
         assert!(wal.read_committed_txns().unwrap().is_empty());
     }
 }
