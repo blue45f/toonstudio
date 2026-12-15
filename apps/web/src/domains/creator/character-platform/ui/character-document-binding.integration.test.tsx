@@ -5,6 +5,7 @@ import { Group, Mesh, MeshBasicMaterial } from "three";
 import { CharacterPrecisionRange } from "../../character-shaper/CharacterPrecisionRange";
 import { CharacterShaperInspector } from "../../character-shaper/CharacterShaperInspector";
 import { StudioVroidShaperProPanel } from "../../character-shaper/StudioVroidShaperProPanel";
+import { CharacterShaperHairInspector } from "../../character-shaper/CharacterShaperHairInspector";
 import { HairRange } from "../../character-shaper/CharacterShaperHairRange";
 import { CharacterShaperGenreStarters } from "../../character-shaper/CharacterShaperGenreStarters";
 import { CharacterShaperSessionSettingsProvider } from "../../character-shaper/CharacterShaperSessionSettingsProvider";
@@ -79,6 +80,64 @@ async function ready(hook: { readonly result: { readonly current: ReturnType<typ
 }
 
 describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
+  it("추천 헤어는 세 부위와 색을 한 번에 적용하고 세부 수정과 구분해 되돌리고 다시 연다", async () => {
+    const hook = renderHook(useFixture);
+    await ready(hook);
+    const current = () => hook.result.current;
+    const hair = () => current().h.avatarForgeState.hair;
+    const inspector = () => <CharacterShaperHairInspector h={current().h} binding={current().binding} locked={false} />;
+    const panel = render(inspector());
+    const original = hair();
+    const select = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    select("투톤 울프");
+    await ready(hook);
+    const wolf = hair();
+    expect(wolf).toMatchObject({ style: "wolf", replaceOriginal: true, frontPart: "front-asym-bang",
+      sidePart: "side-layered", backPart: "back-wolf", sideTint: "#456682", baseColor: "#293343", tipColor: "#81a8b6" });
+    panel.rerender(inspector());
+    expect(screen.getByRole("button", { name: "투톤 울프" }).getAttribute("aria-pressed")).toBe("true");
+    select("투톤 울프");
+    expect(current().binding.history.length).toBe(1);
+    act(() => current().binding.undo());
+    await ready(hook);
+    expect(hair()).toEqual(original);
+    act(() => current().binding.redo());
+    await ready(hook);
+    expect(hair()).toEqual(wolf);
+    panel.rerender(inspector());
+    fireEvent.click(screen.getByRole("switch", { name: "내 색 유지" }));
+    expect(current().binding.history.length).toBe(1);
+    select("시스루 단발");
+    await ready(hook);
+    const bob = hair();
+    expect(bob).toMatchObject({ style: "bob", baseColor: wolf.baseColor, tipColor: wolf.tipColor,
+      sideTint: wolf.sideTint, gradientPosition: wolf.gradientPosition, shadowColor: wolf.shadowColor });
+    expect(bob.frontTint).toBeUndefined();
+    panel.rerender(inspector());
+    fireEvent.click(screen.getByText("앞·옆·뒷머리 조합"));
+    fireEvent.change(screen.getByRole("combobox", { name: "3분할 옆머리 파츠" }), { target: { value: "side-wave" } });
+    await ready(hook);
+    expect(hair()).toEqual({ ...bob, sidePart: "side-wave" });
+    expect(current().binding.history.length).toBe(3);
+    act(() => current().binding.undo());
+    await ready(hook);
+    expect(hair()).toEqual(bob);
+    panel.rerender(inspector());
+    fireEvent.click(screen.getByRole("button", { name: "옆머리 색을 기본색으로" }));
+    await ready(hook);
+    expect(hair().sideTint).toBeUndefined();
+    expect(hair().baseColor).toBe(wolf.baseColor);
+    act(() => current().binding.undo());
+    await ready(hook);
+    expect(hair()).toEqual(bob);
+    await act(async () => { expect(await current().workbench.authoring.saveNow()).toBe(true); });
+    panel.unmount();
+    hook.unmount();
+    const reopened = renderHook(useFixture);
+    await ready(reopened);
+    expect(reopened.result.current.h.avatarForgeState.hair).toEqual(bob);
+  });
+
   it("헤어 교체 미리보기에서 사라진 염색을 원고에서 가져오고 이전 커트는 복사하지 않는다", async () => {
     const hook = renderHook(() => useFixture());
     await ready(hook);

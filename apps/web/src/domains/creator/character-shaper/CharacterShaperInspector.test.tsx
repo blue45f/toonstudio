@@ -327,6 +327,7 @@ describe("CharacterShaperInspector per slot", () => {
       binding: makeBinding({ recipe: makeRecipe({ slots: { ...makeRecipe().slots, hair: "hair:original" } }) }),
     });
     expect(document.querySelector("[data-character-hair-original-note]")?.textContent).toContain("앞, 옆, 뒷머리 중 한 부위를 선택");
+    fireEvent.click(screen.getByText("앞·옆·뒷머리 조합"));
     fireEvent.change(screen.getByRole("combobox", { name: "3분할 옆머리 파츠" }), { target: { value: "side-wave" } });
     expect(original.binding.commitHairParams).toHaveBeenLastCalledWith(
       expect.objectContaining({ style: "bob", sidePart: "side-wave", replaceOriginal: true }), "헤어: 옆머리",
@@ -336,27 +337,48 @@ describe("CharacterShaperInspector per slot", () => {
     expect(document.querySelector("[data-character-hair-original-note]")).toBeNull();
   });
 
+  it("잠긴 헤어 탭은 추천 조합과 염색을 막고 WebGL을 쓸 수 없으면 정면 도해임을 알린다", () => {
+    const binding = makeBinding({ busyReason: "캡처가 끝난 뒤에 바꿀 수 있습니다." });
+    renderInspector("hair", { binding });
+    const cards = within(screen.getByRole("group", { name: "헤어 조합 적용" })).getAllByRole("button");
+    expect(cards).toHaveLength(6);
+    expect(cards.every(card => card.hasAttribute("disabled"))).toBe(true);
+    expect(screen.getByRole("switch", { name: "내 색 유지" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText(/정면 그림으로 표시해요/u)).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "헤어 카드 시점" })).toBeNull();
+    fireEvent.click(cards[0]);
+    expect(binding.commitHairParams).not.toHaveBeenCalled();
+  });
+
   it("hair commits bangs, palettes, shape ranges and the original-hair switch", () => {
     const { binding } = renderInspector("hair");
 
+    fireEvent.click(screen.getByText("앞머리 모양과 길이"));
     fireEvent.click(screen.getByRole("button", { name: "가르마" }));
     expect(binding.commitHairParams).toHaveBeenCalledWith({ bangStyle: "split" }, "헤어: 앞머리 split");
 
+    fireEvent.click(screen.getByText("헤어 팔레트"));
     fireEvent.click(screen.getByRole("button", { name: "허니 블론드" }));
     expect(binding.commitHairParams).toHaveBeenLastCalledWith(
       { baseColor: "#a16207", tipColor: "#fde68a" },
       "헤어: 허니 블론드",
     );
 
+    fireEvent.click(screen.getByText("길이·볼륨·컬"));
     commitRange("길이", "1.3");
     expect(binding.commitHairParams).toHaveBeenLastCalledWith({ length: 1.3 }, "헤어: 길이");
 
     fireEvent.click(screen.getByRole("switch", { name: /원본 헤어 감추기/u }));
     expect(binding.commitHairParams).toHaveBeenLastCalledWith({ replaceOriginal: true }, "헤어: 원본 헤어 감추기");
 
-    expect(screen.getByTestId("shaper-hair-scalp-zones").textContent).toContain("Zone 0 0.87x");
-    fireEvent.click(screen.getByRole("button", { name: "Shift+휠 길이 +0.1" }));
+    const shortcuts = screen.getByTestId("shaper-hair-inspector-shortcuts");
+    expect(shortcuts.querySelectorAll("button")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "길이 +0.1" }));
     expect(binding.commitHairParams).toHaveBeenLastCalledWith({ length: 1.1 }, "헤어: 길이");
+    fireEvent.click(screen.getByRole("button", { name: "컬 +0.05" }));
+    expect(binding.commitHairParams).toHaveBeenLastCalledWith({ curl: 0.25 }, "헤어: 컬");
+    fireEvent.click(screen.getByRole("button", { name: "모발 굵기 +0.01" }));
+    expect(binding.commitHairParams).toHaveBeenLastCalledWith({ strandWidth: 1.01 }, "헤어: 모발 굵기");
   });
 
   it("body writes proportions through the host forge state", () => {

@@ -334,12 +334,13 @@ export interface CharacterColorControlProps {
   readonly onCancel?: () => void;
   readonly swatches?: readonly CharacterColorSwatch[];
   readonly allowClear?: boolean;
+  readonly clearLabel?: string;
   readonly disabled?: boolean;
   readonly hint?: string;
 }
 
 export function CharacterColorControl({
-  label, value, onCommit, onPreview, onCancel, swatches = [], allowClear = false, disabled = false, hint,
+  label, value, onCommit, onPreview, onCancel, swatches = [], allowClear = false, clearLabel, disabled = false, hint,
 }: CharacterColorControlProps) {
   const bt = useBilingual("CharacterColorControl");
   const generatedId = useId();
@@ -454,7 +455,7 @@ export function CharacterColorControl({
           onChange={(event) => preview(event.currentTarget.value)} onKeyDown={onInputKeyDown}
           onCompositionStart={() => { composingRef.current = true; }} onCompositionEnd={() => { composingRef.current = false; }} />
         {allowClear ? (
-          <button type="button" disabled={disabled || current === null} aria-label={`${label} 모델 원본 색으로 되돌리기`} title="모델 원본 색으로 되돌리기"
+          <button type="button" disabled={disabled || current === null} aria-label={clearLabel ?? `${label} 모델 원본 색으로 되돌리기`} title={clearLabel ?? "모델 원본 색으로 되돌리기"}
             onClick={() => commit(null)} className={ACTION_BUTTON}><RotateCcw size={14} aria-hidden /></button>
         ) : null}
       </div>
