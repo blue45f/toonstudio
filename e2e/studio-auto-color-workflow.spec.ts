@@ -143,7 +143,9 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await hints.getByRole("combobox", { name: "캐릭터 힌트 입력", exact: true }).selectOption("image");
       await hints.getByRole("combobox", { name: "캐릭터 힌트 이미지", exact: true }).selectOption(characterId);
       const split = hints.getByRole("checkbox", { name: "배경을 별도 레이어로", exact: true });
-      await activate(split); await expect(split).toBeChecked();
+      // 모바일에서는 고정 헤더와 하단 경계를 피해 실제 44px 라벨 영역을 누른다.
+      await activate(mobile ? split.locator("xpath=parent::label") : split);
+      await expect(split).toBeChecked();
       await hints.getByRole("combobox", { name: "배경 힌트 이미지", exact: true }).selectOption(backgroundId);
       await expect(hints.getByRole("checkbox", { name: /^힌트가 바뀌면 밑색 자동 적용/u })).toBeDisabled();
       const threeDepth = await historyDepth(page);
