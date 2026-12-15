@@ -58,6 +58,7 @@ import {
 import {
   deriveStudioBg3dSessionGlbValidationPolicy as deriveStudioBg3dGlbValidationPolicy,
 } from "./studio-bg3d-session-glb-policy";
+import { planStageRecast } from "./studio-stage-recast";
 import { commitStudioBg3dModelImport, planImportedStageGrip, type StudioStageImportCameraContext, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { forgetStudioModelStorage, sessionUsesStudioModelStorage } from "./studio-bg3d-session-model-storage";
 import type { StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
@@ -236,8 +237,7 @@ export function createStudioBg3dModelImportActions(
   } = ctx;
 
   async function handleUploadModelFiles(
-    event: ChangeEvent<HTMLInputElement>,
-    rights: NonNullable<Bg3dModelImportItem["rights"]>,
+    event: ChangeEvent<HTMLInputElement>, rights: NonNullable<Bg3dModelImportItem["rights"]>,
   ) {
     const files = Array.from(event.currentTarget.files ?? []);
     event.currentTarget.value = ""; // StudioVrmPoser.tsx handleFileChange와 동일 — 같은 파일 재선택 허용
@@ -254,7 +254,8 @@ export function createStudioBg3dModelImportActions(
     replacement?: StudioStageReplacement,
     placementIsCurrent?: () => boolean,
   ): Promise<boolean> {
-    if (rawFiles.length === 0 || signal?.aborted || isSceneEditBlocked?.() || isMaterialBackendCurrent?.() === false) return false;
+    if (rawFiles.length === 0 || signal?.aborted || isSceneEditBlocked?.() || isMaterialBackendCurrent?.() === false
+      || (replacement?.cast && placementSessionRef.current.phase === "preview")) return false;
     if (placementSessionRef.current.phase === "preview") cancelCustomModelPlacement();
     const session = modalAssetSessionRef.current;
     if (!session || !isModalAssetSessionCurrent(session)) return false;
@@ -538,6 +539,7 @@ export function createStudioBg3dModelImportActions(
             maximumAttachments: STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
             maximumCumulativeBytes: current.document.budgets.complexity.maxModelBytes,
           });
+          const recast = planStageRecast(ctx, replacement, placements, nextAttachmentByStorageId, nextStorageIdByAttachment);
           const grip = planImportedStageGrip(ctx, plannedPlacements, placements, Boolean(placementIsCurrent && !replacement && !initialCamera));
           attachmentByStorageModelIdRef.current.clear();
           storageModelIdByAttachmentIdRef.current.clear();
@@ -555,7 +557,7 @@ export function createStudioBg3dModelImportActions(
           if (importedClassifications.size) {
             setGenericModelClassifications(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedClassifications));
           }
-          commitStudioBg3dModelImport(ctx, current, placements, initialCamera, replacement ? physicsRuntimeSourceRef.current : undefined, grip);
+          commitStudioBg3dModelImport(ctx, current, placements, initialCamera, replacement ? physicsRuntimeSourceRef.current : undefined, grip, recast);
           uploadCommitted = true;
         },
       );

@@ -1,5 +1,8 @@
+import { usesStudioBg3dSurfaceMaterialEditing } from "../contracts/studio-bg3d-material-dependencies";
+import { stageLiveSelectionIssue } from "./studio-stage-selection";
 import { parseStudioGeneric3dWorkflowMetadata } from "../studio-generic-3d-workflow-metadata";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
+import { readStageRecastNames, type StageRecast } from "./studio-stage-recast-target";
 import { planStudioBg3dSceneEntityRemoval } from "./studio-bg3d-scene-removal";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
@@ -13,6 +16,7 @@ interface ReplacementTarget {
 /** 첫 대상은 새 배경의 위치 기준이다. 원고나 첨부에는 교체 요청을 기록하지 않는다. */
 export interface StudioStageReplacement extends ReplacementTarget {
   readonly targets: readonly ReplacementTarget[];
+  readonly cast?: StageRecast;
   readonly isCurrent: (snapshot?: object) => boolean;
 }
 
@@ -183,6 +187,49 @@ type ImportContext = Pick<StudioBg3dModelImportActionsContext,
   | "physicsRuntimeSourceRef"> & Partial<Pick<StudioBg3dModelImportActionsContext,
     "captureInFlightRef" | "sceneRestoreAbortRef" | "destructiveMutationGuardRef">>;
 
+export function rejectStageRecast(): never {
+  throw new StudioBg3dModelPlacementAdmissionError("cached-record-mismatch",
+    "배역을 바꾸지 못했어요. 인물과 소품의 잠금, 재질 편집, 연결 상태를 확인해 주세요.");
+}
+
+function cannotRecast(item: Candidate) {
+  return Boolean(item.locked || item.visible === false || item.parentId || item.linkedSourceId || item.billboard
+    || item.morph || item.constraints || item.animation || item.componentRef || item.materialSlots?.length
+    || item.skpInteractions || item.modelTexturePaint || item.materialOverride);
+}
+
+/** 예산 산정에만 출연자 한 명을 뺀다. 촬영 컷과 손 소품의 참조는 원래 ID를 계속 사용한다. */
+function withoutCastForBudget(ctx: ImportContext, replacement: StudioStageReplacement, placements: StudioBg3dImportPlacements) {
+  const scene = ctx.physicsRuntimeSourceRef.current;
+  const { instanceId, modelId, targets, cast } = replacement;
+  const requested = placements[0];
+  const models = scene.customModels.filter(item => item.id === instanceId);
+  const actor = models[0];
+  const nodes = scene.document.nodes.filter(node => node.id === instanceId);
+  const persisted = nodes[0];
+  const attachment = ctx.attachmentByStorageModelIdRef.current.get(modelId);
+  if (!cast || !readStageRecastNames(cast) || targets.length !== 1
+    || placements.length !== 1 || requested?.classification !== "character"
+    || requested.gripTarget || requested.additionalPlacements || requested.poseId !== "relaxed-stand"
+    || models.length !== 1 || !actor || actor.modelId !== modelId || cannotRecast(actor) || actor.handGrip
+    || !attachment || attachment.hash !== cast.sourceHash
+    || usesStudioBg3dSurfaceMaterialEditing(scene.document.materialEditing, actor, cast.sourceHash)
+    || ctx.storageModelIdByAttachmentIdRef.current.get(attachment.id) !== modelId
+    || ctx.genericModelClassifications.get(modelId) !== "character"
+    || parseStudioGeneric3dWorkflowMetadata(attachment)?.classification !== "character"
+    || nodes.length > 1 || (persisted && (persisted.kind !== "model" || persisted.attachmentId !== attachment.id
+      || cannotRecast(persisted) || persisted.handGrip))) rejectStageRecast();
+  const group = new Set([instanceId, ...scene.customModels.filter(item => item.parentId === instanceId).map(item => item.id)]);
+  if (stageLiveSelectionIssue(scene, group)) rejectStageRecast();
+  if (scene.primitives.some(item => item.id === instanceId || item.parentId === instanceId || item.linkedSourceId === instanceId)
+    || scene.customModels.some(item => item.linkedSourceId === instanceId || item.parentId === instanceId
+      && (!item.handGrip || item.locked || item.visible === false || item.linkedSourceId))
+    || scene.document.nodes.some(node => node.linkedSourceId === instanceId || node.parentId === instanceId
+      && (node.kind !== "model" || !node.handGrip || !scene.customModels.some(item => item.id === node.id)))
+  ) rejectStageRecast();
+  return { ...scene, customModels: scene.customModels.filter(item => item !== actor) };
+}
+
 function rejectReplacement(): never {
   throw new StudioBg3dModelPlacementAdmissionError("cached-record-mismatch",
     "선택한 배경이 바뀌었거나 다른 물체와 연결돼 있어요. 잠금과 연결을 확인하고 다시 골라 주세요.");
@@ -204,8 +251,15 @@ export function stageImportScene(
   if (!replacement.isCurrent(scene) || ctx.captureInFlightRef?.current !== false || ctx.sceneRestoreAbortRef?.current !== null
     || ctx.destructiveMutationGuardRef?.current.blocksClose !== false || !placements.length
     || targets[0]?.instanceId !== replacement.instanceId || targets[0]?.modelId !== replacement.modelId
-    || ids.size !== targets.length
-    || placements.some(item => item?.classification !== "prop" || item.poseId)) rejectReplacement();
+    || ids.size !== targets.length) {
+    if (replacement.cast) rejectStageRecast();
+    rejectReplacement();
+  }
+  if (replacement.cast) {
+    if (placementIsCurrent) rejectStageRecast();
+    return withoutCastForBudget(ctx, replacement, placements);
+  }
+  if (placements.some(item => item?.classification !== "prop" || item.poseId)) rejectReplacement();
 
   const { document } = scene;
   const blocked = protectedIds(scene, targets.length > 1);
