@@ -20,8 +20,8 @@ async function fixture() {
   const source = path.join(root, "dist"), output = path.join(root, "preserved");
   for (const part of [".vite", "legal", "assets"]) await mkdir(path.join(source, part), { recursive: true });
   const manifest = {
-    "_brush-studio-v6-material-engine-a.js": { file: "assets/brush-studio-v6-material-engine-a.js", name: "brush-studio-v6-material-engine", imports: ["_shared", "style"], dynamicImports: ["_dynamic"] },
-    _shared: { file: "assets/shared.mjs", imports: ["_brush-studio-v6-material-engine-a.js"] },
+    "_brush-studio-material-engine-a.js": { file: "assets/brush-studio-material-engine-a.js", name: "brush-studio-material-engine", imports: ["_shared", "style"], dynamicImports: ["_dynamic"] },
+    _shared: { file: "assets/shared.mjs", imports: ["_brush-studio-material-engine-a.js"] },
     _native: { file: "assets/native.js", imports: ["_shared"] },
     style: { file: "assets/style.css" },
     _dynamic: { file: "assets/not-selected.js" },
@@ -33,7 +33,7 @@ async function fixture() {
     await writeFile(path.join(source, "legal/pigment-worker-audit-worker.js.json"), JSON.stringify(worker));
   };
   await save();
-  for (const file of ["brush-studio-v6-material-engine-a.js", "shared.mjs", "native.js", "worker.js", "not-selected.js", "style.css"]) {
+  for (const file of ["brush-studio-material-engine-a.js", "shared.mjs", "native.js", "worker.js", "not-selected.js", "style.css"]) {
     await writeFile(path.join(source, "assets", file), `/* 합성 증거: ${file} */\n`);
   }
   return { root, source, output, manifest, app, worker, save };
@@ -44,7 +44,7 @@ test("shared manifest key와 원장 청크의 정적 closure만 복사하며 중
   await writeFile(path.join(f.source, "legal/pigment-worker-audit-second.js.json"), JSON.stringify(f.worker));
   const result = await preservePigmentBundleEvidence({ sourceDir: f.source, outputDir: f.output });
   assert.equal(result.totalFiles, 5);
-  assert.deepEqual(result.ledger.files.map((item) => item.file), ["assets/brush-studio-v6-material-engine-a.js", "assets/native.js", "assets/shared.mjs", "assets/worker.js"]);
+  assert.deepEqual(result.ledger.files.map((item) => item.file), ["assets/brush-studio-material-engine-a.js", "assets/native.js", "assets/shared.mjs", "assets/worker.js"]);
   assert.equal(result.ledger.files.find((item) => item.file === "assets/worker.js").reasons.length, 2);
   for (const item of result.ledger.files) {
     const original = await readFile(path.join(f.source, item.file)), copied = await readFile(path.join(f.output, item.file));
@@ -55,7 +55,7 @@ test("shared manifest key와 원장 청크의 정적 closure만 복사하며 중
   assert.deepEqual(JSON.parse(await readFile(path.join(f.output, "pigment-code-evidence.json"), "utf8")), result.ledger);
   assert.equal(result.ledger.metadata.length, 4);
   assert.equal(result.totalBytes, result.ledger.codeBytes + (await readFile(path.join(f.output, "pigment-code-evidence.json"))).length);
-  assert.deepEqual((await readdir(path.join(f.output, "assets"))).sort(), ["brush-studio-v6-material-engine-a.js", "native.js", "shared.mjs", "worker.js"]);
+  assert.deepEqual((await readdir(path.join(f.output, "assets"))).sort(), ["brush-studio-material-engine-a.js", "native.js", "shared.mjs", "worker.js"]);
 });
 
 test("dry-run은 전체 선정·크기·해시를 확인하지만 목적지를 만들지 않는다", async () => {
@@ -146,7 +146,7 @@ test("20MiB를 넘는 합성 sparse 파일은 복사·목적지 생성 전에 �
 });
 
 test("원장을 포함한 전체 512파일 한도를 고정해 과잉 선정을 거부한다", () => {
-  const manifest = { engine: { name: "brush-studio-v6-material-engine", file: "assets/engine.js" } };
+  const manifest = { engine: { name: "brush-studio-material-engine", file: "assets/engine.js" } };
   const chunks = Array.from({ length: MAX_EVIDENCE_FILES }, (_, index) => `assets/chunk-${index}.js`);
   for (const file of chunks) manifest[file] = { file };
   assert.throws(() => selectPigmentEvidenceFiles(manifest, [{ scope: "app", file: "legal/pigment-bundle-audit.json", audit: audit("app", chunks) }]), /512파일/u);

@@ -235,7 +235,7 @@ test("실제 soak가 forced-offline 오류를 보존하면서 온라인 복구 �
 });
 
 test("v2는 기존 로딩 경고를 유지하면서 console 전용 MIME 오류와 HTML 응답을 실패로 남긴다", () => {
-  const classify = readClassifier("qa-live-studio-cross-browser-audit-v2.mjs", "runCase");
+  const classify = readClassifier("qa-live-studio-cross-browser-audit.mjs", "runCase");
   const input = {
     route: { id: "editor" }, profile: { hasTouch: false }, responseStatus: 200,
     navigationError: null, ready: true,

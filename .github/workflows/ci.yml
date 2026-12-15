@@ -1475,6 +1475,15 @@ jobs:
           set -euo pipefail
           pnpm run test:studio-virtual-art
           pnpm run verify:studio-virtual-art
+      - name: Verify 3D prop packs and bundled scene catalogs
+        run: >-
+          pnpm exec vitest run
+          apps/web/src/domains/creator/workspace/everyday-props-pack.test.ts
+          apps/web/src/domains/creator/workspace/mapped-props-pack.test.ts
+          apps/web/src/domains/creator/workspace/multi-object-layout.test.ts
+          apps/web/src/domains/creator/workspace/object-insert-catalog.test.ts
+          apps/web/src/domains/creator/workspace/premium-world.test.ts
+          apps/web/src/domains/creator/workspace/refined-props.test.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
