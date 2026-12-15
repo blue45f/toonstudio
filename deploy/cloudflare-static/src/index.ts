@@ -452,11 +452,15 @@ function withSecurityHeaders(response: Response): Response {
   for (const [name, value] of Object.entries(COMMON_SECURITY_HEADERS)) {
     if (!headers.has(name)) headers.set(name, value);
   }
-  return new Response(response.body, {
+  const init: ResponseInit & { encodeBody?: "manual" } = {
     status: response.status,
     statusText: response.statusText,
     headers,
-  });
+    // Pre-encoded payloads (.wasm.br) must preserve encodeBody: "manual" across wrappers so
+    // Cloudflare Workers does not Brotli-compress an already-compressed stream on egress.
+    ...(headers.has("content-encoding") ? { encodeBody: "manual" } : {}),
+  };
+  return new Response(response.body, init);
 }
 
 function retryableRead(request: Request, route: DynamicRoute): boolean {

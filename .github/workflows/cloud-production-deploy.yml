@@ -603,7 +603,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ONPOD_INSTALL_SH_SHA256="79f9bb748e34faa3f778674c6237240cc4d126b258ecee1e51e683441da85fda"
+          ONPOD_INSTALL_SH_SHA256="961b226fd6ff59f51bbb8a9d0aa8040315add3b9d29e14bf1c0b518e662220ba"
           curl -fsSL https://onpod.ai/install.sh -o "$RUNNER_TEMP/onpod-install.sh"
           printf '%s  %s\n' "$ONPOD_INSTALL_SH_SHA256" "$RUNNER_TEMP/onpod-install.sh" | sha256sum -c -
           sh "$RUNNER_TEMP/onpod-install.sh"

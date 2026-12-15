@@ -99,9 +99,11 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
       expect(new Uint8Array(await first.arrayBuffer())).toEqual(BR_BYTES);
       expect(get).toHaveBeenCalledTimes(1);
       expect(get).toHaveBeenCalledWith(`${WASM_KEY}.br`);
-      expect(observedEncodeBody.at(-1)).toBe("manual");
+      expect(first.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
+      expect(observedEncodeBody.length).toBeGreaterThan(0);
+      expect(observedEncodeBody.every((mode) => mode === "manual")).toBe(true);
 
-      const cachedBr = await edgeCache!.match(new Request(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}.br`));
+      const cachedBr = await edgeCache!.match(new Request(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}.manual-br`));
       expect(cachedBr).toBeDefined();
       expect(await edgeCache!.match(new Request(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}`))).toBeUndefined();
 
@@ -115,7 +117,8 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
       expect(second.headers.get("vary")).toBe("Accept-Encoding");
       expect(second.headers.get("etag")).toBe(`"${WASM_SHA}-br"`);
       expect(get).toHaveBeenCalledTimes(1);
-      expect(observedEncodeBody.at(-1)).toBe("manual");
+      expect(observedEncodeBody.length).toBeGreaterThan(1);
+      expect(observedEncodeBody.every((mode) => mode === "manual")).toBe(true);
 
       const notModified = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, {
         headers: { "accept-encoding": "br", "if-none-match": `"${WASM_SHA}-br"` },
@@ -150,6 +153,7 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-encoding")).toBeNull();
     expect(response.headers.get("x-toonstudio-wasm-cas-encoding")).toBeNull();
+    expect(response.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
     expect(response.headers.get("vary")).toBe("Accept-Encoding");
     expect(response.headers.get("etag")).toBe(`"${WASM_SHA}"`);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(RAW_BYTES);
@@ -164,6 +168,7 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     }), env);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-encoding")).toBeNull();
+    expect(response.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
     expect(response.headers.get("vary")).toBe("Accept-Encoding");
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(RAW_BYTES);
     expect(get).toHaveBeenCalledTimes(1);
@@ -177,6 +182,7 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     }), env);
     expect(response.status).toBe(206);
     expect(response.headers.get("content-encoding")).toBeNull();
+    expect(response.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
     expect(response.headers.get("vary")).toBe("Accept-Encoding");
     expect(response.headers.get("content-range")).toBe(`bytes 0-3/${RAW_BYTES.byteLength}`);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(RAW_BYTES.subarray(0, 4));
@@ -188,7 +194,7 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     const cancelSpy = vi.fn(async () => undefined);
     const makeSpyStream = () => ({ cancel: cancelSpy }) as unknown as ReadableStream<Uint8Array>;
     const edgeCache = createMemoryEdgeCache();
-    const cacheKey = new Request(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}.br`);
+    const cacheKey = new Request(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}.manual-br`);
     await edgeCache.put(cacheKey, new Response(BR_BYTES, {
       status: 200,
       headers: { "content-type": "application/wasm", etag: `"${WASM_SHA}-br"` },

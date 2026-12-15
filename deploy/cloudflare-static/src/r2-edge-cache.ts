@@ -98,6 +98,9 @@ function buildBrotliHeaders(
   headers.set("etag", brotliEtag);
   headers.set("content-encoding", "br");
   headers.set("x-toonstudio-wasm-cas-encoding", "br");
+  // Prevent Cloudflare Zone CDN from collapsing Vary: Accept-Encoding or re-transforming R2 .br
+  // payloads while keeping Worker edge caches and long-lived browser immutable caching intact.
+  headers.set("cloudflare-cdn-cache-control", "no-store");
   appendVaryToken(headers, "Accept-Encoding");
   return { headers, brotliEtag };
 }
@@ -133,7 +136,10 @@ async function matchR2EdgeCache(
     const cached = await edgeCache.match(cacheKeyRequest);
     if (!cached) return null;
     const headers = new Headers(cached.headers);
-    if (descriptor.supportsPrecompressedBrotli) appendVaryToken(headers, "Accept-Encoding");
+    if (descriptor.supportsPrecompressedBrotli) {
+      appendVaryToken(headers, "Accept-Encoding");
+      headers.set("cloudflare-cdn-cache-control", "no-store");
+    }
     headers.set("x-toonstudio-large-asset-source", "edge-cache");
     headers.set(EDGE_CACHE_HEADER, "HIT");
     const cachedEtag = headers.get("etag");
@@ -219,7 +225,7 @@ export async function readR2ObjectResponse(
     && !hasRange
     && acceptsBrotli(request.headers.get("accept-encoding"))
   );
-  const brotliCacheKey = canUseEdgeCache && wantsBrotli ? buildR2EdgeCacheKey(request, `${key}.br`) : null;
+  const brotliCacheKey = canUseEdgeCache && wantsBrotli ? buildR2EdgeCacheKey(request, `${key}.manual-br`) : null;
   const identityCacheKey = canUseEdgeCache ? buildR2EdgeCacheKey(request, key) : null;
 
   if (edgeCache && brotliCacheKey) {
@@ -273,6 +279,7 @@ export async function readR2ObjectResponse(
     const headers = r2AssetResponseHeaders(object, descriptor, partial);
     if (descriptor.supportsPrecompressedBrotli) {
       appendVaryToken(headers, "Accept-Encoding");
+      headers.set("cloudflare-cdn-cache-control", "no-store");
     }
     if (matchesIfNoneMatch(request, object.httpEtag)) {
       if (method !== "HEAD") {

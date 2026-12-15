@@ -372,3 +372,27 @@ test("로컬 보관본에서 이전 코드만 후보에 보존하고 다시 실�
     assert.equal(stageRetainedWebAssets(input).stagedAssetCount, 0);
   } finally { await fixture.close(); }
 });
+
+test("Cloudflare 프록시의 Web Analytics beacon 스크립트 1건 삽입만 허용하고 다른 HTML 변조는 차단한다", async () => {
+  const fixture = await createDeployment();
+  const baseHtml = fixture.versions.b.get("/studio").replace("</html>", "  </body>\n</html>");
+  fixture.versions.b.set("/studio", baseHtml);
+  await writeFile(join(fixture.distDirectory, "index.html"), baseHtml);
+  try {
+    const options = await capturedTransition(fixture);
+    const beacon = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v123abc" integrity="sha512-ABCD==" data-cf-beacon='{"token":"abc"}' crossorigin="anonymous"></script>\n`;
+    const withBeacon = baseHtml.replace("  </body>", `  ${beacon}</body>`);
+    const tampered = baseHtml.replace("  </body>", `  ${beacon}<script src="https://evil.invalid/x.js"></script>\n</body>`);
+
+    const server = fixture;
+    const origGet = server.versions.b.get.bind(server.versions.b);
+    server.versions.b.get = (k) => (k === "/studio" ? withBeacon : origGet(k));
+    const okVerdict = await verifyWebReleaseTransition({ ...options, preview: false });
+    assert.equal(okVerdict.ok, true, okVerdict.error ?? "");
+
+    server.versions.b.get = (k) => (k === "/studio" ? tampered : origGet(k));
+    const failVerdict = await verifyWebReleaseTransition({ ...options, preview: false });
+    assert.equal(failVerdict.ok, false);
+    assert.match(failVerdict.error, /배포 전\/빌드 산출물과 실제 응답 바이트가 다릅니다/u);
+  } finally { await fixture.close(); }
+});
