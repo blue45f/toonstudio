@@ -2,6 +2,7 @@
  * 기능 중심 네이밍 래칫 게이트 — 순수 규칙 판정·diff 파서·기준선 평가 모듈.
  */
 import path from "node:path";
+import { EXEMPT_PREFIXES, INTRODUCED_EXEMPT_PREFIXES, SEALED_PROVENANCE_EXEMPT_FILES } from "./naming-hygiene-path-policy.mjs";
 
 export const DEFAULT_BASELINE = "config/naming-hygiene-ratchet.json";
 export const BASELINE_SCHEMA = "toonstudio.naming-hygiene-ratchet/1";
@@ -12,29 +13,6 @@ const BASELINE_NOTE = "scripts/check-naming-hygiene.mjs 의 기능 중심 네이
   + "legacyFiles 와 legacyDirectories 는 기준선 생성 시점의 기존 레거시 목록이며 절대 늘릴 수 없다. "
   + "레거시를 기능 중심 이름으로 정리한 뒤 `node scripts/check-naming-hygiene.mjs --tighten` 으로만 낮춘다.";
 
-const EXEMPT_PREFIXES = Object.freeze([
-  "apps/api/src/platform/database/migrations/",
-  "apps/api/src/platform/database/migration-archive/",
-  "docs/", "apps/web/public/", "data/asset-releases/", ".github/actions/", "node_modules/",
-]);
-// config/studio-wasm-artifacts.json 의 고정 릴리스 태그에서 SHA-256 해시가 봉인된 프로비넌스 입력 스크립트
-const SEALED_PROVENANCE_EXEMPT_FILES = Object.freeze(new Set([
-  "scripts/lib/wasm64-wave3-smoke.mjs",
-]));
-const INTRODUCED_EXEMPT_PREFIXES = Object.freeze([
-  "apps/api/src/platform/database/migrations/",
-  "apps/api/src/platform/database/migration-archive/",
-  "docs/evidence/",
-  "docs/reports/",
-  "docs/archive/",
-  "docs/retrospectives/",
-  "docs/adr/",
-  "apps/web/public/fonts/",
-  "apps/web/public/assets/3d/characters/thumbnails/refined-v2/",
-  "data/asset-releases/",
-  ".github/actions/",
-  "node_modules/",
-]);
 const CODE_CONTENT_EXTENSIONS = Object.freeze(new Set([
   ".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs", ".jsx",
   ".json", ".css", ".scss", ".html", ".py", ".rs", ".wgsl", ".yml", ".yaml",
