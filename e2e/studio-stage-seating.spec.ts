@@ -4,7 +4,7 @@ import { expect, test, type Locator } from "@playwright/test";
 
 import { readStageSnapshot } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
-import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, waitForStageAssistant } from "./helpers/studio-stage-journey";
+import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
 
 const JIHU = "ts-vrm-hero-v1-academy-male";
 
@@ -200,7 +200,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           }
           await page.screenshot({ path: info.outputPath("finish.png") });
           await activate(primary);
-          await expect(dialog).toBeHidden({ timeout: PREPARE });
+          await waitForStageInsertion(dialog, assistant, info);
           const saved = await readStageSnapshot(page, info, "cafe-scene");
           checkCafe(saved);
           const layer = saved.sheet.elements.find(item => item.id === saved.snapshot.backgroundId);

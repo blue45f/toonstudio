@@ -22,6 +22,27 @@ export async function waitForStageAssistant(dialog: Locator, activate: (target: 
   return assistant;
 }
 
+/** 삽입 오류가 나면 닫히지 않는 창을 기다리는 대신 실제 편집기 안내를 보고한다. */
+export async function waitForStageInsertion(dialog: Locator, assistant: Locator, info: TestInfo) {
+  const started = Date.now();
+  let failure = "";
+  try {
+    await expect.poll(async () => {
+      if (!await dialog.isVisible()) return true;
+      failure = await assistant.locator(".scene-assistant__notice[role=alert]:visible")
+        .evaluateAll(items => items.map(item => item.textContent?.trim()).filter(Boolean).join(" · "));
+      return Boolean(failure);
+    }, { timeout: PREPARE, message: "3D 장면을 원고에 적용하고 있습니다." }).toBe(true);
+    expect(failure, "장면 도우미의 원고 적용 오류").toBe("");
+    await expect(dialog).toBeHidden();
+  } catch (error) {
+    await dialog.page().screenshot({ path: info.outputPath("insert-failure.png") });
+    throw error;
+  } finally {
+    await info.attach("insertion-duration", { body: String(Date.now() - started), contentType: "text/plain" });
+  }
+}
+
 export function createStudioStageJourney(baseURL: string | undefined, mobile: boolean) {
   const activate = (control: Locator) => mobile ? control.tap() : control.click();
   if (!baseURL) throw new Error("로컬 원고 주소가 없습니다.");
