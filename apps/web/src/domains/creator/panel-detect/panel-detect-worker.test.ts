@@ -273,6 +273,15 @@ describe("컷 감지 클라이언트 — direct 백엔드", () => {
     controller.abort();
     await expect(run).rejects.toMatchObject({ code: "cancelled" });
   });
+
+  it("한 번에 분석이 끝나는 작은 이미지도 결과 전달 전 취소를 반영한다", async () => {
+    const controller = new AbortController();
+    const run = detectPanelsInBackground(new FixtureImage(32, 32, WHITE).raster(), {
+      executionBackend: "direct", signal: controller.signal,
+    });
+    controller.abort();
+    await expect(run).rejects.toMatchObject({ code: "cancelled" });
+  });
 });
 
 describe("컷 감지 Worker 진입점", () => {
