@@ -36,20 +36,28 @@ let queue: Promise<unknown> = Promise.resolve();
  */
 export function acquireCharacterShaperOffscreenRenderer(size: CharacterShaperOffscreenSize): THREE.WebGLRenderer | null {
   if (!renderer && !rendererFailed) {
-    if (typeof document === "undefined") {
-      rendererFailed = true;
-      return null;
-    }
+    if (typeof document === "undefined") return null;
+    let context: WebGL2RenderingContext | null = null;
     try {
       const canvas = document.createElement("canvas");
       canvas.width = size.width;
       canvas.height = size.height;
-      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+      // 브라우저가 API를 노출해도 정책이나 장치 상태에 따라 컨텍스트 생성은 막힐 수 있다.
+      const options = { alpha: true, antialias: true, preserveDrawingBuffer: true };
+      const candidate = canvas.getContext("webgl2", options);
+      if (!candidate || !("createVertexArray" in candidate)) {
+        rendererFailed = true;
+        return null;
+      }
+      context = candidate;
+      renderer = new THREE.WebGLRenderer({ canvas, context, ...options });
       renderer.setPixelRatio(1);
       renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
     } catch (error) {
-      // WebGL 이 없는 환경(헤드리스 소프트웨어 미지원 등)에서는 선화 도해를 그대로 쓴다.
+      // 생성 도중 실패해도 이 썸네일이 확보한 컨텍스트는 남겨두지 않는다.
+      if (renderer) resetCharacterShaperOffscreenRenderer();
+      else context?.getExtension("WEBGL_lose_context")?.loseContext();
       rendererFailed = true;
       console.warn("[character-shaper] 카드 썸네일 렌더러를 만들 수 없어 도해를 표시해요.", error);
       return null;
@@ -68,6 +76,7 @@ export function acquireCharacterShaperOffscreenRenderer(size: CharacterShaperOff
 export function resetCharacterShaperOffscreenRenderer(): void {
   const current = renderer;
   renderer = null;
+  rendererFailed = false;
   if (!current) return;
   current.dispose();
   current.forceContextLoss();

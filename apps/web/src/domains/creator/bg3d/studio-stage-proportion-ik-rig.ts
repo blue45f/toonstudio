@@ -5,6 +5,7 @@
  * 캐릭터 등신비·부위 비율 조정 시 발바닥 Y=0 접지를 유지하고 양발 고정 스쿼트·짝다리 및 30개 손가락 마디를 제어한다.
  */
 
+import { illustratedFingerTurns } from "./studio-stage-illustrated-hands";
 import {
   resolveStageHumanoidJointMap,
   stageEulerDegreesToQuaternion,
@@ -378,6 +379,10 @@ export function buildStageHandFingerJointOverrides(
   const curl = clamp(spec.curl01, 0, 1);
   const spread = clamp(spec.spread01, -0.3, 1);
   const thumbOpp = clamp(spec.thumbOpposition01, 0, 1);
+  const illustrated = illustratedFingerTurns(joints, {
+    ...spec, curl01: curl, spread01: spread, thumbOpposition01: thumbOpp,
+  });
+  if (illustrated) return illustrated;
 
   const overrides: { jointKey: string; rotation: readonly [number, number, number, number] }[] = [];
 

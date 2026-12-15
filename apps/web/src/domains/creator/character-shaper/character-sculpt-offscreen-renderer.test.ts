@@ -5,6 +5,7 @@ import {
   CharacterShaperThumbnailCache,
   acquireCharacterShaperOffscreenRenderer,
   enqueueCharacterShaperOffscreenJob,
+  resetCharacterShaperOffscreenRenderer,
 } from "./character-sculpt-offscreen-renderer";
 
 function deferred<T>() {
@@ -16,6 +17,8 @@ function deferred<T>() {
 }
 
 afterEach(() => {
+  resetCharacterShaperOffscreenRenderer();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -87,6 +90,22 @@ describe("카드 썸네일 공유 오프스크린 큐(A-07 · G11)", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(revoke.mock.calls.map(([url]) => url).sort()).toEqual(["blob:a", "blob:b", "blob:c"]);
     expect(cache.size).toBe(0);
+  });
+
+  it("브라우저가 WebGL2 생성을 거부하면 다른 카드도 도해로 바꾸고 같은 시도를 반복하지 않는다", () => {
+    const getContext = vi.fn(() => null);
+    const createElement = vi.fn(() => ({ getContext }));
+    const error = vi.spyOn(console, "error");
+    vi.stubGlobal("document", { createElement });
+    const size = { width: 240, height: 300 };
+    expect(acquireCharacterShaperOffscreenRenderer(size)).toBeNull();
+    expect(acquireCharacterShaperOffscreenRenderer(size)).toBeNull();
+    expect(createElement).toHaveBeenCalledOnce();
+    expect(getContext).toHaveBeenCalledExactlyOnceWith("webgl2", expect.objectContaining({ alpha: true, antialias: true }));
+    expect(error).not.toHaveBeenCalled();
+    resetCharacterShaperOffscreenRenderer();
+    expect(acquireCharacterShaperOffscreenRenderer(size)).toBeNull();
+    expect(getContext).toHaveBeenCalledTimes(2);
   });
 
   it("WebGL 이 없는 환경(문서 없음)에서는 렌더러 없이 null 을 돌려준다", () => {

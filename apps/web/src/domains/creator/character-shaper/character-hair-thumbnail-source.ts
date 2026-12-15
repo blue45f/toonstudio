@@ -116,30 +116,41 @@ export function useCharacterHairThumbnail(
     () => (spec ? resolveCharacterHairCardParams(spec, source.hair, selected, colors) : null),
     [spec, source.hair, selected, colors],
   );
-  const key = hair ? characterHairThumbnailKey(hair, source.head, view) : null;
+  return useHairRenderPreview(hair, source.head, view, targetRef);
+}
+
+/** 조합 카드와 헤어 선반은 화면에 보이는 카드만 같은 렌더 큐에서 처리한다. */
+export function useHairRenderPreview(
+  hair: AvatarForgeHairParams | null, head: StudioVrmHeadFit | null, view: CharacterHairView,
+  targetRef: RefObject<Element | null>, onUnavailable?: () => void,
+): string | null {
+  const key = useMemo(() => hair ? characterHairThumbnailKey(hair, head, view) : null, [hair, head, view]);
   const [rendered, setRendered] = useState<{
     readonly view: CharacterHairView; readonly head: StudioVrmHeadFit | null; readonly url: string | null;
   } | null>(null);
-  const head = source.head;
-  const style = spec?.style ?? "none";
+  const style = hair?.style ?? "none";
 
   const visible = useCharacterElementVisible(targetRef, style !== "none", "0px");
 
   useEffect(() => {
-    if (!visible || !hair || !key || !webglAvailable()) return;
+    if (!visible || !hair || !key) return;
+    if (!webglAvailable()) { onUnavailable?.(); return; }
     const controller = new AbortController();
+    const finish = (url: string | null) => {
+      if (controller.signal.aborted) return;
+      setRendered({ view, head, url });
+      if (!url) onUnavailable?.();
+    };
     void import("./character-shaper-hair-thumbnail")
       .then(({ renderCharacterHairThumbnail }) => renderCharacterHairThumbnail(hair, head, controller.signal, view))
-      .then((url) => {
-        if (!controller.signal.aborted) setRendered({ view, head, url });
-      })
+      .then(finish)
       .catch((error: unknown) => {
         console.warn("[character-shaper] 헤어 카드 썸네일을 그리지 못해 도해를 유지해요.", error);
-        if (!controller.signal.aborted) setRendered({ view, head, url: null });
+        finish(null);
       });
     return () => controller.abort();
-  }, [visible, key, hair, head, view]);
+  }, [visible, key, hair, head, view, onUnavailable]);
 
   // 같은 두상에서 색을 바꿀 때만 이전 사진을 유지한다. 다른 인물이나 각도의 결과는 섞지 않는다.
-  return spec && rendered?.view === view && rendered.head === head ? rendered.url : null;
+  return hair && rendered?.view === view && rendered.head === head ? rendered.url : null;
 }

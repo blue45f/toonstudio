@@ -39,6 +39,9 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly changeSelectedGenericModelClassification?: StudioStageSpawnerHostLike["changeSelectedGenericModelClassification"];
   readonly addComposite?: StudioStageSpawnerHostLike["addComposite"];
   readonly commitStageFormation?: StudioStageSpawnerHostLike["commitStageFormation"];
+  readonly commitStageHighFive?: (request: import("./studio-stage-high-five").StageHighFiveRequest) => boolean;
+  readonly getCustomModels?: StudioStageSpawnerHostLike["getCustomModels"];
+  readonly physicsRuntimeSourceRef?: StudioStageSpawnerHostLike["physicsRuntimeSourceRef"];
   readonly commitSharedCharacterTransform?: StudioStageSpawnerHostLike["commitSharedCharacterTransform"];
   readonly sharedCharacterCaptureElementIds?: readonly string[];
   readonly selectedIds?: ReadonlySet<string>;

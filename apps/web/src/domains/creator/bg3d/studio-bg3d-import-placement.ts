@@ -25,7 +25,7 @@ import {
 } from "./studio-bg3d-model-metric-policy";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
-import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
+import { normalizeStudioBg3dPoseLayer, type StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
 import { buildStageHandFingerJointOverrides, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 
@@ -262,17 +262,18 @@ export function placeStudioBg3dImportedModel(
     if (placement.poseId) throw new Error("import-pose-unavailable");
     return placed;
   }
-  const descriptors = cached.joints.map(({ canonicalKey, name, restPosition }) => ({ key: canonicalKey, name, restPosition }));
+  const descriptors = cached.joints.filter(joint => joint.canonicalKey === joint.key);
   const joints = buildStagePoseJointOverrides(descriptors, preset, size);
   if (!joints.length && placement.poseId) throw new Error("import-pose-unavailable");
   if (!joints.length) return placed;
-  const hand = placement.relaxedHands && STUDIO_STAGE_HAND_POSE_PRESETS.find(item => item.id === "relaxed-natural");
+  const naturalHands = placement.relaxedHands || descriptors.some(joint =>
+    joint.name === "TS_HeadCrown" || joint.name === "TS_PortraitCrown");
+  const hand = naturalHands && STUDIO_STAGE_HAND_POSE_PRESETS.find(item => item.id === "relaxed-natural");
   const fingers = hand ? buildStageHandFingerJointOverrides(descriptors, { ...hand.spec, side: "both" }) : [];
-  return groundBgCustomModelPose(placed, {
-    ...placed,
-    pose: {
-      enabled: true, weight: 1,
-      joints: [...joints, ...fingers].map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation })),
-    },
-  }, cached.root);
+  const pose = normalizeStudioBg3dPoseLayer({
+    enabled: true, weight: 1,
+    joints: [...joints, ...fingers].map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation })),
+  });
+  if (!pose || pose.joints.length !== joints.length + fingers.length) throw new Error("import-pose-unavailable");
+  return groundBgCustomModelPose(placed, { ...placed, pose }, cached.root);
 }

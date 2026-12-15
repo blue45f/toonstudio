@@ -30,6 +30,8 @@ export interface StageJointDescriptorLike {
   readonly name: string;
   /** 관절의 기준 자세 좌표. 공용 모델 루트의 로컬 좌표계다. */
   readonly restPosition?: readonly [number, number, number];
+  /** 기준 자세에서 모델 루트를 기준으로 본 축을 나타내는 단위 회전이다. */
+  readonly restWorldRotation?: readonly [number, number, number, number];
 }
 
 export interface StagePoseEulerDegrees {
@@ -226,6 +228,13 @@ function resolveStageHumanoidRig(joints: readonly StageJointDescriptorLike[]) {
       || armIsExtended(slots.get("rightUpperArm"), slots.get("rightLowerArm"));
     return { slots, calibrated: true, extended, webtoon: false };
   }
+  // 손가락을 추가한 일러스트 인물도 기존 어깨·팔다리의 기준 축과 동작을 유지한다.
+  if (byName.has("ts_headcrown") && byName.has("mixamorigspine2")
+    && byName.has("mixamoriglefthandmiddle1") && byName.has("mixamorigrighthandmiddle1")) {
+    const extended = armIsExtended(slots.get("leftUpperArm"), slots.get("leftLowerArm"))
+      || armIsExtended(slots.get("rightUpperArm"), slots.get("rightLowerArm"));
+    return { slots, calibrated: true, extended, webtoon: false };
+  }
   // 일반 휴머노이드와 구분한다. 불러오기 전후에 콜론이 제거되더라도 같은 관절을 찾는다.
   const webtoon = byName.has("ts_jaw") && byName.has("mixamorigspine2")
     && byName.has("mixamoriglefthandmiddle1") && byName.has("mixamorigrighthandmiddle1")
@@ -259,7 +268,8 @@ export function stageEulerDegreesToQuaternion(
   const w = cx * cy * cz - sx * sy * sz;
   // 소수점으로 반올림한 회전은 길이가 1이 아니어서 원고의 무손실 변환에서 인물이 빠진다.
   const scale = (w < 0 ? -1 : 1) / Math.hypot(x, y, z, w);
-  return [x * scale, y * scale, z * scale, w * scale];
+  const component = (v: number) => v === 0 ? 0 : v * scale;
+  return [component(x), component(y), component(z), component(w)];
 }
 
 // 양팔은 옆선보다 약간 앞으로 내려 긴 소매와 손이 겹치지 않게 한다.

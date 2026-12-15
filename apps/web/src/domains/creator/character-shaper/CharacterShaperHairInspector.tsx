@@ -16,12 +16,14 @@ import {
   AVATAR_FORGE_TIED_HAIR_STYLES,
 } from "../vrm/studio-vrm-avatar-forge-hair-color";
 
+import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 import { CHARACTER_HAIR_PALETTES } from "./character-shaper-catalog";
 import { characterSlotSelection } from "./character-shaper-ui-model";
 import { CharacterChipGroup, CharacterColorControl } from "./CharacterShaperControls";
 import { InspectorNote, InspectorSection, InspectorToggleRow } from "./CharacterShaperInspectorParts";
-import { CharacterShaperHairAdvancedControls } from "./CharacterShaperHairAdvancedControls";
+import { CharacterHairCombinations } from "./CharacterHairCombinations";
+import { CharacterHairMotionControls, CharacterShaperHairAdvancedControls } from "./CharacterShaperHairAdvancedControls";
 import { HairRange, type HairSliderKey } from "./CharacterShaperHairRange";
 
 import type { CharacterColorSwatch } from "./CharacterShaperControls";
@@ -32,7 +34,10 @@ import type {
 } from "../vrm/studio-vrm-avatar-forge";
 import type { AvatarForgeHairAccentMode } from "../vrm/studio-vrm-avatar-forge-hair-color";
 
-/** 카탈로그의 "원본 유지" 헤어 항목(`hair:original`). 이 항목이면 절차형 헤어 조절은 보이지 않는다. */
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
+
+/** 원본 머리에서는 조합이나 부위 선택으로 편집을 시작한다. */
 const ORIGINAL_HAIR_ENTRY_ID = "hair:original";
 
 /** 형태 슬라이더 순서. 묶음 높이는 묶는 스타일에서만 따로 보인다. */
@@ -64,6 +69,7 @@ export function CharacterShaperHairInspector({
   binding,
   locked,
 }: Pick<CharacterShaperInspectorProps, "h" | "binding"> & { readonly locked: boolean }) {
+  const bt = useBilingual("CharacterShaperHairInspector");
   const forgeState = (h.avatarForgeState ?? null) as AvatarForgeState | null;
   const hair = forgeState?.hair ?? DEFAULT_AVATAR_FORGE_STATE.hair;
   const baseColor = binding.snapshot.hairBaseColor ?? hair.baseColor;
@@ -86,25 +92,26 @@ export function CharacterShaperHairInspector({
     binding.commitHairParams({ [key]: value }, `헤어: ${label}`);
 
   return (
-    <>
+    <div className="[word-break:keep-all] [&>details]:py-1 [&>details>div]:pb-2">
       {usingOriginalHair ? (
         <div className="px-3 pt-3" data-character-hair-original-note="true">
           <InspectorNote>
-            모델의 원본 헤어를 사용 중이에요. 헤어 스타일 카드나 아래의 앞, 옆, 뒷머리 중 한 부위를 선택하면 편집을 시작해요.
+            {bt("원본 헤어를 사용 중이에요. 추천 조합이나 앞, 옆, 뒷머리 중 한 부위를 선택해 편집하세요.",
+              "Original hair is active. Choose a combination or edit the front, sides or back.")}
           </InspectorNote>
         </div>
       ) : null}
+      <CharacterHairCombinations hair={hair} binding={binding} locked={locked} />
       <CharacterShaperHairAdvancedControls
-        h={h} binding={binding} locked={locked} hair={hair}
+        binding={binding} locked={locked} hair={hair}
         baseColor={baseColor} tipColor={tipColor}
         usingOriginalHair={usingOriginalHair} replaceOriginal={Boolean(replaceOriginal)}
       />
-      <InspectorSection title="앞머리" hint="스타일과 따로 조합해요.">
+      <InspectorSection title={bt("앞머리 모양과 길이", "Bangs and fringe length")} collapsible defaultOpen={false}>
         <CharacterChipGroup
           label="앞머리 형태"
           value={hair.frontPart ? null : binding.snapshot.hairBangStyle ?? hair.bangStyle}
           disabled={locked}
-          columns={3}
           options={avatarForgeBangStyleOptions(hair.style).map((option) => ({
             id: option.id,
             label: option.label,
@@ -114,7 +121,7 @@ export function CharacterShaperHairInspector({
         />
         <HairRange binding={binding} hair={hair} limitKey="fringe" locked={locked} onCommit={commitNumber} />
       </InspectorSection>
-      <InspectorSection title="헤어 팔레트">
+      <InspectorSection title={bt("헤어 팔레트", "Hair palette")} collapsible defaultOpen={false}>
         <CharacterChipGroup
           label="헤어 팔레트"
           appearance="swatches"
@@ -157,14 +164,14 @@ export function CharacterShaperHairInspector({
         <HairRange binding={binding} hair={hair} limitKey="gradientSoftness" locked={locked} onCommit={commitNumber} />
       </InspectorSection>
       <InspectorSection
-        title="하이라이트·브릿지"
+        title={bt("하이라이트·브릿지", "Highlights and streaks")}
+        collapsible defaultOpen={false}
         hint="브릿지는 앞머리·옆머리 한 갈래와 가르마 쪽 줄무늬를, 이너 컬러는 겉머리 안쪽과 늘어진 머리 아래쪽을 물들여요."
       >
         <CharacterChipGroup
           label="하이라이트 방식"
           value={accentMode}
           disabled={locked}
-          columns={3}
           options={AVATAR_FORGE_HAIR_ACCENT_MODE_OPTIONS.map((option) => ({
             id: option.id,
             label: option.label,
@@ -192,59 +199,29 @@ export function CharacterShaperHairInspector({
           }}
         />
       </InspectorSection>
-      <InspectorSection title="헤어 형태">
+      <InspectorSection title={bt("길이·볼륨·컬", "Length, volume and curl")} collapsible defaultOpen={false}>
         <div
           data-testid="shaper-hair-inspector-shortcuts"
-          className="mb-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-line/60 bg-raised/60 p-1.5 text-xs"
+          className="grid grid-cols-3 gap-1.5"
         >
-          <span
-            data-testid="shaper-hair-scalp-zones"
-            className="w-full text-xs text-fg-3"
-          >
-            두피 4구역 UV 보정: Zone 0 0.87x · Zone 1 1.00x · Zone 2 0.85x · Zone 3 0.85x (v+0.025)
-          </span>
-          <button
-            type="button"
-            disabled={locked}
-            onClick={() =>
-              commitNumber(
-                "length",
-                Math.min(AVATAR_FORGE_HAIR_LIMITS.length.max, Number((hair.length + 0.1).toFixed(2))),
-                AVATAR_FORGE_HAIR_LIMITS.length.label,
-              )
-            }
-            className="rounded border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg-2 hover:bg-raised disabled:opacity-45"
-          >
-            Shift+휠 길이 +0.1
-          </button>
-          <button
-            type="button"
-            disabled={locked}
-            onClick={() =>
-              commitNumber(
-                "curl",
-                Math.min(AVATAR_FORGE_HAIR_LIMITS.curl.max, Number((hair.curl + 0.05).toFixed(2))),
-                AVATAR_FORGE_HAIR_LIMITS.curl.label,
-              )
-            }
-            className="rounded border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg-2 hover:bg-raised disabled:opacity-45"
-          >
-            Alt+휠 컬 +0.05
-          </button>
-          <button
-            type="button"
-            disabled={locked}
-            onClick={() =>
-              commitNumber(
-                "strandWidth",
-                Math.min(AVATAR_FORGE_HAIR_LIMITS.strandWidth.max, Number((hair.strandWidth + 0.01).toFixed(2))),
-                AVATAR_FORGE_HAIR_LIMITS.strandWidth.label,
-              )
-            }
-            className="rounded border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg-2 hover:bg-raised disabled:opacity-45"
-          >
-            = 가닥 폭 +0.01
-          </button>
+          {([
+            ["length", 0.1, bt("길이", "Length")],
+            ["curl", 0.05, bt("컬", "Curl")],
+            ["strandWidth", 0.01, bt("모발 굵기", "Thickness")],
+          ] as const).map(([key, step, label]) => {
+            const limit = AVATAR_FORGE_HAIR_LIMITS[key];
+            const next = Math.min(limit.max, Number((hair[key] + step).toFixed(2)));
+            return (
+              <button key={key} type="button" disabled={locked || next === hair[key]}
+                onClick={() => commitNumber(key, next, label)}
+                className={cn("min-h-11 min-w-11 rounded-lg border border-line bg-card px-1 py-1 text-xs font-medium",
+                  "text-fg-2 hover:bg-raised disabled:opacity-45 [word-break:keep-all]", STUDIO_FOCUS_RING)}>
+                {label} <span className="block font-semibold tabular-nums text-accent">
+                  {next === hair[key] ? bt("최대", "Max") : `+${Number((next - hair[key]).toFixed(2))}`}
+                </span>
+              </button>
+            );
+          })}
         </div>
         {HAIR_SHAPE_KEYS.map((key) => (
           <HairRange binding={binding} key={key} hair={hair} limitKey={key} locked={locked} onCommit={commitNumber} />
@@ -270,6 +247,7 @@ export function CharacterShaperHairInspector({
             )}
         />
       </InspectorSection>
-    </>
+      <CharacterHairMotionControls h={h} locked={locked} />
+    </div>
   );
 }

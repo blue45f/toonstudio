@@ -55,7 +55,8 @@ function collectSoleVertices(mesh: SkinnedMesh) {
 function createSoleHeightProbe(root: Object3D): SoleDelta | null {
   const skins = skinnedMeshes(root);
   const skin = skins.length === 1 ? skins[0] : undefined;
-  // 발과 발끝이 별개인 24관절 인물과 자체 웹툰 인물만 자동 접지한다.
+  // 일체형 일러스트 인물은 걷기부터 착석까지 실제 밑창 높이가 변한다.
+  if (skin && findStageWebtoonSkin(root)) return createPoseDelta(root, skins);
   if (skin) {
     if (skin.skeleton.bones.length !== 24) return null;
     const names = new Set(skin.skeleton.bones.map(bone => bone.name));
@@ -103,8 +104,8 @@ function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[]): SoleDel
     if (shared) target.skeleton = shared;
     else skeletons.set(source, target.skeleton);
   }
-  const webtoon = skins.length > 1 ? findStageWebtoonSkin(copy) : null;
-  const mesh = skins.length === 1 ? copies[0] : null;
+  const webtoon = findStageWebtoonSkin(copy);
+  const mesh = skins.length === 1 && !webtoon ? copies[0] : null;
   const soles = mesh && collectSoleVertices(mesh);
   if (!soles && !webtoon) return null;
   const controller = createStudioBg3dThreePoseController(copy);

@@ -372,24 +372,18 @@ export function sampleOriginalVrmHairColors(
   return Object.freeze({ baseColor, tipColor: deriveHarmoniousHairTipColor(baseColor), dominantMaterial });
 }
 
-/**
- * 원본 유지 상태에서 절차형 헤어로 처음 전환할 때, 사용자가 별도 모발색을 지정하지 않았다면
- * 원본 VRM의 모발색을 자동 상속해야 하는지 판정한다.
- */
-export function shouldInheritOriginalHairColors(
-  current: {
-    readonly style?: string;
-    readonly replaceOriginal?: boolean;
-    readonly baseColor?: string;
-    readonly tipColor?: string;
-    readonly customHairColor?: string | null;
-  },
-  patch: Partial<AvatarForgeHairParams>,
-): boolean {
+type HairColorSource = {
+  readonly style?: string;
+  readonly replaceOriginal?: boolean;
+  readonly baseColor?: string;
+  readonly tipColor?: string;
+  readonly customHairColor?: string | null;
+};
+
+/** 원본 머리를 그대로 보여 주며 사용자가 따로 염색하지 않은 상태인지 확인한다. */
+export function isUntintedOriginalHair(current: HairColorSource): boolean {
   const fromOriginal = (current.style ?? "none") === "none" && current.replaceOriginal !== true;
   if (!fromOriginal) return false;
-  if (typeof patch.style !== "string" || patch.style === "none") return false;
-  if (patch.baseColor !== undefined || patch.tipColor !== undefined) return false;
   if (typeof current.customHairColor === "string" && current.customHairColor.trim().length > 0) return false;
 
   const defaultBase = DEFAULT_AVATAR_FORGE_STATE.hair.baseColor.toLowerCase();
@@ -399,6 +393,12 @@ export function shouldInheritOriginalHairColors(
   return currentBase === defaultBase && currentTip === defaultTip;
 }
 
+/** 원본 머리에서 새 스타일로 전환하면서 사용자가 정한 색이 없을 때만 원본 색을 물려받는다. */
+export function shouldInheritOriginalHairColors(current: HairColorSource, patch: Partial<AvatarForgeHairParams>): boolean {
+  return typeof patch.style === "string" && patch.style !== "none"
+    && patch.baseColor === undefined && patch.tipColor === undefined && isUntintedOriginalHair(current);
+}
+
 /**
  * 절차형 헤어 스타일을 선택할 때 원본 VRM 헤어와 이중으로 겹치지 않도록 `replaceOriginal: true`를 자동 보정하고,
  * 원본 유지에서 처음 절차형 스타일로 전환 시 사용자가 모발색을 바꾸지 않았다면 원본 VRM 모발색을 상속한다.
@@ -406,13 +406,7 @@ export function shouldInheritOriginalHairColors(
  */
 export function resolveHairCommitPatch(
   patch: Partial<AvatarForgeHairParams>,
-  current: {
-    readonly style?: string;
-    readonly replaceOriginal?: boolean;
-    readonly baseColor?: string;
-    readonly tipColor?: string;
-    readonly customHairColor?: string | null;
-  },
+  current: HairColorSource,
   originalHairColors?: CharacterOriginalHairColors | null,
 ): Partial<AvatarForgeHairParams> {
   const inheritColors = originalHairColors && shouldInheritOriginalHairColors(current, patch)
