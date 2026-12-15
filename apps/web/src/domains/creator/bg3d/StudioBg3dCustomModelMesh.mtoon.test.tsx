@@ -14,6 +14,7 @@ interface FrameState { readonly clock: { readonly elapsedTime: number }; readonl
 type Frame = (state: FrameState, delta: number) => void;
 const f = vi.hoisted(() => ({
   clone: vi.fn<CloneFactory>(), frames: new Set<Frame>(), groups: new Set<THREE.Group>(), scene: null as THREE.Scene | null,
+  rendered: new Set<string>(),
 }));
 vi.mock("../studio-background-3d-model", async (load) => ({ ...await load<typeof import("../studio-background-3d-model")>(), createStudioBg3dEditableThreeClone: f.clone }));
 vi.mock("@react-three/fiber", async () => {
@@ -36,6 +37,7 @@ vi.mock("react/jsx-dev-runtime", async (load) => {
     if (type === "group") return actual.jsxDEV(GroupHost, { forwardedRef: record.ref as Ref<THREE.Group> | undefined, children: record.children as ReactNode }, key, false, source, self);
     if (type === "primitive") {
       const object = record.object; if (!(object instanceof three.Object3D)) throw new Error("actual clone Object3D가 없습니다.");
+      f.rendered.add(object.uuid);
       return actual.jsxDEV("span", { "data-testid": "clone-root", "data-object-uuid": object.uuid }, key, false, source, self);
     }
     return actual.jsxDEV(type, props, key, isStaticChildren, source, self);
@@ -44,7 +46,7 @@ vi.mock("react/jsx-dev-runtime", async (load) => {
 });
 
 const releases: Array<() => void> = [];
-beforeEach(() => { f.clone.mockReset(); f.frames.clear(); });
+beforeEach(() => { f.clone.mockReset(); f.frames.clear(); f.rendered.clear(); });
 afterEach(() => { cleanup(); releases.splice(0).reverse().forEach((release) => release()); vi.restoreAllMocks(); expect(f.frames.size).toBe(0); });
 function fixture() {
   const geometry = new THREE.BoxGeometry(), body = new StudioMToonMaterial({ opacity: 1 }); body.uvAnimationScrollXSpeedFactor = .4;
@@ -61,14 +63,14 @@ function body(clone: StudioBg3dEditableThreeClone): StudioMToonMaterial {
   const mesh = clone.root.children[0]; if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof StudioMToonMaterial)) throw new Error("actual instance 재질이 없습니다.");
   return mesh.material;
 }
-function mount(root: THREE.Group, billboard?: "camera") {
-  const status = vi.fn();
-  const element = (cachedRoot: THREE.Group, view: { selected?: boolean; capturing?: boolean; lineArt?: boolean; visible?: boolean } = {}) => <BgCustomModelMesh
-    instance={{ id: "placement", modelId: "model", visible: view.visible ?? true, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], ...(billboard ? { billboard } : {}) }} cachedRoot={cachedRoot}
+function mount(root: THREE.Group, billboard?: "camera", children?: ReactNode) {
+  const status = vi.fn(), registerRigBake = vi.fn();
+  const element = (cachedRoot: THREE.Group | undefined, view: { modelId?: string; selected?: boolean; capturing?: boolean; lineArt?: boolean; visible?: boolean } = {}) => <BgCustomModelMesh
+    instance={{ id: "placement", modelId: view.modelId ?? "model", visible: view.visible ?? true, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], ...(billboard ? { billboard } : {}) }} cachedRoot={cachedRoot}
     animations={[]} selected={Boolean(view.selected)} capturing={Boolean(view.capturing)} lineArt={Boolean(view.lineArt)} targetFps={30} lodBias={1} onSelect={vi.fn()} onSurfacePick={() => false}
-    registerRef={vi.fn()} registerAnimationTime={vi.fn()} registerRigBake={vi.fn()} onAnimationComplete={vi.fn()} onCloneStatus={status}
-  />;
-  return { view: render(element(root)), status, element };
+    registerRef={vi.fn()} registerAnimationTime={vi.fn()} registerRigBake={registerRigBake} onAnimationComplete={vi.fn()} onCloneStatus={status}
+  >{children}</BgCustomModelMesh>;
+  return { view: render(element(root)), status, element, registerRigBake };
 }
 async function finish(pending: PromiseWithResolvers<StudioBg3dEditableThreeClone>, clone: StudioBg3dEditableThreeClone) {
   await act(async () => { pending.resolve(clone); await pending.promise; });
@@ -158,5 +160,83 @@ describe("actual BG3D component의 MToon 인스턴스 수명", () => {
     expect(disposedA).toHaveBeenCalledOnce(); expect(disposedB).not.toHaveBeenCalled();
     expect(a.sourceDisposed).not.toHaveBeenCalled(); expect(b.sourceDisposed).not.toHaveBeenCalled();
     host.view.unmount(); expect(disposedB).toHaveBeenCalledOnce();
+  });
+
+  it("같은 배치에서 배역 교체·실행 취소·다시 실행 시 이전 메시를 단 한 번도 렌더하지 않고 소품을 유지한다", async () => {
+    const a = fixture(), b = fixture();
+    const steps = await Promise.all([a, b, a, b].map(async (source) => {
+      const clone = await actualClone(source.root), disposed = vi.fn();
+      body(clone).addEventListener("dispose", disposed);
+      return { source, clone, disposed, pending: Promise.withResolvers<StudioBg3dEditableThreeClone>() };
+    }));
+    for (const step of steps) f.clone.mockReturnValueOnce(step.pending.promise);
+    const host = mount(a.root, undefined, <span data-testid="attached-prop" />);
+    const prop = screen.getByTestId("attached-prop");
+    for (const [index, step] of steps.entries()) {
+      const previous = steps[index - 1];
+      if (previous) {
+        const apply = vi.spyOn(previous.clone, "applyMaterialOverride");
+        f.rendered.clear();
+        host.view.rerender(host.element(step.source.root, { modelId: step.source === a ? "model" : "other" }));
+        expect(f.rendered.size).toBe(0);
+        expect(apply).not.toHaveBeenCalled();
+        expect(previous.disposed).toHaveBeenCalledOnce();
+      }
+      expect(screen.queryByTestId("clone-root")).toBeNull();
+      expect(host.registerRigBake).toHaveBeenLastCalledWith("placement", null);
+      expect(host.status).toHaveBeenLastCalledWith(["placement"], "pending");
+      await finish(step.pending, step.clone);
+      expect(screen.getByTestId("clone-root").getAttribute("data-object-uuid")).toBe(step.clone.root.uuid);
+      expect(screen.getByTestId("attached-prop")).toBe(prop);
+      expect(host.registerRigBake).toHaveBeenLastCalledWith("placement", expect.any(Function));
+      expect(host.status).toHaveBeenLastCalledWith(["placement"], "ready");
+    }
+    host.view.unmount();
+    expect(f.clone).toHaveBeenCalledTimes(steps.length);
+    for (const step of steps) {
+      expect(step.disposed).toHaveBeenCalledOnce();
+      expect(step.source.sourceDisposed).not.toHaveBeenCalled();
+      expect(step.source.geometryDisposed).not.toHaveBeenCalled();
+    }
+  });
+
+  it("원본을 공유하는 다른 modelId도 새로 준비하고 실패한 배역을 되돌리면 복구한다", async () => {
+    const a = fixture(), original = await actualClone(a.root), restored = await actualClone(a.root);
+    const first = Promise.withResolvers<StudioBg3dEditableThreeClone>();
+    const failed = Promise.withResolvers<StudioBg3dEditableThreeClone>();
+    const undo = Promise.withResolvers<StudioBg3dEditableThreeClone>();
+    f.clone.mockReturnValueOnce(first.promise).mockReturnValueOnce(failed.promise).mockReturnValueOnce(undo.promise);
+    const host = mount(a.root);
+    await finish(first, original);
+    host.view.rerender(host.element(a.root, { modelId: "other" }));
+    expect(screen.queryByTestId("clone-root")).toBeNull();
+    expect(host.status).toHaveBeenLastCalledWith(["placement"], "pending");
+    await act(async () => {
+      failed.reject(new Error("복제 실패"));
+      await expect(failed.promise).rejects.toThrow("복제 실패");
+    });
+    expect(host.status).toHaveBeenLastCalledWith(["placement"], "failed");
+    host.view.rerender(host.element(undefined));
+    expect(host.status).toHaveBeenLastCalledWith(["placement"], "pending");
+    host.view.rerender(host.element(a.root));
+    await finish(undo, restored);
+    expect(screen.getByTestId("clone-root").getAttribute("data-object-uuid")).toBe(restored.root.uuid);
+    expect(host.status).toHaveBeenLastCalledWith(["placement"], "ready");
+  });
+
+  it("복제가 끝나고 렌더에 반영되기 전 닫아도 미부착 재질을 회수한다", async () => {
+    const source = fixture(), clone = await actualClone(source.root), disposed = vi.fn();
+    body(clone).addEventListener("dispose", disposed);
+    const pending = Promise.withResolvers<StudioBg3dEditableThreeClone>();
+    f.clone.mockReturnValueOnce(pending.promise);
+    const host = mount(source.root);
+    await act(async () => {
+      pending.resolve(clone);
+      await pending.promise;
+      host.view.unmount();
+    });
+    expect(disposed).toHaveBeenCalledOnce();
+    expect(source.sourceDisposed).not.toHaveBeenCalled();
+    expect(source.geometryDisposed).not.toHaveBeenCalled();
   });
 });
