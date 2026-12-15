@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import {
   applyUnifiedSceneLayoutAction,
   bindMeshyPropToCharacterSocket,
+  gripStageHandProp,
   buildUnifiedSceneGraphTree,
   planUnifiedSceneLayoutAction,
 } from "./studio-unified-scene-graph-controller";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
-import { stageEulerDegreesToQuaternion } from "./studio-stage-pose-presets";
 import type { StageFormation } from "./studio-stage-formation";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
@@ -80,24 +80,27 @@ function makeHost(overrides: Record<string, unknown> = {}) {
 }
 
 describe("studio-unified-scene-graph-controller", () => {
-  it.each(["leftHand", "rightHand"] as const)("스마트폰을 든 %s 손목만 바꾸고 반대 손과 손가락은 보존한다", slot => {
-    const update = vi.fn<NonNullable<StudioUnifiedStageHostLike["updateCustomModelPose"]>>();
-    const joints = [...makeHost().selectedModelJoints, { key: "j-hand-l", name: "J_Bip_L_Hand" }];
-    const host = makeHost({ selectedModelJoints: joints, updateCustomModelPose: update });
-    expect(bindMeshyPropToCharacterSocket(host, "meshy-prop-handheld-smartphone", "actor-a", slot).ok).toBe(true);
-    expect(update).toHaveBeenCalledTimes(1);
-    const [id, apply] = update.mock.calls[0];
-    expect(id).toBe("actor-a");
-    const keep = ["j-elbow-r", slot === "rightHand" ? "j-hand-l" : "j-hand-r", "indexFinger"]
-      .map(jointKey => ({ jointKey, rotation: [0, 0, 0, 1] as const }));
-    const wrist = slot === "rightHand" ? "j-hand-r" : "j-hand-l";
-    const next = apply({ joints: [...keep, { jointKey: wrist }] });
-    expect(next.joints).toEqual([...keep, { jointKey: wrist, rotation: stageEulerDegreesToQuaternion(-32, 0, 0) }]);
+  it.each(["left", "right"] as const)("휴대폰을 든 %s 손과 소품을 한 번에 기록한다", hand => {
+    const commit = vi.fn<NonNullable<StudioUnifiedStageHostLike["commitStageHandProp"]>>(() => true);
+    const host = makeHost({ commitStageHandProp: commit });
+    expect(gripStageHandProp(host, "actor-a", "prop-phone", phoneId, hand)).toBe(true);
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commit).toHaveBeenCalledWith({
+      actorId: "actor-a", actorModelId: "stage-vrm-lumi", propId: "prop-phone", propModelId: phoneId, assetId: phoneId, hand,
+    });
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
+    expect(host.updateCustomModelPose).not.toHaveBeenCalled();
   });
 
-  it("왼손 관절이 없을 때 왼손 소품으로 오른팔을 바꾸지 않는다", () => {
-    const host = makeHost();
-    expect(bindMeshyPropToCharacterSocket(host, "meshy-prop-handheld-smartphone", "actor-a", "leftHand").ok).toBe(true);
+  it("관절을 확인할 수 없거나 인물이 바뀌면 추정 위치로 소품을 옮기지 않는다", () => {
+    const commit = vi.fn(() => false);
+    const host = makeHost({ commitStageHandProp: commit });
+    expect(gripStageHandProp(host, "actor-a", "prop-phone", phoneId, "left")).toBe(false);
+    expect(gripStageHandProp(host, "actor-b", "prop-phone", phoneId, "left")).toBe(false);
+    expect(gripStageHandProp(host, "actor-a", "prop-phone", "meshy-prop-iced-coffee-cup", "left")).toBe(false);
+    expect(bindMeshyPropToCharacterSocket(host, phoneId, "actor-a", "leftHand").ok).toBe(false);
+    expect(commit).toHaveBeenCalledOnce();
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
     expect(host.updateCustomModelPose).not.toHaveBeenCalled();
   });
 
@@ -162,7 +165,7 @@ describe("studio-unified-scene-graph-controller", () => {
   it("Meshy 소품(leftHand/rightHand/backSpine)을 캐릭터 소켓에 부착하고 앙상블 이동 시 함께 따라간다", () => {
     const host = makeHost({
       customModels: [
-        ...makeHost().customModels,
+        ...withAccessories(),
         {
           id: "prop-backpack",
           modelId: "meshy-prop-school-backpack",
@@ -172,9 +175,9 @@ describe("studio-unified-scene-graph-controller", () => {
           scale: [1, 1, 1] as [number, number, number],
         },
         {
-          id: "prop-coffee",
-          modelId: "meshy-prop-iced-coffee-cup",
-          name: "테이크아웃 아이스 커피",
+          id: "prop-light",
+          modelId: "meshy-prop-idol-lightstick",
+          name: "아이돌 콘서트 응원봉",
           position: [0, 0, 0] as [number, number, number],
           rotation: [0, 0, 0] as [number, number, number],
           scale: [1, 1, 1] as [number, number, number],
@@ -182,12 +185,12 @@ describe("studio-unified-scene-graph-controller", () => {
       ],
     });
 
-    const rightBind = bindMeshyPropToCharacterSocket(host, "meshy-prop-handheld-smartphone", "actor-a", "rightHand");
-    const leftBind = bindMeshyPropToCharacterSocket(host, "meshy-prop-iced-coffee-cup", "actor-a", "leftHand");
+    const rightBind = bindMeshyPropToCharacterSocket(host, "meshy-prop-clear-umbrella", "actor-a", "rightHand");
+    const leftBind = bindMeshyPropToCharacterSocket(host, "meshy-prop-idol-lightstick", "actor-a", "leftHand");
     const backBind = bindMeshyPropToCharacterSocket(host, "meshy-prop-school-backpack", "actor-a", "backSpine");
 
-    expect(rightBind).toMatchObject({ ok: true, propModelId: "prop-phone" });
-    expect(leftBind).toMatchObject({ ok: true, propModelId: "prop-coffee" });
+    expect(rightBind).toMatchObject({ ok: true, propModelId: "prop-umbrella" });
+    expect(leftBind).toMatchObject({ ok: true, propModelId: "prop-light" });
     expect(backBind).toMatchObject({ ok: true, propModelId: "prop-backpack" });
     if (!rightBind.ok || !leftBind.ok || !backBind.ok) throw new Error("장면의 소품을 연결하지 못했습니다.");
     expect(host.updateCustomModelPose).toHaveBeenCalled();
@@ -200,8 +203,8 @@ describe("studio-unified-scene-graph-controller", () => {
     const treeWithSockets = buildUnifiedSceneGraphTree(host, bindings);
     expect(treeWithSockets.nodes["prop-backpack"]?.parentId).toBe("actor-a");
     const faceResult = planUnifiedSceneLayoutAction(treeWithSockets, "face-each-other");
-    expect(faceResult.patches.some((p) => p.nodeId === "prop-phone")).toBe(true);
-    expect(faceResult.patches.some((p) => p.nodeId === "prop-coffee")).toBe(true);
+    expect(faceResult.patches.some((p) => p.nodeId === "prop-umbrella")).toBe(true);
+    expect(faceResult.patches.some((p) => p.nodeId === "prop-light")).toBe(true);
     expect(faceResult.patches.some((p) => p.nodeId === "prop-backpack")).toBe(true);
     host.updateCustomModelTransform.mockClear();
     host.commitStageFormation.mockReturnValue(false);
@@ -213,6 +216,12 @@ describe("studio-unified-scene-graph-controller", () => {
     expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
   });
 });
+
+function withAccessories() {
+  return makeHost().customModels.map(item => item.id === "prop-phone"
+    ? { ...item, id: "prop-umbrella", modelId: "meshy-prop-clear-umbrella", name: "투명 비닐우산" }
+    : item);
+}
 
 const backpack = STUDIO_STAGE_MESHY_PROP_PACK.find((entry) => entry.id === "meshy-prop-school-backpack")!;
 const phoneId = "meshy-prop-handheld-smartphone";
@@ -310,8 +319,8 @@ describe("장면 개체와 보관함 파일의 연결", () => {
   });
 
   it("연결된 개체가 교체되거나 인물이 사라지면 이전 연결을 그래프에 남기지 않는다", () => {
-    const host = makeHost();
-    const result = bindMeshyPropToCharacterSocket(host, phoneId, actor.id);
+    const host = makeHost({ customModels: withAccessories() });
+    const result = bindMeshyPropToCharacterSocket(host, "meshy-prop-clear-umbrella", actor.id);
     if (!result.ok) throw new Error(result.summaryKo);
     const bindings = { [result.propModelId]: result.binding };
     const replaced = makeHost({ customModels: [actor, { ...bag, id: result.propModelId }] });
@@ -377,11 +386,11 @@ describe("장면 일괄 배치의 권한과 실제 결과", () => {
   });
 
   it("잠긴 인물과 연결된 소품은 그대로 두고 겹친 인물만 같은 높이에서 분리한다", () => {
-    const linkedProp = bindMeshyPropToCharacterSocket(makeHost(), phoneId, actor.id);
+    const linkedProp = bindMeshyPropToCharacterSocket(makeHost({ customModels: withAccessories() }), "meshy-prop-clear-umbrella", actor.id);
     if (!linkedProp.ok) throw new Error(linkedProp.summaryKo);
     const bindings = { [linkedProp.propModelId]: linkedProp.binding };
     const host = makeHost({
-      customModels: [{ ...actor, locked: true }, ...makeHost().customModels.slice(1)],
+      customModels: [{ ...actor, locked: true }, ...withAccessories().slice(1)],
     });
     const result = applyUnifiedSceneLayoutAction(host, "bounding-separation", bindings);
     expect(result.overlapCountAfter).toBe(0);

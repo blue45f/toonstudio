@@ -427,6 +427,32 @@ export function applyUnifiedSceneLayoutAction(host: StudioUnifiedStageHostLike, 
   return result;
 }
 
+export function isStageHandProp(assetId?: string) {
+  return assetId === "meshy-prop-handheld-smartphone" || assetId === "meshy-prop-iced-coffee-cup";
+}
+
+/** 손에 쥔 소품은 현재 컷의 포즈와 함께 저장한다. 키로 위치를 추정하는 임시 소켓을 만들지 않는다. */
+export function gripStageHandProp(
+  host: StudioUnifiedStageHostLike, actorId: string, propId: string, assetId: string, hand: "left" | "right",
+) {
+  if (!host.commitStageHandProp || !isStageHandProp(assetId) || editingBlocked(host) || host.frozenCut) return false;
+  const models = currentModels(host);
+  const tree = buildUnifiedSceneGraphTree(host, {}, models);
+  const actor = tree.nodes[actorId], prop = tree.nodes[propId];
+  const selected = host.getSelectedCustomModel ? host.getSelectedCustomModel() : host.selectedCustomModel;
+  const person = models.find(model => model.id === actorId);
+  const item = models.find(model => model.id === propId);
+  const shown = host.customModels?.find(model => model.id === propId);
+  if (actor?.sourceType !== "customModel" || actor.kind !== "character" || actor.locked
+    || prop?.kind !== "prop" || prop.meshyAssetId !== assetId || prop.locked
+    || !person?.modelId || selected?.id !== actorId || person.modelId !== selected.modelId
+    || host.selectedIdsRef?.current.has(actorId) === false || host.selectedCustomModel?.modelId !== selected.modelId
+    || !item?.modelId || shown?.modelId !== item.modelId) return false;
+  return host.commitStageHandProp({
+    actorId, actorModelId: person.modelId, propId, propModelId: item.modelId, assetId, hand,
+  });
+}
+
 function bindFailure(summaryKo: string, summaryEn: string) {
   return { ok: false as const, summaryKo, summaryEn };
 }
@@ -436,6 +462,7 @@ export function bindMeshyPropToCharacterSocket(
   host: StudioUnifiedStageHostLike, meshyPropId: string, actorId: string,
   overrideSlot?: StudioStagePropSocketSlot, propModelId?: string,
 ) {
+  if (isStageHandProp(meshyPropId)) return bindFailure("소품을 들 손을 선택해 주세요.", "Choose which hand will hold the prop.");
   const entry = propCatalog.get(meshyPropId);
   const socketSlot = overrideSlot ?? entry?.socketBinding?.slot;
   if (!entry?.socketBinding || !socketSlot || !compatibleSlot(entry.socketBinding.slot, socketSlot)) {
@@ -465,8 +492,7 @@ export function bindMeshyPropToCharacterSocket(
     return failed();
   }
   // 휴대품에 맞춰 지정한 손목만 조절한다. 반대 손과 별도로 다듬은 손가락은 보존한다.
-  const handheld = entry.id === "meshy-prop-handheld-smartphone" || entry.id === "meshy-prop-iced-coffee-cup"
-    || entry.id === "meshy-prop-clear-umbrella";
+  const handheld = entry.id === "meshy-prop-clear-umbrella";
   if (handheld && actorNode.sourceType === "customModel" && (socketSlot === "leftHand" || socketSlot === "rightHand")) {
     const wrist = resolveStageHumanoidJointMap(host.selectedModelJoints ?? []).get(socketSlot);
     if (wrist) {
