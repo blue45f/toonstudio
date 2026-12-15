@@ -245,12 +245,9 @@ function normalizeQuaternion(value: unknown): StudioBg3dQuaternion | null {
   // q와 -q는 같은 회전이므로 w의 부호는 기존 규칙대로 유지한다.
   const divisor = Math.abs(magnitude - 1) <= Number.EPSILON * 4 ? 1 : magnitude;
   const sign = value[3] < 0 ? -1 : 1;
-  return [
-    (value[0] / divisor) * sign,
-    (value[1] / divisor) * sign,
-    (value[2] / divisor) * sign,
-    (value[3] / divisor) * sign,
-  ];
+  // 부호를 뒤집을 때 생기는 -0도 JSON에 저장되는 0과 일치시킨다.
+  const component = (v: number) => v === 0 ? 0 : (v / divisor) * sign;
+  return [component(value[0]), component(value[1]), component(value[2]), component(value[3])];
 }
 
 export function normalizePoseLayer(value: unknown): StudioBg3dPoseLayer | null {

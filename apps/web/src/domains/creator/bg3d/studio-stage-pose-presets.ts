@@ -268,7 +268,8 @@ export function stageEulerDegreesToQuaternion(
   const w = cx * cy * cz - sx * sy * sz;
   // 소수점으로 반올림한 회전은 길이가 1이 아니어서 원고의 무손실 변환에서 인물이 빠진다.
   const scale = (w < 0 ? -1 : 1) / Math.hypot(x, y, z, w);
-  return [x * scale, y * scale, z * scale, w * scale];
+  const component = (v: number) => v === 0 ? 0 : v * scale;
+  return [component(x), component(y), component(z), component(w)];
 }
 
 // 양팔은 옆선보다 약간 앞으로 내려 긴 소매와 손이 겹치지 않게 한다.

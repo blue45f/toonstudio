@@ -4,7 +4,7 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { BgCustomModelInstance } from "../studio-background-3d-model";
 import { solveTwoBoneTarget } from "../studio-rig-two-bone-ik";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
-import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 
 export type StagePalmSide = "left" | "right";
 export interface StagePalmActor {
@@ -279,7 +279,8 @@ function poseActor(actor: Actor, other: Actor, contactY: number, yaw: number, ce
     basis(down, new Vector3(-rest.side, 0, 0)).multiply(rest.palm));
   const pitch = Math.atan2(actor.eyes - other.eyes, length + other.length) * 0.7;
   write(joints, rig.head, identity, new Quaternion().setFromAxisAngle(lateral, pitch));
-  const pose = { enabled: true, weight: 1, joints };
+  const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints });
+  if (!pose || pose.joints.length !== joints.length) return null;
   rig.apply(pose);
   wrist.add(shift);
   const grid = palmSurface(actor, wrist, liftY, cell, sign);

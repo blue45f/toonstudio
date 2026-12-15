@@ -6,6 +6,7 @@ import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import {
   DEFAULT_STUDIO_BG3D_MORPH_LAYER,
   DEFAULT_STUDIO_BG3D_POSE_LAYER,
+  normalizeStudioBg3dPoseLayer,
   type StudioBg3dMorphLayer,
   type StudioBg3dPoseLayer,
 } from "./studio-bg3d-scene-document";
@@ -74,6 +75,7 @@ export function applyBgCustomModelPoseUpdate(
   const current = model.pose ?? DEFAULT_STUDIO_BG3D_POSE_LAYER;
   const pose = typeof update === "function" ? update(current) : update;
   const rawJoints: CustomModelPoseValue["joints"] = Array.isArray(pose.joints) ? pose.joints : [];
+  if (rawJoints.length > 256) return model;
   const joints = rawJoints.map((joint): StudioBg3dPoseLayer["joints"][number] => {
     const rotation = joint.rotationOffset && joint.rotationOffset.length >= 4
       ? joint.rotationOffset
@@ -85,7 +87,11 @@ export function applyBgCustomModelPoseUpdate(
       ],
     };
   });
-  return { ...model, pose: { enabled: pose.enabled ?? current.enabled, weight: pose.weight ?? current.weight, joints } };
+  // 같은 회전도 부호가 반대면 문서 어댑터는 정보 손실로 판단한다. 기록 전에 정본으로 만든다.
+  const normalized = normalizeStudioBg3dPoseLayer({
+    enabled: pose.enabled ?? current.enabled, weight: pose.weight ?? current.weight, joints,
+  });
+  return normalized && normalized.joints.length === joints.length ? { ...model, pose: normalized } : model;
 }
 
 /** 프리셋·초기화는 한 번에 기록하고 연속 관절 조작은 기존 체크포인트에 묶는다. */

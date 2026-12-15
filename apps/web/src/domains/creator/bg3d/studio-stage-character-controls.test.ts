@@ -144,6 +144,22 @@ describe("선택한 캐릭터의 실제 조절 범위", () => {
     expect(update).toHaveBeenCalledTimes(1);
   });
 
+  it("원고에 기록할 수 없는 관절 목록은 통째로 거부하고 반대 부호의 회전은 한 가지로 기록한다", () => {
+    const model = {
+      ...actor, position: [0, 0, 0] as [number, number, number],
+      rotation: [0, 0, 0] as [number, number, number], scale: [1, 1, 1] as [number, number, number],
+    };
+    const joint = { jointKey: wrist.key, rotationOffset: [-0.6, 0, -0, -0.8] } as const;
+    const plan = planBgCustomModelPoseUpdate([model], actor.id, { joints: [joint] });
+    expect(plan?.customModels[0]?.pose?.joints).toEqual([{ jointKey: wrist.key, rotationOffset: [0.6, 0, 0, 0.8] }]);
+    const many = Array.from({ length: 257 }, (_, i) => ({ ...joint, jointKey: "joint-" + i }));
+    expect(planBgCustomModelPoseUpdate([model], actor.id, { joints: many })).toBeNull();
+    expect(planBgCustomModelPoseUpdate([model], actor.id, { joints: [joint, joint] })).toBeNull();
+    expect(planBgCustomModelPoseUpdate([model], actor.id, {
+      joints: [joint, { jointKey: left.key, rotationOffset: [NaN, 0, 0, 1] }],
+    })).toBeNull();
+  });
+
   it("호스트에서 잠금·숨김·변화 없는 값을 거부하고 다른 모델을 보존한다", () => {
     const model = {
       ...actor, position: [0, 0, 0] as [number, number, number],

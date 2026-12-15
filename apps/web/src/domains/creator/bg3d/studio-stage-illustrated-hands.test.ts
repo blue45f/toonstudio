@@ -1,8 +1,11 @@
-import { Group, Vector3 } from "three";
+import { Box3, Group, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
+import { computeAutoFitScale, createBgCustomModelInstance } from "../studio-background-3d-model";
 import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
-import { loadStageActor } from "./studio-stage-actor.test-fixture";
+import { applyBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
+import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
+import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
 import { buildStageHandFingerJointOverrides, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 import { WEBTOON_STAGE_CAST } from "./studio-stage-webtoon-scenes";
@@ -65,4 +68,26 @@ describe.each(["desktop", "mobile"] as const)("일러스트 인물의 양손 · 
     controls.applyFromRestPose(undefined);
     expect(readings()[0].index.distanceTo(rest[0].index)).toBeLessThan(0.00001);
   });
+});
+
+it.each(WEBTOON_STAGE_CAST)("%s의 앉은 자세와 손가락 조절을 원고의 배역에 보존한다", async name => {
+  const { root, entry } = await loadStageActor(name, "mobile");
+  const size = new Box3().setFromObject(root, true).getSize(new Vector3());
+  const normalizationScale = computeAutoFitScale(size.toArray());
+  root.scale.setScalar(normalizationScale);
+  root.updateMatrixWorld(true);
+  const joints = collectStudioBg3dThreeJoints(root);
+  const seated = placeStudioBg3dImportedModel(createBgCustomModelInstance(entry.id, 0),
+    { root, normalizationScale, joints }, undefined, { classification: "character", poseId: "chair-seated" });
+  if (!seated.pose) throw new Error("앉은 자세를 적용하지 못했습니다.");
+  const rig = stageHandRig(joints, "left")!;
+  expect(readStageHand(rig, seated.pose.joints).values).toMatchObject(STUDIO_STAGE_HAND_POSE_PRESETS[0].spec);
+  reopenStageActors([seated], [entry]);
+  const flipped = seated.pose.joints.map(({ jointKey, rotationOffset }) => ({
+    jointKey, rotation: rotationOffset.map(v => -v),
+  }));
+  const restored = applyBgCustomModelPoseUpdate(seated, { joints: flipped });
+  expect(restored.pose?.joints.every(turn => turn.rotationOffset[3] >= 0)).toBe(true);
+  reopenStageActors([restored], [entry]);
+  expect(applyBgCustomModelPoseUpdate(seated, { joints: [...flipped, flipped[0]] })).toBe(seated);
 });

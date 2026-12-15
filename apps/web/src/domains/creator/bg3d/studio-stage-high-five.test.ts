@@ -13,7 +13,7 @@ import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio
 import { DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { commitStageHighFive, type StageHighFiveRequest } from "./studio-stage-high-five";
 import { planStagePairedPalms, type StagePalmSide } from "./studio-stage-paired-palm";
-import { loadStageActor } from "./studio-stage-actor.test-fixture";
+import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
 
 const sides = ["left", "right"] as const;
 
@@ -21,7 +21,7 @@ async function readActor(name: "hajun" | "miryeo", profile: "desktop" | "mobile"
   const { root, entry } = await loadStageActor(name, profile);
   const model = createBgCustomModelInstance(entry.id, 0);
   model.position[1] = 0.32;
-  return { root, model };
+  return { root, model, entry };
 }
 
 function probe(root: Object3D, model: BgCustomModelInstance, hand: StagePalmSide) {
@@ -69,7 +69,8 @@ describe("두 배역의 하이파이브", () => {
     for (const first of sides) for (const second of sides) {
       const result = planStagePairedPalms([{ ...a, hand: first }, { ...b, hand: second }], [2, -1], 0.73);
       if (!result) throw new Error("하이파이브 자세를 만들 수 없습니다.");
-      const left = probe(a.root, result[0], first), right = probe(b.root, result[1], second);
+      const restored = reopenStageActors(result, [a.entry, b.entry]);
+      const left = probe(a.root, restored[0], first), right = probe(b.root, restored[1], second);
       expect(left.floor).toBeCloseTo(0.32, 4);
       expect(right.floor).toBeCloseTo(0.32, 4);
       expect(left.normal.dot(right.normal)).toBeLessThan(-0.89);
