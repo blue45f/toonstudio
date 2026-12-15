@@ -262,14 +262,13 @@ export function placeStudioBg3dImportedModel(
     if (placement.poseId) throw new Error("import-pose-unavailable");
     return placed;
   }
-  // 여러 스킨이 같은 뼈를 공유하면 정본을 우선하고, 별칭만 들어온 관절도 정본 키로 한 번만 적용한다.
-  const byJoint = new Map<string, PlacementCache["joints"][number]>();
+  const byCanonicalKey = new Map<string, PlacementCache["joints"][number]>();
   for (const joint of cached.joints) {
-    if (joint.key === joint.canonicalKey || !byJoint.has(joint.canonicalKey)) {
-      byJoint.set(joint.canonicalKey, joint.key === joint.canonicalKey ? joint : { ...joint, key: joint.canonicalKey });
+    if (!byCanonicalKey.has(joint.canonicalKey) || joint.key === joint.canonicalKey) {
+      byCanonicalKey.set(joint.canonicalKey, joint.key === joint.canonicalKey ? joint : { ...joint, key: joint.canonicalKey });
     }
   }
-  const descriptors = Array.from(byJoint.values());
+  const descriptors = [...byCanonicalKey.values()];
   const joints = buildStagePoseJointOverrides(descriptors, preset, size);
   if (!joints.length && placement.poseId) throw new Error("import-pose-unavailable");
   if (!joints.length) return placed;
