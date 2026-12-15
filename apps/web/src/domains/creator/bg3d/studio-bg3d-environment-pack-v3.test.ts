@@ -258,14 +258,21 @@ describe("Studio BG3D Blender 5.2 environment pack", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
-  it("publishes the environments as usable samples and preserves metres through insertion", async () => {
+  it("검사에서 제외한 배경은 보관함에서 숨기고 사용할 수 있는 원본의 미터 단위를 유지한다", async () => {
+    const blocked = new Set(["ts-bg3d-compact_apartment_interior-v6", "ts-bg3d-korean_school_rooftop-v6"]);
+    const selected = STUDIO_BG3D_ENVIRONMENT_ASSETS_V6.filter(asset => !blocked.has(asset.id));
+    expect(selected).toHaveLength(10);
+    for (const id of blocked) {
+      expect(getStudioBg3dEnvironmentAsset(id)?.id).toBe(id);
+      expect(SAMPLE_BG3D_MODEL_ENTRIES.some(entry => entry.id === id)).toBe(false);
+    }
     expect(SAMPLE_BG3D_MODEL_ENTRIES).toEqual(expect.arrayContaining(
-      STUDIO_BG3D_ENVIRONMENT_ASSETS_V6.slice(0, 6).map((asset) => expect.objectContaining({
+      selected.map((asset) => expect.objectContaining({
         id: asset.id,
         name: asset.name,
         source: "sample",
         thumbnail: asset.thumbnailUrl,
-        status: "verified",
+        status: "catalog-ready",
         canUse: true,
         contentHash: asset.sha256,
         byteSize: asset.byteSize,

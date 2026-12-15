@@ -667,6 +667,7 @@ export function StudioBg3dAssetLibraryPanel({
               <button
                 type="button"
                 aria-label={`${entry.name} 장면에 추가`}
+                title={bundledEnvironment?.description}
                 aria-describedby={`bg3d-model-status-${entry.id} bg3d-model-rights-summary-${entry.id}`}
                 className="grid min-h-[7.75rem] w-full grid-rows-[auto_auto] gap-2 px-2.5 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55"
                 disabled={!entry.canUse || isDeleting || isExporting || isUploading || isRestoringScene}
@@ -703,6 +704,7 @@ export function StudioBg3dAssetLibraryPanel({
                   </span>
                   <StudioBg3dAssetRightsSummary view={view} id={`bg3d-model-rights-summary-${entry.id}`} />
                   <span id={`bg3d-model-status-${entry.id}`} className="mt-1 line-clamp-2 block text-xs leading-snug text-fg-3">
+                    {bundledEnvironment?.description && <span className="sr-only">{bundledEnvironment.description} </span>}
                     {entry.statusMessage}
                   </span>
                 </span>
