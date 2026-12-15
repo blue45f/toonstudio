@@ -278,14 +278,14 @@ jobs:
           path: node_modules/.cache/eslint
           key: core-eslint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs') }}-${{ github.sha }}
   typecheck-web-shard:
-    name: Core web typecheck shard (${{ matrix.shard }}/6)
+    name: Core web typecheck shard (${{ matrix.shard }}/12)
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -347,7 +347,7 @@ jobs:
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
-        run: node scripts/typecheck-shards.mjs --heap-mb 8192 --max-source-bytes 12582912 --runner-shard "${{ matrix.shard }}/6" --report "$RUNNER_TEMP/typecheck-shard-${{ matrix.shard }}.json"
+        run: node scripts/typecheck-shards.mjs --heap-mb 8192 --max-source-bytes 12582912 --runner-shard "${{ matrix.shard }}/12" --report "$RUNNER_TEMP/typecheck-shard-${{ matrix.shard }}.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: core-typecheck-shard-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -360,7 +360,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      NODE_OPTIONS: --max-old-space-size=6144
+      NODE_OPTIONS: --max-old-space-size=10240
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -522,7 +522,7 @@ jobs:
           merge-multiple: true
       - name: Merge verified typecheck shard reports
         if: steps.typecheck-shards-cache.outputs.cache-hit != 'true'
-        run: node scripts/typecheck-shards.mjs --merge-runner-shards "$RUNNER_TEMP/typecheck-shards" --shard-count 6 --report node_modules/.cache/typecheck-shards/report.json
+        run: node scripts/typecheck-shards.mjs --merge-runner-shards "$RUNNER_TEMP/typecheck-shards" --shard-count 12 --report node_modules/.cache/typecheck-shards/report.json
       - name: Typecheck application, API and realtime worker
         id: application-typecheck
         env:
@@ -636,6 +636,7 @@ jobs:
         /apps/web/public/assets/3d/webtoon-scenes/*.webp
         /apps/web/public/assets/3d/webtoon-scenes/catalog/*.webp
         /apps/web/public/assets/3d/webtoon-scenes/previews/*.webp
+        /apps/web/public/assets/3d/webtoon-scenes/poses/*.webp
         /apps/web/public/assets/3d/webtoon-scenes/seoyun-desktop.glb
         /apps/web/public/assets/3d/webtoon-scenes/seoyun-mobile.glb
         /apps/web/public/assets/3d/webtoon-scenes/dojin-desktop.glb

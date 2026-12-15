@@ -122,7 +122,7 @@ test("기존 8개 lane의 독립 실행·이름과 접근성 35분 예산은 그
   assert.match(job(ci, "a11y"), /^ {4}timeout-minutes: 35$/mu);
 });
 
-test("새 reusable 경계의 직렬 의존 금지·6-샤드 분산·집계 계약 누락을 거부한다", () => {
+test("새 reusable 경계의 직렬 의존 금지·8-샤드 분산·집계 계약 누락을 거부한다", () => {
   const source = job(ci, "assisted-ui");
   for (const wrong of [
     source.replace("    uses: ", "    needs: typecheck\n    uses: "),
@@ -137,33 +137,33 @@ test("새 reusable 경계의 직렬 의존 금지·6-샤드 분산·집계 계�
     called.replace("      NODE_OPTIONS: --max-old-space-size=4096\n", ""),
     called.replace("timeout-minutes: 45", "timeout-minutes: 70"),
     called.replace("timeout-minutes: 35", "timeout-minutes: 55"),
-    called.replace("shard: [1, 2, 3, 4, 5, 6]", "shard: [1, 2, 3, 4]"),
-    called.replace("shard: [1, 2, 3, 4, 5, 6]", "shard: [1, 2, 3]"),
-    called.replace("shard <= 6", "shard <= 4"),
-    called.replace("--shard=${{ matrix.shard }}/6 --workers=1", "--shard=${{ matrix.shard }}/6 --workers=3"),
-    called.replace("--shard=${{ matrix.shard }}/6 --workers=1", "--shard=${{ matrix.shard }}/4 --workers=1"),
+    called.replace("shard: [1, 2, 3, 4, 5, 6, 7, 8]", "shard: [1, 2, 3, 4, 5, 6]"),
+    called.replace("shard: [1, 2, 3, 4, 5, 6, 7, 8]", "shard: [1, 2, 3]"),
+    called.replace("shard <= 8", "shard <= 4"),
+    called.replace("--shard=${{ matrix.shard }}/8 --workers=1", "--shard=${{ matrix.shard }}/8 --workers=3"),
+    called.replace("--shard=${{ matrix.shard }}/8 --workers=1", "--shard=${{ matrix.shard }}/6 --workers=1"),
     called.replace("ref: ${{ github.sha }}", "ref: ${{ github.event.pull_request.head.sha }}"),
     called.replace("pnpm install --frozen-lockfile --prefer-offline", "echo no-install"),
     called.replace("pnpm exec playwright install --with-deps chromium", "echo no-browser"),
     called.replace("needs: [shard]", ""),
-    called.replace("for (const shard of [1, 2, 3, 4, 5, 6])", "for (const shard of [1, 2, 3, 4])"),
+    called.replace("for (const shard of [1, 2, 3, 4, 5, 6, 7, 8])", "for (const shard of [1, 2, 3, 4])"),
     called.replace("assert.equal(ids.size, 46);", "assert.equal(ids.size, 16);"),
     called.replace("assert.equal(expectedTotal, 46);", "assert.equal(expectedTotal, 16);"),
     called.replace("assert.deepEqual(totalsByViewport, { '1440': 23, '375': 23 });", "assert.deepEqual(totalsByViewport, { '1440': 20, '375': 26 });"),
-    called.replace("shards: 6,", "shards: 4,"),
+    called.replace("shards: 8,", "shards: 6,"),
     called.replace("assert.equal(stable, true,", "assert.equal(stable, false,"),
     called.replace("      - name: 잠금 파일대로 의존성 준비", "      - run: pnpm harness:verify --pre-push\n      - name: 잠금 파일대로 의존성 준비"),
   ]) assert.throws(() => resolveRequiredCoreLane("assisted-ui", source, () => wrong));
 });
 
-test("16개 실제 spec을 6-샤드 분산·러너당 단일 worker·4GB 힙·무재시도로 실행한다", () => {
+test("16개 실제 spec을 8-샤드 분산·러너당 단일 worker·4GB 힙·무재시도로 실행한다", () => {
   assert.equal(expected.size, 16);
   assert.equal([...expected.values()].reduce((sum, value) => sum + value, 0), 46);
   const actual = [...browserStep.matchAll(/^ {12}e2e\/([^\s]+\.spec\.ts) \\$/gmu)].map(match => match[1]);
   assert.deepEqual(actual, [...expected.keys()]);
   for (const name of expected.keys()) assert.ok(read("e2e/" + name).length > 0, "실제 spec이 없습니다: " + name);
   assert.match(browserStep, /--config=playwright\.config\.ts --project=chromium/u);
-  assert.match(browserStep, /--shard=\$\{\{ matrix\.shard \}\}\/6 --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
+  assert.match(browserStep, /--shard=\$\{\{ matrix\.shard \}\}\/8 --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
   assert.match(browserStep, /^ {8}timeout-minutes: 35$/mu);
   assert.match(browserStep, /^ {10}PLAYWRIGHT_CHANNEL: ""$/mu);
   assert.doesNotMatch(browserStep, /--grep|--max-failures|pass-with-no-tests|continue-on-error/u);
@@ -220,8 +220,8 @@ function passingShards() {
       }
     }
   }
-  const buckets = [1, 2, 3, 4, 5, 6].map((shard) => ({ shard, items: [] }));
-  flatSpecs.forEach((item, index) => buckets[index % 6].items.push(item));
+  const buckets = [1, 2, 3, 4, 5, 6, 7, 8].map((shard) => ({ shard, items: [] }));
+  flatSpecs.forEach((item, index) => buckets[index % 8].items.push(item));
   return buckets.map(({ shard, items }) => {
     const byFileViewport = new Map();
     for (const item of items) {
@@ -295,10 +295,10 @@ function runVerdict(shards, shardResult = "success") {
 }
 const firstSpec = (shards) => shards[0].report.suites[0].suites[0].specs[0];
 
-test("실제 workflow 판정은 6개 샤드 전체 46개·두 화면 23개씩을 집계 확인한다", () => {
+test("실제 workflow 판정은 8개 샤드 전체 46개·두 화면 23개씩을 집계 확인한다", () => {
   const result = runVerdict(passingShards());
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.output.shards, 6);
+  assert.equal(result.output.shards, 8);
   assert.equal(result.output.expected, 46);
   assert.equal(result.output.passed, 46);
   assert.equal(result.output.testedHead, expectedHead);
@@ -312,7 +312,7 @@ test("샤드 누락·브라우저 실패·소스 불일치·중복 ID·재시도
     ["샤드 누락", (shards) => { shards.pop(); }],
     ["다른 파일", (shards) => { firstSpec(shards).file = "unrelated.spec.ts"; }],
     ["샤드 간 중복 ID", (shards) => { shards[1].report.suites[0].suites[0].specs[0].id = firstSpec(shards).id; }],
-    ["두 화면 누락", (shards) => { shards[0].report.suites[0].suites.find((s) => s.title.startsWith("375")).title = "1440px 실제 검증"; }],
+    ["두 화면 누락", (shards) => { shards.flatMap((sh) => sh.report.suites[0].suites).find((s) => s.title.startsWith("375")).title = "1440px 실제 검증"; }],
     ["화면 미확인", (shards) => { shards[0].report.suites[0].suites[0].title = "390px 실제 검증"; }],
     ["재시도", (shards) => { firstSpec(shards).tests[0].results[0].retry = 1; }],
     ["실행 중복", (shards) => { firstSpec(shards).tests[0].results.push({ status: "passed", retry: 1, errors: [] }); }],
@@ -330,6 +330,8 @@ test("샤드 누락·브라우저 실패·소스 불일치·중복 ID·재시도
     ["브라우저 단계 실패", (shards) => { shards[3].finalState.browser = "failure"; }],
     ["5번 샤드 소스 안정성 깨짐", (shards) => { shards[4].finalState.sourceStable = false; }],
     ["6번 샤드 브라우저 단계 실패", (shards) => { shards[5].finalState.browser = "failure"; }],
+    ["7번 샤드 소스 안정성 깨짐", (shards) => { shards[6].finalState.sourceStable = false; }],
+    ["8번 샤드 브라우저 단계 실패", (shards) => { shards[7].finalState.browser = "failure"; }],
   ];
   for (const [name, mutate] of mutations) {
     const shards = passingShards();

@@ -12,6 +12,7 @@ import {
   targetsByShard,
   targetIsCovered,
 } from "./ci-core-regression-shards-impl.mjs";
+import { buildStudioFoundationCommands } from "./lib/studio-foundation-runner.mjs";
 
 export * from "./ci-core-regression-shards-impl.mjs";
 
@@ -96,6 +97,14 @@ export function runShard(name) {
   for (const command of SHARD_COMMANDS[name]) runCommand(command);
 
   const targets = expandGlobTargets(executionTargetsByShard()[name]);
+  if (name === "studio-foundation") {
+    for (const command of buildStudioFoundationCommands(targets, {
+      excludeTargets: CORE_DATABASE_VITEST_TARGETS,
+    })) {
+      runCommand(command);
+    }
+    return;
+  }
   runCommand({
     label: `Vitest shard ${name} (${targets.length} expanded execution targets)`,
     argv: buildShardVitestArgs(targets),

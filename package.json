@@ -104,6 +104,7 @@
     "typecheck": "node scripts/verify-workspace-package-links.mjs && pnpm run typecheck:web && pnpm --filter @webtoon-nest/api run typecheck",
     "typecheck:changed": "node scripts/typecheck-shards.mjs --changed-only",
     "typecheck:web": "node scripts/typecheck-shards.mjs --heap-mb 8192 --max-source-bytes 12582912",
+    "typecheck:app": "node scripts/typecheck-shards.mjs --project tsconfig.type-coverage.json --heap-mb 6144 --max-source-bytes 8388608",
     "typecheck:admin": "pnpm --filter @toonstudio/admin-web typecheck",
     "typecheck:brush-lab": "pnpm --filter @toonstudio/brush-lab typecheck",
     "typecheck:cloudflare-analytics": "tsc -p deploy/cloudflare-analytics/tsconfig.json",

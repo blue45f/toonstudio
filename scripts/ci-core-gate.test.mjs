@@ -124,18 +124,18 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 �
   assert.match(webShard, /^ {4}timeout-minutes: 35$/mu);
   assert.doesNotMatch(webShard, /^ {4}needs:/mu);
   assert.match(webShard, /^ {6}fail-fast: false$/mu);
-  assert.match(webShard, /^ {8}shard: \[1, 2, 3, 4, 5, 6\]$/mu);
+  assert.match(webShard, /^ {8}shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12\]$/mu);
   assert.match(webShard, /^ {10}TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'$/mu);
   assert.match(webShard, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'$/mu);
   assert.match(webShard, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'$/mu);
-  assert.match(webShard, /--runner-shard "\$\{\{ matrix\.shard \}\}\/6" --report "\$RUNNER_TEMP\/typecheck-shard-\$\{\{ matrix\.shard \}\}\.json"/u);
+  assert.match(webShard, /--runner-shard "\$\{\{ matrix\.shard \}\}\/12" --report "\$RUNNER_TEMP\/typecheck-shard-\$\{\{ matrix\.shard \}\}\.json"/u);
   assert.match(webShard, /name: core-typecheck-shard-\$\{\{ matrix\.shard \}\}-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/u);
   assert.doesNotMatch(webShard, /continue-on-error|\|\|\s*true|set\s+\+e|--passWithNoTests/u);
 
   assert.match(coverage, /^ {4}runs-on: ubuntu-24\.04$/mu);
   assert.match(coverage, /^ {4}timeout-minutes: 25$/mu);
   assert.doesNotMatch(coverage, /^ {4}needs:/mu);
-  assert.match(coverage, /^ {6}NODE_OPTIONS: --max-old-space-size=6144$/mu);
+  assert.match(coverage, /^ {6}NODE_OPTIONS: --max-old-space-size=10240$/mu);
   assert.match(coverage, /pnpm run typecheck:admin\n {10}pnpm exec vitest run apps\/admin-web\/src\n/u);
   assert.match(coverage, /- name: Enforce type-coverage ratchet \(typed identifier floor\)\n {8}run: pnpm run check:type-coverage$/mu);
   assert.doesNotMatch(coverage, /continue-on-error|\|\|\s*true|set\s+\+e|--passWithNoTests/u);
@@ -149,7 +149,7 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 �
     "|| (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}",
   ].join(" "));
   assert.match(typecheck, /id: download-typecheck-shards\n {8}if: steps\.typecheck-shards-cache\.outputs\.cache-hit != 'true'/u);
-  assert.match(typecheck, /node scripts\/typecheck-shards\.mjs --merge-runner-shards "\$RUNNER_TEMP\/typecheck-shards" --shard-count 6 --report node_modules\/\.cache\/typecheck-shards\/report\.json/u);
+  assert.match(typecheck, /node scripts\/typecheck-shards\.mjs --merge-runner-shards "\$RUNNER_TEMP\/typecheck-shards" --shard-count 12 --report node_modules\/\.cache\/typecheck-shards\/report\.json/u);
   assert(typecheck.indexOf("--merge-runner-shards") < typecheck.indexOf("pnpm run typecheck\n"));
   assert.match(typecheck, /if \[\[ "\$RESUME_TYPECHECK" == true \]\]; then/u);
   assert.match(typecheck, /timeout --kill-after=15s 80m pnpm run typecheck \|\| \{/u);

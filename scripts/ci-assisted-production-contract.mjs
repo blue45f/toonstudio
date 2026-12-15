@@ -39,25 +39,25 @@ export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFi
   assert.deepEqual(
     [...jobs.matchAll(/^ {2}([a-z][a-z0-9-]*):/gmu)].map((match) => match[1]),
     ["shard", "verify"],
-    "6-샤드 분산 job(shard)과 집계 검증 job(verify) 두 개만 실행합니다.",
+    "8-샤드 분산 job(shard)과 집계 검증 job(verify) 두 개만 실행합니다.",
   );
 
   const shardJob = extractWorkflowJob(jobs, "shard");
   assert.match(shardJob, /^ {4}runs-on: ubuntu-24\.04$/mu);
   assert.match(shardJob, /^ {4}timeout-minutes: 45$/mu);
   assert.match(shardJob, /^ {6}fail-fast: false$/mu);
-  assert.match(shardJob, /^ {8}shard: \[1, 2, 3, 4, 5, 6\]$/mu);
+  assert.match(shardJob, /^ {8}shard: \[1, 2, 3, 4, 5, 6, 7, 8\]$/mu);
   assert.match(shardJob, /^ {6}NODE_OPTIONS: --max-old-space-size=4096$/mu);
   const shardSettings = shardJob.split(/^ {4}steps:/mu)[0];
   assert.doesNotMatch(shardSettings, /\$\{\{[^}]*\b(?:runner|env|steps|job)\b/u, "runner 등 실행 문맥은 job 환경이 아닌 step에서 사용해야 합니다.");
   assert.match(shardJob, /^ {10}ref: \$\{\{ github\.sha \}\}$/mu, "caller와 같은 합성 SHA를 검사해야 합니다.");
   assert.doesNotMatch(shardJob, /github\.event\.pull_request\.head\.sha\s*\|\|/u);
-  assert.match(shardJob, /assert\.ok\(Number\.isInteger\(shard\) && shard >= 1 && shard <= 6,/u);
+  assert.match(shardJob, /assert\.ok\(Number\.isInteger\(shard\) && shard >= 1 && shard <= 8,/u);
   assert.match(shardJob, /pnpm install --frozen-lockfile --prefer-offline/u);
   assert.match(shardJob, /pnpm exec playwright install --with-deps chromium/u);
   assert.match(shardJob, /^ {8}timeout-minutes: 35$/mu);
   assert.match(shardJob, /pnpm exec playwright test --config=playwright\.config\.ts --project=chromium/u);
-  assert.match(shardJob, /--shard=\$\{\{ matrix\.shard \}\}\/6 --workers=1 --retries=0/u);
+  assert.match(shardJob, /--shard=\$\{\{ matrix\.shard \}\}\/8 --workers=1 --retries=0/u);
   assert.match(shardJob, /assert\.equal\(stable, true,/u);
 
   const verifyJob = extractWorkflowJob(jobs, "verify");
@@ -67,11 +67,11 @@ export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFi
   const verifySettings = verifyJob.split(/^ {4}steps:/mu)[0];
   assert.doesNotMatch(verifySettings, /\$\{\{[^}]*\b(?:runner|env|steps|job)\b/u, "runner 등 실행 문맥은 job 환경이 아닌 step에서 사용해야 합니다.");
   assert.match(verifyJob, /uses: actions\/download-artifact@/u);
-  assert.match(verifyJob, /for \(const shard of \[1, 2, 3, 4, 5, 6\]\)/u);
+  assert.match(verifyJob, /for \(const shard of \[1, 2, 3, 4, 5, 6, 7, 8\]\)/u);
   assert.match(verifyJob, /assert\.equal\(expectedTotal, 46\)/u);
   assert.match(verifyJob, /assert\.equal\(ids\.size, 46\)/u);
   assert.match(verifyJob, /assert\.deepEqual\(totalsByViewport, \{ '1440': 23, '375': 23 \}\)/u);
-  assert.match(verifyJob, /shards: 6,/u);
+  assert.match(verifyJob, /shards: 8,/u);
   assert.match(verifyJob, /assert\.equal\(process\.env\.ASSISTED_SHARD_RESULT, 'success'/u);
 
   assert.doesNotMatch(jobs, /continue-on-error|\|\| true|harness:verify|pnpm (?:run )?typecheck|typecheck-shards|--pass-with-no-tests/u);

@@ -106,7 +106,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   ];
   const heroInputs = [...heroIds, "academy-female-blazer"].map((id) => `/apps/web/public/vrm/toonstudio-hero-v1/${id}.vrm`);
   const scenes = `${asset}3d/webtoon-scenes/`;
-  const scenePreviews = [`${scenes}*.webp`, `${scenes}catalog/*.webp`, `${scenes}previews/*.webp`];
+  const scenePreviews = [`${scenes}*.webp`, `${scenes}catalog/*.webp`, `${scenes}previews/*.webp`, `${scenes}poses/*.webp`];
   const sceneModels = [
     "seoyun", "dojin", "miryeo", "hajun", "eunha", "taeoh", "station", "garden", "mint",
     "patisserie", "camellia", "orangerie", "coffeehouse", "nightmart", "archive", "atelier", "rooftop",
@@ -134,7 +134,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 137);
+  assert.equal(stageSet.size, 138);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,

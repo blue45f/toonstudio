@@ -86,6 +86,7 @@ const EXACT_DESCRIPTIONS = Object.freeze({
   "lint:security": "엄격 린트 + 시크릿 스캔 + 보안 취약점 통합 감사",
   typecheck: "워크스페이스 링크 + 웹 샤드 + Core API 전체 TypeScript 타입체크",
   "typecheck:web": "메모리 분할 샤드 기반 웹 앱 TypeScript 타입체크",
+  "typecheck:app": "런타임 전용(tsconfig.type-coverage.json) 고속 저메모리 웹 타입체크",
   "validate:architecture": "아키텍처·문서·소스 레이아웃·앱 경계·파일 크기·Studio 진입 그래프·바이너리 유래 코드 격리 통합 검증",
   "validate:documentation": "1,210+ 관리 문서의 상대 링크·권위 원장·한글·폐기 표현 검증",
   "validate:source-layout": "모노레포 폴더 레이아웃 및 레거시 경로 재유입 차단 래칫 검증",

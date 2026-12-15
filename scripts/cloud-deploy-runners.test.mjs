@@ -254,6 +254,23 @@ describe("클라우드 배포 실행기 및 정본 워크플로 정책 검증", 
     }
   });
 
+  test("static lane restores Cloudflare sidecar cache before prepare and saves after verify_web_artifact without breaking adjacency", () => {
+    const workflow = parse(readFileSync(join(ROOT, CANONICAL_CLOUD_DEPLOY_WORKFLOW), "utf8"));
+    const steps = workflow.jobs["cloudflare-web"].steps;
+    const restore = steps.findIndex((step) => step.id === "cf-sidecar-cache");
+    const build = steps.findIndex((step) => /prepare:cloudflare-static-assets/u.test(step.run ?? ""));
+    const verify = steps.findIndex((step) => step.id === "verify_web_artifact");
+    const save = steps.findIndex((step) => /^actions\/cache\/save@/u.test(step.uses ?? "") && step.with?.path === "node_modules/.cache/toonstudio-cf-sidecars");
+
+    assert.ok(restore >= 0 && build > restore && verify > build && save === verify + 1);
+    assert.match(steps[restore].uses ?? "", /^actions\/cache\/restore@[a-f0-9]{40}$/u);
+    assert.match(steps[save].uses ?? "", /^actions\/cache\/save@[a-f0-9]{40}$/u);
+    assert.equal(steps[restore].with?.path, "node_modules/.cache/toonstudio-cf-sidecars");
+    assert.equal(steps[save].with?.key, steps[restore].with?.key);
+    assert.match(steps[save].if ?? "", /github\.ref == 'refs\/heads\/main'/u);
+    assert.match(steps[save].if ?? "", /steps\.cf-sidecar-cache\.outputs\.cache-hit != 'true'/u);
+  });
+
   test("정본 cloud-production-deploy.yml은 정책을 통과하되 안전 게이트 훼손이나 타 워크플로 퍼블리셔는 차단한다", () => {
     assert.deepEqual(validateReleaseWorkflows(ROOT), []);
 

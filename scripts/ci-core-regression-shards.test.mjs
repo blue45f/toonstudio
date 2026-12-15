@@ -18,6 +18,12 @@ import {
   targetsByShard,
 } from "./ci-core-regression-shards.mjs";
 import { resolveRequiredTargets } from "./run-core-vitest.mjs";
+import {
+  buildStudioFoundationCommands,
+  classifyStudioFoundationFile,
+  partitionStudioFoundationFiles,
+  splitIntoBalancedBatches,
+} from "./lib/studio-foundation-runner.mjs";
 import { SERIAL_TEST_FILES } from "../vitest.serial-test-files.mjs";
 import { sparsePatterns } from "./ci-checkout-test-helpers.mjs";
 
@@ -796,4 +802,91 @@ test("콘티 제작·2D 인계·영상 편집 회귀를 필수 foundation에서 
     assert.ok(REQUIRED_VITEST_TARGETS.includes(target), "필수 콘티 제작 회귀 누락: " + target);
     assert.deepEqual(SHARD_NAMES.filter((name) => files[name].includes(target)), ["studio-foundation"], "콘티 제작 회귀의 실제 실행 소유자: " + target);
   }
+});
+
+test("studio-foundation 분할 실행기는 jsdom과 순수 Node 테스트를 풀별로 분리하되 100% 무누락·무중복 커버리지를 보장한다", () => {
+  const expanded = expandGlobTargets(executionTargetsByShard()["studio-foundation"]);
+  const resolved = resolveRequiredTargets(expanded);
+  const commands = buildStudioFoundationCommands(expanded, { excludeTargets: CORE_DATABASE_VITEST_TARGETS });
+  const jsdomCommands = commands.filter((command) => command.label.includes("[jsdom batch"));
+  const nodeThreads = commands.find((command) => command.label.includes("[node threads]"));
+  const nodeForks = commands.find((command) => command.label.includes("[node forks]"));
+
+  assert.ok(nodeThreads);
+  assert.ok(nodeThreads.argv.includes("--pool=threads"));
+  assert.ok(nodeThreads.argv.includes("--maxWorkers=4"));
+  assert.equal(jsdomCommands.length, 3);
+  for (const jsdomCommand of jsdomCommands) {
+    assert.ok(jsdomCommand.argv.includes("--pool=forks"));
+    assert.ok(jsdomCommand.argv.includes("--maxWorkers=4"));
+  }
+  if (nodeForks) {
+    assert.ok(nodeForks.argv.includes("--pool=forks"));
+    assert.ok(nodeForks.argv.includes("--maxWorkers=4"));
+  }
+
+  const coveredFiles = commands.flatMap((command) => command.argv.filter((arg) => /\.(?:test|spec)\./u.test(arg)));
+  assert.equal(coveredFiles.length, resolved.length, "실행 배치 합계에 누락이나 중복이 없어야 합니다.");
+  assert.deepEqual([...coveredFiles].sort((a, b) => a.localeCompare(b, "en")), resolved);
+
+  const envHeader = new RegExp(`(?:^|\\n)\\s*(?:\\/\\/|\\/?\\*+)\\s*@vitest-${"environment"}\\s+jsdom\\b`, "u");
+  for (const file of coveredFiles) {
+    const isJsdom = envHeader.test(readFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), "utf8"));
+    const owner = commands.find((command) => command.argv.includes(file));
+    assert.ok(owner);
+    assert.equal(owner.argv.includes("--pool=forks"), isJsdom, `${file} 풀 라우팅이 환경 선언과 일치해야 합니다.`);
+  }
+});
+
+test("studio-foundation 분류기는 worker 비호환 Node 테스트와 균등 배치를 안전하게 분리한다", () => {
+  const jsdomDoc = "// @vitest-" + "environment jsdom\n";
+  const jsdomBlock = "/** @vitest-" + "environment jsdom */\n";
+  const nodeDoc = "// @vitest-" + "environment node\n";
+  const chdirCall = "process." + "chdir('/tmp');\n";
+  const exitCall = "process." + "exit(1);\n";
+
+  assert.equal(classifyStudioFoundationFile("a.test.ts", `${jsdomDoc}export {};`), "jsdom");
+  assert.equal(classifyStudioFoundationFile("a2.test.ts", `${jsdomBlock}export {};`), "jsdom");
+  assert.equal(classifyStudioFoundationFile("b.test.ts", chdirCall), "node-forks");
+  assert.equal(classifyStudioFoundationFile("c.test.ts", "import { expect } from 'vitest';", { workerIncompatibleFiles: ["c.test.ts"] }), "node-forks");
+  assert.equal(classifyStudioFoundationFile("d.test.ts", `${nodeDoc}export {};`), "node-threads");
+
+  const sources = new Map([
+    ["/repo/node-a.test.ts", "// pure node\n"],
+    ["/repo/node-b.test.ts", exitCall],
+    ["/repo/ui-a.test.tsx", jsdomBlock],
+    ["/repo/ui-b.test.tsx", jsdomDoc],
+    ["/repo/ui-c.test.tsx", jsdomDoc],
+  ]);
+  const partitioned = partitionStudioFoundationFiles([...sources.keys()].map((key) => key.slice("/repo/".length)), {
+    cwd: "/repo",
+    readFile: (absPath) => sources.get(absPath) ?? "",
+  });
+  assert.deepEqual(partitioned, {
+    nodeThreadsFiles: ["node-a.test.ts"],
+    nodeForksFiles: ["node-b.test.ts"],
+    jsdomFiles: ["ui-a.test.tsx", "ui-b.test.tsx", "ui-c.test.tsx"],
+  });
+  assert.deepEqual(splitIntoBalancedBatches(["a", "b", "c", "d", "e"], 3), [["a", "b"], ["c", "d"], ["e"]]);
+
+  const commands = buildStudioFoundationCommands(["node-a.test.ts", "node-b.test.ts", "ui-a.test.tsx", "ui-b.test.tsx", "ui-c.test.tsx"], {
+    cwd: "/repo",
+    exists: (absPath) => sources.has(absPath),
+    stat: () => ({ isDirectory: () => false }),
+    readFile: (absPath) => sources.get(absPath) ?? "",
+    jsdomBatchCount: 2,
+  });
+  assert.equal(commands.length, 4);
+  assert.deepEqual(commands[0].argv, ["pnpm", "exec", "vitest", "run", "node-a.test.ts", "--pool=threads", "--maxWorkers=4"]);
+  assert.deepEqual(commands[1].argv, ["pnpm", "exec", "vitest", "run", "node-b.test.ts", "--pool=forks", "--maxWorkers=4"]);
+  assert.deepEqual(commands[2].argv, ["pnpm", "exec", "vitest", "run", "ui-a.test.tsx", "ui-b.test.tsx", "--pool=forks", "--maxWorkers=4"]);
+  assert.deepEqual(commands[3].argv, ["pnpm", "exec", "vitest", "run", "ui-c.test.tsx", "--pool=forks", "--maxWorkers=4"]);
+});
+
+test("studio-foundation의 node --test 스크립트는 직렬 강제 플래그 없이 병렬 안전성을 유지한다", () => {
+  const command = SHARD_COMMANDS["studio-foundation"][0];
+  assert.ok(!command.argv.includes("--test-concurrency=1"));
+  assert.equal(command.argv[0], "node");
+  assert.equal(command.argv[1], "--test");
+  assert.equal(command.argv.length, 6);
 });

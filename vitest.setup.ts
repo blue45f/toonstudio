@@ -9,8 +9,30 @@ import "@/domains/catalog/references/reference-i18n";
 
 const WEB_PUBLIC = path.resolve(import.meta.dirname, "apps/web/public");
 const EAGER_STUDIO_LOCALES = new Set<string>(["ko", "en"]);
+const I18N_CACHE_SYMBOL = Symbol.for("toonstudio.vitest.setup.i18nCache");
+
+interface VitestI18nCache {
+  studioEntries: Map<string, Readonly<Record<string, string>>>;
+  appAssets: Map<string, string | null>;
+}
+
+function getVitestI18nCache(): VitestI18nCache {
+  const host = globalThis as Record<PropertyKey, unknown>;
+  const existing = host[I18N_CACHE_SYMBOL] as VitestI18nCache | undefined;
+  if (existing) return existing;
+  const created: VitestI18nCache = {
+    studioEntries: new Map(),
+    appAssets: new Map(),
+  };
+  host[I18N_CACHE_SYMBOL] = created;
+  return created;
+}
 
 function loadStudioLocaleEntries(locale: string): Record<string, string> {
+  const { studioEntries } = getVitestI18nCache();
+  const cached = studioEntries.get(locale);
+  if (cached) return Object.assign({}, cached);
+
   const merged: Record<string, string> = {};
   for (const namespace of STUDIO_I18N_NAMESPACES) {
     const source = readFileSync(path.join(WEB_PUBLIC, "i18n", "studio", namespace, `${locale}.json`), "utf8");
@@ -18,7 +40,9 @@ function loadStudioLocaleEntries(locale: string): Record<string, string> {
     if (!dictionary) throw new Error(`Invalid Studio test translation asset: ${locale}/${namespace}`);
     Object.assign(merged, dictionary);
   }
-  return merged;
+  const frozen = Object.freeze(merged);
+  studioEntries.set(locale, frozen);
+  return Object.assign({}, frozen);
 }
 
 for (const locale of STUDIO_I18N_ASSET_LOCALES) {
@@ -43,7 +67,10 @@ for (const locale of STUDIO_I18N_ASSET_LOCALES) {
   });
 }
 
-setAppI18nAssetSource(async (assetLocale) => {
+function loadAppI18nAsset(assetLocale: string): string | null {
+  const { appAssets } = getVitestI18nCache();
+  if (appAssets.has(assetLocale)) return appAssets.get(assetLocale) ?? null;
+
   const merged: Record<string, string> = {};
   for (const namespace of APP_I18N_NAMESPACES) {
     const assetPath = path.join(WEB_PUBLIC, "i18n", "app", namespace, `${assetLocale}.json`);
@@ -51,8 +78,12 @@ setAppI18nAssetSource(async (assetLocale) => {
     if (!existsSync(assetPath)) continue;
     Object.assign(merged, JSON.parse(readFileSync(assetPath, "utf8")));
   }
-  return Object.keys(merged).length > 0 ? JSON.stringify(merged) : null;
-});
+  const serialized = Object.keys(merged).length > 0 ? JSON.stringify(merged) : null;
+  appAssets.set(assetLocale, serialized);
+  return serialized;
+}
+
+setAppI18nAssetSource(async (assetLocale) => loadAppI18nAsset(assetLocale));
 //
 // The timer is captured here, at setup time, because a test file that installs fake timers and
 // never restores them would otherwise leave this hook awaiting a `setTimeout` that never fires —

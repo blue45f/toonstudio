@@ -1,0 +1,118 @@
+import { existsSync, globSync, readFileSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { resolveRequiredTargets } from "../run-core-vitest.mjs";
+
+const DEFAULT_ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const JSDOM_ENV_HEADER = /(?:^|\n)\s*(?:\/\/|\/?\*+)\s*@vitest-environment\s+jsdom\b/u;
+const WORKER_INCOMPATIBLE_NODE_CALL = /(?:^|[^\w.])process\.(?:chdir|exit)\s*\(/u;
+
+export const DEFAULT_FORKS_ONLY_NODE_FILES = Object.freeze([]);
+export const DEFAULT_JSDOM_BATCH_COUNT = 3;
+export const DEFAULT_SHARD_MAX_WORKERS = 4;
+
+/** Classify a studio-foundation test file into its safest Vitest worker pool. */
+export function classifyStudioFoundationFile(
+  file,
+  source,
+  { workerIncompatibleFiles = DEFAULT_FORKS_ONLY_NODE_FILES } = {},
+) {
+  if (JSDOM_ENV_HEADER.test(source)) return "jsdom";
+  const incompatible = workerIncompatibleFiles instanceof Set
+    ? workerIncompatibleFiles
+    : new Set(workerIncompatibleFiles);
+  if (incompatible.has(file) || WORKER_INCOMPATIBLE_NODE_CALL.test(source)) {
+    return "node-forks";
+  }
+  return "node-threads";
+}
+/** Split sorted test targets into balanced contiguous batches for heap isolation. */
+export function splitIntoBalancedBatches(items, batchCount) {
+  if (items.length === 0) return [];
+  const count = Math.max(1, Math.min(batchCount, items.length));
+  const baseSize = Math.floor(items.length / count);
+  const remainder = items.length % count;
+  const batches = [];
+  let offset = 0;
+  for (let index = 0; index < count; index += 1) {
+    const size = baseSize + (index < remainder ? 1 : 0);
+    batches.push(items.slice(offset, offset + size));
+    offset += size;
+  }
+  return batches;
+}
+
+/** Partition expanded files into Node threads, Node forks fallback, and jsdom lanes. */
+export function partitionStudioFoundationFiles(
+  files,
+  { cwd = DEFAULT_ROOT, readFile = readFileSync, workerIncompatibleFiles = DEFAULT_FORKS_ONLY_NODE_FILES } = {},
+) {
+  const incompatible = workerIncompatibleFiles instanceof Set ? workerIncompatibleFiles : new Set(workerIncompatibleFiles);
+  const buckets = { nodeThreadsFiles: [], nodeForksFiles: [], jsdomFiles: [] };
+  for (const file of files) {
+    const source = readFile(resolve(cwd, file), "utf8");
+    const lane = classifyStudioFoundationFile(file, source, { workerIncompatibleFiles: incompatible });
+    if (lane === "jsdom") buckets.jsdomFiles.push(file);
+    else if (lane === "node-forks") buckets.nodeForksFiles.push(file);
+    else buckets.nodeThreadsFiles.push(file);
+  }
+  return buckets;
+}
+function assertExactBatchCoverage(expectedFiles, batches) {
+  const seen = new Set();
+  for (const file of batches.flat()) {
+    if (seen.has(file)) {
+      throw new Error(`Duplicate studio-foundation batch target: ${file}`);
+    }
+    seen.add(file);
+  }
+  if (seen.size !== expectedFiles.length || expectedFiles.some((file) => !seen.has(file))) {
+    throw new Error(`studio-foundation batch coverage mismatch (${seen.size}/${expectedFiles.length})`);
+  }
+}
+
+function buildVitestBatchCommand(label, files, pool, maxWorkers) {
+  return {
+    label: `${label} (${files.length} files, --pool=${pool}, --maxWorkers=${maxWorkers})`,
+    argv: ["pnpm", "exec", "vitest", "run", ...files, `--pool=${pool}`, `--maxWorkers=${maxWorkers}`],
+  };
+}
+
+function collectBatchCommands({ nodeThreadsFiles, nodeForksFiles, jsdomBatches, maxWorkers }) {
+  const commands = [];
+  if (nodeThreadsFiles.length > 0) {
+    commands.push(buildVitestBatchCommand("Vitest shard studio-foundation [node threads]", nodeThreadsFiles, "threads", maxWorkers));
+  }
+  if (nodeForksFiles.length > 0) {
+    commands.push(buildVitestBatchCommand("Vitest shard studio-foundation [node forks]", nodeForksFiles, "forks", maxWorkers));
+  }
+  jsdomBatches.forEach((batch, index) => {
+    commands.push(buildVitestBatchCommand(`Vitest shard studio-foundation [jsdom batch ${index + 1}/${jsdomBatches.length}]`, batch, "forks", maxWorkers));
+  });
+  return commands;
+}
+/** Build split Vitest invocations preserving exact target coverage across Node and jsdom lanes. */
+export function buildStudioFoundationCommands(targets, options = {}) {
+  const {
+    cwd = DEFAULT_ROOT,
+    exists = existsSync,
+    glob = globSync,
+    stat = statSync,
+    readFile = readFileSync,
+    excludeTargets = [],
+    workerIncompatibleFiles = DEFAULT_FORKS_ONLY_NODE_FILES,
+    jsdomBatchCount = DEFAULT_JSDOM_BATCH_COUNT,
+    maxWorkers = DEFAULT_SHARD_MAX_WORKERS,
+  } = options;
+  const excluded = new Set(excludeTargets);
+  const runnableFiles = resolveRequiredTargets(targets, { cwd, exists, glob, stat }).filter((file) => !excluded.has(file));
+  const { nodeThreadsFiles, nodeForksFiles, jsdomFiles } = partitionStudioFoundationFiles(runnableFiles, {
+    cwd,
+    readFile,
+    workerIncompatibleFiles,
+  });
+  const jsdomBatches = splitIntoBalancedBatches(jsdomFiles, jsdomBatchCount);
+  assertExactBatchCoverage(runnableFiles, [nodeThreadsFiles, nodeForksFiles, ...jsdomBatches]);
+  return collectBatchCommands({ nodeThreadsFiles, nodeForksFiles, jsdomBatches, maxWorkers });
+}

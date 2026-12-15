@@ -154,10 +154,10 @@ test("core retains every mandatory quality lane without a bypass", () => {
     assert.match(block, /pnpm install --frozen-lockfile/);
   }
   assert.match(job("typecheck"), /^ {4}needs: \[typecheck-web-shard, typecheck-coverage\]$/mu);
-  assert.match(job("typecheck-web-shard"), /--runner-shard "\$\{\{ matrix\.shard \}\}\/6"/u);
+  assert.match(job("typecheck-web-shard"), /--runner-shard "\$\{\{ matrix\.shard \}\}\/12"/u);
   assert.match(job("typecheck-coverage"), /pnpm run typecheck:admin/u);
   assert.match(job("typecheck-coverage"), /pnpm run check:type-coverage/u);
-  assert.match(job("typecheck"), /--merge-runner-shards "\$RUNNER_TEMP\/typecheck-shards" --shard-count 6/u);
+  assert.match(job("typecheck"), /--merge-runner-shards "\$RUNNER_TEMP\/typecheck-shards" --shard-count 12/u);
   const lint = job("lint");
   assert.match(lint, /node scripts\/lint-changed\.mjs --files-from=/);
   assert.match(lint, /--full-on-config/);

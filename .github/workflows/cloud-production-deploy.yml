@@ -213,6 +213,15 @@ jobs:
           path: node_modules/.cache/typecheck-shards/report.json
           key: ${{ steps.typecheck-shards-key.outputs.key }}
 
+      - name: Restore Cloudflare static asset sidecar cache
+        id: cf-sidecar-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules/.cache/toonstudio-cf-sidecars
+          key: ${{ runner.os }}-${{ runner.arch }}-cf-sidecars-v1-${{ hashFiles('pnpm-lock.yaml', 'scripts/prepare-cloudflare-static-assets.mts', 'deploy/cloudflare-static/src/large-static-assets.ts', 'apps/web/public/assets/studio/cc0-20260906/assets/polyhaven-modular-street-seating/modular_street_seating.glb') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-cf-sidecars-v1-
+
       - name: Build verified web bundle & prepare Static Assets sidecars
         shell: bash
         env:
@@ -245,6 +254,13 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/web-artifact-receipt.mjs verify dist "$RELEASE_SHA" artifacts/cloud-deploy/web-entry-receipt.json
+
+      - name: Save Cloudflare static asset sidecar cache on main
+        if: github.ref == 'refs/heads/main' && steps.cf-sidecar-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules/.cache/toonstudio-cf-sidecars
+          key: ${{ runner.os }}-${{ runner.arch }}-cf-sidecars-v1-${{ hashFiles('pnpm-lock.yaml', 'scripts/prepare-cloudflare-static-assets.mts', 'deploy/cloudflare-static/src/large-static-assets.ts', 'apps/web/public/assets/studio/cc0-20260906/assets/polyhaven-modular-street-seating/modular_street_seating.glb') }}
 
       - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
         if: ${{ needs.verify-release-gate.outputs.effective_deploy_web == 'true' }}

@@ -4,6 +4,8 @@ import { extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
+import { buildStudioFoundationCommands } from "./lib/studio-foundation-runner.mjs";
+
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const TARGETS_FILE = new URL("./ci-required-vitest-targets.txt", import.meta.url);
 const GLOB_PATTERN = /[*?[\]]/u;
@@ -44,7 +46,6 @@ export const SHARD_COMMANDS = Object.freeze({
       argv: Object.freeze([
         "node",
         "--test",
-        "--test-concurrency=1",
         "scripts/verify-studio-p2p-huddle.test.mjs",
         "scripts/studio-offline-resilience.test.mjs",
         "scripts/verify-studio-menus-ci.test.mjs",
@@ -269,6 +270,10 @@ export function runShard(name) {
   for (const command of SHARD_COMMANDS[name]) runCommand(command);
 
   const targets = executionTargetsByShard()[name];
+  if (name === "studio-foundation") {
+    for (const command of buildStudioFoundationCommands(targets)) runCommand(command);
+    return;
+  }
   runCommand({
     label: `Vitest shard ${name} (${targets.length} execution targets)`,
     argv: ["pnpm", "exec", "vitest", "run", ...targets],
