@@ -219,7 +219,10 @@ describe("Studio BG3D model placement and persistent deletion integration", () =
     }
     expectInOrder(stageImportSource, [
       "export function commitStudioBg3dModelImport(",
-      "const customModels = [...current.customModels, ...placements]",
+      "const selected = grip?.[0] ?? placements[placements.length - 1]",
+      "const customModels = grip",
+      "[...current.customModels.map(item => item.id === selected.id ? selected : item), grip[1]]",
+      "[...current.customModels, ...placements]",
       "ctx.commitImmediateHistoryTransition(",
       "ctx.replaceCanonicalDocumentState({ customModels,",
     ]);

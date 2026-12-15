@@ -77,6 +77,7 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike, 
   readonly selectedModelMorphTargets?: readonly StageMorphTargetLike[];
   readonly genericModelClassifications?: ReadonlyMap<string, string>;
   readonly isCapturing?: boolean;
+  readonly renderingThumbnail?: boolean;
   readonly isRestoringScene?: boolean;
   readonly isUploadingModel?: boolean;
   readonly isBatchRenderingShots?: boolean;

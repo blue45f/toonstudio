@@ -84,6 +84,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly placementActive?: boolean;
   readonly placementSession?: { readonly phase?: string };
   readonly isCapturing?: boolean;
+  readonly renderingThumbnail?: boolean;
   readonly isRestoringScene?: boolean;
   readonly isUploadingModel?: boolean;
   readonly isBatchRenderingShots?: boolean;
@@ -134,6 +135,7 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     selectedId ? h.attachmentByStorageModelIdRef?.current.get(selectedId)?.hash : "",
     h.open ? 1 : 0,
     h.isCapturing ? 1 : 0,
+    h.renderingThumbnail ? 1 : 0,
     h.isRestoringScene ? 1 : 0,
     h.isUploadingModel ? 1 : 0,
     h.isBatchRenderingShots ? 1 : 0,

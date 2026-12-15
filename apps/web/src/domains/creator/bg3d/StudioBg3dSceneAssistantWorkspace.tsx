@@ -335,7 +335,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const selectedCount = h.selectedIds?.size ?? 0;
   const placementActive = h.placementSession?.phase === "preview" || Boolean(h.placementActive);
   const activeTaskBusy = Boolean(
-    h.isCapturing || restoringScene || readinessPhase === "initializing" || h.isUploadingModel
+    h.isCapturing || h.renderingThumbnail || restoringScene || readinessPhase === "initializing" || h.isUploadingModel
     || h.isBatchRenderingShots || h.applyingTemplateId || h.deletingModelId,
   );
   const busy = activeTaskBusy || readinessPhase === "error" || preparingModel !== null;
