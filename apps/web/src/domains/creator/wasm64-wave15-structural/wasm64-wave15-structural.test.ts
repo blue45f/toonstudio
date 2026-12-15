@@ -358,11 +358,11 @@ describe("wasm64-wave15-structural", () => {
         strandCount: 12,
       } as const;
 
-      // JIT 컴파일이 5회 측정 구간에 섞이지 않도록 같은 크기의 셀 음영을 고정 횟수로 예열한다.
+      // 두 음영 분기를 함께 예열해 분기 전환에 따른 deopt가 5회 측정 구간에 섞이지 않게 한다.
       for (let i = 0; i < 24; i += 1) {
         generateKajiyaMarschnerHairHighlight({ ...baseInput, shadingStyle: "cel" });
+        generateKajiyaMarschnerHairHighlight({ ...baseInput, shadingStyle: "soft" });
       }
-      generateKajiyaMarschnerHairHighlight({ ...baseInput, shadingStyle: "soft" });
 
       const timings: number[] = [];
       let celResult = generateKajiyaMarschnerHairHighlight({ ...baseInput, shadingStyle: "cel" });

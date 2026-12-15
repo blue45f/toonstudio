@@ -1,6 +1,6 @@
 name: Studio assisted production
 
-# 필수 CI의 typecheck가 전체 Web·API 타입을 먼저 소유한다. 이 재사용 lane은 같은 github.sha의 실제 UI만 검증한다.
+# 필수 CI의 typecheck와 병렬 실행되며 core가 두 성공을 함께 요구한다. 이 재사용 lane은 같은 github.sha의 실제 UI만 검증한다.
 # 수동 실행도 브라우저 증거만 남긴다. 전체 타입 성공·배포·PR 상태 변경을 주장하지 않는다.
 on:
   workflow_call:
@@ -21,7 +21,7 @@ jobs:
     env:
       CI: "1"
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-      NODE_OPTIONS: --max-old-space-size=12288
+      NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - name: 검사 증거 임시 경로 준비
         shell: bash
@@ -155,7 +155,7 @@ jobs:
             e2e/studio-clean-pen-image.spec.ts \
             e2e/studio-mapped-humanoid-import.spec.ts \
             e2e/studio-normal-cel-shading.spec.ts \
-            --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure \
+            --workers=3 --retries=0 --reporter=list,json --trace=retain-on-failure \
             --output="$ASSISTED_EVIDENCE_DIR/test-results" \
             2>&1 | tee "$ASSISTED_EVIDENCE_DIR/playwright.log"
       - name: 정확한 46사례·재시도·누락·실패 검사

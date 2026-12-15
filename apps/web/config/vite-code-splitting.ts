@@ -17,12 +17,16 @@ export function createWebCodeSplittingGroups({
       test: /vite\/preload-helper|\/node_modules\/(?:react|react-dom|scheduler|react-router|react-router-dom)\//u,
     },
     {
-      // 공개 서비스 상태도 쓰는 Zod v4는 Studio 그룹보다 먼저 소유한다.
-      // 재귀 의존성 수집이 Studio 내보내기 코드를 공개 경로에 싣지 않게 한다.
-      name: "zod-runtime",
+      // Public Zod v4 ESM dependencies must be assigned before Studio's recursive groups.
+      // Keep separate pnpm versions in separate groups; v3, mini and CJS are not entry matches.
+      name: (id: string) => {
+        if (!/\/node_modules\/zod\/(?:index\.js|v4\/(?:classic|core)\/.*\.js)$/u.test(id)) return;
+        const version = id.match(/\/\.pnpm\/zod@([^/]+)\/node_modules\/zod\//u)?.[1];
+        if (version && !version.startsWith("4.")) return;
+        return version ? `public-zod-v4-${version}` : "public-zod-v4";
+      },
       priority: 75,
       minSize: 0,
-      test: /[\\/]node_modules[\\/]zod[\\/]v4[\\/]/u,
     },
     {
       name: createStudioManualChunks({

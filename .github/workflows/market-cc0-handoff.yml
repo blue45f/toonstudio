@@ -14,20 +14,9 @@ on:
       - 'scripts/verify-market-cc0*'
       - 'scripts/seed/market-cc0*'
       - '.github/workflows/market-cc0-handoff.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'apps/web/src/domains/creator/studio-marketplace-*'
-      - 'apps/web/src/domains/creator/studio-community-*'
-      - 'apps/web/src/domains/creator/studio-creator-pack-runtime.ts'
-      - 'apps/web/src/domains/creator/StudioCommunityMarketplacePanel.tsx'
-      - 'apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx'
-      - 'apps/web/src/domains/creator/studio-host-architecture-ratchet.test.ts'
-      - 'apps/web/src/domains/market/components/**'
-      - 'apps/web/tools/browser-harnesses/market-cc0-*'
-      - 'scripts/verify-market-cc0*'
-      - 'scripts/seed/market-cc0*'
-      - '.github/workflows/market-cc0-handoff.yml'
+  schedule:
+    - cron: "19 12 * * 3"
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

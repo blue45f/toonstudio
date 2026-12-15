@@ -1598,10 +1598,9 @@ jobs:
             apps/api/src/modules/community/community-attachment.integration.test.ts \
             apps/api/src/modules/education/education-conversation.integration.test.ts
   assisted-ui:
-    # 전체 타입 소유자가 성공한 같은 CI SHA에서 실제 제작 UI를 검사한다. 기존 필수 lane은 그대로 유지한다.
+    # 필수 core가 typecheck와 이 UI lane의 실제 성공을 함께 요구하므로, typecheck를 직렬 대기하지 않고 같은 SHA에서 병렬 실행한다.
     name: Assisted production UI
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
-    needs: typecheck
     uses: ./.github/workflows/studio-assisted-production.yml
 
   core:
