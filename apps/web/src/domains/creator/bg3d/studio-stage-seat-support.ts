@@ -20,11 +20,14 @@ export function findStageWebtoonSkin(root: Object3D) {
   const soles: SkinnedMesh[] = [];
   root.traverseVisible(node => {
     if (!(node instanceof SkinnedMesh)) return;
-    if (node.name === "TS_Body") bodies.push(node);
+    const body = node.skeleton?.bones.some(bone =>
+      (node.name === "TS_Body" && bone.name === "TS_Jaw")
+      || bone.name === "TS_HeadCrown" || bone.name === "TS_PortraitCrown");
+    if (body) bodies.push(node);
     if (/^TS_HeroGar_.+_sole$/u.test(node.name)) soles.push(node);
   });
   const [body] = bodies;
-  if (!body || bodies.length !== 1 || !body.skeleton?.bones.some(bone => bone.name === "TS_Jaw")) return null;
+  if (!body || bodies.length !== 1) return null;
   const bones = new Map(body.skeleton.bones.map(bone => [boneName(bone), bone]));
   const legs = (["Left", "Right"] as const).map(side => {
     const hip = bones.get(side + "UpLeg"), knee = bones.get(side + "Leg");

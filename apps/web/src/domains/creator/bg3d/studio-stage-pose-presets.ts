@@ -30,6 +30,8 @@ export interface StageJointDescriptorLike {
   readonly name: string;
   /** 관절의 기준 자세 좌표. 공용 모델 루트의 로컬 좌표계다. */
   readonly restPosition?: readonly [number, number, number];
+  /** 기준 자세에서 모델 루트를 기준으로 본 축을 나타내는 단위 회전이다. */
+  readonly restWorldRotation?: readonly [number, number, number, number];
 }
 
 export interface StagePoseEulerDegrees {
@@ -222,6 +224,13 @@ function resolveStageHumanoidRig(joints: readonly StageJointDescriptorLike[]) {
   ].every(name => byName.has(name))) {
     slots.set("spine", waist);
     slots.set("chest", chest);
+    const extended = armIsExtended(slots.get("leftUpperArm"), slots.get("leftLowerArm"))
+      || armIsExtended(slots.get("rightUpperArm"), slots.get("rightLowerArm"));
+    return { slots, calibrated: true, extended, webtoon: false };
+  }
+  // 손가락을 추가한 일러스트 인물도 기존 어깨·팔다리의 기준 축과 동작을 유지한다.
+  if (byName.has("ts_headcrown") && byName.has("mixamorigspine2")
+    && byName.has("mixamoriglefthandmiddle1") && byName.has("mixamorigrighthandmiddle1")) {
     const extended = armIsExtended(slots.get("leftUpperArm"), slots.get("leftLowerArm"))
       || armIsExtended(slots.get("rightUpperArm"), slots.get("rightLowerArm"));
     return { slots, calibrated: true, extended, webtoon: false };

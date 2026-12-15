@@ -11,14 +11,14 @@ const illustrated = {
   seoyun: {
     kind: "rigged-character", height: 1.65, labelKo: "서윤", labelEn: "Seoyun",
     summaryKo: "산호색 카디건", summaryEn: "Coral cardigan",
-    desktop: { byteLength: 1812488, triangles: 79800, sha256: "a9d4394b340eb9a76a3dbe15eedbe2beeddbd1301ca8537c98bf60459e3d25be" },
-    mobile: { byteLength: 1112152, triangles: 51600, sha256: "c7de307681991705d9a11a66c416fbac4e635f41fb6fa4b0811872e4d8966683" },
+    desktop: { byteLength: 1833808, triangles: 79800, sha256: "e92799a1fe2a29c7e07924a1b5d5250d3023e44a415a250aa5232cd59444a3e7" },
+    mobile: { byteLength: 1127400, triangles: 51600, sha256: "aa8571c1f42227361af8c9db0d412aaee5be6f70e1b6ffc75bac79d21e56c71f" },
   },
   dojin: {
     kind: "rigged-character", height: 1.75, labelKo: "도진", labelEn: "Dojin",
     summaryKo: "딥 그린 재킷", summaryEn: "Forest jacket",
-    desktop: { byteLength: 1869516, triangles: 79800, sha256: "f088c88cc4955c0a1027a681cd5f1a749f8e6b4f8b978470c33230de02c893e8" },
-    mobile: { byteLength: 1097164, triangles: 51600, sha256: "e265969f994e2e2b82396167bb1b989d5db1d9fa32f05ff8d466f292779f5483" },
+    desktop: { byteLength: 1887800, triangles: 79800, sha256: "5c1a316303855988682f3f5ae3038e04da1177db235dd742af6ce4c4ee05648e" },
+    mobile: { byteLength: 1109232, triangles: 51600, sha256: "0eca7a12c9a90ff216a8720f83d57cd437b70f0ee1745b1c82183b67b8cb82af" },
   },
   station: {
     kind: "stage-prop", height: 2.7, labelKo: "노을 정류장", labelEn: "Sunset bus stop",
@@ -41,14 +41,14 @@ const illustrated = {
   miryeo: {
     kind: "rigged-character", height: 1.69, labelKo: "미려", labelEn: "Miryeo",
     summaryKo: "비취색 승마복과 금빛 자수", summaryEn: "Jade riding outfit",
-    desktop: { byteLength: 1742976, triangles: 79800, sha256: "f9fe591fc418b97750c7eadbb2f4d0bff5770f006660e12e23bad9342360923d" },
-    mobile: { byteLength: 1041908, triangles: 51600, sha256: "d9d32023d4138de9c7fe35f3a4d45319e0c93c9d18e859e469bbca2abe0b46fc" },
+    desktop: { byteLength: 1734604, triangles: 79800, sha256: "88f583f0e4b081a1cf49e5b4305aeb3835ea70f51496c0bf4640b384dd5c5bd2" },
+    mobile: { byteLength: 1033292, triangles: 51600, sha256: "794577d2bce9547c618217035d5cd162ecee8688305ffbd91123313db24d8ede" },
   },
   hajun: {
     kind: "rigged-character", height: 1.84, labelKo: "하준", labelEn: "Hajun",
     summaryKo: "은발과 남색 제복", summaryEn: "Navy court uniform",
-    desktop: { byteLength: 1962280, triangles: 79800, sha256: "9e5b3f8715ddab6308bce0b6207d4f3c3d2675da9ad2427a603eb1e01d8ae277" },
-    mobile: { byteLength: 1146196, triangles: 51600, sha256: "0d9ce67653103336b3ed3160c8a4f2ccc3324f0af71f3f846371700d6a9a1103" },
+    desktop: { byteLength: 1985744, triangles: 79800, sha256: "409a0472b9536f0187019506d5d3a23cf594ec783666021cadd509371158e53f" },
+    mobile: { byteLength: 1163140, triangles: 51600, sha256: "ba217ef5201bf65a2e5d80c8cf430df5e702f0bea8ca81052f5ace2c07400fa6" },
   },
   patisserie: {
     kind: "stage-prop", height: 3.2, labelKo: "달빛 제과점", labelEn: "Moonlight bakery",
@@ -71,8 +71,8 @@ const illustrated = {
   eunha: {
     kind: "rigged-character", height: 1.72, labelKo: "은하", labelEn: "Eunha",
     summaryKo: "구름 웨이브와 아이보리 재킷", summaryEn: "Curly bob and ivory blazer",
-    desktop: { byteLength: 1840740, triangles: 79800, sha256: "decf4813d6cfd1b8728d0928ed31669b3ed019419931e0cc2a359928e5ebbb9c" },
-    mobile: { byteLength: 1104408, triangles: 51600, sha256: "0198bc3069b5aa12d9005d0371e59df56b90f13ce4a5de20a9d1504410318846" },
+    desktop: { byteLength: 1862308, triangles: 79800, sha256: "b1a3cf34105b6814a2d35244718e51fa57e153826fe7b3f84be0ddb3864b7a8c" },
+    mobile: { byteLength: 1120420, triangles: 51600, sha256: "119d2f6ebf3777de66388c6d3cb85c43b9baeae1d72c72e2243c8dcbe249affa" },
   },
   coffeehouse: {
     kind: "stage-prop", height: 2.81, labelKo: "창가의 카페", labelEn: "Window café",
@@ -119,8 +119,8 @@ const illustrated = {
   taeoh: {
     kind: "rigged-character", height: 1.83, labelKo: "태오", labelEn: "Taeoh",
     summaryKo: "밤색 정장과 하늘색 셔츠", summaryEn: "Coffee suit and blue shirt",
-    desktop: { byteLength: 2494440, triangles: 77800, sha256: "3047c028b4eddf97df31f3605db00909075d49edb0800e5b0e8aaddcbf875e4e" },
-    mobile: { byteLength: 1710864, triangles: 51600, sha256: "bb12f4b17fa7564e662faa134c3d32ad847d8dd93ae8d75fb078f22a0a78b35f" },
+    desktop: { byteLength: 2535584, triangles: 77800, sha256: "95f100cdd669285bf5e97fb73cce06511c50a189c0da941b1d2024bfc68de33f" },
+    mobile: { byteLength: 1746424, triangles: 51600, sha256: "22d036a62403c43eb5c7897a3f1dc662f5fa23b145d2fd840341e0afd8081915" },
   },
 } as const;
 
@@ -192,8 +192,8 @@ export function webtoonStageModel(model: WebtoonStageModel, profile: StudioBg3dD
     kind: spec.kind,
     labelKo: spec.labelKo, labelEn: spec.labelEn,
     summaryKo: spec.summaryKo, summaryEn: spec.summaryEn,
-    badgeKo: cast ? `${height} · 24관절` : height,
-    badgeEn: cast ? `${height} · 24 joints` : height,
+    badgeKo: cast ? `${height} · 65관절` : height,
+    badgeEn: cast ? `${height} · 65 joints` : height,
     defaultHeightMeters: cast ? spec.height : null,
     ...(!cast ? { furnitureHeightMeters: spec.height } : {}),
     rightsLicenseTier: "paid-api-commercial",

@@ -25,6 +25,8 @@ export interface StudioBg3dThreeJointDescriptor {
   readonly parentKey: string | null;
   /** Rest-pose joint origin in model-root local coordinates, for IK authoring defaults. */
   readonly restPosition: readonly [number, number, number];
+  /** 위치와 같은 모델 루트 좌표계의 기준 회전. 영행렬·특이 변환은 회전을 추정하지 않는다. */
+  readonly restWorldRotation?: readonly [number, number, number, number];
 }
 
 interface StudioBg3dThreeJointBinding {
@@ -110,6 +112,9 @@ function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dTh
     ? root.matrixWorld.clone().invert()
     : null;
   const jointWorld = new THREE.Vector3();
+  const relativeMatrix = new THREE.Matrix4();
+  const relativeRotation = new THREE.Quaternion();
+  const relativeScale = new THREE.Vector3();
   const canonicalKeyByBone = new Map<THREE.Bone, string>();
   return skeletons.flatMap((skeleton, skinIndex) => {
     const indexByBone = new Map(skeleton.bones.map((bone, index) => [bone, index] as const));
@@ -120,9 +125,16 @@ function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dTh
       const parentIndex = bone.parent instanceof THREE.Bone
         ? indexByBone.get(bone.parent) ?? null
         : null;
-      const modelLocal = inverseRoot
-        ? bone.getWorldPosition(jointWorld).applyMatrix4(inverseRoot)
-        : jointWorld.set(0, 0, 0);
+      const modelLocal = jointWorld.set(0, 0, 0);
+      let restWorldRotation: StudioBg3dThreeJointDescriptor["restWorldRotation"];
+      if (inverseRoot) {
+        relativeMatrix.multiplyMatrices(inverseRoot, bone.matrixWorld);
+        relativeMatrix.decompose(modelLocal, relativeRotation, relativeScale);
+        const magnitude = relativeRotation.lengthSq();
+        if (Number.isFinite(magnitude) && magnitude > 1e-12) {
+          restWorldRotation = Object.freeze(relativeRotation.normalize().toArray());
+        }
+      }
       return {
         descriptor: Object.freeze({
           key,
@@ -131,6 +143,7 @@ function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dTh
           skinIndex,
           jointIndex,
           parentKey: parentIndex === null ? null : `skin-${skinIndex}:joint-${parentIndex}`,
+          ...(restWorldRotation && { restWorldRotation }),
           restPosition: Object.freeze([
             Number.isFinite(modelLocal.x) ? modelLocal.x : 0,
             Number.isFinite(modelLocal.y) ? modelLocal.y : 0,

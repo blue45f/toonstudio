@@ -262,11 +262,13 @@ export function placeStudioBg3dImportedModel(
     if (placement.poseId) throw new Error("import-pose-unavailable");
     return placed;
   }
-  const descriptors = cached.joints.map(({ canonicalKey, name, restPosition }) => ({ key: canonicalKey, name, restPosition }));
+  const descriptors = cached.joints.filter(joint => joint.canonicalKey === joint.key);
   const joints = buildStagePoseJointOverrides(descriptors, preset, size);
   if (!joints.length && placement.poseId) throw new Error("import-pose-unavailable");
   if (!joints.length) return placed;
-  const hand = placement.relaxedHands && STUDIO_STAGE_HAND_POSE_PRESETS.find(item => item.id === "relaxed-natural");
+  const naturalHands = placement.relaxedHands || descriptors.some(joint =>
+    joint.name === "TS_HeadCrown" || joint.name === "TS_PortraitCrown");
+  const hand = naturalHands && STUDIO_STAGE_HAND_POSE_PRESETS.find(item => item.id === "relaxed-natural");
   const fingers = hand ? buildStageHandFingerJointOverrides(descriptors, { ...hand.spec, side: "both" }) : [];
   return groundBgCustomModelPose(placed, {
     ...placed,
