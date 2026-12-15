@@ -118,6 +118,7 @@ const R3C13B_KEYS = [
   "studio.creatorSub2.status.reviewShare.feedbackEmpty",
   "studio.creatorSub2.status.router.aiDirector.sessionIdUnavailable",
   "studio.creatorSub2.status.router.aiDirector.jobsEmpty",
+  "studio.creatorSub2.status.router.aiDirector.storyTooLong",
   "studio.creatorSub2.status.router.aiDirector.deviceLoadFailed",
   "studio.creatorSub2.status.router.aiDirector.deviceLoading",
   "studio.creatorSub2.status.router.aiDirector.retryDeviceLoad",
