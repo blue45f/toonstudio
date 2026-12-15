@@ -809,6 +809,7 @@ describe("verified GLB Three.js safety boundary", () => {
         jointIndex: 0,
         parentKey: null,
         restPosition: [0, 0, 0],
+        restWorldRotation: [0, expect.closeTo(Math.sin(0.1), 12), 0, expect.closeTo(Math.cos(0.1), 12)],
       },
       {
         key: "skin-0:joint-1",
@@ -818,6 +819,7 @@ describe("verified GLB Three.js safety boundary", () => {
         jointIndex: 1,
         parentKey: "skin-0:joint-0",
         restPosition: [0, 0, 0],
+        restWorldRotation: [0, expect.closeTo(Math.sin(0.1), 12), 0, expect.closeTo(Math.cos(0.1), 12)],
       },
     ]);
     controller.applyFromRestPose(pose);
