@@ -5,6 +5,7 @@ import { PerspectiveCamera, Raycaster, Scene, Vector2 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dCanvasView } from "./StudioBg3dCanvasView";
+import { notifyStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 
 const harness = vi.hoisted(() => ({
   frame: null as null | { callback: (state: unknown) => void; priority: number },
@@ -28,8 +29,8 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-function createElementWithRect(initial: DOMRect) {
-  const element = document.createElement("div");
+function createElementWithRect(initial: DOMRect, tagName: "div" | "canvas" = "div") {
+  const element = document.createElement(tagName);
   let rect = initial;
   const getBoundingClientRect = vi.spyOn(element, "getBoundingClientRect").mockImplementation(() => rect);
   return { element, getBoundingClientRect, setRect: (next: DOMRect) => { rect = next; } };
@@ -51,9 +52,11 @@ interface Mounted {
 }
 
 function createRenderer(canvasRect: DOMRect) {
+  const { element, setRect } = createElementWithRect(canvasRect, "canvas");
   return {
     autoClear: true,
-    domElement: { getBoundingClientRect: vi.fn(() => canvasRect) },
+    domElement: element,
+    setCanvasRect: setRect,
     setViewport: vi.fn(), setScissor: vi.fn(), setScissorTest: vi.fn(),
     getClearColor: vi.fn(), getClearAlpha: vi.fn(() => 1), setClearColor: vi.fn(), clear: vi.fn(),
     render: vi.fn(),
@@ -221,6 +224,60 @@ describe("Studio BG3D CanvasView", () => {
     expect(trackRectSpy).toHaveBeenCalledTimes(2);
     expect(state.pointer.x).toBeCloseTo(0, 10);
     expect(state.pointer.y).toBeCloseTo(0, 10);
+  });
+
+  it("같은 크기의 배치 이동은 해당 범위의 좌표만 갱신하고 캐시와 구독 수명을 보존한다", () => {
+    const addListener = vi.spyOn(document, "addEventListener");
+    const removeListener = vi.spyOn(document, "removeEventListener");
+    const scope = document.createElement("section");
+    const otherScope = document.createElement("section");
+    document.body.append(scope, otherScope);
+    const v = mount(new DOMRect(0, 0, 800, 600), new DOMRect(100, 50, 400, 300));
+    const track = v.track.current;
+    const compute = harness.portal?.options.events.compute;
+    if (!track || !compute) throw new Error("뷰포트 좌표 계산이 준비되지 않았어요.");
+    scope.append(track, v.renderer.domElement);
+    const state = { pointer: new Vector2(), raycaster: { setFromCamera: vi.fn() }, camera: new PerspectiveCamera() };
+
+    try {
+      v.frame();
+      v.invalidate.mockClear();
+      v.setTrackRect(new DOMRect(180, 50, 400, 300));
+      v.renderer.setCanvasRect(new DOMRect(80, 0, 800, 600));
+
+      act(() => notifyStudioBg3dViewportLayoutChange(otherScope));
+      v.frame();
+      expect(v.invalidate).not.toHaveBeenCalled();
+      expect(v.trackRectSpy).toHaveBeenCalledTimes(1);
+      expect(v.renderer.domElement.getBoundingClientRect).toHaveBeenCalledTimes(1);
+
+      // 크기·스크롤·포인터 누름 없이 레이아웃 위치만 옮긴다.
+      act(() => notifyStudioBg3dViewportLayoutChange(scope));
+      expect(v.invalidate).toHaveBeenCalledTimes(1);
+      expect(harness.portal?.options.size).toEqual({ width: 400, height: 300, left: 180, top: 50 });
+      for (let i = 0; i < 3; i += 1) {
+        v.frame();
+        compute({ target: track, clientX: 380, clientY: 200 }, state);
+        expect(state.pointer.x).toBeCloseTo(0, 10);
+        expect(state.pointer.y).toBeCloseTo(0, 10);
+      }
+      expect(v.renderer.setViewport).toHaveBeenLastCalledWith(100, 250, 400, 300);
+      expect(v.trackRectSpy).toHaveBeenCalledTimes(2);
+      expect(v.renderer.domElement.getBoundingClientRect).toHaveBeenCalledTimes(2);
+
+      const subscriptions = addListener.mock.calls.filter(([name]) => name === "toonstudio:bg3d-viewport-layout-change");
+      expect(subscriptions).toHaveLength(2);
+      v.unmount();
+      for (const [name, listener, options] of subscriptions) {
+        expect(removeListener).toHaveBeenCalledWith(name, listener, options);
+      }
+      act(() => notifyStudioBg3dViewportLayoutChange(scope));
+      expect(v.trackRectSpy).toHaveBeenCalledTimes(2);
+      expect(v.renderer.domElement.getBoundingClientRect).toHaveBeenCalledTimes(2);
+    } finally {
+      scope.remove();
+      otherScope.remove();
+    }
   });
 
   it("ResizeObserver 가 없는 환경에서도 안전하게 폴백해 렌더와 포인터 좌표를 계산한다", () => {

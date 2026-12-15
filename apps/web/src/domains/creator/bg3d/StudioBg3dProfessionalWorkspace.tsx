@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import {
@@ -39,6 +39,7 @@ import type {
   StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
 import { StudioBg3dLiveInkStagePane } from "./StudioBg3dLiveInkStagePane";
+import { notifyStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 import { StudioBg3dStageStepperBar } from "./StudioBg3dStageStepperBar";
 import type { StudioBg3dSectionCapSummary } from "./studio-bg3d-section-cap-coordination";
 import { StudioBg3dWebtoonAtmosphereStrip } from "./StudioBg3dWebtoonAtmosphereStrip";
@@ -220,6 +221,7 @@ export function StudioBg3dProfessionalWorkspace({
   const resizeGestureRef = useRef<ResizeGesture | null>(null);
   const bakeFlashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const viewportContainerRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => notifyStudioBg3dViewportLayoutChange(viewportContainerRef.current), [layout, liveInkMode]);
   const activeAtmosphereId = controlledAtmosphereId ?? localAtmosphereId;
   const effectiveWallCutawayConfig = controlledWallCutawayConfig ?? localWallCutawayConfig;
   const effectiveLastBakedLayer = externalLastBakedLayer ?? localBakedLayer;

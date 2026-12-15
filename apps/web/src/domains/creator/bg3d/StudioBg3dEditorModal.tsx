@@ -26,6 +26,7 @@ import { StageDialoguePairBoundary } from "./StageDialoguePairBoundary";
 import { StudioStageFramingTraceBoundary } from "./StudioStageFramingTrace";
 import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInteractionBoundary";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
+import { notifyStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 import { StudioBg3dReadinessBadge } from "./StudioBg3dReadinessBadge";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
 import { StudioBg3dStoryCamera } from "./StudioBg3dStoryCamera";
@@ -306,6 +307,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
     if (anchor) anchor.before(viewportMount);
     else viewportMount.remove();
   }, [viewportMount]);
+  useLayoutEffect(() => notifyStudioBg3dViewportLayoutChange(viewportMount), [experienceMode, viewportMount]);
   const [guideOpen, setGuideOpen] = useState(false);
   const batchCancel = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
