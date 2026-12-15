@@ -42,7 +42,9 @@ describe("Studio BG3D Camera vNext and surface snap integration", () => {
     const viewport = sourceBetween("function BgViewportController(", "function BgGroundHelper(");
     expect(viewport).toContain("nearClip: resolveStudioBg3dCameraNearClip(camera.near)");
     expect(viewport).toContain("up: camera.up.toArray()");
-    expect(viewport).toContain("createStudioBg3dCameraUpForDutchRoll({");
+    const preset = readFileSync(new URL("./studio-bg3d-preset-camera.ts", import.meta.url), "utf8");
+    expect(viewport).toContain("studioBg3dCameraFromPreset(readView(), presetId)");
+    expect(preset).toContain("createStudioBg3dCameraUpForDutchRoll({ position, target }, preset.dutchRollDegrees ?? 0)");
     expect(viewport).toContain("applyStudioBg3dViewToThreeCamera(camera, controls");
 
     expect(source).toContain("const mainCameraNearClip = resolveStudioBg3dCameraNearClip(");
