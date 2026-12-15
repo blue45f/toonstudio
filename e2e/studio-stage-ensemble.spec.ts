@@ -317,6 +317,27 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await page.screenshot({ path: info.outputPath("arrived.png") });
         await activate(library.getByTestId("webtoon-stage-add-last-bus"));
         await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        await test.step("원고 인물과 배경을 번갈아 고르고 선택을 완전히 해제한다", async () => {
+          const object = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
+          const placement = assistant.getByTestId("linked-cast-position");
+          const linkedId = await object.locator("option").filter({ hasText: "원고 인물" }).first().getAttribute("value");
+          const backgroundId = await object.locator('option:enabled:not([value^="linked:"])').first().getAttribute("value");
+          if (!linkedId || !backgroundId) throw new Error("배경과 원고 인물 모두 필요합니다.");
+          const clear = assistant.getByRole("button", { name: "선택 해제", exact: true });
+          await object.selectOption(linkedId);
+          await expect(placement).toBeVisible();
+          await object.selectOption(backgroundId);
+          await expect(placement).toHaveCount(0);
+          await activate(clear);
+          await expect(object).toHaveValue("");
+          await expect(placement).toHaveCount(0);
+          await object.selectOption(linkedId);
+          await expect(placement).toBeVisible();
+          await activate(clear);
+          await expect(object).toHaveValue("");
+          await expect(placement).toHaveCount(0);
+          await expect(clear).toHaveCount(0);
+        });
         const first = assistant.getByRole("combobox", { name: "첫 번째 대화 인물" });
         const second = assistant.getByRole("combobox", { name: "두 번째 대화 인물" });
         const options = await names(first);
