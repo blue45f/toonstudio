@@ -34,18 +34,26 @@ import type {
  * source-owned. Late renderer callbacks are admitted only for the exact active editor session.
  */
 export function useStudioBg3dSharedCharacterStatus(
-  input: StudioBg3dSharedStageEditorSessionInput,
+  input: StudioBg3dSharedStageEditorSessionInput & { readonly selectedObjectIds?: ReadonlySet<string> },
   recordPlacement?: (change: StudioBg3dSharedPlacementChange) => boolean,
 ) {
   const sourceSharedCharacters = input.sceneSession?.characters ?? [];
   const [storedState, setStoredState] = useState(() =>
     createStudioBg3dSharedStageEditorState(input));
   const state = resolveStudioBg3dSharedStageEditorState(storedState, input);
+  const previousObjects = useRef(input.selectedObjectIds);
 
   useLayoutEffect(() => {
-    if (storedState === state) return;
-    setStoredState(state);
-  }, [state, storedState]);
+    if (storedState !== state) setStoredState(state);
+    // 가져오기·복제는 물체를 직접 선택한다. 이전 원고에서 남은 선택이 새 원고의 진입 인물을 지우지 않게 한다.
+    const changed = previousObjects.current !== input.selectedObjectIds;
+    previousObjects.current = input.selectedObjectIds;
+    if (changed && input.selectedObjectIds?.size && state.selectedElementId !== null) {
+      setStoredState(current => current.sessionIdentity === state.sessionIdentity
+        ? Object.freeze({ ...current, selectedElementId: null })
+        : current);
+    }
+  }, [input.selectedObjectIds, state, storedState]);
 
   const updateState = (updater: StudioBg3dSharedStageEditorStateUpdater) => {
     const observedStoredSessionIdentity = storedState.sessionIdentity;
@@ -101,7 +109,6 @@ export function useStudioBg3dSharedCharacterStatus(
   const sharedCharacterGroundings = state.groundings;
   const sharedStageMutationKind = state.mutationKind;
   const sharedStageMaterializationKind = state.materializationKind;
-  const selectedSharedCharacterElementId = state.selectedElementId;
   const sharedCharacters = sourceSharedCharacters.map((character) => {
     const stageTransform = state.placements.get(character.elementId) ?? character.stageTransform;
     return Object.freeze({
@@ -258,14 +265,10 @@ export function useStudioBg3dSharedCharacterStatus(
         && (input.stageResolution?.missingCharacterElementIds.length ?? 0) > 0
       )
     );
-  const effectiveSelectedSharedCharacterElementId = sharedCharacters.some(
-    ({ elementId }) => elementId === selectedSharedCharacterElementId,
-  )
-    ? selectedSharedCharacterElementId
-    : sharedCharacters[0]?.elementId ?? null;
-  const effectiveSelectedSharedCharacter = sharedCharacters.find(
-    ({ elementId }) => elementId === effectiveSelectedSharedCharacterElementId,
-  ) ?? null;
+  // 첫 진입 인물은 세션 생성 시 결정한다. 명시적으로 해제한 null은 그대로 유지한다.
+  const effectiveSelectedSharedCharacter = input.selectedObjectIds?.size ? null
+    : sharedCharacters.find(({ elementId }) => elementId === state.selectedElementId) ?? null;
+  const effectiveSelectedSharedCharacterElementId = effectiveSelectedSharedCharacter?.elementId ?? null;
   const sharedCharacterCaptureReadiness = inspectStudioShared3dCaptureReadiness(
     input.sceneSession,
     sharedCharacterStatuses,

@@ -57,8 +57,8 @@ export const illustrated = {
   orangerie: {
     kind: "stage-prop", height: 4.1, labelKo: "장미 온실 회랑", labelEn: "Rose gallery",
     summaryKo: "아치형 유리창과 장미 덩굴", summaryEn: "Glass arches and roses",
-    desktop: { byteLength: 1741756, triangles: 26838, sha256: "b02b11fc7070ef7aff63984f1d04e594b8b5d942b31c7d194f6c01b0f2cd66e0" },
-    mobile: { byteLength: 840564, triangles: 26838, sha256: "37c7a68cf98afae0c99375b65091067cc63920a6e729d74b378ac8c982777630" },
+    desktop: { byteLength: 2258300, triangles: 62756, sha256: "c6ba204a6b172b9f09d2ecc8b11698ae58cdd6c73944615df37201329f5d5589" },
+    mobile: { byteLength: 1213996, triangles: 50854, sha256: "19dd91634a27b67ac93814147caf388f71e5d27ac7b68c31f8bb6c44ddfe74f9" },
   },
   eunha: {
     kind: "rigged-character", height: 1.72, labelKo: "은하", labelEn: "Eunha",
@@ -213,8 +213,8 @@ export const illustrated = {
   "comic-loft": {
     kind: "stage-prop", height: 2.85, labelKo: "새벽 작업실", labelEn: "Dawn art studio",
     summaryKo: "창가 책상과 원고", summaryEn: "Drawing desk at dawn",
-    desktop: { byteLength: 893124, triangles: 46798, sha256: "b13cd396ce6ba2c1d15848bc9c19daecd8c502ff386d2f38a20ad81e5d49a8af" },
-    mobile: { byteLength: 501284, triangles: 29200, sha256: "24aaa12e7e2bfba78e2f9afe0c6f5153ec2a00ced044c8ee1e96c7b83795d2ab" },
+    desktop: { byteLength: 1671536, triangles: 74206, sha256: "115b727b5203ef71b26cadf9737d4436085aa9edb824b3142c9aa91e579fee66" },
+    mobile: { byteLength: 996120, triangles: 48176, sha256: "dcdf65ce47f397c0b5f02cbfa1d19b16b3eee2c56cf1303067b6399685ad4863" },
   },
   "persimmon-yard": {
     kind: "stage-prop", height: 3.6, labelKo: "감나무 한옥", labelEn: "Persimmon house",
@@ -261,8 +261,8 @@ export const illustrated = {
   "spring-metro": {
     kind: "stage-prop", height: 2.56, labelKo: "퇴근길 지하철", labelEn: "Subway ride",
     summaryKo: "벚꽃이 보이는 전동차", summaryEn: "Train carriage with a spring view",
-    desktop: { byteLength: 970552, triangles: 60992, sha256: "7488bf922e76b9c69e95d7b584f4f26a7394072163345801296ab54a2afdda0d" },
-    mobile: { byteLength: 486068, triangles: 29192, sha256: "c87aa5f2b0d0cda96c40c2710f220c5a3db5ebd89ccdc2afc147d86550aac252" },
+    desktop: { byteLength: 671308, triangles: 41664, sha256: "2c7290178e94afd7a797564a926b9f53c7cd738724eb9d8edcfc4c99b42e4135" },
+    mobile: { byteLength: 385632, triangles: 26168, sha256: "f3e73622dbd3be3bf98f43d7eab79503f487d5ba1b7fa801b6d15faf42a5e97d" },
   },
   "roof-tower": {
     kind: "stage-prop", height: 3.04, labelKo: "파란 지붕 옥탑방", labelEn: "Blue rooftop flat",
@@ -273,8 +273,8 @@ export const illustrated = {
   "cloud-balcony": {
     kind: "stage-prop", height: 2.68, labelKo: "아침 창가", labelEn: "Morning window",
     summaryKo: "아침 햇살과 창가 화분", summaryEn: "Sunlight and a window garden",
-    desktop: { byteLength: 1143024, triangles: 60998, sha256: "0415013d37c4565c7828d00e04554baff710d2212e3b0dc4c8299d1ee9a0e7d6" },
-    mobile: { byteLength: 686864, triangles: 41160, sha256: "5d4fcd6e50f14601c555a9a0cd1bdd6fbcc09d62569d208e8ab006fefd8bb2e4" },
+    desktop: { byteLength: 1128456, triangles: 76516, sha256: "147894b892d1220a2ac7a782a7a41c2ec73bf99b70ba43d2934927e49e0adf14" },
+    mobile: { byteLength: 682064, triangles: 51116, sha256: "1e18fbbaf27c6d4e68f4736aebeab5feefda0f00a7936e26b285e6d3bdc6d0b8" },
   },
   "medical-corridor": {
     kind: "stage-prop", height: 2.92, labelKo: "병원 복도", labelEn: "Hospital corridor",

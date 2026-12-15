@@ -12,11 +12,14 @@ import { beginStudioBg3dBillboardCapture } from "./studio-bg3d-billboard";
 type CloneFactory = typeof import("../studio-background-3d-model")["createStudioBg3dEditableThreeClone"];
 interface FrameState { readonly clock: { readonly elapsedTime: number }; readonly camera: THREE.PerspectiveCamera; readonly size: { readonly width: number; readonly height: number } }
 type Frame = (state: FrameState, delta: number) => void;
-const f = vi.hoisted(() => ({ clone: vi.fn<CloneFactory>(), frames: new Set<Frame>(), groups: new Set<THREE.Group>() }));
+const f = vi.hoisted(() => ({
+  clone: vi.fn<CloneFactory>(), frames: new Set<Frame>(), groups: new Set<THREE.Group>(), scene: null as THREE.Scene | null,
+}));
 vi.mock("../studio-background-3d-model", async (load) => ({ ...await load<typeof import("../studio-background-3d-model")>(), createStudioBg3dEditableThreeClone: f.clone }));
 vi.mock("@react-three/fiber", async () => {
   const { useLayoutEffect } = await import("react"), three = await import("three");
-  const state = { camera: new three.PerspectiveCamera(), invalidate: vi.fn() };
+  const state = { camera: new three.PerspectiveCamera(), scene: new three.Scene(), invalidate: vi.fn() };
+  f.scene = state.scene;
   return { useThree: <Value,>(selector: (current: typeof state) => Value) => selector(state),
     useFrame: (callback: Frame) => { useLayoutEffect(() => { f.frames.add(callback); return () => { f.frames.delete(callback); }; }, [callback]); } };
 });
@@ -60,9 +63,9 @@ function body(clone: StudioBg3dEditableThreeClone): StudioMToonMaterial {
 }
 function mount(root: THREE.Group, billboard?: "camera") {
   const status = vi.fn();
-  const element = (cachedRoot: THREE.Group) => <BgCustomModelMesh
-    instance={{ id: "placement", modelId: "model", position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], ...(billboard ? { billboard } : {}) }} cachedRoot={cachedRoot}
-    animations={[]} selected={false} capturing={false} targetFps={30} lodBias={1} onSelect={vi.fn()} onSurfacePick={() => false}
+  const element = (cachedRoot: THREE.Group, view: { selected?: boolean; capturing?: boolean; lineArt?: boolean; visible?: boolean } = {}) => <BgCustomModelMesh
+    instance={{ id: "placement", modelId: "model", visible: view.visible ?? true, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], ...(billboard ? { billboard } : {}) }} cachedRoot={cachedRoot}
+    animations={[]} selected={Boolean(view.selected)} capturing={Boolean(view.capturing)} lineArt={Boolean(view.lineArt)} targetFps={30} lodBias={1} onSelect={vi.fn()} onSurfacePick={() => false}
     registerRef={vi.fn()} registerAnimationTime={vi.fn()} registerRigBake={vi.fn()} onAnimationComplete={vi.fn()} onCloneStatus={status}
   />;
   return { view: render(element(root)), status, element };
@@ -72,6 +75,31 @@ async function finish(pending: PromiseWithResolvers<StudioBg3dEditableThreeClone
 }
 
 describe("actual BG3D component의 MToon 인스턴스 수명", () => {
+  it("선택한 복제본에만 선을 연결하고 숨김·선화·캡처·선택 해제·언마운트에서 제거한다", async () => {
+    const source = fixture(), clone = await actualClone(source.root), pending = Promise.withResolvers<StudioBg3dEditableThreeClone>();
+    f.clone.mockReturnValue(pending.promise);
+    const host = mount(source.root);
+    await finish(pending, clone);
+    const scene = f.scene;
+    if (!scene) throw new Error("검사용 장면이 없습니다.");
+    scene.add(clone.root);
+    releases.push(() => { clone.root.removeFromParent(); });
+    const line = () => scene.getObjectByProperty("isLineSegments", true);
+    expect(line()).toBeUndefined();
+    for (const mode of [{ selected: true, visible: false }, { selected: true, lineArt: true }, { selected: true, capturing: true }, { selected: false }]) {
+      host.view.rerender(host.element(source.root, { selected: true }));
+      expect(line()?.userData.studioBg3dSelectionHighlightFor).toBe("placement");
+      host.view.rerender(host.element(source.root, mode));
+      expect(line()).toBeUndefined();
+    }
+    host.view.rerender(host.element(source.root, { selected: true }));
+    expect(line()).toBeDefined();
+    host.view.unmount();
+    expect(line()).toBeUndefined();
+    expect(f.clone).toHaveBeenCalledOnce();
+    expect(source.geometryDisposed).not.toHaveBeenCalled();
+  });
+
   it("실제 모델 컴포넌트의 표시 group을 등록하고 frame·캡처 카메라를 적용한 뒤 unmount에서 해제한다", async () => {
     const source = fixture(), clone = await actualClone(source.root), pending = Promise.withResolvers<StudioBg3dEditableThreeClone>();
     f.clone.mockReturnValue(pending.promise);

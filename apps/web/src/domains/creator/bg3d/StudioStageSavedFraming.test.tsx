@@ -66,12 +66,15 @@ describe("장면 도우미의 저장 구도", () => {
     const captured = captureStudioBg3dShot(defaults, { id: "close", name: "주인공" }, "camera");
     const shot = captured?.shots?.[0];
     expect(Object.keys(shot ?? {}).sort()).toEqual(["camera", "id", "name"]);
-    expect(shot?.camera).toMatchObject({ ...defaults.camera, twoPointLocked: false });
+    expect(shot?.camera).toMatchObject({ ...defaults.camera, twoPointLocked: false, lensShift: [0, 0] });
     const later = { ...captured, background: { ...defaults.background, skyPresetId: "lilac", stageScenery: "park" },
-      camera: { ...defaults.camera, fovDegrees: 81 } };
+      lighting: { ...defaults.lighting, ambientIntensity: 0.3 },
+      camera: { ...defaults.camera, fovDegrees: 81, lensShift: [0.2, 0] } };
     const recalled = applyStudioBg3dShot(later, "close");
     expect(recalled?.camera.fovDegrees).toBe(defaults.camera.fovDegrees);
+    expect(recalled?.camera.lensShift).toEqual([0, 0]);
     expect(recalled?.background).toEqual(later.background);
+    expect(recalled?.lighting).toEqual(later.lighting);
   });
 
   it("현재 구도는 원고의 기존 컷 목록에 저장하고, 다시 쓸 때는 카메라만 한 번 바꾼다", () => {
@@ -388,6 +391,32 @@ describe("표시한 구도 PNG 저장", () => {
 });
 
 describe("저장한 구도 표시와 순환", () => {
+  it("중앙 구도와 이웃 구도를 오갈 때 저장한 가로·세로 렌즈 이동값을 복원한다", () => {
+    const centered = captureStudioBg3dShot(defaults, { id: "center", name: "정면" }, "camera");
+    const saved = captureStudioBg3dShot({
+      ...centered, camera: { ...defaults.camera, lensShift: [-0.15, 0.12] },
+    }, { id: "offset", name: "이동" });
+    if (!saved?.shots) throw new Error("구도를 저장하지 못했습니다.");
+    const { h } = setup([...saved.shots, { id: "angle", name: "화각만", camera: { fovDegrees: 30 } }]);
+    let live: StageCameraLensState = { ...defaults.camera, lensShift: [0.2, 0] };
+    h.updateCameraLens.mockImplementation(update => {
+      live = { ...live, ...update(live) };
+      return true;
+    });
+    fireEvent.click(cards()[0]);
+    expect(live.lensShift).toEqual([0, 0]);
+    fireEvent.click(next());
+    expect(cards()[1].getAttribute("aria-current")).toBe("true");
+    expect(live.lensShift).toEqual([-0.15, 0.12]);
+    fireEvent.click(next());
+    expect(live).toMatchObject({ fovDegrees: 30, lensShift: [-0.15, 0.12] });
+    fireEvent.click(previous());
+    fireEvent.click(previous());
+    expect(cards()[0].getAttribute("aria-current")).toBe("true");
+    expect(live.lensShift).toEqual([0, 0]);
+    expect(h.applySavedShot).not.toHaveBeenCalled();
+  });
+
   it("표시는 카메라나 원고를 바꾸지 않고, 목록 순으로 표시한 구도만 앞뒤로 순환한다", () => {
     const shots = [first, lighting, second, third];
     const before = JSON.stringify(shots);

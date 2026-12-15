@@ -1,0 +1,32 @@
+import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
+import { STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
+import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_FOLDER, WEBTOON_STAGE_PROPS, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+
+interface ModelSource {
+  readonly contentHash: string | null;
+  readonly byteSize: number | null;
+}
+
+const previews = new Map<string, { readonly size: number; readonly url: string }>();
+for (const model of [...WEBTOON_STAGE_CAST, ...WEBTOON_STAGE_PROPS]) {
+  for (const profile of ["desktop", "mobile"] as const) {
+    const entry = webtoonStageModel(model, profile);
+    if (entry.thumbnailUrl) previews.set("sha256:" + entry.sha256, { size: entry.byteLength, url: entry.thumbnailUrl });
+  }
+}
+for (const entry of [...STUDIO_STAGE_MESHY_PROP_PACK, ...STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK]) {
+  previews.set("sha256:" + entry.sha256, { size: entry.byteLength, url: `${WEBTOON_STAGE_FOLDER}/catalog/${entry.id}.webp` });
+}
+
+/** 파일명이 같은 외부 모델에 카탈로그 사진을 붙이지 않는다. */
+export function stageCatalogPreview({ contentHash, byteSize }: ModelSource): string | null {
+  const preview = contentHash && previews.get(contentHash);
+  return preview && preview.size === byteSize ? preview.url : null;
+}
+
+/** 보관함 표시용이다. 로컬에 저장한 사진이 우선이고 원고나 모델 레코드에는 URL을 쓰지 않는다. */
+export function withStageCatalogPreview(entry: Bg3dModelLibraryEntry): Bg3dModelLibraryEntry {
+  if (entry.thumbnail || entry.status !== "verified" || !entry.canUse) return entry;
+  const thumbnail = stageCatalogPreview(entry);
+  return thumbnail ? { ...entry, thumbnail } : entry;
+}

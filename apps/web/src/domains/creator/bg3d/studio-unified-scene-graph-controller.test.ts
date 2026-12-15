@@ -92,9 +92,35 @@ describe("studio-unified-scene-graph-controller", () => {
     expect(host.updateCustomModelPose).not.toHaveBeenCalled();
   });
 
+  it("정밀 쥐기를 지원하지 않는 인체 리그는 기존 손 위치 맞추기를 쓴다", () => {
+    const host = makeHost();
+    expect(bindMeshyPropToCharacterSocket(host, phoneId, "actor-a", "leftHand").ok).toBe(true);
+    expect(host.updateCustomModelTransform).toHaveBeenCalled();
+  });
+
+  it("원고를 다시 열어도 정렬은 손에 쥔 폰의 부모만 옮기며 구도는 폰의 월드 위치를 쓴다", () => {
+    const host = makeHost();
+    const models = host.customModels.map(item => item.id === "prop-phone" ? {
+      ...item, position: [0.2, 0.85, 0.12] as const, parentId: "actor-a", handGrip: { side: "left" as const },
+    } : item);
+    const tree = buildUnifiedSceneGraphTree({ ...host, customModels: models });
+    expect(tree.nodes["group:props"]?.childIds).not.toContain("prop-phone");
+    expect(tree.nodes["actor-a"]?.childIds).toContain("prop-phone");
+    expect(tree.nodes["prop-phone"]?.gripSide).toBe("left");
+    expect(tree.nodes["prop-phone"]?.position[1]).toBeCloseTo(1.2);
+    for (const action of ["ground-floor", "side-by-side", "bounding-separation"] as const) {
+      expect(planUnifiedSceneLayoutAction(tree, action).patches.some(p => p.nodeId === "prop-phone")).toBe(false);
+    }
+  });
+
   it("관절을 확인할 수 없거나 인물이 바뀌면 추정 위치로 소품을 옮기지 않는다", () => {
     const commit = vi.fn(() => false);
-    const host = makeHost({ commitStageHandProp: commit });
+    const sample = makeHost();
+    const actor = { ...sample.selectedCustomModel, modelId: "lead", name: "하준" };
+    const host = makeHost({
+      commitStageHandProp: commit, selectedCustomModel: actor, customModels: [actor, ...sample.customModels.slice(1)],
+      modelLibrary: [{ id: actor.modelId, contentHash: webtoonStageModel("hajun", "desktop").sha256 }],
+    });
     expect(gripStageHandProp(host, "actor-a", "prop-phone", phoneId, "left")).toBe(false);
     expect(gripStageHandProp(host, "actor-b", "prop-phone", phoneId, "left")).toBe(false);
     expect(gripStageHandProp(host, "actor-a", "prop-phone", "meshy-prop-iced-coffee-cup", "left")).toBe(false);

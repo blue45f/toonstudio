@@ -31,7 +31,8 @@ function pose(spec: StageHandFingerPoseSpec) {
     ({ jointKey, rotationOffset: rotation }));
 }
 
-function mount(start = initial, descriptors: readonly StageJointDescriptorLike[] = joints) {
+function mount(start = initial, descriptors: readonly StageJointDescriptorLike[] = joints,
+  heldHands?: readonly ("left" | "right")[]) {
   let layer = start;
   const commands: boolean[] = [];
   const onNotice = vi.fn();
@@ -41,7 +42,9 @@ function mount(start = initial, descriptors: readonly StageJointDescriptorLike[]
       position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
     };
     const h: StudioUnifiedStageHostLike = {
-      selectedIds: new Set([id]), selectedCustomModel: actor, customModels: [actor],
+      selectedIds: new Set([id]), selectedCustomModel: actor, customModels: [actor, ...(heldHands ?? []).map(side => ({
+        ...actor, id: "prop-" + side, parentId: id, handGrip: { side, before: [] },
+      }))],
       selectedModelJoints: descriptors,
       updateCustomModelPose: (target, update) => {
         const plan = planBgCustomModelPoseUpdate([actor], target, update);
@@ -52,7 +55,7 @@ function mount(start = initial, descriptors: readonly StageJointDescriptorLike[]
         return true;
       },
     };
-    return <StudioStageHandControls key={id} h={h} joints={descriptors} busy={busy} onNotice={onNotice} />;
+    return <StudioStageHandControls key={id} h={h} joints={descriptors} busy={busy} onNotice={onNotice} collapsible={!!heldHands} />;
   };
   const { rerender } = render(draw("lead", false));
   return {
@@ -69,6 +72,28 @@ const slider = (name: string) => screen.getByRole<HTMLInputElement>("slider", { 
 const adjust = (name: string, value: number) => fireEvent.change(slider(name), { target: { value: String(value) } });
 
 describe("장면 손가락 조절", () => {
+  it("장면 도우미에서는 펼칠 때만 빈 손을 편집하고 쥔 손으로는 복사하지 않는다", () => {
+    const { commands } = mount(initial, joints, ["right"]);
+    const toggle = button("손 모양 왼손");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "주먹" })).toBeNull();
+    toggle.focus();
+    fireEvent.click(toggle);
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(button("왼손").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("button", { name: "양손" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "오른손에 복사" })).toBeNull();
+    fireEvent.click(button("주먹"));
+    expect(commands).toEqual([true]);
+  });
+
+  it("양손에 소품을 들면 손가락 프리셋으로 쥐기를 덮어쓰지 않는다", () => {
+    mount(initial, joints, ["left", "right"]);
+    expect(screen.queryByRole("button", { name: /손 모양/u })).toBeNull();
+    expect(screen.queryByTestId("unified-independent-hand-pose-panel")).toBeNull();
+  });
+
   it("왼손을 지목한 다음 벌림을 바꿔도 검지와 엄지를 유지하고 이전 손의 값이 다른 손으로 넘어가지 않는다", () => {
     const controls = mount();
     fireEvent.click(button("왼손"));

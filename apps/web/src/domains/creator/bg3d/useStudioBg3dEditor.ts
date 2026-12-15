@@ -64,7 +64,6 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     createStudioBg3dModelImportActions,
     duplicateBgCustomModelInstance,
     duplicatePrimitive,
-    planStudioBg3dSceneEntityRemoval,
   } = R;
   const draftSessionLatchRef = R.useRef<{
     openKey: string | null;
@@ -344,6 +343,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   h.resourceRecovery = useStudioBg3dResourceRecoveryHost(resourceRecoveryHost);
   h.sectionAuthoring = useStudioBg3dSectionAuthoring(h);
   h.objectClipboard = useStudioBg3dObjectClipboard({
+    planRemoval: h.planStudioBg3dSceneEntityRemoval,
     open: Boolean(h.open), session: h.modalAssetSessionRef, live: h.physicsRuntimeSourceRef, selectedIds: h.selectedIds,
     attachments: h.attachmentByStorageModelIdRef, storageIds: h.storageModelIdByAttachmentIdRef,
     cache: h.modelRootCacheRef.current, pending: h.modelLoadPendingRef.current, renderer: h.modelRenderer, materialBackend,
@@ -433,7 +433,8 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   const outlinerMutationDependencies = {
     duplicatePrimitive,
     duplicateModel: duplicateBgCustomModelInstance,
-    planRemoval: planStudioBg3dSceneEntityRemoval,
+    reparent: R.calculateStudioBg3dThreeReparentTransform,
+    planRemoval: h.planStudioBg3dSceneEntityRemoval,
   };
 
   // 계획을 기존 실행 취소·다시 실행 경로로 커밋한다. 아웃라이너 명령과 태그·컴포넌트·장면 정보 명령이 같은 꼬리를 쓴다.

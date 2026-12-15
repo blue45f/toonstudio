@@ -287,6 +287,7 @@ export type StageSpawnSpec = {
   readonly footprintMeters?: readonly [width: number, depth: number];
   /** 한 개의 검증된 소품 파일로 위치와 크기가 다른 개체를 함께 만든다. */
   readonly additionalPlacements?: StudioBg3dImportPlacement["additionalPlacements"];
+  readonly gripTarget?: StudioBg3dImportPlacement["gripTarget"];
   /** 묶음의 첫 항목만 새 장면의 촬영 구도를 제안한다. */
   readonly initialCamera?: StudioStageInitialCamera;
   /** 새 묶음의 첫 항목에서만 교체 위치의 기준을 지정한다. */
@@ -322,6 +323,11 @@ export async function importStageActors(
     || actors.some(({ entry }) => !canSelectStudioStageCatalogEntry(entry))
     || actors.some(({ entry }) => entry.rightsLicenseTier !== licenseName)
     || new Set(actors.map(({ entry }) => entry.sha256)).size !== actors.length) return false;
+  if (actors.some(item => item.gripTarget && (
+    actors.length !== 1 || !placementIsCurrent || item.entry.kind !== "stage-prop" || item.gripTarget.assetId !== item.entry.id
+    || item.additionalPlacements || item.initialCamera || item.replaceInstanceId || item.positionOffset || item.poseId
+    || item.rotationYRadians !== undefined
+  ))) return false;
   if (actors.some(item => item.additionalPlacements && (
     item.entry.kind !== "stage-prop" || !item.positionOffset || first.replaceInstanceId !== undefined || first.initialCamera !== undefined
   ))) return false;
@@ -356,13 +362,14 @@ export async function importStageActors(
   const duo = actors.length === 2;
   const furniture = actors[0]?.entry.kind === "stage-prop" && licenseName === "CC0-1.0";
   const center = actors[0]?.entry.kind === "stage-prop" ? 0 : openCastPosition(host, duo);
-  const placements = actors.map(({ entry, positionOffset, rotationYRadians, poseId, additionalPlacements }, index): StudioBg3dImportPlacement => {
+  const placements = actors.map(({ entry, positionOffset, rotationYRadians, poseId, additionalPlacements, gripTarget }, index): StudioBg3dImportPlacement => {
     const prop = entry.kind === "stage-prop";
     const x = duo ? center + (index === 0 ? -0.65 : 0.65) : center;
     const heightMeters = entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
     return {
       classification: prop ? "prop" : "character",
       ...(heightMeters !== undefined ? { heightMeters } : {}),
+      ...(gripTarget ? { gripTarget } : {}),
       ...(additionalPlacements ? { additionalPlacements } : {}),
       ...(positionOffset
         ? { position: [positionOffset[0] + dx, positionOffset[1] + dy, positionOffset[2] + dz] as const }

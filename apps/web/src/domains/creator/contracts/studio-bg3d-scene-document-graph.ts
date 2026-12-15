@@ -57,6 +57,7 @@ import type {
   StudioBg3dAttachmentRights,
   StudioBg3dAttachmentSource,
   StudioBg3dConstraintLayer,
+  StudioBg3dHandGrip,
   StudioBg3dJointAimConstraint,
   StudioBg3dJointPoseOverride,
   StudioBg3dLightingSettings,
@@ -250,6 +251,16 @@ function normalizeQuaternion(value: unknown): StudioBg3dQuaternion | null {
   return [component(value[0]), component(value[1]), component(value[2]), component(value[3])];
 }
 
+function normalizeHandGrip(value: unknown, parentId: string | null): StudioBg3dHandGrip | undefined {
+  if (value === undefined) return;
+  if (parentId && isRecord(value) && (value.side === "left" || value.side === "right")
+    && Array.isArray(value.before) && value.before.length <= 23) {
+    const pose = normalizePoseLayer({ joints: value.before });
+    if (pose?.joints.length === value.before.length) return { side: value.side, before: pose.joints };
+  }
+  throw new TypeError("손에 든 소품의 연결 정보가 올바르지 않아요.");
+}
+
 export function normalizePoseLayer(value: unknown): StudioBg3dPoseLayer | null {
   if (!isRecord(value) || !Array.isArray(value.joints)) return null;
   const joints: StudioBg3dJointPoseOverride[] = [];
@@ -399,6 +410,7 @@ function normalizeNode(
   if (value.kind === "model") {
     const attachmentId = normalizedId(value.attachmentId);
     if (!attachmentId || !attachmentIds.has(attachmentId)) return null;
+    const handGrip = normalizeHandGrip(value.handGrip, base.parentId);
     const skpInteractions = parseStudioBg3dSkpInteractionState(value.skpInteractions);
     if (skpInteractions === null) throw new TypeError("SKP 구성요소 조작 상태가 올바르지 않아요.");
     const materialOverride = normalizeMaterialOverride(value.materialOverride);
@@ -411,6 +423,7 @@ function normalizeNode(
       ...base,
       kind: "model",
       attachmentId,
+      ...(handGrip ? { handGrip } : {}),
       ...(skpInteractions ? { skpInteractions } : {}),
       ...(materialOverride ? { materialOverride } : {}),
       // GLB 텍스처 페인트 획은 정규화를 통과한 경우에만 문서에 남는다(프리미티브 페인트와 같은 관문).

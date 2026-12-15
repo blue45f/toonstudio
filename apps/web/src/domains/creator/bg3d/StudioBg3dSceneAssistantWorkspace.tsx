@@ -299,10 +299,14 @@ export function StudioBg3dSceneAssistantWorkspace({
   useEffect(() => {
     if (!h.open) return undefined;
     let previous = readAssistantHostSnapshot(h);
+    let pose = h.selectedCustomModel?.pose, joints = h.selectedModelJoints;
     const interval = window.setInterval(() => {
       const next = readAssistantHostSnapshot(h);
-      if (next === previous) return;
+      // 연속 실행 취소 때도 선택 연기를 갱신하되 전체 관절 배열을 주기마다 직렬화하지 않는다.
+      if (next === previous && pose === h.selectedCustomModel?.pose && joints === h.selectedModelJoints) return;
       previous = next;
+      pose = h.selectedCustomModel?.pose;
+      joints = h.selectedModelJoints;
       (onHostChange ?? refreshMutableHost)();
     }, 180);
     return () => window.clearInterval(interval);
@@ -331,7 +335,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const selectedCount = h.selectedIds?.size ?? 0;
   const placementActive = h.placementSession?.phase === "preview" || Boolean(h.placementActive);
   const activeTaskBusy = Boolean(
-    h.isCapturing || restoringScene || readinessPhase === "initializing" || h.isUploadingModel
+    h.isCapturing || h.renderingThumbnail || restoringScene || readinessPhase === "initializing" || h.isUploadingModel
     || h.isBatchRenderingShots || h.applyingTemplateId || h.deletingModelId,
   );
   const busy = activeTaskBusy || readinessPhase === "error" || preparingModel !== null;

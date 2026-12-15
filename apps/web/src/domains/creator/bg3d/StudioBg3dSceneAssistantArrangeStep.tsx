@@ -8,14 +8,18 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioStageDialogueLayout } from "./StudioStageDialogueLayout";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
+import { StudioStageHandControls } from "./StudioStageHandControls";
+import { StudioStageGripTools } from "./StudioStageGripTools";
 import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatTools";
 import { StudioStageNudgeControls } from "./StudioStageNudgeControls";
 import { stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
-import { editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
+import { applyStagePose, editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
 import { canArrangeStudioStageCharacters } from "./studio-stage-actor-spawner";
 import { STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS, type StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
-import { STUDIO_STAGE_ACTING_POSE_PRESETS, buildStagePoseJointOverrides } from "./studio-stage-pose-presets";
+import { createStageModelResolver } from "./studio-stage-model-identity";
+import { StudioStageActingPoses } from "./StudioStageActingPoses";
+import { useStageActingPoses } from "./useStageActingPoses";
 
 import type { StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
 
@@ -62,15 +66,8 @@ export function SceneAssistantArrangeStep({
   const placement = subject?.position && subject.rotation && !subject.parentId
     ? { position: subject.position, rotationY: subject.rotation[1] } : undefined;
   const alignable = canArrangeStudioStageCharacters(h, dialoguePair?.cast);
-  const model = selectedCount === 1 ? editableStageCharacter({
-    selectedCustomModel: h.selectedCustomModel, selectedIds: h.selectedIds,
-    customModels: h.customModels, genericModelClassifications: h.genericModelClassifications,
-    selectedModelJoints: joints,
-  }) : null;
-  const poses = model && h.updateCustomModelPose ? STUDIO_STAGE_ACTING_POSE_PRESETS.slice(0, 6).flatMap(preset => {
-    const overrides = buildStagePoseJointOverrides(joints, preset);
-    return overrides.length ? [{ preset, overrides }] : [];
-  }) : [];
+  const model = selectedCount === 1 ? editableStageCharacter(h) : null;
+  const poses = useStageActingPoses(joints, !!model && !!h.updateCustomModelPose);
   return (
     <div className="scene-assistant__step-body" data-step="arrange">
       <section className="scene-assistant__status-card" data-active={placementActive || undefined}>
@@ -154,28 +151,29 @@ export function SceneAssistantArrangeStep({
             <h4>선택 인물 빠른 포즈</h4>
             <span>배경 위에서 즉시 변경</span>
           </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {poses.map(({ preset, overrides }) => (
-              <button
-                key={preset.id}
-                type="button"
-                disabled={editBlocked}
-                onClick={() => {
-                  if (editBlocked || !h.updateCustomModelPose) return;
-                  const changed: unknown = h.updateCustomModelPose(model.id, stageBodyPosePatch(joints, overrides));
-                  setUnchanged(changed === false ? model.id : null);
-                }}
-                className="min-h-11 rounded-lg border border-line bg-card px-2.5 py-1.5 text-left text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:bg-raised [word-break:keep-all]"
-              >
-                {preset.labelKo}
-              </button>
-            ))}
-          </div>
+          <StudioStageActingPoses
+            actor={model}
+            hash={createStageModelResolver(h)(model).contentHash}
+            models={h.customModels}
+            choices={poses}
+            disabled={editBlocked}
+            onApply={(_preset, overrides) => {
+              if (editBlocked) return;
+              const changed = applyStagePose(h, model.id, stageBodyPosePatch(joints, overrides));
+              setUnchanged(changed ? null : model.id);
+            }}
+          />
           {unchanged === model.id ? <p role="status" className="text-xs text-fg-2 [word-break:keep-all]">
             포즈가 바뀌지 않았어요. 현재 자세와 잠금을 확인해 주세요.
           </p> : null}
         </section>
       ) : null}
+      {!placementActive && model && h.updateCustomModelPose && (
+        <StudioStageHandControls key={"hands:" + model.id} h={h} joints={joints} busy={editBlocked} collapsible />
+      )}
+      {!placementActive && model && onAddFurniture && h.commitStageHandProp && (
+        <StudioStageGripTools key={"grip:" + model.id} actorId={model.id} h={h} busy={editBlocked} onAdd={onAddFurniture} />
+      )}
       {!placementActive && (alignable || (dialoguePair?.cast.actors.length ?? 0) > 1) && (
         <section aria-label={bt("대화 배치", "Dialogue placement")}>
           {dialoguePair && <StudioStageDialoguePairPicker dialoguePair={dialoguePair} busy={movementLocked} arrange />}

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { STUDIO_BG3D_CAPTURE_PROFILE_RGBA8_DEPTH_V1 } from "./studio-bg3d-capture-adapter";
 import { attachStudioBg3dEditorSessionHost } from "./studio-bg3d-editor-session-host";
+import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { StudioBg3dModalOperationCoordinator } from "./studio-bg3d-modal-operation-coordinator";
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
@@ -144,6 +145,29 @@ function harness() {
 }
 
 describe("실제 썸네일 session binder의 material·cache 소유권", () => {
+  it("검증된 손 소품의 사진은 다시 촬영하지 않고 외부 모델만 캡처 중에 잠근다", async () => {
+    const value = harness();
+    const pending = vi.fn();
+    value.h.setRenderingThumbnail = pending;
+    const items = STUDIO_STAGE_MESHY_PROP_PACK.filter(item =>
+      item.id === "meshy-prop-iced-coffee-cup" || item.id === "meshy-prop-handheld-smartphone");
+    const known = items.map((item): Bg3dVerifiedStoredRecord => ({
+      ...value.record, id: item.id, contentHash: `sha256:${item.sha256}`, byteSize: item.byteLength,
+    }));
+    expect(known).toHaveLength(2);
+    value.h.startModelThumbnailCaptureBatch?.(known, value.session);
+    expect(value.loadRuntime).not.toHaveBeenCalled();
+    expect(value.captureInFlightRef.current).toBe(false);
+    value.h.startModelThumbnailCaptureBatch?.([...known, value.record], value.session);
+    await vi.waitFor(() => { expect(value.capture).toHaveBeenCalledOnce(); });
+    expect(pending.mock.calls).toEqual([[true]]);
+    value.releaseRaster();
+    await value.finish();
+    expect(pending.mock.calls).toEqual([[true], [false]]);
+    expect(value.persist).toHaveBeenCalledOnce();
+    expect(value.persisted.has(value.record.id)).toBe(true);
+  });
+
   it("선택한 variant만 캡처하고 실제 controller가 저장·카드 갱신한 뒤 private handle만 정리한다", async () => {
     const value = harness();
     try {

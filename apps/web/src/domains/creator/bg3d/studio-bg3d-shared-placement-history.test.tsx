@@ -62,7 +62,8 @@ function setup(
     doUndo: vi.fn(), doRedo: vi.fn(),
   };
   const hook = renderHook((props: StudioBg3dSharedStageEditorSessionInput) => {
-    const status = useStudioBg3dSharedCharacterStatus(props, change => host.recordSharedPlacementHistory(change));
+    const status = useStudioBg3dSharedCharacterStatus({ ...props, selectedObjectIds: host.selectedIds },
+      change => host.recordSharedPlacementHistory(change));
     Object.assign(host, { ...status, sceneBaseDocument: live.current.document, customModels: live.current.customModels });
     attachStudioBg3dEditorSceneOpsHost(host);
     return status;
@@ -87,6 +88,51 @@ function setup(
 }
 
 describe("연결 인물의 주 편집기 이력", () => {
+  it("빈 바닥을 눌러 한 명의 선택을 풀어도 연결과 배치 이력을 유지하고 다시 선택할 수 있다", () => {
+    const f = setup();
+    expect(f.stage().effectiveSelectedSharedCharacterElementId).toBe("hero");
+    act(() => { expect(f.move().ok).toBe(true); });
+    act(() => { f.stage().setSelectedSharedCharacterElementId(null); });
+    f.ready();
+    expect(f.stage().effectiveSelectedSharedCharacterElementId).toBeNull();
+    expect(f.stage().effectiveSelectedSharedCharacter).toBeNull();
+    expect(f.stage().sharedCharacterCaptureElementIds).toEqual(["hero"]);
+    expect(f.timeline.readSnapshot().history).toHaveLength(1);
+    act(() => { f.host.doUndo(); });
+    expect(f.actor().stageTransform).toEqual(start);
+    expect(f.stage().effectiveSelectedSharedCharacter).toBeNull();
+    act(() => { f.host.doRedo(); });
+    expect(f.stage().effectiveSelectedSharedCharacter).toBeNull();
+    act(() => { f.stage().setSelectedSharedCharacterElementId("hero"); });
+    expect(f.stage().effectiveSelectedSharedCharacter?.stageTransform).toEqual(moved);
+    expect(f.session.characters[0]?.stageTransform).toEqual(start);
+  });
+
+  it("가져온 물체를 직접 선택했다가 모두 해제하면 원고 인물을 복구하지 않고 새 원고의 진입 인물은 보존한다", () => {
+    const f = setup([start, moved]);
+    const entered = { ...f.input, sceneSession: { ...f.session, enteringElementId: "partner-1" } };
+    f.hook.rerender(entered);
+    expect(f.stage().effectiveSelectedSharedCharacterElementId).toBe("partner-1");
+    f.host.selectedIds = new Set(["station", "desk"]);
+    f.hook.rerender(entered);
+    expect(f.stage().effectiveSelectedSharedCharacter).toBeNull();
+    f.host.selectedIds = new Set<string>();
+    f.hook.rerender(entered);
+    expect(f.stage().effectiveSelectedSharedCharacterElementId).toBeNull();
+    act(() => { f.stage().setSelectedSharedCharacterElementId("hero"); });
+    f.hook.rerender(entered);
+    expect(f.stage().effectiveSelectedSharedCharacterElementId).toBe("hero");
+    f.host.selectedIds = new Set(["desk"]);
+    f.hook.rerender(entered);
+    const restored = { ...entered, operation: "update" as const, scopeKey: "new-page" };
+    f.hook.rerender(restored);
+    f.host.selectedIds = new Set<string>();
+    f.hook.rerender(restored);
+    expect(f.stage().effectiveSelectedSharedCharacterElementId).toBe("partner-1");
+    expect(f.stage().sharedCharacters.map(actor => actor.stageTransform)).toEqual([start, moved]);
+    expect(f.timeline.canUndo).toBe(false);
+  });
+
   it("한 번의 이동·방향 편집과 조명 변경을 순서대로 되돌리고 다시 적용한다", () => {
     const f = setup();
     act(() => { expect(f.move()).toMatchObject({ ok: true, changed: true }); });

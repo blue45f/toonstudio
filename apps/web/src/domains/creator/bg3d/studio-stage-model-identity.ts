@@ -1,7 +1,8 @@
 import { isStudioStageCastModel, STUDIO_STAGE_ALL_ACTOR_ENTRIES, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
-import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import { STUDIO_STAGE_INSPECTED_SETS } from "./studio-stage-set-review-receipts";
+import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 type StageModel = NonNullable<StudioUnifiedStageHostLike["customModels"]>[number];
@@ -11,6 +12,18 @@ interface CatalogIdentity {
   readonly id: string;
   readonly kind: ModelKind;
   readonly meshyAssetId?: string;
+}
+
+const characters = new Map<string, WebtoonStageActor>(WEBTOON_STAGE_CAST.flatMap(name =>
+  (["desktop", "mobile"] as const).map(profile => ["sha256:" + webtoonStageModel(name, profile).sha256, name] as const)));
+
+/** 동명 파일이나 검증되지 않은 첨부에는 다른 배역의 연기 예시를 표시하지 않는다. */
+export function stageWebtoonActorForHash(hash: string | null | undefined) {
+  return hash ? characters.get(hash) : undefined;
+}
+
+export function supportsStageHandGrip(hash: string | null | undefined) {
+  return !!hash && characters.has(hash);
 }
 
 const byName = new Map<string, CatalogIdentity | null>();
@@ -39,6 +52,10 @@ function indexEntry(entry: StudioStageActorCatalogEntry, kind: ModelKind, meshyA
 for (const entry of STUDIO_STAGE_ALL_ACTOR_ENTRIES) indexEntry(entry, entry.kind === "stage-prop" ? "prop" : "character");
 for (const entry of STUDIO_STAGE_TRIPO_SET_PACK) indexEntry(entry, "environment");
 for (const entry of STUDIO_STAGE_MESHY_PROP_PACK) indexEntry(entry, "prop", entry.id);
+// 원고 속 원본은 이름을 바꿔도 같은 배경으로 취급한다. 새로 추가할 파일은 카탈로그가 결정한다.
+for (const { model, sourceSha256 } of STUDIO_STAGE_INSPECTED_SETS) {
+  register(byHash, sourceSha256, { id: `webtoon-${model}`, kind: "environment" });
+}
 for (const profile of ["desktop", "mobile"] as const) {
   for (const model of WEBTOON_STAGE_CAST) indexEntry(webtoonStageModel(model, profile), "character");
   for (const model of WEBTOON_STAGE_PROPS) {
@@ -56,7 +73,8 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
   return (model: StageModel) => {
     const key = model.modelId?.trim() ?? "";
     const row = library.get(key);
-    const hash = row?.contentHash?.trim().toLowerCase().replace(/^sha256:/u, "");
+    const attachment = host.attachmentByStorageModelIdRef?.current.get(key);
+    const hash = (row?.contentHash ?? attachment?.hash)?.trim().toLowerCase().replace(/^sha256:/u, "");
     const verified = hash ? byHash.get(hash) : undefined;
     const names = [key, row?.name, model.name];
     const matches = names.map((name) => byName.get(canonicalName(name)));
@@ -78,7 +96,6 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
     // 보관함이 열리기 전이나 임시 저장 중에도 장면에는 검증된 첨부가 있다.
     // 미확인(undefined)은 현재 저장소에서만 쓰고, 충돌(null)은 저장소 ID로도 연결하지 않는다.
     const stored = hash && /^[a-f0-9]{64}$/u.test(hash) ? `sha256:${hash}` : undefined;
-    const attachment = host.attachmentByStorageModelIdRef?.current.get(key);
     const sourceConflict = row === null || (row?.contentHash != null && !stored)
       || (attachment && (!/^sha256:[a-f0-9]{64}$/u.test(attachment.hash) || (stored && stored !== attachment.hash)));
     const contentHash = sourceConflict ? null : attachment?.hash ?? stored;

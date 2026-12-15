@@ -72,6 +72,9 @@ export function createStudioStageJourney(baseURL: string | undefined, mobile: bo
     await page.locator('[data-studio-save-dot-state="saved"]').first().waitFor({ state: "attached", timeout: 60_000 });
   };
   const assertClean = () => {
+    for (const record of diagnostics) {
+      expect(record.mockedApi).toContainEqual({ method: "GET", path: "/api/health/capabilities", status: 200 });
+    }
     expect(diagnostics.flatMap(d => d.pageErrors)).toEqual([]);
     expect(diagnostics.flatMap(d => d.consoleErrors)).toEqual([]);
     expect(diagnostics.flatMap(d => d.httpErrors)).toEqual([]);

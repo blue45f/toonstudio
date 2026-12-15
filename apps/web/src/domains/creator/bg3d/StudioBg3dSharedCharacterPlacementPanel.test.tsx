@@ -66,6 +66,29 @@ function successResult(request: StudioShared3dCharacterTransformUpdateRequest) {
 }
 
 describe("StudioBg3dSharedCharacterPlacementPanel", () => {
+  it("선택 해제 후에는 첫 인물의 숫자 편집기를 열지 않고 목록에서 다시 고를 수 있다", () => {
+    const characters = createCharacters();
+    const onSelect = vi.fn(), onCommit = vi.fn(successResult);
+    const view = (selectedElementId: string | null) => (
+      <StudioBg3dSharedCharacterPlacementPanel characters={characters} selectedElementId={selectedElementId}
+        statuses={{}} onCommit={onCommit} onSelect={onSelect} />
+    );
+    const { rerender } = render(view(null));
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    const hero = screen.getByRole("button", { name: /주인공/u });
+    const friend = screen.getByRole("button", { name: /친구/u });
+    expect(hero.getAttribute("aria-pressed")).toBe("false");
+    expect(friend.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(friend);
+    expect(onSelect).toHaveBeenCalledWith("friend-layer");
+    rerender(view("friend-layer"));
+    expect(screen.getByRole("button", { name: /친구/u }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByRole("spinbutton").length).toBeGreaterThan(0);
+    rerender(view(null));
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
   it("잠긴 원고 인물은 선택과 확인만 허용하고 다른 인물로 전환할 수 있다", () => {
     const [hero, friend] = createCharacters();
     if (!hero || !friend) throw new Error("인물 두 명이 필요합니다.");

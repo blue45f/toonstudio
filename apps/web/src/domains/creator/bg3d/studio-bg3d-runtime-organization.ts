@@ -19,10 +19,15 @@ import { normalizeStudioBg3dTexturePaint } from "./studio-bg3d-texture-paint";
 import { normalizeStudioBg3dMaterialSlots } from "../contracts/studio-bg3d-material-slots";
 import { cloneStudioBg3dSkpInteractionState, parseStudioBg3dSkpInteractionState, type StudioBg3dSkpInteractionState } from "../contracts/studio-bg3d-skp-interaction-state";
 
-import type { StudioBg3dNodeOrganization, StudioBg3dTexturePaint } from "./studio-bg3d-scene-document-types";
+import type { StudioBg3dHandGrip, StudioBg3dNodeOrganization, StudioBg3dTexturePaint } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dSurfaceRef } from "./studio-bg3d-scene-surface-types";
 
+function copyHandGrip(grip: StudioBg3dHandGrip): StudioBg3dHandGrip {
+  return { side: grip.side, before: grip.before.map(j => ({ jointKey: j.jointKey, rotationOffset: [...j.rotationOffset] })) };
+}
+
 export interface StudioBg3dRuntimeNodeExtras extends StudioBg3dNodeOrganization {
+  readonly handGrip?: StudioBg3dHandGrip;
   readonly linkedSourceId?: string;
   readonly texturePaint?: StudioBg3dTexturePaint;
   readonly skpInteractions?: StudioBg3dSkpInteractionState;
@@ -38,6 +43,8 @@ export function readStudioBg3dRuntimeNodeExtras(value: {
   readonly tags?: unknown;
   readonly componentRef?: unknown;
   readonly modelId?: unknown;
+  readonly handGrip?: StudioBg3dHandGrip;
+  readonly parentId?: string | null;
   readonly surface?: unknown;
   readonly texturePaint?: unknown;
   readonly materialSlots?: unknown;
@@ -62,6 +69,7 @@ export function readStudioBg3dRuntimeNodeExtras(value: {
     ...(surface ? { surface } : {}),
     ...(texturePaint ? { texturePaint } : {}),
     ...(materialSlots ? { materialSlots } : {}),
+    ...(!primitive && value.parentId && value.handGrip ? { handGrip: copyHandGrip(value.handGrip) } : {}),
     ...(skpInteractions ? { skpInteractions } : {}),
     ...(value.billboard === "upright" || value.billboard === "camera" ? { billboard: value.billboard } : {}),
   };
@@ -104,6 +112,7 @@ export function studioBg3dNodeRuntimeExtras(
   node: StudioBg3dNodeOrganization & {
     readonly linkedSourceId?: string;
     readonly kind?: string;
+    readonly handGrip?: StudioBg3dHandGrip;
     readonly texturePaint?: StudioBg3dTexturePaint;
     readonly skpInteractions?: StudioBg3dSkpInteractionState;
   },
@@ -114,6 +123,7 @@ export function studioBg3dNodeRuntimeExtras(
     ...studioBg3dNodeOrganizationToRuntime(node),
     ...(primitive && node.surface ? { surface: copySurfaceRef(node.surface) } : {}),
     ...(primitive && node.texturePaint ? { texturePaint: copyTexturePaint(node.texturePaint) } : {}),
+    ...(node.kind === "model" && node.handGrip ? { handGrip: copyHandGrip(node.handGrip) } : {}),
     ...(node.kind === "model" && node.skpInteractions ? { skpInteractions: cloneStudioBg3dSkpInteractionState(node.skpInteractions) } : {}),
   };
 }

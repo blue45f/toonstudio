@@ -35,6 +35,7 @@ export async function verifyStageArtwork(page: Page, info: TestInfo, src: string
   expect(Math.max(width, height)).toBeLessThanOrEqual(4096);
   await info.attach(name + "-size", { body: JSON.stringify({ width, height }), contentType: "application/json" });
   await info.attach(name, { body: pixels, contentType: "image/png" });
+  return { width, height };
 }
 
 /** 새 브라우저 저장소에서 프로젝트 ZIP만으로 장면과 원본을 다시 편집한다. */
@@ -48,11 +49,12 @@ export async function withRestoredStageArchive(
   layerId: string,
   inspect: (page: Page) => Promise<void>,
 ) {
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     baseURL, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
     serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
   });
   try {
+    const page = await context.newPage();
     await prepare(page, "/studio/draft/portable-" + randomUUID() + "?workspace=draw");
     const menu = await openStudioMainMenu(page, "file");
     await menu.locator('[data-studio-menu-item-id="project"]').press("Enter");
@@ -68,6 +70,6 @@ export async function withRestoredStageArchive(
     await inspect(page);
     await page.screenshot({ path: info.outputPath("portable.png") });
   } finally {
-    await page.close();
+    await context.close();
   }
 }

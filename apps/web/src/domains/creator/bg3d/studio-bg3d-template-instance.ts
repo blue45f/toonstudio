@@ -1,5 +1,6 @@
 import type { BgCustomModelInstance } from "../studio-background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
+import type { StudioBg3dLiveSceneSnapshot, StudioBg3dReparentTransformResolver } from "./studio-bg3d-scene-removal";
 
 const TEMPLATE_INSTANCE_NODE_ID_PREFIX_V1 = "bg3dti1";
 const TEMPLATE_INSTANCE_NODE_ID_PREFIX_V2 = "bg3dti2";
@@ -160,6 +161,21 @@ export function hasStudioBg3dSelectedAncestor<
     parentId = parent?.parentId ?? null;
   }
   return false;
+}
+
+/** 손 소품만 복제할 때는 월드 좌표로 분리한 뒤 일반 복제와 동일한 이동량을 한 번만 더한다. */
+export function resolveStudioBg3dDuplicateModelSource(
+  source: BgCustomModelInstance,
+  selectedIds: ReadonlySet<string>,
+  scene: Pick<StudioBg3dLiveSceneSnapshot, "primitives" | "customModels">,
+  reparent: StudioBg3dReparentTransformResolver,
+): BgCustomModelInstance | null {
+  if (!source.handGrip) return source;
+  const parent = source.parentId;
+  if (!parent || !scene.customModels.some(model => model.id === parent)) return null;
+  if (selectedIds.has(parent)) return source;
+  const world = reparent([...scene.primitives, ...scene.customModels], source.id, null);
+  return world ? { ...source, ...world, parentId: null, handGrip: undefined } : null;
 }
 
 /** Reparents a clone to its cloned parent and lets only selected roots receive clone offset. */

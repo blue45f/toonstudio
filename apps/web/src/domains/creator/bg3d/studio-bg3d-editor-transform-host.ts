@@ -5,7 +5,7 @@
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { updateStudioBg3dModelMaterial, type StudioBg3dModelMaterialUpdate } from "./studio-bg3d-model-material-edit";
 import { commitStageHighFive, type StageHighFiveRequest } from "./studio-stage-high-five";
-import { commitStageHandProp, type StageHandPropRequest } from "./studio-stage-hand-prop";
+import { commitStageHandProp, planStageGripRelease, planStagePoseWithProps, type StageHandPropRequest } from "./studio-stage-hand-prop";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { useStudioBg3dOutputObjectRegistry } from "./useStudioBg3dOutputObjectRegistry";
@@ -198,7 +198,8 @@ export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
   h.updateCustomModelPose = (id: string, update: CustomModelPoseUpdateInput) => {
     if (!canEditRig()) return false;
     const live = physicsRuntimeSourceRef.current;
-    const plan = planBgCustomModelPoseUpdate(live.customModels, id, update, modelRootCacheRef?.current, h.engineRuntime?.plan?.backend);
+    const plan = planStagePoseWithProps(handEditContext(), id, models =>
+      planBgCustomModelPoseUpdate(models, id, update, modelRootCacheRef?.current, h.engineRuntime?.plan?.backend));
     if (!plan) return false;
     if (plan.command) commitImmediateHistoryTransition?.(live.primitives, plan.customModels, live.document, createStudioBg3dHistorySnapshot(live), plan.command);
     replaceCanonicalDocumentState({ customModels: plan.customModels });
@@ -254,6 +255,20 @@ export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
     const preserved = calculateStudioBg3dThreeReparentTransform(entities, id, nextParentId);
     if (!preserved) {
       setError(frozenStatus6Text("studio.frozenStatus6.transform.skewParent", "현재 부모 변환에는 기울어짐이 생겨 위치를 보존할 수 없어요. 부모의 비균일 크기 조정을 확인해 주세요."));
+      return;
+    }
+    if ("handGrip" in entity && entity.handGrip && entity.parentId !== nextParentId) {
+      if (!canEditRig()) return;
+      const live = physicsRuntimeSourceRef.current;
+      const pair = planStageGripRelease(handEditContext(), id);
+      if (!pair || !live.customModels.includes(entity) || pair[0].id !== entity.parentId) return;
+      const [actor, prop] = pair;
+      const next = live.customModels.map((item: BgCustomModelInstance) =>
+        item.id === actor.id ? actor : item.id === id ? { ...prop, ...preserved, parentId: nextParentId } : item);
+      commitImmediateHistoryTransition(live.primitives, next, live.document, createStudioBg3dHistorySnapshot(live), {
+        commandId: "studio.bg3d.hand.prop", label: "손에서 소품 분리",
+      });
+      replaceCanonicalDocumentState({ customModels: next });
       return;
     }
     const apply = <T extends BgPrimitive | BgCustomModelInstance>(candidate: T): T => {

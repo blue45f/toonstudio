@@ -6,6 +6,8 @@ import {
 } from "./studio-bg3d-instance-naming";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import type { StudioBg3dOutlinerItem } from "./studio-bg3d-scene-outliner-controller";
+import type { StudioBg3dReparentTransformResolver } from "./studio-bg3d-scene-removal";
+import { resolveStudioBg3dDuplicateModelSource } from "./studio-bg3d-template-instance";
 
 export interface StudioBg3dOutlinerSceneSnapshot {
   readonly primitives: readonly BgPrimitive[];
@@ -33,6 +35,7 @@ export type StudioBg3dOutlinerRemovalPlan =
 export interface StudioBg3dOutlinerMutationDependencies {
   readonly duplicatePrimitive: (source: BgPrimitive) => BgPrimitive;
   readonly duplicateModel: (source: BgCustomModelInstance) => BgCustomModelInstance;
+  readonly reparent: StudioBg3dReparentTransformResolver;
   readonly planRemoval: (input: {
     readonly snapshot: StudioBg3dOutlinerSceneSnapshot;
     readonly entityIds: ReadonlySet<string>;
@@ -248,7 +251,10 @@ function planDuplicate(
 
   const source = modelFor(snapshot, item);
   if (!source) return failure("entity-not-found");
-  const rawClone = dependencies.duplicateModel(source);
+  // 아웃라이너 메뉴는 현재 다중 선택과 관계없이 한 항목만 복제한다.
+  const prepared = resolveStudioBg3dDuplicateModelSource(source, new Set([item.id]), snapshot, dependencies.reparent);
+  if (!prepared) return failure("invalid-input");
+  const rawClone = dependencies.duplicateModel(prepared);
   const clone: BgCustomModelInstance =
     !rawClone.name || rawClone.name === source.name
       ? {

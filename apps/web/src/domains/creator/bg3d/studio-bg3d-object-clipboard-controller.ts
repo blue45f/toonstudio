@@ -68,7 +68,7 @@ export function createStudioBg3dObjectClipboardController(
       }
     }
     const before = { ...copy.scene.live, document: copy.scene.document };
-    const plan = planStudioBg3dSceneEntityRemoval({ snapshot: before, entityIds: copy.nodeIds });
+    const plan = (host.planRemoval ?? planStudioBg3dSceneEntityRemoval)({ snapshot: before, entityIds: copy.nodeIds });
     if (!plan.ok) throw new Error("원본 계층을 안전하게 분리할 수 없어 자르지 않았어요.");
     const next = plan.snapshot, document = strictStudioBg3dClipboardDocument(next.document);
     host.commitHistory(next.primitives, next.customModels, document, createStudioBg3dHistorySnapshot(before),
