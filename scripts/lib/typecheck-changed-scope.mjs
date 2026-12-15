@@ -109,6 +109,7 @@ function isNonTypePackageJsonOnlyChange(file, { cwd, base, staged, run }) {
 export function isScopedWebTypecheckPath(repoPath) {
   if (!repoPath || repoPath.startsWith("../")) return false;
   if (EXCLUDED_SCOPED_PREFIXES.some((prefix) => repoPath.startsWith(prefix))) return false;
+  if (repoPath.startsWith("e2e/") && !repoPath.endsWith(".mts")) return false;
   if (ROOT_JS_PROGRAM_FILES.has(repoPath)) return true;
   if (!SCOPED_SOURCE_EXTENSIONS.has(extname(repoPath).toLowerCase())) return false;
   if (repoPath.endsWith(".d.ts")) return false;
@@ -212,8 +213,14 @@ export function buildScopedTsconfig({ project, files, scratchDir }) {
     }
   }
   const uniqueFiles = [...new Set([...files.map((file) => resolve(file)), ...ambientFiles])];
+  const baseTypeRoots = Array.isArray(baseConfig.compilerOptions?.typeRoots)
+    ? baseConfig.compilerOptions.typeRoots.map((entry) => resolve(projectDir, entry))
+    : existsSync(resolve(projectDir, "node_modules/@types"))
+      ? [resolve(projectDir, "node_modules/@types")]
+      : null;
   const scopedConfig = {
     extends: project,
+    ...(baseTypeRoots ? { compilerOptions: { typeRoots: baseTypeRoots } } : {}),
     files: uniqueFiles,
     include: [...new Set(dtsIncludes)],
     ...(Array.isArray(baseConfig.exclude)

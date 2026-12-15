@@ -65,14 +65,19 @@ test("the ratchet script fixes the typed-identifier floor at 95 percent", () => 
   assert.ok(atLeast >= 95, "floor must not silently drop below the adopted baseline");
 });
 
-test("the core typecheck job enforces the ratchet after installing", () => {
+test("the core typecheck pipeline enforces the ratchet after installing", () => {
+  const coverage = job("typecheck-coverage");
+  const install = coverage.indexOf("pnpm install --frozen-lockfile");
+  const adminTypecheck = coverage.indexOf("pnpm run typecheck:admin");
+  const gate = coverage.indexOf("pnpm run check:type-coverage");
+  assert.ok(install >= 0, "typecheck-coverage job must install dependencies first");
+  assert.ok(adminTypecheck > install, "admin typecheck must run after install");
+  assert.ok(gate > adminTypecheck, "type-coverage gate must run after installing and admin typecheck");
+  assert.doesNotMatch(coverage, /type-coverage --at-least/, "threshold must not be duplicated in the workflow");
+
   const typecheck = job("typecheck");
-  const install = typecheck.indexOf("pnpm install --frozen-lockfile");
-  const typecheckRun = typecheck.indexOf("pnpm run typecheck\n");
-  const gate = typecheck.indexOf("pnpm run check:type-coverage");
-  assert.ok(install >= 0, "typecheck job must install dependencies first");
-  assert.ok(typecheckRun > install, "typecheck must run after install");
-  assert.ok(gate > typecheckRun, "type-coverage gate must run after the typecheck");
+  assert.match(typecheck, /^ {4}needs: \[typecheck-web-shard, typecheck-coverage\]$/mu,
+    "core typecheck must require typecheck-coverage");
   assert.doesNotMatch(typecheck, /type-coverage --at-least/, "threshold must not be duplicated in the workflow");
 });
 

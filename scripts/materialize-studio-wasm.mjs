@@ -12,6 +12,9 @@ import { collectVelloBuildSource, velloSha256 } from "./vello-artifact-contract.
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MANIFEST_PATH = "config/studio-wasm-artifacts.json";
 const DOWNLOAD_TIMEOUT_MS = 30_000;
+const RETRYABLE_DOWNLOAD_STATUSES = new Set([429, 500, 502, 503, 504]);
+const MAX_DOWNLOAD_ATTEMPTS = 4;
+const RETRY_BASE_DELAY_MS = 400;
 const SHA256 = /^[a-f0-9]{64}$/u;
 const RELEASE_ORIGIN = "https://github.com";
 const DOWNLOAD_ORIGINS = new Set([
@@ -49,6 +52,18 @@ const OPTIONAL_SOURCE_ROOTS = Object.freeze([
 
 function fail(message) {
   throw new Error(`Studio WASM 준비 실패: ${message}`);
+}
+
+function failRetryableHttp(status, path) {
+  const error = new Error(`Studio WASM 준비 실패: 릴리스 다운로드 HTTP ${status}: ${path}`);
+  error.retryableHttpStatus = status;
+  throw error;
+}
+
+function retryDelayMs(attempt, timeoutMs) {
+  const cap = Math.max(1, Math.floor(timeoutMs / 4));
+  const jitter = Math.floor(Math.random() * Math.min(50, cap));
+  return Math.min(cap, RETRY_BASE_DELAY_MS * 2 ** attempt + jitter);
 }
 
 function plainDirectory(path) {
@@ -198,7 +213,7 @@ async function readDownload(response, artifact, signal) {
   return bytes;
 }
 
-async function downloadArtifact(artifact, releaseTag, fetchImpl, timeoutMs) {
+async function downloadArtifactOnce(artifact, releaseTag, fetchImpl, timeoutMs) {
   let url = new URL(`/blue45f/toonstudio/releases/download/${releaseTag}/${artifact.assetName}`, RELEASE_ORIGIN);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error(`WASM 다운로드 시간 초과: ${artifact.path}`)), timeoutMs);
@@ -218,11 +233,27 @@ async function downloadArtifact(artifact, releaseTag, fetchImpl, timeoutMs) {
         url = next;
         continue;
       }
-      if (response.status !== 200) fail(`릴리스 다운로드 HTTP ${response.status}: ${artifact.path}`);
+      if (response.status !== 200) {
+        if (response.body) await abortable(response.body.cancel().catch(() => {}), controller.signal);
+        if (RETRYABLE_DOWNLOAD_STATUSES.has(response.status)) failRetryableHttp(response.status, artifact.path);
+        fail(`릴리스 다운로드 HTTP ${response.status}: ${artifact.path}`);
+      }
       return await readDownload(response, artifact, controller.signal);
     }
     fail("다운로드가 완료되지 않았습니다.");
   } finally { clearTimeout(timer); controller.abort(); }
+}
+
+async function downloadArtifact(artifact, releaseTag, fetchImpl, timeoutMs) {
+  for (let attempt = 0; attempt < MAX_DOWNLOAD_ATTEMPTS; attempt += 1) {
+    try {
+      return await downloadArtifactOnce(artifact, releaseTag, fetchImpl, timeoutMs);
+    } catch (error) {
+      if (!error?.retryableHttpStatus || attempt === MAX_DOWNLOAD_ATTEMPTS - 1) throw error;
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, retryDelayMs(attempt, timeoutMs)));
+    }
+  }
+  fail("다운로드가 완료되지 않았습니다.");
 }
 
 function publishArtifact(root, artifact, bytes) {

@@ -135,7 +135,7 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 �
   assert.match(coverage, /^ {4}runs-on: ubuntu-24\.04$/mu);
   assert.match(coverage, /^ {4}timeout-minutes: 25$/mu);
   assert.doesNotMatch(coverage, /^ {4}needs:/mu);
-  assert.match(coverage, /^ {6}NODE_OPTIONS: --max-old-space-size=10240$/mu);
+  assert.match(coverage, /^ {6}NODE_OPTIONS: --max-old-space-size=12288$/mu);
   assert.match(coverage, /pnpm run typecheck:admin\n {10}pnpm exec vitest run apps\/admin-web\/src\n/u);
   assert.match(coverage, /- name: Enforce type-coverage ratchet \(typed identifier floor\)\n {8}run: pnpm run check:type-coverage$/mu);
   assert.doesNotMatch(coverage, /continue-on-error|\|\|\s*true|set\s+\+e|--passWithNoTests/u);

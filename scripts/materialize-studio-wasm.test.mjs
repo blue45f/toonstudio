@@ -337,3 +337,50 @@ test("명령행의 알 수 없는 옵션과 잘못된 제한 시간을 거부한
     await assert.rejects(materializeStudioWasm({ root: f.root, timeoutMs, fetchImpl: noNetwork }), /제한 시간/u);
   }
 });
+
+test("일시적 504·429 응답은 재시도해 복구하고 404는 즉시 중단한다", async (t) => {
+  const f = fixture(t);
+  const attemptsByAsset = new Map();
+  const transientFetch = async (url, options) => {
+    const asset = String(url).split("/").at(-1);
+    const n = (attemptsByAsset.get(asset) ?? 0) + 1;
+    attemptsByAsset.set(asset, n);
+    if (asset === f.manifest.artifacts[0].assetName && n <= 2) {
+      return new Response(null, { status: n === 1 ? 504 : 429 });
+    }
+    return f.fetchImpl(url, options);
+  };
+  const ok = await materializeStudioWasm({ root: f.root, fetchImpl: transientFetch, timeoutMs: 80 });
+  assert.equal(ok.verified, STUDIO_WASM_ARTIFACTS.length);
+  assert.equal(attemptsByAsset.get(f.manifest.artifacts[0].assetName), 3);
+
+  const persistent = fixture(t);
+  let sticky504Calls = 0;
+  await assert.rejects(
+    materializeStudioWasm({
+      root: persistent.root,
+      timeoutMs: 80,
+      fetchImpl: async () => {
+        sticky504Calls += 1;
+        return new Response(null, { status: 504 });
+      },
+    }),
+    /HTTP 504/u,
+  );
+  assert.equal(sticky504Calls, 4);
+
+  const notFound = fixture(t);
+  let calls404 = 0;
+  await assert.rejects(
+    materializeStudioWasm({
+      root: notFound.root,
+      timeoutMs: 80,
+      fetchImpl: async () => {
+        calls404 += 1;
+        return new Response(null, { status: 404 });
+      },
+    }),
+    /HTTP 404/u,
+  );
+  assert.equal(calls404, 1);
+});

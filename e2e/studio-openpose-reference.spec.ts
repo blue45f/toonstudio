@@ -120,9 +120,12 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         return canvas.toDataURL("image/png");
       });
       await expect(history(page, "undo")).toBeDisabled();
-      const menu = await openStudioMainMenu(page, "ai");
-      await activate(menu.locator('[data-studio-menu-item-id="ai-assist"]'));
       const workflow = page.locator('[data-studio-production-workflow="true"]').filter({ visible: true });
+      if (!(await workflow.isVisible())) {
+        const menu = await openStudioMainMenu(page, "ai");
+        await activate(menu.locator('[data-studio-menu-item-id="ai-assist"]'));
+      }
+      await expect(workflow).toBeVisible({ timeout: 60_000 });
       await activate(workflow.getByRole("button", { name: "콘티", exact: true }));
       await activate(workflow.getByRole("button", { name: "3D 포즈·카메라 열기", exact: true }));
       const poser = page.getByRole("dialog", { name: "3D 데생 인형", exact: true });
@@ -177,8 +180,11 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await expect(poser).toBeHidden({ timeout: 10_000 });
       await expect(history(page, "undo")).toBeDisabled();
       expect(requests).toEqual([]);
-      const resumeMenu = await openStudioMainMenu(page, "ai");
-      await activate(resumeMenu.locator('[data-studio-menu-item-id="ai-assist"]'));
+      if (!(await workflow.isVisible())) {
+        const resumeMenu = await openStudioMainMenu(page, "ai");
+        await activate(resumeMenu.locator('[data-studio-menu-item-id="ai-assist"]'));
+      }
+      await expect(workflow).toBeVisible({ timeout: 60_000 });
       await activate(workflow.getByRole("button", { name: "콘티", exact: true }));
       await activate(workflow.getByRole("button", { name: "3D 포즈·카메라 열기", exact: true }));
       await expect(poser).toBeVisible({ timeout: 120_000 });

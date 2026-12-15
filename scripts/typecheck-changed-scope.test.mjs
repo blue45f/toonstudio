@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { collectChangedTypecheckTargets } from "./lib/typecheck-changed-scope.mjs";
+import { buildScopedTsconfig, collectChangedTypecheckTargets } from "./lib/typecheck-changed-scope.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
@@ -79,4 +79,42 @@ test("package.json의 dependencies/exports/type 변경 또는 git show 실패는
     },
   });
   assert.equal(errorResult.mode, "fallback-full");
+});
+
+test("buildScopedTsconfig는 임시 디렉터리에서 실행해도 원본 프로젝트의 node_modules/@types를 typeRoots로 보존한다", (t) => {
+  const projectDir = mkdtempSync(join(tmpdir(), "toonstudio-typecheck-proj-"));
+  const scratchDir = mkdtempSync(join(tmpdir(), "toonstudio-typecheck-scratch-"));
+  (t.onTestFinished ?? t.after.bind(t))(() => {
+    rmSync(projectDir, { recursive: true, force: true });
+    rmSync(scratchDir, { recursive: true, force: true });
+  });
+  mkdirSync(join(projectDir, "node_modules/@types"), { recursive: true });
+  writeFileSync(join(projectDir, "tsconfig.json"), JSON.stringify({ compilerOptions: { strict: true } }));
+
+  const scopedPath = buildScopedTsconfig({
+    project: join(projectDir, "tsconfig.json"),
+    files: [join(projectDir, "spec.ts")],
+    scratchDir,
+  });
+  const parsed = JSON.parse(readFileSync(scopedPath, "utf8"));
+  assert.deepEqual(parsed.compilerOptions?.typeRoots, [join(projectDir, "node_modules/@types")]);
+
+  const e2eOnly = collectChangedTypecheckTargets({
+    cwd: projectDir,
+    explicitFiles: ["e2e/studio-openpose-reference.spec.ts"],
+  });
+  assert.equal(e2eOnly.mode, "empty");
+
+  const e2eMts = collectChangedTypecheckTargets({
+    cwd: projectDir,
+    explicitFiles: ["e2e/studio-qa-interactions.spec.mts"],
+  });
+  assert.equal(e2eMts.mode, "empty"); // does not exist on disk in temp dir; create and verify scoped
+  mkdirSync(join(projectDir, "e2e"), { recursive: true });
+  writeFileSync(join(projectDir, "e2e/studio-qa-interactions.spec.mts"), "export const ok = 1;\n");
+  const e2eMtsExists = collectChangedTypecheckTargets({
+    cwd: projectDir,
+    explicitFiles: ["e2e/studio-qa-interactions.spec.mts"],
+  });
+  assert.equal(e2eMtsExists.mode, "scoped");
 });
