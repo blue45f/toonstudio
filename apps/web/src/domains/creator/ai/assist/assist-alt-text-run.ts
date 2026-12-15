@@ -106,7 +106,7 @@ async function executeWave57AltTextDirector<TSchema extends z.ZodTypeAny, TOut>(
     if (options.fallbackOnError !== false) {
       return Object.freeze({
         taskId,
-        source: "deterministic-fallback",
+        source: "deterministic-fallback" as const,
         model: "deterministic-fallback",
         badgeKo: ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO,
         data: fallback(),
@@ -137,7 +137,7 @@ async function executeWave57AltTextDirector<TSchema extends z.ZodTypeAny, TOut>(
     const usage = toAssistTokenUsage(message.usage);
     return Object.freeze({
       taskId,
-      source: "claude-live",
+      source: "claude-live" as const,
       model: actualModel,
       badgeKo: `${actualModel} 실시간 추론 완료`,
       data: normalize(parsed),
@@ -148,7 +148,7 @@ async function executeWave57AltTextDirector<TSchema extends z.ZodTypeAny, TOut>(
     if (options.fallbackOnError !== false && !options.signal?.aborted) {
       return Object.freeze({
         taskId,
-        source: "deterministic-fallback",
+        source: "deterministic-fallback" as const,
         model: "deterministic-fallback",
         badgeKo: ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO,
         data: fallback(),

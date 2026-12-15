@@ -8,7 +8,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 
 import {
   assertCompleteCoverage,
@@ -46,6 +46,65 @@ export function writeJsonAtomic(path, value) {
   writeCheckpointFile(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+const RUNNER_SHARD_ARTIFACT_DIR_RE = /^core-typecheck-shard-(\d+)-(\d+)-(\d+)$/u;
+
+function parseRunnerShardIndex(entryName, entryPath, shardCount) {
+  const match = /^typecheck-shard-(.+)\.json$/u.exec(entryName);
+  if (!match) return null;
+  if (!/^\d+$/u.test(match[1])) {
+    throw new Error(`잘못된 샤드 리포트 파일명입니다: ${entryPath}`);
+  }
+  const index = Number(match[1]);
+  if (!Number.isSafeInteger(index) || index < 1 || index > shardCount) {
+    throw new Error(`샤드 리포트 인덱스(${index})가 1..${shardCount} 범위를 벗어났습니다: ${entryPath}`);
+  }
+  return index;
+}
+
+function parseArtifactLocation(resolvedDir, entryPath, index) {
+  const parentDir = dirname(entryPath);
+  if (parentDir === resolvedDir) return { kind: "flat", runId: null, attempt: null };
+  if (dirname(parentDir) !== resolvedDir) {
+    throw new Error(`샤드 리포트는 아티팩트 하위 디렉터리 바로 아래에 있어야 합니다: ${entryPath}`);
+  }
+  const dirName = basename(parentDir);
+  const match = RUNNER_SHARD_ARTIFACT_DIR_RE.exec(dirName);
+  if (!match) {
+    throw new Error(`잘못된 샤드 아티팩트 디렉터리 이름입니다(${dirName}): ${entryPath}`);
+  }
+  const dirShard = Number(match[1]);
+  const attempt = Number(match[3]);
+  if (!Number.isSafeInteger(dirShard) || dirShard !== index) {
+    throw new Error(`아티팩트 디렉터리의 샤드 번호(${match[1]})가 파일 인덱스(${index})와 다릅니다: ${entryPath}`);
+  }
+  if (!Number.isSafeInteger(attempt) || attempt < 1) {
+    throw new Error(`잘못된 샤드 아티팩트 시도 번호입니다(${match[3]}): ${entryPath}`);
+  }
+  return { kind: "artifact-subdir", runId: match[2], attempt };
+}
+
+function recordRunnerShardCandidate(state, resolvedDir, entryPath, index) {
+  const location = parseArtifactLocation(resolvedDir, entryPath, index);
+  if (state.layoutMode && state.layoutMode !== location.kind) {
+    throw new Error(`평면 샤드 리포트와 아티팩트 하위 디렉터리를 함께 병합할 수 없습니다: ${entryPath}`);
+  }
+  state.layoutMode = location.kind;
+  if (location.kind === "artifact-subdir") {
+    if (state.runId !== null && state.runId !== location.runId) {
+      throw new Error(`서로 다른 실행 ID(runId: ${state.runId}, ${location.runId})의 샤드 아티팩트를 함께 병합할 수 없습니다: ${entryPath}`);
+    }
+    state.runId = location.runId;
+  }
+  const existingList = state.candidatesByIndex.get(index) ?? [];
+  for (const existing of existingList) {
+    if (existing.attempt === null || location.attempt === null || existing.attempt === location.attempt) {
+      throw new Error(`중복된 샤드 리포트 인덱스(${index}): ${existing.filePath}, ${entryPath}`);
+    }
+  }
+  existingList.push({ filePath: entryPath, attempt: location.attempt });
+  state.candidatesByIndex.set(index, existingList);
+}
+
 function collectRunnerShardFiles(dir, shardCount) {
   if (!Number.isSafeInteger(shardCount) || shardCount < 2) {
     throw new Error(`--shard-count는 2 이상의 정수여야 합니다: ${shardCount}`);
@@ -57,7 +116,7 @@ function collectRunnerShardFiles(dir, shardCount) {
   if (!existsSync(resolvedDir) || !statSync(resolvedDir).isDirectory()) {
     throw new Error(`샤드 리포트 디렉터리를 찾을 수 없습니다: ${resolvedDir}`);
   }
-  const byIndex = new Map();
+  const state = { layoutMode: null, runId: null, candidatesByIndex: new Map() };
   const walk = (currentDir) => {
     const entries = readdirSync(currentDir, { withFileTypes: true })
       .sort((left, right) => left.name.localeCompare(right.name, "en"));
@@ -68,36 +127,31 @@ function collectRunnerShardFiles(dir, shardCount) {
         continue;
       }
       if (!entry.isFile()) continue;
-      const match = /^typecheck-shard-(.+)\.json$/u.exec(entry.name);
-      if (!match) continue;
-      if (!/^\d+$/u.test(match[1])) {
-        throw new Error(`잘못된 샤드 리포트 파일명입니다: ${entryPath}`);
-      }
-      const index = Number(match[1]);
-      if (!Number.isSafeInteger(index) || index < 1 || index > shardCount) {
-        throw new Error(`샤드 리포트 인덱스(${index})가 1..${shardCount} 범위를 벗어났습니다: ${entryPath}`);
-      }
-      if (byIndex.has(index)) {
-        throw new Error(`중복된 샤드 리포트 인덱스(${index}): ${byIndex.get(index).filePath}, ${entryPath}`);
-      }
-      let report;
-      try {
-        report = JSON.parse(readFileSync(entryPath, "utf8"));
-      } catch (error) {
-        throw new Error(`샤드 리포트 JSON 파싱 실패(${entryPath}): ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-      }
-      byIndex.set(index, { filePath: entryPath, report });
+      const index = parseRunnerShardIndex(entry.name, entryPath, shardCount);
+      if (index !== null) recordRunnerShardCandidate(state, resolvedDir, entryPath, index);
     }
   };
   walk(resolvedDir);
   const missing = [];
   for (let index = 1; index <= shardCount; index += 1) {
-    if (!byIndex.has(index)) missing.push(index);
+    if (!state.candidatesByIndex.has(index)) missing.push(index);
   }
-  if (missing.length > 0 || byIndex.size !== shardCount) {
-    throw new Error(`샤드 리포트가 불완전합니다(기대 ${shardCount}개, 발견 ${byIndex.size}개, 누락: ${missing.join(", ") || "없음"}).`);
+  if (missing.length > 0 || state.candidatesByIndex.size !== shardCount) {
+    throw new Error(`샤드 리포트가 불완전합니다(기대 ${shardCount}개, 발견 ${state.candidatesByIndex.size}개, 누락: ${missing.join(", ") || "없음"}).`);
   }
-  return Array.from({ length: shardCount }, (_, idx) => byIndex.get(idx + 1));
+  return Array.from({ length: shardCount }, (_, idx) => {
+    const candidates = state.candidatesByIndex.get(idx + 1);
+    const chosen = candidates.reduce((best, candidate) => (
+      (candidate.attempt ?? -1) > (best.attempt ?? -1) ? candidate : best
+    ));
+    let report;
+    try {
+      report = JSON.parse(readFileSync(chosen.filePath, "utf8"));
+    } catch (error) {
+      throw new Error(`샤드 리포트 JSON 파싱 실패(${chosen.filePath}): ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+    return { filePath: chosen.filePath, report };
+  });
 }
 
 function mergeReusedCompleteReports(entries, shardCount, expectedProject, reportPath) {

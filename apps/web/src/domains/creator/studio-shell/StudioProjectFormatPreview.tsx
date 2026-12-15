@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { cn } from "@/shared/lib/utils";
 
 import type { StudioProjectFormat } from "../studio-project-definition";
-import type { StudioProjectFormatProfile, StudioProjectFormatVisual } from "../studio-project-format-catalog";
+import type { StudioProjectFormatProfile, StudioProjectFormatVisual as StudioProjectFormatVisualKind } from "../studio-project-format-catalog";
 
 type FormatPigmentDomain = "draw" | "character" | "market" | "3d";
 
@@ -28,7 +28,7 @@ function formatPigmentStyle(formatId: StudioProjectFormat): CSSProperties {
   return { "--format-pigment": FORMAT_PIGMENT_VAR[formatId] } as CSSProperties;
 }
 
-function VisualFrame({ visual }: { readonly visual: StudioProjectFormatVisual }) {
+function VisualFrame({ visual }: { readonly visual: StudioProjectFormatVisualKind }) {
   if (visual === "vertical-scroll") {
     return (
       <div

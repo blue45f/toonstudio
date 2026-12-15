@@ -1,0 +1,72 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc", "unicorn"],
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2024": true
+  },
+  "categories": {
+    "correctness": "warn"
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/node_modules/**",
+    "**/*.d.ts",
+    "**/*.tsbuildinfo",
+    "**/*.config.{js,mjs,cjs,ts}",
+    "!config/playwright/playwright.workspace.config.ts",
+    "packages/studio-hokusai-wasm/pkg/**",
+    "apps/web/public/godot-space/**",
+    "apps/web/public/play-godot/**",
+    "apps/web/public/cuts-godot/**",
+    "crates/**",
+    "crates/studio-engine-vello/pkg/**",
+    "crates/studio-engine-vello/pkg-gpu/**",
+    "**/.claude/worktrees/**",
+    "**/.worktrees/**",
+    "**/worktrees/**",
+    "apps/web/public/**",
+    "bundle/**",
+    "crates/**/target/**",
+    "openwiki/**",
+    "third_party/**",
+    "data/**",
+    "test-results/**",
+    "onnx-poc/**",
+    "**/.qa/feedback-vite-cache/**",
+    "**/.codex/**",
+    "**/.remember/**",
+    "**/scratch/**",
+    "scripts/__diag/**"
+  ],
+  "overrides": [
+    {
+      "files": ["scripts/**/*.{js,mjs}"],
+      "rules": {
+        "no-useless-escape": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/domains/creator/character-platform/assets/character-canonical-manifest.ts",
+        "apps/web/src/domains/creator/export/studio-download-file-name.ts",
+        "apps/web/src/domains/creator/export/studio-download-package.ts",
+        "apps/web/src/domains/creator/studio-insert-hub-model.ts",
+        "apps/web/src/shared/lib/creator-publication-contract.ts",
+        "apps/web/src/shared/lib/reference-assets.ts"
+      ],
+      "rules": {
+        "no-control-regex": "off"
+      }
+    },
+    {
+      "files": ["**/*.{test,spec}.{ts,tsx}", "**/__tests__/**/*.{ts,tsx}"],
+      "rules": {
+        "typescript/no-explicit-any": "off"
+      }
+    }
+  ]
+}

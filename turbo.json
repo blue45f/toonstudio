@@ -73,7 +73,9 @@
         "!coverage/**",
         "!storybook-static/**"
       ],
-      "outputs": [],
+      "outputs": [
+        "*.tsbuildinfo"
+      ],
       "passThroughEnv": [
         "TOONSTUDIO_TYPECHECK_*"
       ]

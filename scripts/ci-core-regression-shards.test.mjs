@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   REQUIRED_VITEST_TARGETS,
   CORE_DATABASE_VITEST_TARGETS,
+  buildShardCommands,
   buildShardVitestArgs,
   SHARD_COMMANDS,
   SHARD_NAMES,
@@ -889,4 +890,43 @@ test("studio-foundation의 node --test 스크립트는 직렬 강제 플래그 �
   assert.equal(command.argv[0], "node");
   assert.equal(command.argv[1], "--test");
   assert.equal(command.argv.length, 6);
+});
+
+test("모든 5개 CI 샤드가 node-threads와 jsdom/forks 풀로 분리되며 필수 대상 누락·중복과 DB 테스트 혼합이 없다", () => {
+  const envHeader = new RegExp(`(?:^|\\n)\\s*(?:\\/\\/|\\/?\\*+)\\s*@vitest-${"environment"}\\s+jsdom\\b`, "u");
+  const excludedSet = new Set(CORE_DATABASE_VITEST_TARGETS);
+  const allStaticCovered = [];
+
+  for (const name of SHARD_NAMES) {
+    const expanded = expandGlobTargets(executionTargetsByShard()[name]);
+    const expectedStatic = resolveRequiredTargets(expanded).filter((file) => !excludedSet.has(file));
+    const commands = buildShardCommands(name, expanded);
+
+    const nodeThreads = commands.find((command) => command.label.includes("[node threads]"));
+    const jsdomCommands = commands.filter((command) => command.label.includes("[jsdom batch"));
+    assert.ok(nodeThreads, `${name}: node threads 배치 누락`);
+    assert.ok(nodeThreads.argv.includes("--pool=threads"), `${name}: --pool=threads 필요`);
+    assert.ok(nodeThreads.argv.includes("--maxWorkers=4"), `${name}: --maxWorkers=4 필요`);
+    assert.ok(jsdomCommands.length >= 1, `${name}: jsdom 배치 누락`);
+    for (const jsdomCommand of jsdomCommands) {
+      assert.ok(jsdomCommand.argv.includes("--pool=forks"), `${name}: jsdom은 --pool=forks 필요`);
+      assert.ok(jsdomCommand.argv.includes("--maxWorkers=4"), `${name}: --maxWorkers=4 필요`);
+    }
+
+    const coveredFiles = commands.flatMap((command) => command.argv.filter((arg) => /\.(?:test|spec)\./u.test(arg)));
+    assert.equal(coveredFiles.length, expectedStatic.length, `${name}: 배치 합계에 누락·중복 없음`);
+    assert.deepEqual([...coveredFiles].sort((a, b) => a.localeCompare(b, "en")), expectedStatic);
+    for (const dbTarget of CORE_DATABASE_VITEST_TARGETS) {
+      assert.equal(coveredFiles.includes(dbTarget), false, `${name}: DB 전용 테스트 혼합 금지 (${dbTarget})`);
+    }
+    for (const file of coveredFiles) {
+      const isJsdom = envHeader.test(readFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), "utf8"));
+      const owner = commands.find((command) => command.argv.includes(file));
+      assert.ok(owner);
+      assert.equal(owner.argv.includes("--pool=forks"), isJsdom, `${name}/${file}: 풀 라우팅 일치`);
+    }
+    allStaticCovered.push(...coveredFiles);
+  }
+
+  assert.equal(new Set(allStaticCovered).size, allStaticCovered.length);
 });

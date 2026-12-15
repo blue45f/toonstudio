@@ -1266,7 +1266,7 @@ export async function installPreparedStudioVrmTexturePaintProjectArchiveImportAn
   if (prepared.status === "unresolved") {
     const applyResult = await applyProject(currentPlan.project);
     return Object.freeze({
-      status: "unresolved",
+      status: "unresolved" as const,
       sceneFingerprint: prepared.sceneFingerprint,
       installed: 0 as const,
       reused: 0 as const,
@@ -1338,7 +1338,7 @@ export async function installPreparedStudioVrmTexturePaintProjectArchiveImportAn
       installed = 0;
     }
     return Object.freeze({
-      status: "ready",
+      status: "ready" as const,
       sceneFingerprint: prepared.sceneFingerprint,
       installed,
       reused,
