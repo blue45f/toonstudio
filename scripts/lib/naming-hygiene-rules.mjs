@@ -17,6 +17,10 @@ const EXEMPT_PREFIXES = Object.freeze([
   "apps/api/src/platform/database/migration-archive/",
   "docs/", "apps/web/public/", "data/asset-releases/", ".github/actions/", "node_modules/",
 ]);
+// config/studio-wasm-artifacts.json 의 고정 릴리스 태그에서 SHA-256 해시가 봉인된 프로비넌스 입력 스크립트
+const SEALED_PROVENANCE_EXEMPT_FILES = Object.freeze(new Set([
+  "scripts/lib/wasm64-wave3-smoke.mjs",
+]));
 const INTRODUCED_EXEMPT_PREFIXES = Object.freeze([
   "apps/api/src/platform/database/migrations/",
   "apps/api/src/platform/database/migration-archive/",
@@ -258,11 +262,13 @@ export function tokenizeSegment(segment) {
 }
 
 function isNormalizedExempt(normalized) {
+  if (SEALED_PROVENANCE_EXEMPT_FILES.has(normalized)) return true;
   if (EXEMPT_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   return normalized.startsWith(".github/") && EXTERNAL_ACTION_VERSION_PATTERN.test(normalizeUnicode(normalized));
 }
 
 function isIntroducedExempt(normalized) {
+  if (SEALED_PROVENANCE_EXEMPT_FILES.has(normalized)) return true;
   if (INTRODUCED_EXEMPT_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   return normalized.startsWith(".github/") && EXTERNAL_ACTION_VERSION_PATTERN.test(normalizeUnicode(normalized));
 }
@@ -674,7 +680,7 @@ function assertNormalizedSortedUnique(list, label, fail) {
   }
 }
 
-export function validateBaseline(raw, { allowLegacySchema1 = false } = {}) {
+export function validateBaseline(raw, { allowLegacySchema1 = false, skipRuleRecheck = false } = {}) {
   const fail = (detail) => { throw new BaselineError(`네이밍 래칫 기준선 형식 오류: ${detail}`); };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) fail("JSON 객체가 아닙니다.");
   if (raw.schema !== BASELINE_SCHEMA) fail(`schema는 ${BASELINE_SCHEMA} 이어야 합니다.`);
@@ -687,11 +693,13 @@ export function validateBaseline(raw, { allowLegacySchema1 = false } = {}) {
   if (!Number.isInteger(raw.totalLegacyDirectories) || raw.totalLegacyDirectories !== raw.legacyDirectories.length) {
     fail("totalLegacyDirectories가 legacyDirectories 길이와 불일치합니다.");
   }
-  for (const file of raw.legacyFiles) {
-    if (!checkPathHygiene(file).some((h) => h.scope === "file")) fail(`legacyFiles에 더 이상 파일명 위반이 아닌 항목이 있습니다: ${file}`);
-  }
-  for (const dir of raw.legacyDirectories) {
-    if (!checkPathHygiene(dir, { isDirectory: true }).some((h) => h.segmentPath === dir)) fail(`legacyDirectories에 더 이상 위반이 아닌 디렉터리가 있습니다: ${dir}`);
+  if (!skipRuleRecheck) {
+    for (const file of raw.legacyFiles) {
+      if (!checkPathHygiene(file).some((h) => h.scope === "file")) fail(`legacyFiles에 더 이상 파일명 위반이 아닌 항목이 있습니다: ${file}`);
+    }
+    for (const dir of raw.legacyDirectories) {
+      if (!checkPathHygiene(dir, { isDirectory: true }).some((h) => h.segmentPath === dir)) fail(`legacyDirectories에 더 이상 위반이 아닌 디렉터리가 있습니다: ${dir}`);
+    }
   }
   return raw;
 }

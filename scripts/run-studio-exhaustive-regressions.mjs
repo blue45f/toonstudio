@@ -25,8 +25,16 @@ export const REGRESSION_GATES = Object.freeze([
   ...[...SOURCE_GATE_IDS, "engine-webgpu-presentation", "living-ink-execution"].map(id => Object.freeze({
     id, kind: SOURCE_GATE_IDS.includes(id) ? "source-harness" : "runtime",
     executable: "pnpm", args: Object.freeze(["run", `verify:studio-${id}`]),
-    script: `scripts/verify-studio-${id}.${id === "gpu-committed-parity" ? "mts" : "mjs"}`,
-    browserEntry: `scripts/studio-${id}-browser.ts`,
+    script: id === "dynamic-dual-tip-webgpu-v2"
+      ? "scripts/verify-studio-dynamic-dual-tip-webgpu-scripts.mjs"
+      : id === "engine-tile-storage-opfs-v2"
+        ? "scripts/verify-studio-engine-tile-storage-opfs.mjs"
+        : `scripts/verify-studio-${id}.${id === "gpu-committed-parity" ? "mts" : "mjs"}`,
+    browserEntry: id === "dynamic-dual-tip-webgpu-v2"
+      ? "scripts/studio-dynamic-dual-tip-webgpu-browser-scripts.ts"
+      : id === "engine-tile-storage-opfs-v2"
+        ? "scripts/studio-engine-tile-storage-opfs-browser.ts"
+        : `scripts/studio-${id}-browser.ts`,
   })),
 ]);
 

@@ -14,7 +14,7 @@ import { createWorkspaceResolver, listWorkspaceFiles, scanMarkers, scanRepositor
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const SCRIPT = fileURLToPath(new URL("./check-derived-code-isolation.mjs", import.meta.url));
-const WHOLE_MODULE = "apps/web/src/domains/creator/character-platform/sculpt-workspace/character-shaper-mtoon-uniforms.ts";
+const WHOLE_MODULE = "apps/web/src/domains/creator/character-shaper/character-shaper-mtoon-uniforms.ts";
 
 const counts = (file, text) => scanMarkers(file, text).counts;
 

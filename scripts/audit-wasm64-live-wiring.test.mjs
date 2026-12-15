@@ -51,7 +51,7 @@ test("auditWaveLiveWiring + main: Tier A/B/C 분류 및 --min-tier-a 종료 코�
       "apps/web/src/app/main.tsx",
       [
         `import { bootStudio } from "@/domains/creator/studio-entry";`,
-        `import { openHub } from "@/domains/creator/studio-supergap-runtime-hub";`,
+        `import { openHub } from "@/domains/creator/runtime-loopback-extensions";`,
         `bootStudio(); openHub();`,
       ].join("\n"),
     );

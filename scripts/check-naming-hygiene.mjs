@@ -128,7 +128,7 @@ function loadGitReferenceBaselines(root, relBaseline, baseRef) {
     const shown = runGit(root, ["show", `${candidate.sha}:${relBaseline}`], { allowFailure: true });
     if ((shown.status ?? 1) !== 0) continue;
     try {
-      const parsed = validateBaseline(JSON.parse(shown.stdout), { allowLegacySchema1: true });
+      const parsed = validateBaseline(JSON.parse(shown.stdout), { allowLegacySchema1: true, skipRuleRecheck: true });
       references.push({ ref: candidate.ref, sha: candidate.sha, baseline: parsed });
     } catch (err) {
       throw new BaselineError(`Git 기준선(${candidate.ref}:${relBaseline}) 파싱 실패: ${err.message}`);

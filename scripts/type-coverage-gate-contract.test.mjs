@@ -228,7 +228,7 @@ test("shardOf puts every path in exactly one shard and keeps lookalike directori
     "apps/web/src/domains/creator/brush/x.ts": "studio-engines",
     "apps/web/src/domains/creator/vrm/x.ts": "studio-engines",
     "apps/web/src/domains/creator/ai/x.ts": "studio-rest",
-    "apps/web/src/domains/creator/brush/stroke-sandbox/x.ts": "studio-rest",
+    "apps/web/src/domains/creator/brush-presets-extra/x.ts": "studio-rest",
     "apps/web/src/domains/creator/live-jam/x.ts": "studio-rest",
     "apps/web/src/domains/creator-resources/x.ts": "core",
     "apps/web/src/shared/x.ts": "core",
@@ -244,7 +244,7 @@ test("studio-rest는 입력 순서와 무관하게 바이트 상한 안에서 �
   const files = [
     { path: `${STUDIO_DOMAIN}/future-domain/c.ts`, bytes: 8 },
     { path: `${STUDIO_DOMAIN}/ai/a.ts`, bytes: 5 },
-    { path: `${STUDIO_DOMAIN}/brush/stroke-sandbox/b.test.ts`, bytes: 4 },
+    { path: `${STUDIO_DOMAIN}/editorial-remix/b.test.ts`, bytes: 4 },
     { path: `${STUDIO_DOMAIN}/future-domain/d.json`, bytes: 1 },
   ];
   const shards = splitStudioRest(files, 8);

@@ -465,9 +465,9 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
     import { createRequire } from "node:module";
     const require = createRequire(import.meta.url);
     const { SAMPLE_VRMS, selectableSampleVrmUrl } = require("./apps/web/src/domains/creator/vrm/vrm-library.ts");
-    const { STUDIO_VRM_HERO_V1_SAMPLES } = require("./apps/web/src/domains/creator/vrm/studio-vrm-hero-v1-catalog-entries.ts");
-    const { STUDIO_BG3D_HERO_V1_ENTRIES } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-hero-v1-catalog-entries.ts");
-    const { listStudioObjectInsertItems } = require("./apps/web/src/domains/creator/studio-object-insert-catalog.ts");
+    const { STUDIO_VRM_HERO_V1_SAMPLES } = require("./apps/web/src/domains/creator/vrm/studio-vrm-hero-catalog-entries.ts");
+    const { STUDIO_BG3D_HERO_V1_ENTRIES } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-hero-catalog-entries.ts");
+    const { listStudioObjectInsertItems } = require("./apps/web/src/domains/creator/workspace/object-insert-catalog.ts");
     process.stdout.write(JSON.stringify({
       models: SAMPLE_VRMS.map(({ id }) => selectableSampleVrmUrl(id)).filter(Boolean),
       hero: STUDIO_VRM_HERO_V1_SAMPLES.map(({ url }) => url),

@@ -229,7 +229,10 @@ test("기본 검사만 브랜드 MP4를 제외하고 production 후속 빌드는
     assert.ok(block, "checkout 입력 경로가 없습니다.");
     return block[1].trim().split(/\n +/u);
   };
-  const commonRules = ["/*", "!/apps/web/public/assets/", "!/apps/web/public/vrm/",
+  const commonRules = ["/*", "!/apps/web/public/assets/",
+    "/apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json",
+    "/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json",
+    "!/apps/web/public/vrm/",
     "/apps/web/public/vrm/toonstudio-hero-v1/manifest.json",
     "!/artifacts/", "!/docs/", "!/tests/benchmarks/results/"];
   assert.deepEqual(checkoutRules(focusedWorkflow), [...commonRules, "!/apps/web/public/brand/**/*.mp4"]);

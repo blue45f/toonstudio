@@ -71,7 +71,8 @@ test("retired low-quality backgrounds cannot be referenced by product UI", () =>
   const sourceRoot = path.join(root, "apps/web/src");
   const allowed = new Set([
     "domains/creator/studio-bg-scenes.ts",
-    "domains/creator/studio-2d-asset-manifest.json",
+    "domains/creator/workspace/bg-scenes-extra.ts",
+    "domains/creator/workspace/studio-2d-asset-manifest.json",
   ]);
   const offenders = [];
   for (const file of sourceFiles(sourceRoot)) {

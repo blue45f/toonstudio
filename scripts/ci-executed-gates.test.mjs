@@ -219,7 +219,7 @@ test("호스팅 full 검사와 Market의 SDK 정리는 실제 shell과 가짜 �
   assert.equal(source.split(removal).length - 1, 4);
   assert.equal(market.split(removal).length - 1, 1);
   assert.ok(market.includes("node --import tsx scripts/generate-market-cc0-catalog.mts --check"));
-  for (const target of ["studio-entry-redirect", "studio-marketplace-catalog-open", "studio-host-architecture-ratchet", "studio-pixel-selection-scene-target", "studio-marketplace-cc0-catalog", "studio-community-marketplace", "studio-marketplace-deep-link", "studio-creator-pack-runtime", "StudioCommunityMarketplacePanel.race", "studio-cc0-asset-delivery", "StudioCommunityMarketplacePanel", "MarketResourceDetailArticle"]) {
+  for (const target of ["studio-entry-redirect", "marketplace-catalog-open", "studio-host-architecture-ratchet", "studio-pixel-selection-scene-target", "studio-marketplace-cc0-catalog", "community-marketplace", "marketplace-deep-link", "studio-creator-pack-runtime", "StudioCommunityMarketplacePanel.race", "cc0-asset-delivery", "StudioCommunityMarketplacePanel", "MarketResourceDetailArticle"]) {
     assert.ok(market.includes(`${target}.test.`), `Market 필수 회귀 누락: ${target}`);
   }
   assert.match(market, /pnpm exec vitest run/u);
@@ -661,17 +661,17 @@ test("초기 checkout은 foundation의 실제 아트만 포함하고 다른 검�
   assert.ok(requiredTargets.includes("scripts/verify-virtual-studio-art-manifest.test.mjs"),
     "the full build art gate does not replace the existing foundation art regression target");
   const artTestScript = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")).scripts["test:studio-virtual-art"];
-  assert.match(artTestScript, /verify-virtual-studio-v3-art\.test\.mjs/u,
+  assert.match(artTestScript, /verify-virtual-studio-art\.test\.mjs/u,
     "the production art gate must execute the v3 NPC/style-pack integrity test");
-  assert.match(artTestScript, /verify-virtual-studio-v4-art\.test\.mjs/u,
+  assert.match(artTestScript, /verify-virtual-studio-art-scripts\.test\.mjs/u,
     "the production art gate must execute the v4 generated campus and NPC integrity test");
-  assert.match(artTestScript, /verify-virtual-studio-v5-art\.test\.mjs/u,
+  assert.match(artTestScript, /verify-virtual-studio-art-scripts-2\.test\.mjs/u,
     "the production art gate must execute the independent v5 RPG art integrity test");
-  assert.match(artTestScript, /verify-virtual-studio-living-town-v6\.test\.mjs/u,
+  assert.match(artTestScript, /verify-virtual-studio-living-town\.test\.mjs/u,
     "the production art gate must execute the Image Generation 2.5-directed living town integrity test");
-  assert.match(artTestScript, /verify-virtual-studio-imagegen25-v7\.test\.mjs/u,
+  assert.match(artTestScript, /verify-virtual-studio-imagegen25\.test\.mjs/u,
     "the production art gate must execute the Image Generation 2.5 place and environment integrity test");
-  assert.match(artTestScript, /verify-virtual-studio-world-v2-art\.test\.mjs/u,
+  assert.match(artTestScript, /verify-virtual-studio-world-art\.test\.mjs/u,
     "원본 타일과 캐릭터의 무결성 검사를 실행해야 합니다.");
   const scratch = mkdtempSync(join(tmpdir(), "virtual-studio-ci-inputs-"));
   const git = (...args) => {

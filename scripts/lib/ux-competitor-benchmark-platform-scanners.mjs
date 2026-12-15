@@ -237,7 +237,7 @@ export function scanAxis8StudioDivisionOs(root) {
   const royaltyPath = `${base}/studio-royalty-ledger.ts`;
   const forensicPath = `${base}/binary-lock-forensic-guard.ts`;
   const hubPath = `${base}/StudioDivisionOsHub.tsx`;
-  const testPath = `${base}/studio-division-os.test.tsx`;
+  const testPath = `${base}/studio-division.test.tsx`;
   const prodPagePath = "apps/web/src/domains/creator/production-hub/ProductionHubPage.tsx";
 
   const cutSliceSrc = readText(root, cutSlicePath) ?? "";
