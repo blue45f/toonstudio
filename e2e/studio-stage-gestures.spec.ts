@@ -1,0 +1,76 @@
+import { randomUUID } from "node:crypto";
+
+import { expect, test } from "@playwright/test";
+
+import {
+  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample,
+  PREPARE, waitForStageAssistant,
+} from "./helpers/studio-stage-journey";
+
+test.use({
+  viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
+  serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
+});
+
+test("휴대폰에서 고정을 풀고 같은 3D 화면을 연속으로 돌리고 두 손가락으로 확대한다",
+  async ({ page, baseURL, context }, info) => {
+    test.setTimeout(300_000);
+    const { prepare, openTool, activate, assertClean, diagnostics } = createStudioStageJourney(baseURL, true);
+    const session = await context.newCDPSession(page);
+    try {
+      await prepare(page, "/studio/draft/gestures-" + randomUUID() + "?workspace=draw");
+      await openTool(page, "bg3d");
+      const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+      const editor = await waitForStageAssistant(dialog, activate);
+      const library = editor.getByTestId("webtoon-stage-library");
+      await library.getByRole("searchbox", { name: "장면 검색" }).fill("아침 창가");
+      await activate(library.getByTestId("webtoon-stage-add-window-call"));
+      await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+      await activate(editor.locator(".scene-assistant__primary"));
+      await expect(editor).toHaveAttribute("data-step", "frame");
+      const viewport = editor.getByTestId("studio-bg3d-viewport");
+      const canvas = viewport.locator("canvas:visible").first();
+      const lock = editor.getByRole("button", { name: "구도 고정", exact: true });
+      await activate(lock);
+      await expect(lock).toHaveAttribute("aria-pressed", "true");
+      await activate(lock);
+      await expect(lock).toHaveAttribute("aria-pressed", "false");
+      await expect(viewport).toHaveCSS("touch-action", "none");
+      await checkStageAssistantLayout(page, info, "controls");
+      const area = await canvas.boundingBox();
+      if (!area) throw new Error("카메라를 조작할 화면이 없습니다.");
+      await viewport.evaluate(node => {
+        node.addEventListener("pointercancel", () => node.setAttribute("data-cancelled", "true"));
+      });
+      const point = (x: number, y: number, id = 1) => ({
+        id, x: area.x + area.width * x, y: area.y + area.height * y,
+      });
+      async function gesture(name: string, path: (t: number) => ReturnType<typeof point>[]) {
+        const before = await frameSample(canvas);
+        for (let frame = 0; frame <= 8; frame++) {
+          await session.send("Input.dispatchTouchEvent", {
+            type: frame === 0 ? "touchStart" : "touchMove",
+            touchPoints: path(frame / 8),
+          });
+          await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+        }
+        await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await expect(viewport).not.toHaveAttribute("data-cancelled", "true");
+        await expect(viewport).toHaveCSS("touch-action", "none");
+        await expect.poll(async () => changedArea(before, await frameSample(canvas)), { timeout: 25_000 })
+          .toBeGreaterThan(0.08);
+        await page.screenshot({ path: info.outputPath(name + ".png") });
+      }
+      await page.screenshot({ path: info.outputPath("before.png") });
+      await gesture("orbit-up", t => [point(0.28, 0.61 - t * 0.16)]);
+      await gesture("orbit-back", t => [point(0.28, 0.45 + t * 0.16)]);
+      await gesture("pinch", t => [point(0.36 - t * 0.1, 0.48), point(0.64 + t * 0.1, 0.48, 2)]);
+      await expect(editor).toHaveAttribute("data-step", "frame");
+      await checkStageAssistantLayout(page, info, "zoom");
+      assertClean();
+    } finally {
+      await session.detach();
+      await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+    }
+  },
+);

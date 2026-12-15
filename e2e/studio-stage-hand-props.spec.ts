@@ -62,7 +62,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect.poll(() => frames.evaluateAll(pictures => pictures.every(element =>
             element instanceof HTMLImageElement && element.complete && element.naturalWidth === 960 && element.naturalHeight === 162,
           ))).toBe(true);
-          await talk.scrollIntoViewIfNeeded();
+          await poses.evaluate(element => element.scrollIntoView({ block: "center" }));
+          await expect(poses.getByRole("button").first()).toBeInViewport({ ratio: 0.98 });
+          await expect(poses.getByRole("button").last()).toBeInViewport({ ratio: 0.98 });
+          await expect(editor.getByTestId("studio-bg3d-viewport")).toHaveCSS("touch-action", "none");
           await checkStageAssistantLayout(page, info, "acting");
           await page.screenshot({ path: info.outputPath("acting.png") });
         });
@@ -117,6 +120,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(editor.getByRole("button", { name: /^손 모양 /u })).toHaveCount(0);
           await activate(talk);
           await expect(talk).toHaveAttribute("aria-pressed", "true");
+          await expect(editor.getByTestId("studio-bg3d-viewport")).toHaveCSS("touch-action", "none");
           await expect(poses.getByRole("status")).toHaveCount(0);
           await panel.scrollIntoViewIfNeeded();
           await checkStageAssistantLayout(page, info, "held");

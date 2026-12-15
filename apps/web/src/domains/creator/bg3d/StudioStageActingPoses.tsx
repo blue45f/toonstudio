@@ -61,12 +61,12 @@ export function StudioStageActingPoses({ actor, hash, models, choices, disabled,
             onClick={() => onApply(preset, overrides)}
             className={cn(
               "relative min-h-11 min-w-0 rounded-lg border text-xs font-semibold text-fg transition-colors [word-break:keep-all] disabled:opacity-60",
-              sheet ? "space-y-1 p-1 text-center" : "px-2.5 py-1.5 text-left",
+              sheet ? "space-y-0.5 px-1 py-0.5 text-center sm:space-y-1 sm:py-1" : "px-2.5 py-1.5 text-left",
               pressed ? "border-accent bg-accent-soft ring-1 ring-inset ring-accent" : "border-line bg-card hover:border-accent/60 hover:bg-raised",
             )}
           >
             {sheet ? <span aria-hidden className="block rounded-md bg-accent-soft bg-gradient-to-b from-on-scrim to-on-scrim/70">
-              <span className="relative mx-auto block aspect-[20/27] w-full max-w-[52px] overflow-hidden">
+              <span className="relative mx-auto block aspect-[20/27] w-full max-w-[34px] overflow-hidden sm:max-w-[52px]">
                 <img
                   alt="" src={sheet} width={960} height={162} draggable={false}
                   className="pointer-events-none absolute top-0 h-full max-w-none"
