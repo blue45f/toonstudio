@@ -1,6 +1,10 @@
 {
-  "schemaVersion": 1,
-  "releaseTag": "studio-wasm-84fa697bc4f378e638b7fcd72493246c340833505d3ba3496276673ba2f72fb8",
+  "schemaVersion": 2,
+  "storage": {
+    "kind": "cloudflare-r2-cas",
+    "origin": "https://www.toonstudio.cloud",
+    "pathPrefix": "/assets/studio/wasm-cas"
+  },
   "source": {
     "sha256": "84fa697bc4f378e638b7fcd72493246c340833505d3ba3496276673ba2f72fb8",
     "roots": [
