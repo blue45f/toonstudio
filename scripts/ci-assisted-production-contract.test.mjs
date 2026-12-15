@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -14,6 +14,8 @@ const ci = read(".github/workflows/ci.yml");
 const called = read(".github/workflows/studio-assisted-production.yml");
 const expected = new Map([["studio-ai-drawing-layer.spec.ts",8],["studio-auto-color-workflow.spec.ts",2],["studio-shading-region.spec.ts",2],["studio-perspective-hand-reference.spec.ts",4],["studio-depth-normal-refinement.spec.ts",2],["studio-ai-relighting.spec.ts",4],["studio-production-workflow.spec.ts",6],["studio-reference-loupe.spec.ts",2],["studio-color-layer-pair-output.spec.ts",2],["studio-image-layer-output.spec.ts",2],["studio-eyedropper-sampling.spec.ts",2],["production-cover-planning.spec.ts",2],["studio-openpose-reference.spec.ts",2],["studio-clean-pen-image.spec.ts",2],["studio-mapped-humanoid-import.spec.ts",2],["studio-normal-cel-shading.spec.ts",2]]);
 const expectedHead = "a".repeat(40);
+const testRunId = "999000111";
+const testRunAttempt = "1";
 const originalGates = ["lint", "typecheck", "static", "serial", "a11y", "build", "database", "vello"];
 
 function job(source, name) {
@@ -32,10 +34,13 @@ const verdictBody = verdictStep.match(/node --input-type=module <<'NODE'\n([\s\S
 assert.ok(verdictBody, "실제 workflow의 JSON 판정 본문을 읽어야 합니다.");
 
 test("증거 경로는 job 구문 분석 후 실행기의 임시 폴더에서 초기화한다", () => {
-  const jobSetup = job(called, "verify").split("\n    steps:\n")[0];
-  assert.doesNotMatch(jobSetup, /\$\{\{[^}]*\brunner\./u, "job env에서는 runner context를 사용할 수 없습니다.");
-  const setup = step(called, "검사 증거 임시 경로 준비");
-  assert.ok(called.indexOf(setup) < called.indexOf("      - uses: actions/checkout@"));
+  for (const jobName of ["shard", "verify"]) {
+    const jobSetup = job(called, jobName).split("\n    steps:\n")[0];
+    assert.doesNotMatch(jobSetup, /\$\{\{[^}]*\b(?:runner|env|steps|job)\b/u, `${jobName}: job env에서는 runner context를 사용할 수 없습니다.`);
+  }
+  const shardBlock = job(called, "shard");
+  const setup = step(shardBlock, "검사 증거 임시 경로 준비");
+  assert.ok(shardBlock.indexOf(setup) < shardBlock.indexOf("      - uses: actions/checkout@"));
   const body = setup.split("        run: |\n")[1]?.replace(/^ {10}/gmu, "");
   assert.ok(body, "실제 workflow의 경로 초기화 셸을 실행해야 합니다.");
   const dir = mkdtempSync(join(tmpdir(), "toonstudio-assisted-environment-"));
@@ -46,10 +51,10 @@ test("증거 경로는 job 구문 분석 후 실행기의 임시 폴더에서 �
     const env = { ...process.env, RUNNER_TEMP: runnerTemp, GITHUB_ENV: githubEnv };
     const result = spawnSync("bash", ["--noprofile", "--norc", "-c", body], { encoding: "utf8", env, timeout: 10_000 });
     assert.equal(result.status, 0, result.stderr);
-    const expected = join(runnerTemp, "studio-assisted-production");
-    assert.equal(statSync(expected).isDirectory(), true);
+    const expectedDir = join(runnerTemp, "studio-assisted-production");
+    assert.equal(statSync(expectedDir).isDirectory(), true);
     const saved = readFileSync(githubEnv, "utf8");
-    assert.equal(saved, "EXISTING_VALUE=preserved\nASSISTED_EVIDENCE_DIR=" + expected + "\n");
+    assert.equal(saved, "EXISTING_VALUE=preserved\nASSISTED_EVIDENCE_DIR=" + expectedDir + "\n");
     for (const missing of ["RUNNER_TEMP", "GITHUB_ENV"]) {
       const failedEnv = { ...env };
       delete failedEnv[missing];
@@ -117,7 +122,7 @@ test("기존 8개 lane의 독립 실행·이름과 접근성 35분 예산은 그
   assert.match(job(ci, "a11y"), /^ {4}timeout-minutes: 35$/mu);
 });
 
-test("새 reusable 경계의 직렬 의존 금지·callee·실제 설치·보고서 계약 누락을 거부한다", () => {
+test("새 reusable 경계의 직렬 의존 금지·4-샤드 분산·집계 계약 누락을 거부한다", () => {
   const source = job(ci, "assisted-ui");
   for (const wrong of [
     source.replace("    uses: ", "    needs: typecheck\n    uses: "),
@@ -128,73 +133,150 @@ test("새 reusable 경계의 직렬 의존 금지·callee·실제 설치·보고
   for (const wrong of [
     called.replace("  workflow_call:\n", ""),
     called.replace("contents: read", "contents: write"),
-    called.replace("      NODE_OPTIONS: --max-old-space-size=6144", "      NODE_OPTIONS: --max-old-space-size=6144\n      ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production"),
+    called.replace("      NODE_OPTIONS: --max-old-space-size=4096", "      NODE_OPTIONS: --max-old-space-size=4096\n      ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production"),
+    called.replace("shard: [1, 2, 3, 4]", "shard: [1, 2, 3]"),
+    called.replace("--shard=${{ matrix.shard }}/4 --workers=1", "--shard=${{ matrix.shard }}/4 --workers=3"),
     called.replace("ref: ${{ github.sha }}", "ref: ${{ github.event.pull_request.head.sha }}"),
     called.replace("pnpm install --frozen-lockfile --prefer-offline", "echo no-install"),
     called.replace("pnpm exec playwright install --with-deps chromium", "echo no-browser"),
+    called.replace("needs: [shard]", ""),
     called.replace("assert.equal(ids.size, 46);", "assert.equal(ids.size, 16);"),
+    called.replace("assert.equal(expectedTotal, 46);", "assert.equal(expectedTotal, 16);"),
     called.replace("assert.equal(stable, true,", "assert.equal(stable, false,"),
     called.replace("      - name: 잠금 파일대로 의존성 준비", "      - run: pnpm harness:verify --pre-push\n      - name: 잠금 파일대로 의존성 준비"),
   ]) assert.throws(() => resolveRequiredCoreLane("assisted-ui", source, () => wrong));
 });
 
-test("16개 실제 spec을 root GPU 설정·3개 격리 worker·무재시도로 명시 실행한다", () => {
+test("16개 실제 spec을 4-샤드 분산·러너당 단일 worker·4GB 힙·무재시도로 실행한다", () => {
   assert.equal(expected.size, 16);
   assert.equal([...expected.values()].reduce((sum, value) => sum + value, 0), 46);
   const actual = [...browserStep.matchAll(/^ {12}e2e\/([^\s]+\.spec\.ts) \\$/gmu)].map(match => match[1]);
   assert.deepEqual(actual, [...expected.keys()]);
   for (const name of expected.keys()) assert.ok(read("e2e/" + name).length > 0, "실제 spec이 없습니다: " + name);
   assert.match(browserStep, /--config=playwright\.config\.ts --project=chromium/u);
-  assert.match(browserStep, /--workers=3 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
-  assert.match(browserStep, /^ {8}timeout-minutes: 150$/mu);
+  assert.match(browserStep, /--shard=\$\{\{ matrix\.shard \}\}\/4 --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
+  assert.match(browserStep, /^ {8}timeout-minutes: 55$/mu);
   assert.match(browserStep, /^ {10}PLAYWRIGHT_CHANNEL: ""$/mu);
-  assert.doesNotMatch(browserStep, /--grep|--shard|--max-failures|pass-with-no-tests|continue-on-error/u);
+  assert.doesNotMatch(browserStep, /--grep|--max-failures|pass-with-no-tests|continue-on-error/u);
   assert.ok(called.indexOf("pnpm exec playwright install --with-deps chromium") < called.indexOf("pnpm exec playwright test"));
-  assert.match(verdictStep, /if: \$\{\{ always\(\) && steps\.browser\.outcome != 'skipped' \}\}/u);
+  assert.match(verdictStep, /ASSISTED_SHARD_RESULT: \$\{\{ needs\.shard\.result \}\}/u);
 });
 
-test("수동 실행은 browser-only 증거이며 sourceStable·실패 artifact와 읽기 권한을 보존한다", () => {
+test("수동 실행은 browser-only 증거이며 sourceStable·샤드 증거 업로드·읽기 권한을 보존한다", () => {
   const events = called.split("\non:\n")[1]?.split("\npermissions:\n")[0];
   assert.equal(events, "  workflow_call:\n  workflow_dispatch:\n");
-  assert.match(called, /^ {10}ref: \$\{\{ github\.sha \}\}$/mu);
-  assert.match(called, /^ {10}ASSISTED_EXPECTED_HEAD: \$\{\{ github\.sha \}\}$/mu);
-  const source = step(called, "호출한 CI의 정확한 HEAD와 UI 입력 고정");
+  const shardBlock = job(called, "shard");
+  assert.match(shardBlock, /^ {10}ref: \$\{\{ github\.sha \}\}$/mu);
+  assert.match(shardBlock, /^ {10}ASSISTED_EXPECTED_HEAD: \$\{\{ github\.sha \}\}$/mu);
+  const source = step(shardBlock, "호출한 CI의 정확한 HEAD와 UI 입력 고정");
   assert.match(source, /^ {10}ASSISTED_EVIDENCE_DIR: \$\{\{ runner\.temp \}\}\/studio-assisted-production$/mu);
   assert.ok(source.includes("ASSISTED_EVIDENCE_DIR=${process.env.ASSISTED_EVIDENCE_DIR}"));
   assert.doesNotMatch(called, /harness:verify|typecheck-shards|PRE_PUSH_BASE|typecheck-verdict|ASSISTED_HARNESS_OUTCOME/u);
-  const final = step(called, "성공·실패 보고서와 최종 소스 상태 보존");
+  const final = step(shardBlock, "성공·실패 보고서와 최종 소스 상태 보존");
   assert.match(final, /if: \$\{\{ always\(\) \}\}/u);
   assert.match(final, /^ {10}ASSISTED_EVIDENCE_DIR: \$\{\{ runner\.temp \}\}\/studio-assisted-production$/mu);
   assert.match(final, /head === process\.env\.ASSISTED_CHECKOUT_HEAD && status === ''/u);
   assert.match(final, /scope: 'browser-only', fullTypeProof: false/u);
-  const artifact = step(called, "검사 증거 업로드");
-  assert.match(artifact, /if: \$\{\{ always\(\) \}\}/u);
-  assert.match(artifact, /path: \$\{\{ runner\.temp \}\}\/studio-assisted-production\//u);
+  const shardArtifact = step(shardBlock, "샤드 검사 증거 업로드");
+  assert.match(shardArtifact, /if: \$\{\{ always\(\) \}\}/u);
+  assert.match(shardArtifact, /path: \$\{\{ runner\.temp \}\}\/studio-assisted-production\//u);
   assert.match(browserStep, /--output="\$ASSISTED_EVIDENCE_DIR\/test-results"/u);
+  const verifyBlock = job(called, "verify");
+  const verdictArtifact = step(verifyBlock, "검사 증거 업로드");
+  assert.match(verdictArtifact, /if: \$\{\{ always\(\) \}\}/u);
+  assert.match(verdictArtifact, /ui-verdict\.json/u);
 });
 
-function passingReport() {
-  return {
-    errors: [], stats: { expected: 46, unexpected: 0, skipped: 0, flaky: 0 },
-    suites: [...expected].map(([file, count]) => ({
-      title: file, file, suites: ["1440", "375"].map(width => ({
-        title: width + "px 실제 검증", file,
-        specs: Array.from({ length: count / 2 }, (_, index) => ({
-          id: file + ":" + width + ":" + index, file, title: "실제 사례 " + index, ok: true,
-          tests: [{ projectName: "chromium", expectedStatus: "passed", status: "expected",
-            results: [{ status: "passed", retry: 0, errors: [] }] }],
-        })),
-      })),
-    })),
-  };
+function passingShards() {
+  const flatSpecs = [];
+  for (const [file, count] of expected) {
+    for (const width of ["1440", "375"]) {
+      for (let index = 0; index < count / 2; index += 1) {
+        flatSpecs.push({
+          file,
+          width,
+          spec: {
+            id: `${file}:${width}:${index}`,
+            file,
+            title: `실제 사례 ${index}`,
+            ok: true,
+            tests: [{
+              projectName: "chromium",
+              expectedStatus: "passed",
+              status: "expected",
+              results: [{ status: "passed", retry: 0, errors: [] }],
+            }],
+          },
+        });
+      }
+    }
+  }
+  const buckets = [1, 2, 3, 4].map((shard) => ({ shard, items: [] }));
+  flatSpecs.forEach((item, index) => buckets[index % 4].items.push(item));
+  return buckets.map(({ shard, items }) => {
+    const byFileViewport = new Map();
+    for (const item of items) {
+      const key = `${item.file}::${item.width}`;
+      if (!byFileViewport.has(key)) byFileViewport.set(key, []);
+      byFileViewport.get(key).push(item.spec);
+    }
+    const suites = [...byFileViewport.entries()].map(([key, specs]) => {
+      const [file, width] = key.split("::");
+      return { title: `${width}px 실제 검증`, file, specs };
+    });
+    return {
+      shard,
+      checkout: {
+        head: expectedHead,
+        expectedHead,
+        shard,
+        scope: "browser-only",
+        fullTypeProof: false,
+        runId: testRunId,
+        runAttempt: testRunAttempt,
+        sha256: { "playwright.config.ts": "deadbeef" },
+      },
+      finalState: {
+        head: expectedHead,
+        expectedHead,
+        shard,
+        scope: "browser-only",
+        fullTypeProof: false,
+        sourceStable: true,
+        trackedChanges: "",
+        browser: "success",
+      },
+      report: {
+        errors: [],
+        stats: { expected: items.length, unexpected: 0, skipped: 0, flaky: 0 },
+        suites: [{ title: `shard-${shard}`, suites }],
+      },
+    };
+  });
 }
-function runVerdict(report) {
+
+function runVerdict(shards, shardResult = "success") {
   const dir = mkdtempSync(join(tmpdir(), "toonstudio-assisted-verdict-"));
+  const shardsDir = join(dir, "shards");
+  mkdirSync(shardsDir, { recursive: true });
   try {
-    writeFileSync(join(dir, "playwright.json"), JSON.stringify(report));
+    for (const entry of shards) {
+      const shardDir = join(shardsDir, `studio-assisted-production-shard-${entry.shard}-${testRunId}-${testRunAttempt}`);
+      mkdirSync(shardDir, { recursive: true });
+      writeFileSync(join(shardDir, "checkout.json"), JSON.stringify(entry.checkout));
+      writeFileSync(join(shardDir, "final-state.json"), JSON.stringify(entry.finalState));
+      writeFileSync(join(shardDir, "playwright.json"), JSON.stringify(entry.report));
+    }
     const result = spawnSync(process.execPath, ["--input-type=module", "-"], {
       input: verdictBody, encoding: "utf8", timeout: 10_000,
-      env: { ...process.env, ASSISTED_EVIDENCE_DIR: dir, ASSISTED_CHECKOUT_HEAD: expectedHead },
+      env: {
+        ...process.env,
+        ASSISTED_EVIDENCE_DIR: dir,
+        ASSISTED_CHECKOUT_HEAD: expectedHead,
+        ASSISTED_RUN_ID: testRunId,
+        ASSISTED_RUN_ATTEMPT: testRunAttempt,
+        ASSISTED_SHARD_RESULT: shardResult,
+      },
     });
     const output = result.status === 0 ? JSON.parse(readFileSync(join(dir, "ui-verdict.json"), "utf8")) : null;
     return { status: result.status, stderr: result.stderr, output };
@@ -202,11 +284,12 @@ function runVerdict(report) {
     rmSync(dir, { recursive: true, force: true });
   }
 }
-const firstSpec = report => report.suites[0].suites[0].specs[0];
+const firstSpec = (shards) => shards[0].report.suites[0].suites[0].specs[0];
 
-test("실제 workflow 판정은 파일별 46개와 두 화면 23개씩을 확인한다", () => {
-  const result = runVerdict(passingReport());
+test("실제 workflow 판정은 4개 샤드 전체 46개·두 화면 23개씩을 집계 확인한다", () => {
+  const result = runVerdict(passingShards());
   assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.output.shards, 4);
   assert.equal(result.output.expected, 46);
   assert.equal(result.output.passed, 46);
   assert.equal(result.output.testedHead, expectedHead);
@@ -215,28 +298,34 @@ test("실제 workflow 판정은 파일별 46개와 두 화면 23개씩을 확인
   assert.deepEqual(result.output.totalsByViewport, { "1440": 23, "375": 23 });
 });
 
-test("성공 통계만 맞춘 누락·중복·다른 화면·재시도·실패·다른 프로젝트는 거부한다", () => {
+test("샤드 누락·브라우저 실패·소스 불일치·중복 ID·재시도·오류는 모두 거부한다", () => {
   const mutations = [
-    ["누락", report => { report.suites.pop(); }],
-    ["다른 파일", report => { firstSpec(report).file = "unrelated.spec.ts"; }],
-    ["중복 ID", report => { report.suites[0].suites[0].specs[1].id = firstSpec(report).id; }],
-    ["두 화면 누락", report => { report.suites[0].suites[1].title = "1440px 실제 검증"; }],
-    ["화면 미확인", report => { report.suites[0].suites[0].title = "390px 실제 검증"; }],
-    ["재시도", report => { firstSpec(report).tests[0].results[0].retry = 1; }],
-    ["실행 중복", report => { firstSpec(report).tests[0].results.push({ status: "passed", retry: 1, errors: [] }); }],
-    ["실패", report => { firstSpec(report).tests[0].results[0].status = "failed"; }],
-    ["skip", report => { report.stats.skipped = 1; }],
-    ["flaky", report => { report.stats.flaky = 1; }],
-    ["worker 오류", report => { report.errors.push({ message: "실제 worker 오류" }); }],
-    ["사례 오류", report => { firstSpec(report).tests[0].results[0].errors.push({ message: "픽셀 불일치" }); }],
-    ["다른 프로젝트", report => { firstSpec(report).tests[0].projectName = "firefox"; }],
-    ["project 중복", report => { firstSpec(report).tests.push(structuredClone(firstSpec(report).tests[0])); }],
-    ["성공 통계 누락", report => { report.stats.expected = 16; }],
+    ["샤드 누락", (shards) => { shards.pop(); }],
+    ["다른 파일", (shards) => { firstSpec(shards).file = "unrelated.spec.ts"; }],
+    ["샤드 간 중복 ID", (shards) => { shards[1].report.suites[0].suites[0].specs[0].id = firstSpec(shards).id; }],
+    ["두 화면 누락", (shards) => { shards[0].report.suites[0].suites.find((s) => s.title.startsWith("375")).title = "1440px 실제 검증"; }],
+    ["화면 미확인", (shards) => { shards[0].report.suites[0].suites[0].title = "390px 실제 검증"; }],
+    ["재시도", (shards) => { firstSpec(shards).tests[0].results[0].retry = 1; }],
+    ["실행 중복", (shards) => { firstSpec(shards).tests[0].results.push({ status: "passed", retry: 1, errors: [] }); }],
+    ["실패", (shards) => { firstSpec(shards).tests[0].results[0].status = "failed"; }],
+    ["skip", (shards) => { shards[0].report.stats.skipped = 1; }],
+    ["flaky", (shards) => { shards[0].report.stats.flaky = 1; }],
+    ["worker 오류", (shards) => { shards[0].report.errors.push({ message: "실제 worker 오류" }); }],
+    ["사례 오류", (shards) => { firstSpec(shards).tests[0].results[0].errors.push({ message: "픽셀 불일치" }); }],
+    ["다른 프로젝트", (shards) => { firstSpec(shards).tests[0].projectName = "firefox"; }],
+    ["project 중복", (shards) => { firstSpec(shards).tests.push(structuredClone(firstSpec(shards).tests[0])); }],
+    ["성공 통계 누락", (shards) => { shards[0].report.stats.expected -= 1; }],
+    ["입력 sha256 불일치", (shards) => { shards[1].checkout.sha256["playwright.config.ts"] = "changed"; }],
+    ["체크아웃 HEAD 불일치", (shards) => { shards[2].checkout.head = "b".repeat(40); }],
+    ["소스 안정성 깨짐", (shards) => { shards[3].finalState.sourceStable = false; }],
+    ["브라우저 단계 실패", (shards) => { shards[3].finalState.browser = "failure"; }],
   ];
   for (const [name, mutate] of mutations) {
-    const report = passingReport();
-    mutate(report);
-    const result = runVerdict(report);
+    const shards = passingShards();
+    mutate(shards);
+    const result = runVerdict(shards);
     assert.notEqual(result.status, 0, name + "을 성공으로 판정했습니다.");
   }
+  const aborted = runVerdict(passingShards(), "failure");
+  assert.notEqual(aborted.status, 0, "needs.shard.result=failure를 성공으로 판정했습니다.");
 });
